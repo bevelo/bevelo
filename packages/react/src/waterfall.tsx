@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { createElement, Fragment, useCallback, useMemo, useRef } from "react";
+import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import type { Child, Description } from "@ui-kit/core";
 import type { Scheduler } from "@ui-kit/motion";
@@ -11,12 +11,9 @@ import type { PrimitiveWaterfallApi } from "@ui-kit/core/primitives/waterfall";
 import { descriptionNode } from "./describe";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
-import { createWaterfallChannel } from "@ui-kit/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { mergeRefs } from "./primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
-import { useIsomorphicLayoutEffect } from "./primitive";
 
 // A waterfall (masonry) grid on the headless path.
 //
@@ -130,19 +127,6 @@ export function Waterfall(props: WaterfallProps): ReactNode {
   const api = handle.api;
   useControllerAttach(controller, api);
 
-  const containerNode = useRef<HTMLElement | null>(null);
-  const channel = useMemo(() => createWaterfallChannel(() => containerNode.current), []);
-  const attach = useCallback((node: unknown) => {
-    containerNode.current = node instanceof HTMLElement ? node : null;
-  }, []);
-  useIsomorphicLayoutEffect(() => {
-    api.attach(channel);
-    return () => {
-      api.attach(null);
-    };
-  }, [api, channel]);
-  const capture = hostRef;
-
   const placements = api.placements();
   const nodes: ReactNode[] = [];
   for (let position = 0; position < placements.length; position += 1) {
@@ -168,7 +152,7 @@ export function Waterfall(props: WaterfallProps): ReactNode {
     "root",
     {
       ...element,
-      ref: mergeRefs(attach, capture),
+      ref: hostRef,
       children: createElement(Fragment, null, ...nodes, spacer),
     },
     render as never,

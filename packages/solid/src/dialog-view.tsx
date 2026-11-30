@@ -14,6 +14,7 @@ import type {
   PrimitiveDialogState,
 } from "@ui-kit/core/primitives/dialog";
 import { descriptionNodes } from "./headless-props";
+import { descriptionChannel, isDescriptionShaped } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 
@@ -83,29 +84,6 @@ export function dialogSurfaceOptionsFromRecord(
     onConfirm: source["onConfirm"] as (() => void) | undefined,
     onCancel: source["onCancel"] as (() => void) | undefined,
   };
-}
-
-function isDescriptionShaped(value: unknown): boolean {
-  if (value === null || value === undefined || typeof value === "boolean") {
-    return true;
-  }
-  if (typeof value === "string" || typeof value === "number" || typeof value === "bigint") {
-    return true;
-  }
-  if (Array.isArray(value)) {
-    return value.every(isDescriptionShaped);
-  }
-  return typeof value === "object" && "tag" in (value as Record<string, unknown>);
-}
-
-function descriptionChannel(children: unknown): readonly Child[] | undefined {
-  if (children === undefined || children === null || children === false) {
-    return undefined;
-  }
-  if (!isDescriptionShaped(children)) {
-    return undefined;
-  }
-  return Array.isArray(children) ? (children as readonly Child[]) : [children as Child];
 }
 
 export function DialogSurface(props: DialogSurfaceProps): JSX.Element {

@@ -1,16 +1,14 @@
 /**
  * @stable
  */
-import { Fragment, createElement, useCallback, useEffect, useRef } from "react";
+import { Fragment, createElement } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@ui-kit/core/primitives/image-cropper";
-import { imageCropperAnchor, imageCropperCaptureViewport, imageCropperReleaseViewport, imageCropperViewportSize } from "@ui-kit/dom";
 import type { PrimitiveImageCropperOptions } from "@ui-kit/core/primitives/image-cropper";
 import type { CropChange } from "@ui-kit/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
-import { useIsomorphicLayoutEffect } from "./primitive";
 
 /**
  * The image cropper wrapper is headless: `imageCropperPrimitive` owns the zoom
@@ -106,61 +104,13 @@ export function ImageCropper(props: ImageCropperProps): ReactElement {
     label,
     shape,
     preview,
-    wheelNative: true,
     ...(aspect === undefined ? {} : { aspect }),
     ...(zoom === undefined ? {} : { zoom }),
     ...(offsetX === undefined ? {} : { offsetX }),
     ...(offsetY === undefined ? {} : { offsetY }),
     ...(onChange === undefined ? {} : { onChange }),
     ...(onCropChange === undefined ? {} : { onCropChange }),
-    measureViewport: imageCropperViewportSize,
-    measureAnchor: imageCropperAnchor,
-    captureViewport: imageCropperCaptureViewport,
-    releaseViewport: imageCropperReleaseViewport,
   } as Partial<PrimitiveImageCropperOptions>);
-  const api = handle.api;
-
-  const viewportRef = useRef<HTMLElement | null>(null);
-  const imageRef = useRef<HTMLImageElement | null>(null);
-  const setViewport = useCallback((node: Element | null) => {
-    viewportRef.current = node instanceof HTMLElement ? node : null;
-  }, []);
-  const setImage = useCallback((node: Element | null) => {
-    imageRef.current = node instanceof HTMLImageElement ? node : null;
-  }, []);
-
-  // The two layout facts the attrs are computed from. Runs after every commit,
-  // like the adapter's own option update; `measure` no-ops when nothing moved.
-  useIsomorphicLayoutEffect(() => {
-    const viewport = viewportRef.current;
-    const image = imageRef.current;
-    const rect = viewport?.getBoundingClientRect();
-    api.measure(
-      { width: rect?.width ?? 0, height: rect?.height ?? 0 },
-      image === null
-        ? undefined
-        : { width: image.naturalWidth, height: image.naturalHeight },
-    );
-  });
-
-  // The component's initial report, once. The legacy component reported from
-  // its mount effect; a re-render is not a crop change.
-  const reported = useRef(false);
-  useEffect(() => {
-    if (reported.current) return;
-    reported.current = true;
-    api.report();
-  }, [api]);
-
-  // React's delegated wheel listener is passive, so the crop viewport's zoom
-  // needs its own non-passive listener.
-  useIsomorphicLayoutEffect(() => {
-    const node = viewportRef.current;
-    if (node === null) return;
-    const onWheel = (event: WheelEvent): void => api.wheel(event);
-    node.addEventListener("wheel", onWheel, { passive: false });
-    return () => node.removeEventListener("wheel", onWheel);
-  }, [api]);
 
   const grid = usePart(handle as never, "grid");
   const grips: ReactNode[] = [];
@@ -176,9 +126,8 @@ export function ImageCropper(props: ImageCropperProps): ReactElement {
   const crop = usePart(handle as never, "crop", {
     children: createElement(Fragment, null, grid, grips),
   });
-  const image = usePart(handle as never, "image", { ref: setImage });
+  const image = usePart(handle as never, "image");
   const viewport = usePart(handle as never, "viewport", {
-    ref: setViewport,
     children: createElement(Fragment, null, image, crop),
   });
   const zoomOut = usePart(handle as never, "zoom-out");

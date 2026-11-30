@@ -10,13 +10,12 @@
 //
 // @stable — follows semver.
 
-import { For, createEffect } from "solid-js";
+import { For } from "solid-js";
 import type { JSX } from "solid-js";
 import {
   IMAGE_CROPPER_HANDLE_COUNT,
   imageCropperPrimitive,
 } from "@ui-kit/core/primitives/image-cropper";
-import { imageCropperAnchor, imageCropperCaptureViewport, imageCropperReleaseViewport, imageCropperViewportSize } from "@ui-kit/dom";
 import type { PrimitiveImageCropperOptions } from "@ui-kit/core/primitives/image-cropper";
 import type { CropChange, PrimitiveOptions } from "@ui-kit/core";
 import { hostProps } from "./headless-props";
@@ -93,10 +92,6 @@ export function ImageCropper(props: ImageCropperProps): JSX.Element {
       label: props.label ?? "",
       shape: props.shape ?? "rect",
       preview: props.preview !== false,
-      measureViewport: imageCropperViewportSize,
-      measureAnchor: imageCropperAnchor,
-      captureViewport: imageCropperCaptureViewport,
-      releaseViewport: imageCropperReleaseViewport,
     };
     if (props.aspect !== undefined) options.aspect = props.aspect;
     if (props.zoom !== undefined) options.zoom = props.zoom;
@@ -107,39 +102,6 @@ export function ImageCropper(props: ImageCropperProps): JSX.Element {
     return options;
   });
   const presented = handle as unknown as ImageCropperHandle;
-  const api = handle.api;
-
-  let viewportElement: HTMLElement | undefined;
-  let imageElement: HTMLImageElement | undefined;
-  const setViewport = (node: Element): void => {
-    viewportElement = node instanceof HTMLElement ? node : undefined;
-  };
-  const setImage = (node: Element): void => {
-    imageElement = node instanceof HTMLImageElement ? node : undefined;
-  };
-
-  // The two layout facts the attrs are computed from, after every render.
-  // Reading the revision subscribes this effect to a state change, so a zoom
-  // that changes the crop box is measured again before the next paint.
-  createEffect(() => {
-    handle.revision();
-    const rect = viewportElement?.getBoundingClientRect();
-    api.measure(
-      { width: rect?.width ?? 0, height: rect?.height ?? 0 },
-      imageElement === undefined
-        ? undefined
-        : { width: imageElement.naturalWidth, height: imageElement.naturalHeight },
-    );
-  });
-
-  // The component's initial report, once, after the first measurement.
-  let reported = false;
-  createEffect(() => {
-    handle.revision();
-    if (reported) return;
-    reported = true;
-    api.report();
-  });
 
   const gripIndexes = Array.from({ length: IMAGE_CROPPER_HANDLE_COUNT }, (_value, index) => index);
 
@@ -156,14 +118,14 @@ export function ImageCropper(props: ImageCropperProps): JSX.Element {
     </>
   );
   const crop = usePart(presented, "crop", { children: cropView });
-  const image = usePart(presented, "image", { ref: setImage });
+  const image = usePart(presented, "image");
   const viewportView = (
     <>
       {image}
       {crop}
     </>
   );
-  const viewport = usePart(presented, "viewport", { ref: setViewport, children: viewportView });
+  const viewport = usePart(presented, "viewport", { children: viewportView });
   const zoomOut = usePart(presented, "zoom-out");
   const zoomSlider = usePart(presented, "zoom-slider");
   const zoomIn = usePart(presented, "zoom-in");

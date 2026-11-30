@@ -4,6 +4,8 @@
 // instance is awake, leaving SSR and primitive state computation DOM-free.
 //
 // @internal — shared across core primitive slots.
+//
+// @stable — follows semver.
 
 import { createRepeat } from "../interactions/repeat";
 import type { Repeat } from "../interactions/repeat";
@@ -54,6 +56,12 @@ export function bindTextControl<
   }
 
   const syncTextareaLayout = (): void => {
+    if (isInput || isTextarea) {
+      const current = ctx.get() as { readonly value?: unknown };
+      if (typeof current.value === "string" && el.value !== current.value) {
+        el.value = current.value;
+      }
+    }
     if (!isTextarea) {
       return;
     }

@@ -41,6 +41,11 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import {
+  bindWaterfallChartRoot,
+  waterfallChartRovingFor,
+  waterfallChartToggleProbe,
+} from "../bindings/domain-behavior";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";
@@ -488,21 +493,21 @@ export const waterfallChartPrimitive = definePrimitive<
     emptyLabel: "No spans",
     maxTicks: 5,
   },
-  optionNames: [
-    "spans",
-    "selectedId",
-    "defaultSelectedId",
-    "onSelect",
-    "expanded",
-    "defaultExpanded",
-    "onExpandedChange",
-    "label",
-    "emptyLabel",
-    "maxTicks",
-    "format",
-    "roving",
-    "inputFromToggle",
-  ],
+  options: {
+    spans: "list",
+    selectedId: "id",
+    defaultSelectedId: "id",
+    onSelect: "callback",
+    expanded: "list",
+    defaultExpanded: "list",
+    onExpandedChange: "callback",
+    label: "string",
+    emptyLabel: "string",
+    maxTicks: "number",
+    format: "callback",
+    roving: "value",
+    inputFromToggle: "callback",
+  },
   controlled: ["selectedId", "expanded"],
   state: (options) => ({
     selectedId: options.selectedId ?? options.defaultSelectedId,
@@ -511,10 +516,12 @@ export const waterfallChartPrimitive = definePrimitive<
     expanded: [...(options.expanded ?? options.defaultExpanded ?? [])],
   }),
   api: ({ get, set, options, emit }) => {
-    const roving = (): PrimitiveWaterfallChartRoving | undefined => options().roving;
+    let apiObj: PrimitiveWaterfallChartApi | undefined;
+    const roving = (): PrimitiveWaterfallChartRoving =>
+      waterfallChartRovingFor(options(), apiObj as object);
 
     const focus = (id: string): void => {
-      roving()?.focus(id);
+      roving().focus(id);
     };
 
     const setExpanded = (id: string, expand: boolean): void => {
@@ -552,12 +559,12 @@ export const waterfallChartPrimitive = definePrimitive<
       setExpanded(id, !row.expanded);
     };
 
-    return {
+    apiObj = {
       attach(element) {
-        roving()?.attach(element);
+        roving().attach(element);
       },
       sync() {
-        roving()?.sync();
+        roving().sync();
       },
       visibleIds() {
         return viewOf(options(), get().expanded, get().selectedId).rows.map((row) => row.span.id);
@@ -584,10 +591,10 @@ export const waterfallChartPrimitive = definePrimitive<
         if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "Enter") {
           return;
         }
-        if (options().inputFromToggle?.(input) === true) {
+        if (waterfallChartToggleProbe(options(), input)) {
           return;
         }
-        const id = roving()?.focusedRowId();
+        const id = roving().focusedRowId();
         if (id === undefined) {
           return;
         }
@@ -603,6 +610,7 @@ export const waterfallChartPrimitive = definePrimitive<
         setExpanded(id, true);
       },
     };
+    return apiObj;
   },
   slots: (state, options) => {
     const view = viewOf(options, state.expanded, state.selectedId);
@@ -672,8 +680,16 @@ export const waterfallChartPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        role: "list",
+        selects: (current, currentOptions) => [
+          current.expanded,
+          current.selectedId,
+          currentOptions.spans,
+          currentOptions.label,
+        ],
         state: rootState,
         attrs: rootAttrs,
+        bind: bindWaterfallChartRoot,
         on: (_current, _options, ctx) => ({
           keydown: (event) => {
             ctx.api.keyDown(event);
@@ -684,6 +700,7 @@ export const waterfallChartPrimitive = definePrimitive<
       // `WaterfallChartSurface` still resolves to a real part.
       "waterfall-chart": {
         tag: "div",
+        role: "list",
         state: rootState,
         attrs: rootAttrs,
       },
@@ -765,6 +782,13 @@ export const waterfallChartPrimitive = definePrimitive<
       },
       row: {
         tag: "div",
+        role: "listitem",
+        selects: (current, currentOptions, address) => [
+          current.expanded,
+          current.selectedId,
+          currentOptions.spans,
+          address.index,
+        ],
         when: (_current, _options, address) => rowAt(view, address.index) !== undefined,
         state: (_current, _options, address) => {
           const row = rowAt(view, address.index);
@@ -893,6 +917,7 @@ export const waterfallChartPrimitive = definePrimitive<
       },
       empty: {
         tag: "div",
+        role: "listitem",
         when: () => rowCount === 0,
         state: () => ({ label: emptyLabel }),
         attrs: (): Record<string, AttrValue> => ({

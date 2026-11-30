@@ -26,7 +26,6 @@
 import { createElement, Fragment, useCallback, useMemo, useRef } from "react";
 import type {
   CSSProperties,
-  KeyboardEvent as ReactKeyboardEvent,
   ReactElement,
   ReactNode,
   Ref,
@@ -159,18 +158,16 @@ interface PresetRowProps {
   readonly handle: LooseHandle;
   readonly index: number;
   readonly label: string;
-  /** Runs after the primitive's click, so the panel's close has happened. */
-  readonly onChosen: () => void;
 }
 
 /** One preset button. Its own component so a host changing the list keeps the
  * parent's hook count still. */
 function DatePickerPresetRow(props: PresetRowProps): ReactNode {
-  const { handle, index, label, onChosen } = props;
+  const { handle, index, label } = props;
   return usePart(
     handle,
     "preset",
-    { children: label, onClick: onChosen },
+    { children: label },
     undefined,
     { index },
   );
@@ -309,37 +306,6 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     arrowPadding,
   ]);
 
-  /** Focuses whichever control opened the panel. The view-based component returned
-   * focus on every close request, including one the host ignored by keeping
-   * `open` true, so this does not look at the current open state. */
-  const focusOpener = useCallback(() => {
-    if (kernel.openedFrom() === "button") {
-      trigger.current?.focus();
-    } else {
-      field.current?.focus();
-    }
-  }, [kernel]);
-
-  /** The trigger's case: focus comes back only when the press closed the panel. */
-  const settleFocus = useCallback(() => {
-    if (!kernel.isOpen()) {
-      focusOpener();
-    }
-  }, [kernel, focusOpener]);
-
-  /** A chosen day closes the panel and continues in the field. */
-  const choose = useCallback(
-    (date: CivilDate) => {
-      kernel.choose(date);
-      field.current?.focus();
-    },
-    [kernel],
-  );
-
-  const focusField = useCallback(() => {
-    field.current?.focus();
-  }, []);
-
   // The controller api: the kernel's, plus focus, and a close that returns to
   // the field the way the api always did.
   const controllerApi = useMemo<DatePickerApi>(
@@ -380,12 +346,10 @@ export function DatePicker(props: DatePickerProps): ReactElement {
   const clearIcon = usePart(handle as never, "clear-icon", { children: "\u00d7" });
   const clear = usePart(handle as never, "clear", {
     children: clearIcon,
-    onClick: focusField,
   });
   const triggerIcon = usePart(handle as never, "trigger-icon", { children: "\u25be" });
   const triggerNode = usePart(handle as never, "trigger", {
     ref: elementRef(trigger, (node): node is HTMLButtonElement => node instanceof HTMLButtonElement),
-    onClick: settleFocus,
     children: triggerIcon,
   });
   const hintNode = usePart(handle as never, "hint", { children: hint });
@@ -409,7 +373,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       locale,
       label: kernel.calendarLabel(),
       isDateDisabled: (date: CivilDate) => kernel.calendarDisabled(date),
-      onSelect: choose,
+      onSelect: (date: CivilDate) => kernel.choose(date),
       ...(selectedValue === undefined ? {} : { selected: selectedValue }),
       ...(today === undefined ? {} : { today }),
     })
@@ -421,7 +385,6 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       handle: handle as unknown as LooseHandle,
       index,
       label: preset.label,
-      onChosen: focusField,
     }),
   );
   const panelContent = usePart(handle as never, "panel-content", { children });
@@ -455,13 +418,6 @@ export function DatePicker(props: DatePickerProps): ReactElement {
         className,
         style,
         ref,
-        onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
-          // The primitive ran first and called preventDefault when it closed the
-          // panel; only then does focus have somewhere to return to.
-          if (event.key === "Escape" && event.defaultPrevented) {
-            focusOpener();
-          }
-        },
         children: createElement(
           Fragment,
           null,

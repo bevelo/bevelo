@@ -21,7 +21,7 @@
 // @stable — follows semver.
 
 import { createElement, Fragment, useMemo, useRef } from "react";
-import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode, Ref } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 import { passwordInputPrimitive } from "@ui-kit/core";
 import type {
   PasswordInputPartState,
@@ -34,7 +34,6 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PrimitiveOptions } from "@ui-kit/core";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { useIsomorphicLayoutEffect } from "./primitive";
 
 /** The imperative surface a controller carries. */
 export interface PasswordInputApi extends PrimitivePasswordInputApi {
@@ -84,12 +83,6 @@ function elementRef<T extends Element>(
   };
 }
 
-/** A selection to put back after the control's type changed. */
-interface Caret {
-  readonly start: number;
-  readonly end: number;
-}
-
 /**
  * One strength bar. A part addressed by index, so each bar is a component of its
  * own: the number of bars is fixed, but keeping them in child components is what
@@ -137,8 +130,6 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
 
   const kernel = handle.api;
   const control = useRef<HTMLInputElement | null>(null);
-  const caret = useRef<Caret | null>(null);
-  const previousShown = useRef<boolean | null>(null);
 
   const controllerApi = useMemo<PasswordInputApi>(
     () => ({
@@ -158,29 +149,6 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
   );
   useControllerAttach(controller, controllerApi);
 
-  // The type changed, so put the caret back where it was before the swap. Only
-  // a pointer press can have kept focus in the field (the primitive prevents its
-  // mousedown default), so only that path left a snapshot.
-  useIsomorphicLayoutEffect(() => {
-    const shown = handle.instance.get().shown;
-    if (previousShown.current === null) {
-      previousShown.current = shown;
-      return;
-    }
-    if (previousShown.current === shown) {
-      return;
-    }
-    previousShown.current = shown;
-    const node = control.current;
-    const saved = caret.current;
-    caret.current = null;
-    if (node === null || saved === null) {
-      return;
-    }
-    node.focus();
-    node.setSelectionRange(saved.start, saved.end);
-  });
-
   const state = handle.state as unknown as PasswordInputPartState;
   const hintState = handle.part("hint")?.state as
     | { readonly text?: string }
@@ -199,18 +167,6 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
   });
   const toggle = usePart(handle as never, "toggle", {
     children: state.shown ? "Hide" : "Show",
-    onMouseDown: (_event: ReactMouseEvent<HTMLButtonElement>) => {
-      const node = control.current;
-      if (node === null) {
-        return;
-      }
-      // Before the press moves focus; the primitive's mousedown listener then
-      // prevents that move, so the caret is still meaningful after the render.
-      caret.current =
-        document.activeElement === node
-          ? { start: node.selectionStart ?? 0, end: node.selectionEnd ?? 0 }
-          : null;
-    },
   });
   const controlNode = usePart<PasswordInputPartState>(handle as never, "control", {
     ref: elementRef(control, (node): node is HTMLInputElement => node instanceof HTMLInputElement),

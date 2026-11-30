@@ -13,18 +13,41 @@ afterEach(() => {
 });
 
 describe("svelte headless kernel contract", () => {
-  it("resends undefined when a seen option is removed, writes live attrs, and vetoes via host preventDefault", () => {
+  it("resends undefined when a seen option is removed, writes live attrs with zero attrs re-eval, and isolates selects", () => {
     const target = document.createElement("div");
     document.body.append(target);
+    let attrsEval = 0;
+    const itemEval = [0, 0, 0];
     let veto = true;
-    app = mount(Harness, { target, props: { label: "Custom", veto } });
+    app = mount(Harness, {
+      target,
+      props: {
+        label: "Custom",
+        veto,
+        onAttrsEval: () => {
+          attrsEval += 1;
+        },
+        onItemEval: (index: number) => {
+          itemEval[index] = (itemEval[index] ?? 0) + 1;
+        },
+      },
+    });
     flushSync();
 
     const btn = target.querySelector("button")!;
     expect(btn.getAttribute("data-label")).toBe("Custom");
+    const evalsBeforeLive = attrsEval;
 
     (app as unknown as { highlight(i: number): void }).highlight(4);
+    flushSync();
     expect(btn.getAttribute("data-highlighted")).toBe("4");
+    expect(attrsEval).toBe(evalsBeforeLive);
+
+    const itemEvalBeforeSelect = [...itemEval];
+    (app as unknown as { select(i: number): void }).select(1);
+    flushSync();
+    expect(target.querySelector('[data-testid="sv-item-1"]')?.getAttribute("aria-selected")).toBe("true");
+    expect(itemEval[2]).toBe(itemEvalBeforeSelect[2]);
 
     btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(btn.getAttribute("data-count")).toBe("0");

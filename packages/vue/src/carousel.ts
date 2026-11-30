@@ -11,7 +11,6 @@ import { scheduleWithTimeout } from "@ui-kit/core";
 import type { Schedule } from "@ui-kit/core";
 import { carouselPrimitive } from "@ui-kit/core/primitives/carousel";
 import type { PrimitiveCarouselOptions } from "@ui-kit/core/primitives/carousel";
-import { carouselCaptureRegion, carouselReleaseRegion, carouselViewportExtent, inputMovementStaysWithin } from "@ui-kit/dom";
 import { usePrimitive, renderPart } from "./headless";
 
 /** How long one slide takes to travel, in milliseconds. */
@@ -74,10 +73,6 @@ export const Carousel = defineComponent({
       reducedMotion: props.reducedMotion ?? prefersReducedMotionNow(),
       onChange: attrs["onChange"],
       onIndexChange: attrs["onIndexChange"],
-      measureViewport: carouselViewportExtent,
-      captureRegion: carouselCaptureRegion,
-      releaseRegion: carouselReleaseRegion,
-      movementWithinRegion: (input: unknown) => inputMovementStaysWithin(input, '[data-part="region"]'),
     } as Partial<PrimitiveCarouselOptions>));
     const api = handle.api as {
       setPercent(percent: number): void;

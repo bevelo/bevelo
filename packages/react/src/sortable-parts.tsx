@@ -6,17 +6,15 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import type { ReactNode } from "react";
+import { sortableStrictPrimitive } from "@ui-kit/core/primitives/sortable-strict";
+import type { HeadlessRootPropsOf } from "./headless";
 import {
   SortableStrictRoot,
   SortableStrictInstructions,
 } from "./sortable-strict";
 
 /** Props for the composition root: the strict root's props, plus children. */
-export interface SortableRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type SortableRootProps = HeadlessRootPropsOf<typeof sortableStrictPrimitive>;
 
 export const SortableRoot = SortableStrictRoot;
 export const SortableInstructions = SortableStrictInstructions;

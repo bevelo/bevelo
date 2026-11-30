@@ -37,13 +37,12 @@ import {
   tableCellValue,
   tablePrimitive,
 } from "@ui-kit/core/primitives/table";
-import { tablePressBelongsToRow } from "@ui-kit/dom";
 import type {
   PrimitiveTableApi,
   PrimitiveTableOptions,
   PrimitiveTableState,
 } from "@ui-kit/core/primitives/table";
-import { childNodes } from "./description";
+import { childNodes } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 
@@ -127,16 +126,6 @@ const EMPTY_COLUMNS: readonly TableColumn[] = [];
 const EMPTY_ROWS: readonly TableRow[] = [];
 const EMPTY_IDS: readonly string[] = [];
 
-/** The movement keys the adapter follows with DOM focus; the primitive owns them. */
-const FOCUS_KEYS: ReadonlySet<string> = new Set([
-  "ArrowUp",
-  "ArrowDown",
-  "Home",
-  "End",
-  "PageUp",
-  "PageDown",
-]);
-
 /** A cell's content: a string is text, a Child[] renders as the kit's markup. */
 function cellContent(value: TableCell | undefined): JSX.Element {
   if (value === undefined) return undefined as unknown as JSX.Element;
@@ -196,16 +185,7 @@ function TableBodyRow(props: {
   return usePart(
     props.handle as never,
     "row",
-    () => ({
-      children: content,
-      // Runs after the primitive's own click (kit first, host second): it has
-      // moved the cursor when the press belonged to the row, and this focuses
-      // the element the event came from.
-      onClick: (event: MouseEvent) => {
-        if (!tablePressBelongsToRow(event)) return;
-        (event.currentTarget as HTMLElement | null)?.focus();
-      },
-    }),
+    () => ({ children: content }),
     undefined,
     address,
   );
@@ -249,7 +229,6 @@ export function Table(props: TableProps): JSX.Element {
     label: local.label ?? "",
     caption: local.caption ?? "",
     stickyHeader: local.stickyHeader !== false,
-    pressBelongsToRow: tablePressBelongsToRow,
     ...(local.onSortChange === undefined ? {} : { onSortChange: local.onSortChange }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
     ...(local.onSelectionChange === undefined
@@ -260,23 +239,6 @@ export function Table(props: TableProps): JSX.Element {
   });
 
   const handle = usePrimitive(tablePrimitive, options);
-
-  let root: HTMLTableElement | undefined;
-
-  // The primitive moved the tab stop; focus its row. Found by data attribute
-  // because Solid has not necessarily re-rendered the row's tabindex yet.
-  const focusMovingRow = (event: KeyboardEvent): void => {
-    if (!FOCUS_KEYS.has(event.key)) return;
-    if (!event.defaultPrevented) return;
-    const id = handle.instance.get().focused;
-    if (id === undefined || root === undefined) return;
-    for (const candidate of root.querySelectorAll<HTMLElement>("[data-row]")) {
-      if (candidate.getAttribute("data-row") === id) {
-        candidate.focus();
-        return;
-      }
-    }
-  };
 
   const columns = (): readonly TableColumn[] => local.columns ?? EMPTY_COLUMNS;
   const rows = (): readonly TableRow[] => local.rows ?? EMPTY_ROWS;
@@ -351,14 +313,12 @@ export function Table(props: TableProps): JSX.Element {
       return {
         ...element,
         ref: (node: HTMLTableElement | null) => {
-          root = node ?? undefined;
           if (typeof hostRef === "function") {
             hostRef(node);
           } else if (hostRef !== null && hostRef !== undefined && typeof hostRef === "object") {
             hostRef.current = node;
           }
         },
-        onKeyDown: focusMovingRow,
         children: rootChildren,
       };
     },

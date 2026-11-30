@@ -4,10 +4,9 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, h, Fragment } from "vue";
+import { defineComponent, h, Fragment } from "vue";
 import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
 import { treeGridCellValue, treeGridColumns, treeGridPrimitive } from "@ui-kit/core/primitives/tree-grid";
-import { treeGridPressBelongsToRow } from "@ui-kit/dom";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
 
@@ -44,29 +43,11 @@ export const TreeGrid = defineComponent({
       stickyHeader: props.stickyHeader,
       emptyLabel: props.emptyLabel,
       indent: props.indent,
-      pressBelongsToRow: treeGridPressBelongsToRow,
       onExpandedChange: attrs["onExpandedChange"],
       onChange: attrs["onChange"],
       onSelectionChange: attrs["onSelectionChange"],
     }));
     const api = handle.api as { visibleIds(): readonly string[] };
-    const focusedId = (): string | undefined =>
-      (handle.instance as { get(): { focused?: string } }).get().focused;
-
-    const root = ref<HTMLElement | null>(null);
-    const focusMovingRow = (event: KeyboardEvent): void => {
-      if (!event.defaultPrevented) return;
-      const id = focusedId();
-      if (id === undefined) return;
-      const node = root.value;
-      if (node === null) return;
-      for (const candidate of node.querySelectorAll<HTMLElement>("[data-id]")) {
-        if (candidate.getAttribute("data-id") === id) {
-          candidate.focus();
-          return;
-        }
-      }
-    };
 
     return () => {
       void handle.revision.value;
@@ -105,14 +86,13 @@ export const TreeGrid = defineComponent({
             });
           });
           bodyRows.push(
-            renderPart(handle as never, "row", {
-              key: id,
-              onClick: (event: { target: EventTarget | null; currentTarget: HTMLElement }) => {
-                if (!treeGridPressBelongsToRow(event)) return;
-                if (focusedId() !== id) return;
-                event.currentTarget.focus();
-              },
-            }, [h(Fragment, null, [treeCell, ...(cells as never[])] as never)], address),
+            renderPart(
+              handle as never,
+              "row",
+              { key: id },
+              [h(Fragment, null, [treeCell, ...(cells as never[])] as never)],
+              address,
+            ),
           );
         });
       }
@@ -126,12 +106,7 @@ export const TreeGrid = defineComponent({
       const body = renderPart(handle as never, "body", { key: "body" }, bodyRows as never);
       const captionPart = renderPart(handle as never, "caption", { key: "caption" }, props.caption);
 
-      const host: Record<string, unknown> = {
-        ref: (node: unknown) => {
-          root.value = node as HTMLElement | null;
-        },
-        onKeydown: focusMovingRow,
-      };
+      const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onExpandedChange" || key === "onChange" || key === "onSelectionChange" || key === "ref") continue;
         host[key] = value;

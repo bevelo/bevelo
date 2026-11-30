@@ -6,8 +6,8 @@ import {
   inputProfile,
   mediaChanges,
   mediaSnapshot,
-} from "../../src/foundation/platform/media";
-import type { MediaFacts, MediaSnapshot } from "../../src/foundation/platform/index";
+} from "../../../dom/src/foundation/platform/media";
+import type { MediaFacts, MediaSnapshot } from "../../../dom/src/foundation/platform/index";
 
 function facts(answers: Readonly<Record<string, boolean>>, extra: Omit<MediaFacts, "matches"> = {}): MediaFacts {
   return {

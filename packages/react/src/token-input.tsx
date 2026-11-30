@@ -1,8 +1,8 @@
 /**
  * @stable
  */
-import { createElement, Fragment, useCallback, useRef } from "react";
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode, Ref } from "react";
+import { createElement, Fragment } from "react";
+import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { tokenInputPrimitive } from "@ui-kit/core/primitives/token-input";
 import type {
   PrimitiveToken,
@@ -66,33 +66,17 @@ type TokenHandle = HeadlessHandle<
 const NO_TOKENS: readonly PrimitiveToken[] = [];
 const NO_SUGGESTIONS: readonly string[] = [];
 
-/** Focuses the chip whose `data-token-id` is the new tab stop. */
-function focusChip(group: Element, id: string): void {
-  if (id === "") {
-    return;
-  }
-  for (const candidate of group.querySelectorAll<HTMLElement>('[data-part="input-token"]')) {
-    if (candidate.getAttribute("data-token-id") === id) {
-      candidate.focus();
-      return;
-    }
-  }
-}
-
 /** One committed chip: its label and its remove button. */
 function TokenChip(props: {
   readonly handle: TokenHandle;
   readonly index: number;
   readonly label: string;
-  readonly onRemoved: () => void;
 }): ReactNode {
-  const { handle, index, label, onRemoved } = props;
-  // The remove button's own click removes the token (kit first); the host's click
-  // then returns focus to the field, as the view-based component did.
+  const { handle, index, label } = props;
   const remove = usePart(
     handle as never,
     "input-token-remove",
-    { children: "\u00d7", onClick: () => onRemoved() },
+    { children: "\u00d7" },
     undefined,
     { index },
   );
@@ -153,40 +137,18 @@ export function TokenInput(props: TokenInputProps): ReactElement {
     ...(onQueryChange === undefined ? {} : { onQueryChange }),
   });
 
-  const editorRef = useRef<HTMLInputElement | null>(null);
-  const setEditor = useCallback((node: HTMLInputElement | null) => {
-    editorRef.current = node;
-  }, []);
-  const focusEditor = useCallback(() => {
-    editorRef.current?.focus();
-  }, []);
-
   const chips = usePart(handle as never, "chips", {
-    // Runs after the primitive's chip keydown. Delete or Backspace on a chip removed
-    // it, so focus goes back to the field; an arrow or Home/End moved the tab stop,
-    // so focus follows it.
-    onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
-      if (!event.nativeEvent.defaultPrevented) {
-        return;
-      }
-      if (event.key === "Delete" || event.key === "Backspace") {
-        focusEditor();
-        return;
-      }
-      focusChip(event.currentTarget, handle.api.focusId());
-    },
     children: tokens.map((token, index) =>
       createElement(TokenChip, {
         key: token.id,
         handle,
         index,
         label: token.label,
-        onRemoved: focusEditor,
       }),
     ),
   });
 
-  const editor = usePart(handle as never, "input-editor", { ref: setEditor });
+  const editor = usePart(handle as never, "input-editor", {});
 
   // The rows are created for the visible suggestions; the primitive decides whether
   // the listbox exists at all.

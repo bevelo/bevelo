@@ -34,7 +34,8 @@
 import { isValidElement, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
-import type { Child, Description } from "@ui-kit/core";
+import { isDescription } from "@ui-kit/core";
+import type { Child } from "@ui-kit/core";
 
 /** The instance's slot elements by name, as the legacy kernel shaped them. */
 type Slots = Readonly<Record<string, HTMLElement | undefined>>;
@@ -127,14 +128,6 @@ export function useSlotPortals(
     bump((version) => version + 1);
   });
   return nodes;
-}
-
-function isDescription(value: unknown): value is Description {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { tag?: unknown }).tag === "string"
-  );
 }
 
 /** Whether React itself can render the value inside a portal. */

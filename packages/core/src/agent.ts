@@ -31,7 +31,6 @@
 import { accessibleName, accessibleRole } from "./a11y";
 import { trackInputModality } from "./foundation/focus";
 import type { InputModality, InputModalityTracker } from "./foundation/focus";
-import { descriptionOf, onPatch } from "./render";
 import { flush, type Cleanup } from "./signal";
 
 /**
@@ -71,10 +70,33 @@ export interface AgentContract {
 }
 
 const components = new WeakMap<Element, AgentComponentInfo>();
+const kitElements = new WeakSet<Element>();
+const commitListeners = new Set<(root: Element) => void>();
+
+/** Marks an element as owned by a primitive slot so agent edits treat its value as state-backed. */
+export function registerAgentElement(element: Element): void {
+  kitElements.add(element);
+}
+
+/** Removes a primitive slot element marker on dispose. */
+export function unregisterAgentElement(element: Element): void {
+  kitElements.delete(element);
+}
+
+/** Notifies active `observe()` subscribers when a primitive instance commits DOM updates. */
+export function notifyAgentCommit(root: Element): void {
+  if (commitListeners.size === 0) {
+    return;
+  }
+  for (const listener of commitListeners) {
+    listener(root);
+  }
+}
 
 /** Called by the runtime when an instance is created. */
 export function registerAgentComponent(element: Element, info: AgentComponentInfo): void {
   components.set(element, info);
+  kitElements.add(element);
 }
 
 /** One component that left the page, as it was when it did. */
@@ -108,6 +130,7 @@ let agentUsed = false;
 export function unregisterAgentComponent(element: Element): void {
   const info = components.get(element);
   components.delete(element);
+  kitElements.delete(element);
   if (info === undefined || !agentUsed) {
     return;
   }
@@ -1382,12 +1405,12 @@ function overlapsScope(within: Element | Document, root: Element): boolean {
  * `within` — kit components and host markup alike, because both are described
  * by the same walk `snapshot` uses.
  *
- * Commit detection has exactly two sources: the renderer's `onPatch` for kit
- * DOM, and a `MutationObserver` plus input/change/focus events for host markup
- * (property-level writes like an input's `value` never reach a MutationObserver).
- * Everything batches into one microtask scan, so a gesture that moves through
- * twenty frames reports once — at commit, because drafts never reach `view()`.
- * The first scan is a silent baseline: subscribing is not a change.
+ * Commit detection has two sources: `notifyAgentCommit` from bound primitive
+ * instances for kit DOM, and a `MutationObserver` plus input/change/focus events
+ * for host markup (property-level writes like an input's `value` never reach a
+ * MutationObserver). Everything batches into one microtask scan, so a gesture
+ * that moves through twenty frames reports once — at commit. The first scan is
+ * a silent baseline: subscribing is not a change.
  *
  * `meta.source` is `"programmatic"` for changes `act` caused and the last
  * trusted modality otherwise; untrusted synthetic events cannot pose as a
@@ -1437,11 +1460,12 @@ export function observe(
     queueMicrotask(emit);
   };
 
-  const unpatch = onPatch((root) => {
+  const onCommit = (root: Element): void => {
     if (overlapsScope(within, root)) {
       schedule();
     }
-  });
+  };
+  commitListeners.add(onCommit);
 
   const observer = new MutationObserver(schedule);
   observer.observe(within, {
@@ -1458,7 +1482,7 @@ export function observe(
   within.addEventListener("focusout", onDomEvent, true);
 
   return () => {
-    unpatch();
+    commitListeners.delete(onCommit);
     observer.disconnect();
     within.removeEventListener("input", onDomEvent, true);
     within.removeEventListener("change", onDomEvent, true);
@@ -1493,7 +1517,7 @@ function isHostEditable(
     (element instanceof HTMLInputElement ||
       element instanceof HTMLTextAreaElement ||
       element instanceof HTMLSelectElement) &&
-    descriptionOf(element) === undefined
+    !kitElements.has(element)
   );
 }
 

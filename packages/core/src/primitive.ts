@@ -268,8 +268,6 @@ export interface PrimitiveInstance<Options extends PrimitiveOptions, State, Api>
   readonly name: string;
   readonly api: Api;
   readonly agentConfig?: PrimitiveAgentConfig<State>;
-  /** True when the primitive declares `options` schema (v2 kernel: host handlers veto via preventDefault). */
-  readonly hostFirst?: boolean;
   /** Options with aliases folded: the canonical name and every alias hold the
    * same callback. */
   readonly options: () => Options;
@@ -610,7 +608,6 @@ export function definePrimitive<
         name: definition.name,
         api,
         ...(definition.agent === undefined ? {} : { agentConfig: definition.agent }),
-        ...(definition.options === undefined ? {} : { hostFirst: true }),
         options: optionsOf,
         get,
         part,

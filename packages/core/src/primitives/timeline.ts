@@ -65,7 +65,11 @@ export const timelinePrimitive = definePrimitive<
 >({
   name: "timeline",
   defaults: { items: NO_ITEMS, orientation: "vertical", label: "Timeline" },
-  optionNames: ["items", "orientation", "label"],
+  options: {
+    items: "list",
+    orientation: "string",
+    label: "string",
+  },
   state: (options) => ({
     items: itemsOf(options),
     orientation: options.orientation ?? "vertical",
@@ -98,6 +102,11 @@ export const timelinePrimitive = definePrimitive<
     return {
       root: {
         tag: "ol",
+        selects: (_current, currentOptions) => [
+          itemsOf(currentOptions).length,
+          currentOptions.orientation,
+          currentOptions.label,
+        ],
         state: surfaceState,
         attrs: surfaceAttrs,
       },
@@ -112,6 +121,10 @@ export const timelinePrimitive = definePrimitive<
       },
       item: {
         tag: "li",
+        selects: (_current, currentOptions, address) => [
+          itemAt(currentOptions, address),
+          positionOf(address) === itemsOf(currentOptions).length - 1,
+        ],
         when: (_current, current, address) => itemAt(current, address) !== undefined,
         state: (_current, current, address) => {
           const item = itemAt(current, address);

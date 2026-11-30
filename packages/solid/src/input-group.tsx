@@ -18,7 +18,7 @@ import type { JSX } from "solid-js";
 import { buttonPrimitive } from "@ui-kit/core";
 import { inputGroupPrimitive } from "@ui-kit/core/primitives/button";
 import type { Child } from "@ui-kit/core";
-import { childNodes, isDescriptionList } from "./description";
+import { childNodes, isDescriptionList } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 
 export type InputGroupProps = {

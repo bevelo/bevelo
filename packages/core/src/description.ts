@@ -36,3 +36,32 @@ export interface Description {
 }
 
 export type Child = Description | string | number | null | undefined | false;
+
+/** Whether a value is a `Description` node (`{ tag, ... }`). */
+export function isDescription(value: unknown): value is Description {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "tag" in value &&
+    typeof (value as { tag?: unknown }).tag === "string"
+  );
+}
+
+/** Whether a value is valid inside the description channel (a `Description` or text/empty node). */
+export function isDescriptionChild(value: unknown): value is Child {
+  if (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    value === null ||
+    value === undefined ||
+    value === false
+  ) {
+    return true;
+  }
+  return isDescription(value);
+}
+
+/** Whether `value` is a list of description children. */
+export function isDescriptionList(value: unknown): value is readonly Child[] {
+  return Array.isArray(value) && value.every(isDescriptionChild);
+}

@@ -14,7 +14,6 @@
 
 import { For, createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { ratingStarFractionForPress, ratingStarIndexForInput } from "@ui-kit/dom";
 import { ratingPrimitive } from "@ui-kit/core/primitives/rating";
 import type { PrimitiveRatingOptions } from "@ui-kit/core/primitives/rating";
 import { usePart, usePrimitive } from "./headless";
@@ -101,8 +100,6 @@ export function Rating(props: RatingProps): JSX.Element {
     allowHalf: local.allowHalf === true,
     label: local.label ?? "Rating",
     name: local.name ?? "",
-    starIndexForInput: ratingStarIndexForInput,
-    starFractionForPress: ratingStarFractionForPress,
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
     ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
   });

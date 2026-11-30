@@ -19,15 +19,12 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import type { JSX } from "solid-js";
 import { treeGridPrimitive } from "@ui-kit/core/primitives/tree-grid";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface TreeGridRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: JSX.Element;
-}
+export type TreeGridRootProps = HeadlessRootPropsOf<typeof treeGridPrimitive>;
 
 const parts = createParts(treeGridPrimitive, {
   root: "table",

@@ -10,7 +10,6 @@ import type {
   PrimitiveColorPickerOptions,
   PrimitiveColorPickerState,
 } from "@ui-kit/core/primitives/color-picker";
-import { startPadSession } from "@ui-kit/dom";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
@@ -252,7 +251,6 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     // calls it once, so the host's spelling reaches the same handler.
     ...(onChange === undefined ? {} : { onChange }),
     ...(onValueChange === undefined ? {} : { onValueChange }),
-    startPadSession,
   });
 
   const api = handle.api;
@@ -392,7 +390,6 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
     parts: true,
     ...(onChange === undefined ? {} : { onChange }),
     ...(onValueChange === undefined ? {} : { onValueChange }),
-    startPadSession,
   });
 
   const api = handle.api;

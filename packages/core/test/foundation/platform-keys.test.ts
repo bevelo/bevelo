@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { isTouchDevice, platformOf } from "../../src/foundation/platform/environment";
-import { keycapOrder, keycaps } from "../../src/foundation/platform/keycaps";
+import { isTouchDevice, platformOf } from "../../../dom/src/foundation/platform/environment";
+import { keycapOrder, keycaps } from "../../../dom/src/foundation/platform/keycaps";
 
 const MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15";
 const IPAD_AS_MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15";

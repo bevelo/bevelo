@@ -29,10 +29,9 @@
 
 import { Index, createEffect, onCleanup, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { isServer } from "solid-js/web";
-import { createElement as createDescription } from "@ui-kit/core";
-import type { AutocompleteFilter, Child, Description } from "@ui-kit/core";
+import type { AutocompleteFilter, Child } from "@ui-kit/core";
 import { autocompletePrimitive } from "@ui-kit/core/primitives/autocomplete";
+import { renderDescriptionChildren } from "./description-content";
 import type {
   PrimitiveAutocompleteApi,
   PrimitiveAutocompleteOptions,
@@ -142,16 +141,7 @@ function iconContent(icon: Child | JSX.Element | undefined): JSX.Element {
   if (icon === undefined || icon === null || typeof icon === "boolean") {
     return null;
   }
-  if (typeof icon === "string" || typeof icon === "number") {
-    return icon as JSX.Element;
-  }
-  if (typeof icon === "object" && "tag" in (icon as object)) {
-    if (isServer) {
-      return null;
-    }
-    return createDescription(icon as unknown as Description) as unknown as JSX.Element;
-  }
-  return icon as JSX.Element;
+  return renderDescriptionChildren(icon);
 }
 
 /** One suggestion row; the option is an accessor, so a filtered list keeps it live. */

@@ -2,7 +2,7 @@
  * @stable
  */
 import { createElement, Fragment, type CSSProperties, type ReactNode, type Ref } from "react";
-import { collapsiblePrimitive } from "@ui-kit/core";
+import { collapsiblePrimitive, isDescriptionList } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -58,22 +58,6 @@ export type CollapsibleProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
-
-/** Whether this value is the description channel rather than React content. */
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (child) =>
-        child === null ||
-        child === undefined ||
-        child === false ||
-        typeof child === "string" ||
-        typeof child === "number" ||
-        (typeof child === "object" && "tag" in (child as Record<string, unknown>)),
-    )
-  );
-}
 
 export function Collapsible(props: CollapsibleProps): ReactNode {
   const {

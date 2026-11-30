@@ -35,7 +35,6 @@ import type {
   PrimitiveColorPickerOptions,
   PrimitiveColorPickerState,
 } from "@ui-kit/core/primitives/color-picker";
-import { startPadSession } from "@ui-kit/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
 import { hostProps } from "./headless-props";
@@ -157,7 +156,6 @@ function ColorPickerWhole(props: ColorPickerProps): JSX.Element {
       presets: props.presets ?? EMPTY_PRESETS,
       ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
       ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
-      startPadSession,
     }),
   );
 
@@ -263,7 +261,6 @@ function ColorPickerComposition(props: ComposedColorPickerProps): JSX.Element {
       parts: true,
       ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
       ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
-      startPadSession,
     }),
   );
 

@@ -4,10 +4,9 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment, watchPostEffect } from "vue";
+import { defineComponent, h, Fragment } from "vue";
 import { waterfallChartPrimitive } from "@ui-kit/core/primitives/waterfall-chart";
 import type { WaterfallSpan } from "@ui-kit/core/primitives/waterfall-chart";
-import { createWaterfallChartRoving, inputTargetWithin } from "@ui-kit/dom";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
 
@@ -28,7 +27,6 @@ export const WaterfallChart = defineComponent({
     format: { type: Function, required: false },
   },
   setup(props, { attrs }) {
-    const roving = createWaterfallChartRoving();
     const handle = usePrimitive(waterfallChartPrimitive, () => ({
       spans: (props.spans as readonly WaterfallSpan[] | undefined) ?? NO_SPANS,
       selectedId: props.selectedId,
@@ -41,19 +39,10 @@ export const WaterfallChart = defineComponent({
       emptyLabel: props.emptyLabel ?? "No spans",
       maxTicks: props.maxTicks ?? 5,
       format: props.format,
-      roving,
-      inputFromToggle: (input: unknown) => inputTargetWithin(input, "[data-toggle]"),
     }));
     const api = handle.api as {
-      attach(node: HTMLElement | null): void;
-      sync(): void;
       visibleIds(): readonly string[];
     };
-
-    watchPostEffect(() => {
-      void handle.revision.value;
-      api.sync();
-    });
 
     const stateOf = (name: string, address?: { index: number }): Record<string, unknown> => {
       return (handle.part(name as never, address as never)?.state ?? {}) as Record<string, unknown>;
@@ -110,11 +99,7 @@ export const WaterfallChart = defineComponent({
         h("span", { role: "status" }, emptyLabel),
       ]);
 
-      const host: Record<string, unknown> = {
-        ref: (node: unknown) => {
-          api.attach(node instanceof HTMLElement ? node : null);
-        },
-      };
+      const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onSelect" || key === "onExpandedChange" || key === "ref") continue;
         host[key] = value;

@@ -228,7 +228,10 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
     private slotCaptured = false;
     private readonly propertyOverrides = new Map<string, unknown>();
     private readonly partRefs = new Map<string, (el: HTMLElement | null) => void>();
-    private readonly boundParts = new Map<string, { el: HTMLElement | null; handle: BoundPartHandle | null }>();
+    private readonly boundParts = new Map<
+      string,
+      { el: HTMLElement | null; handle: BoundPartHandle | null; address: PartAddress | undefined }
+    >();
 
     connectedCallback(): void {
       if (this.inner !== undefined) return;
@@ -360,8 +363,10 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
           const instance = this.inner;
           let entry = this.boundParts.get(key);
           if (entry === undefined) {
-            entry = { el: null, handle: null };
+            entry = { el: null, handle: null, address: addrObj };
             this.boundParts.set(key, entry);
+          } else {
+            entry.address = addrObj;
           }
           if (el !== entry.el) {
             entry.handle?.dispose();
@@ -375,6 +380,10 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
           }
         };
         this.partRefs.set(key, ref);
+      }
+      const existing = this.boundParts.get(key);
+      if (existing !== undefined) {
+        existing.address = addrObj;
       }
       return ref;
     }
@@ -435,6 +444,11 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
           hostPortalContainers.delete(this);
           this.portalContainer.remove();
           this.portalContainer = undefined;
+        }
+      }
+      for (const entry of this.boundParts.values()) {
+        if (entry.el !== null && entry.handle !== null) {
+          entry.handle.sync(entry.address);
         }
       }
       definition.afterRender?.(this, this.inner as Instance);

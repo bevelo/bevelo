@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { createElement, Fragment, useRef } from "react";
+import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
 import {
@@ -9,7 +9,6 @@ import {
   treeGridColumns,
   treeGridPrimitive,
 } from "@ui-kit/core/primitives/tree-grid";
-import { treeGridPressBelongsToRow } from "@ui-kit/dom";
 import type {
   PrimitiveTreeGridApi,
   PrimitiveTreeGridOptions,
@@ -169,19 +168,7 @@ function TreeGridRow(props: {
   return usePart(
     props.handle as never,
     "row",
-    {
-      children: createElement(Fragment, null, treeCell, cells),
-      // Runs after the primitive's own click: it has moved the cursor when the
-      // press belonged to an enabled row, and this focuses the row element.
-      onClick: (event: {
-        readonly target: EventTarget | null;
-        readonly currentTarget: EventTarget & HTMLElement;
-      }) => {
-        if (!treeGridPressBelongsToRow(event)) return;
-        if (props.handle.instance.get().focused !== props.id) return;
-        event.currentTarget.focus();
-      },
-    },
+    { children: createElement(Fragment, null, treeCell, cells) },
     undefined,
     address,
   );
@@ -237,7 +224,6 @@ export function TreeGrid(props: TreeGridProps): ReactElement {
     stickyHeader,
     emptyLabel,
     indent,
-    pressBelongsToRow: treeGridPressBelongsToRow,
     ...(onExpandedChange === undefined ? {} : { onExpandedChange }),
     ...(onChange === undefined ? {} : { onChange }),
     ...(onSelectionChange === undefined ? {} : { onSelectionChange }),
@@ -245,32 +231,6 @@ export function TreeGrid(props: TreeGridProps): ReactElement {
 
   const effectiveColumns = treeGridColumns({ columns, items });
   const dataColumns = effectiveColumns.slice(1);
-
-  const root = useRef<HTMLTableElement | null>(null);
-  const mergedRef = (node: HTMLTableElement | null): void => {
-    root.current = node;
-    if (typeof hostRef === "function") {
-      hostRef(node);
-    } else if (hostRef !== null && hostRef !== undefined) {
-      (hostRef as { current: HTMLTableElement | null }).current = node;
-    }
-  };
-
-  // The primitive moved the cursor; focus its row. Found by data attribute
-  // because React may not have re-rendered the rows' tabindex yet.
-  const focusMovingRow = (event: { readonly nativeEvent: Event }): void => {
-    if (!event.nativeEvent.defaultPrevented) return;
-    const id = handle.instance.get().focused;
-    if (id === undefined) return;
-    const node = root.current;
-    if (node === null) return;
-    for (const candidate of node.querySelectorAll<HTMLElement>("[data-id]")) {
-      if (candidate.getAttribute("data-id") === id) {
-        candidate.focus();
-        return;
-      }
-    }
-  };
 
   const headerCells = effectiveColumns.map((column, index) =>
     createElement(TreeGridHeaderCell, {
@@ -324,8 +284,7 @@ export function TreeGrid(props: TreeGridProps): ReactElement {
       ...element,
       className,
       style,
-      ref: mergedRef,
-      onKeyDown: focusMovingRow,
+      ref: hostRef,
       children: createElement(Fragment, null, captionPart, head, body),
     },
     render as never,

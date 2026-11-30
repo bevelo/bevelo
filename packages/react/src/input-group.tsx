@@ -17,7 +17,7 @@
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import { buttonPrimitive } from "@ui-kit/core";
+import { buttonPrimitive, isDescriptionList } from "@ui-kit/core";
 import { inputGroupPrimitive } from "@ui-kit/core/primitives/button";
 import type { Child } from "@ui-kit/core";
 import { hostChannelProps } from "./host-channels";
@@ -147,19 +147,4 @@ export function InputGroup(props: InputGroupProps): ReactElement {
 
 InputGroup.displayName = "input-group";
 
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return Array.isArray(value) && value.every(isDescriptionChild);
-}
 
-function isDescriptionChild(value: unknown): boolean {
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    value === null ||
-    value === undefined ||
-    value === false
-  ) {
-    return true;
-  }
-  return typeof value === "object" && "tag" in (value as Record<string, unknown>);
-}

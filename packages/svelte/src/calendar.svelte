@@ -6,7 +6,7 @@
   import { calendarPrimitive } from "@ui-kit/core";
   import type { CivilDate } from "@ui-kit/date";
   import { formatISODate } from "@ui-kit/date";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
 
   let {
     month = undefined, defaultMonth = undefined, today = undefined,
@@ -30,20 +30,6 @@
     months(): readonly { value: number; label: string; disabled?: boolean }[];
     years(): readonly number[];
   };
-
-  let gridNode = $state<HTMLElement | null>(null);
-
-  // Focus follows `focusIso`: only a gesture sets it, so a host re-render
-  // does not steal focus, while an arrow key lands on the cell the tab stop
-  // moved to.
-  $effect(() => {
-    handle.revision;
-    const focusIso = (handle.state as { focusIso?: string }).focusIso;
-    if (focusIso === undefined) {
-      return;
-    }
-    gridNode?.querySelector<HTMLElement>(`[data-date="${focusIso}"]`)?.focus();
-  });
 
   function stateOf(name: string, address?: { index: number }): Record<string, unknown> {
     return (handle.part(name, address)?.state ?? {}) as Record<string, unknown>;
@@ -120,9 +106,9 @@
       </svelte:element>
     {/if}
     {#if root}
-      <svelte:element this={root.tag} bind:this={gridNode} {...partProps(root, id !== undefined ? { id } : {})}>{@render gridBody()}</svelte:element>
+      <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, id !== undefined ? { id } : {})}>{@render gridBody()}</svelte:element>
     {/if}
   </svelte:element>
 {:else if root}
-  <svelte:element this={root.tag} bind:this={gridNode} {...partProps(root, { ...rest, ...(id !== undefined ? { id } : {}) })}>{@render gridBody()}</svelte:element>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, { ...rest, ...(id !== undefined ? { id } : {}) })}>{@render gridBody()}</svelte:element>
 {/if}

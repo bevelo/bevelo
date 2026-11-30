@@ -19,6 +19,7 @@
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { isDescriptionList } from "@ui-kit/core";
 import { iconButtonPrimitive } from "@ui-kit/core/primitives/button";
 import type { Child, PressDetails } from "@ui-kit/core";
 import { hostChannelProps } from "./host-channels";
@@ -138,20 +139,3 @@ export function IconButton(props: IconButtonProps): ReactElement {
 }
 
 IconButton.displayName = "icon-button";
-
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return Array.isArray(value) && value.every(isDescriptionChild);
-}
-
-function isDescriptionChild(value: unknown): boolean {
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    value === null ||
-    value === undefined ||
-    value === false
-  ) {
-    return true;
-  }
-  return typeof value === "object" && "tag" in (value as Record<string, unknown>);
-}

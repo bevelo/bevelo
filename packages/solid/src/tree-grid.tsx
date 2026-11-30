@@ -29,14 +29,13 @@ import {
   treeGridColumns,
   treeGridPrimitive,
 } from "@ui-kit/core/primitives/tree-grid";
-import { treeGridPressBelongsToRow } from "@ui-kit/dom";
 import type {
   PrimitiveTreeGridApi,
   PrimitiveTreeGridOptions,
   PrimitiveTreeGridSelection,
   PrimitiveTreeGridState,
 } from "@ui-kit/core/primitives/tree-grid";
-import { childNodes } from "./description";
+import { childNodes } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 
@@ -203,13 +202,6 @@ function TreeGridRow(props: {
           </For>
         </>
       ),
-      // Runs after the primitive's own click: it has moved the cursor when the
-      // press belonged to an enabled row, and this focuses the row element.
-      onClick: (event: MouseEvent) => {
-        if (!treeGridPressBelongsToRow(event)) return;
-        if (props.handle.instance.get().focused !== props.id) return;
-        (event.currentTarget as HTMLElement | null)?.focus();
-      },
     }),
     undefined,
     address,
@@ -246,7 +238,6 @@ export function TreeGrid(props: TreeGridProps): JSX.Element {
     stickyHeader: local.stickyHeader !== false,
     emptyLabel: local.emptyLabel ?? "No rows",
     indent: local.indent ?? 16,
-    pressBelongsToRow: treeGridPressBelongsToRow,
     ...(local.onExpandedChange === undefined
       ? {}
       : { onExpandedChange: local.onExpandedChange }),
@@ -260,22 +251,6 @@ export function TreeGrid(props: TreeGridProps): JSX.Element {
 
   const columns = createMemo(() => treeGridColumns({ columns: local.columns ?? EMPTY_COLUMNS }));
   const dataColumns = createMemo(() => columns().slice(1));
-
-  let root: HTMLTableElement | undefined;
-
-  // The primitive moved the cursor; focus its row. Found by data attribute
-  // because Solid has not necessarily re-rendered the rows' tabindex yet.
-  const focusMovingRow = (event: KeyboardEvent): void => {
-    if (!event.defaultPrevented) return;
-    const id = handle.instance.get().focused;
-    if (id === undefined || root === undefined) return;
-    for (const candidate of root.querySelectorAll<HTMLElement>("[data-id]")) {
-      if (candidate.getAttribute("data-id") === id) {
-        candidate.focus();
-        return;
-      }
-    }
-  };
 
   const headerCells = createMemo(() =>
     columns().map((column, index) => (
@@ -345,14 +320,12 @@ export function TreeGrid(props: TreeGridProps): JSX.Element {
       return {
         ...element,
         ref: (node: HTMLTableElement | null) => {
-          root = node ?? undefined;
           if (typeof hostRef === "function") {
             hostRef(node);
           } else if (hostRef !== null && hostRef !== undefined && typeof hostRef === "object") {
             hostRef.current = node;
           }
         },
-        onKeyDown: focusMovingRow,
         children: (
           <>
             {captionPart}

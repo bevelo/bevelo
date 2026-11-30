@@ -156,7 +156,13 @@ export const virtualListPrimitive = definePrimitive<
     height: DEFAULT_HEIGHT,
     label: "",
   },
-  optionNames: ["count", "itemSize", "overscan", "height", "label"],
+  options: {
+    count: "number",
+    itemSize: "number",
+    overscan: "number",
+    height: "number",
+    label: "string",
+  },
   state: (options) => initialState(options),
   sync: (options, state) =>
     stateFor(
@@ -253,6 +259,16 @@ export const virtualListPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        role: "list",
+        selects: (current, currentOptions) => [
+          current.start,
+          current.end,
+          current.offset,
+          current.total,
+          currentOptions.count,
+          currentOptions.height,
+          currentOptions.label,
+        ],
         bind: (el, ctx) => bindVirtualListViewport(el, ctx),
         state: rootState,
         attrs: rootAttrs,
@@ -261,6 +277,15 @@ export const virtualListPrimitive = definePrimitive<
       // its place in the data set, and `when` keeps out-of-window indexes absent.
       row: {
         tag: "div",
+        role: "listitem",
+        selects: (current, currentOptions, address) => [
+          current.start,
+          current.end,
+          current.offset,
+          currentOptions.itemSize,
+          currentOptions.count,
+          address.index,
+        ],
         when: (current, _options, address) =>
           address.index !== undefined &&
           address.index >= current.start &&

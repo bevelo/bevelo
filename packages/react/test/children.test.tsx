@@ -8,10 +8,17 @@ import { Component, memo } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createElement as buildDom } from "@ui-kit/core";
 import type { Child, Description } from "@ui-kit/core";
 import { hasUnsupportedContent, toChildren } from "../src/children";
 import { Button } from "../src/button";
+
+function buildDom(description: Description): HTMLElement {
+  const element = document.createElement(description.tag);
+  for (const [type, listener] of Object.entries(description.on ?? {})) {
+    element.addEventListener(type, listener);
+  }
+  return element;
+}
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

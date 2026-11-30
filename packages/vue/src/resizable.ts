@@ -7,7 +7,6 @@
 import { defineComponent } from "vue";
 import { resizablePrimitive } from "@ui-kit/core/primitives/resizable";
 import type { PrimitiveResizableOptions } from "@ui-kit/core/primitives/resizable";
-import { resizableGroupExtent, resizablePrepareDrag, resizableReleaseDrag } from "@ui-kit/dom";
 import type { ResizablePanel } from "@ui-kit/core";
 import { usePrimitive, renderPart } from "./headless";
 
@@ -30,9 +29,6 @@ export const Resizable = defineComponent({
       disabled: props.disabled,
       label: props.label,
       onResize: attrs["onResize"],
-      measureGroup: resizableGroupExtent,
-      prepareDrag: resizablePrepareDrag,
-      releaseDrag: resizableReleaseDrag,
     } as Partial<PrimitiveResizableOptions>));
 
     return () => {

@@ -1,10 +1,8 @@
 <script lang="ts">
-  // Strict virtual-list proof on Svelte: Svelte owns the elements, the shared
-  // binding reports plain scroll facts, and the primitive owns only windowing.
-  import { onDestroy } from "svelte";
-  import { createVirtualListBinding } from "@ui-kit/core/bindings/virtual-list";
+  // Strict virtual-list proof on Svelte: Svelte owns the elements, `usePrimitive`
+  // + `bindPartAction` binds Core's viewport listener, and the primitive owns windowing.
   import { virtualListPrimitive } from "@ui-kit/core/primitives/virtual-list";
-  import type { AttrValue } from "@ui-kit/core/description";
+  import { bindPartAction, partProps, usePrimitive } from "./headless.svelte";
 
   let {
     count,
@@ -22,84 +20,44 @@
     renderRow?: (index: number) => unknown;
   } = $props();
 
-  function attrsOf(part: { readonly attrs: Record<string, AttrValue> } | undefined): Record<string, unknown> {
-    const out: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(part?.attrs ?? {})) {
-      if (value !== undefined && value !== false) out[key] = value === true ? "" : value;
-    }
-    return out;
-  }
+  const handle = usePrimitive(virtualListPrimitive as never, () => ({
+    count,
+    itemSize,
+    overscan,
+    height,
+    label,
+  }));
 
-  const instance = virtualListPrimitive({ count, itemSize, overscan, height, label });
-  const binding = createVirtualListBinding(instance.api, instance.options);
-  let version = $state(0);
-  const unsubscribe = instance.subscribe(() => {
-    version += 1;
-  });
-
-  $effect(() => {
-    instance.update({ count, itemSize, overscan, height, label });
-  });
-
-  const rendered = $derived.by(() => {
-    version;
-    const state = instance.get();
-    const rows = [];
-    for (let index = state.start; index < state.end; index += 1) {
-      const part = instance.part("row", { index });
-      if (part !== undefined) rows.push({ index, tag: part.tag, attrs: attrsOf(part) });
-    }
-    const spacer = instance.part("spacer");
-    const empty = instance.part("empty");
-    return {
-      state,
-      root: instance.part("root"),
-      rows,
-      spacer: spacer === undefined ? undefined : { tag: spacer.tag, attrs: attrsOf(spacer) },
-      empty: empty === undefined ? undefined : { tag: empty.tag, attrs: attrsOf(empty) },
-    };
-  });
-
-  $effect(() => {
-    rendered.state;
-    binding.measure();
-  });
+  const root = $derived(handle.part("root"));
+  const spacer = $derived(handle.part("spacer"));
+  const empty = $derived(handle.part("empty"));
+  const state = $derived(handle.state as { start: number; end: number });
+  const indices = $derived(
+    Array.from({ length: Math.max(0, state.end - state.start) }, (_, i) => state.start + i),
+  );
 
   function rowContent(index: number): unknown {
     if (renderRow === undefined) return `Row ${index}`;
     const content = renderRow(index);
     return Array.isArray(content) ? content.join("") : content;
   }
-
-  function attach(node: HTMLElement): { destroy(): void } {
-    binding.attach(node);
-    binding.measure();
-    return {
-      destroy() {
-        binding.attach(null);
-      },
-    };
-  }
-
-  onDestroy(() => {
-    unsubscribe();
-    binding.dispose();
-    instance.dispose();
-  });
 </script>
 
-{#if rendered.root}
-  <div use:attach {...attrsOf(rendered.root)}>
-    {#each rendered.rows as row (row.index)}
-      <div {...row.attrs}>
-        <slot name="row" index={row.index}>{rowContent(row.index)}</slot>
-      </div>
+{#if root}
+  <svelte:element
+    this={root.tag}
+    use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }}
+    {...partProps(root)}
+  >
+    {#each indices as index (index)}
+      {@const row = handle.part("row", { index })}
+      {#if row}
+        <svelte:element this={row.tag} {...partProps(row)}>
+          <slot name="row" {index}>{rowContent(index)}</slot>
+        </svelte:element>
+      {/if}
     {/each}
-    {#if rendered.spacer}
-      <div {...rendered.spacer.attrs}></div>
-    {/if}
-    {#if rendered.empty}
-      <div {...rendered.empty.attrs}><slot name="empty" /></div>
-    {/if}
-  </div>
+    {#if spacer}<svelte:element this={spacer.tag} {...partProps(spacer)}></svelte:element>{/if}
+    {#if empty}<svelte:element this={empty.tag} {...partProps(empty)}><slot name="empty" /></svelte:element>{/if}
+  </svelte:element>
 {/if}

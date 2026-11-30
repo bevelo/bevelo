@@ -15,15 +15,12 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import type { JSX } from "solid-js";
 import { treePrimitive } from "@ui-kit/core/primitives/tree";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface TreeRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: JSX.Element;
-}
+export type TreeRootProps = HeadlessRootPropsOf<typeof treePrimitive>;
 
 const parts = createParts(treePrimitive, {
   root: "ul",

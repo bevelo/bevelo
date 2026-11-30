@@ -18,6 +18,7 @@
 
 import { Show, createEffect, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
+import { isDescriptionList } from "@ui-kit/core";
 import type { Child, SwipeSide } from "@ui-kit/core";
 import { itemPrimitive } from "@ui-kit/core/primitives/item";
 import type { PrimitiveItemState } from "@ui-kit/core/primitives/item";
@@ -69,21 +70,6 @@ export interface ItemProps {
   /** Replace the root's element. It receives the part's props and state. */
   render?: HeadlessPartRender<Record<string, unknown>>;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
-}
-
-/** Whether this value is the description list the component used to take. */
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (child) =>
-        typeof child === "string" ||
-        typeof child === "number" ||
-        (child !== null &&
-          typeof child === "object" &&
-          "tag" in (child as Record<string, unknown>)),
-    )
-  );
 }
 
 /** A node-valued prop as Solid content: a description list, or nodes as they are. */

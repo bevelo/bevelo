@@ -4,7 +4,7 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, h, Fragment } from "vue";
+import { defineComponent, h, Fragment } from "vue";
 import { treePrimitive } from "@ui-kit/core/primitives/tree";
 import type { TreeItem } from "@ui-kit/core";
 import { usePrimitive, renderPart } from "./headless";
@@ -40,24 +40,6 @@ export const Tree = defineComponent({
     }));
     const api = handle.api as { visibleIds(): readonly string[] };
 
-    const root = ref<HTMLElement | null>(null);
-
-    // The primitive moved the cursor; focus its row. Found by data attribute
-    // because Vue may not have re-rendered the rows' tabindex yet.
-    const focusMovingRow = (event: KeyboardEvent): void => {
-      if (!event.defaultPrevented) return;
-      const id = (handle.instance as { get(): { focused?: string } }).get().focused;
-      if (id === undefined) return;
-      const node = root.value;
-      if (node === null) return;
-      for (const candidate of node.querySelectorAll<HTMLElement>("[data-id]")) {
-        if (candidate.getAttribute("data-id") === id) {
-          candidate.focus();
-          return;
-        }
-      }
-    };
-
     return () => {
       void handle.revision.value;
       const rowIds = api.visibleIds();
@@ -70,23 +52,12 @@ export const Tree = defineComponent({
         return renderPart(
           handle as never,
           "row",
-          {
-            key: id,
-            onClick: (event: { currentTarget: HTMLElement }) => {
-              if ((handle.instance as { get(): { focused?: string } }).get().focused !== id) return;
-              event.currentTarget.focus();
-            },
-          },
+          { key: id },
           [h(Fragment, null, [indicator, label] as never)],
           address,
         );
       });
-      const host: Record<string, unknown> = {
-        ref: (node: unknown) => {
-          root.value = node as HTMLElement | null;
-        },
-        onKeydown: focusMovingRow,
-      };
+      const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onExpandedChange" || key === "onSelect" || key === "ref") continue;
         host[key] = value;

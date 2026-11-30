@@ -5,11 +5,9 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, watchPostEffect } from "vue";
+import { defineComponent, ref } from "vue";
 import { passwordInputPrimitive } from "@ui-kit/core";
 import { usePrimitive, renderPart } from "./headless";
-
-type Caret = { readonly start: number; readonly end: number };
 
 export const PasswordInput = defineComponent({
   name: "PasswordInput",
@@ -37,8 +35,6 @@ export const PasswordInput = defineComponent({
     }));
 
     const control = ref<HTMLInputElement | null>(null);
-    const caret = ref<Caret | null>(null);
-    let previousShown: boolean | null = null;
     const kernel = handle.api as {
       value(): string;
       setValue(next: string): void;
@@ -57,30 +53,11 @@ export const PasswordInput = defineComponent({
       focus: () => control.value?.focus(),
     });
 
-    // The type changed, so put the caret back where it was before the swap.
-    // Runs post-render so the input's type attribute is already patched.
-    watchPostEffect(() => {
-      void handle.revision.value;
-      const shown = (handle.instance.get() as { shown?: boolean }).shown === true;
-      if (previousShown === null) {
-        previousShown = shown;
-        return;
-      }
-      if (previousShown === shown) return;
-      previousShown = shown;
-      const node = control.value;
-      const saved = caret.value;
-      caret.value = null;
-      if (node === null || saved === null) return;
-      node.focus();
-      node.setSelectionRange(saved.start, saved.end);
-    });
-
     return () => {
       const state = handle.state as { shown?: boolean };
       const hintState = handle.part("hint")?.state as { readonly text?: string } | undefined;
       const bars = [0, 1, 2, 3].map((index) =>
-        renderPart(handle as never, "bar", { key: "bar:" + String(index) }, undefined, { index }),
+        renderPart(handle as never, "strength-level", { key: "bar:" + String(index) }, undefined, { index }),
       );
       const strength = renderPart(handle as never, "strength", { key: "strength" }, bars as never);
       const capsLock = renderPart(handle as never, "caps-lock", { key: "caps-lock" }, "Caps Lock is on.");
@@ -90,17 +67,6 @@ export const PasswordInput = defineComponent({
         "toggle",
         {
           key: "toggle",
-          onMousedown: () => {
-            const node = control.value;
-            if (node === null) return;
-            // Before the press moves focus; the primitive's mousedown listener
-            // then prevents that move, so the caret is still meaningful after
-            // the render.
-            caret.value =
-              document.activeElement === node
-                ? { start: node.selectionStart ?? 0, end: node.selectionEnd ?? 0 }
-                : null;
-          },
         },
         state.shown === true ? "Hide" : "Show",
       );

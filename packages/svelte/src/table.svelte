@@ -6,21 +6,11 @@
   // it names.
   import { tablePrimitive, tableCellValue } from "@ui-kit/core";
   import type { Child } from "@ui-kit/core";
-  import { tablePressBelongsToRow } from "@ui-kit/dom";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
   const EMPTY_COLUMNS: readonly never[] = [];
   const EMPTY_ROWS: readonly never[] = [];
-
-  const FOCUS_KEYS: ReadonlySet<string> = new Set([
-    "ArrowUp",
-    "ArrowDown",
-    "Home",
-    "End",
-    "PageUp",
-    "PageDown",
-  ]);
 
   interface TableRowShape {
     id: string;
@@ -40,28 +30,11 @@
   const handle = usePrimitive(tablePrimitive, () => ({
     columns, rows, sort, defaultSort, selection, defaultSelection, disabled,
     label, caption, emptyLabel, stickyHeader,
-    pressBelongsToRow: tablePressBelongsToRow,
     onSortChange: onSortChange ?? onsortchange,
     onChange: onChange ?? onchange,
     onSelectionChange: onSelectionChange ?? onselectionchange,
     onActivate: onActivate ?? onactivate,
   } as never));
-
-  let rootNode = $state<HTMLElement | null>(null);
-
-  const focusMovingRow = (event: KeyboardEvent): void => {
-    if (!FOCUS_KEYS.has(event.key)) return;
-    if (!event.defaultPrevented) return;
-    const id = (handle.instance.get() as { focused?: string }).focused;
-    if (id === undefined) return;
-    if (rootNode === null) return;
-    for (const candidate of rootNode.querySelectorAll<HTMLElement>("[data-row]")) {
-      if (candidate.getAttribute("data-row") === id) {
-        candidate.focus();
-        return;
-      }
-    }
-  };
 
   const root = $derived(handle.part("root"));
   const captionPart = $derived(handle.part("caption"));
@@ -81,7 +54,7 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} bind:this={rootNode} {...partProps(root, { ...rest, onkeydown: focusMovingRow })}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
     {#if captionPart}<svelte:element this={captionPart.tag} {...partProps(captionPart)}>{caption as string ?? ""}</svelte:element>{/if}
     {#if head}
       <svelte:element this={head.tag} {...partProps(head)}>
@@ -116,7 +89,7 @@
             {@const checkbox = handle.part("row-selection", address)}
             {@const selectionCell = handle.part("selection-cell", address)}
             {#if rowPart}
-              <svelte:element this={rowPart.tag} {...partProps(rowPart, { onclick: (event: MouseEvent & { currentTarget: HTMLElement }) => { if (!tablePressBelongsToRow(event)) return; event.currentTarget.focus(); } })}>
+              <svelte:element this={rowPart.tag} {...partProps(rowPart)}>
                 {#if selectionCell}
                   <svelte:element this={selectionCell.tag} {...partProps(selectionCell)}>
                     {#if checkbox}<svelte:element this={checkbox.tag} {...partProps(checkbox)}></svelte:element>{/if}

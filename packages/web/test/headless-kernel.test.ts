@@ -88,4 +88,27 @@ describe("web strict element kernel contract", () => {
     second.remove();
     expect(boundNodes).toHaveLength(0);
   });
+
+  it("preserves DOM node identity when strict keyed children reorder", async () => {
+    const { patch } = await import("../src/strict/render");
+    const container = document.createElement("ul");
+    document.body.append(container);
+    const state = { children: [] as never[] };
+    const row = (id: string) => ({
+      tag: "li",
+      key: id,
+      attrs: { "data-id": id },
+      children: [id],
+    });
+    patch(container, [row("a"), row("b"), row("c")], state, document);
+    const nodes = [...container.children];
+    expect(nodes.map((n) => n.getAttribute("data-id"))).toEqual(["a", "b", "c"]);
+
+    patch(container, [row("b"), row("c"), row("a")], state, document);
+    const reordered = [...container.children];
+    expect(reordered.map((n) => n.getAttribute("data-id"))).toEqual(["b", "c", "a"]);
+    expect(reordered[0]).toBe(nodes[1]);
+    expect(reordered[1]).toBe(nodes[2]);
+    expect(reordered[2]).toBe(nodes[0]);
+  });
 });

@@ -7,9 +7,9 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import type { ReactNode } from "react";
 import { toggleGroupPrimitive } from "@ui-kit/core/primitives/toggle-group";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 const parts = createParts(toggleGroupPrimitive, {
   root: "div",
@@ -19,10 +19,7 @@ const parts = createParts(toggleGroupPrimitive, {
 });
 
 /** Props for the composition root: the component's props, plus children. */
-export interface ToggleGroupRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type ToggleGroupRootProps = HeadlessRootPropsOf<typeof toggleGroupPrimitive>;
 
 export const ToggleGroupRoot = parts.Root;
 export const ToggleGroupGroup = parts.Group;

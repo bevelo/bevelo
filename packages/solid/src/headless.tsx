@@ -494,7 +494,7 @@ interface EventEntry {
  * body reads the current handlers, so Solid's spread does not detach and
  * re-attach it on every state change.
  */
-function createPropMerger(hostFirst: boolean) {
+function createPropMerger() {
   const cells = new Map<string, EventCell>();
   let refCache: { refs: unknown[]; fn: ((value: unknown) => void) | undefined } | undefined;
 
@@ -517,13 +517,7 @@ function createPropMerger(hostFirst: boolean) {
       handlers.length === 1
         ? handlers[0]
         : (event: Event) => {
-            if (!hostFirst) {
-              for (const handler of handlers) {
-                handler(event);
-              }
-              return;
-            }
-            // V2 kernel: run host handlers first so `event.preventDefault()` vetoes kit behavior.
+            // Run host handlers first so `event.preventDefault()` vetoes kit behavior.
             const prevented = (): boolean =>
               (event as { defaultPrevented?: boolean } | undefined)?.defaultPrevented === true;
             const wasPrevented = prevented();
@@ -741,7 +735,7 @@ export function usePart<State = Record<string, unknown>>(
   const portalled = (): boolean => readOptions().portal ?? isPortalPart(readPart());
   const mountTarget = (): HTMLElement => layerRoot();
 
-  const merge = createPropMerger(handle.instance.hostFirst === true);
+  const merge = createPropMerger();
 
   const stateProxy = reactiveRecord<State>(
     () => (readPart()?.state ?? {}) as Record<string, unknown>,

@@ -7,7 +7,6 @@
   import type { Schedule } from "@ui-kit/core";
   import { animate, createScheduler, easeOutCubic } from "@ui-kit/motion";
   import type { Scheduler } from "@ui-kit/motion";
-  import { carouselViewportExtent, carouselCaptureRegion, carouselReleaseRegion, inputMovementStaysWithin } from "@ui-kit/dom";
   import { onDestroy } from "svelte";
   import { usePrimitive, partProps } from "./headless.svelte";
 
@@ -34,10 +33,6 @@
     reducedMotion: reducedMotion ?? prefersReducedMotionNow(),
     onChange: onChange ?? onchange,
     onIndexChange: onIndexChange ?? onindexchange,
-    measureViewport: carouselViewportExtent,
-    captureRegion: carouselCaptureRegion,
-    releaseRegion: carouselReleaseRegion,
-    movementWithinRegion: (input: unknown) => inputMovementStaysWithin(input, '[data-part="region"]'),
   } as never));
 
   const api = handle.api as {

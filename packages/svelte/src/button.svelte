@@ -6,26 +6,10 @@
   // ordinary values), so the wrapper lifts them into the primitive's options —
   // the kernel's own alias resolution feeds either name to the one machine, and
   // the handler receives the press details rather than a raw DOM event.
-  import { buttonPrimitive } from "@ui-kit/core";
+  import { buttonPrimitive, isDescriptionList } from "@ui-kit/core";
   import type { Child } from "@ui-kit/core";
   import { usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
-
-  /** Whether a value is the description channel rather than a snippet. */
-  function isDescriptionList(value: unknown): value is readonly Child[] {
-    return (
-      Array.isArray(value) &&
-      value.every(
-        (child) =>
-          child === null ||
-          child === undefined ||
-          child === false ||
-          typeof child === "string" ||
-          typeof child === "number" ||
-          (typeof child === "object" && "tag" in (child as Record<string, unknown>)),
-      )
-    );
-  }
 
   let {
     label = "",

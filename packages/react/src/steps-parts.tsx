@@ -11,14 +11,11 @@
 // @stable when the component does.
 
 import { stepsPrimitive } from "@ui-kit/core";
-import type { ReactNode } from "react";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface StepsRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type StepsRootProps = HeadlessRootPropsOf<typeof stepsPrimitive>;
 
 const parts = createParts(stepsPrimitive, {
   indicator: {},

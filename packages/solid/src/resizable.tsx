@@ -13,8 +13,8 @@
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { resizablePrimitive } from "@ui-kit/core/primitives/resizable";
-import { resizableGroupExtent, resizablePrepareDrag, resizableReleaseDrag } from "@ui-kit/dom";
 import type { PrimitiveResizableOptions } from "@ui-kit/core/primitives/resizable";
+import { isDescriptionList } from "@ui-kit/core";
 import type { Child, PrimitiveOptions, ResizablePanel } from "@ui-kit/core";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
@@ -56,23 +56,6 @@ const EMPTY_PANELS: readonly ResizablePanel[] = [];
 /** The option names this wrapper owns; the rest are element props. */
 const OWNED = ["direction", "panels", "disabled", "label", "onResize"] as const;
 
-function isDescriptionChild(value: unknown): boolean {
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    value === null ||
-    value === undefined ||
-    value === false
-  ) {
-    return true;
-  }
-  return typeof value === "object" && "tag" in (value as Record<string, unknown>);
-}
-
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return Array.isArray(value) && value.every(isDescriptionChild);
-}
-
 /** One panel: its own component, so its part is one hook. */
 function PanelAt(props: {
   readonly handle: ResizableHandle;
@@ -103,9 +86,6 @@ export function Resizable(props: ResizableProps): JSX.Element {
       panels: props.panels ?? EMPTY_PANELS,
       disabled: props.disabled === true,
       label: props.label ?? "",
-      measureGroup: resizableGroupExtent,
-      prepareDrag: resizablePrepareDrag,
-      releaseDrag: resizableReleaseDrag,
     };
     if (props.onResize !== undefined) options.onResize = props.onResize;
     return options;

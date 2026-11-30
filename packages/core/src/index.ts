@@ -20,31 +20,15 @@ export type {
   Scope,
 } from "./signal";
 export {
-  createMachine,
-} from "./machine";
-export type {
-  Machine,
-  MachineOptions,
-  MachineSpec,
-  Send,
-  StateName,
-  StateSpec,
-  Transition,
-  TransitionList,
-} from "./machine";
-export {
-  create as createElement,
-  FOREIGN_NODE,
-  onPatch,
-  update as updateElement,
-} from "./render";
+  isDescription,
+  isDescriptionChild,
+  isDescriptionList,
+} from "./description";
 export type {
   AttrValue,
   Child,
   Description,
-  PatchListener,
-  PatchReport,
-} from "./render";
+} from "./description";
 export {
   createDraft,
 } from "./draft";
@@ -77,13 +61,16 @@ export {
   agentToolSurface,
   agentTools,
   createHistory,
+  notifyAgentCommit,
   observe,
   query,
   registerAgentComponent,
+  registerAgentElement,
   registerAgentTools,
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,
+  unregisterAgentElement,
 } from "./agent";
 export type {
   AgentAction,
@@ -1036,7 +1023,7 @@ export {
   readPlatform,
   readViewportMetrics,
   trackPointer,
-} from "./foundation/platform/index";
+} from "@ui-kit/dom";
 export type {
   KeyboardPlatform,
   PlatformProbe,
@@ -1092,7 +1079,7 @@ export type {
   ObservationReport,
   PointerTracker,
   PointerTrackerOptions,
-} from "./foundation/platform";
+} from "@ui-kit/dom";
 export {
   DETENT_MERGE_DISTANCE,
   resolveDetents,
@@ -2479,7 +2466,11 @@ export type {
   PrimitiveSortableBoardState,
 } from "./primitives/sortable-board-strict";
 export { bindSortableBoard, sortableBoardMotionOptions, syncSortableBoardParts } from "./bindings/sortable-board";
-export type { SortableBoardBindingProps, SortableBoardInstance } from "./bindings/sortable-board";
+export type {
+  SortableBoardBindingContext,
+  SortableBoardBindingProps,
+  SortableBoardInstance,
+} from "./bindings/sortable-board";
 export { CARET_OFFSET, caretBoxAt, createCaretAnchor, mirrorCaret, placeCaretAnchor } from "./bindings/caret-mirror";
 export type { CaretBox, CaretPanel, CaretPanelApi, MentionFieldElement } from "./bindings/caret-mirror";
 export { createCaretPanel } from "./bindings/caret-mirror";
@@ -2487,7 +2478,8 @@ export { bindSlider } from "./bindings/slider";
 export { bindSortableList } from "./bindings/sortable-list";
 export { createModalPanel } from "./bindings/modal-panel";
 export type { ModalPanel, ModalPanelApi, ModalPanelOptions } from "./bindings/modal-panel";
-export { createAnchoredPanel } from "./bindings/anchored-panel";
+export { bindAnchoredPanel, bindAnchoredTrigger, createAnchoredPanel } from "./bindings/anchored-panel";
+export type { AnchoredPanelSlotConfig } from "./bindings/anchored-panel";
 export { createFocusLayer } from "./bindings/focus-layer";
 export { bindFocusRestoration } from "./bindings/focus-restoration";
 export { bindDisclosure } from "./bindings/disclosure";
@@ -2825,3 +2817,12 @@ export {
   decimalsOf,
   roundNumber,
 } from "./foundation/number";
+
+export {
+  bindNavigationIndicator,
+  bindNavigationPanel,
+  bindNavigationRoot,
+  bindNavigationTrigger,
+  bindNavigationViewport,
+} from "./bindings/navigation-menu";
+export { bindVirtualListViewport, scrollVirtualListToIndex } from "./bindings/virtual-list";

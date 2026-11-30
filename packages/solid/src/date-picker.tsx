@@ -135,13 +135,12 @@ function DatePickerPresetRow(props: {
   readonly handle: LooseHandle;
   readonly index: number;
   readonly preset: Accessor<DatePickerPresetItem>;
-  readonly onChosen: () => void;
 }): JSX.Element {
   const content = (): JSX.Element => reactiveText(() => props.preset().label);
   return usePart(
     props.handle,
     "preset",
-    () => ({ children: content, onClick: props.onChosen }),
+    () => ({ children: content }),
     undefined,
     { index: props.index },
   );
@@ -181,9 +180,6 @@ export function DatePicker(props: DatePickerProps): JSX.Element {
   const api = handle.api;
   const state = (): DatePickerPartState => handle.state() as unknown as DatePickerPartState;
 
-  let field: HTMLInputElement | undefined;
-  let trigger: HTMLButtonElement | undefined;
-
   const hostRef = local.ref as
     | ((node: HTMLElement | null) => void)
     | { current: HTMLElement | null }
@@ -197,48 +193,14 @@ export function DatePicker(props: DatePickerProps): JSX.Element {
     }
   };
 
-  /** Focuses whichever control opened the panel, as the view-based component did
-   * on every close request — even one the host ignored by keeping `open` true. */
-  const focusOpener = (): void => {
-    if (api.openedFrom() === "button") {
-      trigger?.focus();
-    } else {
-      field?.focus();
-    }
-  };
-
-  /** The trigger's case: focus comes back only when the press closed the panel. */
-  const settleFocus = (): void => {
-    if (!api.isOpen()) {
-      focusOpener();
-    }
-  };
-
-  /** A chosen day closes the panel and continues in the field. */
-  const choose = (date: CivilDate): void => {
-    api.choose(date);
-    field?.focus();
-  };
-
-  const focusField = (): void => {
-    field?.focus();
-  };
-
   // The field, the clear button, the trigger and the hint, in the view's order.
   const fieldNode = usePart<DatePickerPartState>(handle, "input", () => ({
     id: local.id,
-    ref: (node: HTMLInputElement | null) => {
-      field = node ?? undefined;
-    },
   }));
   const clearIcon = usePart(handle, "clear-icon", () => ({ children: "\u00d7" }));
-  const clear = usePart(handle, "clear", () => ({ children: clearIcon, onClick: focusField }));
+  const clear = usePart(handle, "clear", () => ({ children: clearIcon }));
   const triggerIcon = usePart(handle, "trigger-icon", () => ({ children: "\u25be" }));
   const triggerNode = usePart(handle, "trigger", () => ({
-    ref: (node: HTMLButtonElement | null) => {
-      trigger = node ?? undefined;
-    },
-    onClick: settleFocus,
     children: triggerIcon,
   }));
   const hintText = (): JSX.Element => reactiveText(() => local.hint ?? "");
@@ -276,7 +238,7 @@ export function DatePicker(props: DatePickerProps): JSX.Element {
         locale={local.locale ?? "en-US"}
         label={api.calendarLabel()}
         isDateDisabled={(date: CivilDate) => api.calendarDisabled(date)}
-        onSelect={choose}
+        onSelect={(date: CivilDate) => api.choose(date)}
       />
     </Show>
   );
@@ -289,7 +251,6 @@ export function DatePicker(props: DatePickerProps): JSX.Element {
           handle={handle as unknown as LooseHandle}
           index={index}
           preset={preset}
-          onChosen={focusField}
         />
       )}
     </Index>
@@ -306,13 +267,6 @@ export function DatePicker(props: DatePickerProps): JSX.Element {
     () => ({
       ...element,
       ref: setRoot,
-      onKeyDown: (event: KeyboardEvent) => {
-        // The primitive ran first and called preventDefault when it closed the
-        // panel; only then does focus have somewhere to return to.
-        if (event.key === "Escape" && event.defaultPrevented) {
-          focusOpener();
-        }
-      },
       children: [fieldNode, clear, triggerNode, hintNode, panel, carrier],
     }),
     local.render,

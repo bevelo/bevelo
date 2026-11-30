@@ -3,10 +3,9 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, watchPostEffect, onBeforeUnmount } from "vue";
+import { defineComponent } from "vue";
 import { waterfallPrimitive } from "@ui-kit/core/primitives/waterfall";
 import type { WaterfallPlacement } from "@ui-kit/core/primitives/waterfall";
-import { createWaterfallChannel } from "@ui-kit/dom";
 import { usePrimitive, renderPart } from "./headless";
 
 const NO_ITEMS: readonly never[] = [];
@@ -33,27 +32,13 @@ export const Waterfall = defineComponent({
       scheduler: props.scheduler,
     }));
     const api = handle.api as {
-      attach(channel: unknown): void;
       placements(): readonly WaterfallPlacement[];
     };
-
-    const containerNode = ref<HTMLElement | null>(null);
-    const channel = createWaterfallChannel(() => containerNode.value);
-    watchPostEffect(() => {
-      api.attach(channel);
-    });
-    onBeforeUnmount(() => {
-      api.attach(null);
-    });
 
     return () => {
       void handle.revision.value;
       const placements = api.placements();
-      const host: Record<string, unknown> = {
-        ref: (node: unknown) => {
-          containerNode.value = node instanceof HTMLElement ? node : null;
-        },
-      };
+      const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onVisibleChange" || key === "ref") continue;
         host[key] = value;

@@ -14,7 +14,7 @@
 // @stable when the component does.
 
 import { createElement, type ReactNode } from "react";
-import { togglePrimitive } from "@ui-kit/core";
+import { isDescriptionChild, togglePrimitive } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
@@ -32,19 +32,6 @@ export type ToggleRootProps = HeadlessRootPropsOf<typeof togglePrimitive> & {
 };
 
 /** Whether a value is a description child rather than React content. */
-function isDescriptionChild(child: unknown): boolean {
-  if (
-    typeof child === "string" ||
-    typeof child === "number" ||
-    child === null ||
-    child === undefined ||
-    child === false
-  ) {
-    return true;
-  }
-  return typeof child === "object" && child !== null && "tag" in child;
-}
-
 /** The icon as React content, from either of the two channels. */
 function iconContent(icon: unknown): ReactNode {
   if (icon === undefined || icon === null || icon === false) {

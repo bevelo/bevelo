@@ -46,8 +46,7 @@ import {
 } from "../foundation/popups/axis";
 import { solvePosition } from "../foundation/popups/position";
 import { solveSize } from "../foundation/popups/size";
-import { readViewportMetrics } from "../foundation/platform/dom";
-import { visibleRect } from "../foundation/platform/viewport";
+import { readViewportMetrics, visibleRect } from "@ui-kit/dom";
 
 export const PLACEMENTS = [
   "top",

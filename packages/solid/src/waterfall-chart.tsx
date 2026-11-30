@@ -14,11 +14,10 @@
 //
 // @stable — follows semver.
 
-import { For, createEffect, createMemo, onCleanup, splitProps } from "solid-js";
+import { For, createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import type { Child, Description } from "@ui-kit/core";
 import { waterfallChartPrimitive } from "@ui-kit/core/primitives/waterfall-chart";
-import { createWaterfallChartRoving, inputTargetWithin } from "@ui-kit/dom";
 import type {
   PrimitiveWaterfallChartApi,
   WaterfallSpan,
@@ -88,24 +87,6 @@ const OPTION_KEYS = [
   "controller",
 ] as const;
 
-/** One callback ref for several: functions are called, boxes are written. */
-function chainRefs(refs: readonly unknown[]): (value: unknown) => void {
-  return (value) => {
-    for (const ref of refs) {
-      if (ref === null || ref === undefined) {
-        continue;
-      }
-      if (typeof ref === "function") {
-        (ref as (node: unknown) => void)(value);
-        continue;
-      }
-      if (typeof ref === "object") {
-        (ref as { current?: unknown }).current = value;
-      }
-    }
-  };
-}
-
 /** One row: the row header (toggle + label), the cell and the bar. */
 function WaterfallChartRowNode(props: {
   readonly handle: WaterfallChartHandle;
@@ -174,7 +155,6 @@ function WaterfallChartTickNode(props: {
 export function WaterfallChart(props: WaterfallChartProps): JSX.Element {
   const [local, element] = splitProps(props, OPTION_KEYS);
 
-  const roving = createWaterfallChartRoving();
   const handle = usePrimitive(waterfallChartPrimitive, () => ({
     spans: local.spans ?? EMPTY_SPANS,
     ...(local.selectedId === undefined ? {} : { selectedId: local.selectedId }),
@@ -191,28 +171,9 @@ export function WaterfallChart(props: WaterfallChartProps): JSX.Element {
     emptyLabel: local.emptyLabel ?? "No spans",
     maxTicks: local.maxTicks ?? 5,
     ...(local.format === undefined ? {} : { format: local.format }),
-    roving,
-    inputFromToggle: (input: unknown) => inputTargetWithin(input, "[data-toggle]"),
   }));
   const api = handle.api;
   useControllerAttach(local.controller, api);
-
-  // The chart root the roving engine manages. Solid calls the ref once, so the
-  // cleanup is what destroys the engine.
-  const attach = (value: unknown): void => {
-    api.attach(value instanceof HTMLElement ? value : null);
-  };
-  onCleanup(() => {
-    api.attach(null);
-  });
-  const rootRef = chainRefs([attach, local.ref]);
-
-  // After every change the rows may have moved: the engine re-scans them and
-  // re-establishes exactly one tab stop.
-  createEffect(() => {
-    handle.revision();
-    api.sync();
-  });
 
   const ids = createMemo(() => {
     handle.revision();
@@ -277,7 +238,7 @@ export function WaterfallChart(props: WaterfallChartProps): JSX.Element {
     "root",
     () => ({
       ...element,
-      ref: rootRef,
+      ...(local.ref === undefined ? {} : { ref: local.ref }),
       children: [
         header,
         <For each={ids()}>

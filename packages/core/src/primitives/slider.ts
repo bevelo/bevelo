@@ -203,21 +203,22 @@ export const sliderPrimitive = definePrimitive<
     labelledBy: "",
     name: "",
   },
-  optionNames: [
-    "min",
-    "max",
-    "step",
-    "value",
-    "defaultValue",
-    "disabled",
-    "readOnly",
-    "invalid",
-    "orientation",
-    "label",
-    "labelledBy",
-    "name",
-    "onChange",
-  ],
+  options: {
+    min: "number",
+    max: "number",
+    step: "number",
+    value: "number",
+    defaultValue: "number",
+    disabled: "boolean",
+    readOnly: "boolean",
+    invalid: "boolean",
+    orientation: "string",
+    label: "string",
+    labelledBy: "string",
+    name: "string",
+    onChange: "callback",
+    onValueChange: "callback",
+  },
   controlled: ["value"],
   aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
@@ -341,7 +342,21 @@ export const sliderPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        role: "slider",
         bind: (el, ctx) => bindSlider(el, ctx.api),
+        selects: (current, opts) => [
+          settleValue(opts.value ?? current.value, opts),
+          current.dragging,
+          current.orientation,
+          current.disabled,
+          current.readOnly,
+          current.invalid,
+          opts.min,
+          opts.max,
+          opts.step,
+          opts.label,
+          opts.labelledBy,
+        ],
         state: (current) => ({
           value: effective(current),
           percent: share(current),
@@ -386,6 +401,7 @@ export const sliderPrimitive = definePrimitive<
       },
       track: {
         tag: "span",
+        selects: (current, opts) => [effective(current), rangeOf(opts).min, rangeOf(opts).max],
         state: (current) => ({ value: effective(current), percent: share(current) }),
         attrs: (): Record<string, AttrValue> => ({
           "data-part": "track",
@@ -395,6 +411,10 @@ export const sliderPrimitive = definePrimitive<
       },
       fill: {
         tag: "span",
+        selects: (current, opts) => [
+          percentOf(settleValue(opts.value ?? current.value, opts), opts),
+          current.orientation,
+        ],
         state: (current) => ({ value: effective(current), percent: share(current) }),
         attrs: (current): Record<string, AttrValue> => {
           const percent = share(current);
@@ -415,6 +435,10 @@ export const sliderPrimitive = definePrimitive<
       },
       thumb: {
         tag: "span",
+        selects: (current, opts) => [
+          percentOf(settleValue(opts.value ?? current.value, opts), opts),
+          current.orientation,
+        ],
         state: (current) => ({ value: effective(current), percent: share(current) }),
         attrs: (current): Record<string, AttrValue> => {
           const percent = share(current);
@@ -437,6 +461,12 @@ export const sliderPrimitive = definePrimitive<
       input: {
         tag: "input",
         when: () => (options.name ?? "") !== "",
+        selects: (current, opts) => [
+          (opts.name ?? "") !== "",
+          opts.name,
+          settleValue(opts.value ?? current.value, opts),
+          current.disabled,
+        ],
         state: (current) => ({
           value: String(effective(current)),
           disabled: current.disabled,
@@ -457,6 +487,7 @@ export const sliderPrimitive = definePrimitive<
       // for a host that does. It carries no role and no listener.
       value: {
         tag: "span",
+        selects: (current, opts) => [settleValue(opts.value ?? current.value, opts), rangeOf(opts).min, rangeOf(opts).max],
         state: (current) => ({ value: effective(current), percent: share(current) }),
         attrs: (): Record<string, AttrValue> => ({ "data-slot": "slider-value" }),
       },

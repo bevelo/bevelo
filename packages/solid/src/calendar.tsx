@@ -218,14 +218,12 @@ export function Calendar(props: CalendarProps): JSX.Element {
   const handle = usePrimitive(calendarPrimitive, options);
   const api = handle.api as unknown as PrimitiveCalendarApi;
 
-  let grid: HTMLElement | undefined;
   const hostRef = local.ref as
     | ((node: HTMLElement | null) => void)
     | { current: HTMLElement | null }
     | null
     | undefined;
   const setGrid = (node: HTMLElement | null): void => {
-    grid = node ?? undefined;
     if (typeof hostRef === "function") {
       hostRef(node);
     } else if (hostRef !== null && hostRef !== undefined && typeof hostRef === "object") {
@@ -283,20 +281,6 @@ export function Calendar(props: CalendarProps): JSX.Element {
       </Index>
     </>
   );
-
-  // Focus follows the day a gesture moved to. A host-driven month/selection
-  // change does not set `focusDay`, so this never steals focus.
-  const focusIso = createMemo(() => {
-    const current = handle.state() as unknown as CalendarPartState;
-    return current.focusIso;
-  });
-  createEffect(() => {
-    const iso = focusIso();
-    if (iso === undefined || grid === undefined) {
-      return;
-    }
-    grid.querySelector<HTMLElement>('[data-date="' + iso + '"]')?.focus();
-  });
 
   // The header parts are always read; each is `when`-gated in the primitive, so
   // they render nothing unless `header` is on.

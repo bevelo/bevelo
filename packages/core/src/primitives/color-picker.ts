@@ -31,6 +31,10 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import {
+  bindColorPickerSurface,
+  colorPickerPadSessionProbe,
+} from "../bindings/media-range-behavior";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { clampNumber, roundNumber } from "../foundation/number";
@@ -191,17 +195,18 @@ export const colorPickerPrimitive = definePrimitive<
     presets: [],
     parts: false,
   },
-  optionNames: [
-    "value",
-    "defaultValue",
-    "format",
-    "disabled",
-    "label",
-    "presets",
-    "parts",
-    "onChange",
-    "startPadSession",
-  ],
+  options: {
+    value: "string",
+    defaultValue: "string",
+    format: "string",
+    disabled: "boolean",
+    label: "string",
+    presets: "list",
+    parts: "boolean",
+    onChange: "callback",
+    onValueChange: "callback",
+    startPadSession: "callback",
+  },
   aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
     const initial =
@@ -400,6 +405,16 @@ export const colorPickerPrimitive = definePrimitive<
       // body), the convenience wrapper's root otherwise.
       root: {
         tag: "div",
+        ...(composed ? { role: "group" } : {}),
+        bind: bindColorPickerSurface,
+        selects: (currentState, opts) => [
+          currentState.open && opts.disabled !== true,
+          opts.disabled === true,
+          opts.parts === true,
+          currentState.value,
+          opts.format ?? "hex",
+          opts.label,
+        ],
         state: () => ({
           open,
           disabled,
@@ -493,7 +508,13 @@ export const colorPickerPrimitive = definePrimitive<
       },
       panel: {
         tag: "div",
+        role: "dialog",
+        portal: true,
         when: () => !composed,
+        selects: (currentState, opts) => [
+          opts.parts !== true && currentState.open && opts.disabled !== true,
+          opts.label,
+        ],
         state: () => ({ open, showing: open }),
         attrs: (): Record<string, AttrValue> => ({
           role: "dialog",
@@ -522,6 +543,13 @@ export const colorPickerPrimitive = definePrimitive<
       },
       area: {
         tag: "div",
+        role: "slider",
+        selects: (currentState, opts) => [
+          currentState.hsv.s,
+          currentState.hsv.v,
+          currentState.hsv.h,
+          opts.disabled === true,
+        ],
         state: () => ({
           value: hex,
           hsv: current,
@@ -553,9 +581,10 @@ export const colorPickerPrimitive = definePrimitive<
             if (inputPointer(event) === undefined || options.disabled === true) {
               return;
             }
-            options.startPadSession?.(event, "[data-square]", ctx.api.applySquarePoint);
+            colorPickerPadSessionProbe(options, event, "[data-square]", ctx.api.applySquarePoint);
           },
         }),
+        bind: bindColorPickerSurface,
       },
       "area-thumb": {
         tag: "span",
@@ -587,6 +616,11 @@ export const colorPickerPrimitive = definePrimitive<
       },
       slider: {
         tag: "div",
+        role: "slider",
+        selects: (currentState, opts) => [
+          Math.round(currentState.hsv.h),
+          opts.disabled === true,
+        ],
         state: () => ({ value: Math.round(current.h), disabled }),
         attrs: (): Record<string, AttrValue> => ({
           role: "slider",
@@ -639,9 +673,10 @@ export const colorPickerPrimitive = definePrimitive<
             if (inputPointer(event) === undefined || options.disabled === true) {
               return;
             }
-            options.startPadSession?.(event, "[data-hue]", ctx.api.applyHuePoint);
+            colorPickerPadSessionProbe(options, event, "[data-hue]", ctx.api.applyHuePoint);
           },
         }),
+        bind: bindColorPickerSurface,
       },
       "slider-thumb": {
         tag: "span",
@@ -658,7 +693,14 @@ export const colorPickerPrimitive = definePrimitive<
       // hue track and a hex field, whose eight-digit form is how opacity is set.
       "alpha-slider": {
         tag: "div",
+        role: "slider",
         when: () => composed,
+        selects: (currentState, opts) => [
+          opts.parts === true,
+          Math.round(currentState.hsv.a * 100),
+          opts.disabled === true,
+          currentState.value,
+        ],
         state: () => ({ value: Math.round(current.a * 100), disabled }),
         attrs: (): Record<string, AttrValue> => ({
           role: "slider",
@@ -710,9 +752,10 @@ export const colorPickerPrimitive = definePrimitive<
             if (inputPointer(event) === undefined || options.disabled === true) {
               return;
             }
-            options.startPadSession?.(event, "[data-alpha]", ctx.api.applyAlphaPoint);
+            colorPickerPadSessionProbe(options, event, "[data-alpha]", ctx.api.applyAlphaPoint);
           },
         }),
+        bind: bindColorPickerSurface,
       },
       "alpha-slider-thumb": {
         tag: "span",
@@ -763,7 +806,9 @@ export const colorPickerPrimitive = definePrimitive<
       // keeps it inside the trigger, so the standalone one is composed-only.
       swatch: {
         tag: "span",
+        role: "img",
         when: () => composed,
+        selects: (currentState, opts) => [opts.parts === true, currentState.value],
         attrs: (): Record<string, AttrValue> => ({
           role: "img",
           "aria-label": `Color ${hex}`,
@@ -820,7 +865,12 @@ export const colorPickerPrimitive = definePrimitive<
       // a swatch item.
       swatches: {
         tag: "div",
+        role: "group",
         when: () => presets.length > 0,
+        selects: (_currentState, opts) => [
+          (opts.presets ?? []).length > 0,
+          opts.disabled === true,
+        ],
         attrs: (): Record<string, AttrValue> => ({
           // A group, not a listbox: the items are buttons, and a listbox whose
           // children are not options is the wrong role.

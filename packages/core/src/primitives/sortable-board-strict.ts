@@ -683,34 +683,34 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     id: "",
     keyboardInstructions: DEFAULT_KEYBOARD_INSTRUCTIONS,
   },
-  optionNames: [
-    "containers",
-    "defaultContainers",
-    "onBoardChange",
-    "multiSelect",
-    "selectedIds",
-    "onSelectionChange",
-    "announcements",
-    "modifiers",
-    "activationDistance",
-    "settleDurationMs",
-    "activationDelayMs",
-    "activationDelayTolerance",
-    "handleOnly",
-    "dragOverlay",
-    "animateGaps",
-    "gapDurationMs",
-    "gapEasing",
-    "reducedMotion",
-    "autoScroll",
-    "motion",
-    "onRevealItem",
-    "disabled",
-    "label",
-    "id",
-    "idSeed",
-    "keyboardInstructions",
-  ],
+  options: {
+    containers: "list",
+    defaultContainers: "list",
+    onBoardChange: "callback",
+    multiSelect: "boolean",
+    selectedIds: "list",
+    onSelectionChange: "callback",
+    announcements: "value",
+    modifiers: "list",
+    activationDistance: "number",
+    settleDurationMs: "number",
+    activationDelayMs: "number",
+    activationDelayTolerance: "number",
+    handleOnly: "boolean",
+    dragOverlay: "boolean",
+    animateGaps: "boolean",
+    gapDurationMs: "number",
+    gapEasing: "string",
+    reducedMotion: "boolean",
+    autoScroll: "value",
+    motion: "value",
+    onRevealItem: "callback",
+    disabled: "boolean",
+    label: "string",
+    id: "id",
+    idSeed: "string",
+    keyboardInstructions: "string",
+  },
   state: (options) => {
     const board = initialBoard(options);
     return {
@@ -1203,6 +1203,14 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        role: "group",
+        selects: (current, opts) => [
+          current.phase,
+          current.activeId,
+          current.overContainerId,
+          opts.disabled === true,
+          opts.label,
+        ],
         bind: (el, ctx) => bindSortableBoard(el, ctx),
         state: (current) => ({
           phase: current.phase,
@@ -1232,6 +1240,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
       },
       announcer: {
         tag: "div",
+        selects: (current) => [current.announcementToken],
         state: (current) => ({
           message: current.announcement,
           token: current.announcementToken,
@@ -1245,6 +1254,12 @@ export const sortableBoardStrictPrimitive = definePrimitive<
       },
       container: {
         tag: "div",
+        role: "list",
+        selects: (current, _opts, address) => [
+          current.phase,
+          current.overContainerId,
+          current.containers.find((container) => container.id === address.scope)?.items,
+        ],
         when: (current, opts, address) => boardOf(opts, current).some((container) => container.id === address.scope),
         state: (current, opts, address) => {
           const items = current.containers.find((container) => container.id === address.scope)?.items ?? [];
@@ -1302,6 +1317,26 @@ export const sortableBoardStrictPrimitive = definePrimitive<
       },
       item: {
         tag: "div",
+        role: "listitem",
+        selects: (current, opts, address) => {
+          const index = address.index ?? 0;
+          const committed = boardOf(opts, current);
+          const id = itemAt(committed, address.scope, index);
+          const transform = id === undefined ? undefined : transformFor(id, address.scope, index, current, opts);
+          return [
+            id,
+            current.phase,
+            current.activeId,
+            current.overContainerId,
+            current.focusedId,
+            current.draggingIds,
+            opts.selectedIds,
+            disabled,
+            opts.dragOverlay,
+            transform?.x,
+            transform?.y,
+          ];
+        },
         when: (current, opts, address) => itemAt(boardOf(opts, current), address.scope, address.index) !== undefined,
         state: (current, opts, address) => {
           const index = address.index ?? 0;

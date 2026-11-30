@@ -7,6 +7,8 @@
 // One runtime per menu instance, keyed on the api every slot of the instance
 // shares. Elements name themselves: an item carries `data-menu-key`, a submenu
 // panel carries `data-menu-panel`, so the binds need no part address.
+//
+// @stable — follows semver.
 
 import { bindLayerPresence, whenSettled } from "@ui-kit/dom";
 import type { LayerPresence } from "@ui-kit/dom";

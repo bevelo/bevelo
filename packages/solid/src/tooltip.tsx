@@ -44,6 +44,7 @@ import type {
 } from "@ui-kit/core";
 import { usePart, usePrimitive } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
+import { descriptionChannel } from "./description-content";
 
 /**
  * The root part's state, as a render function sees it. Not exported: the
@@ -98,31 +99,6 @@ export interface TooltipProps {
 
 /** The names the wrapper owns: everything else is an element prop. */
 const OWNED = ["label", "open", "defaultOpen", "delayDuration", "closeDelay", "anchor", "placement", "id", "onOpenChange", "schedule", "ref"] as const;
-
-/** Whether this value is the description channel rather than Solid nodes. */
-function isDescriptionShaped(value: unknown): boolean {
-  if (value === null || value === undefined || typeof value === "boolean") {
-    return true;
-  }
-  if (typeof value === "string" || typeof value === "number" || typeof value === "bigint") {
-    return true;
-  }
-  if (Array.isArray(value)) {
-    return value.every(isDescriptionShaped);
-  }
-  return typeof value === "object" && "tag" in (value as Record<string, unknown>);
-}
-
-/** The description channel as a list, when the children are one. */
-function descriptionChannel(children: unknown): readonly Child[] | undefined {
-  if (children === undefined || children === null || children === false) {
-    return undefined;
-  }
-  if (!isDescriptionShaped(children)) {
-    return undefined;
-  }
-  return Array.isArray(children) ? (children as readonly Child[]) : [children as Child];
-}
 
 /** Where the bubble sits before the engine writes a transform. */
 const BASE_STYLE = { position: "fixed", left: "0", top: "0" } as const;

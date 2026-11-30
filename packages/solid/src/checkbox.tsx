@@ -13,9 +13,9 @@
 
 import { Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { isServer } from "solid-js/web";
-import { checkboxPrimitive, createElement as createDescription } from "@ui-kit/core";
-import type { Child, Description } from "@ui-kit/core";
+import { checkboxPrimitive } from "@ui-kit/core";
+import type { Child } from "@ui-kit/core";
+import { descriptionNodes, isDescriptionList } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 
@@ -84,50 +84,12 @@ const OPTION_KEYS = [
   "render",
 ] as const;
 
-/** Whether this value is the description list the component used to take. */
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (child) =>
-        typeof child === "string" ||
-        typeof child === "number" ||
-        (child !== null &&
-          typeof child === "object" &&
-          "tag" in (child as Record<string, unknown>)),
-    )
-  );
-}
-
-/**
- * The descriptions as DOM nodes, built by core's renderer — the same renderer the
- * view-based component used for this prop. A server render has no DOM, so the
- * mark's host content is client-side there; the mark element and its hooks still
- * render.
- */
-function descriptionNodes(children: readonly Child[]): Node[] {
-  const nodes: Node[] = [];
-  for (const child of children) {
-    if (typeof child === "string" || typeof child === "number") {
-      nodes.push(document.createTextNode(String(child)));
-      continue;
-    }
-    if (child !== null && typeof child === "object" && "tag" in child) {
-      nodes.push(createDescription(child as Description));
-    }
-  }
-  return nodes;
-}
-
 /** The mark's content: Solid nodes as they are, descriptions converted. */
 function markContent(indicator: JSX.Element | readonly Child[]): JSX.Element {
   if (!isDescriptionList(indicator)) {
     return indicator as JSX.Element;
   }
-  if (isServer) {
-    return undefined as unknown as JSX.Element;
-  }
-  return descriptionNodes(indicator) as unknown as JSX.Element;
+  return descriptionNodes(indicator);
 }
 
 export function Checkbox(props: CheckboxProps): JSX.Element {

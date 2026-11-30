@@ -3,7 +3,7 @@ import {
   focusPull,
   inertKeys,
   scrollLockEdits,
-} from "../../src/foundation/platform/document-policy";
+} from "../../../dom/src/foundation/platform/document-policy";
 
 describe("scrollLockEdits", () => {
   it("adds the scrollbar's width to the padding body had", () => {

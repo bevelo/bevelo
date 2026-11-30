@@ -10,14 +10,11 @@
 // @stable when the component does.
 
 import { sidebarPrimitive } from "@ui-kit/core/primitives/sidebar";
-import type { JSX } from "solid-js";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface SidebarRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: JSX.Element;
-}
+export type SidebarRootProps = HeadlessRootPropsOf<typeof sidebarPrimitive>;
 
 const parts = createParts(sidebarPrimitive, {
   sidebar: {},

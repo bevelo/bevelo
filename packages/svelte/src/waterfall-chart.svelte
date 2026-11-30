@@ -3,9 +3,8 @@
   // owns the expansion machine, the bar math and the axis ticks; the dom probe
   // roves focus over the rows; Svelte owns the grid.
   import { waterfallChartPrimitive } from "@ui-kit/core";
-  import { createWaterfallChartRoving, inputTargetWithin } from "@ui-kit/dom";
   import type { Child } from "@ui-kit/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
   const NO_SPANS: readonly never[] = [];
@@ -18,40 +17,20 @@
     onSelect = undefined, onExpandedChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
-  const roving = createWaterfallChartRoving();
   const handle = usePrimitive(waterfallChartPrimitive, () => ({
     spans, expanded, defaultExpanded, selectedId, defaultSelectedId, label,
     emptyLabel, maxTicks, format,
-    roving,
-    inputFromToggle: (input: unknown) => inputTargetWithin(input, "[data-toggle]"),
     onSelect: onSelect ?? onselect,
     onExpandedChange: onExpandedChange ?? onexpandedchange,
   } as never));
 
   const api = handle.api as {
     visibleIds(): readonly string[];
-    attach(node: HTMLElement | null): void;
   };
 
   function stateOf(name: string, address?: { index: number }): Record<string, unknown> {
     return (handle.part(name, address)?.state ?? {}) as Record<string, unknown>;
   }
-
-  function attach(node: HTMLElement): { destroy(): void } {
-    api.attach(node);
-    return {
-      destroy() {
-        api.attach(null);
-      },
-    };
-  }
-
-  // Rows can move after every expansion or selection change; the roving engine
-  // re-scans them and re-establishes exactly one tab stop.
-  $effect(() => {
-    handle.revision;
-    api.sync();
-  });
 
   const root = $derived(handle.part("root"));
   const headerRow = $derived(handle.part("header-row"));
@@ -70,7 +49,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:attach {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
     {#if headerRow}
       {@const labelHeader = handle.part("column-header", { index: 0 })}
       {@const axisHeader = handle.part("column-header", { index: 1 })}

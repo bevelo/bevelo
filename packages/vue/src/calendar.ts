@@ -4,7 +4,7 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, h, Fragment, watchPostEffect } from "vue";
+import { defineComponent, h, Fragment } from "vue";
 import { calendarPrimitive } from "@ui-kit/core";
 import type { CivilDate } from "@ui-kit/date";
 import { formatISODate } from "@ui-kit/date";
@@ -57,20 +57,6 @@ export const Calendar = defineComponent({
       years(): readonly number[];
     };
 
-    const gridRef = ref<HTMLElement | null>(null);
-
-    // Focus follows `focusIso`: only a gesture sets it, so a host re-render
-    // does not steal focus, while an arrow key lands on the cell the tab stop
-    // moved to.
-    watchPostEffect(() => {
-      void handle.revision.value;
-      const focusIso = (handle.state as unknown as { focusIso?: string }).focusIso;
-      if (focusIso === undefined) {
-        return;
-      }
-      gridRef.value?.querySelector<HTMLElement>(`[data-date="${focusIso}"]`)?.focus();
-    });
-
     const stateOf = (name: string, address?: { index: number }): Record<string, unknown> => {
       return (handle.part(name as never, address as never)?.state ?? {}) as Record<string, unknown>;
     };
@@ -102,9 +88,6 @@ export const Calendar = defineComponent({
 
       const host: Record<string, unknown> = {
         id: props.id,
-        ref: (node: unknown) => {
-          gridRef.value = node as HTMLElement | null;
-        },
       };
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onMonthChange" || key === "onSelect" || key === "ref") continue;

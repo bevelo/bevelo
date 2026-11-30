@@ -229,20 +229,7 @@ function childNode(child: Child, index: number): ReactNode {
  * Whether a value is the description list a component used to take: a list of
  * description objects and plain text, never React elements.
  */
-export function isDescriptionList(value: unknown): value is readonly Child[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (child) =>
-        child === null ||
-        child === undefined ||
-        child === false ||
-        typeof child === "string" ||
-        typeof child === "number" ||
-        (typeof child === "object" && "tag" in child),
-    )
-  );
-}
+export { isDescriptionList } from "@ui-kit/core";
 
 /**
  * One description as a React element.

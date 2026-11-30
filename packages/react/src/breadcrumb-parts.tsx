@@ -16,13 +16,10 @@ import { breadcrumbPrimitive } from "@ui-kit/core";
 import { createElement } from "react";
 import type { ReactNode } from "react";
 import { createParts } from "./headless";
-import type { HeadlessPartProps } from "./headless";
+import type { HeadlessPartProps, HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface BreadcrumbRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type BreadcrumbRootProps = HeadlessRootPropsOf<typeof breadcrumbPrimitive>;
 
 const parts = createParts(breadcrumbPrimitive, {
   ellipsis: {},

@@ -22,13 +22,10 @@ import { For, createMemo } from "solid-js";
 import type { JSX } from "solid-js";
 import type { PrimitiveOptions } from "@ui-kit/core";
 import { createParts, usePart } from "./headless";
-import type { HeadlessHandle } from "./headless";
+import type { HeadlessHandle, HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface VirtualListRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: JSX.Element;
-}
+export type VirtualListRootProps = HeadlessRootPropsOf<typeof virtualListPrimitive>;
 
 const parts = createParts(virtualListPrimitive, {
   root: "div",

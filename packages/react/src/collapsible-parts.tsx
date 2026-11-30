@@ -16,6 +16,7 @@
 import { createElement, type ReactNode } from "react";
 import { collapsiblePrimitive } from "@ui-kit/core";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 const parts = createParts(collapsiblePrimitive, {
   root: "div",
@@ -27,10 +28,7 @@ const parts = createParts(collapsiblePrimitive, {
 });
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface CollapsibleRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type CollapsibleRootProps = HeadlessRootPropsOf<typeof collapsiblePrimitive>;
 
 /**
  * The composition root: it creates the instance and renders the element the

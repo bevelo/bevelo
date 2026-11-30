@@ -8,7 +8,7 @@
   import { positionElement } from "@ui-kit/core";
   import type { CivilDate } from "@ui-kit/date";
   import { onDestroy, type Snippet } from "svelte";
-  import { usePrimitive, partProps, portal } from "./headless.svelte";
+  import { usePrimitive, partProps, portal, bindPartAction } from "./headless.svelte";
   import Calendar from "./calendar.svelte";
 
   const NO_PRESETS: readonly { label: string; value: CivilDate }[] = [];
@@ -66,26 +66,6 @@
   let triggerNode = $state<HTMLButtonElement | null>(null);
   let panelNode = $state<HTMLElement | null>(null);
 
-  const focusOpener = (): void => {
-    if (kernel.openedFrom() === "button") {
-      triggerNode?.focus();
-    } else {
-      fieldNode?.focus();
-    }
-  };
-  const focusField = (): void => {
-    fieldNode?.focus();
-  };
-  const settleFocus = (): void => {
-    if (!kernel.isOpen()) {
-      focusOpener();
-    }
-  };
-  const choose = (date: CivilDate): void => {
-    kernel.choose(date);
-    fieldNode?.focus();
-  };
-
   let binding: { destroy(): void } | null = null;
   $effect(() => {
     handle.revision;
@@ -140,19 +120,13 @@
   });
   const presetList = $derived(presets as readonly { label: string; value: CivilDate }[]);
   const snippet = $derived(typeof children === "function" ? (children as Snippet) : undefined);
-
-  function onKeyDown(event: KeyboardEvent): void {
-    if (event.key === "Escape" && event.defaultPrevented) {
-      focusOpener();
-    }
-  }
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, { ...rest, onkeydown: onKeyDown })}>
-    {#if input}<svelte:element this={input.tag} bind:this={fieldNode} {...partProps(input, id !== undefined ? { id } : {})}></svelte:element>{/if}
-    {#if clear}<svelte:element this={clear.tag} {...partProps(clear, { onclick: focusField })}>{#if clearIcon}<svelte:element this={clearIcon.tag} {...partProps(clearIcon)}>×</svelte:element>{:else}×{/if}</svelte:element>{/if}
-    {#if trigger}<svelte:element this={trigger.tag} bind:this={triggerNode} {...partProps(trigger, { onclick: settleFocus })}>{#if triggerIcon}<svelte:element this={triggerIcon.tag} {...partProps(triggerIcon)}>▾</svelte:element>{:else}▾{/if}</svelte:element>{/if}
+  <svelte:element this={root.tag} {...partProps(root, rest)}>
+    {#if input}<svelte:element this={input.tag} bind:this={fieldNode} use:bindPartAction={{ handle: handle as never, name: "input", revision: handle.revision }} {...partProps(input, id !== undefined ? { id } : {})}></svelte:element>{/if}
+    {#if clear}<svelte:element this={clear.tag} {...partProps(clear)}>{#if clearIcon}<svelte:element this={clearIcon.tag} {...partProps(clearIcon)}>×</svelte:element>{:else}×{/if}</svelte:element>{/if}
+    {#if trigger}<svelte:element this={trigger.tag} bind:this={triggerNode} use:bindPartAction={{ handle: handle as never, name: "trigger", revision: handle.revision }} {...partProps(trigger)}>{#if triggerIcon}<svelte:element this={triggerIcon.tag} {...partProps(triggerIcon)}>▾</svelte:element>{:else}▾{/if}</svelte:element>{/if}
     {#if hintPart}<svelte:element this={hintPart.tag} {...partProps(hintPart)}>{hint as string ?? ""}</svelte:element>{/if}
     {#if panel}
       <svelte:element this={panel.tag} bind:this={panelNode} use:portal {...partProps(panel, { style: "position:fixed;left:0;top:0;" })}>
@@ -171,7 +145,7 @@
                 locale={locale}
                 label={kernel.calendarLabel()}
                 isDateDisabled={(date: CivilDate) => kernel.calendarDisabled(date)}
-                onSelect={choose}
+                onSelect={(date: CivilDate) => kernel.choose(date)}
                 selected={selectedValue}
                 today={today}
               />
@@ -180,7 +154,7 @@
         {/if}
         {#each presetList as preset, index ("preset:" + preset.label + ":" + preset.value.year + "-" + preset.value.month + "-" + preset.value.day)}
           {@const presetPart = handle.part("preset", { index })}
-          {#if presetPart}<svelte:element this={presetPart.tag} {...partProps(presetPart, { onclick: focusField })}>{preset.label}</svelte:element>{/if}
+          {#if presetPart}<svelte:element this={presetPart.tag} {...partProps(presetPart)}>{preset.label}</svelte:element>{/if}
         {/each}
         {#if panelContent}<svelte:element this={panelContent.tag} {...partProps(panelContent)}>{#if snippet}{@render snippet()}{/if}</svelte:element>{/if}
       </svelte:element>

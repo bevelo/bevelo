@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { createElement, Fragment, useRef } from "react";
+import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type {
   Child,
@@ -16,7 +16,6 @@ import {
   tableCellValue,
   tablePrimitive,
 } from "@ui-kit/core/primitives/table";
-import { tablePressBelongsToRow } from "@ui-kit/dom";
 import type {
   PrimitiveTableApi,
   PrimitiveTableOptions,
@@ -218,16 +217,7 @@ function TableBodyRow(props: {
   return usePart(
     props.handle as never,
     "row",
-    {
-      children: createElement(Fragment, null, selectionCell, cells),
-      // Runs after the primitive's own click (kit first, host second): the
-      // primitive has set the cursor when the press belonged to the row, and
-      // this focuses the row element the event came from.
-      onClick: (event: { readonly target: EventTarget | null; readonly currentTarget: EventTarget & HTMLElement }) => {
-        if (!tablePressBelongsToRow(event)) return;
-        event.currentTarget.focus();
-      },
-    },
+    { children: createElement(Fragment, null, selectionCell, cells) },
     undefined,
     address,
   );
@@ -255,16 +245,6 @@ function TableHeaderCell(props: {
     address,
   );
 }
-
-/** The movement keys the adapter follows with DOM focus; the primitive owns them. */
-const FOCUS_KEYS: ReadonlySet<string> = new Set([
-  "ArrowUp",
-  "ArrowDown",
-  "Home",
-  "End",
-  "PageUp",
-  "PageDown",
-]);
 
 export function Table(props: TableProps): ReactElement {
   const {
@@ -301,44 +281,12 @@ export function Table(props: TableProps): ReactElement {
     label,
     caption,
     stickyHeader,
-    pressBelongsToRow: tablePressBelongsToRow,
     ...(onSortChange === undefined ? {} : { onSortChange }),
     ...(onChange === undefined ? {} : { onChange }),
     ...(onSelectionChange === undefined ? {} : { onSelectionChange }),
     ...(onActivate === undefined ? {} : { onActivate }),
     ...(selectionLabel === undefined ? {} : { selectionLabel }),
   });
-
-  const root = useRef<HTMLTableElement | null>(null);
-  const mergedRef = (node: HTMLTableElement | null): void => {
-    root.current = node;
-    if (typeof hostRef === "function") {
-      hostRef(node);
-    } else if (hostRef !== null && hostRef !== undefined) {
-      (hostRef as { current: HTMLTableElement | null }).current = node;
-    }
-  };
-
-  // The primitive moved the tab stop; React has not necessarily re-rendered the
-  // row's tabindex yet, so the target is found by its data attribute rather than
-  // by [tabindex="0"].
-  const focusMovingRow = (event: {
-    readonly key: string;
-    readonly nativeEvent: Event;
-  }): void => {
-    if (!FOCUS_KEYS.has(event.key)) return;
-    if (!event.nativeEvent.defaultPrevented) return;
-    const id = handle.instance.get().focused;
-    if (id === undefined) return;
-    const node = root.current;
-    if (node === null) return;
-    for (const candidate of node.querySelectorAll<HTMLElement>("[data-row]")) {
-      if (candidate.getAttribute("data-row") === id) {
-        candidate.focus();
-        return;
-      }
-    }
-  };
 
   const selectAll = usePart(handle as never, "select-all", {});
   const selectionHeader = usePart(
@@ -394,8 +342,7 @@ export function Table(props: TableProps): ReactElement {
       ...element,
       className,
       style,
-      ref: mergedRef,
-      onKeyDown: focusMovingRow,
+      ref: hostRef,
       children: createElement(Fragment, null, captionPart, head, body),
     },
     render as never,

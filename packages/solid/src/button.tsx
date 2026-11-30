@@ -17,7 +17,7 @@ import { onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
 import { buttonPrimitive } from "@ui-kit/core";
 import type { Child, PressDetails } from "@ui-kit/core";
-import { childNodes, isDescriptionList } from "./description";
+import { childNodes, isDescriptionList } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 
 /** The press handler both names take: the native event, then how it arrived. */

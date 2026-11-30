@@ -14,7 +14,8 @@ import {
   snapshot,
   unregisterAgentComponent,
 } from "../src/agent";
-import { create, update } from "../src/render";
+import { bindPart } from "../src/kernel/bind";
+import { definePrimitive } from "../src/primitive";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -275,33 +276,49 @@ describe("observe", () => {
   });
 
   it("marks act-driven changes as programmatic", async () => {
-    // The designed path: the click re-renders kit markup, and the renderer's
-    // patch notification reaches observe inside the act that caused it.
+    // The designed path: clicking a bound primitive part toggles state and
+    // notifies `observe` via `notifyAgentCommit` inside the `act` turn.
     const host = mount("");
-    let expanded = false;
-    const render = () => ({
-      tag: "button" as const,
-      attrs: { type: "button", "aria-expanded": String(expanded) },
-      children: ["Go"],
-    });
-    let element: HTMLElement;
-    element = create({
-      ...render(),
-      on: {
-        click: () => {
-          const before = render();
-          expanded = true;
-          update(element, before, render());
+    const toggle = definePrimitive({
+      name: "test-toggle",
+      options: {},
+      state: () => ({ expanded: false }),
+      live: ["expanded"],
+      api: ({ get, set }) => ({
+        toggle() {
+          set({ expanded: !get().expanded });
         },
-      },
-    } as never) as HTMLElement;
-    host.append(element);
+      }),
+      slots: () => ({
+        root: {
+          tag: "button",
+          attrs: (state) => ({
+            type: "button",
+            "aria-expanded": String(state.expanded),
+          }),
+          live: (liveState) => ({
+            "aria-expanded": String(liveState.expanded),
+          }),
+          on: (_state, _options, ctx) => ({
+            click: () => ctx.api.toggle(),
+          }),
+        },
+      }),
+    })();
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Go";
+    button.setAttribute("aria-expanded", "false");
+    host.append(button);
+    const bound = bindPart(toggle, "root", button);
     const sources: string[] = [];
     const stop = observe((_changes, meta) => sources.push(meta.source));
     act({ kind: "click", target: "Go" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(sources).toContain("programmatic");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
     stop();
+    bound.dispose();
   });
 
   it("stops reporting after cleanup", async () => {

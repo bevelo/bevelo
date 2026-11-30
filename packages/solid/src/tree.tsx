@@ -135,16 +135,7 @@ function TreeRowView(props: {
   return usePart(
     props.handle as never,
     "row",
-    () => ({
-      children: content,
-      // Runs after the primitive's own click: it has moved the cursor when the
-      // press belonged to an enabled row, and this focuses the element the
-      // event came from.
-      onClick: (event: MouseEvent) => {
-        if (props.handle.instance.get().focused !== props.id) return;
-        (event.currentTarget as HTMLElement | null)?.focus();
-      },
-    }),
+    () => ({ children: content }),
     undefined,
     address,
   );
@@ -169,22 +160,6 @@ export function Tree(props: TreeProps): JSX.Element {
   });
 
   const handle = usePrimitive(treePrimitive, options);
-
-  let root: HTMLUListElement | undefined;
-
-  // The primitive moved the cursor; focus its row. Found by data attribute
-  // because Solid has not necessarily re-rendered the row's tabindex yet.
-  const focusMovingRow = (event: KeyboardEvent): void => {
-    if (!event.defaultPrevented) return;
-    const id = handle.instance.get().focused;
-    if (id === undefined || root === undefined) return;
-    for (const candidate of root.querySelectorAll<HTMLElement>("[data-id]")) {
-      if (candidate.getAttribute("data-id") === id) {
-        candidate.focus();
-        return;
-      }
-    }
-  };
 
   const rowIds = createMemo(() => {
     handle.revision();
@@ -211,14 +186,12 @@ export function Tree(props: TreeProps): JSX.Element {
       return {
         ...element,
         ref: (node: HTMLUListElement | null) => {
-          root = node ?? undefined;
           if (typeof hostRef === "function") {
             hostRef(node);
           } else if (hostRef !== null && hostRef !== undefined && typeof hostRef === "object") {
             hostRef.current = node;
           }
         },
-        onKeyDown: focusMovingRow,
         children: rows(),
       };
     },

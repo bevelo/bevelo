@@ -13,6 +13,7 @@
 // release.
 
 import type { JSX } from "solid-js";
+import { isDescriptionList } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import { sidebarPrimitive } from "@ui-kit/core/primitives/sidebar";
 import { usePart, usePrimitive } from "./headless";
@@ -49,21 +50,6 @@ export interface SidebarProps {
   /** Replace the root's element. It receives the part's props and state. */
   render?: HeadlessPartRender<Record<string, unknown>>;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
-}
-
-/** Whether this value is the description list the component used to take. */
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (child) =>
-        typeof child === "string" ||
-        typeof child === "number" ||
-        (child !== null &&
-          typeof child === "object" &&
-          "tag" in (child as Record<string, unknown>)),
-    )
-  );
 }
 
 /** A collapsible navigation shell. */

@@ -30,6 +30,12 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import {
+  bindResizableRoot,
+  resizableMeasureGroupProbe,
+  resizablePrepareDragProbe,
+  resizableReleaseDragProbe,
+} from "../bindings/media-range-behavior";
 import { inputKeyStroke, inputPointer, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
@@ -271,16 +277,16 @@ export const resizablePrimitive = definePrimitive<
     disabled: false,
     label: "",
   },
-  optionNames: [
-    "direction",
-    "panels",
-    "disabled",
-    "label",
-    "onResize",
-    "measureGroup",
-    "prepareDrag",
-    "releaseDrag",
-  ],
+  options: {
+    direction: "string",
+    panels: "list",
+    disabled: "boolean",
+    label: "string",
+    onResize: "callback",
+    measureGroup: "callback",
+    prepareDrag: "callback",
+    releaseDrag: "callback",
+  },
   state: (options) => {
     const panels = options.panels ?? [];
     return {
@@ -393,6 +399,14 @@ export const resizablePrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        role: "group",
+        bind: bindResizableRoot,
+        selects: (current, opts) => [
+          current.dragging,
+          current.direction,
+          current.disabled,
+          opts.label,
+        ],
         state: (current) => ({
           sizes: [...current.sizes],
           dragging: current.dragging,
@@ -426,17 +440,25 @@ export const resizablePrimitive = definePrimitive<
           },
           pointerup: (event) => {
             ctx.api.endDrag();
-            currentOptions.releaseDrag?.(event);
+            resizableReleaseDragProbe(currentOptions, event);
           },
           pointercancel: (event) => {
             ctx.api.endDrag();
-            currentOptions.releaseDrag?.(event);
+            resizableReleaseDragProbe(currentOptions, event);
           },
         }),
       },
       panel: {
         tag: "div",
         when: (_current, _options, address) => (address.index ?? 0) < panels().length,
+        selects: (current, opts, address) => {
+          const index = address.index ?? 0;
+          return [
+            index < (opts.panels ?? []).length,
+            current.sizes[index],
+            opts.panels?.[index]?.id,
+          ];
+        },
         state: (current, _options, address) => ({
           index: address.index ?? 0,
           size: current.sizes[address.index ?? 0] ?? 0,
@@ -462,7 +484,19 @@ export const resizablePrimitive = definePrimitive<
       },
       handle: {
         tag: "div",
+        role: "separator",
         when: (_current, _options, address) => (address.index ?? 0) < panels().length - 1,
+        selects: (current, opts, address) => {
+          const index = address.index ?? 0;
+          return [
+            index < (opts.panels ?? []).length - 1,
+            current.sizes[index],
+            current.sizes[index + 1],
+            current.direction,
+            current.disabled,
+            current.dragging && current.dragIndex === index,
+          ];
+        },
         state: (current, _options, address) => ({
           index: address.index ?? 0,
           range: separatorRange(current.sizes, address.index ?? 0, panels()),
@@ -498,11 +532,11 @@ export const resizablePrimitive = definePrimitive<
           const index = address.index ?? 0;
           return {
             pointerdown: (event) => {
-              if (options.disabled === true) return;
+              if (currentOptions.disabled === true) return;
               const point = inputPointer(event);
               if (point === undefined) return;
-              if (currentOptions.prepareDrag?.(event) !== true) return;
-              const extent = currentOptions.measureGroup?.(event, direction()) ?? 0;
+              if (!resizablePrepareDragProbe(currentOptions, event)) return;
+              const extent = resizableMeasureGroupProbe(currentOptions, event, direction());
               const coordinate = direction() === "horizontal" ? point.clientX : point.clientY;
               if (!ctx.api.beginDrag(index, coordinate, extent)) return;
               preventInputDefault(event);

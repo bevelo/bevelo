@@ -10,10 +10,9 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { isServer } from "solid-js/web";
-import { createElement as createDescription } from "@ui-kit/core";
-import type { Child, Description } from "@ui-kit/core";
+import type { Child } from "@ui-kit/core";
 import { radioPrimitive } from "@ui-kit/core/primitives/radio";
+import { descriptionNodes } from "./description-content";
 import type {
   PrimitiveRadioApi,
   PrimitiveRadioItem,
@@ -95,30 +94,12 @@ const OPTION_KEYS = [
   "render",
 ] as const;
 
-/** Trailing description children as DOM nodes, or undefined on the server. */
-function descriptionNodes(children: readonly Child[]): Node[] | undefined {
-  if (isServer) {
-    return undefined;
-  }
-  const nodes: Node[] = [];
-  for (const child of children) {
-    if (typeof child === "string" || typeof child === "number") {
-      nodes.push(document.createTextNode(String(child)));
-      continue;
-    }
-    if (child !== null && typeof child === "object" && "tag" in child) {
-      nodes.push(createDescription(child as Description));
-    }
-  }
-  return nodes;
-}
-
 /** One radio: the row, its control, the mark and the two text slots. */
 function RadioRow(props: {
   readonly handle: RadioHandle;
   readonly index: number;
   readonly item: PrimitiveRadioItem;
-  readonly indicator: Node[] | undefined;
+  readonly indicator: JSX.Element | undefined;
 }): JSX.Element {
   // Accessors, not captured values: `For` keeps a row when the list reorders, so
   // its index and item can change under it.
@@ -221,7 +202,7 @@ export function Radio(props: RadioProps): JSX.Element {
 
   const handle = usePrimitive(radioPrimitive, options);
 
-  const indicator = (): Node[] | undefined => {
+  const indicator = (): JSX.Element | undefined => {
     const given = local.indicator;
     return given === undefined || given.length === 0 ? undefined : descriptionNodes(given);
   };

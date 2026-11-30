@@ -70,10 +70,12 @@ function keyOf(child: unknown): string | undefined {
 
 function syncAttrs(rendered: Rendered, attrs: Record<string, unknown>): void {
   const node = rendered.node as HTMLElement;
-  for (const key of [...rendered.ownedAttrs]) {
-    if (!(key in attrs) || attrs[key] === undefined || attrs[key] === false || attrs[key] === null) {
-      node.removeAttribute(key);
-      rendered.ownedAttrs.delete(key);
+  if (rendered.ownedAttrs.size > 0) {
+    for (const key of rendered.ownedAttrs) {
+      if (!(key in attrs) || attrs[key] === undefined || attrs[key] === false || attrs[key] === null) {
+        node.removeAttribute(key);
+        rendered.ownedAttrs.delete(key);
+      }
     }
   }
   for (const [key, value] of Object.entries(attrs)) {
@@ -228,20 +230,29 @@ function detach(rendered: Rendered): void {
 
 function patchChildren(rendered: Rendered, children: readonly unknown[], doc: Document): void {
   const parent = rendered.node as HTMLElement;
-  const fresh: (Rendered | null)[] = [];
-  const pool = [...rendered.children];
+  const nextChildren: Rendered[] = [];
+  const orderedNodes: ChildNode[] = [];
+  const pool = rendered.children;
+  const keyedPool = new Map<string, Rendered>();
+  for (const candidate of pool) {
+    if (candidate.key !== undefined && !keyedPool.has(candidate.key)) {
+      keyedPool.set(candidate.key, candidate);
+    }
+  }
   const used = new Set<Rendered>();
 
   for (let index = 0; index < children.length; index += 1) {
     const child = children[index];
     if (child === null || child === undefined || child === false) {
-      fresh.push(null);
       continue;
     }
     const key = keyOf(child);
     let match: Rendered | undefined;
     if (key !== undefined) {
-      match = pool.find((candidate) => !used.has(candidate) && candidate.key === key && sameNode(candidate, child));
+      const candidate = keyedPool.get(key);
+      if (candidate !== undefined && !used.has(candidate) && sameNode(candidate, child)) {
+        match = candidate;
+      }
     }
     if (match === undefined) {
       const positional = pool[index];
@@ -253,34 +264,102 @@ function patchChildren(rendered: Rendered, children: readonly unknown[], doc: Do
       used.add(match);
       match.key = key;
       updateRendered(match, child, doc);
-      fresh.push(match);
+      nextChildren.push(match);
+      orderedNodes.push(match.node);
     } else {
       const created = createRendered(child, doc);
-      if (created !== null) created.key = key;
-      fresh.push(created);
+      if (created !== null) {
+        created.key = key;
+        nextChildren.push(created);
+        orderedNodes.push(created.node);
+      }
     }
   }
 
-  for (const old of rendered.children) {
+  for (const old of pool) {
     if (!used.has(old)) {
       detach(old);
       old.node.parentNode?.removeChild(old.node);
     }
   }
 
-  // Reorder: walk the wanted list and insert each node before the node that
-  // should follow it. Appending in order is enough — insertBefore with a null
-  // reference appends, and nodes already in place are a no-op move.
-  let cursor = 0;
-  for (const next of fresh) {
-    if (next === null) continue;
-    const reference = parent.childNodes[cursor] ?? null;
-    if ((reference as Node | null) !== next.node) {
-      parent.insertBefore(next.node, reference);
-    }
-    cursor += 1;
+  placeOrdered(parent, orderedNodes);
+  rendered.children = nextChildren;
+}
+
+/** Places `ordered` children in `parent` using longest-increasing-subsequence anchors so
+ * untouched elements never move (1 list move = 1 `insertBefore`, reversal = n - 1). */
+function placeOrdered(parent: Element, ordered: readonly ChildNode[]): void {
+  if (ordered.length === 0) return;
+  const positions = new Map<ChildNode, number>();
+  const length = parent.childNodes.length;
+  for (let index = 0; index < length; index += 1) {
+    const child = parent.childNodes[index];
+    if (child !== undefined) positions.set(child, index);
   }
-  rendered.children = fresh.filter((entry): entry is Rendered => entry !== null);
+  const stay = longestIncreasing(ordered, positions);
+  let anchor: ChildNode | null = null;
+  for (let index = ordered.length - 1; index >= 0; index -= 1) {
+    const node = ordered[index];
+    if (node === undefined) continue;
+    if (stay.has(index)) {
+      anchor = node;
+      continue;
+    }
+    parent.insertBefore(node, anchor);
+    anchor = node;
+  }
+}
+
+function longestIncreasing(
+  ordered: readonly ChildNode[],
+  positions: Map<ChildNode, number>,
+): Set<number> {
+  const tails: number[] = [];
+  const tailIndex: number[] = [];
+  const previous = new Array<number>(ordered.length).fill(-1);
+  for (let index = 0; index < ordered.length; index += 1) {
+    const node = ordered[index];
+    const position = node === undefined ? undefined : positions.get(node);
+    if (position === undefined) continue;
+    let low = 0;
+    let high = tails.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if ((tails[middle] ?? 0) < position) low = middle + 1;
+      else high = middle;
+    }
+    previous[index] = low > 0 ? (tailIndex[low - 1] ?? -1) : -1;
+    tails[low] = position;
+    tailIndex[low] = index;
+  }
+  const stay = new Set<number>();
+  let cursor = tailIndex.length === 0 ? -1 : (tailIndex[tailIndex.length - 1] ?? -1);
+  while (cursor >= 0) {
+    stay.add(cursor);
+    cursor = previous[cursor] ?? -1;
+  }
+  return stay;
+}
+
+const renderedRoots = new WeakMap<Element, Rendered>();
+
+/** Creates an element tree from a description and tracks its keyed children for `update`. */
+export function create(description: unknown, doc: Document = document): Element {
+  const rendered = createRendered(description, doc);
+  if (rendered === null || rendered.node.nodeType !== 1) {
+    throw new Error("render create expected an element description");
+  }
+  const root = rendered.node as Element;
+  renderedRoots.set(root, rendered);
+  return root;
+}
+
+/** Updates a root previously created with `create` to match `next` in place. */
+export function update(root: Element, _prev: unknown, next: unknown): void {
+  const rendered = renderedRoots.get(root);
+  if (rendered === undefined) return;
+  updateRendered(rendered, next, root.ownerDocument ?? document);
 }
 
 /** Patches the host's light DOM to match the tree. The host element itself is

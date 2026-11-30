@@ -10,22 +10,32 @@
 // when a component ships on it.
 
 import type { ReactNode } from "react";
+import { isDescriptionChild, isDescriptionList } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import { descriptionNodes } from "./describe";
 
-/** A description tree, as far as the slot-style props are concerned. */
-function isDescriptionChild(value: unknown): value is Child {
-  if (value === null || value === undefined || value === false) {
+/** Whether a value is description-shaped rather than React content. */
+export function isDescriptionShaped(value: unknown): boolean {
+  if (typeof value === "bigint" || typeof value === "boolean") {
     return true;
   }
-  if (typeof value === "string" || typeof value === "number") {
-    return true;
+  if (Array.isArray(value)) {
+    return value.every(isDescriptionShaped);
   }
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { tag?: unknown }).tag === "string"
-  );
+  return isDescriptionChild(value);
+}
+
+/** The description channel as a list, when `children` is one. */
+export function descriptionChannel(
+  children: ReactNode | readonly Child[] | undefined,
+): readonly Child[] | undefined {
+  if (children === undefined || children === null || children === false) {
+    return undefined;
+  }
+  if (!isDescriptionShaped(children)) {
+    return undefined;
+  }
+  return Array.isArray(children) ? (children as readonly Child[]) : [children as Child];
 }
 
 /**
@@ -39,8 +49,8 @@ export function contentOf(value: ReactNode | readonly Child[] | undefined): Reac
   if (value === undefined || value === null) {
     return undefined;
   }
-  if (Array.isArray(value) && (value as readonly unknown[]).every(isDescriptionChild)) {
-    return descriptionNodes(value as readonly Child[]);
+  if (isDescriptionList(value)) {
+    return descriptionNodes(value);
   }
   return value as ReactNode;
 }

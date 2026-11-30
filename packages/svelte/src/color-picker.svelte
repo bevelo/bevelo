@@ -4,7 +4,6 @@
   // anchored-panel binding owns positioning and dismissal; Svelte owns the
   // elements. A press on the trigger is not an outside press.
   import { colorPickerPrimitive } from "@ui-kit/core";
-  import { startPadSession } from "@ui-kit/dom";
   import type { Snippet } from "svelte";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
 
@@ -18,7 +17,6 @@
 
   const handle = usePrimitive(colorPickerPrimitive, () => ({
     value, defaultValue, format, disabled, label, presets,
-    startPadSession,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
   } as never));
@@ -46,7 +44,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
     {#if row}
       <svelte:element this={row.tag} {...partProps(row)}>
         {#if trigger}
@@ -62,12 +60,12 @@
         {#if open}
           <div>
             {#if area}
-              <svelte:element this={area.tag} {...partProps(area)}>
+              <svelte:element this={area.tag} use:bindPartAction={{ handle: handle as never, name: "area", revision: handle.revision }} {...partProps(area)}>
                 {#if areaThumb}<svelte:element this={areaThumb.tag} {...partProps(areaThumb)}></svelte:element>{/if}
               </svelte:element>
             {/if}
             {#if slider}
-              <svelte:element this={slider.tag} {...partProps(slider)}>
+              <svelte:element this={slider.tag} use:bindPartAction={{ handle: handle as never, name: "slider", revision: handle.revision }} {...partProps(slider)}>
                 {#if sliderThumb}<svelte:element this={sliderThumb.tag} {...partProps(sliderThumb)}></svelte:element>{/if}
               </svelte:element>
             {/if}

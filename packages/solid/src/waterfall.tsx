@@ -12,8 +12,9 @@
 //
 // @stable — follows semver.
 
-import { For, createMemo, onCleanup, splitProps } from "solid-js";
+import { For, createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
+import { isDescription } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import { waterfallPrimitive } from "@ui-kit/core/primitives/waterfall";
 import type {
@@ -24,7 +25,6 @@ import type {
 } from "@ui-kit/core/primitives/waterfall";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
-import { createWaterfallChannel } from "@ui-kit/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 import { descriptionNodes } from "./headless-props";
@@ -78,28 +78,6 @@ const OPTION_KEYS = [
   "ref",
   "controller",
 ] as const;
-
-/** One callback ref for several: functions are called, boxes are written. */
-function chainRefs(refs: readonly unknown[]): (value: unknown) => void {
-  return (value) => {
-    for (const ref of refs) {
-      if (ref === null || ref === undefined) {
-        continue;
-      }
-      if (typeof ref === "function") {
-        (ref as (node: unknown) => void)(value);
-        continue;
-      }
-      if (typeof ref === "object") {
-        (ref as { current?: unknown }).current = value;
-      }
-    }
-  };
-}
-
-function isDescription(value: unknown): boolean {
-  return typeof value === "object" && value !== null && "tag" in (value as Record<string, unknown>);
-}
 
 /** One item's content: children[position], description-converted when it is one. */
 function childAt(
@@ -156,19 +134,6 @@ export function Waterfall(props: WaterfallProps): JSX.Element {
   const api = handle.api;
   useControllerAttach(local.controller, api);
 
-  // The scroller stays adapter-owned; the primitive reads it through this lazy
-  // channel, and the part's own scroll listener schedules the report.
-  let containerNode: HTMLElement | null = null;
-  const channel = createWaterfallChannel(() => containerNode);
-  const attach = (value: unknown): void => {
-    containerNode = value instanceof HTMLElement ? value : null;
-  };
-  api.attach(channel);
-  onCleanup(() => {
-    api.attach(null);
-  });
-  const rootRef = chainRefs([attach, local.ref]);
-
   const placements = createMemo(() => {
     handle.revision();
     return api.placements();
@@ -194,7 +159,7 @@ export function Waterfall(props: WaterfallProps): JSX.Element {
   return usePart(
     handle,
     "root",
-    () => ({ ...element, ref: rootRef, children: content }),
+    () => ({ ...element, ...(local.ref === undefined ? {} : { ref: local.ref }), children: content }),
     local.render,
   );
 }

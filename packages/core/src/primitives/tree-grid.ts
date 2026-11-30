@@ -33,6 +33,12 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import {
+  bindTreeGridRoot,
+  focusTreeGridRow,
+  treeGridPressProbe,
+} from "../bindings/collection-behavior";
+import { createGridFocus } from "../engines/grid";
 import { inputKeyStroke, preventInputDefault, stopInputPropagation } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { PrimitivePartContext, SlotDefinition } from "../primitive";
@@ -155,19 +161,29 @@ export function treeGridColumns(options: PrimitiveTreeGridOptions): readonly Tre
  * first selected row, else the first usable row. Rows removed by a collapse
  * therefore never keep the tab stop.
  */
+function treeGridFocus(rows: readonly TreeRow[]) {
+  return createGridFocus({
+    rows: () => rows.length,
+    columns: () => 1,
+    isDisabled: (rowIndex) => rows[rowIndex]?.disabled === true,
+  });
+}
+
 function rovingIdOf(
   rows: readonly TreeRow[],
   selected: readonly string[],
   focused: string | undefined,
 ): string | undefined {
-  const enabled = rows.filter((row) => !row.disabled);
-  if (enabled.length === 0) return undefined;
-  let candidate = focused === undefined ? -1 : enabled.findIndex((row) => row.item.id === focused);
-  if (candidate === -1) {
-    candidate = enabled.findIndex((row) => selected.includes(row.item.id));
+  let preferred =
+    focused === undefined
+      ? -1
+      : rows.findIndex((row) => !row.disabled && row.item.id === focused);
+  if (preferred === -1) {
+    preferred = rows.findIndex((row) => !row.disabled && selected.includes(row.item.id));
   }
-  if (candidate === -1) candidate = 0;
-  return enabled[candidate]?.item.id;
+  const grid = treeGridFocus(rows);
+  const cell = preferred !== -1 ? grid.focus(preferred, 0) : grid.active();
+  return cell === undefined ? undefined : rows[cell.row]?.item.id;
 }
 
 interface TreeGridDerived {
@@ -278,27 +294,24 @@ function keyDown(
   const all = derived.rows;
   const currentId = derived.rovingId;
   if (currentId === undefined) return;
-  const current = all.find((row) => row.item.id === currentId);
-  if (current === undefined) return;
-  const enabled = all.filter((row) => !row.disabled);
+  const currentIndex = all.findIndex((row) => row.item.id === currentId);
+  if (currentIndex === -1) return;
+  const current = all[currentIndex]!;
   const key = stroke.key;
 
   // The grid engine owns the vertical cursor, the page step and the disabled
   // skip. A move blocked at an end is still a key the grid handles, so an arrow
   // at the last row cannot scroll the page behind it.
   if (GRID_KEYS.has(key)) {
-    const index = enabled.findIndex((row) => row.item.id === currentId);
-    if (index === -1) return;
-    const page = 10;
-    let next: TreeRow | undefined;
-    if (key === "ArrowDown") next = enabled[Math.min(index + 1, enabled.length - 1)];
-    else if (key === "ArrowUp") next = enabled[Math.max(index - 1, 0)];
-    else if (key === "Home") next = enabled[0];
-    else if (key === "End") next = enabled[enabled.length - 1];
-    else if (key === "PageDown") next = enabled[Math.min(index + page, enabled.length - 1)];
-    else next = enabled[Math.max(index - page, 0)];
+    const grid = treeGridFocus(all);
+    grid.focus(currentIndex, 0);
+    const moved = grid.move(key);
     preventInputDefault(event);
-    if (next !== undefined && next.item.id !== currentId) ctx.api.focus(next.item.id);
+    const next = moved === undefined ? undefined : all[moved.row];
+    if (next !== undefined && next.item.id !== currentId) {
+      ctx.api.focus(next.item.id);
+      focusTreeGridRow(ctx.api, next.item.id);
+    }
     return;
   }
 
@@ -314,14 +327,20 @@ function keyDown(
       const firstChild = all
         .slice(from + 1)
         .find((row) => row.level === current.level + 1 && !row.disabled);
-      if (firstChild !== undefined) ctx.api.focus(firstChild.item.id);
+      if (firstChild !== undefined) {
+        ctx.api.focus(firstChild.item.id);
+        focusTreeGridRow(ctx.api, firstChild.item.id);
+      }
     }
   } else if (key === "ArrowLeft") {
     if (current.hasChildren && current.expanded) {
       ctx.api.toggle(current.item.id);
     } else if (current.parentId !== undefined) {
       const parent = all.find((row) => row.item.id === current.parentId);
-      if (parent !== undefined && !parent.disabled) ctx.api.focus(parent.item.id);
+      if (parent !== undefined && !parent.disabled) {
+        ctx.api.focus(parent.item.id);
+        focusTreeGridRow(ctx.api, parent.item.id);
+      }
     }
   } else if (key === "Enter") {
     // A parent row's activation is opening it; a leaf's activation is choosing
@@ -358,22 +377,23 @@ export const treeGridPrimitive = definePrimitive<
     emptyLabel: "No rows",
     indent: DEFAULT_INDENT,
   },
-  optionNames: [
-    "columns",
-    "items",
-    "expanded",
-    "defaultExpanded",
-    "selection",
-    "selected",
-    "label",
-    "caption",
-    "stickyHeader",
-    "emptyLabel",
-    "indent",
-    "onExpandedChange",
-    "onChange",
-    "pressBelongsToRow",
-  ],
+  options: {
+    columns: "list",
+    items: "list",
+    expanded: "list",
+    defaultExpanded: "list",
+    selection: "string",
+    selected: "list",
+    label: "string",
+    caption: "string",
+    stickyHeader: "boolean",
+    emptyLabel: "string",
+    indent: "number",
+    onExpandedChange: "callback",
+    onChange: "callback",
+    onSelectionChange: "callback",
+    pressBelongsToRow: "callback",
+  },
   controlled: ["expanded", "selected"],
   aliasedAs: { onChange: ["onSelectionChange"] },
   state: (options) => ({
@@ -467,6 +487,15 @@ export const treeGridPrimitive = definePrimitive<
     return {
       root: {
         tag: "table",
+        role: "treegrid",
+        selects: (current, currentOptions) => [
+          currentOptions.selection,
+          currentOptions.label,
+          currentOptions.caption,
+          currentOptions.stickyHeader,
+          current.expanded,
+          current.selected,
+        ],
         state: (current) => ({
           selection: options.selection ?? "none",
           label: options.label ?? "",
@@ -481,6 +510,7 @@ export const treeGridPrimitive = definePrimitive<
           "data-selection": options.selection ?? "none",
           "data-sticky-header": options.stickyHeader !== false ? "" : undefined,
         }),
+        bind: bindTreeGridRoot,
       },
       caption: {
         tag: "caption",
@@ -498,6 +528,7 @@ export const treeGridPrimitive = definePrimitive<
       },
       column: {
         tag: "th",
+        role: "columnheader",
         state: (_current, currentOptions, address) => {
           const column = treeGridColumns(currentOptions)[address.index ?? 0];
           return {
@@ -523,6 +554,13 @@ export const treeGridPrimitive = definePrimitive<
       },
       row: {
         tag: "tr",
+        role: "row",
+        selects: (current, currentOptions, address) => [
+          rowAt(current, currentOptions, address)?.item.id,
+          rowAt(current, currentOptions, address)?.expanded,
+          derive(currentOptions, current).rovingId,
+          current.selected,
+        ],
         state: (current, currentOptions, address) => {
           const row = rowAt(current, currentOptions, address);
           if (row === undefined) return {};
@@ -555,9 +593,10 @@ export const treeGridPrimitive = definePrimitive<
             keydown: (event) => keyDown(ctx, event),
             focusin: () => ctx.api.focus(row.item.id),
             click: (event) => {
-              if (currentOptions.pressBelongsToRow?.(event) === false) return;
+              if (!treeGridPressProbe(currentOptions, event)) return;
               if (row.disabled) return;
               ctx.api.focus(row.item.id);
+              focusTreeGridRow(ctx.api, row.item.id);
               ctx.api.toggleSelection(row.item.id);
             },
           };
@@ -565,6 +604,7 @@ export const treeGridPrimitive = definePrimitive<
       },
       "tree-cell": {
         tag: "td",
+        role: "gridcell",
         attrs: (): Record<string, AttrValue> => ({ role: "gridcell", "data-column": first.id }),
       },
       indent: {
@@ -636,6 +676,7 @@ export const treeGridPrimitive = definePrimitive<
       },
       cell: {
         tag: "td",
+        role: "gridcell",
         // The cell's *content* is the adapter's: `treeGridCellValue` is exported
         // for it to call once. Computing it here would run a host `column.cell`
         // callback again on every part read, and an adapter reads a part more
@@ -654,11 +695,13 @@ export const treeGridPrimitive = definePrimitive<
       },
       "empty-row": {
         tag: "tr",
+        role: "row",
         when: (current, currentOptions) => derive(currentOptions, current).rows.length === 0,
         attrs: (): Record<string, AttrValue> => ({ role: "row" }),
       },
       "empty-cell": {
         tag: "td",
+        role: "gridcell",
         when: (current, currentOptions) => derive(currentOptions, current).rows.length === 0,
         attrs: (): Record<string, AttrValue> => ({
           role: "gridcell",
@@ -667,6 +710,7 @@ export const treeGridPrimitive = definePrimitive<
       },
       "empty-status": {
         tag: "span",
+        role: "status",
         when: (current, currentOptions) => derive(currentOptions, current).rows.length === 0,
         state: () => ({ label: options.emptyLabel ?? "No rows" }),
         attrs: (): Record<string, AttrValue> => ({ role: "status", "data-empty": "" }),

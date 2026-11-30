@@ -2,6 +2,7 @@
   "name": "@ui-kit/runtime",
   "version": "0.0.0",
   "private": true,
+  "sideEffects": false,
   "type": "module",
   "description": "The live-DOM foundation: one frame loop, one measurement cache, one environment, one pointer pipeline.",
   "exports": {

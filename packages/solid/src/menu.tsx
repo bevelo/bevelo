@@ -22,14 +22,13 @@
 
 import { For, Show, createEffect, createSignal, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { createElement as createDescription } from "@ui-kit/core";
 import type {
-  Description,
   LayerPhase,
   Placement,
   Schedule,
 } from "@ui-kit/core";
 import { menuPrimitive } from "@ui-kit/core/primitives/menu";
+import { renderDescriptionChildren } from "./description-content";
 import type {
   PrimitiveMenuApi,
   PrimitiveMenuCommandNode,
@@ -133,25 +132,7 @@ function descriptionContent(children: readonly unknown[] | undefined): JSX.Eleme
   if (children === undefined) {
     return undefined as unknown as JSX.Element;
   }
-  return (
-    <For each={children}>
-      {(child) => {
-        if (child === null || child === undefined || typeof child === "boolean") {
-          return undefined as unknown as JSX.Element;
-        }
-        if (typeof child === "string" || typeof child === "number" || typeof child === "bigint") {
-          return String(child) as unknown as JSX.Element;
-        }
-        if (Array.isArray(child)) {
-          return descriptionContent(child as readonly unknown[]) as JSX.Element;
-        }
-        if (typeof child === "object" && "tag" in (child as Record<string, unknown>)) {
-          return createDescription(child as Description) as unknown as JSX.Element;
-        }
-        return child as JSX.Element;
-      }}
-    </For>
-  ) as unknown as JSX.Element;
+  return renderDescriptionChildren(children);
 }
 
 // ---------------------------------------------------------------------------

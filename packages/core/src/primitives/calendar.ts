@@ -35,6 +35,9 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import { bindCalendarRoot } from "../bindings/collection-behavior";
+import { createGridFocus } from "../engines/grid";
+import type { GridFocus } from "../engines/grid";
 import {
   addDays,
   compare,
@@ -238,39 +241,26 @@ function focusedDay(
   });
 }
 
-/**
- * The first enabled day at or after `start`, wrapping once.
- *
- * The view-based component's grid engine skips a blocked programmatic target in
- * reading order; the tab stop and Home/End keep that rule, so a grid with one
- * blocked candidate is not a grid with no stop.
- */
-function firstEnabledFrom(
-  days: readonly CivilDate[],
-  start: number,
-  isDisabled: (date: CivilDate) => boolean,
-): number {
-  const total = days.length;
-  if (total === 0) {
-    return -1;
-  }
-  let cursor = ((start % total) + total) % total;
-  for (let visited = 0; visited < total; visited += 1) {
-    if (!isDisabled(days[cursor]!)) {
-      return cursor;
-    }
-    cursor = (cursor + 1) % total;
-  }
-  return -1;
+/** Builds a grid focus controller over the calendar's 7-column week matrix. */
+function calendarGridFocus(options: PrimitiveCalendarOptions, grid: CalendarGrid): GridFocus {
+  const days = daysOf(grid);
+  return createGridFocus({
+    rows: () => grid.weeks.length,
+    columns: () => 7,
+    isDisabled: (row, column) => {
+      const date = days[row * 7 + column];
+      return date === undefined || isDisabledAt(options, date);
+    },
+  });
 }
 
 /**
  * Flat index of the tab stop.
  *
- * `resolveFocus` names the day the calendar reports; the engine re-validates it
- * against the rendered cells, so a resolved day the host blocked does not become
- * the tab stop (a focus ring on a cell that cannot be chosen is a dead end), and
- * a disabled calendar has no stop at all.
+ * `resolveFocus` names the day the calendar reports; the shared grid engine
+ * re-validates it against the rendered cells (skipping disabled cells in
+ * reading order wrapping once), so a resolved day the host blocked never becomes
+ * a dead tab stop, and a disabled calendar has no stop at all.
  */
 function tabStopIndex(
   options: PrimitiveCalendarOptions,
@@ -286,9 +276,9 @@ function tabStopIndex(
   if (index === -1) {
     return -1;
   }
-  return isDisabledAt(options, resolved)
-    ? firstEnabledFrom(days, index, (date) => isDisabledAt(options, date))
-    : index;
+  const focus = calendarGridFocus(options, grid);
+  focus.focus(Math.floor(index / 7), index % 7);
+  return focus.index();
 }
 
 /** The week's first or last day, clamped into the grid. */
@@ -381,25 +371,25 @@ export const calendarPrimitive = definePrimitive<
     header: false,
     label: "Calendar",
   },
-  optionNames: [
-    "month",
-    "defaultMonth",
-    "today",
-    "weekStartsOn",
-    "showOutsideDays",
-    "fixedWeeks",
-    "selected",
-    "isDateDisabled",
-    "disabled",
-    "readOnly",
-    "locale",
-    "header",
-    "min",
-    "max",
-    "onMonthChange",
-    "label",
-    "onSelect",
-  ],
+  options: {
+    month: "value",
+    defaultMonth: "value",
+    today: "value",
+    weekStartsOn: "number",
+    showOutsideDays: "boolean",
+    fixedWeeks: "boolean",
+    selected: "value",
+    isDateDisabled: "callback",
+    disabled: "boolean",
+    readOnly: "boolean",
+    locale: "string",
+    header: "boolean",
+    min: "value",
+    max: "value",
+    onMonthChange: "callback",
+    label: "string",
+    onSelect: "callback",
+  },
   state: (options) => ({
     // The default month is consumed once; a later change is not a value the host
     // steers with, the same rule as any uncontrolled default.
@@ -518,11 +508,9 @@ export const calendarPrimitive = definePrimitive<
             return false;
           }
           if (isDisabledAt(options(), target)) {
-            index = firstEnabledFrom(
-              days,
-              index,
-              (date) => isDisabledAt(options(), date),
-            );
+            const gridFocus = calendarGridFocus(options(), grid);
+            gridFocus.focus(Math.floor(index / 7), index % 7);
+            index = gridFocus.index();
             if (index === -1) {
               return false;
             }
@@ -578,6 +566,15 @@ export const calendarPrimitive = definePrimitive<
       // place it in both shapes.
       root: {
         tag: "div",
+        role: "grid",
+        selects: (current, currentOptions) => [
+          shownMonth(currentOptions, current),
+          current.focusDay,
+          currentOptions.selected,
+          currentOptions.disabled,
+          currentOptions.readOnly,
+          currentOptions.label,
+        ],
         state: gridState,
         attrs: (): Record<string, AttrValue> => {
           const current = gridState();
@@ -595,6 +592,7 @@ export const calendarPrimitive = definePrimitive<
             "data-readonly": current.readOnly ? "" : undefined,
           };
         },
+        bind: bindCalendarRoot,
         on: (_current, _options, ctx) => ({
           keydown: (event) => {
             const key = inputKey(event);
@@ -676,6 +674,7 @@ export const calendarPrimitive = definePrimitive<
       },
       weekdays: {
         tag: "div",
+        role: "row",
         attrs: (): Record<string, AttrValue> => ({
           role: "row",
           "data-slot": "calendar-weekdays",
@@ -683,6 +682,7 @@ export const calendarPrimitive = definePrimitive<
       },
       weekday: {
         tag: "div",
+        role: "columnheader",
         state: (_current, optionsAtRead, address) => ({
           name: weekdayNames(
             optionsAtRead.locale ?? "en-US",
@@ -700,6 +700,7 @@ export const calendarPrimitive = definePrimitive<
       },
       week: {
         tag: "div",
+        role: "row",
         state: (_current, _options, address) => ({
           index: dayIndex(address),
         }),
@@ -710,6 +711,18 @@ export const calendarPrimitive = definePrimitive<
       },
       day: {
         tag: "div",
+        role: "gridcell",
+        selects: (current, currentOptions, address) => {
+          const grid = gridOf(currentOptions, current);
+          const index = dayIndex(address);
+          const cell = grid.weeks.flat()[index];
+          return [
+            cell === undefined ? undefined : formatISODate(cell.date),
+            tabStopIndex(currentOptions, current, grid) === index,
+            currentOptions.selected === undefined ? undefined : formatISODate(currentOptions.selected),
+            currentOptions.disabled === true,
+          ];
+        },
         state: (current, optionsAtRead, address): CalendarDayPartState | Record<string, unknown> => {
           const cells = gridOf(optionsAtRead, current).weeks.flat();
           const index = dayIndex(address);

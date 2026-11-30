@@ -11,7 +11,6 @@
 //
 // @stable — follows semver.
 
-import { createEffect, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
 import type { Child } from "@ui-kit/core";
 import { scrollAreaPrimitive } from "@ui-kit/core/primitives/scroll-area";
@@ -19,7 +18,6 @@ import type {
   ScrollAreaOrientation,
   ScrollPosition,
 } from "@ui-kit/core/primitives/scroll-area";
-import { createScrollAreaChannel } from "@ui-kit/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 import { descriptionNodes } from "./headless-props";
@@ -60,65 +58,17 @@ export function ScrollArea(props: ScrollAreaProps): JSX.Element {
     ...(props.onScroll === undefined ? {} : { onScroll: props.onScroll }),
   }));
 
-  // The viewport, tracks and thumbs stay adapter-owned; the primitive receives
-  // one channel that measures and writes through them lazily.
-  let viewportNode: HTMLElement | null = null;
-  const trackNodes: Record<"x" | "y", HTMLElement | null> = { x: null, y: null };
-  const thumbNodes: Record<"x" | "y", HTMLElement | null> = { x: null, y: null };
-  const channel = createScrollAreaChannel({
-    viewport: () => viewportNode,
-    track: (axis) => trackNodes[axis],
-    thumb: (axis) => thumbNodes[axis],
-  });
-  handle.api.attach(channel);
-  onCleanup(() => {
-    handle.api.attach(null);
-  });
-  const attach = (node: unknown): void => {
-    viewportNode = node instanceof HTMLElement ? node : null;
-  };
-  // One measurement on mount and one per box change. A content change that
-  // leaves the viewport's box alone is the host's to report with `sync()`, as
-  // it was for the view-based component.
-  createEffect(() => {
-    const node = viewportNode;
-    if (node === null) {
-      return;
-    }
-    handle.api.sync();
-    if (typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const observer = new ResizeObserver(() => {
-      handle.api.sync();
-    });
-    observer.observe(node);
-    onCleanup(() => {
-      observer.disconnect();
-    });
-  });
-
   // Every part is read once: a `when`-excluded part renders nothing, and Solid's
   // elements keep their identity across state changes.
   const content = usePart(handle, "content", () => ({
     children: contentOf(props.children),
   }));
   const viewport = usePart(handle, "viewport", () => ({
-    ref: attach,
     children: content,
   }));
   const bar = (axis: "x" | "y"): JSX.Element => {
-    const thumb = usePart(handle, "thumb", () => ({
-      ref: (node: unknown) => {
-        thumbNodes[axis] = node instanceof HTMLElement ? node : null;
-      },
-    }), undefined, { scope: axis });
-    return usePart(handle, "scrollbar", () => ({
-      ref: (node: unknown) => {
-        trackNodes[axis] = node instanceof HTMLElement ? node : null;
-      },
-      children: thumb,
-    }), undefined, { scope: axis });
+    const thumb = usePart(handle, "thumb", () => ({}), undefined, { scope: axis });
+    return usePart(handle, "scrollbar", () => ({ children: thumb }), undefined, { scope: axis });
   };
   const barX = bar("x");
   const barY = bar("y");

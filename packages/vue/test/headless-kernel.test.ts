@@ -84,4 +84,79 @@ describe("vue headless kernel contract", () => {
     wrapper.unmount();
     expect(lifecycle).toEqual(["kept", "bound", "unbound", "released"]);
   });
+
+  it("isolates per-slot renders via selects across sibling items and live highlights", async () => {
+    const itemRenders = [0, 0, 0];
+    const listPrimitive = definePrimitive<
+      Record<string, never>,
+      { selected: number; highlighted: number },
+      { highlight(index: number): void; select(index: number): void }
+    >({
+      name: "vue-selects-probe",
+      options: {},
+      live: ["highlighted"],
+      state: () => ({ selected: 0, highlighted: 0 }),
+      api: ({ set }) => ({
+        highlight: (index) => set({ highlighted: index }),
+        select: (index) => set({ selected: index }),
+      }),
+      slots: () => ({
+        root: { tag: "div", role: "listbox" },
+        item: {
+          tag: "button",
+          role: "option",
+          selects: (s, _opts, addr) => [s.selected === addr.index],
+          live: (s, _opts, addr) => ({
+            "data-highlighted": s.highlighted === addr.index ? "true" : undefined,
+          }),
+          attrs: (s, _opts, addr) => ({
+            "aria-selected": String(s.selected === addr.index),
+          }),
+        },
+      }),
+    });
+
+    const ItemRow = defineComponent({
+      props: {
+        handle: { type: Object, required: true },
+        index: { type: Number, required: true },
+      },
+      setup(props) {
+        return () => {
+          itemRenders[props.index] = (itemRenders[props.index] ?? 0) + 1;
+          return renderPart(
+            props.handle as never,
+            "item",
+            { "data-testid": `vue-item-${props.index}` },
+            undefined,
+            { index: props.index },
+          );
+        };
+      },
+    });
+
+    let sharedApi!: { highlight(i: number): void; select(i: number): void };
+    const { h } = await import("vue");
+    const Root = defineComponent({
+      setup() {
+        const handle = usePrimitive(listPrimitive, {});
+        sharedApi = handle.api;
+        return () =>
+          h("div", { role: "listbox" }, [0, 1, 2].map((index) => h(ItemRow, { handle, index })));
+      },
+    });
+
+    const wrapper = mount(Root);
+    const before = [...itemRenders];
+    sharedApi.highlight(2);
+    await wrapper.vm.$nextTick();
+    expect(itemRenders).toEqual(before);
+
+    sharedApi.select(1);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-testid="vue-item-0"]').attributes("aria-selected")).toBe("false");
+    expect(wrapper.find('[data-testid="vue-item-1"]').attributes("aria-selected")).toBe("true");
+    expect(itemRenders[2]).toBe(before[2]);
+    wrapper.unmount();
+  });
 });

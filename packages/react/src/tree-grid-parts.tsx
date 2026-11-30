@@ -22,12 +22,10 @@
 import type { ReactNode } from "react";
 import { treeGridPrimitive } from "@ui-kit/core/primitives/tree-grid";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface TreeGridRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type TreeGridRootProps = HeadlessRootPropsOf<typeof treeGridPrimitive>;
 
 const parts = createParts(treeGridPrimitive, {
   root: "table",

@@ -17,12 +17,10 @@
 import { waterfallChartPrimitive } from "@ui-kit/core/primitives/waterfall-chart";
 import type { ReactNode } from "react";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface WaterfallChartRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type WaterfallChartRootProps = HeadlessRootPropsOf<typeof waterfallChartPrimitive>;
 
 const parts = createParts(waterfallChartPrimitive, {
   root: "div",

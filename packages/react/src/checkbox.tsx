@@ -2,7 +2,7 @@
  * @stable
  */
 import { createElement, Fragment, type CSSProperties, type ReactNode, type Ref } from "react";
-import { checkboxPrimitive } from "@ui-kit/core";
+import { checkboxPrimitive, isDescriptionList } from "@ui-kit/core";
 import type { Child, Description } from "@ui-kit/core";
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -76,21 +76,6 @@ export type CheckboxProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
-
-/** Whether this value is the description list the component used to take. */
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (child) =>
-        typeof child === "string" ||
-        typeof child === "number" ||
-        (child !== null &&
-          typeof child === "object" &&
-          "tag" in (child as Record<string, unknown>)),
-    )
-  );
-}
 
 const noop = (): void => {};
 

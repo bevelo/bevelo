@@ -25,6 +25,7 @@
 import { createElement, type ReactNode } from "react";
 import { accordionPrimitive } from "@ui-kit/core";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 const parts = createParts(accordionPrimitive, {
   root: "div",
@@ -37,10 +38,7 @@ const parts = createParts(accordionPrimitive, {
 });
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface AccordionRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type AccordionRootProps = HeadlessRootPropsOf<typeof accordionPrimitive>;
 
 /**
  * The composition root: it creates the instance and renders the element the

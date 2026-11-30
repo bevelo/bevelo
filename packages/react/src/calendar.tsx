@@ -18,7 +18,7 @@
  * changing `month` or `selected` re-renders the grid without stealing the user's
  * focus, while an arrow key lands on the cell the tab stop moved to.
  */
-import { createElement, Fragment, useCallback, useMemo, useRef } from "react";
+import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import {
   calendarPrimitive,
@@ -31,9 +31,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { mergeRefs } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { useIsomorphicLayoutEffect } from "./primitive";
 
 /** The props `Calendar` takes. */
 export type CalendarProps = {
@@ -215,30 +213,6 @@ export function Calendar(props: CalendarProps): ReactElement {
   const api = handle.api;
   useControllerAttach(controller, api);
   const state = handle.state as unknown as CalendarPartState;
-  const gridRef = useRef<HTMLElement | null>(null);
-
-  // The grid node is kept so a move can focus the cell the primitive chose; the
-  // host's ref receives the same node.
-  const setNode = useCallback(
-    (node: Element | null) => {
-      gridRef.current = node instanceof HTMLElement ? node : null;
-    },
-    [],
-  );
-  const capture = useMemo(
-    () => mergeRefs<HTMLElement>(setNode, ref as Ref<HTMLElement> | undefined),
-    [setNode, ref],
-  );
-
-  // A move reports the day it landed on; a host-driven month/selection change
-  // does not, so this never steals focus from someone reading the page.
-  const focusIso = state.focusIso;
-  useIsomorphicLayoutEffect(() => {
-    if (focusIso === undefined) {
-      return;
-    }
-    gridRef.current?.querySelector<HTMLElement>(`[data-date="${focusIso}"]`)?.focus();
-  }, [focusIso]);
 
   // Every part is read unconditionally: a header part is absent (null) unless
   // `header` is on, and the hooks cannot be conditional.
@@ -291,7 +265,7 @@ export function Calendar(props: CalendarProps): ReactElement {
       id,
       className,
       style,
-      ref: capture,
+      ref,
       children: createElement(
         Fragment,
         null,

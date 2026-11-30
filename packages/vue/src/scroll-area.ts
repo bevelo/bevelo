@@ -4,9 +4,8 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, watchPostEffect, onBeforeUnmount } from "vue";
+import { defineComponent } from "vue";
 import { scrollAreaPrimitive } from "@ui-kit/core/primitives/scroll-area";
-import { createScrollAreaChannel } from "@ui-kit/dom";
 import { usePrimitive, renderPart } from "./headless";
 
 export const ScrollArea = defineComponent({
@@ -26,77 +25,15 @@ export const ScrollArea = defineComponent({
       dir: props.dir,
       onScroll: attrs["onScroll"],
     }));
-    const api = handle.api as {
-      attach(channel: unknown): void;
-      sync(): void;
-    };
-
-    const viewportNode = ref<HTMLElement | null>(null);
-    const trackNodes: Record<string, HTMLElement | null> = { x: null, y: null };
-    const thumbNodes: Record<string, HTMLElement | null> = { x: null, y: null };
-    const channel = createScrollAreaChannel({
-      viewport: () => viewportNode.value,
-      track: (axis: "x" | "y") => trackNodes[axis] ?? null,
-      thumb: (axis: "x" | "y") => thumbNodes[axis] ?? null,
-    });
-
-    let observer: ResizeObserver | null = null;
-    watchPostEffect((onCleanup) => {
-      api.attach(channel);
-      const node = viewportNode.value;
-      if (node !== null) {
-        api.sync();
-        if (typeof ResizeObserver !== "undefined" && observer === null) {
-          observer = new ResizeObserver(() => {
-            api.sync();
-          });
-          observer.observe(node);
-        }
-      }
-      onCleanup(() => {
-        observer?.disconnect();
-        observer = null;
-      });
-    });
-    onBeforeUnmount(() => {
-      observer?.disconnect();
-      observer = null;
-      api.attach(null);
-    });
 
     return () => {
       void handle.revision.value;
       const content = renderPart(handle as never, "content", { key: "content" }, slots.default?.() as never);
-      const viewport = renderPart(handle as never, "viewport", {
-        key: "viewport",
-        ref: (node: unknown) => {
-          viewportNode.value = node instanceof HTMLElement ? node : null;
-        },
-      }, [content]);
-      const thumbX = renderPart(handle as never, "thumb", {
-        key: "thumb-x",
-        ref: (node: unknown) => {
-          thumbNodes.x = node instanceof HTMLElement ? node : null;
-        },
-      }, undefined, { scope: "x" });
-      const barX = renderPart(handle as never, "scrollbar", {
-        key: "scrollbar-x",
-        ref: (node: unknown) => {
-          trackNodes.x = node instanceof HTMLElement ? node : null;
-        },
-      }, [thumbX], { scope: "x" });
-      const thumbY = renderPart(handle as never, "thumb", {
-        key: "thumb-y",
-        ref: (node: unknown) => {
-          thumbNodes.y = node instanceof HTMLElement ? node : null;
-        },
-      }, undefined, { scope: "y" });
-      const barY = renderPart(handle as never, "scrollbar", {
-        key: "scrollbar-y",
-        ref: (node: unknown) => {
-          trackNodes.y = node instanceof HTMLElement ? node : null;
-        },
-      }, [thumbY], { scope: "y" });
+      const viewport = renderPart(handle as never, "viewport", { key: "viewport" }, [content]);
+      const thumbX = renderPart(handle as never, "thumb", { key: "thumb-x" }, undefined, { scope: "x" });
+      const barX = renderPart(handle as never, "scrollbar", { key: "scrollbar-x" }, [thumbX], { scope: "x" });
+      const thumbY = renderPart(handle as never, "thumb", { key: "thumb-y" }, undefined, { scope: "y" });
+      const barY = renderPart(handle as never, "scrollbar", { key: "scrollbar-y" }, [thumbY], { scope: "y" });
       const corner = renderPart(handle as never, "corner", { key: "corner" });
 
       const host: Record<string, unknown> = {};

@@ -49,6 +49,7 @@ import type {
 } from "@ui-kit/core/primitives/drawer";
 import type { SheetDetent } from "@ui-kit/core/foundation/popups";
 import { descriptionNodes } from "./describe";
+import { descriptionChannel } from "./slot-content";
 import { Sheet } from "./sheet";
 import type { SheetProps } from "./sheet";
 import { usePart, usePrimitive } from "./headless";
@@ -109,33 +110,6 @@ export type DrawerProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
-
-/** Whether this value is the description channel rather than React content. */
-function isDescriptionShaped(value: unknown): boolean {
-  if (value === null || value === undefined || typeof value === "boolean") {
-    return true;
-  }
-  if (typeof value === "string" || typeof value === "number" || typeof value === "bigint") {
-    return true;
-  }
-  if (Array.isArray(value)) {
-    return value.every(isDescriptionShaped);
-  }
-  return typeof value === "object" && "tag" in (value as Record<string, unknown>);
-}
-
-/** The description channel as a list, when the children are one. */
-function descriptionChannel(
-  children: ReactNode | readonly Child[] | undefined,
-): readonly Child[] | undefined {
-  if (children === undefined || children === null || children === false) {
-    return undefined;
-  }
-  if (!isDescriptionShaped(children)) {
-    return undefined;
-  }
-  return Array.isArray(children) ? (children as readonly Child[]) : [children as Child];
-}
 
 export function Drawer(props: DrawerProps): ReactNode {
   const {

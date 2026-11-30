@@ -7,9 +7,9 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import type { ReactNode } from "react";
 import { segmentedControlPrimitive } from "@ui-kit/core/primitives/segmented-control";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 const parts = createParts(segmentedControlPrimitive, {
   root: "div",
@@ -18,10 +18,7 @@ const parts = createParts(segmentedControlPrimitive, {
 });
 
 /** Props for the composition root: the component's props, plus children. */
-export interface SegmentedControlRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type SegmentedControlRootProps = HeadlessRootPropsOf<typeof segmentedControlPrimitive>;
 
 export const SegmentedControlRoot = parts.Root;
 export const SegmentedControlControl = parts.Control;

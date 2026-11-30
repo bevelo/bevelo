@@ -13,14 +13,11 @@
 // @stable when the component does.
 
 import { waterfallChartPrimitive } from "@ui-kit/core/primitives/waterfall-chart";
-import type { JSX } from "solid-js";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface WaterfallChartRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: JSX.Element;
-}
+export type WaterfallChartRootProps = HeadlessRootPropsOf<typeof waterfallChartPrimitive>;
 
 const parts = createParts(waterfallChartPrimitive, {
   root: "div",

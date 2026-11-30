@@ -7,7 +7,6 @@
 
 import { defineComponent } from "vue";
 import { ratingPrimitive } from "@ui-kit/core/primitives/rating";
-import { ratingStarFractionForPress, ratingStarIndexForInput } from "@ui-kit/dom";
 import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
 
@@ -34,8 +33,6 @@ export const Rating = defineComponent({
       allowHalf: props.allowHalf === true,
       label: props.label ?? "Rating",
       name: props.name ?? "",
-      starIndexForInput: ratingStarIndexForInput,
-      starFractionForPress: ratingStarFractionForPress,
       onChange: attrs["onChange"],
       onValueChange: attrs["onValueChange"],
     }));

@@ -16,7 +16,7 @@
 //
 // @stable — follows semver.
 
-import { createEffect, splitProps } from "solid-js";
+import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { passwordInputPrimitive } from "@ui-kit/core";
 import type { PasswordInputPartState } from "@ui-kit/core";
@@ -71,12 +71,6 @@ const OWNED = [
   "children",
 ] as const;
 
-/** A selection to put back after the control's type changed. */
-interface Caret {
-  readonly start: number;
-  readonly end: number;
-}
-
 export function PasswordInput(props: PasswordInputProps): JSX.Element {
   const [local, element] = splitProps(props, OWNED);
 
@@ -92,33 +86,6 @@ export function PasswordInput(props: PasswordInputProps): JSX.Element {
     showStrength: local.showStrength !== false,
     ...(local.idSeed === undefined ? {} : { idSeed: local.idSeed }),
   }));
-
-  let control: HTMLInputElement | undefined;
-  let caret: Caret | null = null;
-  let previousShown = handle.instance.get().shown;
-  const setControl = (node: unknown): void => {
-    control = node instanceof HTMLInputElement ? node : undefined;
-  };
-
-  // The type changed: restore the caret, but only when the field held focus
-  // before the press (a pointer press the primitive kept in the field). A
-  // keyboard activation leaves focus on the toggle, as it always did.
-  createEffect(() => {
-    handle.revision();
-    const shown = handle.instance.get().shown;
-    if (shown === previousShown) {
-      return;
-    }
-    previousShown = shown;
-    const node = control;
-    const saved = caret;
-    caret = null;
-    if (node === undefined || saved === null) {
-      return;
-    }
-    node.focus();
-    node.setSelectionRange(saved.start, saved.end);
-  });
 
   const state = (): PasswordInputPartState =>
     handle.state() as unknown as PasswordInputPartState;
@@ -139,32 +106,8 @@ export function PasswordInput(props: PasswordInputProps): JSX.Element {
   const hint = usePart(handle, "hint", () => ({ children: hintText() }));
   const toggle = usePart(handle, "toggle", () => ({
     children: state().shown ? "Hide" : "Show",
-    onMouseDown: () => {
-      const node = control;
-      if (node === undefined) {
-        return;
-      }
-      // Before the press moves focus; the primitive's mousedown listener then
-      // keeps it in the field, so the caret is still meaningful after the render.
-      caret =
-        document.activeElement === node
-          ? { start: node.selectionStart ?? 0, end: node.selectionEnd ?? 0 }
-          : null;
-    },
   }));
-  const controlNode = usePart<PasswordInputPartState>(handle, "control", () => ({
-    ref: setControl,
-    onInput: (event: Event) => {
-      const node = event.currentTarget;
-      if (!(node instanceof HTMLInputElement)) {
-        return;
-      }
-      const live = handle.instance.get().value;
-      if (node.value !== live) {
-        node.value = live;
-      }
-    },
-  }));
+  const controlNode = usePart<PasswordInputPartState>(handle, "control", () => ({}));
 
   return usePart<PasswordInputPartState>(
     handle,

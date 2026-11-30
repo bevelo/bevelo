@@ -4,8 +4,8 @@
 import { Children, createElement } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { resizablePrimitive } from "@ui-kit/core/primitives/resizable";
-import { resizableGroupExtent, resizablePrepareDrag, resizableReleaseDrag } from "@ui-kit/dom";
 import type { PrimitiveResizableOptions } from "@ui-kit/core/primitives/resizable";
+import { isDescriptionList } from "@ui-kit/core";
 import type { Child, Description, PrimitiveOptions, ResizablePanel } from "@ui-kit/core";
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -55,23 +55,6 @@ type ResizableHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
 const EMPTY_PANELS: readonly ResizablePanel[] = [];
 
 /** Whether this value is the description list the components have always taken. */
-function isDescriptionChild(value: unknown): boolean {
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    value === null ||
-    value === undefined ||
-    value === false
-  ) {
-    return true;
-  }
-  return typeof value === "object" && "tag" in (value as Record<string, unknown>);
-}
-
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return Array.isArray(value) && value.every(isDescriptionChild);
-}
-
 /** The host's children as one node per panel, description trees converted. */
 function panelContent(children: ReactNode | readonly Child[] | undefined): ReactNode[] {
   if (children === undefined) return [];
@@ -126,9 +109,6 @@ export function Resizable(props: ResizableProps): ReactNode {
     disabled,
     label,
     ...(onResize === undefined ? {} : { onResize }),
-    measureGroup: resizableGroupExtent,
-    prepareDrag: resizablePrepareDrag,
-    releaseDrag: resizableReleaseDrag,
   } as Partial<PrimitiveResizableOptions>);
 
   const content = panelContent(children);

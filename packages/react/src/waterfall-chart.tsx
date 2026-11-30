@@ -1,11 +1,10 @@
 /**
  * @stable
  */
-import { createElement, Fragment, useCallback, useMemo } from "react";
+import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import type { Description } from "@ui-kit/core";
 import { waterfallChartPrimitive } from "@ui-kit/core/primitives/waterfall-chart";
-import { createWaterfallChartRoving, inputTargetWithin } from "@ui-kit/dom";
 import type {
   PrimitiveWaterfallChartApi,
   WaterfallSpan,
@@ -15,9 +14,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { mergeRefs } from "./primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
-import { useIsomorphicLayoutEffect } from "./primitive";
 
 // A waterfall chart on the headless path.
 //
@@ -161,7 +158,6 @@ export function WaterfallChart(props: WaterfallChartProps): ReactNode {
     ...element
   } = props;
 
-  const roving = useMemo(() => createWaterfallChartRoving(), []);
   const handle = usePrimitive(waterfallChartPrimitive, {
     spans: props.spans ?? NO_SPANS,
     ...(props.selectedId === undefined ? {} : { selectedId: props.selectedId }),
@@ -176,22 +172,9 @@ export function WaterfallChart(props: WaterfallChartProps): ReactNode {
     emptyLabel: props.emptyLabel ?? "No spans",
     maxTicks: props.maxTicks ?? 5,
     ...(props.format === undefined ? {} : { format: props.format }),
-    roving,
-    inputFromToggle: (input: unknown) => inputTargetWithin(input, "[data-toggle]"),
   });
   const api = handle.api;
   useControllerAttach(controller, api);
-
-  const attach = useCallback(
-    (node: unknown) => {
-      api.attach(node instanceof HTMLElement ? node : null);
-    },
-    [api],
-  );
-  const capture = hostRef;
-  useIsomorphicLayoutEffect(() => {
-    api.sync();
-  });
 
   const ids = api.visibleIds();
   const rows: ReactNode[] = [];
@@ -247,7 +230,7 @@ export function WaterfallChart(props: WaterfallChartProps): ReactNode {
     "root",
     {
       ...element,
-      ref: mergeRefs(attach, capture),
+      ref: hostRef,
       children: createElement(Fragment, null, header, ...rows, empty),
     },
     render as never,

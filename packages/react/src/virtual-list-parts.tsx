@@ -21,13 +21,10 @@ import type {
 import type { ReactNode } from "react";
 import type { PrimitiveOptions } from "@ui-kit/core";
 import { createParts, usePart } from "./headless";
-import type { HeadlessHandle } from "./headless";
+import type { HeadlessHandle, HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface VirtualListRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type VirtualListRootProps = HeadlessRootPropsOf<typeof virtualListPrimitive>;
 
 const parts = createParts(virtualListPrimitive, {
   root: "div",

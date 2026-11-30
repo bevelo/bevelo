@@ -11,14 +11,11 @@
 // @stable when the component does.
 
 import { timelinePrimitive } from "@ui-kit/core";
-import type { ReactNode } from "react";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface TimelineRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type TimelineRootProps = HeadlessRootPropsOf<typeof timelinePrimitive>;
 
 const parts = createParts(timelinePrimitive, {
   timeline: {},

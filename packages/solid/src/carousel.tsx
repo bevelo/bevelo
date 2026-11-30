@@ -25,10 +25,9 @@ import { isServer } from "solid-js/web";
 // an export need; until then the source path is the one that typechecks.
 import { animate, createScheduler, easeOutCubic } from "../../motion/src/index";
 import type { Animation, Driver, Scheduler } from "../../motion/src/index";
-import { scheduleWithTimeout } from "@ui-kit/core";
+import { isDescriptionList, scheduleWithTimeout } from "@ui-kit/core";
 import type { Child, PrimitiveOptions, Schedule } from "@ui-kit/core";
 import { carouselPrimitive } from "@ui-kit/core/primitives/carousel";
-import { carouselCaptureRegion, carouselReleaseRegion, carouselViewportExtent, inputMovementStaysWithin } from "@ui-kit/dom";
 import type { PrimitiveCarouselOptions } from "@ui-kit/core/primitives/carousel";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
@@ -118,23 +117,6 @@ function prefersReducedMotion(): boolean {
   return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function isDescriptionChild(value: unknown): boolean {
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    value === null ||
-    value === undefined ||
-    value === false
-  ) {
-    return true;
-  }
-  return typeof value === "object" && "tag" in (value as Record<string, unknown>);
-}
-
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return Array.isArray(value) && value.every(isDescriptionChild);
-}
-
 /** The host's slides, one node each: description trees converted, JSX as-is. */
 function slideContent(
   children: JSX.Element | readonly Child[] | undefined,
@@ -209,10 +191,6 @@ export function Carousel(props: CarouselProps): JSX.Element {
       label: props.label ?? "Carousel",
       autoplayMs: props.autoplayMs ?? 0,
       reducedMotion: reduced(),
-      measureViewport: carouselViewportExtent,
-      captureRegion: carouselCaptureRegion,
-      releaseRegion: carouselReleaseRegion,
-      movementWithinRegion: (input: unknown) => inputMovementStaysWithin(input, '[data-part="region"]'),
     };
     if (props.index !== undefined) options.index = props.index;
     if (props.onChange !== undefined) options.onChange = props.onChange;

@@ -38,6 +38,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import { bindTreeRoot, focusTreeRow } from "../bindings/collection-behavior";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { PrimitivePartContext, SlotDefinition } from "../primitive";
@@ -291,14 +292,19 @@ function keyDown(
   const key = stroke.key;
   let handled = true;
 
+  const focusAndSync = (targetId: string): void => {
+    ctx.api.focus(targetId);
+    focusTreeRow(ctx.api, targetId);
+  };
+
   if (key === "ArrowDown") {
-    ctx.api.focus(enabled[Math.min(index + 1, enabled.length - 1)]?.item.id ?? currentId);
+    focusAndSync(enabled[Math.min(index + 1, enabled.length - 1)]?.item.id ?? currentId);
   } else if (key === "ArrowUp") {
-    ctx.api.focus(enabled[Math.max(index - 1, 0)]?.item.id ?? currentId);
+    focusAndSync(enabled[Math.max(index - 1, 0)]?.item.id ?? currentId);
   } else if (key === "Home") {
-    ctx.api.focus(enabled[0]?.item.id ?? currentId);
+    focusAndSync(enabled[0]?.item.id ?? currentId);
   } else if (key === "End") {
-    ctx.api.focus(enabled[enabled.length - 1]?.item.id ?? currentId);
+    focusAndSync(enabled[enabled.length - 1]?.item.id ?? currentId);
   } else if (key === "ArrowRight") {
     if (current.hasChildren && !current.expanded) {
       ctx.api.toggle(current.item.id);
@@ -307,14 +313,14 @@ function keyDown(
       const firstChild = all
         .slice(from + 1)
         .find((row) => row.level === current.level + 1 && !row.disabled);
-      if (firstChild !== undefined) ctx.api.focus(firstChild.item.id);
+      if (firstChild !== undefined) focusAndSync(firstChild.item.id);
     }
   } else if (key === "ArrowLeft") {
     if (current.hasChildren && current.expanded) {
       ctx.api.toggle(current.item.id);
     } else if (current.parentId !== undefined) {
       const parent = all.find((row) => row.item.id === current.parentId);
-      if (parent !== undefined && !parent.disabled) ctx.api.focus(parent.item.id);
+      if (parent !== undefined && !parent.disabled) focusAndSync(parent.item.id);
     }
   } else if (key === "Enter" || key === " " || key === "Spacebar") {
     selectRow(ctx, current);
@@ -326,7 +332,7 @@ function keyDown(
     for (let step = 1; step <= enabled.length; step += 1) {
       const candidate = enabled[(index + step) % enabled.length];
       if (candidate !== undefined && candidate.item.label.toLowerCase().startsWith(needle)) {
-        ctx.api.focus(candidate.item.id);
+        focusAndSync(candidate.item.id);
         break;
       }
     }
@@ -350,17 +356,18 @@ export const treePrimitive = definePrimitive<
     label: "",
     indent: DEFAULT_INDENT,
   },
-  optionNames: [
-    "items",
-    "expanded",
-    "defaultExpanded",
-    "selected",
-    "disabled",
-    "label",
-    "indent",
-    "onChange",
-    "onSelect",
-  ],
+  options: {
+    items: "list",
+    expanded: "list",
+    defaultExpanded: "list",
+    selected: "string",
+    disabled: "boolean",
+    label: "string",
+    indent: "number",
+    onChange: "callback",
+    onExpandedChange: "callback",
+    onSelect: "callback",
+  },
   controlled: ["expanded"],
   aliasedAs: { onChange: ["onExpandedChange"] },
   state: (options) => ({
@@ -419,6 +426,14 @@ export const treePrimitive = definePrimitive<
   > => ({
     root: {
       tag: "ul",
+      role: "tree",
+      selects: (current, currentOptions) => [
+        current.focused,
+        currentOptions.disabled === true,
+        currentOptions.label,
+        currentOptions.selected,
+        current.expanded,
+      ],
       state: (current) => ({
         disabled: options.disabled === true,
         label: options.label ?? "",
@@ -431,12 +446,20 @@ export const treePrimitive = definePrimitive<
         "aria-label": (options.label ?? "") === "" ? undefined : options.label,
         "data-disabled": options.disabled === true ? "" : undefined,
       }),
+      bind: bindTreeRoot,
       on: (_current, _currentOptions, ctx) => ({
         keydown: (event) => keyDown(ctx, event),
       }),
     },
     row: {
       tag: "li",
+      role: "treeitem",
+      selects: (current, currentOptions, address) => [
+        rowAt(current, currentOptions, address)?.item.id,
+        rowAt(current, currentOptions, address)?.expanded,
+        derive(currentOptions, current).rovingId,
+        currentOptions.selected,
+      ],
       state: (current, currentOptions, address) => {
         const row = rowAt(current, currentOptions, address);
         if (row === undefined) return {};
@@ -464,12 +487,10 @@ export const treePrimitive = definePrimitive<
           focus: () => ctx.api.focus(row.item.id),
           click: () => {
             if (currentOptions.disabled === true || row.disabled) return;
-            // The primitive owns the cursor and the expansion; the adapter
-            // focuses the row whose data-id is now current (it has the node).
+            // The primitive owns the cursor and the expansion; the core root
+            // binding focuses the mounted row element synchronously.
             ctx.api.focus(row.item.id);
-            // A pointer user has no twisty in this markup, so a press on a
-            // parent is the only way to open it. The row is still selected,
-            // which is what a click means everywhere else in this kit.
+            focusTreeRow(ctx.api, row.item.id);
             if (row.hasChildren) ctx.api.toggle(row.item.id);
             selectRow(ctx, row);
           },

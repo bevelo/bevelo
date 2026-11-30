@@ -35,6 +35,12 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import {
+  carouselCaptureProbe,
+  carouselMovementWithinProbe,
+  carouselReleaseProbe,
+  carouselViewportProbe,
+} from "../bindings/domain-behavior";
 import { createGestureRecognizer } from "@ui-kit/dnd";
 import type { GestureEvent, SwipeDirection } from "@ui-kit/dnd";
 import {
@@ -243,23 +249,24 @@ export const carouselPrimitive = definePrimitive<
     label: "Carousel",
     autoplayMs: 0,
   },
-  optionNames: [
-    "slideCount",
-    "childCount",
-    "index",
-    "defaultIndex",
-    "loop",
-    "orientation",
-    "swipe",
-    "label",
-    "autoplayMs",
-    "reducedMotion",
-    "onChange",
-    "measureViewport",
-    "captureRegion",
-    "releaseRegion",
-    "movementWithinRegion",
-  ],
+  options: {
+    slideCount: "number",
+    childCount: "number",
+    index: "number",
+    defaultIndex: "number",
+    loop: "boolean",
+    orientation: "string",
+    swipe: "boolean",
+    label: "string",
+    autoplayMs: "number",
+    reducedMotion: "boolean",
+    onChange: "callback",
+    onIndexChange: "callback",
+    measureViewport: "callback",
+    captureRegion: "callback",
+    releaseRegion: "callback",
+    movementWithinRegion: "callback",
+  },
   controlled: ["index"],
   aliasedAs: { onChange: ["onIndexChange"] },
   state: (options) => {
@@ -415,7 +422,7 @@ export const carouselPrimitive = definePrimitive<
         // point handed to it is the pointer projected onto that axis.
         const travel: Point = vertical ? { x: origin.x, y: at.y } : { x: at.x, y: origin.y };
         const base = active.basePercent ?? get().percent;
-        const extent = current.measureViewport?.(input, vertical) ?? 0;
+        const extent = carouselViewportProbe(current, input, vertical);
         const nextPercent = trackPercent(base, origin, at, extent, vertical);
         active.session = reduceSession(
           session,
@@ -439,7 +446,7 @@ export const carouselPrimitive = definePrimitive<
           active.basePercent = base;
           // Now that this is a slide and not a press, capture the pointer so the
           // drag keeps tracking outside the region.
-          current.captureRegion?.(input);
+          carouselCaptureProbe(current, input);
           setReason("gesture", true);
           set({ dragging: true });
         }
@@ -452,7 +459,7 @@ export const carouselPrimitive = definePrimitive<
         const active = drag;
         if (event === undefined || active === undefined || event.pointerId !== active.pointerId) return;
         drag = undefined;
-        options().releaseRegion?.(input);
+        carouselReleaseProbe(options(), input);
         if (cancelled) {
           active.recognizer.handle(sample("cancel", event));
         } else {
@@ -485,6 +492,16 @@ export const carouselPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        role: "region",
+        selects: (current, currentOptions) => [
+          clampIndex(currentOptions.index ?? current.index, current.count),
+          current.count,
+          current.playing,
+          currentOptions.loop,
+          currentOptions.swipe,
+          currentOptions.orientation,
+          currentOptions.label,
+        ],
         state: (current) => ({
           index: clampIndex(options.index ?? current.index, current.count),
           count: current.count,
@@ -557,7 +574,7 @@ export const carouselPrimitive = definePrimitive<
           pointercancel: (event) => ctx.api.endDrag(event, true),
           focusin: () => ctx.api.setReason("focus", true),
           focusout: (event) => {
-            if (currentOptions.movementWithinRegion?.(event) === true) {
+            if (carouselMovementWithinProbe(currentOptions, event)) {
               return;
             }
             ctx.api.setReason("focus", false);
@@ -577,6 +594,7 @@ export const carouselPrimitive = definePrimitive<
       },
       track: {
         tag: "div",
+        selects: (current, currentOptions) => [current.percent, currentOptions.orientation],
         state: (current) => ({ percent: current.percent, index: current.index }),
         attrs: (current): Record<string, AttrValue> => ({
           "data-part": "track",
@@ -595,6 +613,12 @@ export const carouselPrimitive = definePrimitive<
       },
       slide: {
         tag: "div",
+        role: "group",
+        selects: (current, currentOptions, address) => [
+          clampIndex(currentOptions.index ?? current.index, current.count) === (address.index ?? 0),
+          current.count,
+          currentOptions.orientation,
+        ],
         when: (current, _options, address) => (address.index ?? 0) < current.count,
         state: (current, _options, address) => {
           const index = address.index ?? 0;

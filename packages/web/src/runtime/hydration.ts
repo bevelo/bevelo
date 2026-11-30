@@ -25,7 +25,7 @@
 // @experimental — the web distribution's shape may change in any minor release.
 
 import { toMarkup } from "@ui-kit/core/markup";
-import type { Description } from "@ui-kit/core/render";
+import type { Description } from "@ui-kit/core/description";
 import { attributeNameFor, codecFor } from "./coercion";
 import type { Coercion } from "./coercion";
 

@@ -30,6 +30,11 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import {
+  bindRatingRoot,
+  ratingStarFractionProbe,
+  ratingStarIndexProbe,
+} from "../bindings/media-range-behavior";
 import { inputKey, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
@@ -100,18 +105,19 @@ export const ratingPrimitive = definePrimitive<
     label: "Rating",
     name: "",
   },
-  optionNames: [
-    "value",
-    "max",
-    "readOnly",
-    "disabled",
-    "allowHalf",
-    "label",
-    "name",
-    "starIndexForInput",
-    "starFractionForPress",
-    "onChange",
-  ],
+  options: {
+    value: "number",
+    max: "number",
+    readOnly: "boolean",
+    disabled: "boolean",
+    allowHalf: "boolean",
+    label: "string",
+    name: "string",
+    starIndexForInput: "callback",
+    starFractionForPress: "callback",
+    onChange: "callback",
+    onValueChange: "callback",
+  },
   aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     value: ratingValue(options.value ?? 0, options.max ?? 5, options.allowHalf === true),
@@ -173,6 +179,16 @@ export const ratingPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        role: "slider",
+        bind: bindRatingRoot,
+        selects: (current, opts) => [
+          displayed(current),
+          count(),
+          opts.disabled === true,
+          opts.readOnly === true,
+          opts.allowHalf === true,
+          opts.label,
+        ],
         state: (current) => {
           const value = displayed(current);
           return {
@@ -237,7 +253,7 @@ export const ratingPrimitive = definePrimitive<
             } else if (key === "End") {
               next = count();
             } else if (key === "Enter" || key === " " || key === "Spacebar") {
-              const index = options.starIndexForInput?.(event) ?? ratingStarIndex(current, count());
+              const index = ratingStarIndexProbe(options, event) ?? ratingStarIndex(current, count());
               next = index + 1;
             } else if (key === "0") {
               // The one unambiguous single-digit clear. "0" is not a star, so it
@@ -266,7 +282,7 @@ export const ratingPrimitive = definePrimitive<
             if (options.disabled === true || options.readOnly === true) {
               return;
             }
-            const index = options.starIndexForInput?.(event);
+            const index = ratingStarIndexProbe(options, event);
             if (index !== undefined) {
               ctx.api.preview(index);
             }
@@ -279,6 +295,17 @@ export const ratingPrimitive = definePrimitive<
       star: {
         tag: "button",
         when: (_current, _options, at) => at.index !== undefined && at.index < count(),
+        selects: (current, opts, at) => {
+          const index = at.index ?? 0;
+          const value = displayed(current);
+          return [
+            index < ratingStarCount(opts.max ?? 5),
+            ratingStarState(index, value, opts.allowHalf === true),
+            current.preview !== null && index <= current.preview,
+            opts.disabled === true,
+            opts.readOnly === true,
+          ];
+        },
         state: (current, _options, at) => {
           const index = at.index ?? 0;
           const value = displayed(current);
@@ -328,7 +355,7 @@ export const ratingPrimitive = definePrimitive<
               }
               let next = index + 1;
               if (options.allowHalf === true) {
-                const fraction = options.starFractionForPress?.(event, index);
+                const fraction = ratingStarFractionProbe(options, event, index);
                 // No trustworthy measurement means there is no half to read, so
                 // the click falls back to the whole star instead of always halving.
                 if (fraction !== undefined) {
@@ -343,6 +370,11 @@ export const ratingPrimitive = definePrimitive<
       input: {
         tag: "input",
         when: () => (options.name ?? "") !== "",
+        selects: (current, opts) => [
+          (opts.name ?? "") !== "",
+          displayed(current),
+          opts.disabled === true,
+        ],
         state: (current) => {
           const value = displayed(current);
           return { value: value === 0 ? "" : String(value), disabled: options.disabled === true };

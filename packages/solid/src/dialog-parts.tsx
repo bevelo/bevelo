@@ -17,14 +17,11 @@ import type { PrimitiveOptions } from "@ui-kit/core";
 import { dialogPrimitive } from "@ui-kit/core/primitives/dialog";
 import { DialogSurfaceView, dialogSurfaceOptionsFromRecord } from "./dialog-view";
 import { usePart, usePrimitive } from "./headless";
-import type { HeadlessHandle, HeadlessPartRender } from "./headless";
+import type { HeadlessHandle, HeadlessPartRender, HeadlessRootPropsOf } from "./headless";
 import { hostProps } from "./headless-props";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface DialogRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: JSX.Element;
-}
+export type DialogRootProps = HeadlessRootPropsOf<typeof dialogPrimitive>;
 
 const DialogContext = createContext<HeadlessHandle<PrimitiveOptions, unknown, unknown>>();
 
@@ -69,7 +66,7 @@ export function DialogRoot(props: DialogRootProps): JSX.Element {
         alert={false}
         handle={handle as never}
         options={() => dialogSurfaceOptionsFromRecord(optionProps(props as Record<string, unknown>), false)}
-        children={() => props.children}
+        children={() => props.children as JSX.Element}
         host={() => hostProps(props as Record<string, unknown>, [...optionNames, "ref"])}
         render={props["render"] as never}
         composed={true}

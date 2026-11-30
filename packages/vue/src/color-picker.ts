@@ -7,7 +7,6 @@
 
 import { defineComponent, h, Fragment } from "vue";
 import { colorPickerPrimitive } from "@ui-kit/core";
-import { startPadSession } from "@ui-kit/dom";
 import { usePrimitive, renderPart } from "./headless";
 import type { VNodeChild } from "vue";
 
@@ -33,7 +32,6 @@ export const ColorPicker = defineComponent({
       disabled: props.disabled,
       label: props.label,
       presets: props.presets,
-      startPadSession,
       onChange: attrs["onChange"],
       onValueChange: attrs["onValueChange"],
     }));

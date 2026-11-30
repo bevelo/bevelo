@@ -25,19 +25,6 @@
     onValueChange: onValueChange ?? onvaluechange,
   } as never));
 
-  let rootNode = $state<HTMLElement | null>(null);
-
-  // The primitive's request, carried out once the cells exist.
-  $effect(() => {
-    handle.revision;
-    const state = handle.state as { focusRequest?: number; focusIndex?: number };
-    if ((state.focusRequest ?? 0) === 0) {
-      return;
-    }
-    const cell = rootNode?.querySelector<HTMLElement>(`[data-index="${state.focusIndex ?? 0}"]`);
-    cell?.focus();
-  });
-
   const root = $derived(handle.part("root"));
   const input = $derived(handle.part("input") as never);
   const state = $derived(handle.state as { length?: number; groupSize?: number });
@@ -64,7 +51,7 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} bind:this={rootNode} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
     {#if grouping > 0 && count > grouping}
       {#each runs as run, runIndex ("group-" + runIndex)}
         {#if runIndex > 0}

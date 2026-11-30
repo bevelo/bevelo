@@ -33,6 +33,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import { bindWaterfallRoot } from "../bindings/domain-behavior";
 import { createScheduler } from "@ui-kit/motion";
 import type { Scheduler } from "@ui-kit/motion";
 import { definePrimitive } from "../primitive";
@@ -232,7 +233,15 @@ export const waterfallPrimitive = definePrimitive<
     height: 0,
     label: "",
   },
-  optionNames: ["items", "columns", "gap", "height", "label", "onVisibleChange", "scheduler"],
+  options: {
+    items: "list",
+    columns: "number",
+    gap: "number",
+    height: "number",
+    label: "string",
+    onVisibleChange: "callback",
+    scheduler: "value",
+  },
   state: () => ({ visibleIds: [] }),
   api: ({ set, options, emit }) => {
     let viewport: WaterfallViewportChannel | undefined;
@@ -378,14 +387,24 @@ export const waterfallPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        role: "list",
+        selects: (_current, currentOptions) => [
+          currentOptions.items,
+          currentOptions.columns,
+          currentOptions.gap,
+          currentOptions.height,
+          currentOptions.label,
+        ],
         state: rootState,
         attrs: rootAttrs,
+        bind: bindWaterfallRoot,
         on: scrollListener,
       },
       // The component's own name for the same element, kept so the exported
       // `WaterfallContainer` still resolves to a real part.
       container: {
         tag: "div",
+        role: "list",
         state: rootState,
         attrs: rootAttrs,
         on: scrollListener,
@@ -394,6 +413,13 @@ export const waterfallPrimitive = definePrimitive<
       // and the id is the item's identity for a keyed adapter.
       item: {
         tag: "div",
+        role: "listitem",
+        selects: (_current, currentOptions, address) => [
+          currentOptions.items,
+          currentOptions.columns,
+          currentOptions.gap,
+          address.index,
+        ],
         when: (_current, _options, address) => at(address.index) !== undefined,
         state: (_current, _options, address) => {
           const placement = at(address.index);

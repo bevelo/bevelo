@@ -91,4 +91,69 @@ describe("solid headless kernel contract", () => {
     dispose = undefined;
     expect(lifecycle).toEqual(["kept", "bound", "unbound", "released"]);
   });
+
+  it("writes live attrs with zero slot attrs re-eval and isolates selects across siblings", () => {
+    const attrCalls = [0, 0, 0];
+    const listPrimitive = definePrimitive<
+      { label?: string },
+      { selected: number; highlighted: number },
+      { highlight(index: number): void; select(index: number): void }
+    >({
+      name: "solid-selects-probe",
+      options: { label: "string" },
+      live: ["highlighted"],
+      state: () => ({ selected: 0, highlighted: 0 }),
+      api: ({ set }) => ({
+        highlight: (index) => set({ highlighted: index }),
+        select: (index) => set({ selected: index }),
+      }),
+      slots: () => ({
+        root: { tag: "div", role: "listbox" },
+        item: {
+          tag: "button",
+          role: "option",
+          selects: (s, _opts, addr) => [s.selected === addr.index],
+          live: (s, _opts, addr) => ({
+            "data-highlighted": s.highlighted === addr.index ? "true" : undefined,
+          }),
+          attrs: (s, _opts, addr) => {
+            attrCalls[addr.index ?? 0] = (attrCalls[addr.index ?? 0] ?? 0) + 1;
+            return { "aria-selected": String(s.selected === addr.index) };
+          },
+        },
+      }),
+    });
+
+    const List = createParts(listPrimitive, { root: "div", item: "button" });
+    let api!: { highlight(i: number): void; select(i: number): void };
+
+    function App() {
+      return (
+        <List.Root
+          ref={() => {
+            api = List.useHandle().api;
+          }}
+        >
+          <List.Item index={0} data-testid="solid-item-0" />
+          <List.Item index={1} data-testid="solid-item-1" />
+          <List.Item index={2} data-testid="solid-item-2" />
+        </List.Root>
+      );
+    }
+
+    host = document.createElement("div");
+    document.body.append(host);
+    dispose = render(() => <App />, host);
+
+    const beforeLive = [...attrCalls];
+    api.highlight(2);
+    expect(host.querySelector('[data-testid="solid-item-2"]')?.getAttribute("data-highlighted")).toBe("true");
+    expect(attrCalls).toEqual(beforeLive);
+
+    api.select(1);
+    expect(host.querySelector('[data-testid="solid-item-0"]')?.getAttribute("aria-selected")).toBe("false");
+    expect(host.querySelector('[data-testid="solid-item-1"]')?.getAttribute("aria-selected")).toBe("true");
+    // Item 2 stayed false in `selects`: its attrs computation did not re-run.
+    expect(attrCalls[2]).toBe(beforeLive[2]);
+  });
 });

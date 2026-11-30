@@ -34,6 +34,8 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import { bindTableRoot, focusTableRow, tablePressProbe } from "../bindings/collection-behavior";
+import { createGridFocus } from "../engines/grid";
 import { inputKeyStroke, preventInputDefault, stopInputPropagation } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { PrimitivePartContext, SlotDefinition } from "../primitive";
@@ -121,9 +123,6 @@ const GRID_KEYS: ReadonlySet<string> = new Set([
   "PageDown",
 ]);
 
-/** How many rows a page is; the same step the grid engine uses. */
-const PAGE_STEP = 10;
-
 /** The kinds of column there are, and the alignment each defaults to. */
 function kindOf(column: TableColumn): TableColumnKind {
   return column.kind ?? "text";
@@ -155,6 +154,14 @@ interface TableDerived {
 
 let cache: TableDerived | undefined;
 
+function tableGridFocus(rows: readonly TableRow[]) {
+  return createGridFocus({
+    rows: () => rows.length,
+    columns: () => 1,
+    isDisabled: (rowIndex) => rows[rowIndex]?.disabled === true,
+  });
+}
+
 /**
  * The enabled rows and the tab stop for one (options, state) pair.
  *
@@ -177,13 +184,16 @@ function derive(options: PrimitiveTableOptions, state: PrimitiveTableState): Tab
   const enabled = rows.filter((row) => row.disabled !== true);
   let rovingId: string | undefined;
   if (enabled.length > 0) {
-    let candidate =
-      state.focused === undefined ? -1 : enabled.findIndex((row) => row.id === state.focused);
-    if (candidate === -1) {
-      candidate = enabled.findIndex((row) => selected.includes(row.id));
+    let preferred =
+      state.focused === undefined
+        ? -1
+        : rows.findIndex((row) => row.disabled !== true && row.id === state.focused);
+    if (preferred === -1) {
+      preferred = rows.findIndex((row) => row.disabled !== true && selected.includes(row.id));
     }
-    if (candidate === -1) candidate = 0;
-    rovingId = enabled[candidate]?.id;
+    const grid = tableGridFocus(rows);
+    const cell = preferred !== -1 ? grid.focus(preferred, 0) : grid.active();
+    rovingId = cell === undefined ? undefined : rows[cell.row]?.id;
   }
   cache = { rows, selected, focused: state.focused, enabled, rovingId };
   return cache;
@@ -276,22 +286,22 @@ function keyDown(
   if (currentId === undefined) return;
   const key = stroke.key;
 
-  // All six movement keys are the cursor's: the clamp, the page step and the
-  // disabled skip happen here, and the adapter moves DOM focus afterwards. A
-  // move blocked at an end is still a key the table handles.
+  // All six movement keys are delegated to the shared grid engine: the clamp,
+  // page step, and disabled skip happen there, and `focusTableRow` moves DOM
+  // focus afterwards when a browser root is bound. A move blocked at an end is
+  // still a key the table handles.
   if (GRID_KEYS.has(key)) {
-    const index = derived.enabled.findIndex((row) => row.id === currentId);
-    if (index === -1) return;
-    let next: TableRow | undefined;
-    if (key === "ArrowDown") next = derived.enabled[Math.min(index + 1, derived.enabled.length - 1)];
-    else if (key === "ArrowUp") next = derived.enabled[Math.max(index - 1, 0)];
-    else if (key === "Home") next = derived.enabled[0];
-    else if (key === "End") next = derived.enabled[derived.enabled.length - 1];
-    else if (key === "PageDown") {
-      next = derived.enabled[Math.min(index + PAGE_STEP, derived.enabled.length - 1)];
-    } else next = derived.enabled[Math.max(index - PAGE_STEP, 0)];
+    const currentRowIndex = derived.rows.findIndex((row) => row.id === currentId);
+    if (currentRowIndex === -1) return;
+    const grid = tableGridFocus(derived.rows);
+    grid.focus(currentRowIndex, 0);
+    const moved = grid.move(key);
     preventInputDefault(event);
-    if (next !== undefined && next.id !== currentId) ctx.api.focusRow(next.id);
+    const next = moved === undefined ? undefined : derived.rows[moved.row];
+    if (next !== undefined && next.id !== currentId) {
+      ctx.api.focusRow(next.id);
+      focusTableRow(ctx.api, next.id);
+    }
     return;
   }
 
@@ -340,23 +350,24 @@ export const tablePrimitive = definePrimitive<
     caption: "",
     stickyHeader: true,
   },
-  optionNames: [
-    "columns",
-    "rows",
-    "sortedBy",
-    "sortDirection",
-    "selection",
-    "selected",
-    "emptyLabel",
-    "label",
-    "caption",
-    "stickyHeader",
-    "onSortChange",
-    "onChange",
-    "onActivate",
-    "selectionLabel",
-    "pressBelongsToRow",
-  ],
+  options: {
+    columns: "list",
+    rows: "list",
+    sortedBy: "string",
+    sortDirection: "string",
+    selection: "string",
+    selected: "list",
+    emptyLabel: "string",
+    label: "string",
+    caption: "string",
+    stickyHeader: "boolean",
+    onSortChange: "callback",
+    onChange: "callback",
+    onSelectionChange: "callback",
+    onActivate: "callback",
+    selectionLabel: "callback",
+    pressBelongsToRow: "callback",
+  },
   aliasedAs: { onChange: ["onSelectionChange"] },
   state: () => ({ focused: undefined }),
   api: ({ get, set, options, emit }) => {
@@ -444,6 +455,13 @@ export const tablePrimitive = definePrimitive<
     return {
       root: {
         tag: "table",
+        selects: (current, currentOptions) => [
+          currentOptions.selection,
+          (currentOptions.rows ?? EMPTY_ROWS).length,
+          current.focused,
+          currentOptions.label,
+          currentOptions.caption,
+        ],
         state: (current) => {
           const derived = derive(options, current);
           return {
@@ -461,6 +479,7 @@ export const tablePrimitive = definePrimitive<
           "data-selection": selection,
           "data-empty": derive(options, current).rows.length === 0 ? "" : undefined,
         }),
+        bind: bindTableRoot,
       },
       caption: {
         tag: "caption",
@@ -486,6 +505,7 @@ export const tablePrimitive = definePrimitive<
       },
       "select-all": {
         tag: "span",
+        role: "checkbox",
         when: () => selection !== "none",
         state: (current) => {
           const derived = derive(options, current);
@@ -586,7 +606,10 @@ export const tablePrimitive = definePrimitive<
               if (key === "ArrowDown") {
                 preventInputDefault(event);
                 const first = derive(currentOptions, current).enabled[0];
-                if (first !== undefined) ctx.api.focusRow(first.id);
+                if (first !== undefined) {
+                  ctx.api.focusRow(first.id);
+                  focusTableRow(ctx.api, first.id);
+                }
               }
             },
           };
@@ -594,6 +617,11 @@ export const tablePrimitive = definePrimitive<
       },
       row: {
         tag: "tr",
+        selects: (current, currentOptions, address) => [
+          derive(currentOptions, current).rovingId,
+          currentOptions.selected,
+          currentOptions.rows?.[address.index ?? 0],
+        ],
         state: (current, currentOptions, address) => {
           const row = rows[address.index ?? 0];
           if (row === undefined) return {};
@@ -630,11 +658,12 @@ export const tablePrimitive = definePrimitive<
             keydown: (event) => keyDown(ctx, event),
             focusin: () => ctx.api.focusRow(row.id),
             click: (event) => {
-              if (currentOptions.pressBelongsToRow?.(event) === false) return;
+              if (!tablePressProbe(currentOptions, event)) return;
               ctx.api.focusRow(row.id);
+              focusTableRow(ctx.api, row.id);
             },
             dblclick: (event) => {
-              if (currentOptions.pressBelongsToRow?.(event) !== false) ctx.api.activateRow(row);
+              if (tablePressProbe(currentOptions, event)) ctx.api.activateRow(row);
             },
           };
         },
@@ -646,6 +675,7 @@ export const tablePrimitive = definePrimitive<
       },
       "row-selection": {
         tag: "span",
+        role: "checkbox",
         when: () => selection !== "none",
         state: (_current, currentOptions, address) => {
           const row = rows[address.index ?? 0];
@@ -709,6 +739,7 @@ export const tablePrimitive = definePrimitive<
       },
       "empty-cell": {
         tag: "td",
+        role: "status",
         when: () => rows.length === 0,
         state: () => ({ label: options.emptyLabel ?? "No rows" }),
         attrs: (): Record<string, AttrValue> => ({

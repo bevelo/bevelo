@@ -104,29 +104,6 @@ export const DatePicker = defineComponent({
     const trigger = ref<HTMLButtonElement | null>(null);
     const panelNode = ref<HTMLElement | null>(null);
 
-    // Focuses whichever control opened the panel.
-    const focusOpener = (): void => {
-      if (kernel.openedFrom() === "button") {
-        trigger.value?.focus();
-      } else {
-        field.value?.focus();
-      }
-    };
-    const focusField = (): void => {
-      field.value?.focus();
-    };
-    // The trigger's case: focus comes back only when the press closed the panel.
-    const settleFocus = (): void => {
-      if (!kernel.isOpen()) {
-        focusOpener();
-      }
-    };
-    // A chosen day closes the panel and continues in the field.
-    const choose = (date: CivilDate): void => {
-      kernel.choose(date);
-      field.value?.focus();
-    };
-
     let binding: PositionBinding | null = null;
     watchPostEffect(() => {
       void handle.revision.value;
@@ -173,14 +150,13 @@ export const DatePicker = defineComponent({
         },
       });
       const clearIcon = renderPart(handle as never, "clear-icon", { key: "clear-icon" }, "×");
-      const clear = renderPart(handle as never, "clear", { key: "clear", onClick: focusField }, [clearIcon]);
+      const clear = renderPart(handle as never, "clear", { key: "clear" }, [clearIcon]);
       const triggerIcon = renderPart(handle as never, "trigger-icon", { key: "trigger-icon" }, "▾");
       const triggerNode = renderPart(handle as never, "trigger", {
         key: "trigger",
         ref: (node: unknown) => {
           trigger.value = node instanceof HTMLButtonElement ? node : null;
         },
-        onClick: settleFocus,
       }, [triggerIcon]);
       const hintNode = renderPart(handle as never, "hint", { key: "hint" }, props.hint);
       const previous = renderPart(handle as never, "previous", { key: "previous" }, [
@@ -201,7 +177,7 @@ export const DatePicker = defineComponent({
             locale: props.locale,
             label: kernel.calendarLabel(),
             isDateDisabled: (date: CivilDate) => kernel.calendarDisabled(date),
-            onSelect: choose,
+            onSelect: (date: CivilDate) => kernel.choose(date),
             ...(selectedValue === undefined ? {} : { selected: selectedValue }),
             ...(props.today === undefined ? {} : { today: props.today }),
           })
@@ -213,7 +189,6 @@ export const DatePicker = defineComponent({
       const presetRows = presets.map((preset, index) =>
         renderPart(handle as never, "preset", {
           key: `preset:${preset.label}:${String(preset.value.year)}-${String(preset.value.month)}-${String(preset.value.day)}`,
-          onClick: focusField,
         }, preset.label, { index }),
       );
 
@@ -229,15 +204,7 @@ export const DatePicker = defineComponent({
       }, [h(Fragment, null, [nav, calendarHost, ...(presetRows as never[]), panelContent] as never)], { portal: true });
       const carrier = renderPart(handle as never, "carrier", { key: "carrier" });
 
-      const host: Record<string, unknown> = {
-        // The primitive ran first and called preventDefault when it closed the
-        // panel; only then does focus have somewhere to return to.
-        onKeydown: (event: KeyboardEvent) => {
-          if (event.key === "Escape" && event.defaultPrevented) {
-            focusOpener();
-          }
-        },
-      };
+      const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onValueChange" || key === "onOpenChange") continue;
         host[key] = value;

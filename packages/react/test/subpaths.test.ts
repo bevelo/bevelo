@@ -168,6 +168,57 @@ describe("preferences", () => {
     store.clear();
     expect(store.get()).toBe("compact");
   });
+
+  it("renders Preferences and usePreference across SSR and client updates", async () => {
+    const { act, createElement } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { renderToString } = await import("react-dom/server");
+    const theme = preferences.createAttributePreference({
+      key: "ui-kit-theme-test",
+      attribute: "data-theme",
+      area: preferences.memoryStorage(),
+      values: ["light", "dark"] as const,
+      defaultValue: "light",
+      global: true,
+    });
+    const scoped = preferences.createAttributePreference({
+      key: "ui-kit-density-test",
+      attribute: "data-density",
+      area: preferences.memoryStorage(),
+      values: ["regular", "compact"] as const,
+      defaultValue: "regular",
+      global: false,
+    });
+    const Reader = () => createElement("span", { "data-testid": "val" }, `${preferences.usePreference(theme)}:${preferences.usePreference(scoped)}`);
+
+    const serverHtml = renderToString(
+      createElement(preferences.Preferences, { preferences: [theme, scoped] }, createElement(Reader)),
+    );
+    expect(serverHtml).toContain("light:regular");
+    expect(serverHtml).toContain("<script>");
+
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    act(() => {
+      root.render(createElement(preferences.Preferences, { preferences: [theme, scoped] }, createElement(Reader)));
+    });
+    expect(host.querySelector('[data-slot="preferences"]')?.getAttribute("data-density")).toBe("regular");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+
+    act(() => {
+      theme.set("dark");
+      scoped.set("compact");
+    });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(host.querySelector('[data-slot="preferences"]')?.getAttribute("data-density")).toBe("compact");
+    expect(host.querySelector('[data-testid="val"]')?.textContent).toBe("dark:compact");
+
+    act(() => root.unmount());
+    host.remove();
+    document.documentElement.removeAttribute("data-theme");
+  });
 });
 
 describe("shortcuts", () => {

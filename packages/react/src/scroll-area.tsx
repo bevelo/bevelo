@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { createElement, Fragment, useCallback, useMemo, useRef } from "react";
+import { createElement, Fragment } from "react";
 import type { ReactNode, Ref } from "react";
 import type { Child } from "@ui-kit/core";
 import { scrollAreaPrimitive } from "@ui-kit/core/primitives/scroll-area";
@@ -12,10 +12,8 @@ import type {
 } from "@ui-kit/core/primitives/scroll-area";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
-import { createScrollAreaChannel } from "@ui-kit/dom";
 import { usePart, usePrimitive } from "./headless";
 import { contentOf } from "./slot-content";
-import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 // A scroll area on the headless path.
@@ -69,106 +67,18 @@ export function ScrollArea(props: ScrollAreaProps): ReactNode {
   useControllerAttach(props.controller, api);
   const capture = props.ref;
 
-  // The viewport node: the channel measures it and `scrollTo` writes through it.
-  // The callback is stable, so the only cost of the adapter's per-render ref
-  // chaining is re-attaching the same node, which `attach` treats as a no-op.
-  const viewportNode = useRef<HTMLElement | null>(null);
-  const trackNodes = useRef<Record<"x" | "y", HTMLElement | null>>({ x: null, y: null });
-  const thumbNodes = useRef<Record<"x" | "y", HTMLElement | null>>({ x: null, y: null });
-  const channel = useMemo(
-    () =>
-      createScrollAreaChannel({
-        viewport: () => viewportNode.current,
-        track: (axis) => trackNodes.current[axis],
-        thumb: (axis) => thumbNodes.current[axis],
-      }),
-    [],
-  );
-  const attachViewport = useCallback((node: unknown) => {
-    viewportNode.current = node instanceof HTMLElement ? node : null;
-  }, []);
-  useIsomorphicLayoutEffect(() => {
-    api.attach(channel);
-    return () => {
-      api.attach(null);
-    };
-  }, [api, channel]);
-  // One measurement on mount and one per box change. A content change that
-  // leaves the viewport's box alone is the host's to report with `sync()`, as
-  // it was for the view-based component.
-  useIsomorphicLayoutEffect(() => {
-    const node = viewportNode.current;
-    if (node === null) {
-      return;
-    }
-    api.sync();
-    if (typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const observer = new ResizeObserver(() => {
-      api.sync();
-    });
-    observer.observe(node);
-    return () => {
-      observer.disconnect();
-    };
-  }, [api]);
-
   // Every part is read unconditionally: the hooks inside usePart cannot be
   // conditional, and a part the shape excludes renders null.
   const content = usePart(handle as never, "content", {
     children: contentOf(props.children),
   });
   const viewport = usePart(handle as never, "viewport", {
-    ref: attachViewport,
     children: content,
   });
-  const thumbX = usePart(
-    handle as never,
-    "thumb",
-    {
-      ref: (node: unknown) => {
-        thumbNodes.current.x = node instanceof HTMLElement ? node : null;
-      },
-    },
-    undefined,
-    { scope: "x" },
-  );
-  const barX = usePart(
-    handle as never,
-    "scrollbar",
-    {
-      ref: (node: unknown) => {
-        trackNodes.current.x = node instanceof HTMLElement ? node : null;
-      },
-      children: thumbX,
-    },
-    undefined,
-    { scope: "x" },
-  );
-  const thumbY = usePart(
-    handle as never,
-    "thumb",
-    {
-      ref: (node: unknown) => {
-        thumbNodes.current.y = node instanceof HTMLElement ? node : null;
-      },
-    },
-    undefined,
-    { scope: "y" },
-  );
-  const barY = usePart(
-    handle as never,
-    "scrollbar",
-    {
-      ref: (node: unknown) => {
-        trackNodes.current.y = node instanceof HTMLElement ? node : null;
-      },
-      children: thumbY,
-    },
-    undefined,
-    { scope: "y" },
-  );
+  const thumbX = usePart(handle as never, "thumb", {}, undefined, { scope: "x" });
+  const barX = usePart(handle as never, "scrollbar", { children: thumbX }, undefined, { scope: "x" });
+  const thumbY = usePart(handle as never, "thumb", {}, undefined, { scope: "y" });
+  const barY = usePart(handle as never, "scrollbar", { children: thumbY }, undefined, { scope: "y" });
   const corner = usePart(handle as never, "corner", {});
 
   return usePart(

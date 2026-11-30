@@ -5,26 +5,13 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, h, Fragment } from "vue";
+import { defineComponent, h, Fragment } from "vue";
 import { tokenInputPrimitive } from "@ui-kit/core";
 import type { PrimitiveToken } from "@ui-kit/core";
 import { usePrimitive, renderPart } from "./headless";
 
 const NO_TOKENS: readonly PrimitiveToken[] = [];
 const NO_SUGGESTIONS: readonly string[] = [];
-
-/** Focuses the chip whose `data-token-id` is the new tab stop. */
-function focusChip(group: Element, id: string): void {
-  if (id === "") {
-    return;
-  }
-  for (const candidate of group.querySelectorAll<HTMLElement>('[data-part="input-token"]')) {
-    if (candidate.getAttribute("data-token-id") === id) {
-      candidate.focus();
-      return;
-    }
-  }
-}
 
 export const TokenInput = defineComponent({
   name: "TokenInput",
@@ -53,47 +40,20 @@ export const TokenInput = defineComponent({
     }));
     const api = handle.api as {
       visibleOptions(): readonly string[];
-      focusId(): string;
-    };
-
-    const editorRef = ref<HTMLInputElement | null>(null);
-    const focusEditor = (): void => {
-      editorRef.value?.focus();
     };
 
     return () => {
       void handle.revision.value;
       const tokens = (props.tokens as readonly PrimitiveToken[] | undefined) ?? NO_TOKENS;
 
-      const chips = renderPart(handle as never, "chips", {
-        key: "chips",
-        // Runs after the primitive's chip keydown: delete returns focus to the
-        // field, an arrow moves the tab stop so focus follows it.
-        onKeydown: (event: KeyboardEvent & { currentTarget: Element }) => {
-          if (!event.defaultPrevented) {
-            return;
-          }
-          if (event.key === "Delete" || event.key === "Backspace") {
-            focusEditor();
-            return;
-          }
-          focusChip(event.currentTarget, api.focusId());
-        },
-      }, tokens.map((token, index) =>
+      const chips = renderPart(handle as never, "chips", { key: "chips" }, tokens.map((token, index) =>
         renderPart(handle as never, "input-token", { key: token.id }, [
           h("span", { "data-token-label": "" }, token.label),
-          // The remove button's own click removes the token (kit first); the
-          // host's click then returns focus to the field.
-          renderPart(handle as never, "input-token-remove", { key: `${token.id}-remove`, onClick: focusEditor }, "×", { index }),
+          renderPart(handle as never, "input-token-remove", { key: `${token.id}-remove` }, "×", { index }),
         ], { index }),
       ) as never);
 
-      const editor = renderPart(handle as never, "input-editor", {
-        key: "input-editor",
-        ref: (node: unknown) => {
-          editorRef.value = node as HTMLInputElement | null;
-        },
-      });
+      const editor = renderPart(handle as never, "input-editor", { key: "input-editor" });
 
       const visibleCount = api.visibleOptions().length;
       const listbox = renderPart(handle as never, "listbox", { key: "listbox" },

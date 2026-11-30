@@ -23,12 +23,10 @@
 import type { ReactNode } from "react";
 import { tablePrimitive } from "@ui-kit/core/primitives/table";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface TableRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type TableRootProps = HeadlessRootPropsOf<typeof tablePrimitive>;
 
 const parts = createParts(tablePrimitive, {
   root: "table",

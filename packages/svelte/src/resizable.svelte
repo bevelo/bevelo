@@ -4,8 +4,7 @@
   // the panels. Panel content is the host's snippet, dealt by index.
   import { resizablePrimitive } from "@ui-kit/core";
   import type { Snippet } from "svelte";
-  import { resizableGroupExtent, resizablePrepareDrag, resizableReleaseDrag } from "@ui-kit/dom";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   const EMPTY_PANELS: readonly never[] = [];
 
@@ -18,9 +17,6 @@
   const handle = usePrimitive(resizablePrimitive, () => ({
     direction, panels, disabled, label,
     onResize: onResize ?? onresize,
-    measureGroup: resizableGroupExtent,
-    prepareDrag: resizablePrepareDrag,
-    releaseDrag: resizableReleaseDrag,
   } as never));
 
   const root = $derived(handle.part("root"));
@@ -28,7 +24,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, { ...rest, ...(id !== undefined ? { id } : {}) })}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, { ...rest, ...(id !== undefined ? { id } : {}) })}>
     {#each panelList as panel, index (panel.id)}
       {#if index > 0}
         {@const separator = handle.part("handle", { index: index - 1 })}

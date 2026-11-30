@@ -10,14 +10,11 @@
 // @stable when the component does.
 
 import { scrollAreaPrimitive } from "@ui-kit/core/primitives/scroll-area";
-import type { JSX } from "solid-js";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface ScrollAreaRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: JSX.Element;
-}
+export type ScrollAreaRootProps = HeadlessRootPropsOf<typeof scrollAreaPrimitive>;
 
 const parts = createParts(scrollAreaPrimitive, {
   content: {},

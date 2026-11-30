@@ -4,14 +4,7 @@
   // pointer and settle drags; Svelte owns the elements. The measure is the
   // adapter's: viewport box plus the image's natural size, re-run each commit.
   import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@ui-kit/core";
-  import {
-    imageCropperAnchor,
-    imageCropperCaptureViewport,
-    imageCropperReleaseViewport,
-    imageCropperViewportSize,
-  } from "@ui-kit/dom";
-  import { onMount } from "svelte";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
     src = undefined, minZoom = undefined, maxZoom = undefined, disabled = undefined,
@@ -23,39 +16,10 @@
 
   const handle = usePrimitive(imageCropperPrimitive, () => ({
     src, minZoom, maxZoom, disabled, label, shape, preview,
-    wheelNative: true,
     aspect, zoom, offsetX, offsetY,
     onChange: onChange ?? onchange,
     onCropChange: onCropChange ?? oncropchange,
-    measureViewport: imageCropperViewportSize,
-    measureAnchor: imageCropperAnchor,
-    captureViewport: imageCropperCaptureViewport,
-    releaseViewport: imageCropperReleaseViewport,
   } as never));
-
-  const api = handle.api as {
-    measure(viewport: { width: number; height: number }, image?: { width: number; height: number }): void;
-    report(): void;
-  };
-
-  let viewportNode = $state<HTMLElement | null>(null);
-  let imageNode = $state<HTMLImageElement | null>(null);
-
-  $effect(() => {
-    handle.revision;
-    const rect = viewportNode?.getBoundingClientRect();
-    api.measure(
-      { width: rect?.width ?? 0, height: rect?.height ?? 0 },
-      imageNode === null ? undefined : { width: imageNode.naturalWidth, height: imageNode.naturalHeight },
-    );
-  });
-
-  let reported = false;
-  onMount(() => {
-    if (reported) return;
-    reported = true;
-    api.report();
-  });
 
   const root = $derived(handle.part("root"));
   const viewport = $derived(handle.part("viewport"));
@@ -74,8 +38,8 @@
 {#if root}
   <svelte:element this={root.tag} {...partProps(root, { ...rest, ...(id !== undefined ? { id } : {}) })}>
     {#if viewport}
-      <svelte:element this={viewport.tag} bind:this={viewportNode} {...partProps(viewport)}>
-        {#if image}<svelte:element this={image.tag} bind:this={imageNode} {...partProps(image)}></svelte:element>{/if}
+      <svelte:element this={viewport.tag} use:bindPartAction={{ handle: handle as never, name: "viewport", revision: handle.revision }} {...partProps(viewport)}>
+        {#if image}<svelte:element this={image.tag} use:bindPartAction={{ handle: handle as never, name: "image", revision: handle.revision }} {...partProps(image)}></svelte:element>{/if}
         {#if crop}
           <svelte:element this={crop.tag} {...partProps(crop)}>
             {#if grid}<svelte:element this={grid.tag} {...partProps(grid)}></svelte:element>{/if}

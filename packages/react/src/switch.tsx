@@ -2,7 +2,7 @@
  * @stable
  */
 import { createElement, Fragment, type CSSProperties, type ReactNode, type Ref } from "react";
-import { switchPrimitive } from "@ui-kit/core";
+import { isDescriptionList, switchPrimitive } from "@ui-kit/core";
 import type { Child, Description } from "@ui-kit/core";
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -79,21 +79,6 @@ export type SwitchProps = {
 };
 
 const noop = (): void => {};
-
-/** Whether this value is the description list the component used to take. */
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (child) =>
-        typeof child === "string" ||
-        typeof child === "number" ||
-        (child !== null &&
-          typeof child === "object" &&
-          "tag" in (child as Record<string, unknown>)),
-    )
-  );
-}
 
 /** The mark's content: React nodes as they are, descriptions converted. */
 function markContent(indicator: ReactNode | readonly Child[]): ReactNode {

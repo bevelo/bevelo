@@ -110,7 +110,6 @@ function TokenChip(props: {
   readonly handle: TokenHandle;
   readonly index: number;
   readonly token: PrimitiveToken;
-  readonly onRemoved: () => void;
 }): JSX.Element {
   // A getter, so the address follows the chip when a removal shifts it.
   const address: PartOptions = {
@@ -124,11 +123,7 @@ function TokenChip(props: {
   const remove = usePart(
     props.handle,
     "input-token-remove",
-    () => ({
-      children: "\u00d7",
-      // Runs after the primitive's click, which has already removed the token.
-      onClick: () => props.onRemoved(),
-    }),
+    () => ({ children: "\u00d7" }),
     undefined,
     address,
   );
@@ -180,75 +175,18 @@ export function TokenInput(props: TokenInputProps): JSX.Element {
 
   const handle = usePrimitive(tokenInputPrimitive, options);
 
-  let root: HTMLElement | undefined;
-  let field: HTMLInputElement | undefined;
-
-  const focusField = (): void => {
-    field?.focus();
-  };
-
-  /** Focuses the chip the primitive's tab stop names. */
-  const focusChip = (): void => {
-    const id = handle.api.focusId();
-    if (root === undefined || id === "") {
-      return;
-    }
-    for (const chip of root.querySelectorAll<HTMLElement>("[data-token]")) {
-      if (chip.getAttribute("data-token-id") === id) {
-        chip.focus();
-        return;
-      }
-    }
-  };
-
-  /**
-   * Runs after the primitive's keydown on the chips row. A removal leaves focus on the
-   * input; an arrow, Home or End that the primitive handled moves focus to its chip.
-   */
-  const afterChipsKey = (event: Event): void => {
-    if (!event.defaultPrevented) {
-      return;
-    }
-    const key = (event as KeyboardEvent).key;
-    if (key === "Delete" || key === "Backspace") {
-      focusField();
-      return;
-    }
-    focusChip();
-  };
-
-  /** Puts the host's text back when the host refused the typed text. */
-  const restoreText = (event: Event): void => {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement)) {
-      return;
-    }
-    const expected = handle.api.inputValue();
-    if (target.value !== expected) {
-      target.value = expected;
-    }
-  };
-
   // Built once: `For` follows the token list, so a rebuild never drops a focused chip.
   const chipRows = (
     <For each={local.tokens ?? NO_TOKENS}>
       {(token, index) => (
-        <TokenChip handle={handle} index={index()} token={token} onRemoved={focusField} />
+        <TokenChip handle={handle} index={index()} token={token} />
       )}
     </For>
   );
 
-  const chips = usePart(handle, "chips", () => ({
-    onKeyDown: afterChipsKey,
-    children: chipRows,
-  }));
+  const chips = usePart(handle, "chips", () => ({ children: chipRows }));
 
-  const editor = usePart(handle, "input-editor", () => ({
-    ref: (node: HTMLInputElement | null) => {
-      field = node ?? undefined;
-    },
-    onInput: restoreText,
-  }));
+  const editor = usePart(handle, "input-editor", () => ({}));
 
   // Built once; `For` follows the suggestion list the state reports.
   const optionRows = (
@@ -265,10 +203,7 @@ export function TokenInput(props: TokenInputProps): JSX.Element {
       const hostRef = element["ref"];
       return {
         ...element,
-        ref: (node: HTMLElement | null) => {
-          root = node ?? undefined;
-          assignRef(hostRef, node);
-        },
+        ...(hostRef === undefined ? {} : { ref: (node: HTMLElement | null) => assignRef(hostRef, node) }),
         children: [chips, editor, listbox],
       };
     },

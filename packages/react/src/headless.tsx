@@ -548,32 +548,28 @@ export function usePart<State = Record<string, unknown>>(
   const nativeOut: NativeListeners = {};
   const base = reactPartProps(part, nativeOut);
   native.current = nativeOut;
-  // On v2 kernel primitives (`options` schema present), chain host listeners BEFORE kit listeners
-  // so host `preventDefault()` vetoes kit behavior; unmigrated v1 wrappers pass internal
-  // post-kit hooks as host props and still expect `mergeProps` order until migrated.
+  // Chain host listeners BEFORE kit listeners so host `preventDefault()` vetoes kit behavior.
   const hostForMerge: Record<string, unknown> = { ...props };
-  if (instance.hostFirst === true) {
-    for (const [key, baseVal] of Object.entries(base)) {
-      const hostVal = hostForMerge[key];
-      if (
-        /^on[A-Z]/u.test(key) &&
-        typeof baseVal === "function" &&
-        typeof hostVal === "function"
-      ) {
-        const kitHandler = baseVal as (event: Event) => unknown;
-        const hostHandler = hostVal as (event: Event) => unknown;
-        delete base[key];
-        hostForMerge[key] = (event: Event) => {
-          const prevented = (): boolean =>
-            (event as { defaultPrevented?: boolean } | undefined)?.defaultPrevented === true;
-          const wasPrevented = prevented();
-          hostHandler(event);
-          if (!wasPrevented && prevented()) {
-            return;
-          }
-          return kitHandler(event);
-        };
-      }
+  for (const [key, baseVal] of Object.entries(base)) {
+    const hostVal = hostForMerge[key];
+    if (
+      /^on[A-Z]/u.test(key) &&
+      typeof baseVal === "function" &&
+      typeof hostVal === "function"
+    ) {
+      const kitHandler = baseVal as (event: Event) => unknown;
+      const hostHandler = hostVal as (event: Event) => unknown;
+      delete base[key];
+      hostForMerge[key] = (event: Event) => {
+        const prevented = (): boolean =>
+          (event as { defaultPrevented?: boolean } | undefined)?.defaultPrevented === true;
+        const wasPrevented = prevented();
+        hostHandler(event);
+        if (!wasPrevented && prevented()) {
+          return;
+        }
+        return kitHandler(event);
+      };
     }
   }
   // Merged before the host's props, so a host ref is chained rather than

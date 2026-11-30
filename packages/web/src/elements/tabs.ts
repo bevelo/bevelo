@@ -19,6 +19,10 @@ export const UiTabsElement = defineStrictElement(tabsPrimitive, {
   bindings: {
     value: "text",
     defaultValue: "text",
+    indicator: "boolean",
+    orientation: "text",
+    activationMode: "text",
+    mountAllPanels: "boolean",
   },
   events: {
     onChange: "ui-change",

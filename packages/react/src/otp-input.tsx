@@ -20,15 +20,12 @@
 import {
   createElement,
   Fragment,
-  useEffect,
-  useRef,
 } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { otpInputPrimitive } from "@ui-kit/core";
 import type { OtpType } from "@ui-kit/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { mergeRefs } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 
 /** The root's part state, as a render function sees it. */
@@ -143,19 +140,6 @@ export function OtpInput(props: OtpInputProps): ReactNode {
     groupSize,
   });
   const state = handle.state as unknown as OtpInputPartState;
-  const rootRef = useRef<HTMLDivElement | null>(null);
-
-  // The primitive's request, carried out once the cells exist. `focusRequest`
-  // is 0 until a gesture asks, so a mount never steals focus.
-  useEffect(() => {
-    if (state.focusRequest === 0) {
-      return;
-    }
-    const cell = rootRef.current?.querySelector<HTMLElement>(
-      `[data-index="${state.focusIndex}"]`,
-    );
-    cell?.focus();
-  }, [state.focusRequest, state.focusIndex]);
 
   // Every part is read unconditionally; `when`-gated ones render null.
   const carrier = usePart(handle as never, "input", {});
@@ -198,7 +182,7 @@ export function OtpInput(props: OtpInputProps): ReactNode {
       ...element,
       className,
       style,
-      ref: mergeRefs(rootRef, ref),
+      ref,
       children: createElement(Fragment, null, content, carrier),
     },
     render,

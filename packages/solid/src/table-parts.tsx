@@ -19,15 +19,12 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import type { JSX } from "solid-js";
 import { tablePrimitive } from "@ui-kit/core/primitives/table";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface TableRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: JSX.Element;
-}
+export type TableRootProps = HeadlessRootPropsOf<typeof tablePrimitive>;
 
 const parts = createParts(tablePrimitive, {
   root: "table",

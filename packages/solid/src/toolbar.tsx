@@ -17,10 +17,9 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { isServer } from "solid-js/web";
-import { createElement as createDescription } from "@ui-kit/core";
-import type { Child, Description, ToolbarItem } from "@ui-kit/core";
+import type { ToolbarItem } from "@ui-kit/core";
 import { toolbarPrimitive } from "@ui-kit/core/primitives/toolbar";
+import { descriptionNodes } from "./description-content";
 import type {
   PrimitiveToolbarApi,
   PrimitiveToolbarOptions,
@@ -93,25 +92,6 @@ function partNameOf(item: ToolbarItem): string {
 /** The entry kinds that take focus and address a roving item. */
 
 /**
- * A description list as DOM nodes, built by core's renderer — the same renderer
- * the view-based component used, so an icon looks exactly as it did. Descriptions
- * need a DOM; a server render has none, so the caller keeps the label alone.
- */
-function descriptionNodes(children: readonly Child[]): Node[] {
-  const nodes: Node[] = [];
-  for (const child of children) {
-    if (typeof child === "string" || typeof child === "number") {
-      nodes.push(document.createTextNode(String(child)));
-      continue;
-    }
-    if (child !== null && typeof child === "object" && "tag" in child) {
-      nodes.push(createDescription(child as Description));
-    }
-  }
-  return nodes;
-}
-
-/**
  * The children of one entry, built once. A group's nested entries are a `For`
  * built here, not inside the part's factory: the factory is read on every
  * reactive pass, and a tree built there is a fresh, not-yet-inserted tree each
@@ -136,9 +116,6 @@ function entryChildren(
   }
   const icon = item.icon;
   if (icon === undefined || icon.length === 0) {
-    return item.label;
-  }
-  if (isServer) {
     return item.label;
   }
   return [descriptionNodes(icon), item.label] as unknown as JSX.Element;

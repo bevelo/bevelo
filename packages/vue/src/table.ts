@@ -4,26 +4,15 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, h, Fragment } from "vue";
+import { defineComponent, h, Fragment } from "vue";
 import type { TableCell, TableColumn, TableRow } from "@ui-kit/core";
 import { tableCellValue, tablePrimitive } from "@ui-kit/core/primitives/table";
-import { tablePressBelongsToRow } from "@ui-kit/dom";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
 
 const EMPTY_COLUMNS: readonly TableColumn[] = [];
 const EMPTY_ROWS: readonly TableRow[] = [];
 const EMPTY_IDS: readonly string[] = [];
-
-/** The movement keys the adapter follows with DOM focus; the primitive owns them. */
-const FOCUS_KEYS: ReadonlySet<string> = new Set([
-  "ArrowUp",
-  "ArrowDown",
-  "Home",
-  "End",
-  "PageUp",
-  "PageDown",
-]);
 
 function cellContent(value: TableCell | undefined): unknown {
   if (value === undefined) return undefined;
@@ -60,29 +49,12 @@ export const Table = defineComponent({
       label: props.label,
       caption: props.caption,
       stickyHeader: props.stickyHeader,
-      pressBelongsToRow: tablePressBelongsToRow,
       onSortChange: attrs["onSortChange"],
       onChange: attrs["onChange"],
       onSelectionChange: attrs["onSelectionChange"],
       onActivate: attrs["onActivate"],
       selectionLabel: props.selectionLabel,
     }));
-
-    const root = ref<HTMLElement | null>(null);
-    const focusMovingRow = (event: KeyboardEvent): void => {
-      if (!FOCUS_KEYS.has(event.key)) return;
-      if (!event.defaultPrevented) return;
-      const id = (handle.instance as { get(): { focused?: string } }).get().focused;
-      if (id === undefined) return;
-      const node = root.value;
-      if (node === null) return;
-      for (const candidate of node.querySelectorAll<HTMLElement>("[data-row]")) {
-        if (candidate.getAttribute("data-row") === id) {
-          candidate.focus();
-          return;
-        }
-      }
-    };
 
     return () => {
       void handle.revision.value;
@@ -106,13 +78,13 @@ export const Table = defineComponent({
             });
           });
           bodyRows.push(
-            renderPart(handle as never, "row", {
-              key: row.id,
-              onClick: (event: { target: EventTarget | null; currentTarget: HTMLElement }) => {
-                if (!tablePressBelongsToRow(event)) return;
-                event.currentTarget.focus();
-              },
-            }, [h(Fragment, null, [selectionCell, ...(cells as never[])] as never)], address),
+            renderPart(
+              handle as never,
+              "row",
+              { key: row.id },
+              [h(Fragment, null, [selectionCell, ...(cells as never[])] as never)],
+              address,
+            ),
           );
         });
       }
@@ -131,12 +103,7 @@ export const Table = defineComponent({
       const body = renderPart(handle as never, "body", { key: "body" }, bodyRows as never);
       const captionPart = renderPart(handle as never, "caption", { key: "caption" }, props.caption);
 
-      const host: Record<string, unknown> = {
-        ref: (node: unknown) => {
-          root.value = node as HTMLElement | null;
-        },
-        onKeydown: focusMovingRow,
-      };
+      const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key.startsWith("on") && ["onSortChange", "onChange", "onSelectionChange", "onActivate"].includes(key)) continue;
         if (key === "ref") continue;

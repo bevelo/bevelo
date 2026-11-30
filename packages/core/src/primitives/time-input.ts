@@ -215,17 +215,18 @@ export const timeInputPrimitive = definePrimitive<
     hour12: false,
     singleField: false,
   },
-  optionNames: [
-    "value",
-    "defaultValue",
-    "minuteStep",
-    "disabled",
-    "readOnly",
-    "label",
-    "hour12",
-    "singleField",
-    "onChange",
-  ],
+  options: {
+    value: "value",
+    defaultValue: "value",
+    minuteStep: "number",
+    disabled: "boolean",
+    readOnly: "boolean",
+    label: "string",
+    hour12: "boolean",
+    singleField: "boolean",
+    onChange: "callback",
+    onValueChange: "callback",
+  },
   controlled: ["value"],
   aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
@@ -446,6 +447,15 @@ export const timeInputPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        selects: (current, currentOptions) => [
+          current.singleField,
+          current.disabled,
+          current.readOnly,
+          current.hour12,
+          current.minuteStep,
+          current.hourText === "" && current.minuteText === "" && current.singleText === "",
+          currentOptions.label,
+        ],
         state: (current) => ({
           value: current.value,
           empty:
@@ -478,6 +488,13 @@ export const timeInputPrimitive = definePrimitive<
       // minute. Position rather than two names, so a host maps over them.
       "input-segment": {
         tag: "input",
+        role: "spinbutton",
+        selects: (current, _opts, address) => [
+          (address.index ?? 0) === 0 ? current.hourText : current.minuteText,
+          current.hour12,
+          current.disabled,
+          current.readOnly,
+        ],
         when: (current) => !current.singleField,
         state: (current, _options, address) => {
           const hour = (address.index ?? 0) === 0;
@@ -530,6 +547,27 @@ export const timeInputPrimitive = definePrimitive<
                 return;
               }
               ctx.api.setFieldText(which === "hour" ? 0 : 1, target.value);
+              const nextState =
+                which === "hour"
+                  ? ({ ...ctx.state, hourText: target.value } as PrimitiveTimeInputState)
+                  : ({ ...ctx.state, minuteText: target.value } as PrimitiveTimeInputState);
+              if (
+                fieldHourOf(nextState) !== undefined &&
+                fieldMinuteOf(nextState) !== undefined &&
+                ctx.options.value !== undefined
+              ) {
+                const expected =
+                  which === "hour"
+                    ? String(
+                        ctx.options.hour12 === true
+                          ? displayHour(ctx.options.value.hour, true)
+                          : ctx.options.value.hour,
+                      )
+                    : String(ctx.options.value.minute).padStart(2, "0");
+                if (target.value !== expected) {
+                  target.value = expected;
+                }
+              }
             },
             keydown: (event) => {
               const key = inputKey(event);
@@ -560,6 +598,13 @@ export const timeInputPrimitive = definePrimitive<
       // The one-field shape: "HH:MM", with an optional AM/PM suffix.
       input: {
         tag: "input",
+        selects: (current, currentOptions) => [
+          current.singleField,
+          current.singleText,
+          current.disabled,
+          current.readOnly,
+          currentOptions.label,
+        ],
         when: (current) => current.singleField,
         state: (current) => ({
           text: current.singleText,

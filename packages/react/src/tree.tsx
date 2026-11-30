@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { createElement, Fragment, useRef } from "react";
+import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type { TreeItem } from "@ui-kit/core";
 import { treePrimitive } from "@ui-kit/core/primitives/tree";
@@ -108,19 +108,7 @@ function TreeRowView(props: {
   return usePart(
     props.handle as never,
     "row",
-    {
-      children: createElement(Fragment, null, indicator, label),
-      // Runs after the primitive's own click: the primitive has moved the cursor
-      // when the press belonged to an enabled row, and this focuses the element
-      // the event came from. A disabled row never receives the cursor, so it is
-      // never focused by a press.
-      onClick: (event: {
-        readonly currentTarget: EventTarget & HTMLElement;
-      }) => {
-        if (props.handle.instance.get().focused !== props.id) return;
-        event.currentTarget.focus();
-      },
-    },
+    { children: createElement(Fragment, null, indicator, label) },
     undefined,
     address,
   );
@@ -158,32 +146,6 @@ export function Tree(props: TreeProps): ReactElement {
     ...(onSelect === undefined ? {} : { onSelect }),
   });
 
-  const root = useRef<HTMLUListElement | null>(null);
-  const mergedRef = (node: HTMLUListElement | null): void => {
-    root.current = node;
-    if (typeof hostRef === "function") {
-      hostRef(node);
-    } else if (hostRef !== null && hostRef !== undefined) {
-      (hostRef as { current: HTMLUListElement | null }).current = node;
-    }
-  };
-
-  // The primitive moved the cursor; focus its row. Found by data attribute
-  // because React may not have re-rendered the rows' tabindex yet.
-  const focusMovingRow = (event: { readonly nativeEvent: Event }): void => {
-    if (!event.nativeEvent.defaultPrevented) return;
-    const id = handle.instance.get().focused;
-    if (id === undefined) return;
-    const node = root.current;
-    if (node === null) return;
-    for (const candidate of node.querySelectorAll<HTMLElement>("[data-id]")) {
-      if (candidate.getAttribute("data-id") === id) {
-        candidate.focus();
-        return;
-      }
-    }
-  };
-
   // The rows are the primitive's visible run, not the host's roots: a tree
   // renders the expanded part of the data, flat, with levels.
   const rowIds = handle.api.visibleIds();
@@ -203,8 +165,7 @@ export function Tree(props: TreeProps): ReactElement {
       ...element,
       className,
       style,
-      ref: mergedRef,
-      onKeyDown: focusMovingRow,
+      ref: hostRef,
       children: rows,
     },
     render as never,

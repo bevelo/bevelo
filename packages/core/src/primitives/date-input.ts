@@ -145,22 +145,23 @@ export const dateInputPrimitive = definePrimitive<
     pickable: true,
     pickerLabel: "",
   },
-  optionNames: [
-    "value",
-    "defaultValue",
-    "min",
-    "max",
-    "disabled",
-    "readOnly",
-    "label",
-    "locale",
-    "today",
-    "pickable",
-    "pickerLabel",
-    "onChange",
-    "onInvalid",
-    "onOpenPicker",
-  ],
+  options: {
+    value: "value",
+    defaultValue: "value",
+    min: "value",
+    max: "value",
+    disabled: "boolean",
+    readOnly: "boolean",
+    label: "string",
+    locale: "string",
+    today: "value",
+    pickable: "boolean",
+    pickerLabel: "string",
+    onChange: "callback",
+    onValueChange: "callback",
+    onInvalid: "callback",
+    onOpenPicker: "callback",
+  },
   aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
     const initial = options.value ?? options.defaultValue;
@@ -278,6 +279,12 @@ export const dateInputPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        selects: (current, currentOptions) => [
+          current.text,
+          currentOptions.disabled,
+          currentOptions.readOnly,
+          currentOptions.pickable,
+        ],
         state: () => fieldState,
         attrs: (): Record<string, AttrValue> => ({
           "data-slot": "date-input",
@@ -291,6 +298,12 @@ export const dateInputPrimitive = definePrimitive<
       },
       input: {
         tag: "input",
+        selects: (current, currentOptions) => [
+          current.text,
+          currentOptions.disabled,
+          currentOptions.readOnly,
+          currentOptions.label,
+        ],
         state: () => fieldState,
         attrs: (): Record<string, AttrValue> => ({
           type: "text",

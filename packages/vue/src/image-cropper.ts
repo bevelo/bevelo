@@ -7,10 +7,9 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, watchPostEffect, onMounted } from "vue";
+import { defineComponent } from "vue";
 import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@ui-kit/core/primitives/image-cropper";
 import type { PrimitiveImageCropperOptions } from "@ui-kit/core/primitives/image-cropper";
-import { imageCropperAnchor, imageCropperCaptureViewport, imageCropperReleaseViewport, imageCropperViewportSize } from "@ui-kit/dom";
 import { usePrimitive, renderPart } from "./headless";
 
 export const ImageCropper = defineComponent({
@@ -39,47 +38,13 @@ export const ImageCropper = defineComponent({
       label: props.label,
       shape: props.shape,
       preview: props.preview,
-      wheelNative: true,
       aspect: props.aspect,
       zoom: props.zoom,
       offsetX: props.offsetX,
       offsetY: props.offsetY,
       onChange: attrs["onChange"],
       onCropChange: attrs["onCropChange"],
-      measureViewport: imageCropperViewportSize,
-      measureAnchor: imageCropperAnchor,
-      captureViewport: imageCropperCaptureViewport,
-      releaseViewport: imageCropperReleaseViewport,
     } as Partial<PrimitiveImageCropperOptions>));
-    const api = handle.api as {
-      measure(viewport: { width: number; height: number }, image?: { width: number; height: number }): void;
-      report(): void;
-    };
-
-    const viewportRef = ref<HTMLElement | null>(null);
-    const imageRef = ref<HTMLImageElement | null>(null);
-
-    // The two layout facts the attrs are computed from. Runs after every
-    // commit; `measure` no-ops when nothing moved.
-    watchPostEffect(() => {
-      void handle.revision.value;
-      const viewport = viewportRef.value;
-      const image = imageRef.value;
-      const rect = viewport?.getBoundingClientRect();
-      api.measure(
-        { width: rect?.width ?? 0, height: rect?.height ?? 0 },
-        image === null ? undefined : { width: image.naturalWidth, height: image.naturalHeight },
-      );
-    });
-
-    // The component's initial report, once. The legacy component reported
-    // from its mount effect; a re-render is not a crop change.
-    let reported = false;
-    onMounted(() => {
-      if (reported) return;
-      reported = true;
-      api.report();
-    });
 
     return () => {
       void handle.revision.value;
@@ -89,18 +54,8 @@ export const ImageCropper = defineComponent({
         grips.push(renderPart(handle as never, "handle", { key: "grip:" + String(index) }, undefined, { index }));
       }
       const crop = renderPart(handle as never, "crop", { key: "crop" }, [grid, ...(grips as never[])]);
-      const image = renderPart(handle as never, "image", {
-        key: "image",
-        ref: (node: unknown) => {
-          imageRef.value = node instanceof HTMLImageElement ? node : null;
-        },
-      });
-      const viewport = renderPart(handle as never, "viewport", {
-        key: "viewport",
-        ref: (node: unknown) => {
-          viewportRef.value = node instanceof HTMLElement ? node : null;
-        },
-      }, [image, crop]);
+      const image = renderPart(handle as never, "image", { key: "image" });
+      const viewport = renderPart(handle as never, "viewport", { key: "viewport" }, [image, crop]);
       const noop = (): void => {};
       const zoomOut = renderPart(handle as never, "zoom-out", { key: "zoom-out" });
       const zoomSlider = renderPart(handle as never, "zoom-slider", { key: "zoom-slider", onChange: noop });

@@ -5,10 +5,9 @@ import { Children, Fragment, createElement, useMemo, useRef } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { animate, createScheduler, easeOutCubic } from "@ui-kit/motion";
 import type { Driver, Scheduler } from "@ui-kit/motion";
-import { scheduleWithTimeout } from "@ui-kit/core";
+import { isDescriptionList, scheduleWithTimeout } from "@ui-kit/core";
 import type { Child, Description, PrimitiveOptions, Schedule } from "@ui-kit/core";
 import { carouselPrimitive } from "@ui-kit/core/primitives/carousel";
-import { carouselCaptureRegion, carouselReleaseRegion, carouselViewportExtent, inputMovementStaysWithin } from "@ui-kit/dom";
 import type { PrimitiveCarouselOptions } from "@ui-kit/core/primitives/carousel";
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -106,23 +105,6 @@ type CarouselHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
 function prefersReducedMotion(): boolean {
   if (typeof globalThis.matchMedia !== "function") return false;
   return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function isDescriptionChild(value: unknown): boolean {
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    value === null ||
-    value === undefined ||
-    value === false
-  ) {
-    return true;
-  }
-  return typeof value === "object" && "tag" in (value as Record<string, unknown>);
-}
-
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return Array.isArray(value) && value.every(isDescriptionChild);
 }
 
 /** The host's slides, one node each: description trees converted, JSX as-is. */
@@ -223,10 +205,6 @@ export function Carousel(props: CarouselProps): ReactElement {
     ...(index === undefined ? {} : { index }),
     ...(onChange === undefined ? {} : { onChange }),
     ...(onIndexChange === undefined ? {} : { onIndexChange }),
-    measureViewport: carouselViewportExtent,
-    captureRegion: carouselCaptureRegion,
-    releaseRegion: carouselReleaseRegion,
-    movementWithinRegion: (input: unknown) => inputMovementStaysWithin(input, '[data-part="region"]'),
   } as Partial<PrimitiveCarouselOptions>);
   const state = handle.state as unknown as CarouselRootState;
   const api = handle.api;

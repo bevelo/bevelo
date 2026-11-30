@@ -31,6 +31,12 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import {
+  bindDatePickerInput,
+  bindDatePickerTrigger,
+  focusDatePickerField,
+  focusDatePickerOpener,
+} from "../bindings/collection-behavior";
 import { addMonths, formatISODate, parseDate, startOfMonth } from "@ui-kit/date";
 import type { CivilDate } from "@ui-kit/date";
 import { DEFAULT_TODAY } from "./calendar-logic";
@@ -185,29 +191,30 @@ export const datePickerPrimitive = definePrimitive<
     presets: NO_PRESETS,
     defaultOpen: false,
   },
-  optionNames: [
-    "value",
-    "defaultValue",
-    "min",
-    "max",
-    "disabled",
-    "readOnly",
-    "name",
-    "required",
-    "label",
-    "locale",
-    "weekStartsOn",
-    "today",
-    "isDateDisabled",
-    "hint",
-    "clearable",
-    "presets",
-    "onChange",
-    "open",
-    "defaultOpen",
-    "onOpenChange",
-    "idSeed",
-  ],
+  options: {
+    value: "value",
+    defaultValue: "value",
+    min: "value",
+    max: "value",
+    disabled: "boolean",
+    readOnly: "boolean",
+    name: "string",
+    required: "boolean",
+    label: "string",
+    locale: "string",
+    weekStartsOn: "number",
+    today: "value",
+    isDateDisabled: "callback",
+    hint: "string",
+    clearable: "boolean",
+    presets: "list",
+    onChange: "callback",
+    onValueChange: "callback",
+    open: "boolean",
+    defaultOpen: "boolean",
+    onOpenChange: "callback",
+    idSeed: "string",
+  },
   aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
     const initial = options.value ?? options.defaultValue;
@@ -314,7 +321,7 @@ export const datePickerPrimitive = definePrimitive<
       }
     };
 
-    return {
+    const apiObj: PrimitiveDatePickerApi = {
       value: readValue,
       text: () => get().text,
       setText(text) {
@@ -365,6 +372,7 @@ export const datePickerPrimitive = definePrimitive<
         // panel: that is where the value now lives.
         openedFrom = "field";
         setOpen(false);
+        focusDatePickerField(apiObj);
       },
       choosePreset(index) {
         const current = options();
@@ -379,6 +387,7 @@ export const datePickerPrimitive = definePrimitive<
         set({ visibleMonth: startOfMonth(preset.value) });
         openedFrom = "field";
         setOpen(false);
+        focusDatePickerField(apiObj);
       },
       clearDate() {
         if (options().disabled === true) {
@@ -403,6 +412,7 @@ export const datePickerPrimitive = definePrimitive<
       hintId: () => `${get().instanceId}-hint`,
       isInvalid: () => dateTextInvalid(get().text, options()),
     };
+    return apiObj;
   },
   slots: (state, options): Record<
     string,
@@ -445,6 +455,11 @@ export const datePickerPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        selects: (current, currentOptions) => [
+          current.text,
+          currentOptions.disabled === true ? false : (currentOptions.open ?? current.internalOpen),
+          currentOptions.disabled,
+        ],
         state: () => pickerState,
         attrs: (): Record<string, AttrValue> => ({
           "data-slot": "date-picker",
@@ -463,11 +478,19 @@ export const datePickerPrimitive = definePrimitive<
             }
             preventInputDefault(event);
             ctx.api.close();
+            focusDatePickerOpener(ctx.api, ctx.api.openedFrom());
           },
         }),
       },
       input: {
         tag: "input",
+        selects: (current, currentOptions) => [
+          current.text,
+          currentOptions.disabled === true ? false : (currentOptions.open ?? current.internalOpen),
+          currentOptions.disabled,
+          currentOptions.label,
+          currentOptions.hint,
+        ],
         state: () => pickerState,
         attrs: (): Record<string, AttrValue> => ({
           type: "text",
@@ -483,6 +506,7 @@ export const datePickerPrimitive = definePrimitive<
           "data-invalid": invalid ? "" : undefined,
           "data-slot": "date-picker-input",
         }),
+        bind: bindDatePickerInput,
         on: (_current, _options, ctx) => ({
           input: (event) => {
             const next = (event.target as { value?: unknown } | null)?.value;
@@ -513,10 +537,14 @@ export const datePickerPrimitive = definePrimitive<
           "data-slot": "date-picker-trigger",
           disabled: disabled ? true : undefined,
         }),
+        bind: bindDatePickerTrigger,
         on: (_current, _options, ctx) => ({
           click: (event) => {
             preventInputDefault(event);
             ctx.api.toggleFromButton();
+            if (!ctx.api.isOpen()) {
+              focusDatePickerOpener(ctx.api, ctx.api.openedFrom());
+            }
           },
         }),
       },
@@ -542,6 +570,7 @@ export const datePickerPrimitive = definePrimitive<
           click: (event) => {
             preventInputDefault(event);
             ctx.api.clearDate();
+            focusDatePickerField(ctx.api);
           },
         }),
       },
@@ -579,6 +608,11 @@ export const datePickerPrimitive = definePrimitive<
       },
       panel: {
         tag: "div",
+        role: "dialog",
+        selects: (current, currentOptions) => [
+          currentOptions.disabled === true ? false : (currentOptions.open ?? current.internalOpen),
+          currentOptions.label,
+        ],
         when: () => open,
         state: () => ({ label: panelLabel, open }),
         attrs: (): Record<string, AttrValue> => ({

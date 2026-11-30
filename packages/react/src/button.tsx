@@ -3,7 +3,7 @@
  */
 import { createElement, Fragment } from "react";
 import type { ReactElement, ReactNode, Ref } from "react";
-import { buttonPrimitive } from "@ui-kit/core";
+import { buttonPrimitive, isDescriptionList } from "@ui-kit/core";
 import type { Child, PressDetails } from "@ui-kit/core";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -205,19 +205,4 @@ InlineButton.displayName = "button-inline";
  * apart; an empty array is the description channel too, so it renders nothing
  * instead of an empty slot child.
  */
-function isDescriptionList(value: unknown): value is readonly Child[] {
-  return Array.isArray(value) && value.every(isDescriptionChild);
-}
 
-function isDescriptionChild(value: unknown): boolean {
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    value === null ||
-    value === undefined ||
-    value === false
-  ) {
-    return true;
-  }
-  return typeof value === "object" && "tag" in (value as Record<string, unknown>);
-}

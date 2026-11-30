@@ -49,9 +49,10 @@ export function isDescriptionList(value: unknown): value is readonly Child[] {
   );
 }
 
-/** A description list as vnode children. */
-export function descriptionNodes(description: readonly Child[]): VNodeChild[] {
-  return description.map((child, index) => descriptionNode(child, index));
+/** A description or description list as vnode children. */
+export function descriptionNodes(description: Child | readonly Child[]): VNodeChild[] {
+  const list = Array.isArray(description) ? description : [description];
+  return list.map((child, index) => descriptionNode(child, index));
 }
 
 export type { Description };

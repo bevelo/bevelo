@@ -5,7 +5,13 @@
 //
 // @stable — follows semver.
 
-import { registerAgentComponent, unregisterAgentComponent } from "../agent";
+import {
+  notifyAgentCommit,
+  registerAgentComponent,
+  registerAgentElement,
+  unregisterAgentComponent,
+  unregisterAgentElement,
+} from "../agent";
 import type { AttrValue } from "../description";
 import type {
   PartAddress,
@@ -91,6 +97,7 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
   let appliedLive: Record<string, AttrValue> = {};
   let attachedListeners = new Map<string, (event: Event) => void>();
   let agentRegistered = false;
+  registerAgentElement(el);
   const commitListeners = new Set<() => void>();
 
   const attachedSet = host.attaches === "all" ? null : new Set(host.attaches);
@@ -198,6 +205,7 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
     syncLive();
     syncListeners();
     if (committed) {
+      notifyAgentCommit(el);
       for (const listener of commitListeners) {
         listener();
       }
@@ -206,6 +214,7 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
 
   const offRender = instance.subscribe(() => {
     syncAll();
+    notifyAgentCommit(el);
   });
   const offLive = instance.subscribeLive(() => {
     if (disposed) {
@@ -213,6 +222,7 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
     }
     ensureSlotBound();
     syncLive();
+    notifyAgentCommit(el);
   });
 
   syncAll();
@@ -242,6 +252,7 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
         unregisterAgentComponent(el);
         agentRegistered = false;
       }
+      unregisterAgentElement(el);
     },
   };
 }

@@ -18,12 +18,10 @@
 import type { ReactNode } from "react";
 import { treePrimitive } from "@ui-kit/core/primitives/tree";
 import { createParts } from "./headless";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface TreeRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type TreeRootProps = HeadlessRootPropsOf<typeof treePrimitive>;
 
 const parts = createParts(treePrimitive, {
   root: "ul",

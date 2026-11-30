@@ -3,7 +3,6 @@
  */
 import { Fragment, createElement } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import { ratingStarFractionForPress, ratingStarIndexForInput } from "@ui-kit/dom";
 import { ratingPrimitive } from "@ui-kit/core/primitives/rating";
 import type { PrimitiveRatingOptions } from "@ui-kit/core/primitives/rating";
 import { usePart, usePrimitive } from "./headless";
@@ -70,8 +69,6 @@ function ratingOptions(props: RatingProps): Partial<PrimitiveRatingOptions> {
     allowHalf: props.allowHalf === true,
     label: props.label ?? "Rating",
     name: props.name ?? "",
-    starIndexForInput: ratingStarIndexForInput,
-    starFractionForPress: ratingStarFractionForPress,
     ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
     ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
   };

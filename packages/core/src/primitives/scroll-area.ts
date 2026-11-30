@@ -36,6 +36,11 @@
 // when a component ships on it.
 
 import { createScheduler } from "@ui-kit/motion";
+import {
+  bindScrollAreaScrollbar,
+  bindScrollAreaThumb,
+  bindScrollAreaViewport,
+} from "../bindings/media-range-behavior";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import type { PartAddress } from "../primitive";
@@ -284,7 +289,14 @@ export const scrollAreaPrimitive = definePrimitive<
     label: "",
     id: "",
   },
-  optionNames: ["orientation", "scrollbarSize", "label", "onScroll", "id", "idSeed"],
+  options: {
+    orientation: "string",
+    scrollbarSize: "number",
+    label: "string",
+    onScroll: "callback",
+    id: "id",
+    idSeed: "id",
+  },
   state: () => ({ ...ZERO_METRICS, dragging: false }),
   api: ({ set, options, emit }) => {
     let viewport: ScrollAreaViewportChannel | undefined;
@@ -595,6 +607,18 @@ export const scrollAreaPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        role: "region",
+        selects: (current, opts) => {
+          const orient = orientationOf(opts);
+          const enabled = axesFor(orient);
+          return [
+            orient,
+            opts.label,
+            current.dragging,
+            enabled.includes("x") && geometryOf(current, "x").visible,
+            enabled.includes("y") && geometryOf(current, "y").visible,
+          ];
+        },
         state: (current) => ({
           x: current.x,
           y: current.y,
@@ -644,6 +668,13 @@ export const scrollAreaPrimitive = definePrimitive<
       },
       viewport: {
         tag: "div",
+        selects: (current, opts) => [
+          orientationOf(opts),
+          sizeOf(opts),
+          viewportIdOf(opts),
+          current.x,
+          current.y,
+        ],
         state: (current) => ({ x: current.x, y: current.y }),
         attrs: (): Record<string, AttrValue> => ({
           "data-viewport": "",
@@ -651,6 +682,7 @@ export const scrollAreaPrimitive = definePrimitive<
           id: viewportId,
           style: viewportStyle,
         }),
+        bind: bindScrollAreaViewport,
         on: (_current, _options, ctx) => ({
           // Native scroll events do not bubble, so the listener is on the
           // scrolling element itself; the frame reads the final position.
@@ -661,6 +693,7 @@ export const scrollAreaPrimitive = definePrimitive<
       },
       content: {
         tag: "div",
+        selects: (current, opts) => [orientationOf(opts), current.x, current.y],
         state: (current) => ({ x: current.x, y: current.y }),
         attrs: (): Record<string, AttrValue> => ({
           "data-content": "",
@@ -671,6 +704,16 @@ export const scrollAreaPrimitive = definePrimitive<
       },
       scrollbar: {
         tag: "div",
+        selects: (current, opts, address) => {
+          const axis = axisOf(address);
+          const enabled = axesFor(orientationOf(opts));
+          const geometry = geometryOf(current, axis);
+          return [
+            axis,
+            sizeOf(opts),
+            enabled.includes(axis) && geometry.visible,
+          ];
+        },
         state: (current, _options, address) => partState(current, axisOf(address)),
         attrs: (current, _options, address): Record<string, AttrValue> => {
           const axis = axisOf(address);
@@ -685,9 +728,25 @@ export const scrollAreaPrimitive = definePrimitive<
             style: barStyle(axis),
           };
         },
+        bind: bindScrollAreaScrollbar,
       },
       thumb: {
         tag: "div",
+        role: "scrollbar",
+        selects: (current, opts, address) => {
+          const axis = axisOf(address);
+          const enabled = axesFor(orientationOf(opts));
+          const geometry = geometryOf(current, axis);
+          return [
+            axis,
+            viewportIdOf(opts),
+            enabled.includes(axis),
+            geometry.offset,
+            geometry.size,
+            Math.round(geometry.max),
+            Math.round(geometry.scroll),
+          ];
+        },
         state: (current, _options, address) => partState(current, axisOf(address)),
         attrs: (current, _options, address): Record<string, AttrValue> => {
           const axis = axisOf(address);
@@ -707,6 +766,7 @@ export const scrollAreaPrimitive = definePrimitive<
             style: thumbStyle(geometry, axis),
           };
         },
+        bind: bindScrollAreaThumb,
         on: (_current, _options, ctx, address) => {
           const axis = axisOf(address);
           return {
@@ -723,6 +783,7 @@ export const scrollAreaPrimitive = definePrimitive<
         tag: "div",
         // The square where the two bars meet, only when both exist.
         when: () => orientation === "both",
+        selects: (_current, opts) => [orientationOf(opts) === "both", sizeOf(opts)],
         state: () => ({ size }),
         attrs: (): Record<string, AttrValue> => ({
           "data-part": "corner",

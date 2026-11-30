@@ -18,8 +18,6 @@ import {
   setLayerRoot,
   trapFocus,
 } from "../src/platform";
-import { create, update } from "../src/render";
-import type { Description } from "../src/render";
 
 const cleanups: (() => void)[] = [];
 
@@ -918,94 +916,13 @@ describe("announce", () => {
 });
 
 describe("portal", () => {
-  it("appends a portalled child under the layer root instead of its parent", () => {
-    const description: Description = {
-      tag: "div",
-      children: [
-        { tag: "div", portal: true, attrs: { "data-part": "overlay" }, children: ["content"] },
-      ],
-    };
-    const parent = create(description);
-    document.body.append(parent);
-    expect(parent.childNodes).toHaveLength(0);
-    const root = layerRoot();
-    expect(root.children).toHaveLength(1);
-    expect(root.firstElementChild?.getAttribute("data-part")).toBe("overlay");
-    expect(root.firstElementChild?.textContent).toBe("content");
-  });
-
-  it("creates a portalled root under the layer root", () => {
-    const element = create({ tag: "div", portal: true, children: ["root"] });
-    expect(element.parentElement).toBe(layerRoot());
-  });
-
-  it("patches a portalled child in place", () => {
-    const first: Description = {
-      tag: "div",
-      children: [{ tag: "span", portal: true, attrs: { "data-state": "closed" }, children: ["a"] }],
-    };
-    const parent = create(first);
-    document.body.append(parent);
-    const portal = layerRoot().firstElementChild as HTMLElement;
-    const second: Description = {
-      tag: "div",
-      children: [{ tag: "span", portal: true, attrs: { "data-state": "open" }, children: ["b"] }],
-    };
-    update(parent, first, second);
-    expect(layerRoot().firstElementChild).toBe(portal);
-    expect(portal.getAttribute("data-state")).toBe("open");
-    expect(portal.textContent).toBe("b");
-    expect(layerRoot().children).toHaveLength(1);
-  });
-
-  it("removes a portalled child from the layer root when it disappears", () => {
-    const first: Description = {
-      tag: "div",
-      children: [{ tag: "span", portal: true, children: ["gone"] }],
-    };
-    const parent = create(first);
-    document.body.append(parent);
-    const portal = layerRoot().firstElementChild;
-    update(parent, first, { tag: "div" });
-    expect(layerRoot().children).toHaveLength(0);
-    expect(portal?.isConnected).toBe(false);
-  });
-
-  it("calls ref with the portalled node and with null when it is removed", () => {
-    const ref = vi.fn();
-    const first: Description = {
-      tag: "div",
-      children: [{ tag: "span", portal: true, ref, children: ["x"] }],
-    };
-    const parent = create(first);
-    document.body.append(parent);
-    const portal = layerRoot().firstElementChild;
-    expect(ref).toHaveBeenCalledWith(portal);
-    update(parent, first, { tag: "div" });
-    expect(ref).toHaveBeenLastCalledWith(null);
-  });
-
-  it("keeps portalled siblings in order in the layer root across a keyed reorder", () => {
-    const first: Description = {
-      tag: "div",
-      children: [
-        { tag: "span", portal: true, key: "a", attrs: { "data-key": "a" } },
-        { tag: "span", portal: true, key: "b", attrs: { "data-key": "b" } },
-      ],
-    };
-    const parent = create(first);
-    document.body.append(parent);
-    const root = layerRoot();
-    expect([...root.children].map((child) => child.getAttribute("data-key"))).toEqual(["a", "b"]);
-    const second: Description = {
-      tag: "div",
-      children: [
-        { tag: "span", portal: true, key: "b", attrs: { "data-key": "b" } },
-        { tag: "span", portal: true, key: "a", attrs: { "data-key": "a" } },
-      ],
-    };
-    update(parent, first, second);
-    expect([...root.children].map((child) => child.getAttribute("data-key"))).toEqual(["b", "a"]);
-    expect(root.children).toHaveLength(2);
+  it("tracks layerRoot membership and unregistering portal owners cleanly", () => {
+    const owner = make();
+    const portal = document.createElement("div");
+    layerRoot().append(portal);
+    registerPortal(portal, owner);
+    expect(layerRoot().contains(portal)).toBe(true);
+    registerPortal(portal, null);
+    expect(portal.parentElement).toBe(layerRoot());
   });
 });

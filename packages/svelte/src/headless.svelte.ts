@@ -16,6 +16,7 @@
 // @experimental — the strict adapter surface follows the primitives; it becomes @stable when they do.
 
 import { getContext, onDestroy, setContext, untrack } from "svelte";
+import { createSubscriber } from "svelte/reactivity";
 import { bindPart, layerRoot } from "@ui-kit/core";
 import type {
   BoundPartHandle,
@@ -96,6 +97,23 @@ export function usePrimitive<Api = unknown>(
     });
   });
 
+  const partSubscribers = new Map<string, () => void>();
+
+  const trackPart = (name: string, address?: number | PartAddress): void => {
+    const key =
+      typeof address === "number"
+        ? `${name}:${address}:`
+        : `${name}:${address?.index ?? ""}:${address?.scope ?? ""}`;
+    let subscribe = partSubscribers.get(key);
+    if (subscribe === undefined) {
+      subscribe = createSubscriber((update) =>
+        instance.subscribePart(name, () => update(), address),
+      );
+      partSubscribers.set(key, subscribe);
+    }
+    subscribe();
+  };
+
   if (typeof document !== "undefined") {
     instance.keep();
   }
@@ -123,6 +141,7 @@ export function usePrimitive<Api = unknown>(
 
   onDestroy(() => {
     unsubscribe();
+    partSubscribers.clear();
     instance.release();
     instance.dispose();
   });
@@ -138,7 +157,7 @@ export function usePrimitive<Api = unknown>(
       return instance.part("root")?.state ?? instance.get();
     },
     part(name, address) {
-      revision;
+      trackPart(name, address);
       return instance.part(name, address);
     },
   };

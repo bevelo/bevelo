@@ -118,14 +118,6 @@ function elementRef<T extends Element>(
 }
 
 /**
- * Puts the list on the native input, so a form submits exactly these files.
- *
- * `DataTransfer` is the only standard way to fill a file input's `files`; a
- * browser without it (and a test environment) keeps whatever the picker put
- * there. The identity check keeps a write that changes nothing out of the DOM.
- */
-
-/**
  * One chosen file's row. A component of its own so each row registers its parts
  * (and a render function, if the host gave one for that part) with its own
  * hooks, and a list that grows or shrinks never changes the parent's hook order.

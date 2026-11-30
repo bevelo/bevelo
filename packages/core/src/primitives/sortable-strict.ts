@@ -457,31 +457,31 @@ export const sortableStrictPrimitive = definePrimitive<
     id: "",
     keyboardInstructions: DEFAULT_KEYBOARD_INSTRUCTIONS,
   },
-  optionNames: [
-    "items",
-    "onSortChange",
-    "multiSelect",
-    "selectedIds",
-    "onSelectionChange",
-    "announcements",
-    "modifiers",
-    "orientation",
-    "activationDistance",
-    "settleDurationMs",
-    "patienceMs",
-    "activationDelayMs",
-    "activationDelayTolerance",
-    "handleOnly",
-    "animateGaps",
-    "gapDurationMs",
-    "reducedMotion",
-    "autoScroll",
-    "disabled",
-    "label",
-    "id",
-    "idSeed",
-    "keyboardInstructions",
-  ],
+  options: {
+    items: "list",
+    onSortChange: "callback",
+    multiSelect: "boolean",
+    selectedIds: "list",
+    onSelectionChange: "callback",
+    announcements: "value",
+    modifiers: "list",
+    orientation: "string",
+    activationDistance: "number",
+    settleDurationMs: "number",
+    patienceMs: "number",
+    activationDelayMs: "number",
+    activationDelayTolerance: "number",
+    handleOnly: "boolean",
+    animateGaps: "boolean",
+    gapDurationMs: "number",
+    reducedMotion: "boolean",
+    autoScroll: "value",
+    disabled: "boolean",
+    label: "string",
+    id: "id",
+    idSeed: "string",
+    keyboardInstructions: "string",
+  },
   state: (options) => ({
     phase: "idle",
     activeId: undefined,
@@ -921,6 +921,15 @@ export const sortableStrictPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        role: "list",
+        selects: (current, opts) => [
+          current.phase,
+          current.activeId,
+          current.overId,
+          orientationOf(opts),
+          opts.disabled === true,
+          opts.label,
+        ],
         bind: (el, ctx) => bindSortableList(el, ctx),
         state: (current, opts) => ({
           phase: current.phase,
@@ -954,6 +963,7 @@ export const sortableStrictPrimitive = definePrimitive<
       },
       announcer: {
         tag: "div",
+        selects: (current) => [current.announcementToken],
         state: (current) => ({
           message: current.announcement,
           token: current.announcementToken,
@@ -985,6 +995,24 @@ export const sortableStrictPrimitive = definePrimitive<
       },
       item: {
         tag: "div",
+        role: "listitem",
+        selects: (current, opts, address) => {
+          const index = address.index ?? 0;
+          const id = itemAt(opts, index);
+          const transform = id === undefined ? undefined : transformFor(id, index, current, opts);
+          return [
+            id,
+            current.phase,
+            current.activeId,
+            current.overId,
+            current.focusedId,
+            current.draggingIds,
+            opts.selectedIds,
+            opts.disabled === true,
+            transform?.x,
+            transform?.y,
+          ];
+        },
         when: (_current, opts, address) => itemAt(opts, address.index) !== undefined,
         state: (current, opts, address) => {
           const index = address.index ?? 0;

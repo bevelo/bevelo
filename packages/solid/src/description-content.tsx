@@ -20,20 +20,31 @@
 
 import { Dynamic } from "solid-js/web";
 import type { JSX } from "solid-js";
+import { isDescription, isDescriptionChild, isDescriptionList } from "@ui-kit/core";
 import type { Child, Description } from "@ui-kit/core";
 
-/** Whether a value is one description node rather than Solid content. */
-export function isDescriptionChild(child: unknown): boolean {
-  if (
-    typeof child === "string" ||
-    typeof child === "number" ||
-    child === null ||
-    child === undefined ||
-    child === false
-  ) {
+export { isDescriptionChild, isDescriptionList };
+
+/** Whether a value is description-shaped rather than Solid nodes. */
+export function isDescriptionShaped(value: unknown): boolean {
+  if (typeof value === "bigint" || typeof value === "boolean") {
     return true;
   }
-  return typeof child === "object" && child !== null && "tag" in child;
+  if (Array.isArray(value)) {
+    return value.every(isDescriptionShaped);
+  }
+  return isDescriptionChild(value);
+}
+
+/** The description channel as a list, when `children` is one. */
+export function descriptionChannel(children: unknown): readonly Child[] | undefined {
+  if (children === undefined || children === null || children === false) {
+    return undefined;
+  }
+  if (!isDescriptionShaped(children)) {
+    return undefined;
+  }
+  return Array.isArray(children) ? (children as readonly Child[]) : [children as Child];
 }
 
 /**
@@ -52,12 +63,15 @@ export function isDescriptionContent(value: unknown): boolean {
 }
 
 /** One description node as Solid markup. */
-function descriptionNode(child: Child): JSX.Element {
+export function childNode(child: Child): JSX.Element {
   if (child === null || child === undefined || child === false) {
     return null;
   }
   if (typeof child === "string" || typeof child === "number") {
     return child;
+  }
+  if (!isDescription(child)) {
+    return child as unknown as JSX.Element;
   }
   const description = child as Description;
   const props: Record<string, unknown> = {};
@@ -74,7 +88,7 @@ function descriptionNode(child: Child): JSX.Element {
     <Dynamic component={description.tag} {...props}>
       {description.children === undefined
         ? undefined
-        : description.children.map((entry) => descriptionNode(entry))}
+        : description.children.map((entry) => childNode(entry))}
     </Dynamic>
   );
 }
@@ -82,7 +96,14 @@ function descriptionNode(child: Child): JSX.Element {
 /** A children value from the description channel as Solid markup. */
 export function renderDescriptionChildren(value: unknown): JSX.Element {
   if (Array.isArray(value)) {
-    return value.map((child) => descriptionNode(child as Child)) as unknown as JSX.Element;
+    return value.map((child) => childNode(child as Child)) as unknown as JSX.Element;
   }
-  return descriptionNode(value as Child);
+  return childNode(value as Child);
 }
+
+/** A description list as Solid markup. */
+export function descriptionNodes(children: readonly Child[] | undefined): JSX.Element {
+  return (children ?? []).map((child) => childNode(child)) as unknown as JSX.Element;
+}
+
+export const childNodes = descriptionNodes;

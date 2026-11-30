@@ -6,8 +6,7 @@
   // the ring on the row it names.
   import { treeGridPrimitive, treeGridColumns, treeGridCellValue } from "@ui-kit/core";
   import type { Child } from "@ui-kit/core";
-  import { treeGridPressBelongsToRow } from "@ui-kit/dom";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
   const EMPTY_COLUMNS: readonly never[] = [];
@@ -33,32 +32,12 @@
   const handle = usePrimitive(treeGridPrimitive, () => ({
     columns, items, expanded, defaultExpanded, selection, selected, disabled, label, caption,
     stickyHeader, emptyLabel, indent,
-    pressBelongsToRow: treeGridPressBelongsToRow,
     onExpandedChange: onExpandedChange ?? onexpandedchange,
     onChange: onChange ?? onchange,
     onSelectionChange: onSelectionChange ?? onselectionchange,
   } as never));
 
   const api = handle.api as { visibleIds(): readonly string[] };
-
-  function focusedId(): string | undefined {
-    return (handle.instance.get() as { focused?: string }).focused;
-  }
-
-  let rootNode = $state<HTMLElement | null>(null);
-
-  function focusMovingRow(event: KeyboardEvent): void {
-    if (!event.defaultPrevented) return;
-    const id = focusedId();
-    if (id === undefined) return;
-    if (rootNode === null) return;
-    for (const candidate of rootNode.querySelectorAll<HTMLElement>("[data-id]")) {
-      if (candidate.getAttribute("data-id") === id) {
-        candidate.focus();
-        return;
-      }
-    }
-  }
 
   const root = $derived(handle.part("root"));
   const captionPart = $derived(handle.part("caption"));
@@ -80,7 +59,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} bind:this={rootNode} {...partProps(root, { ...rest, onkeydown: focusMovingRow })}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
     {#if captionPart}<svelte:element this={captionPart.tag} {...partProps(captionPart)}>{caption as string ?? ""}</svelte:element>{/if}
     {#if head}
       <svelte:element this={head.tag} {...partProps(head)}>
@@ -115,7 +94,7 @@
             {@const indentState = (handle.part("indent", address)?.state ?? {}) as { label?: string }}
             {@const rowState = (handle.part("row", address)?.state ?? {}) as { item?: TreeGridItem }}
             {#if row}
-              <svelte:element this={row.tag} {...partProps(row, { onclick: (event: MouseEvent & { currentTarget: HTMLElement }) => { if (!treeGridPressBelongsToRow(event)) return; if (focusedId() !== id) return; event.currentTarget.focus(); } })}>
+              <svelte:element this={row.tag} {...partProps(row)}>
                 {#if treeCell}
                   <svelte:element this={treeCell.tag} {...partProps(treeCell)}>
                     {#if indentPart}

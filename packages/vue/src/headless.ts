@@ -47,6 +47,7 @@ import { usePortalTarget } from "./portal";
 export interface HeadlessHandle<Options extends PrimitiveOptions, State, Api> {
   readonly instance: PrimitiveInstance<Options, State, Api>;
   readonly api: Api;
+  readonly mounted: { value: boolean };
   /**
    * Whether the component is mounted. Internal: listeners dispatch through
    * this flag so a detached element can no longer reach the primitive — Vue
@@ -154,7 +155,9 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
     void entry.tick.value;
   };
 
+  const mounted = shallowRef(false);
   onMounted(() => {
+    mounted.value = true;
     instance.keep();
   });
   onBeforeUnmount(() => {
@@ -180,6 +183,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
   const handle: HeadlessHandle<Options, State, Api> = {
     instance,
     api: instance.api,
+    mounted,
     live,
     revision,
     get state() {
@@ -343,7 +347,7 @@ export function renderPart(
   // caller's spelling until the kernel owns a portal flag.
   const at = typeof address === "object" && address !== null ? (address as { portal?: boolean }).portal === true : false;
   const flagged = (part as { readonly portal?: boolean }).portal === true;
-  if (at || flagged) {
+  if ((at || flagged) && handle.mounted.value) {
     return h(Teleport as never, { to: usePortalTarget() as never }, [vnode]) as never;
   }
   return vnode;

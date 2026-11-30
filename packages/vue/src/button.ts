@@ -13,9 +13,10 @@ import { buttonPrimitive } from "@ui-kit/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
 
-/** Lifts a host listener out of attrs so it feeds the machine, not the node. */
+/** Lifts a host listener out of attrs (supporting both camelCase and SFC kebab-case). */
 function lift(attrs: Record<string, unknown>, name: string): unknown {
-  return attrs[name];
+  const kebab = name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  return attrs[name] ?? attrs[kebab];
 }
 
 export const Button = defineComponent({
@@ -44,7 +45,9 @@ export const Button = defineComponent({
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         // Listeners the machine owns must not also bind as native listeners.
-        if (key === "onClick" || key === "onPress") continue;
+        if (key === "onClick" || key === "onPress" || key === "on-click" || key === "on-press") {
+          continue;
+        }
         host[key] = value;
       }
       // The children prop is the description channel when it is a Child list,

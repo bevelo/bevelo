@@ -4,8 +4,7 @@
   // are injected from @ui-kit/dom; Svelte owns the stars. Read-only stars swap
   // to spans — same part, an element that cannot be activated.
   import { ratingPrimitive } from "@ui-kit/core";
-  import { ratingStarIndexForInput, ratingStarFractionForPress } from "@ui-kit/dom";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
   const STAR = "★";
@@ -25,8 +24,6 @@
     allowHalf: allowHalf === true,
     label: label ?? "Rating",
     name: name ?? "",
-    starIndexForInput: ratingStarIndexForInput,
-    starFractionForPress: ratingStarFractionForPress,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
   } as never));
@@ -38,5 +35,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>{#each indexes as index (index)}{@const star = handle.part("star", { index })}{#if star}<svelte:element this={state.readOnly === true ? "span" : star.tag} {...partProps(star)}>{STAR}</svelte:element>{/if}{/each}<HiddenInput part={input} handle={handle as never} /></svelte:element>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>{#each indexes as index (index)}{@const star = handle.part("star", { index })}{#if star}<svelte:element this={state.readOnly === true ? "span" : star.tag} {...partProps(star)}>{STAR}</svelte:element>{/if}{/each}<HiddenInput part={input} handle={handle as never} /></svelte:element>
 {/if}

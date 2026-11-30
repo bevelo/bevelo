@@ -17,14 +17,11 @@ import type { PrimitiveOptions } from "@ui-kit/core";
 import { alertDialogPrimitive } from "@ui-kit/core/primitives/dialog";
 import { DialogSurfaceView, dialogSurfaceOptionsFromRecord } from "./dialog-view";
 import { usePart, usePrimitive } from "./headless";
-import type { HeadlessHandle } from "./headless";
+import type { HeadlessHandle, HeadlessRootPropsOf } from "./headless";
 import type { RenderProp } from "./primitive";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export interface AlertDialogRootProps {
-  readonly [prop: string]: unknown;
-  readonly children?: ReactNode;
-}
+export type AlertDialogRootProps = HeadlessRootPropsOf<typeof alertDialogPrimitive>;
 
 const AlertDialogContext = createContext<
   HeadlessHandle<PrimitiveOptions, unknown, unknown> | null
@@ -63,7 +60,8 @@ export function AlertDialogRoot(props: AlertDialogRootProps): ReactNode {
     alert: true,
     handle: handle as never,
     options: dialogSurfaceOptionsFromRecord(options, true),
-    children,
+    children:
+      typeof children === "function" ? children(handle.state as Record<string, unknown>) : children,
     element,
     render: render as never,
     composed: true,

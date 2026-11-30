@@ -8,7 +8,7 @@ import {
   useContext,
 } from "react";
 import type { CSSProperties, HTMLAttributes, ReactElement, ReactNode, Ref } from "react";
-import { fieldPrimitive } from "@ui-kit/core";
+import { fieldPrimitive, isDescriptionChild } from "@ui-kit/core";
 import type {
   Child,
   FieldApi,
@@ -186,19 +186,6 @@ function labelContent(state: Record<string, unknown>): ReactNode {
 }
 
 /** Whether a value is a description child rather than React content. */
-function isDescriptionChild(child: unknown): boolean {
-  if (
-    typeof child === "string" ||
-    typeof child === "number" ||
-    child === null ||
-    child === undefined ||
-    child === false
-  ) {
-    return true;
-  }
-  return typeof child === "object" && child !== null && "tag" in child;
-}
-
 const MEMO_TYPE = Symbol.for("react.memo");
 const FORWARD_REF_TYPE = Symbol.for("react.forward_ref");
 

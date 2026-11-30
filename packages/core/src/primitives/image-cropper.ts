@@ -48,6 +48,15 @@ import type {
  PointerSensorEvent,
  PointerSensorState,
 } from "@ui-kit/dnd";
+import {
+  bindImageCropperImage,
+  bindImageCropperViewport,
+  cropperAnchorProbe,
+  cropperCaptureProbe,
+  cropperReleaseProbe,
+  cropperViewportProbe,
+  imageCropperHasNativeWheel,
+} from "../bindings/media-range-behavior";
 import { inputKeyStroke, inputPointer, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
@@ -191,25 +200,26 @@ export const imageCropperPrimitive = definePrimitive<
     preview: true,
     wheelNative: false,
   },
-  optionNames: [
-    "src",
-    "aspect",
-    "minZoom",
-    "maxZoom",
-    "zoom",
-    "offsetX",
-    "offsetY",
-    "disabled",
-    "label",
-    "shape",
-    "preview",
-    "onChange",
-    "wheelNative",
-    "measureViewport",
-    "measureAnchor",
-    "captureViewport",
-    "releaseViewport",
-  ],
+  options: {
+    src: "string",
+    aspect: "number",
+    minZoom: "number",
+    maxZoom: "number",
+    zoom: "number",
+    offsetX: "number",
+    offsetY: "number",
+    disabled: "boolean",
+    label: "string",
+    shape: "string",
+    preview: "boolean",
+    onChange: "callback",
+    onCropChange: "callback",
+    wheelNative: "boolean",
+    measureViewport: "callback",
+    measureAnchor: "callback",
+    captureViewport: "callback",
+    releaseViewport: "callback",
+  },
   controlled: ["zoom", "offsetX", "offsetY"],
   aliasedAs: { onChange: ["onCropChange"] },
   state: (options) => ({
@@ -385,7 +395,7 @@ export const imageCropperPrimitive = definePrimitive<
           return;
         }
         if (type === "down" && event.button !== 0) return;
-        const measured = current.measureViewport?.(input);
+        const measured = cropperViewportProbe(current, input);
         const viewport = measured === undefined ? get().viewport : measureViewport(measured);
         if (type === "down") preventInputDefault(input);
         const at = { x: event.clientX, y: event.clientY };
@@ -409,9 +419,9 @@ export const imageCropperPrimitive = definePrimitive<
         const deltaY = (input as { deltaY?: unknown } | null)?.deltaY;
         if (typeof deltaY !== "number") return;
         preventInputDefault(input);
-        const measured = current.measureViewport?.(input);
+        const measured = cropperViewportProbe(current, input);
         const box = measured === undefined ? get().viewport : measureViewport(measured);
-        const anchor = current.measureAnchor?.(input, box);
+        const anchor = cropperAnchorProbe(current, input, box);
         zoomToAt(effectiveZoom(get(), current) + (deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP), anchor, box);
       },
     };
@@ -424,6 +434,16 @@ export const imageCropperPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        selects: (current, opts) => [
+          effectiveZoom(current, opts),
+          effectiveOffset(current, opts).x,
+          effectiveOffset(current, opts).y,
+          current.phase,
+          opts.disabled === true,
+          current.viewport.width,
+          current.viewport.height,
+          opts.aspect,
+        ],
         state: (current) => {
           const zoom = effectiveZoom(current, options);
           const offset = effectiveOffset(current, options);
@@ -451,6 +471,7 @@ export const imageCropperPrimitive = definePrimitive<
       },
       viewport: {
         tag: "div",
+        selects: (current) => [current.phase],
         state: (current) => ({ state: current.phase, dragging: current.phase === "dragging" }),
         attrs: (current): Record<string, AttrValue> => ({
           "data-viewport": "",
@@ -460,34 +481,45 @@ export const imageCropperPrimitive = definePrimitive<
           // box, so it is the containing block.
           style: "overflow: hidden; position: relative;",
         }),
+        bind: bindImageCropperViewport,
         on: (_current, currentOptions, ctx): Record<string, (event: unknown) => void> => {
           const listeners: Record<string, (event: unknown) => void> = {
             pointerdown: (event) => {
               ctx.api.pointer(event, "down");
-              currentOptions.captureViewport?.(event);
+              cropperCaptureProbe(currentOptions, event);
             },
             pointermove: (event) => {
               ctx.api.pointer(event, "move");
             },
             pointerup: (event) => {
               ctx.api.pointer(event, "up");
-              currentOptions.releaseViewport?.(event);
+              cropperReleaseProbe(currentOptions, event);
             },
             pointercancel: (event) => {
               ctx.api.pointer(event, "cancel");
-              currentOptions.releaseViewport?.(event);
+              cropperReleaseProbe(currentOptions, event);
             },
           };
-          // React's delegated wheel is passive; its wrapper asks for the
-          // native path (wheelNative) and attaches this itself.
-          if (options.wheelNative !== true) {
-            listeners["wheel"] = (event) => ctx.api.wheel(event);
+          if (currentOptions.wheelNative !== true) {
+            listeners["wheel"] = (event) => {
+              if (!imageCropperHasNativeWheel(ctx.api)) {
+                ctx.api.wheel(event);
+              }
+            };
           }
           return listeners;
         },
       },
       image: {
         tag: "img",
+        role: "img",
+        selects: (current, opts) => [
+          effectiveZoom(current, opts),
+          effectiveOffset(current, opts).x,
+          effectiveOffset(current, opts).y,
+          opts.src,
+          opts.label,
+        ],
         state: (current) => {
           const zoom = effectiveZoom(current, options);
           const offset = effectiveOffset(current, options);
@@ -519,9 +551,19 @@ export const imageCropperPrimitive = definePrimitive<
               ");",
           };
         },
+        bind: bindImageCropperImage,
       },
       crop: {
         tag: "div",
+        role: "slider",
+        selects: (current, opts) => [
+          effectiveZoom(current, opts),
+          current.viewport.width,
+          current.viewport.height,
+          opts.aspect,
+          opts.disabled === true,
+          opts.label,
+        ],
         state: (current) => {
           const zoom = effectiveZoom(current, options);
           return { zoom, crop: computeCrop({ viewport: current.viewport, aspect: options.aspect }) };
@@ -672,7 +714,21 @@ export const imageCropperPrimitive = definePrimitive<
       },
       preview: {
         tag: "div",
+        role: "img",
         when: () => options.preview !== false,
+        selects: (current, opts) => [
+          opts.preview !== false,
+          effectiveZoom(current, opts),
+          effectiveOffset(current, opts).x,
+          effectiveOffset(current, opts).y,
+          current.viewport.width,
+          current.viewport.height,
+          current.image.width,
+          current.image.height,
+          opts.aspect,
+          opts.shape,
+          opts.src,
+        ],
         state: (current) => {
           const zoom = effectiveZoom(current, options);
           const offset = effectiveOffset(current, options);
