@@ -9,40 +9,40 @@ presence in the adapter and whether any test file names it:
 
 | component | react | solid | vue | svelte | web |
 |---|---|---|---|---|---|
-| accordion | x | x | o | x | x |
-| accordion-parts | x | x | o |  |  |
+| accordion | x | x | x | x | x |
+| accordion-parts | x | x | x |  |  |
 | alert | x | x |  |  |  |
-| alert-dialog | x | x | o | x |  |
-| alert-dialog-parts | x | x | o |  |  |
-| alert-parts | x | x | o |  |  |
+| alert-dialog | x | x | x | x |  |
+| alert-dialog-parts | x | x | x |  |  |
+| alert-parts | x | x | x |  |  |
 | aspect-ratio | x | x |  |  |  |
-| aspect-ratio-parts | x | x | o |  |  |
-| autocomplete | x | x | o | x |  |
-| autocomplete-parts | x | x | o |  |  |
-| avatar | x | x | o | o | x |
-| badge | x | x | o | x |  |
+| aspect-ratio-parts | x | x | x |  |  |
+| autocomplete | x | x | x | x |  |
+| autocomplete-parts | x | x | x |  |  |
+| avatar | x | x | x | x | x |
+| badge | x | x | x | x |  |
 | breadcrumb | x | x |  |  |  |
-| breadcrumb-parts | x | x | o |  |  |
+| breadcrumb-parts | x | x | x |  |  |
 | button | x | x | x | x | x |
 | button-group | x |  |  |  |  |
 | calendar | x | x | x | x |  |
 | calendar-parts | x | x | x |  |  |
 | card | x | x |  |  |  |
-| card-parts | x | x | o |  |  |
-| carousel | x | x | o | o |  |
-| carousel-parts | x | x | o |  |  |
+| card-parts | x | x | x |  |  |
+| carousel | x | x | x | x |  |
+| carousel-parts | x | x | x |  |  |
 | checkbox | x | x | x | x | x |
-| checkbox-group | x | x | o | x |  |
-| checkbox-group-parts | x | x | o |  |  |
+| checkbox-group | x | x | x | x |  |
+| checkbox-group-parts | x | x | x |  |  |
 | checkbox-parts | x | x | x |  |  |
 | children | x |  |  |  |  |
-| collapsible | x | x | x | o |  |
+| collapsible | x | x | x | x |  |
 | collapsible-parts | x | x | x |  |  |
-| color-picker | x | x | o | x |  |
-| combobox | x | x | o | x |  |
-| combobox-parts | x | x | o |  |  |
-| command | x | x | o | o |  |
-| command-parts | x | x | o |  |  |
+| color-picker | x | x | x | x |  |
+| combobox | x | x | x | x |  |
+| combobox-parts | x | x | x |  |  |
+| command | x | x | x | x |  |
+| command-parts | x | x | x |  |  |
 | compat | x |  |  |  |  |
 | compat-animate | o |  |  |  |  |
 | compat-dnd | x |  |  |  |  |
@@ -51,137 +51,136 @@ presence in the adapter and whether any test file names it:
 | compat-layout | x |  |  |  |  |
 | compat-presence | x |  |  |  |  |
 | context-menu | x | x |  |  |  |
-| context-menu-parts | x | x | o |  |  |
-| date-input | x | x | o | x |  |
-| date-input-parts | x | x | o |  |  |
+| context-menu-parts | x | x | x |  |  |
+| date-input | x | x | x | x |  |
+| date-input-parts | x | x | x |  |  |
 | date-picker | x | x | x | x |  |
 | date-picker-parts | x | x | x |  |  |
-| description |  | o |  |  |  |
 | dialog | x | x | x | x | x |
 | dialog-parts | x | x | x |  |  |
-| dialog-view | o | o | o |  |  |
+| dialog-view | x | x | x |  |  |
 | direction | x | x |  |  |  |
-| direction-parts | x | x | o |  |  |
-| drawer | x | x | o | o |  |
-| drawer-parts | x | x | o |  |  |
+| direction-parts | x | x | x |  |  |
+| drawer | x | x | x | x |  |
+| drawer-parts | x | x | x |  |  |
 | empty-state | x | x |  |  |  |
-| empty-state-parts | x | x | o |  |  |
+| empty-state-parts | x | x | x |  |  |
 | error-state | x | x |  |  |  |
-| error-state-parts | x | x | o |  |  |
-| field | x | x | o | x | x |
-| file-input | x | o | o | x |  |
-| file-input-parts | x | o | o |  |  |
-| form |  |  | o |  |  |
+| error-state-parts | x | x | x |  |  |
+| field | x | x | x | x | x |
+| file-input | x | x | x | x |  |
+| file-input-parts | x | x | x |  |  |
+| form |  |  | x |  |  |
 | headless-props |  | o |  |  |  |
 | hover-card | x | x | x | x |  |
 | icon | x | x | x | x |  |
 | icon-button | x | x |  |  |  |
 | image | x | x |  |  |  |
-| image-cropper | x | x | o | o |  |
-| image-cropper-parts | x | x | o |  |  |
-| image-parts | x | x | o |  |  |
-| input | x | x | x | x | o |
+| image-cropper | x | x | x | x |  |
+| image-cropper-parts | x | x | x |  |  |
+| image-parts | x | x | x |  |  |
+| input | x | x | x | x | x |
 | input-group | x | x |  |  |  |
-| input-group-parts | x | x | o |  |  |
+| input-group-parts | x | x | x |  |  |
 | input-parts | x | x | x |  |  |
 | item | x | x |  |  |  |
-| item-parts | x | x | o |  |  |
-| kbd | x | x | o | x |  |
-| kbd-parts | x | x | o |  |  |
-| label | x | x | o | x |  |
-| listbox | x | x | o | o |  |
-| listbox-parts | x | x | o |  |  |
+| item-parts | x | x | x |  |  |
+| kbd | x | x | x | x |  |
+| kbd-parts | x | x | x |  |  |
+| label | x | x | x | x |  |
+| listbox | x | x | x | x |  |
+| listbox-parts | x | x | x |  |  |
 | loader | x | x |  |  |  |
-| loader-parts | x | x | o |  |  |
-| mention-menu | x | x | o | o |  |
-| mention-menu-parts | x | x | o |  |  |
+| loader-parts | x | x | x |  |  |
+| mention-menu | x | x | x | x |  |
+| mention-menu-parts | x | x | x |  |  |
 | menu | x | x | x | x | x |
 | menu-parts | x | x | x |  |  |
 | menubar | x | x | x | x |  |
 | menubar-parts | x | x | x |  |  |
-| meter | x | x | o | x | x |
-| meter-parts | x | x | o |  |  |
+| meter | x | x | x | x | x |
+| meter-parts | x | x | x |  |  |
 | native-select | x | x |  |  |  |
-| native-select-parts | x | x | o |  |  |
-| navigation-menu | x | x | o | x |  |
-| navigation-menu-parts | x | x | o |  |  |
-| number-input | x | x | o | x |  |
-| number-input-parts | x | x | o |  |  |
-| otp-input | x | x | o | x |  |
-| otp-input-parts | x | x | o |  |  |
+| native-select-parts | x | x | x |  |  |
+| navigation-menu | x | x | x | x |  |
+| navigation-menu-parts | x | x | x |  |  |
+| number-input | x | x | x | x |  |
+| number-input-parts | x | x | x |  |  |
+| otp-input | x | x | x | x |  |
+| otp-input-parts | x | x | x |  |  |
 | pagination | x | x | x | x |  |
 | pagination-parts | x | x | x |  |  |
 | parts |  |  | x |  |  |
-| password-input | x | o | o | x |  |
-| password-input-parts | x | o | o |  |  |
+| password-input | x | x | x | x |  |
+| password-input-parts | x | x | x |  |  |
 | popover | x | x | x | x | x |
-| preferences | x | o | o |  |  |
-| progress | x | x | o | x | x |
-| progress-parts | x | x | o |  |  |
-| radio | x | x | o | x |  |
-| radio-parts | x | x | o |  |  |
+| preferences | x | x | x |  |  |
+| progress | x | x | x | x | x |
+| progress-parts | x | x | x |  |  |
+| radio | x | x | x | x |  |
+| radio-parts | x | x | x |  |  |
 | rating | x | x | x | x |  |
 | rating-parts | x | x | x |  |  |
-| resizable | x | x | o | o |  |
-| resizable-parts | x | x | o |  |  |
-| scroll-area | x | x | o | o |  |
-| scroll-area-parts | x | x | o |  |  |
-| segmented-control | o | o | o | o |  |
-| segmented-control-parts | o | o | o |  |  |
+| resizable | x | x | x | x |  |
+| resizable-parts | x | x | x |  |  |
+| scroll-area | x | x | x | x |  |
+| scroll-area-parts | x | x | x |  |  |
+| segmented-control | x | x | x | x |  |
+| segmented-control-parts | x | x | x |  |  |
 | select | x | x | x | x | x |
 | select-parts | x | x | x |  |  |
-| separator | x | x | o | o | o |
-| separator-parts | x | x | o |  |  |
+| separator | x | x | x | x | x |
+| separator-parts | x | x | x |  |  |
 | sheet | x | x |  |  | x |
-| sheet-parts | x | x | o |  |  |
+| sheet-parts | x | x | x |  |  |
 | sidebar | x | x |  |  |  |
-| sidebar-parts | x | x | o |  |  |
-| skeleton | x | x | o | x |  |
-| skeleton-parts | x | x | o |  |  |
-| slider | x | x | o | x | x |
+| sidebar-parts | x | x | x |  |  |
+| skeleton | x | x | x | x |  |
+| skeleton-parts | x | x | x |  |  |
+| slider | x | x | x | x | x |
 | slot | x |  |  |  |  |
 | sortable | x | x | x | x |  |
 | sortable-engine | x | x |  |  |  |
 | sortable-parts | x | x | x |  |  |
-| spinner | x | x | o | x |  |
-| spinner-parts | x | x | o |  |  |
+| spinner | x | x | x | x |  |
+| spinner-parts | x | x | x |  |  |
 | stage | x |  |  |  |  |
 | steps | x | x |  |  |  |
-| steps-parts | x | x | o |  |  |
+| steps-parts | x | x | x |  |  |
 | switch | x | x | x | x | x |
 | switch-parts | x | x | x |  |  |
 | table | x | x | x | x |  |
 | table-parts | x | x | x |  |  |
-| tabs | x | x | o | x | x |
-| textarea | x | o | o | o | o |
-| textarea-parts | x | o | o |  |  |
-| time-input | x | x | o | x |  |
-| time-input-parts | x | x | o |  |  |
-| timeline | x | x | o | o |  |
-| timeline-parts | x | x | o |  |  |
+| tabs | x | x | x | x | x |
+| textarea | x | x | x | x | x |
+| textarea-parts | x | x | x |  |  |
+| time-input | x | x | x | x |  |
+| time-input-parts | x | x | x |  |  |
+| timeline | x | x | x | x |  |
+| timeline-parts | x | x | x |  |  |
 | toast | x | x | x | x | x |
 | toast-parts | x | x | x |  |  |
-| toggle | x | x | x | o | x |
-| toggle-group | o | o | o | o |  |
-| toggle-group-parts | o | o | o |  |  |
+| toggle | x | x | x | x | x |
+| toggle-group | x | x | x | x |  |
+| toggle-group-parts | x | x | x |  |  |
 | toggle-parts | x | x | x |  |  |
-| token-input | x | o | o | x |  |
-| token-input-parts | x | o | o |  |  |
-| toolbar | x | x | o | x |  |
-| toolbar-item |  |  |  | o |  |
-| toolbar-parts | x | x | o |  |  |
-| tooltip | x | x | o | o | x |
-| tree | x | x | o | x |  |
+| token-input | x | x | x | x |  |
+| token-input-parts | x | x | x |  |  |
+| toolbar | x | x | x | x |  |
+| toolbar-item |  |  |  | x |  |
+| toolbar-parts | x | x | x |  |  |
+| tooltip | x | x | x | x | x |
+| tree | x | x | x | x |  |
 | tree-grid | x | x | x | x |  |
 | tree-grid-parts | x | x | x |  |  |
-| tree-parts | x | x | o |  |  |
-| trigger-menu | x | x | x | o |  |
+| tree-parts | x | x | x |  |  |
+| trigger-menu | x | x | x | x |  |
 | virtual | x |  |  |  |  |
 | virtual-list | x | x | x | x |  |
 | virtual-list-parts | x | x | x |  |  |
-| waterfall | x | x | o | x |  |
-| waterfall-chart | x | x | o | x |  |
-| waterfall-chart-parts | x | x | o |  |  |
-| waterfall-parts | x | x | o |  |  |
+| waterfall | x | x | x | x |  |
+| waterfall-chart | x | x | x | x |  |
+| waterfall-chart-parts | x | x | x |  |  |
+| waterfall-parts | x | x | x |  |  |
 
-Coverage: 414/558 component-adapter cells have test evidence; 144 gaps.
+Coverage: 554/557 component-adapter cells have test evidence; 3 gaps.

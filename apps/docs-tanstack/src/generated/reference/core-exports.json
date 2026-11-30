@@ -415,6 +415,24 @@
       "members": []
     },
     {
+      "name": "bindAnchoredPanel",
+      "layer": "kernel",
+      "signature": "bindAnchoredPanel(el, ctx, config)",
+      "text": "Binds one panel element to its anchored lifecycle: positioning against the registered trigger while open, dismissals, and the modal focus and scroll choreography. The first sync runs at mount; every later commit re-syncs.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindAnchoredTrigger",
+      "layer": "kernel",
+      "signature": "bindAnchoredTrigger(el, ctx)",
+      "text": "Registers the trigger element the sibling panel positions against.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "bindCanvasResize",
       "layer": "canvas",
       "signature": "bindCanvasResize(canvas, view, onChange, options?)",
@@ -559,12 +577,66 @@
       "members": []
     },
     {
+      "name": "bindNavigationIndicator",
+      "layer": "kernel",
+      "signature": "bindNavigationIndicator(el, ctx)",
+      "text": "The indicator registers and drives the sync; the open trigger is its anchor.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindNavigationPanel",
+      "layer": "kernel",
+      "signature": "bindNavigationPanel(el, ctx)",
+      "text": "A panel registers under its item id so the viewport can size itself from it. Commit-time registration for the same reason as the trigger's.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindNavigationRoot",
+      "layer": "kernel",
+      "signature": "bindNavigationRoot(el, ctx)",
+      "text": "The bar: the surface's frame of reference, and the sync driver for everything.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindNavigationTrigger",
+      "layer": "kernel",
+      "signature": "bindNavigationTrigger(el, ctx)",
+      "text": "A trigger registers under its item id so the surface can position and focus it. Registration is a commit-time act rather than a bind-time one: some adapters run refs before the kernel writes the part's attributes, and the id lives in `data-value`, so the bind retries until the attribute lands.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindNavigationViewport",
+      "layer": "kernel",
+      "signature": "bindNavigationViewport(el, ctx)",
+      "text": "The viewport registers and drives the sync; its own measurement is the point.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "bindObservation",
       "layer": "kernel",
       "signature": "bindObservation(view, plan, resolve, onChange, options?)",
       "text": "Start watching a plan: one resize observer, one intersection observer and one capture-phase scroll listener for the whole plan. One observer per kind rather than one per element, because the browser delivers a batch to a single callback: a page that observes twelve boxes gets one callback per frame instead of twelve, and the pure layer turns that batch into one answer. The scroll listener is on the document and in the capture phase because a scroll does not bubble, and a capture listener on the document is the only way to hear a container's scroll without adding one listener per container. `resolve` maps a plan key to the element it names. A key that resolves to nothing is skipped rather than throwing: a box that has not rendered yet is the ordinary first frame, and the caller binds again when it does. An environment without the observer constructors keeps the initial measurement and gets no updates — the adapter does not fake a resize loop.",
       "type": false,
       "experimental": true,
+      "members": []
+    },
+    {
+      "name": "bindPart",
+      "layer": "kernel",
+      "signature": "bindPart(instance, name, el, initialAddress?, host?)",
+      "text": "Bind a mounted `HTMLElement` to a primitive slot. - Runs `slot.bind(el, ctx)` once awake (or immediately when awake). - Mirrors `slot.live` attributes directly on `el` whenever live or render state changes, keeping highlight/drag writes off the framework render cycle. - Attaches any `slot.on` listeners not already attached by the host adapter. - Registers the root/agent-designated element with `agent.ts`.",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -615,8 +687,8 @@
     {
       "name": "bindSortableBoard",
       "layer": "kernel",
-      "signature": "bindSortableBoard(root, instance, props)",
-      "text": "Binds a rendered strict board to its primitive instance. Returns the cleanup; a cleanup during a drag cancels it, and binding again afterwards is safe.",
+      "signature": "bindSortableBoard(root, ctx)",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -624,8 +696,8 @@
     {
       "name": "bindSortableList",
       "layer": "kernel",
-      "signature": "bindSortableList(root, instance, props)",
-      "text": "Binds a rendered strict list to its primitive instance. Returns the cleanup; a cleanup during a drag cancels it, and binding again afterwards is safe.",
+      "signature": "bindSortableList(root, ctx)",
+      "text": "Binds a rendered strict list to its primitive instance. Returns the cleanup; a cleanup during a drag cancels it, and binding again afterwards is safe. Wired as the root slot's `bind` in the primitive; adapters render and go.",
       "type": false,
       "experimental": false,
       "members": []
@@ -644,6 +716,15 @@
       "layer": "kernel",
       "signature": "bindStickToBottom(scroller, options?)",
       "text": "Binds a scroller to the log-following decision. Two events need separate handling, because they carry different facts. The wheel gesture is heard on its own: the reader's intent is known before the scroll position has moved, and a wheel up that a short transcript cannot satisfy must not end following. The scroll event is the measurement: distance is only honest there. Content growth the host announces with notifyGrew(), because only the host knows when it appended.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindSurface",
+      "layer": "kernel",
+      "signature": "bindSurface(element, action, anchorFor, written)",
+      "text": "Binds contextmenu and touch long-press gestures onto a menu context trigger surface.",
       "type": false,
       "experimental": false,
       "members": []
@@ -736,6 +817,15 @@
       "text": "Follow the viewport: window resizes, and the visual viewport's own resize and scroll (the on-screen keyboard and the pinch-zoom are not window resizes). No call on subscribe, which is the rule the runtime's own environment follows: a synchronous notification from a subscribe call is how a React effect ends up updating state during render. The caller reads {@link readViewportMetrics} once for the value it renders. A notification is skipped when the new metrics are the same viewport at the half-pixel tolerance — a scrollbar appearing is a resize event and not a resize anybody can see.",
       "type": false,
       "experimental": true,
+      "members": []
+    },
+    {
+      "name": "bindVirtualListViewport",
+      "layer": "kernel",
+      "signature": "bindVirtualListViewport(element, ctx)",
+      "text": "The viewport slot's binding: observes the scroller, reports plain facts and re-measures after every commit, because a count, row height or host style change can alter the window without a scroll event.",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -1441,15 +1531,6 @@
       "members": []
     },
     {
-      "name": "createElement",
-      "layer": "kernel",
-      "signature": "createElement(description, parentNamespace?)",
-      "text": "Builds a detached element from a description, in the namespace its tag (or its parent's namespace) calls for.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "createFileInput",
       "layer": "kernel",
       "signature": "createFileInput(options?)",
@@ -1562,15 +1643,6 @@
       "layer": "kernel",
       "signature": "createLocalFilter(options)",
       "text": "Creates a local filter. Creation is inert; binding an input is the client act.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "createMachine",
-      "layer": "kernel",
-      "signature": "createMachine(spec, options?)",
-      "text": "Creates a machine.",
       "type": false,
       "experimental": false,
       "members": []
@@ -2165,6 +2237,15 @@
       "layer": "foundation",
       "signature": "deleteWordSpan(text, offset, direction, options?)",
       "text": "The span a word-wise delete removes: from the caret to where that key would have moved it. A key at the value's edge removes nothing, so the answer is an empty span at the caret rather than undefined — the caller replaces a span, and an empty one is a no-op edit it already handles.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "destroyInstance",
+      "layer": "kernel",
+      "signature": "destroyInstance(instance)",
+      "text": "Permanently release `whenKept` hooks and run `onLifecycleDestroy` callbacks.",
       "type": false,
       "experimental": false,
       "members": []
@@ -2788,15 +2869,6 @@
       "text": "Folds text the way a reader's eye folds it: lowercase, accents stripped, whitespace collapsed to single spaces. NFD then dropping the combining marks is what makes \"é\" and \"e\" the same letter; a hand-written table of accented characters would be wrong for every script outside Latin. Lowercasing is the runtime's `toLowerCase`, not a locale-aware one, because the same query has to fold to the same bytes on the server and in the browser (rejected alternative: `toLocaleLowerCase`, which makes the result depend on where the page runs). A runtime whose normalisation is missing still folds case and space rather than throwing inside a render.",
       "type": false,
       "experimental": true,
-      "members": []
-    },
-    {
-      "name": "FOREIGN_NODE",
-      "layer": "kernel",
-      "signature": "FOREIGN_NODE",
-      "text": "Marks a DOM node the renderer did not create: host markup adopted into the tree (a web part host element, content a slot borrowed). Reconciliation must not count it — it owns no description slot, and letting it shift the positional cursor would patch the wrong node.",
-      "type": false,
-      "experimental": false,
       "members": []
     },
     {
@@ -3637,6 +3709,42 @@
       "members": []
     },
     {
+      "name": "isDescription",
+      "layer": "kernel",
+      "signature": "isDescription(value)",
+      "text": "Whether a value is a `Description` node (`{ tag, ... }`).",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "isDescriptionChild",
+      "layer": "kernel",
+      "signature": "isDescriptionChild(value)",
+      "text": "Whether a value is valid inside the description channel (a `Description` or text/empty node).",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "isDescriptionList",
+      "layer": "kernel",
+      "signature": "isDescriptionList(value)",
+      "text": "Whether `value` is a list of description children.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "isDestroying",
+      "layer": "kernel",
+      "signature": "isDestroying()",
+      "text": "Whether a lifecycle teardown (`destroyInstance`) is currently executing.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "isDirty",
       "layer": "forms",
       "signature": "isDirty(state)",
@@ -3992,6 +4100,15 @@
       "layer": "kernel",
       "signature": "keepFocus(element)",
       "text": "Restores focus to the element `element()` currently returns, once in a microtask and once in a task. The two timings cover frameworks that move or replace a focused element in the same commit and frameworks that render one task later. The restore fires only when focus fell to the page, disappeared, or landed on an ancestor of the replacement; focus that moved to another real control is user intent and is left alone.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "keepInstance",
+      "layer": "kernel",
+      "signature": "keepInstance(instance)",
+      "text": "Start all `whenKept` hooks for `instance` if not already kept or destroyed.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4816,6 +4933,15 @@
       "members": []
     },
     {
+      "name": "notifyAgentCommit",
+      "layer": "kernel",
+      "signature": "notifyAgentCommit(root)",
+      "text": "Notifies active `observe()` subscribers when a primitive instance commits DOM updates.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "NUMBER_INPUT_BIG_STEPS",
       "layer": "kernel",
       "signature": "NUMBER_INPUT_BIG_STEPS",
@@ -4846,7 +4972,7 @@
       "name": "observe",
       "layer": "kernel",
       "signature": "observe(listener, options?)",
-      "text": "The change feed: hears every committed change to the described UI inside `within` — kit components and host markup alike, because both are described by the same walk `snapshot` uses. Commit detection has exactly two sources: the renderer's `onPatch` for kit DOM, and a `MutationObserver` plus input/change/focus events for host markup (property-level writes like an input's `value` never reach a MutationObserver). Everything batches into one microtask scan, so a gesture that moves through twenty frames reports once — at commit, because drafts never reach `view()`. The first scan is a silent baseline: subscribing is not a change. `meta.source` is `\"programmatic\"` for changes `act` caused and the last trusted modality otherwise; untrusted synthetic events cannot pose as a person because the tracker only hears `isTrusted` input.",
+      "text": "The change feed: hears every committed change to the described UI inside `within` — kit components and host markup alike, because both are described by the same walk `snapshot` uses. Commit detection has two sources: `notifyAgentCommit` from bound primitive instances for kit DOM, and a `MutationObserver` plus input/change/focus events for host markup (property-level writes like an input's `value` never reach a MutationObserver). Everything batches into one microtask scan, so a gesture that moves through twenty frames reports once — at commit. The first scan is a silent baseline: subscribing is not a change. `meta.source` is `\"programmatic\"` for changes `act` caused and the last trusted modality otherwise; untrusted synthetic events cannot pose as a person because the tracker only hears `isTrusted` input.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4870,10 +4996,10 @@
       "members": []
     },
     {
-      "name": "onPatch",
+      "name": "onLifecycleDestroy",
       "layer": "kernel",
-      "signature": "onPatch(listener)",
-      "text": "Subscribes to completed top-level patches. `update()` is the only entry point that fires: it is what a component's effect calls once per view() re-run, so a listener hears one notification per committed render, never one per descendant. `create()` does not fire — initial DOM is covered by observers that fingerprint on attach, and a create storm during mount would deliver the same information N times. With no listeners subscribed the check costs one Set.size read.",
+      "signature": "onLifecycleDestroy(cleanup)",
+      "text": "Register cleanup that runs once when the instance is permanently destroyed. If called outside `withLifecycle`, returns a no-op registration.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5248,6 +5374,24 @@
       "members": []
     },
     {
+      "name": "POINT_ANCHOR_ATTRIBUTE",
+      "layer": "kernel",
+      "signature": "POINT_ANCHOR_ATTRIBUTE",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "pointAnchor",
+      "layer": "kernel",
+      "signature": "pointAnchor(doc, existing)",
+      "text": "Creates or reuses a zero-sized fixed marker in the layer root at a viewport point.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "pointerActivity",
       "layer": "kernel",
       "signature": "pointerActivity(state, signal, now)",
@@ -5414,6 +5558,15 @@
       "layer": "kernel",
       "signature": "progressPrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "propKindOf",
+      "layer": "kernel",
+      "signature": "propKindOf(spec)",
+      "text": "Extract the runtime `PropKind` from a shorthand or object descriptor.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5707,6 +5860,15 @@
       "members": []
     },
     {
+      "name": "registerAgentElement",
+      "layer": "kernel",
+      "signature": "registerAgentElement(element)",
+      "text": "Marks an element as owned by a primitive slot so agent edits treat its value as state-backed.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "registerAgentTools",
       "layer": "kernel",
       "signature": "registerAgentTools(tools)",
@@ -5749,6 +5911,15 @@
       "text": "How far `to` is from `from`, as a unit and a count. `from` is the reference (the host's today) and `to` is the day being labelled, which is the opposite argument order from the package's `formatRelative` because it reads in the caller's sentence: \"how far is this date from today\". A unit appears only once a whole one has passed, so every non-zero answer names at least one unit of its own.",
       "type": false,
       "experimental": true,
+      "members": []
+    },
+    {
+      "name": "releaseInstance",
+      "layer": "kernel",
+      "signature": "releaseInstance(instance)",
+      "text": "Stop all active `whenKept` hooks without destroying instance state.",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -6121,6 +6292,15 @@
       "members": []
     },
     {
+      "name": "sameSelects",
+      "layer": "kernel",
+      "signature": "sameSelects(previous, next)",
+      "text": "Compare two selector tuples element-by-element using `Object.is`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "sameSizing",
       "layer": "canvas",
       "signature": "sameSizing(previous, next)",
@@ -6179,6 +6359,15 @@
       "layer": "kernel",
       "signature": "scheduleWithTimeout(run, delayMs)",
       "text": "The default scheduler: one setTimeout per delay.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "schemaOptionNames",
+      "layer": "kernel",
+      "signature": "schemaOptionNames(schema)",
+      "text": "Collect all declared option/prop names from a schema object.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6244,6 +6433,15 @@
       "text": "The scroll position that brings a row into view, in one of four ways: the top of the viewport, its bottom, its centre, or — for `auto` — only as far as it takes to show the row that is already partly visible. The result is clamped to the scrollable range, so \"scroll to the last row, at the bottom\" never asks for a position the scroller will silently correct. `auto` is the default because it is what a keyboard moving the highlight wants: the view should not jump when the next row is already on screen.",
       "type": false,
       "experimental": true,
+      "members": []
+    },
+    {
+      "name": "scrollVirtualListToIndex",
+      "layer": "kernel",
+      "signature": "scrollVirtualListToIndex(api, index, align?)",
+      "text": "Performs the scroll the primitive calculates, when the scroller is bound. Returns whether a scroller received it.",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -7462,6 +7660,15 @@
       "members": []
     },
     {
+      "name": "unregisterAgentElement",
+      "layer": "kernel",
+      "signature": "unregisterAgentElement(element)",
+      "text": "Removes a primitive slot element marker on dispose.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "untouchedField",
       "layer": "forms",
       "signature": "untouchedField()",
@@ -7480,10 +7687,10 @@
       "members": []
     },
     {
-      "name": "updateElement",
+      "name": "unwatched",
       "layer": "kernel",
-      "signature": "updateElement(element, previous, next)",
-      "text": "Patches a live element to a new description. Returns what changed.",
+      "signature": "unwatched(make)",
+      "text": "Execute `make` without automatically calling `keepInstance` in the browser. Used by adapters like React where render may discard throwaway instances under StrictMode or concurrent transitions.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7813,10 +8020,28 @@
       "members": []
     },
     {
+      "name": "whenKept",
+      "layer": "kernel",
+      "signature": "whenKept(start)",
+      "text": "Register work that runs while the instance is kept by a host (and stops when released or destroyed). Must be called synchronously inside `withLifecycle`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "whenSettled",
       "layer": "kernel",
       "signature": "whenSettled(element, done, options?)",
       "text": "Runs `done` once the element's running animations have finished, after the exit has been painted. The wait is armed after a paint on purpose: read inside the same task as the attribute change, `getAnimations()` does not see the transition that change started, and a settle scheduled from it would cut the animation short. The fallbacks, in order: reduced motion settles on the next frame; an environment without `getAnimations` (jsdom) settles on the timeout, so a test can advance it rather than hang; an element with no animations at all settles on the next frame rather than waiting out a timer nobody needs. The returned cleanup cancels all of them, which is what an interrupted exit calls.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "whileDestroying",
+      "layer": "kernel",
+      "signature": "whileDestroying(fn)",
+      "text": "Run `fn` inside a teardown guard so aborted gestures do not commit changes.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7837,6 +8062,15 @@
       "text": "Whether a day is inside the window. An open end never excludes anything.",
       "type": false,
       "experimental": true,
+      "members": []
+    },
+    {
+      "name": "withLifecycle",
+      "layer": "kernel",
+      "signature": "withLifecycle(make)",
+      "text": "Create an instance with its own lifecycle record. In a browser (outside `unwatched` or a nested `withLifecycle`), it is kept immediately; on a server or inside `unwatched`, `whenKept` work waits until the adapter calls `keep`.",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -7898,6 +8132,15 @@
       "layer": "canvas",
       "signature": "worldToScreen(camera, point)",
       "text": "A world point's position in CSS pixels on the surface.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "writeSurface",
+      "layer": "kernel",
+      "signature": "writeSurface(element, written, attrs)",
+      "text": "Writes attributes on the host's context area, remembering original values for teardown.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8899,6 +9142,41 @@
       ]
     },
     {
+      "name": "AnchoredPanelSlotConfig",
+      "layer": "kernel",
+      "signature": "type AnchoredPanelSlotConfig",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "placement?",
+          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "text": ""
+        },
+        {
+          "name": "focusOnOpen?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "modal?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "dismiss?",
+          "type": "(reason: DismissReason, event: Event) => boolean | void",
+          "text": "Handles Escape and outside presses while open; answer false to decline."
+        },
+        {
+          "name": "reducedMotion?",
+          "type": "() => boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "AnnouncePriority",
       "layer": "kernel",
       "signature": "type AnnouncePriority",
@@ -9794,6 +10072,41 @@
       "members": []
     },
     {
+      "name": "BindHost",
+      "layer": "kernel",
+      "signature": "type BindHost",
+      "text": "Describes which DOM events the host adapter already attaches itself.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "attaches",
+          "type": "readonly string[] | \"all\"",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "BoundPartHandle",
+      "layer": "kernel",
+      "signature": "type BoundPartHandle",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "sync",
+          "type": "(address?: PartAddress | undefined) => void",
+          "text": "Re-sync listeners/attributes after an option or render update."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": "Unbind listeners, slot effects, and agent registration."
+        }
+      ]
+    },
+    {
       "name": "BoxSize",
       "layer": "kernel",
       "signature": "type BoxSize",
@@ -9901,7 +10214,7 @@
       "members": [
         {
           "name": "press",
-          "type": "{ event: Event | undefined; source: \"keyboard\" | \"programmatic\" | \"mouse\"; }",
+          "type": "{ event: unknown; source: \"keyboard\" | \"programmatic\" | \"mouse\"; }",
           "text": ""
         },
         {
@@ -15932,7 +16245,7 @@
         },
         {
           "name": "type",
-          "type": "\"search\" | \"text\" | \"email\" | \"tel\" | \"url\" | \"password\"",
+          "type": "\"text\" | \"email\" | \"search\" | \"tel\" | \"url\" | \"password\"",
           "text": ""
         }
       ]
@@ -17201,91 +17514,6 @@
         {
           "name": "onChange?",
           "type": "(query: string, items: readonly Item[]) => void",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "Machine",
-      "layer": "kernel",
-      "signature": "type Machine<States, Context, Events>",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "state",
-          "type": "() => States",
-          "text": "The current state."
-        },
-        {
-          "name": "context",
-          "type": "() => Context",
-          "text": "The current context."
-        },
-        {
-          "name": "send",
-          "type": "Send<Events>",
-          "text": "Sends an event; returns whether any transition happened."
-        },
-        {
-          "name": "matches",
-          "type": "(...states: States[]) => boolean",
-          "text": "Whether the machine is in one of these states."
-        },
-        {
-          "name": "allowed",
-          "type": "() => (keyof Events & string)[]",
-          "text": "Event names the current state declares; guards are not evaluated."
-        },
-        {
-          "name": "subscribe",
-          "type": "(listener: () => void) => () => void",
-          "text": "Notified after every transition."
-        },
-        {
-          "name": "dispose",
-          "type": "() => void",
-          "text": "Stops accepting events. Idempotent."
-        }
-      ]
-    },
-    {
-      "name": "MachineOptions",
-      "layer": "kernel",
-      "signature": "type MachineOptions<States, _Context, Events>",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "onUnhandled?",
-          "type": "(state: States, type: keyof Events & string) => void",
-          "text": "Called when an event arrives that the current state does not declare."
-        }
-      ]
-    },
-    {
-      "name": "MachineSpec",
-      "layer": "kernel",
-      "signature": "type MachineSpec<States, Context, Events>",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "initial",
-          "type": "States",
-          "text": ""
-        },
-        {
-          "name": "create",
-          "type": "() => Context",
-          "text": "Builds the starting context; called once."
-        },
-        {
-          "name": "states",
-          "type": "{ [K in States]: StateSpec<States, Context, Events>; }",
           "text": ""
         }
       ]
@@ -19083,7 +19311,7 @@
         {
           "name": "scope?",
           "type": "string",
-          "text": "A caller-defined label the slot may use to tell groups apart."
+          "text": "A caller-defined label the slot may use to group repetitions."
         }
       ]
     },
@@ -19128,45 +19356,6 @@
         {
           "name": "hintId",
           "type": "string",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "PatchListener",
-      "layer": "kernel",
-      "signature": "type PatchListener",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "PatchReport",
-      "layer": "kernel",
-      "signature": "type PatchReport",
-      "text": "What a patch left behind, so a caller can see whether anything moved.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "created",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "updated",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "removed",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "replaced",
-          "type": "number",
           "text": ""
         }
       ]
@@ -20446,7 +20635,7 @@
       "members": [
         {
           "name": "event",
-          "type": "Event | undefined",
+          "type": "unknown",
           "text": ""
         },
         {
@@ -20710,6 +20899,11 @@
           "text": "The item the user last moved to, or \"\" when none."
         },
         {
+          "name": "focusRequest",
+          "type": "number",
+          "text": "Monotonic counter bumped when keyboard navigation moves trigger focus."
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "text": ""
@@ -20729,6 +20923,36 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "PrimitiveAgentConfig",
+      "layer": "kernel",
+      "signature": "type PrimitiveAgentConfig<State>",
+      "text": "Agent integration metadata declared on a primitive.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "slot?",
+          "type": "string",
+          "text": "Slot name that anchors the agent component registration (defaults to `\"root\"`)."
+        },
+        {
+          "name": "actions?",
+          "type": "readonly string[]",
+          "text": "Api method names an agent may invoke directly."
+        },
+        {
+          "name": "secret?",
+          "type": "boolean",
+          "text": "Whether the component's value is secret (`[redacted]`)."
+        },
+        {
+          "name": "shown?",
+          "type": "(state: State) => boolean",
+          "text": "Optional predicate controlling whether an agent sees this instance now."
+        }
+      ]
     },
     {
       "name": "PrimitiveAlertApi",
@@ -20966,6 +21190,21 @@
           "name": "emit",
           "type": "PrimitiveEmit<Options>",
           "text": "Calls a host callback option with its payload, alias-aware."
+        },
+        {
+          "name": "subscribe",
+          "type": "(listener: () => void) => () => void",
+          "text": "React to render-state transitions; the listener runs after each notify."
+        },
+        {
+          "name": "whenKept",
+          "type": "(start: () => void | (() => void)) => void",
+          "text": "Register work that runs while the instance is kept and awake in a browser."
+        },
+        {
+          "name": "onDestroy",
+          "type": "(cleanup: () => void) => void",
+          "text": "Register cleanup to run once when the instance is permanently disposed."
         }
       ]
     },
@@ -21547,7 +21786,7 @@
         },
         {
           "name": "variant?",
-          "type": "\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\"",
+          "type": "\"default\" | \"link\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\"",
           "text": ""
         },
         {
@@ -21572,7 +21811,7 @@
       "members": [
         {
           "name": "variant",
-          "type": "\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\"",
+          "type": "\"default\" | \"link\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\"",
           "text": ""
         },
         {
@@ -21595,6 +21834,61 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "PrimitiveBoundContext",
+      "layer": "kernel",
+      "signature": "type PrimitiveBoundContext<Options, State, Api>",
+      "text": "The context passed to a slot's browser-only `bind(el, ctx)` hook.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "api",
+          "type": "Api",
+          "text": ""
+        },
+        {
+          "name": "get",
+          "type": "() => State",
+          "text": ""
+        },
+        {
+          "name": "options",
+          "type": "() => Options",
+          "text": ""
+        },
+        {
+          "name": "emit",
+          "type": "PrimitiveEmit<Options>",
+          "text": ""
+        },
+        {
+          "name": "address",
+          "type": "() => PartAddress",
+          "text": ""
+        },
+        {
+          "name": "subscribe",
+          "type": "(listener: () => void) => () => void",
+          "text": ""
+        },
+        {
+          "name": "subscribeLive",
+          "type": "(listener: () => void) => () => void",
+          "text": ""
+        },
+        {
+          "name": "update",
+          "type": "(next: PrimitiveInput<Options>) => void",
+          "text": "Folds input into the instance's options; a binding's channel for platform facts."
+        },
+        {
+          "name": "onCommit?",
+          "type": "(listener: () => void) => () => void",
+          "text": "Runs after an adapter commits updated part attributes to DOM (`bound.sync()`)."
+        }
+      ]
     },
     {
       "name": "PrimitiveBreadcrumbOptions",
@@ -22526,6 +22820,11 @@
           "text": "The id whose control carries the tab stop, or \"\" when there is none."
         },
         {
+          "name": "focusRequest",
+          "type": "number",
+          "text": "Monotonic counter bumped when keyboard navigation moves the active box."
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "text": ""
@@ -23250,6 +23549,41 @@
           "name": "idSeed?",
           "type": "string",
           "text": "A stable seed for generated ids, supplied by the adapter."
+        },
+        {
+          "name": "placement?",
+          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "text": ""
+        },
+        {
+          "name": "offset?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "alignOffset?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "padding?",
+          "type": "unknown",
+          "text": ""
+        },
+        {
+          "name": "boundary?",
+          "type": "unknown",
+          "text": ""
+        },
+        {
+          "name": "arrow?",
+          "type": "() => unknown",
+          "text": ""
+        },
+        {
+          "name": "arrowPadding?",
+          "type": "number",
+          "text": ""
         }
       ]
     },
@@ -23503,6 +23837,16 @@
           "name": "filter?",
           "type": "CommandFilter",
           "text": "Overrides label+keyword matching."
+        },
+        {
+          "name": "shortcuts?",
+          "type": "{ register(keys: string, handler: () => void, options?: { readonly id?: string | undefined; readonly description?: string | undefined; } | undefined): () => void; }",
+          "text": "Host shortcut registry for registering `openShortcut`."
+        },
+        {
+          "name": "openShortcut?",
+          "type": "string",
+          "text": "Shortcut chord that toggles the palette open/closed, e.g. \"mod+k\"."
         },
         {
           "name": "id?",
@@ -24180,6 +24524,11 @@
           "text": ""
         },
         {
+          "name": "options?",
+          "type": "PropSchema<Options>",
+          "text": "Typed runtime option schema (single source of truth for optionNames & web)."
+        },
+        {
           "name": "defaults?",
           "type": "Partial<Options>",
           "text": "Defaults for options the host leaves out."
@@ -24193,6 +24542,21 @@
           "name": "controlled?",
           "type": "readonly (keyof Options & string)[]",
           "text": "Options whose presence makes the matching state field controlled."
+        },
+        {
+          "name": "live?",
+          "type": "readonly (keyof State & string)[]",
+          "text": "State keys that update live DOM bindings only without bumping render version."
+        },
+        {
+          "name": "asleep?",
+          "type": "(options: Options) => boolean",
+          "text": "When true on creation, defers `whenKept` and slot `bind` until woken."
+        },
+        {
+          "name": "agent?",
+          "type": "PrimitiveAgentConfig<State>",
+          "text": "Agent surface metadata for automatic registration on bound elements."
         },
         {
           "name": "aliasedAs?",
@@ -24216,7 +24580,7 @@
         },
         {
           "name": "slots",
-          "type": "(state: State, options: Options) => Record<string, SlotDefinition<Options, State, Api>>",
+          "type": "(state: State, options: Options) => Record<string, SlotDefinition<Options, State, Api, any, any>>",
           "text": ""
         }
       ]
@@ -24724,7 +25088,7 @@
       "name": "PrimitiveFactory",
       "layer": "kernel",
       "signature": "type PrimitiveFactory<Options, State, Api>",
-      "text": "Definitions are factories: each call makes an independent instance with its own options, state and api. There is no DOM, no renderer and no view.",
+      "text": "Definitions are factories: each call makes an independent instance with its own options, state and api.",
       "type": true,
       "experimental": false,
       "members": []
@@ -25199,6 +25563,71 @@
           "name": "canHover?",
           "type": "() => boolean",
           "text": "Platform fact supplied by the adapter: whether this device can hover."
+        },
+        {
+          "name": "placement?",
+          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "text": "Preferred side; the adapter's engine flips it when there is no room."
+        },
+        {
+          "name": "side?",
+          "type": "unknown",
+          "text": "Side shorthand accepted alongside `placement`."
+        },
+        {
+          "name": "align?",
+          "type": "unknown",
+          "text": "Alignment shorthand accepted alongside `placement`."
+        },
+        {
+          "name": "offset?",
+          "type": "number",
+          "text": "Gap between the anchor and the card, in pixels."
+        },
+        {
+          "name": "sideOffset?",
+          "type": "number",
+          "text": "Alias of `offset`."
+        },
+        {
+          "name": "alignOffset?",
+          "type": "number",
+          "text": "Cross-axis offset, in pixels."
+        },
+        {
+          "name": "collisionPadding?",
+          "type": "unknown",
+          "text": "Viewport edge inset passed to the positioning engine."
+        },
+        {
+          "name": "collisionBoundary?",
+          "type": "unknown",
+          "text": "Custom overflow boundary passed to the positioning engine."
+        },
+        {
+          "name": "padding?",
+          "type": "unknown",
+          "text": "Alias of `collisionPadding`."
+        },
+        {
+          "name": "boundary?",
+          "type": "unknown",
+          "text": "Alias of `collisionBoundary`."
+        },
+        {
+          "name": "anchor?",
+          "type": "unknown",
+          "text": "The anchor element or probe."
+        },
+        {
+          "name": "arrow?",
+          "type": "() => unknown",
+          "text": "Probe returning the arrow element inside the card."
+        },
+        {
+          "name": "arrowPadding?",
+          "type": "number",
+          "text": "Edge padding around the arrow element, in pixels."
         }
       ]
     },
@@ -25791,7 +26220,7 @@
         },
         {
           "name": "type?",
-          "type": "\"search\" | \"text\" | \"email\" | \"tel\" | \"url\" | \"password\"",
+          "type": "\"text\" | \"email\" | \"search\" | \"tel\" | \"url\" | \"password\"",
           "text": ""
         },
         {
@@ -25924,6 +26353,11 @@
           "text": ""
         },
         {
+          "name": "agentConfig?",
+          "type": "PrimitiveAgentConfig<State>",
+          "text": ""
+        },
+        {
           "name": "options",
           "type": "() => Options",
           "text": "Options with aliases folded: the canonical name and every alias hold the same callback."
@@ -25937,6 +26371,11 @@
           "name": "part",
           "type": "(name: string, address?: number | PartAddress | undefined) => PrimitivePart<Record<string, unknown>> | undefined",
           "text": "One part, or one repetition of it. `index` is 0-based and only meaningful for a name the primitive renders more than once; `scope` is the caller's own label. The part carries whichever address it was asked for."
+        },
+        {
+          "name": "slotDefinition",
+          "type": "(name: string) => SlotDefinition<any, any, any, any, any> | undefined",
+          "text": "Look up a slot definition for binding/schema inspection."
         },
         {
           "name": "emit",
@@ -25954,8 +26393,38 @@
           "text": ""
         },
         {
+          "name": "subscribeLive",
+          "type": "(listener: () => void) => () => void",
+          "text": "Subscribe to live-only and render state transitions without bumping version()."
+        },
+        {
+          "name": "subscribePart",
+          "type": "(name: string, listener: () => void, address?: number | PartAddress | undefined) => () => void",
+          "text": "Subscribe to a single part; respects `slot.selects` when declared."
+        },
+        {
           "name": "version",
           "type": "() => number",
+          "text": ""
+        },
+        {
+          "name": "keep",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "release",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "wake",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "isAwake",
+          "type": "() => boolean",
           "text": ""
         },
         {
@@ -26328,6 +26797,11 @@
           "name": "setTyped",
           "type": "(typed: string) => void",
           "text": "Advances the type-ahead buffer the key handler keeps across keystrokes."
+        },
+        {
+          "name": "typed",
+          "type": "() => string",
+          "text": "The current type-ahead buffer."
         }
       ]
     },
@@ -27323,6 +27797,11 @@
           "text": "The clock hover intent and the typeahead expiry run on. Defaults to setTimeout."
         },
         {
+          "name": "position?",
+          "type": "unknown",
+          "text": "Positioning props for the root panel, resolved by the adapter. Reserved: the panel binding reads them, the kernel never does."
+        },
+        {
           "name": "children?",
           "type": "unknown",
           "text": "Host children, reserved so a composition root does not write them onto the element. The kernel renders none."
@@ -27978,6 +28457,11 @@
           "text": "Id prefix for the bar's buttons and panels."
         },
         {
+          "name": "position?",
+          "type": "unknown",
+          "text": "Host positioning, reserved for the slot bindings: the viewport's placement and measurements. Opaque to the primitive itself."
+        },
+        {
           "name": "idSeed?",
           "type": "string",
           "text": "A stable seed for the generated id, supplied by an adapter that can make one that agrees across a server render and hydration. Never written to the DOM."
@@ -28244,6 +28728,11 @@
           "name": "apply",
           "type": "(index: number, text: string) => void",
           "text": "Applies sanitised characters starting at a cell (input and paste)."
+        },
+        {
+          "name": "cellAt",
+          "type": "(index: number) => string",
+          "text": "The digit one cell currently holds, read live (\"\" when empty)."
         },
         {
           "name": "erase",
@@ -28531,7 +29020,22 @@
           "text": ""
         },
         {
+          "name": "role?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "portal?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
           "name": "attrs",
+          "type": "Record<string, AttrValue>",
+          "text": ""
+        },
+        {
+          "name": "liveAttrs?",
           "type": "Record<string, AttrValue>",
           "text": ""
         },
@@ -28796,9 +29300,49 @@
           "text": "Preferred side; the adapter's engine flips it when there is no room."
         },
         {
+          "name": "side?",
+          "type": "unknown",
+          "text": "Side shorthand accepted alongside `placement`."
+        },
+        {
+          "name": "align?",
+          "type": "unknown",
+          "text": "Alignment shorthand accepted alongside `placement`."
+        },
+        {
           "name": "offset?",
           "type": "number",
           "text": "Gap between the anchor and the panel, in pixels."
+        },
+        {
+          "name": "sideOffset?",
+          "type": "number",
+          "text": "Alias of `offset`."
+        },
+        {
+          "name": "alignOffset?",
+          "type": "number",
+          "text": "Cross-axis offset between the anchor and the panel, in pixels."
+        },
+        {
+          "name": "collisionPadding?",
+          "type": "unknown",
+          "text": "Viewport edge inset passed to the positioning engine."
+        },
+        {
+          "name": "collisionBoundary?",
+          "type": "unknown",
+          "text": "Custom overflow boundary passed to the positioning engine."
+        },
+        {
+          "name": "padding?",
+          "type": "unknown",
+          "text": "Alias of `collisionPadding`."
+        },
+        {
+          "name": "boundary?",
+          "type": "unknown",
+          "text": "Alias of `collisionBoundary`."
         },
         {
           "name": "label?",
@@ -28807,8 +29351,18 @@
         },
         {
           "name": "anchor?",
-          "type": "() => unknown",
+          "type": "unknown",
           "text": "The anchor element; read again on every reposition."
+        },
+        {
+          "name": "arrow?",
+          "type": "() => unknown",
+          "text": "Probe returning the arrow element inside the panel."
+        },
+        {
+          "name": "arrowPadding?",
+          "type": "number",
+          "text": "Edge padding around the arrow element, in pixels."
         },
         {
           "name": "children?",
@@ -29178,6 +29732,11 @@
           "name": "focus",
           "type": "string | undefined",
           "text": "The radio the user moved to, when it is still a usable item."
+        },
+        {
+          "name": "focusRequest",
+          "type": "number",
+          "text": "Monotonic counter bumped when keyboard or click moves radio focus."
         },
         {
           "name": "disabled",
@@ -29759,6 +30318,11 @@
           "text": "The value in effect: the controlled one, or the internal one."
         },
         {
+          "name": "focusRequest",
+          "type": "number",
+          "text": "Monotonic counter bumped when keyboard navigation moves the active segment."
+        },
+        {
           "name": "touched",
           "type": "boolean",
           "text": "Whether the user has moved the tab stop (a pointer focus or a key)."
@@ -30007,6 +30571,36 @@
           "name": "placement?",
           "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
           "text": "Preferred panel side; the adapter's engine flips it when there is no room."
+        },
+        {
+          "name": "offset?",
+          "type": "number",
+          "text": "Main-axis panel offset in pixels, resolved by the adapter."
+        },
+        {
+          "name": "alignOffset?",
+          "type": "number",
+          "text": "Cross-axis panel alignment offset in pixels."
+        },
+        {
+          "name": "padding?",
+          "type": "unknown",
+          "text": "Collision padding against the visible viewport boundary."
+        },
+        {
+          "name": "boundary?",
+          "type": "unknown",
+          "text": "Optional collision boundary element(s)."
+        },
+        {
+          "name": "arrow?",
+          "type": "() => unknown",
+          "text": "Optional arrow element getter for floating positioning."
+        },
+        {
+          "name": "arrowPadding?",
+          "type": "number",
+          "text": "Arrow inset padding from the floating panel edges."
         },
         {
           "name": "open?",
@@ -31014,6 +31608,21 @@
           "text": "Adapter-supplied reduced-motion fact; true makes gap/glide motion instant."
         },
         {
+          "name": "autoScroll?",
+          "type": "boolean | { readonly threshold?: number | undefined; readonly maxSpeed?: number | undefined; }",
+          "text": "Edge scrolling while a pointer drag is active; the root binding performs it."
+        },
+        {
+          "name": "motion?",
+          "type": "unknown",
+          "text": "Motion for the drag copy, such as `createDragMotion()` from `@ui-kit/motion`; the root binding performs it."
+        },
+        {
+          "name": "onRevealItem?",
+          "type": "(target: { readonly containerId: string; readonly index: number; readonly id: string; }) => void",
+          "text": "Scrolls a keyboard-moved row's slot into view when the rows around it are not rendered."
+        },
+        {
           "name": "activationDistance?",
           "type": "number",
           "text": ""
@@ -31501,6 +32110,11 @@
           "name": "reducedMotion?",
           "type": "boolean",
           "text": "Adapter-supplied reduced-motion fact; true makes gap/glide motion instant."
+        },
+        {
+          "name": "autoScroll?",
+          "type": "boolean | { readonly threshold?: number | undefined; readonly maxSpeed?: number | undefined; }",
+          "text": "Edge scrolling while a pointer drag is active; the root binding performs it."
         },
         {
           "name": "orientation?",
@@ -32169,7 +32783,7 @@
         },
         {
           "name": "setFocus",
-          "type": "(value: string) => void",
+          "type": "(value: string, options?: { readonly keyboard?: boolean | undefined; } | undefined) => void",
           "text": "Makes one tab the tab stop without selecting it."
         },
         {
@@ -32354,6 +32968,11 @@
           "name": "previous",
           "type": "string | undefined",
           "text": "The selection `direction` was computed against."
+        },
+        {
+          "name": "focusRequest",
+          "type": "number",
+          "text": "Monotonic counter bumped when keyboard navigation moves focus to a tab."
         },
         {
           "name": "autoId",
@@ -32552,6 +33171,31 @@
         {
           "name": "value",
           "type": "string",
+          "text": ""
+        },
+        {
+          "name": "resize?",
+          "type": "\"none\" | \"horizontal\" | \"vertical\" | \"both\"",
+          "text": ""
+        },
+        {
+          "name": "autoResize?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "readOnly?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "clearable?",
+          "type": "boolean",
           "text": ""
         }
       ]
@@ -33090,6 +33734,11 @@
           "text": "The group's own id. Nothing is generated when it is absent."
         },
         {
+          "name": "directionForKey?",
+          "type": "ReadingDirectionProbe",
+          "text": "Adapter-overridable probe for the reading direction of one keyboard input."
+        },
+        {
           "name": "onChange?",
           "type": "(values: string[]) => void",
           "text": "Reports the next pressed list; the host owns what follows."
@@ -33132,6 +33781,11 @@
           "name": "focused",
           "type": "string",
           "text": "The button the user last moved to, or \"\" when none."
+        },
+        {
+          "name": "focusRequest",
+          "type": "number",
+          "text": "Monotonic counter bumped when keyboard navigation moves toggle focus."
         },
         {
           "name": "disabled",
@@ -33641,6 +34295,71 @@
           "name": "canHover?",
           "type": "() => boolean",
           "text": "Platform fact supplied by the adapter: whether this device can hover."
+        },
+        {
+          "name": "placement?",
+          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "text": "Preferred side; the adapter's engine flips it when there is no room."
+        },
+        {
+          "name": "side?",
+          "type": "unknown",
+          "text": "Side shorthand accepted alongside `placement`."
+        },
+        {
+          "name": "align?",
+          "type": "unknown",
+          "text": "Alignment shorthand accepted alongside `placement`."
+        },
+        {
+          "name": "offset?",
+          "type": "number",
+          "text": "Gap between the anchor and the bubble, in pixels."
+        },
+        {
+          "name": "sideOffset?",
+          "type": "number",
+          "text": "Alias of `offset`."
+        },
+        {
+          "name": "alignOffset?",
+          "type": "number",
+          "text": "Cross-axis offset, in pixels."
+        },
+        {
+          "name": "collisionPadding?",
+          "type": "unknown",
+          "text": "Viewport edge inset passed to the positioning engine."
+        },
+        {
+          "name": "collisionBoundary?",
+          "type": "unknown",
+          "text": "Custom overflow boundary passed to the positioning engine."
+        },
+        {
+          "name": "padding?",
+          "type": "unknown",
+          "text": "Alias of `collisionPadding`."
+        },
+        {
+          "name": "boundary?",
+          "type": "unknown",
+          "text": "Alias of `collisionBoundary`."
+        },
+        {
+          "name": "anchor?",
+          "type": "unknown",
+          "text": "The anchor element or probe."
+        },
+        {
+          "name": "arrow?",
+          "type": "() => unknown",
+          "text": "Probe returning the arrow element inside the bubble."
+        },
+        {
+          "name": "arrowPadding?",
+          "type": "number",
+          "text": "Edge padding around the arrow element, in pixels."
         }
       ]
     },
@@ -34130,6 +34849,11 @@
           "text": "The pure scroll position that would put `index` at the requested alignment."
         },
         {
+          "name": "scrollToIndex",
+          "type": "(index: number, align?: VirtualListAlign | undefined) => boolean",
+          "text": "Performs the scroll on the bound scroller; false when none is mounted."
+        },
+        {
           "name": "visibleRange",
           "type": "() => VirtualListVisibleRange",
           "text": "The window on screen right now."
@@ -34493,6 +35217,58 @@
           "name": "visibleIds",
           "type": "readonly string[]",
           "text": "The last set `onVisibleChange` reported, in placement order."
+        }
+      ]
+    },
+    {
+      "name": "PropKind",
+      "layer": "kernel",
+      "signature": "type PropKind",
+      "text": "Runtime kinds a primitive option or slot prop can declare.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PropSchema",
+      "layer": "kernel",
+      "signature": "type PropSchema<T>",
+      "text": "Mapping from option/prop name to its runtime kind descriptor.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PropSpec",
+      "layer": "kernel",
+      "signature": "type PropSpec",
+      "text": "A prop schema entry: either the bare kind or its full descriptor.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PropSpecObject",
+      "layer": "kernel",
+      "signature": "type PropSpecObject",
+      "text": "Full descriptor for a slot prop, optionally inherited from a parent item.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "kind",
+          "type": "PropKind",
+          "text": ""
+        },
+        {
+          "name": "from?",
+          "type": "\"item\"",
+          "text": ""
+        },
+        {
+          "name": "required?",
+          "type": "boolean",
+          "text": ""
         }
       ]
     },
@@ -35171,7 +35947,7 @@
           "text": "Returns an iterable of values in the map"
         },
         {
-          "name": "__@iterator@90",
+          "name": "__@iterator@154",
           "type": "() => MapIterator<[string, BoxSize]>",
           "text": "Returns an iterable of entries in the map."
         }
@@ -35658,12 +36434,12 @@
           "text": "Returns a new array with all sub-array elements concatenated into it recursively up to the specified depth."
         },
         {
-          "name": "__@iterator@90",
+          "name": "__@iterator@154",
           "type": "() => ArrayIterator<SafeTraversalPoint>",
           "text": "Iterator of values in the array."
         },
         {
-          "name": "__@unscopables@318",
+          "name": "__@unscopables@156",
           "type": "{ readonly [x: number]: boolean | undefined; readonly length?: boolean | undefined; toString?: boolean | undefined; toLocaleString?: boolean | undefined; concat?: boolean | undefined; join?: boolean | undefined; slice?: boolean | undefined; indexOf?: boolean | undefined; lastIndexOf?: boolean | undefined; every?: boolean | undefined; some?: boolean | undefined; forEach?: boolean | undefined; map?: boolean | undefined; filter?: boolean | undefined; reduce?: boolean | undefined; reduceRight?: boolean | undefined; find?: boolean | undefined; findIndex?: boolean | undefined; entries?: boolean | undefined; keys?: boolean | undefined; values?: boolean | undefined; includes?: boolean | undefined; flatMap?: boolean | undefined; flat?: boolean | undefined; [Symbol.iterator]?: boolean | undefined; readonly [Symbol.unscopables]?: boolean | undefined; }",
           "text": "Is an object whose properties have the value 'true' when they will be absent when used in a 'with' statement."
         }
@@ -36441,15 +37217,6 @@
       "members": []
     },
     {
-      "name": "Send",
-      "layer": "kernel",
-      "signature": "type Send<Events>",
-      "text": "Sends an event to the machine; queued.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "SeparatorOrientation",
       "layer": "kernel",
       "signature": "type SeparatorOrientation",
@@ -36806,7 +37573,7 @@
       "members": [
         {
           "name": "register",
-          "type": "(keys: string, handler: (event: KeyboardEvent) => void, options?: { id?: string | undefined; description?: string | undefined; scope?: string | undefined; } | undefined) => () => void",
+          "type": "(keys: string, handler: (event: unknown) => void, options?: { id?: string | undefined; description?: string | undefined; scope?: string | undefined; } | undefined) => () => void",
           "text": ""
         }
       ]
@@ -37020,7 +37787,7 @@
     {
       "name": "SlotDefinition",
       "layer": "kernel",
-      "signature": "type SlotDefinition<Options, State, Api>",
+      "signature": "type SlotDefinition<Options, State, Api, Props, SlotState>",
       "text": "One named part of a primitive.",
       "type": true,
       "experimental": false,
@@ -37031,24 +37798,59 @@
           "text": "The tag the default renderer uses. A host may replace it."
         },
         {
+          "name": "role?",
+          "type": "string",
+          "text": "Explicit WAI-ARIA role for this part. Emitted automatically into attrs."
+        },
+        {
+          "name": "props?",
+          "type": "PropSchema<Props>",
+          "text": "Schema of per-part props accepted by this slot."
+        },
+        {
+          "name": "portal?",
+          "type": "boolean",
+          "text": "Whether adapters should portal this part into the layer root."
+        },
+        {
           "name": "when?",
           "type": "(state: State, options: Options, address: PartAddress) => boolean",
           "text": "Omit the part entirely while this is false."
         },
         {
           "name": "state?",
-          "type": "(state: State, options: Options, address: PartAddress) => Record<string, unknown>",
+          "type": "(state: State, options: Options, address: PartAddress) => SlotState",
           "text": "The state a render function receives for this part."
         },
         {
           "name": "attrs?",
           "type": "(state: State, options: Options, address: PartAddress) => Record<string, AttrValue>",
-          "text": "Attributes written on the host element."
+          "text": "Attributes written on the host element (pure, SSR-safe)."
+        },
+        {
+          "name": "live?",
+          "type": "(state: State, options: Options, address: PartAddress) => Record<string, AttrValue>",
+          "text": "Attributes written directly to the bound element on live or render changes without triggering a framework re-render."
+        },
+        {
+          "name": "selects?",
+          "type": "(state: State, options: Options, address: PartAddress) => readonly unknown[]",
+          "text": "Fine-grained dependency tuple for `subscribePart`. When declared, part subscribers only hear notifications when this tuple changes."
         },
         {
           "name": "on?",
           "type": "(state: State, options: Options, ctx: PrimitivePartContext<Options, State, Api>, address: PartAddress) => Record<string, (event: Event) => void>",
-          "text": "Native listeners. Adapters translate the names they can carry."
+          "text": "Native listeners. Adapters attach or merge them with host-first ordering."
+        },
+        {
+          "name": "press?",
+          "type": "(ctx: PrimitivePartContext<Options, State, Api>, event: Event, address: PartAddress) => void",
+          "text": "Shorthand activation handler for click (and Enter/Space on non-buttons)."
+        },
+        {
+          "name": "bind?",
+          "type": "(el: HTMLElement, ctx: PrimitiveBoundContext<Options, State, Api>) => void | (() => void)",
+          "text": "Browser-only element binding hook; returns an optional cleanup function."
         }
       ]
     },
@@ -37183,6 +37985,41 @@
       ]
     },
     {
+      "name": "SortableBoardBindingContext",
+      "layer": "kernel",
+      "signature": "type SortableBoardBindingContext",
+      "text": "Exactly what the binding reads: a kernel bound context and a bare instance both satisfy it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "api",
+          "type": "PrimitiveSortableBoardApi",
+          "text": ""
+        },
+        {
+          "name": "get",
+          "type": "() => PrimitiveSortableBoardState",
+          "text": ""
+        },
+        {
+          "name": "options",
+          "type": "() => PrimitiveSortableBoardOptions",
+          "text": ""
+        },
+        {
+          "name": "update",
+          "type": "(next: Partial<PrimitiveSortableBoardOptions>) => void",
+          "text": ""
+        },
+        {
+          "name": "subscribe",
+          "type": "(listener: () => void) => () => void",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "SortableBoardBindingProps",
       "layer": "kernel",
       "signature": "type SortableBoardBindingProps",
@@ -37231,6 +38068,11 @@
           "text": ""
         },
         {
+          "name": "agentConfig?",
+          "type": "PrimitiveAgentConfig<PrimitiveSortableBoardState>",
+          "text": ""
+        },
+        {
           "name": "options",
           "type": "() => PrimitiveSortableBoardOptions",
           "text": "Options with aliases folded: the canonical name and every alias hold the same callback."
@@ -37244,6 +38086,11 @@
           "name": "part",
           "type": "(name: string, address?: number | PartAddress | undefined) => PrimitivePart<Record<string, unknown>> | undefined",
           "text": "One part, or one repetition of it. `index` is 0-based and only meaningful for a name the primitive renders more than once; `scope` is the caller's own label. The part carries whichever address it was asked for."
+        },
+        {
+          "name": "slotDefinition",
+          "type": "(name: string) => SlotDefinition<any, any, any, any, any> | undefined",
+          "text": "Look up a slot definition for binding/schema inspection."
         },
         {
           "name": "emit",
@@ -37261,8 +38108,38 @@
           "text": ""
         },
         {
+          "name": "subscribeLive",
+          "type": "(listener: () => void) => () => void",
+          "text": "Subscribe to live-only and render state transitions without bumping version()."
+        },
+        {
+          "name": "subscribePart",
+          "type": "(name: string, listener: () => void, address?: number | PartAddress | undefined) => () => void",
+          "text": "Subscribe to a single part; respects `slot.selects` when declared."
+        },
+        {
           "name": "version",
           "type": "() => number",
+          "text": ""
+        },
+        {
+          "name": "keep",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "release",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "wake",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "isAwake",
+          "type": "() => boolean",
           "text": ""
         },
         {
@@ -37402,47 +38279,17 @@
       ]
     },
     {
-      "name": "SortableListBindingProps",
+      "name": "SortableListBindingContext",
       "layer": "kernel",
-      "signature": "type SortableListBindingProps",
-      "text": "What the binding reads from the host on every use, so a changed prop needs no rebind.",
+      "signature": "type SortableListBindingContext",
+      "text": "The bound context this binding reads every fact through.",
       "type": true,
       "experimental": false,
       "members": [
-        {
-          "name": "autoScroll?",
-          "type": "boolean | { readonly threshold?: number | undefined; readonly maxSpeed?: number | undefined; }",
-          "text": "Edge scrolling while a pointer drag is active."
-        },
-        {
-          "name": "reducedMotion?",
-          "type": "boolean",
-          "text": "The host's own reduced-motion answer; omitted, the binding follows the platform."
-        }
-      ]
-    },
-    {
-      "name": "SortableListInstance",
-      "layer": "kernel",
-      "signature": "type SortableListInstance",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "name",
-          "type": "string",
-          "text": ""
-        },
         {
           "name": "api",
           "type": "PrimitiveSortableStrictApi",
           "text": ""
-        },
-        {
-          "name": "options",
-          "type": "() => PrimitiveSortableStrictOptions",
-          "text": "Options with aliases folded: the canonical name and every alias hold the same callback."
         },
         {
           "name": "get",
@@ -37450,18 +38297,18 @@
           "text": ""
         },
         {
-          "name": "part",
-          "type": "(name: string, address?: number | PartAddress | undefined) => PrimitivePart<Record<string, unknown>> | undefined",
-          "text": "One part, or one repetition of it. `index` is 0-based and only meaningful for a name the primitive renders more than once; `scope` is the caller's own label. The part carries whichever address it was asked for."
+          "name": "options",
+          "type": "() => PrimitiveSortableStrictOptions",
+          "text": ""
         },
         {
           "name": "emit",
           "type": "PrimitiveEmit<PrimitiveSortableStrictOptions>",
-          "text": "Calls an event option with its payload; an alias resolves once."
+          "text": ""
         },
         {
-          "name": "update",
-          "type": "(next: PrimitiveInput<PrimitiveSortableStrictOptions>) => void",
+          "name": "address",
+          "type": "() => PartAddress",
           "text": ""
         },
         {
@@ -37470,14 +38317,19 @@
           "text": ""
         },
         {
-          "name": "version",
-          "type": "() => number",
+          "name": "subscribeLive",
+          "type": "(listener: () => void) => () => void",
           "text": ""
         },
         {
-          "name": "dispose",
-          "type": "() => void",
-          "text": ""
+          "name": "update",
+          "type": "(next: PrimitiveInput<PrimitiveSortableStrictOptions>) => void",
+          "text": "Folds input into the instance's options; a binding's channel for platform facts."
+        },
+        {
+          "name": "onCommit?",
+          "type": "(listener: () => void) => () => void",
+          "text": "Runs after an adapter commits updated part attributes to DOM (`bound.sync()`)."
         }
       ]
     },
@@ -37600,40 +38452,6 @@
           "name": "maxWidth?",
           "type": "number",
           "text": "The largest width worth asking for. A 3x screen in a 40-pixel avatar does not need a 4K file, and a host that knows its ceiling can say so here."
-        }
-      ]
-    },
-    {
-      "name": "StateName",
-      "layer": "kernel",
-      "signature": "type StateName",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "StateSpec",
-      "layer": "kernel",
-      "signature": "type StateSpec<States, Context, Events>",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "on?",
-          "type": "{ [K in keyof Events]?: TransitionList<States, Context, Events, K & string> | undefined; }",
-          "text": ""
-        },
-        {
-          "name": "enter?",
-          "type": "(context: Context, from: States | undefined) => void",
-          "text": "Runs when this state is entered."
-        },
-        {
-          "name": "exit?",
-          "type": "(context: Context, to: States) => void",
-          "text": "Runs when this state is left."
         }
       ]
     },
@@ -37884,6 +38702,21 @@
         {
           "name": "removeItem",
           "type": "(key: string) => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "SurfaceAction",
+      "layer": "kernel",
+      "signature": "type SurfaceAction",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "openFromContext",
+          "type": "(anchor: Element) => void",
           "text": ""
         }
       ]
@@ -38632,7 +39465,7 @@
       "members": [
         {
           "name": "kind?",
-          "type": "\"number\" | \"search\" | \"decimal\" | \"name\" | \"text\" | \"email\" | \"tel\" | \"url\" | \"one-time-code\" | \"username\" | \"current-password\" | \"new-password\" | \"postal-code\" | \"message\"",
+          "type": "\"number\" | \"decimal\" | \"name\" | \"text\" | \"email\" | \"search\" | \"tel\" | \"url\" | \"one-time-code\" | \"username\" | \"current-password\" | \"new-password\" | \"postal-code\" | \"message\"",
           "text": "Platform keyboard and autofill kind. Omit it for a host-managed plain input."
         },
         {
@@ -39675,45 +40508,6 @@
           "text": "Horizontal shear in degrees; positive leans the top edge to the right."
         }
       ]
-    },
-    {
-      "name": "Transition",
-      "layer": "kernel",
-      "signature": "type Transition<States, Context, Events, Type>",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "to",
-          "type": "States",
-          "text": "The state this transition lands in."
-        },
-        {
-          "name": "guard?",
-          "type": "(context: Context, event: Events[Type]) => boolean",
-          "text": "Decides whether this transition happens at all."
-        },
-        {
-          "name": "assign?",
-          "type": "(context: Context, event: Events[Type]) => Context | undefined",
-          "text": "Replaces the context. Returning undefined keeps the current one."
-        },
-        {
-          "name": "effect?",
-          "type": "(context: Context, event: Events[Type], send: Send<Events>) => void",
-          "text": "Side effects, after the state committed."
-        }
-      ]
-    },
-    {
-      "name": "TransitionList",
-      "layer": "kernel",
-      "signature": "type TransitionList<States, Context, Events, Type>",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
     },
     {
       "name": "TrapDecision",
@@ -41296,12 +42090,12 @@
           "text": "Returns a new array with all sub-array elements concatenated into it recursively up to the specified depth."
         },
         {
-          "name": "__@iterator@90",
+          "name": "__@iterator@154",
           "type": "() => ArrayIterator<number>",
           "text": "Iterator of values in the array."
         },
         {
-          "name": "__@unscopables@318",
+          "name": "__@unscopables@156",
           "type": "{ readonly [x: number]: boolean | undefined; readonly length?: boolean | undefined; toString?: boolean | undefined; toLocaleString?: boolean | undefined; concat?: boolean | undefined; join?: boolean | undefined; slice?: boolean | undefined; indexOf?: boolean | undefined; lastIndexOf?: boolean | undefined; every?: boolean | undefined; some?: boolean | undefined; forEach?: boolean | undefined; map?: boolean | undefined; filter?: boolean | undefined; reduce?: boolean | undefined; reduceRight?: boolean | undefined; find?: boolean | undefined; findIndex?: boolean | undefined; entries?: boolean | undefined; keys?: boolean | undefined; values?: boolean | undefined; includes?: boolean | undefined; flatMap?: boolean | undefined; flat?: boolean | undefined; [Symbol.iterator]?: boolean | undefined; readonly [Symbol.unscopables]?: boolean | undefined; }",
           "text": "Is an object whose properties have the value 'true' when they will be absent when used in a 'with' statement."
         }
@@ -41775,7 +42569,11 @@
     },
     {
       "entry": "@ui-kit/core/description",
-      "names": []
+      "names": [
+        "isDescription",
+        "isDescriptionChild",
+        "isDescriptionList"
+      ]
     },
     {
       "entry": "@ui-kit/core/direction",
@@ -41935,12 +42733,6 @@
       "names": []
     },
     {
-      "entry": "@ui-kit/core/foundation/platform",
-      "page": "platform",
-      "href": "/docs/core/platform",
-      "names": []
-    },
-    {
       "entry": "@ui-kit/core/foundation/popups",
       "page": "popups",
       "href": "/docs/core/behaviors/popups",
@@ -42064,12 +42856,6 @@
       "names": []
     },
     {
-      "entry": "@ui-kit/core/machine",
-      "names": [
-        "createMachine"
-      ]
-    },
-    {
       "entry": "@ui-kit/core/markup",
       "names": [
         "toMarkup",
@@ -42165,17 +42951,6 @@
       "page": "rating",
       "href": "/docs/react/components/rating",
       "names": []
-    },
-    {
-      "entry": "@ui-kit/core/render",
-      "names": [
-        "onPatch",
-        "descriptionOf",
-        "create",
-        "patchElement",
-        "update",
-        "FOREIGN_NODE"
-      ]
     },
     {
       "entry": "@ui-kit/core/resizable",
@@ -42798,7 +43573,9 @@
     {
       "entry": "@ui-kit/core/bindings/anchored-panel",
       "names": [
-        "createAnchoredPanel"
+        "createAnchoredPanel",
+        "bindAnchoredTrigger",
+        "bindAnchoredPanel"
       ]
     },
     {
@@ -42818,7 +43595,11 @@
         "handlePanelFocusIn",
         "handlePanelFocusOut",
         "createPanelHandlers",
-        "createMenuPanel"
+        "createMenuPanel",
+        "pointAnchor",
+        "writeSurface",
+        "bindSurface",
+        "POINT_ANCHOR_ATTRIBUTE"
       ]
     },
     {

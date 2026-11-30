@@ -30,7 +30,7 @@ Legacy component layer: **0** component files still use `defineComponent`; **0**
 | React | 87 | 0 | broad production primitive path; composition escape hatch still has a legacy instance-based module |
 | Solid | 86 | 0 | broad production primitive path |
 | Vue | 66 | 0 | all components on the headless primitive path; legacy seam files remain only as seam infrastructure |
-| Svelte | 66 | 0 | all components on the headless primitive path; legacy seam files remain only as seam infrastructure |
+| Svelte | 67 | 0 | all components on the headless primitive path; legacy seam files remain only as seam infrastructure |
 | Web Components | 21 | 0 | all generated elements on the strict defineStrictElement path; compositions render into light DOM with keyed patching |
 
 ## Primitive modules

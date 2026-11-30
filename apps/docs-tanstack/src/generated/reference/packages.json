@@ -62,9 +62,9 @@
       "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
       "path": "packages/core",
       "description": null,
-      "entryPoints": 215,
-      "modules": 365,
-      "lines": 86788,
+      "entryPoints": 212,
+      "modules": 370,
+      "lines": 92822,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
@@ -142,8 +142,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 102,
-      "modules": 202,
-      "lines": 39915,
+      "modules": 198,
+      "lines": 36583,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/dom",
@@ -163,8 +163,8 @@
       "path": "packages/solid",
       "description": null,
       "entryPoints": 88,
-      "modules": 169,
-      "lines": 24155,
+      "modules": 165,
+      "lines": 21148,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/dom",
@@ -180,9 +180,9 @@
       "role": "The Svelte adapter, generated from the same definitions.",
       "path": "packages/svelte",
       "description": null,
-      "entryPoints": 66,
-      "modules": 84,
-      "lines": 6793,
+      "entryPoints": 70,
+      "modules": 81,
+      "lines": 4885,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons",
@@ -197,9 +197,9 @@
       "role": "The Vue adapter, generated from the same definitions.",
       "path": "packages/vue",
       "description": null,
-      "entryPoints": 65,
-      "modules": 148,
-      "lines": 11235,
+      "entryPoints": 69,
+      "modules": 147,
+      "lines": 9207,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -216,7 +216,7 @@
       "description": null,
       "entryPoints": 26,
       "modules": 34,
-      "lines": 3526,
+      "lines": 3109,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/dom"
@@ -279,7 +279,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 111,
-      "lines": 11214,
+      "lines": 11262,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/examples",

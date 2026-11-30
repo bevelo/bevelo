@@ -44,12 +44,42 @@ export function exportNameFor(component: string): string {
   return component.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase());
 }
 
-/** A component's factory, or undefined when core exports no such factory. */
-function factoryFor(component: string): { readonly props?: Record<string, PropEntry> } | undefined {
-  const exported = (core as unknown as Record<string, unknown>)[exportNameFor(component)];
-  return typeof exported === "function"
-    ? (exported as { readonly props?: Record<string, PropEntry> })
+/** A component's factory or primitive, or undefined when core exports neither. */
+function primitiveFor(component: string): {
+  readonly props?: Record<string, PropEntry>;
+  readonly schema?: Record<string, string | PropEntry>;
+  readonly defaults?: Record<string, unknown>;
+} | undefined {
+  const rec = core as unknown as Record<string, unknown>;
+  const camel = component.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase());
+  const prim = rec[camel + "Primitive"];
+  if (typeof prim === "function") {
+    return prim as {
+      readonly schema?: Record<string, string | PropEntry>;
+      readonly defaults?: Record<string, unknown>;
+    };
+  }
+  const legacy = rec[exportNameFor(component)];
+  return typeof legacy === "function"
+    ? (legacy as { readonly props?: Record<string, PropEntry> })
     : undefined;
+}
+
+function normalizeKind(raw: string | undefined, hasChoices: boolean): string {
+  if (hasChoices) return "choice";
+  switch (raw) {
+    case "callback":
+    case "action":
+      return "fn";
+    case "string":
+    case "id":
+    case "key":
+      return "text";
+    case "value":
+      return "data";
+    default:
+      return raw ?? "unknown";
+  }
 }
 
 /** The default of a prop as one cell of text. */
@@ -74,7 +104,25 @@ function initialOf(value: unknown): string {
 
 /** A component's props, in the order its schema declares them. */
 export function referenceRows(component: string): ReferenceRow[] {
-  const spec = factoryFor(component)?.props;
+  const target = primitiveFor(component);
+  if (target === undefined) {
+    return [];
+  }
+  if (target.schema !== undefined) {
+    const defaults = target.defaults ?? {};
+    return Object.entries(target.schema).map(([name, spec]) => {
+      const entry: PropEntry = typeof spec === "string" ? { kind: spec } : spec;
+      const def = entry.default !== undefined ? entry.default : defaults[name];
+      return {
+        name,
+        kind: normalizeKind(entry.kind, entry.choices !== undefined),
+        initial: initialOf(def),
+        required: def === undefined,
+        choices: entry.choices,
+      };
+    });
+  }
+  const spec = target.props;
   if (spec === undefined) {
     return [];
   }

@@ -550,9 +550,9 @@
       {
         "id": "canvas.connector.follow",
         "status": "owned",
-        "summary": "followConnectors keeps every connector's stored bounds in step with its endpoints and its anchors, writing field by field and only on a change, removing a connector whose endpoint is removed, and leaving a dangling connector's bounds alone (including one whose box would not be finite). The host passes the same connector predicate it gave the session. Stored bounds are the one deliberate case of derived data in the document; the cost is that a remote replica may show a stale box for one change delivery.",
+        "summary": "deriveConnectors computes derived connector bounds in step with endpoints and anchors cleanly as a pure derivation pass.",
         "exports": [
-          "followConnectors"
+          "deriveConnectors"
         ]
       },
       {
@@ -707,16 +707,16 @@
       {
         "id": "core.kernel",
         "status": "owned",
-        "summary": "Signals, machines, the DOM renderer and the primitive runtime: state as signals, interaction as a graph, a description tree patched by identity.",
+        "summary": "Signals, PropSchema-typed headless primitives, and unified DOM slot bindings: state as signals, selects/live updates, and host-first event handling.",
         "exports": [
           "atom",
           "computed",
           "effect",
-          "createMachine",
           "definePrimitive",
-          "createElement",
+          "bindPart",
+          "registerAgentElement",
+          "notifyAgentCommit",
           "createDraft",
-          "onPatch",
           "createPreview"
         ],
         "package": "@ui-kit/core"
