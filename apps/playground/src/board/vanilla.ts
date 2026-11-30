@@ -95,5 +95,5 @@ export function mountVanillaBoard(host: HTMLElement): void {
   host.append(root, log);
   paint();
   instance.subscribe(paint);
-  bindSortableBoard(root, instance, () => ({ autoScroll: true, ...(motion === undefined ? {} : { motion }) }));
+  bindSortableBoard(root, instance);
 }

@@ -108,7 +108,7 @@ test.describe("docs: the reference pages", () => {
       await expect(slider.locator("code", { hasText: part }).first()).toBeVisible();
     }
     // A component with no data-part marker has no row, rather than an empty one.
-    await expect(parts.locator("td:first-child code", { hasText: /^button$/ })).toHaveCount(0);
+    await expect(parts.locator("td:first-child code", { hasText: /^popover$/ })).toHaveCount(0);
 
     // Every component's attribute list is on the page too, which is the table a
     // stylesheet author searches: dialog's state and modality hooks are its own.
