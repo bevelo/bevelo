@@ -10,8 +10,9 @@
 // registry and the overlay composition, and a host supplies its id policy and its element shape.
 // Nothing in it attaches a DOM listener; the host does, and calls `pointer` and `keyDown`.
 //
-// One member touches the DOM: the bitmap export's default factory (`renderToBitmap`), and it does
-// so only when called — importing this module in a Node process with no DOM stays safe.
+// Three members touch the DOM: the bitmap export's default factory (`renderToBitmap`), and the SVG
+// context's default text measure and image encoder (`createSvgContext`, `renderToSvg`). Each does so
+// only when called — importing this module in a Node process with no DOM stays safe.
 //
 // What is deliberately absent: any storage, any synchronisation, any frame loop, any history,
 // and any product vocabulary. A board is a host's idea; this package has never heard of one.
@@ -124,8 +125,11 @@ export type { CanvasEngine, CanvasEngineOptions, CanvasFrame } from "./engine";
 export { memoryDocument } from "./memory";
 export type { MemoryDocument, MemoryDocumentOptions, MemoryElement } from "./memory";
 
-export { renderToBitmap } from "./export";
-export type { BitmapCanvasFactory, RenderToBitmapOptions, RenderedBitmap } from "./export";
+export { renderToBitmap, renderToSvg } from "./export";
+export type { BitmapCanvasFactory, RenderToBitmapOptions, RenderToSvgOptions, RenderedBitmap, RenderedSvg } from "./export";
+
+export { createSvgContext } from "./svg";
+export type { SvgCanvas, SvgContextOptions } from "./svg";
 
 export {
   decodeStroke,

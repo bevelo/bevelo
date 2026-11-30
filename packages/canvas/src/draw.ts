@@ -639,7 +639,7 @@ interface IntrinsicSize {
  * SVGAnimatedLength object rather than a number, so it reads as unknown with no special case. A value
  * that is not a positive finite number is unknown too, which is what a not-yet-loaded source reports.
  */
-function intrinsicSizeOf(source: CanvasImageSource): IntrinsicSize | undefined {
+export function intrinsicSizeOf(source: CanvasImageSource): IntrinsicSize | undefined {
   const probe = source as unknown as Partial<Record<string, unknown>>;
   let width: unknown;
   let height: unknown;

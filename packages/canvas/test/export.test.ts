@@ -6,13 +6,14 @@
 // gate imports the module in a DOM-less Node process and only the default factory would care.
 
 import { describe, expect, it } from "vite-plus/test";
-import { renderToBitmap } from "../src/export";
+import { renderToBitmap, renderToSvg } from "../src/export";
 import type { BitmapCanvasFactory, RenderedBitmap } from "../src/export";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
 import { MAX_BACKING_SIDE } from "@ui-kit/core";
 import type { CanvasRenderer } from "../src/types";
 import type { Rect } from "@ui-kit/core";
+import { drawRect, drawTextBlock } from "../src/draw";
 import { recordingContext } from "./support/recorder";
 import type { Recorded } from "./support/recorder";
 
@@ -225,5 +226,98 @@ describe("canvas: renderToBitmap", () => {
     renderToBitmap({ document, renderer: { draw() {} }, canvasFactory: factory, padding: 3 });
     expect(asked).toHaveLength(2);
     expect(asked[1]).toEqual({ x: -3, y: -3, width: 36, height: 21 });
+  });
+});
+
+/** The parsed SVG root of an export. Throws when the markup is not well-formed. */
+function parseSvg(svg: string): Element {
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  if (doc.querySelector("parsererror") !== null) throw new Error("parse error: " + svg);
+  return doc.documentElement;
+}
+
+/** A renderer that paints each element's bounds as a filled rect through the shared helper. */
+const boxRenderer: CanvasRenderer<MemoryElement> = {
+  draw(ctx, element) {
+    drawRect(ctx, element.bounds, { fill: "#f00" });
+  },
+};
+
+describe("canvas: renderToSvg", () => {
+  it("sizes the SVG as renderToBitmap sizes the bitmap, with a matching viewBox", () => {
+    const document = memoryDocument<MemoryElement>({ elements: twoElements() });
+    const svg = renderToSvg({ document, renderer: boxRenderer, padding: 2, scale: 2 });
+    const bitmap = renderToBitmap({ document, renderer: boxRenderer, padding: 2, scale: 2, canvasFactory: stubFactory().factory });
+    expect([svg.width, svg.height]).toEqual([bitmap.width, bitmap.height]);
+    expect(svg.camera).toEqual(bitmap.camera);
+    const root = parseSvg(svg.svg);
+    expect(root.getAttribute("viewBox")).toBe("0 0 68 38");
+    expect([root.getAttribute("width"), root.getAttribute("height")]).toEqual(["68", "38"]);
+  });
+
+  it("places each element under the camera: padding and a far-off origin park the bounds at the edge", () => {
+    const document = memoryDocument<MemoryElement>({ elements: [{ id: "a", order: "a", bounds: { x: 1000, y: 2000, width: 10, height: 5 } }] });
+    const root = parseSvg(renderToSvg({ document, renderer: boxRenderer, padding: 3 }).svg);
+    const rect = root.querySelector("rect");
+    expect(rect?.getAttribute("transform")).toBe("matrix(1 0 0 1 -997 -1997)");
+    expect([rect?.getAttribute("x"), rect?.getAttribute("y")]).toEqual(["1000", "2000"]);
+  });
+
+  it("draws one element per document element, in order, and nothing else", () => {
+    const document = memoryDocument<MemoryElement>({ elements: twoElements() });
+    const root = parseSvg(renderToSvg({ document, renderer: boxRenderer }).svg);
+    expect(root.children).toHaveLength(2);
+    expect([...root.querySelectorAll("rect")].map((rect) => rect.getAttribute("x"))).toEqual(["0", "20"]);
+  });
+
+  it("a background is the first element, covering the whole SVG untransformed; none by default", () => {
+    const document = memoryDocument<MemoryElement>({ elements: twoElements() });
+    const bare = parseSvg(renderToSvg({ document, renderer: { draw() {} } }).svg);
+    expect(bare.children).toHaveLength(0);
+    const filled = renderToSvg({ document, renderer: boxRenderer, padding: 2, background: "#141416" });
+    const first = parseSvg(filled.svg).children[0];
+    expect(first?.tagName).toBe("rect");
+    expect(first?.getAttribute("fill")).toBe("#141416");
+    expect(first?.getAttribute("transform")).toBeNull();
+    expect([first?.getAttribute("width"), first?.getAttribute("height")]).toEqual([String(filled.width), String(filled.height)]);
+  });
+
+  it("names the same errors as renderToBitmap, and has no side limit", () => {
+    const empty = memoryDocument<MemoryElement>();
+    expect(() => renderToSvg({ document: empty, renderer: boxRenderer })).toThrow(/renderToSvg: the bounds have no area/);
+    expect(() => renderToSvg({ document: empty, renderer: boxRenderer, bounds: { x: 0, y: 0, width: 10, height: 10 } })).not.toThrow();
+    const document = memoryDocument<MemoryElement>({ elements: twoElements() });
+    expect(() => renderToSvg({ document, renderer: boxRenderer, padding: -1 })).toThrow(/renderToSvg: padding/);
+    expect(() => renderToSvg({ document, renderer: boxRenderer, scale: 0 })).toThrow(/renderToSvg: scale/);
+    const huge = memoryDocument<MemoryElement>({ elements: [{ id: "a", order: "a", bounds: { x: 0, y: 0, width: MAX_BACKING_SIDE * 2, height: 10 } }] });
+    expect(renderToSvg({ document: huge, renderer: boxRenderer }).width).toBe(MAX_BACKING_SIDE * 2);
+  });
+
+  it("passes the measure to the context, so a text block wraps as it does on a canvas", () => {
+    const document = memoryDocument<MemoryElement>({ elements: [{ id: "t", order: "a", bounds: { x: 0, y: 0, width: 50, height: 100 } }] });
+    const svg = renderToSvg({
+      document,
+      renderer: {
+        draw(ctx, element) {
+          drawTextBlock(ctx, element.bounds, "aa bb cc dd", { fill: "#fff" }, (text) => ctx.measureText(text).width);
+        },
+      },
+      measure: (text) => text.length * 10,
+    });
+    expect([...parseSvg(svg.svg).querySelectorAll("text")].map((text) => text.textContent)).toEqual(["aa bb", "cc dd"]);
+  });
+
+  it("a renderer that uses an unsupported member fails with its name", () => {
+    const document = memoryDocument<MemoryElement>({ elements: twoElements() });
+    expect(() =>
+      renderToSvg({
+        document,
+        renderer: {
+          draw(ctx) {
+            ctx.createLinearGradient(0, 0, 1, 1);
+          },
+        },
+      }),
+    ).toThrow(/createLinearGradient is not supported/);
   });
 });
