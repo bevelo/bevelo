@@ -30,8 +30,8 @@ import {
   zoomAt,
   zoomPercent,
 } from "@ui-kit/core";
-import type { Camera } from "@ui-kit/core";
-import { createCanvasSession, createTextEditor, memoryDocument } from "@ui-kit/canvas";
+import type { Camera, Rect } from "@ui-kit/core";
+import { boundsOfElements, createCanvasSession, createTextEditor, documentBounds, fitCamera, memoryDocument } from "@ui-kit/canvas";
 import type {
   CanvasSessionOptions,
   CanvasChange,
@@ -65,6 +65,8 @@ export interface BoardHost<E extends CanvasElement> {
    * before the session exists or when the connector has no route.
    */
   connectorGeometry(id: string): ConnectorGeometry | undefined;
+  /** The camera the engine paints with, for an overlay that sizes screen-constant marks. */
+  camera(): Camera;
 }
 
 /** What a host passes to {@link useBoardSession}. */
@@ -136,6 +138,12 @@ export interface BoardSession<E extends CanvasElement> {
   zoomBy(factor: number): void;
   /** Back to 100% with the board's origin a margin in from the corner. */
   recentre(): void;
+  /** Frames every element, at no more than 100%. False on an empty board. */
+  zoomToFit(): boolean;
+  /** Frames the selection, at no more than 200%. False with nothing selected. */
+  zoomToSelection(): boolean;
+  /** The camera as of the last sync. */
+  readonly camera: Camera;
   /** Replaces the document with the opening one, and the camera with the default. */
   reset(): void;
   /** Removes every element and repaints the whole window. */
@@ -177,6 +185,9 @@ function surfaceOf(canvas: HTMLCanvasElement): SurfaceBox {
 /** The `Camera` the session starts from: 100%, origin at the corner. */
 const DEFAULT_CAMERA: Camera = { scale: 1, offset: { x: 0, y: 0 } };
 
+/** The room a fit leaves round what it frames, in CSS pixels. */
+const FIT_PADDING = 48;
+
 /** The camera `recentre` goes to: 100% with the origin a margin in from the corner. */
 const HOME_CAMERA: Camera = { scale: 1, offset: { x: 24, y: 24 } };
 
@@ -210,6 +221,7 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
       view: () => handle.session?.document ?? document,
       editing: () => handle.editor?.editing(),
       connectorGeometry: (id) => handle.session?.connectorGeometry(id),
+      camera: () => handle.session?.engine.camera() ?? DEFAULT_CAMERA,
     };
     return { document, handle, renderer: options.renderer(host) };
   });
@@ -217,6 +229,7 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
   const [tools, setTools] = useState<readonly string[]>([]);
   const [tool, setTool] = useState("select");
   const [zoom, setZoom] = useState(100);
+  const [camera, setCameraState] = useState<Camera>(DEFAULT_CAMERA);
   const [frame, setFrame] = useState<Frame>({ rects: 0, drawn: 0 });
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
   const [log, setLog] = useState(options.initialLog ?? "");
@@ -226,7 +239,11 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
   const sync = useCallback((): void => {
     const session = sessionRef.current;
     if (session === null) return;
-    setZoom(zoomPercent(session.engine.camera()));
+    const now = session.engine.camera();
+    setZoom(zoomPercent(now));
+    setCameraState((previous) =>
+      previous.scale === now.scale && previous.offset.x === now.offset.x && previous.offset.y === now.offset.y ? previous : now,
+    );
     setTool(session.tools.current());
     const ids = session.selection.ids();
     setSelectedIds((previous) => (sameIds(previous, ids) ? previous : ids));
@@ -439,6 +456,21 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
     sync();
   };
 
+  /** Moves the camera to frame a box the session reads, inside the gesture config's zoom range. */
+  const fitTo = (bounds: (session: CanvasSession<E>) => Rect | undefined, maxScale: number): boolean => {
+    const session = sessionRef.current;
+    const canvas = canvasRef.current;
+    if (session === null || canvas === null) return false;
+    const next = fitCamera(
+      bounds(session),
+      { width: canvas.clientWidth, height: canvas.clientHeight },
+      { padding: FIT_PADDING, minScale: DEFAULT_GESTURE_CONFIG.minScale, maxScale },
+    );
+    if (next === undefined) return false;
+    applyCamera(next);
+    return true;
+  };
+
   /** Removes every element. The selection is pruned by the session as the removes arrive. */
   const clearDocument = (): void => {
     for (const id of core.document.ids()) core.document.delete(id);
@@ -473,6 +505,19 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
       applyCamera(zoomAt(camera, camera.scale * factor, { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 }));
     },
     recentre: () => applyCamera(HOME_CAMERA),
+    camera,
+    zoomToFit: () => fitTo((session) => documentBounds(session.document), 1),
+    zoomToSelection: () =>
+      fitTo(
+        (session) =>
+          boundsOfElements(
+            session.selection
+              .ids()
+              .map((id) => session.document.get(id))
+              .filter((element): element is E => element !== undefined),
+          ),
+        2,
+      ),
     reset: () => {
       if (sessionRef.current === null) return;
       clearDocument();
