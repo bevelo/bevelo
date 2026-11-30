@@ -1,5 +1,5 @@
 {
-  "$comment": "Package source ceilings (`limitBytes`) guard against accidental duplication; `subpathBudgets` enforces tree-shaken, minified gzipped ESM bundle ceilings across core and all five framework adapters, verifying zero cross-framework or heavy-domain dependency leakage (`node scripts/check-size.mjs --verbose`). `canvas` headroom raised to 95,000 bytes (measured 89,679 bytes after connector/image additions).",
+  "$comment": "Package source ceilings (`limitBytes`) guard against accidental duplication; `subpathBudgets` enforces tree-shaken, minified gzipped ESM bundle ceilings across core and all five framework adapters, verifying zero cross-framework or heavy-domain dependency leakage (`node scripts/check-size.mjs --verbose`). `canvas` headroom raised to 145,000 bytes (measured 141,166 after the collaboration, feature and export batches: geometry by component, the gesture draft, derived connectors, z-order, groups and frames, rotation, snapping, align and distribute, lasso, clipboard, eight-handle and selection scaling, turned resize, accessibility, presence and camera fit, pressure ink, obstacle-avoiding connectors with labels and port snapping, and SVG export with shared text layout).",
   "limitBytes": {
     "core": 1075000,
     "motion": 150000,
@@ -13,7 +13,7 @@
     "testing": 18000,
     "icons": 12000,
     "runtime": 25000,
-    "canvas": 95000
+    "canvas": 145000
   },
   "subpathBudgets": {
     "core/button": { "pkg": "core", "subpath": "./button", "maxGzipBytes": 8000, "forbidDomains": ["dnd", "virtual", "date", "motion", "canvas"] },
