@@ -33,7 +33,7 @@ import type { CanvasEngine } from "./engine";
 import { composeRenderer, unionPainted } from "./compose";
 import { createToolRegistry, SELECT_TOOL_ID } from "./registry";
 import type { CanvasToolRegistry } from "./registry";
-import { orderAfter } from "./order";
+import { orderAfter, orderBetween } from "./order";
 import { canvasTools } from "./tools";
 import type { CanvasKeyEvent, CanvasPointerEvent, ElementTraits, ToolContext, ToolEngine, ToolFactory, ToolIntent, ToolView } from "./tool";
 import type { SelectionView } from "./tool";
@@ -721,8 +721,57 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       }),
     );
     if (chosen.size === 0) return false;
-    const stack = document.list(WORLD).map((element) => ({ id: element.id, order: element.order }));
-    const writes = arrangeOrders(stack, chosen, mode);
+    // Z-order is among siblings: elements with the same container. The engine paints by one global
+    // key, and a container's members sit just above it, so a container moves with its members and
+    // an element moved past a container lands above that container's members.
+    const all = document.list(WORLD);
+    const orderOf = new Map(all.map((element) => [element.id, element.order]));
+    const topOf = (id: string): string => {
+      let top = orderOf.get(id)!;
+      for (const member of structure.descendantsOf(id)) {
+        const key = orderOf.get(member);
+        if (key !== undefined && key > top) top = key;
+      }
+      return top;
+    };
+    const byParent = new Map<string | undefined, string[]>();
+    for (const id of chosen) {
+      const parent = structure.parentOf(id);
+      byParent.set(parent, [...(byParent.get(parent) ?? []), id]);
+    }
+    const writes = new Map<string, string>();
+    for (const [parent, ids] of byParent) {
+      const stack = all
+        .filter((element) => structure.parentOf(element.id) === parent)
+        .map((element) => ({ id: element.id, order: element.order, top: topOf(element.id) }));
+      let bounds = {};
+      if (parent !== undefined) {
+        const span = new Set([parent, ...structure.descendantsOf(parent)]);
+        const top = topOf(parent);
+        bounds = { low: orderOf.get(parent), high: all.find((element) => !span.has(element.id) && element.order > top)?.order };
+      }
+      for (const [id, key] of arrangeOrders(stack, new Set(ids), mode, bounds)) writes.set(id, key);
+    }
+    // A moved container's members follow it, in their old order, below whatever sits above it.
+    for (const [id, key] of [...writes]) {
+      const members = structure
+        .descendantsOf(id)
+        .filter((member) => orderOf.has(member))
+        .sort((left, right) => (orderOf.get(left)! < orderOf.get(right)! ? -1 : 1));
+      if (members.length === 0) continue;
+      const span = new Set([id, ...members]);
+      let above: string | undefined;
+      for (const element of all) {
+        if (span.has(element.id)) continue;
+        const current = writes.get(element.id) ?? element.order;
+        if (current > key && (above === undefined || current < above)) above = current;
+      }
+      let low = key;
+      for (const member of members) {
+        low = orderBetween(low, above);
+        writes.set(member, low);
+      }
+    }
     for (const [id, key] of writes) document.set(id, "order", key);
     if (writes.size > 0) {
       say({ front: "Brought to front", back: "Sent to back", forward: "Brought forward", backward: "Sent backward" }[mode]);

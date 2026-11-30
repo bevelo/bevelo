@@ -82,3 +82,49 @@ describe("canvas: session arrange", () => {
     expect(session.arrange("backward")).toBe(false);
   });
 });
+
+describe("canvas: arrange among siblings", () => {
+  const traits = (element: { kind?: unknown }) => ({
+    locked: false,
+    editable: false,
+    linkable: true,
+    container: element.kind === "frame" ? ("frame" as const) : undefined,
+  });
+  // Two frames, each with two members, and one loose element on top.
+  const elements = () => [
+    { id: "f1", order: "1", bounds: box(0, 0, 100, 100), kind: "frame" },
+    { id: "a", order: "2", bounds: box(10, 10, 10, 10), parentId: "f1" },
+    { id: "b", order: "3", bounds: box(30, 10, 10, 10), parentId: "f1" },
+    { id: "f2", order: "4", bounds: box(200, 0, 100, 100), kind: "frame" },
+    { id: "c", order: "5", bounds: box(210, 10, 10, 10), parentId: "f2" },
+    { id: "d", order: "6", bounds: box(230, 10, 10, 10), parentId: "f2" },
+    { id: "z", order: "7", bounds: box(400, 0, 10, 10) },
+  ];
+  const stack = (document: { list(rect: ReturnType<typeof box>): readonly { id: string }[] }) =>
+    document.list(box(-1e6, -1e6, 2e6, 2e6)).map((element) => element.id);
+
+  it("a member brought to the front stays inside its frame's span", () => {
+    const { session, document } = sessionHarness({ elements: elements(), more: { traits, parentField: "parentId" } });
+    session.tools.use("select");
+    drag(session, [15, 15], [15, 15]);
+    expect(session.arrange("front")).toBe(true);
+    expect(stack(document)).toEqual(["f1", "b", "a", "f2", "c", "d", "z"]);
+  });
+
+  it("a frame sent forward takes its members and lands above the next frame's members", () => {
+    const { session, document } = sessionHarness({ elements: elements(), more: { traits, parentField: "parentId" } });
+    session.tools.use("select");
+    drag(session, [80, 80], [80, 80]);
+    expect(session.selection.ids()).toEqual(["f1"]);
+    expect(session.arrange("forward")).toBe(true);
+    expect(stack(document)).toEqual(["f2", "c", "d", "f1", "a", "b", "z"]);
+  });
+
+  it("a top-level element sent backward lands below a frame and its members, not between them", () => {
+    const { session, document } = sessionHarness({ elements: elements(), more: { traits, parentField: "parentId" } });
+    session.tools.use("select");
+    drag(session, [405, 5], [405, 5]);
+    session.arrange("backward");
+    expect(stack(document)).toEqual(["f1", "a", "b", "z", "f2", "c", "d"]);
+  });
+});

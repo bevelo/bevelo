@@ -20,6 +20,17 @@ export type ArrangeMode = "front" | "back" | "forward" | "backward";
 export interface StackEntry {
   readonly id: string;
   readonly order: string;
+  /**
+   * The highest key in the element's subtree, when it is a container whose members are painted
+   * above it. An element placed after this one goes above `top`, not between it and its members.
+   */
+  readonly top?: string;
+}
+
+/** Keys the arranged stack must stay strictly between: a container's key and the key above its subtree. */
+export interface ArrangeBounds {
+  readonly low?: string | undefined;
+  readonly high?: string | undefined;
 }
 
 /** The stack after a move, as ids bottom to top. */
@@ -59,25 +70,30 @@ export function arrangeOrders(
   stack: readonly StackEntry[],
   selected: ReadonlySet<string>,
   mode: ArrangeMode,
+  bounds: ArrangeBounds = {},
 ): Map<string, string> {
   const before = stack.map((entry) => entry.id);
   const after = moved(stack, selected, mode);
   // First try: a selected element that kept its place keeps its key. If that leaves the final stack
   // out of order, every selected element in a changed stretch is re-keyed instead.
   try {
-    const tight = keysFor(stack, after, (id, index) => !selected.has(id) || before[index] === id);
+    const tight = keysFor(stack, after, (id, index) => !selected.has(id) || before[index] === id, bounds);
     if (ascending(after, stack, tight)) return tight;
   } catch {
     // A kept key that is out of place leaves a gap with its bounds reversed; re-key instead.
   }
-  return keysFor(stack, after, (id) => !selected.has(id));
+  return keysFor(stack, after, (id) => !selected.has(id), bounds);
 }
 
 function ascending(after: readonly string[], stack: readonly StackEntry[], writes: ReadonlyMap<string, string>): boolean {
   const keyOf = new Map(stack.map((entry) => [entry.id, entry.order]));
-  for (const [id, key] of writes) keyOf.set(id, key);
+  const topOf = new Map(stack.map((entry) => [entry.id, entry.top ?? entry.order]));
+  for (const [id, key] of writes) {
+    keyOf.set(id, key);
+    topOf.set(id, key);
+  }
   for (let index = 1; index < after.length; index += 1) {
-    if (!(keyOf.get(after[index - 1]!)! < keyOf.get(after[index]!)!)) return false;
+    if (!(topOf.get(after[index - 1]!)! < keyOf.get(after[index]!)!)) return false;
   }
   return true;
 }
@@ -86,8 +102,11 @@ function keysFor(
   stack: readonly StackEntry[],
   after: readonly string[],
   keeps: (id: string, index: number) => boolean,
+  bounds: ArrangeBounds,
 ): Map<string, string> {
   const keyOf = new Map(stack.map((entry) => [entry.id, entry.order]));
+  // A re-keyed element's members follow it and are re-keyed by the caller, so its top is its new key.
+  const topOf = new Map(stack.map((entry) => [entry.id, entry.top ?? entry.order]));
   const writes = new Map<string, string>();
   const fixed = after.map((id, index) => keeps(id, index));
   let index = 0;
@@ -98,13 +117,14 @@ function keysFor(
     }
     let end = index;
     while (end < after.length && !fixed[end]) end += 1;
-    let low = index > 0 ? keyOf.get(after[index - 1]!) : undefined;
-    const high = end < after.length ? keyOf.get(after[end]!) : undefined;
+    let low = index > 0 ? topOf.get(after[index - 1]!) : bounds.low;
+    const high = end < after.length ? keyOf.get(after[end]!) : bounds.high;
     for (let cursor = index; cursor < end; cursor += 1) {
       const id = after[cursor]!;
       const key = orderBetween(low, high);
       writes.set(id, key);
       keyOf.set(id, key);
+      topOf.set(id, key);
       low = key;
     }
     index = end;
