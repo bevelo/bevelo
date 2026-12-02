@@ -1,4 +1,4 @@
-// The Vue adapter for `Pagination` on the headless path: the primitive owns
+// The Vue adapter for `Pagination`: the primitive owns
 // the page machine and the roving tab stop; `paginationRange` computes the
 // window; Vue owns the rows and the focus orchestration.
 //

@@ -4,7 +4,7 @@
 // nested <bevelo-menu> the element drives with `items`, and its `bevelo-select` and
 // `bevelo-open-change` are reported from this element.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { contextMenuPrimitive } from "@bevelo/core/primitives/context-menu";
 import type { PrimitiveContextMenuApi } from "@bevelo/core";

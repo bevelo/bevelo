@@ -5,14 +5,12 @@
 // uses `Select` from its wrapper; this file is for the host that places the
 // pieces itself.
 //
-// The exported names are the generated surface's. The tags and the attributes
-// come from the primitive's slots, so a part renders the same markup the composed
+// The tags and the attributes come from the primitive's slots, so a part renders the same markup the composed
 // wrapper renders for it. `index`/`scope` select a repetition: one `option` per
 // host-array position, and `label`/`icon` in their row (`scope="item"`), group
 // (`scope="group"`) and trigger-value (`scope="value"`) shapes.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { selectPrimitive } from "@bevelo/core";
 import type { PrimitiveSelectOptions } from "@bevelo/core";

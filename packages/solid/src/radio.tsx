@@ -44,7 +44,7 @@ export type RadioProps = {
   /**
    * Custom content for the drawn mark, replacing the shape the stylesheet draws
    * for every radio. A `Child[]` (the description list an icon returns) is
-   * converted with core's renderer, the way the view-based component rendered it.
+   * converted with core's renderer.
    */
   indicator?: readonly Child[];
   /** The radios, in order. */

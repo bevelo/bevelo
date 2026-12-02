@@ -1,4 +1,4 @@
-// Fifteenth composition proof: a host-owned details-like disclosure with no
+// Composition proof: a host-owned details-like disclosure with no
 // primitive. The host owns whether the panel remains in its render tree; the
 // behavior owns trigger activation, ARIA, phase, hidden and inert.
 

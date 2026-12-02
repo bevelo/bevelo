@@ -1,8 +1,7 @@
 // The button family on the Solid headless adapter.
 //
-// `button.test.tsx` covers the Button wrapper; this file covers the two wrappers
-// this batch added for Solid (the icon button and the input group), which had a
-// parts surface but no whole-component wrapper before.
+// `button.test.tsx` covers the Button wrapper; this file covers the icon button
+// and the input group.
 
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";

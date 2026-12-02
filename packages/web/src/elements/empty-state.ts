@@ -2,7 +2,7 @@
 // and action. Light-DOM children are the body; `slot="icon"` and
 // `slot="action"` children (or the matching properties) fill those regions.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { emptyStatePrimitive } from "@bevelo/core/primitives/empty-state";
 import type { Child } from "@bevelo/core";

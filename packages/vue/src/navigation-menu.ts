@@ -1,4 +1,4 @@
-// The Vue adapter for `NavigationMenu` on the headless path: the primitive
+// The Vue adapter for `NavigationMenu`: the primitive
 // owns the open machine and hover intent; core's slot bindings own the surface
 // (viewport geometry, the indicator, focus); Vue owns the tree's rendering.
 // Closed panels stay mounted (and hidden) so aria-controls resolves.

@@ -1,4 +1,4 @@
-// Behavioral tests closing remaining Solid component gaps: SegmentedControl,
+// Behavioural tests for Solid components: SegmentedControl,
 // ToggleGroup, PasswordInput, Textarea, TokenInput, FileInput, and DialogSurface.
 
 import { render } from "solid-js/web";

@@ -1,9 +1,8 @@
-// The Vue adapter for `InputGroup` on the headless path: composes
+// The Vue adapter for `InputGroup`: composes
 // `inputGroupPrimitive` for layout and `buttonPrimitive` for the optional
 // trailing action button.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent, h, Fragment, onBeforeUnmount } from "vue";
 import { buttonPrimitive } from "@bevelo/core";

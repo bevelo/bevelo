@@ -1,4 +1,4 @@
-// The popover's overlay contract on the Vue headless path: the panel portals
+// The popover's overlay contract in Vue: the panel portals
 // into the layer root, positions against its anchor, and dismissal reaches the
 // host.
 

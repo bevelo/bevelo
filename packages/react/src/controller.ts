@@ -8,12 +8,7 @@
  * when it unmounts; a call made while nothing is attached throws, because there is
  * no instance to act on.
  *
- * Creating one with `createController<Api>()` is the same call the UI SDK's
- * `createToggleGroupController()` and friends make, so a host moves between the
- * two without learning a second shape.
- *
- * @experimental — the shape may change in any minor release; it becomes @stable
- * when a component ships on it.
+ * Internal: not exported from any public subpath.
  */
 import { useLayoutEffect } from "react";
 

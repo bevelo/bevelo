@@ -3,7 +3,7 @@
 // patching preserves them, so a toast's transition is never restarted by a
 // sibling arriving.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { toastPrimitive, toastStatusGlyph } from "@bevelo/core/primitives/toast";
 import type { Child } from "@bevelo/core";

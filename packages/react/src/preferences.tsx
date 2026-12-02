@@ -1,14 +1,14 @@
-// Preferences for a React host, in two halves that share one name on purpose.
+// User preferences in React.
 //
-// `createPreferences`/`memoryStorage` are the store: one value, remembered
-// across reloads. `createAttributePreference` (from core) binds a value to a
-// `data-*` attribute; `Preferences` is the element that keeps the attribute
-// right — on itself for a part of the page, on `<html>` for a global one — and
-// renders `preferencesScript` on the server so the first paint already shows
-// the saved choice. `usePreference` is the hook a control reads and writes
-// through.
+// Core supplies the storage (`createPreferences`, `memoryStorage`) and the
+// preference objects (`createAttributePreference`, `createPreference`); this
+// module re-exports them and adds two React pieces. `<Preferences>` mirrors each
+// value onto its `data-*` attribute (on `<html>` when the preference is global,
+// otherwise on its own wrapper) and, during a server render, emits the
+// `preferencesScript` that applies stored values before the page paints.
+// `usePreference` subscribes a component to one value.
 //
-// @experimental — the attribute preference is new; the shape may change.
+// @experimental — may change in any minor release.
 
 import {
   createAttributePreference,
@@ -55,9 +55,9 @@ function prefInitial(preference: AnyPreference): string {
 /** Props of `Preferences`. */
 export interface PreferencesProps
   extends Omit<React.ComponentProps<"div">, "children"> {
-  /** The preferences to show, from `createAttributePreference` or `createPreference`. */
+  /** What to mirror onto attributes: values made by `createAttributePreference` or `createPreference`. */
   preferences: readonly AnyPreference[];
-  /** The nonce your Content Security Policy gives inline scripts. */
+  /** CSP nonce copied onto the inline bootstrap script. */
   nonce?: string;
   children?: React.ReactNode;
   ref?: React.Ref<HTMLDivElement>;
@@ -65,21 +65,23 @@ export interface PreferencesProps
 
 const noSubscribe = () => () => {};
 
-// The same array while every entry in it is, so an inline list doesn't resubscribe each render.
+// Keeps the previous array identity while its entries are identical, so a list
+// written inline in JSX does not trigger a fresh subscription on every render.
 function useStable(preferences: readonly AnyPreference[]) {
-  const ref = React.useRef(preferences);
+  const previous = React.useRef(preferences);
   const same =
-    ref.current.length === preferences.length &&
-    ref.current.every((preference, index) => preference === preferences[index]);
+    previous.current.length === preferences.length &&
+    previous.current.every((preference, index) => preference === preferences[index]);
   if (!same) {
-    ref.current = preferences;
+    previous.current = preferences;
   }
-  return ref.current;
+  return previous.current;
 }
 
-// The current values, not the render's, which right after hydration are the
-// server's. Its own element too: a restore that a subscriber cancels leaves
-// the render's value, and React won't touch the attribute the script set.
+// Writes each preference's live value (not the rendered one, which during
+// hydration still matches the server) onto its target. The wrapper is written
+// as well as `<html>`: React does not reconcile an attribute the bootstrap script
+// changed, so after a cancelled restore only this write corrects it.
 function show(list: readonly AnyPreference[], element: HTMLElement | null) {
   for (const preference of list) {
     const target = preference.global ? document.documentElement : element;
@@ -93,12 +95,12 @@ function show(list: readonly AnyPreference[], element: HTMLElement | null) {
 }
 
 /**
- * Shows preferences on `data-*` attributes, so CSS styles by them from the
- * first paint: global ones on `<html>`, the rest on its own element, which has
- * `display: contents`. On the server it renders one inline script as its first
- * child, which puts every saved value on its attribute as the page loads,
- * before hydration. Content that reads a preference, through `usePreference`,
- * catches up after hydration.
+ * Mirrors preference values onto `data-*` attributes so stylesheets can select
+ * on them from the very first paint. Global preferences go on `<html>`; the
+ * others go on this component's wrapper, a `display: contents` div. A server
+ * render prepends an inline script that applies stored values while the
+ * document is still loading; components reading values via `usePreference`
+ * pick them up once hydration finishes.
  * @experimental
  */
 export function Preferences({
@@ -111,8 +113,8 @@ export function Preferences({
 }: PreferencesProps) {
   const list = useStable(preferences);
   const element = React.useRef<HTMLDivElement | null>(null);
-  // True on the server and while hydrating, when the script is in the HTML. A
-  // client-only render leaves it out, since the browser never runs a script React inserts.
+  // The script only belongs in server HTML: browsers ignore a <script> React
+  // creates on the client, so a client-only mount skips it.
   const fromServer = React.useSyncExternalStore(noSubscribe, () => false, () => true);
   const subscribe = React.useCallback(
     (listener: () => void) => {
@@ -121,14 +123,16 @@ export function Preferences({
     },
     [list],
   );
-  // One string, so the snapshot compares equal until a value changes.
+  // Serialised to a string so useSyncExternalStore sees a stable snapshot
+  // between real changes.
   const values = React.useSyncExternalStore(
     subscribe,
     () => JSON.stringify(list.map((preference) => prefValue(preference))),
     () => JSON.stringify(list.map((preference) => prefInitial(preference))),
   );
-  // Before paint, where no script ran, like a root layout that mounts `<html>`
-  // again on a client navigation, and again once subscribing reads saved values.
+  // The layout effect covers mounts where the script never ran (for example a
+  // layout re-creating `<html>` during client navigation); the passive effect
+  // repeats the write after subscriptions have loaded stored values.
   React.useLayoutEffect(() => show(list, element.current), [list, values]);
   React.useEffect(() => show(list, element.current), [list, values]);
   const shown = JSON.parse(values) as string[];
@@ -143,7 +147,7 @@ export function Preferences({
   });
   const scriptPrefs = list.filter((p): p is AttributePreference<string> => "script" in p);
   return (
-    // The script changes these attributes before hydration, so they may differ from the server's HTML.
+    // Hydration warnings are suppressed: the bootstrap script may already have rewritten these attributes.
     <div
       data-slot="preferences"
       {...attributes}
@@ -165,8 +169,8 @@ export function Preferences({
 }
 
 /**
- * A preference's current value — the server's while hydrating, the saved one
- * right after — for a control that reads and writes it.
+ * Subscribes to one preference. Returns its initial value during server render
+ * and hydration, then the stored value.
  * @experimental
  */
 export function usePreference<T extends string>(preference: AttributePreference<T>): T;

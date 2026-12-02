@@ -1,6 +1,6 @@
 // React's own lifetime rules, which the adapter has to survive rather than opt
-// out of. Both of these were broken: a StrictMode remount left every component
-// dead, and a server render threw.
+// out of: a StrictMode remount must leave every component alive, and a server
+// render must not throw.
 
 import { StrictMode, act, createElement } from "react";
 import { createRoot } from "react-dom/client";

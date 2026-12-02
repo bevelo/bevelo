@@ -7,10 +7,8 @@
 //
 // The structural choice is the React file's: every panel renders inside the one
 // viewport, hidden while closed and the open one the only visible child. The
-// view-based Solid adapter placed the component's element in a container, so its
-// portalled panels lived under the layer root; the headless surface keeps the
-// panels where they render so Solid keeps ownership of its nodes, and a closed
-// viewport therefore contains its hidden panels instead of being empty.
+// panels stay where they render so Solid keeps ownership of its nodes, and a
+// closed viewport therefore contains its hidden panels instead of being empty.
 //
 // @stable — follows semver.
 

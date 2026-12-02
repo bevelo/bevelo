@@ -12,12 +12,11 @@
 // the primitive reports it once, and a dismissed alert stays hidden.
 //
 // The parts that carry component-owned content — the close button's × — are
-// rendered here, because the kernel has no content slot (plan W1-14). The
+// rendered here, because the kernel has no content slot. The
 // composition surface in ./alert-parts is the host-places-everything path and
 // does not reproduce it.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { alertPrimitive } from "@bevelo/core";
 import type { AlertVariant } from "@bevelo/core";
@@ -71,8 +70,8 @@ export function Alert(props: AlertProps): ReactNode {
 
   // The primitive renders a content part whenever it is asked for one; the
   // schema's conditions (a title that is not empty, a leading node, a
-  // dismissible alert) are this wrapper's, exactly as the view-based component
-  // had them. Defaults are read from the primitive so the copy cannot drift.
+  // dismissible alert) are this wrapper's. Defaults are read from the primitive
+  // so the copy matches it.
   const defaults = alertPrimitive.defaults;
   const headingText = title ?? defaults.title ?? "";
   const sentenceText = description ?? defaults.description ?? "";

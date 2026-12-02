@@ -1,4 +1,4 @@
-// The Vue adapter for `Avatar` on the headless path: the primitive owns the
+// The Vue adapter for `Avatar`: the primitive owns the
 // image status machine (loading, loaded, broken) and the initials; Vue owns
 // the elements. The image part carries the load/error listeners the machine
 // reads.

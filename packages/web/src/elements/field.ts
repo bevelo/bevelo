@@ -2,7 +2,7 @@
 // the host's control (the light-DOM children), the set/whole modes the
 // primitive composes.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { fieldPrimitive } from "@bevelo/core/primitives/field";
 import type { Child } from "@bevelo/core";

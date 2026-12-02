@@ -1,7 +1,6 @@
 // A compound menu for React: JSX parts in, the kit's `menu` items out.
 //
-// The React menu is compound. This file is that surface and
-// only that surface: the panel, its roving focus, submenu hovers, checkable
+// This file is the compound surface and only that surface: the panel, its roving focus, submenu hovers, checkable
 // items and dismissal all belong to @bevelo/core's `menu`, which the root
 // mounts through the ordinary React adapter. What is new is the *shape* of the
 // host's code, so the interesting decisions are all about the shape:
@@ -46,12 +45,12 @@
 //    keydown handler: a native button already turns Enter/Space into a click,
 //    and a second keyboard path would toggle twice.
 // 7. `render` is on the one part that owns a host-visible element: MenuTrigger.
-//    The render function receives the same bag the generated wrappers' render
-//    path hands out - the kit's attributes translated through reactAttributes,
+//    The render function receives the same bag every wrapper's render path
+//    hands out - the kit's attributes translated through reactAttributes,
 //    the ref that registers the anchor, the click that toggles, and the
 //    trigger's children - and decides the tag. Removing the button does not
 //    remove the contract: the props still carry the ARIA and the activation, but
-//    the host now owns the keyboard behaviour a native button used to supply
+//    the host owns the keyboard behaviour a native button supplies
 //    (Enter/Space produce a click), which is why the prop's documentation says
 //    so. MenuSubTrigger has no render on purpose: core builds the submenu's row
 //    inside its own panel, so there is no element in this layer to replace. The
@@ -830,7 +829,7 @@ type TriggerClick = NonNullable<ComponentPropsWithoutRef<"button">["onClick"]>;
  * A trigger is not a core component - there is no machine whose description
  * could be snapshotted - so the two facts the element carries are the root's
  * open value and the host's `disabled`. The shape is the primitive layer's on
- * purpose: a host writes one render function for a kit trigger and a generated
+ * purpose: a host writes one render function for a kit trigger and any other
  * wrapper alike, and reads `state.open`/`state.disabled` in both.
  */
 function triggerState(open: boolean, disabled: boolean): PrimitiveState {
@@ -865,7 +864,7 @@ function triggerState(open: boolean, disabled: boolean): PrimitiveState {
  * The default path and the render path are built from one bag of props so the
  * two cannot drift: `render` receives exactly what the button would have
  * received, and `renderElement` decides which of the two runs (the same helper
- * the generated wrappers' render path uses).
+ * every wrapper's render path uses).
  */
 export function MenuTrigger(props: MenuTriggerProps): ReactElement {
   const root = useContext(MenuContext);

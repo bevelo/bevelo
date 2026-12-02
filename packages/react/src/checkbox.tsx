@@ -23,8 +23,8 @@ import type { PartElementProps, RenderProp } from "./primitive";
 // The headless path: the primitive owns the state, the shapes, the attributes and
 // the keyboard grammar; React owns every element.
 //
-// The primitive exposes the two shapes the component has always had as parts,
-// because a kernel slot's tag is static:
+// The primitive exposes the component's two shapes as parts, because a kernel
+// slot's tag is static:
 //
 // - `root`   the native box (`span[data-slot="checkbox"]`) around the input and
 //            the mark — the default shape;
@@ -40,9 +40,8 @@ import type { PartElementProps, RenderProp } from "./primitive";
 // `indeterminate` is a DOM property with no attribute at all, the wrapper writes
 // it on the node after every render.
 //
-// Props this wrapper gained when it moved to the primitive: `render`, `id`,
-// `ref`, `form`, `className`/`style` and `data-*`/`aria-*`. They land on the
-// control — the interactive element `id` and `aria-*` describe.
+// `render`, `id`, `ref`, `form`, `className`/`style` and `data-*`/`aria-*` land
+// on the control — the interactive element `id` and `aria-*` describe.
 
 /** The box's part state, as a render function sees it. */
 interface CheckboxPartState {
@@ -76,7 +75,7 @@ export type CheckboxProps = {
   /**
    * Custom content for the drawn mark. React nodes render as they are; a
    * `Child[]` (the description list a `@bevelo/icons` icon returns) is converted
-   * the way the view-based component rendered it.
+   * to elements.
    */
   indicator?: ReactNode | readonly Child[];
   /** The mark, usually a `CheckboxIndicator`. Present children replace the default mark. */

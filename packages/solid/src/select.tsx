@@ -13,7 +13,7 @@
 // - `focusToken` from the primitive's state says when a gesture would have called
 //   `.focus()`; an effect compares it with the last one it saw.
 //
-// Markup is the view-based component's: `div[data-slot=select]`, the trigger
+// The markup: `div[data-slot=select]`, the trigger
 // (`data-part=button`), the value span, the optional value icon and clear button,
 // and a portalled panel (`data-slot=select-content`) with the search field, the
 // listbox, the select-all row, the groups and the status region.

@@ -6,13 +6,11 @@
 // placeholder prompt, whose rule lives in the primitive (`nativeSelectPrompt`) so
 // the browser and the value state cannot disagree about which option answers "".
 //
-// Markup is unchanged: the frame (`native-select-wrapper`), the caption from
-// `labelParts` (with the required marker it adds), the real `<select>` and the
-// painted chevron. `className`/`style`/`data-*`/`aria-*` land on the frame, which
-// is the element the old channels path wrote them onto.
+// Markup: the frame (`native-select-wrapper`), the caption from `labelParts`
+// (with the required marker it adds), the real `<select>` and the painted
+// chevron. `className`/`style`/`data-*`/`aria-*` land on the frame.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";

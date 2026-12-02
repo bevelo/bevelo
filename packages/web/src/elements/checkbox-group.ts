@@ -2,7 +2,7 @@
 // shared group label and roving focus. Form-associated: each checked item's
 // id is one entry under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { checkboxGroupPrimitive } from "@bevelo/core/primitives/checkbox-group";
 import type { CheckboxGroupItem } from "@bevelo/core";

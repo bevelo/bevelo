@@ -1,4 +1,4 @@
-// The Vue adapter for `HoverCard` on the headless path: the primitive owns the
+// The Vue adapter for `HoverCard`: the primitive owns the
 // delay machine; the anchored-panel binding owns positioning and presence; Vue
 // owns the elements. The content renders only while the card is showing.
 //

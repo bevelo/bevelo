@@ -1,7 +1,7 @@
 // <bevelo-tabs> — strict custom element: items are a property, while focus movement
 // and indicator measurement live in Core's slot `bind` hooks via `tabsPrimitive`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { tabsPrimitive } from "@bevelo/core/primitives/tabs";
 import type { Child } from "@bevelo/core";

@@ -1,9 +1,9 @@
 <!--
 @component
-Shows `createAttributePreference` values on `data-*` attributes, so CSS styles by them from the first paint: global ones on `<html>`,
-the rest on its own `display: contents` element. On the server it renders one inline script (`preferencesScript`) as its first child,
-which puts every saved value on its attribute as the page loads, before hydration. Content that reads a preference, through
-`usePreference`, catches up after hydration.
+Writes each `createAttributePreference` value to a `data-*` attribute so stylesheets can match it on first paint.
+A global preference lands on `<html>`; any other lands on this component's own wrapper, which uses `display: contents`.
+During server rendering the first child is an inline script built by `preferencesScript`; it applies stored values while
+the page is still loading, ahead of hydration. Components reading a value with `usePreference` update once hydrated.
 @experimental
 -->
 <script lang="ts">
@@ -11,22 +11,25 @@ which puts every saved value on its attribute as the page loads, before hydratio
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 
+  type WrapperAttributes = Omit<HTMLAttributes<HTMLDivElement>, "children">;
+
   let {
     preferences,
     nonce,
     children,
     ...rest
-  }: Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
-    /** The preferences to show, from `createAttributePreference`. */
+  }: WrapperAttributes & {
+    /** Preferences created with `createAttributePreference`. */
     preferences: readonly AttributePreference<string>[]
-    /** The nonce your Content Security Policy gives inline scripts. */
+    /** CSP nonce to put on the inline startup script. */
     nonce?: string
     children?: Snippet
   } = $props()
 
-  let element: HTMLDivElement | undefined = $state()
-  // The script is in the server's HTML until mounted. A client-only render
-  // drops it right away, and the browser never runs a script Svelte inserts.
+  let element = $state<HTMLDivElement>()
+  // Only the server's HTML carries the startup script, and it is dropped once
+  // the component mounts. Browsers do not execute a script element that Svelte
+  // creates on the client, so a client-only render never needs it.
   let mounted = $state(false)
 
   const attributeText = (preference: AttributePreference<string>, value: string) =>
@@ -44,41 +47,40 @@ which puts every saved value on its attribute as the page loads, before hydratio
     }
   }
 
-  // The server renders the defaults. In the browser the effect below writes
-  // them, never the template, since hydrating it would put the server's
-  // values back over the ones the script put there.
+  // On the server the wrapper's attributes hold each initial value. In the
+  // browser they stay empty and the effect sets them instead: if the template
+  // carried them, hydration would overwrite what the startup script applied.
   const server = $derived.by(() => {
-    const shown: Record<string, string> = {}
+    const attrs: Record<string, string> = {}
     if (typeof window === "undefined") {
       for (const preference of preferences) {
         if (!preference.global) {
           const text = attributeText(preference, preference.initialValue)
           if (text !== null) {
-            shown[preference.attribute] = text
+            attrs[preference.attribute] = text
           }
         }
       }
     }
-    return shown
+    return attrs
   })
 
-  // Escaped, since `{@html}` writes it as it is.
-  const nonceAttribute = $derived(
-    nonce
-      ? ` nonce="${nonce.replace(/[&"<>]/g, (char) => `&#${char.charCodeAt(0)};`)}"`
-      : ""
-  )
+  // `{@html}` inserts the markup verbatim, so the nonce is entity-encoded first.
+  const encode = (value: string) => value.replace(/[&"<>]/g, (char) => `&#${char.charCodeAt(0)};`)
+  const nonceAttribute = $derived(nonce ? ` nonce="${encode(nonce)}"` : "")
   const script = $derived(
-    `<script${nonceAttribute}>${preferencesScript(preferences)}<\/script>`
+    "<script" + nonceAttribute + ">" + preferencesScript(preferences) + "<\/script>"
   )
 
   $effect(() => {
     const list = preferences
-    // Subscribing first reads back what was saved.
+    // Subscribe before the first write so each preference has loaded its stored value.
     const stops = list.map((preference) => preference.subscribe(() => write(list)))
     write(list)
     mounted = true
-    return () => stops.forEach((stop) => stop())
+    return () => {
+      for (const stop of stops) stop()
+    }
   })
 </script>
 

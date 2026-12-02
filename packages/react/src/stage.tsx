@@ -10,7 +10,7 @@
 //
 // What it renders:
 //
-// - on a server render, and on the first pass of hydration, the intent as an inline
+// - on a server render, and on the first hydration render, the intent as an inline
 //   style: there is no DOM there, so no stage exists and the intent *is* the markup;
 // - on the client, the host's own props on the element the engine writes to.
 //
@@ -140,7 +140,7 @@ export function Stage<Tag extends StageTag = "div">(props: StageProps<Tag>): Rea
     () => mergeRefs<Element>(handle.ref, hostRef as Ref<Element> | undefined),
     [handle.ref, hostRef],
   );
-  // Server and hydration's first pass: no stage exists, so the intent is the style.
+  // Server and the first hydration render: no stage exists, so the intent is the style.
   // After that the engine owns the animated properties and React must not rewrite
   // them from present — that is the rule stated at the top of this file.
   const mergedStyle: CSSProperties | undefined = isClient

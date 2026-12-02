@@ -10,9 +10,8 @@
 // and only then restarts one. A percent frame therefore cannot restart the
 // animation that produced it.
 //
-// `schedule`, `scheduler` and `reducedMotion` stay props: they are injections
-// the legacy component documented, and the adapter is the only layer that knows
-// a clock exists.
+// `schedule`, `scheduler` and `reducedMotion` are props: they are injections,
+// and the adapter is the only layer that knows a clock exists.
 //
 // @stable — follows semver.
 

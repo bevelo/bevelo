@@ -3,7 +3,7 @@
 // element drives the menu with `items`; the menu's `bevelo-select` and
 // `bevelo-open-change` are reported from this element.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { triggerMenuPrimitive } from "@bevelo/core/primitives/trigger-menu";
 import { defineStrictElement } from "../strict/element";

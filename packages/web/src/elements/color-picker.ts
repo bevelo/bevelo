@@ -4,7 +4,7 @@
 // children render at the end of the panel. Form-associated: the color is
 // submitted in its `format` under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { colorPickerPrimitive } from "@bevelo/core/primitives/color-picker";
 import type { Child } from "@bevelo/core";

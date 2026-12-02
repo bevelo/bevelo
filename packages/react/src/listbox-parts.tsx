@@ -5,14 +5,13 @@
 // uses `Listbox` from its wrapper; this file is for the host that places the
 // pieces itself.
 //
-// The exported names and tags are the generated surface's: `ListboxRootPart`,
-// `ListboxIconPart` and `ListboxIndicatorPart`. The tags come from the primitive's
-// slots now, so the markup a part renders is the markup the composed wrapper
-// renders for the same part. `index`/`scope` select a repetition (one icon or
+// The exports are `ListboxRootPart`, `ListboxIconPart` and
+// `ListboxIndicatorPart`. The tags come from the primitive's slots, so the
+// markup a part renders is the markup the composed wrapper renders for the same
+// part. `index`/`scope` select a repetition (one icon or
 // indicator per row), and the root routes props by `listboxPrimitive.optionNames`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { listboxPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";

@@ -1,4 +1,4 @@
-// The dialog family on the React headless adapter (batch B18).
+// The dialog family on the React headless adapter.
 //
 // These tests are about the seam the primitive cannot own: the portal, the
 // backdrop's stack position, the layer's dismissal and focus hand-back, the
@@ -552,7 +552,7 @@ describe("composition parts", () => {
   });
 });
 
-describe("compound dialog over the migrated wrapper", () => {
+describe("compound dialog over the headless wrapper", () => {
   it("opens from the host's trigger and reads its parts into the panel", async () => {
     const { Dialog: Compound, DialogContent, DialogTrigger } = await import(
       "../src/dialog"

@@ -1,4 +1,4 @@
-// The Vue adapter for `Popover` on the headless path: the primitive owns the
+// The Vue adapter for `Popover`: the primitive owns the
 // open graph; the anchored-panel binding owns positioning, presence and
 // dismissal; Vue owns the elements and the portal. A press on the trigger is
 // left alone: it decides whether the panel closes.

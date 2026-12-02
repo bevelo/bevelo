@@ -1,7 +1,7 @@
 // <bevelo-skeleton> — strict custom element: a loading placeholder. A text
 // skeleton with more than one line renders one line part per line.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { skeletonPrimitive } from "@bevelo/core/primitives/skeleton";
 import type { Child } from "@bevelo/core";

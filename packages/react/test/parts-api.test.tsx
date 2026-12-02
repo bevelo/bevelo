@@ -1,10 +1,9 @@
-// The part components, proven the way the reference composes them.
+// The part components, composed inside their root.
 //
-// A host that wants the reference's API writes <Slider> with parts inside it and
-// expects the same DOM contract and the same behaviour the whole component has.
-// These tests are parity tests: the composed tree must produce the same roles,
-// ARIA, data attributes and reactions, because otherwise the parts are a second
-// component wearing the first one's name.
+// A host that writes <Slider> with parts inside it expects the same DOM contract
+// and the same behaviour the whole component has. The composed tree must produce
+// the same roles, ARIA, data attributes and reactions, because otherwise the
+// parts are a second component wearing the first one's name.
 
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -118,7 +117,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-// The reference example, written against our part names.
+// A slider composed from its parts.
 function ComposedSlider(props: { defaultValue: number; onChange?: (value: number) => void }) {
   return (
     <Slider label="Volume" defaultValue={props.defaultValue} onChange={props.onChange}>
@@ -159,7 +158,7 @@ describe("composing a slider out of parts", () => {
     ]) {
       expect(composedRoot.getAttribute(name)).toBe(wholeRoot.getAttribute(name));
     }
-    // The parts carry the names the kit's markers and the reference agree on.
+    // The parts carry the kit's marker names.
     expect(bySelector(composed, "[data-part=track]")).toBeDefined();
     expect(bySelector(composed, "[data-part=fill]").getAttribute("data-slot")).toBe(
       "slider-indicator",
@@ -167,7 +166,7 @@ describe("composing a slider out of parts", () => {
     expect(bySelector(composed, "[data-part=thumb]").getAttribute("data-slot")).toBe(
       "slider-thumb",
     );
-    // The reference's name for the filled part resolves to the same element.
+    // The `indicator` name for the filled part resolves to the same element.
     composed.rerender(
       <Slider label="Volume" defaultValue={75}>
         <SliderControl>
@@ -283,7 +282,7 @@ describe("composing tabs out of parts", () => {
     { value: "billing", label: "Billing" },
   ];
 
-  it("renders the reference's tree, which names its tabs only in the parts", () => {
+  it("renders a composed tree that names its tabs only in the parts", () => {
     const view = render(
       <Tabs defaultValue="account">
         <TabsList aria-label="Settings">
@@ -298,8 +297,7 @@ describe("composing tabs out of parts", () => {
     expect(list.getAttribute("data-part")).toBe("list");
     expect(list.getAttribute("aria-label")).toBe("Settings");
     const tabs = [...view.container.querySelectorAll<HTMLElement>("[role=tab]")];
-    // The part's value is its id suffix now: the data-slot vocabulary replaced
-    // the data-value marker, so the id is the machine-readable name.
+    // The part's value is its id suffix, so the id is the machine-readable name.
     expect(tabs.map((tab) => tab.id.split("-tab-").pop())).toEqual(["account", "password"]);
     expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
     expect(tabs[1]?.getAttribute("aria-selected")).toBe("false");
@@ -415,7 +413,7 @@ describe("composing a colour picker out of parts", () => {
     );
   }
 
-  it("renders the reference's inline tree with the kit's roles and ARIA", () => {
+  it("renders a composed inline tree with the kit's roles and ARIA", () => {
     const view = render(<Composed />);
     // A composed picker is a group, not a popover: no trigger, no panel.
     const root = bySelector<HTMLElement>(view, '[data-slot="color-picker"]');

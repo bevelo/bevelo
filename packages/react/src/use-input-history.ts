@@ -4,19 +4,13 @@
 // field needs and the foundation deliberately does not own: a stable instance across renders,
 // and a re-render when the position changes so a counter or an edited recalled value is drawn.
 //
-// Why this exists at all. The reference kit's `history` module is a keydown listener with a
-// caret probe welded to the field; its docs here said "missing: nothing in the kit records
-// undo/redo history". That was wrong in one direction and right in the other: the engine has
-// the recall state machine, and what was missing was this binding — the same shape as the
-// virtualizer, where the maths existed and the hook did not.
-//
 // What it deliberately does NOT do: decide when a key is a recall. That is the field's
 // question — not while a menu is open, not mid-composition, not when the arrow can still move
 // the caret — and a hook that listened to keys would be making a decision it cannot see the
 // context for. A host calls `older`/`newer` from its own keydown and writes the returned value
 // into its own state, which is the one line that makes the behaviour testable without a DOM.
 //
-// @experimental — the foundation it wraps is @experimental; both become @stable together.
+// @experimental — may change in any minor release.
 
 import { useCallback, useRef, useState } from "react";
 import { createInputHistory } from "@bevelo/core";

@@ -12,12 +12,11 @@
 // reports it once.
 //
 // The parts that carry component-owned content — the close button's × — are
-// rendered here because the kernel has no content slot (plan W1-14). The
+// rendered here because the kernel has no content slot. The
 // composition surface in ./alert-parts is the host-places-everything path and
 // does not reproduce it.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { Show } from "solid-js";
 import type { JSX } from "solid-js";

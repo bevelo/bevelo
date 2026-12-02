@@ -1,7 +1,7 @@
 // <bevelo-icon-button> — strict custom element: an icon-only button whose label is
 // its accessible name. Light-DOM children are the icon.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { iconButtonPrimitive } from "@bevelo/core/primitives/icon-button";
 import { defineStrictElement } from "../strict/element";

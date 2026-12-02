@@ -8,14 +8,14 @@
 // memoised on the host's data so a state change updates their attributes in place
 // instead of rebuilding the nodes.
 //
-// Markup is the view-based component's: `table[role=treegrid]`, the caption and
+// The markup: `table[role=treegrid]`, the caption and
 // header band, one `tr[role=row]` per visible row with aria-level and
 // aria-expanded, the first column's `td[role=gridcell]` holding the indent span,
 // the twisty `button[data-toggle]` (or its alignment placeholder) and the label,
 // then one `td[role=gridcell]` per remaining column. An empty grid renders the
 // `role=status` cell instead.
 //
-// What stays here is the DOM the kernel cannot have (plan W1-11): after a key the
+// What stays here is the DOM the kernel cannot have: after a key the
 // wrapper focuses the row whose `data-id` is the new cursor, and a row press
 // focuses its own element once the primitive has decided the press was the row's.
 //

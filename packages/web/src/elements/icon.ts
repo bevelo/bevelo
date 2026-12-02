@@ -2,7 +2,7 @@
 // is an image with that name; without one it is decorative. Icons are static
 // markup, so the element renders on connect and on every attribute change.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { hasIcon, icon } from "@bevelo/icons";
 import type { IconName } from "@bevelo/icons";

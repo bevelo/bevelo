@@ -10,10 +10,9 @@
 // property when the bound expression changes, so a *controlled* field whose host
 // refused a keystroke would keep the refused character on screen. The extra
 // `onInput` below chains after the primitive's own listener (the adapter merges
-// by event type), reads the post-gesture state and writes it back — the same
-// correction the view-based component did in its DOM sync.
+// by event type), reads the post-gesture state and writes it back.
 //
-// Markup is the view-based component's: the root is always
+// The markup: the root is always
 // `div[data-slot="input-group"][data-part="input-wrapper"]`, the control is the
 // `input[data-slot="input"]` inside it, and `clearable` only decides whether the
 // clear button exists.
@@ -40,7 +39,7 @@ export type InputProps = {
   readOnly?: boolean;
   required?: boolean;
   invalid?: boolean;
-  /** The value is known-good: the reference's data-valid state. Invalid wins
+  /** The value is known-good: sets `data-valid`. Invalid wins
    * when both are set. */
   valid?: boolean;
   name?: string;
@@ -120,7 +119,7 @@ export function Input(props: InputProps): JSX.Element {
   }));
 
   // The `×` is component-owned content, so it is placed here: the kernel has no
-  // content slot (plan W1-14).
+  // content slot.
   const icon = usePart(handle, "clear-icon", () => ({ children: "\u00d7" }));
   const clear = usePart(handle, "clear", () => ({
     children: icon,

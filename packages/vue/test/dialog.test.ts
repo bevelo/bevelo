@@ -1,4 +1,4 @@
-// The dialog family's overlay contract on the Vue headless path: the panel
+// The dialog family's overlay contract in Vue: the panel
 // portals into the layer root, dismissal reaches the host, and the layer
 // releases when the dialog closes.
 

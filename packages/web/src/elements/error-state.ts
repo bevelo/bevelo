@@ -3,7 +3,7 @@
 // `slot="action"` children (or the matching properties) fill those regions.
 // The retry button renders when the host carries `retry-label`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { errorStatePrimitive } from "@bevelo/core/primitives/error-state";
 import type { Child } from "@bevelo/core";

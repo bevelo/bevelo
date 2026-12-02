@@ -9,12 +9,12 @@
 // copy of the nodes on every state change (the accessor is read more than once
 // per render), which is why the JSX here is created at setup.
 //
-// Markup is the view-based component's: `table[role=table|grid]` with a caption,
+// The markup: `table[role=table|grid]` with a caption,
 // a thead band, a tbody, one `tr[data-row]` per row, a `th[scope=col]` per column
 // with a sort button inside a sortable one, the selection column's
 // `span[role=checkbox]` controls, and the `role=status` empty cell.
 //
-// What stays here is the DOM the kernel cannot have (plan W1-11): after a
+// What stays here is the DOM the kernel cannot have: after a
 // movement key the wrapper focuses the row whose `data-row` is the new cursor, and
 // a row press focuses its own element once the primitive has decided the press
 // was the row's.

@@ -259,8 +259,8 @@ function triggerState(open: boolean): PrimitiveState {
  * With `render` the element is the host's render function's instead of a cloned
  * child, and the same ref, attributes and listener still land on it - so the two
  * paths differ only in who writes the tag. The render function also receives the
- * attributes as props (translated by reactAttributes, like the generated
- * wrappers' render path), which is what makes the state visible in a single
+ * attributes as props (translated by reactAttributes, like every wrapper's
+ * render path), which is what makes the state visible in a single
  * pass rather than only after the layout effect writes it.
  */
 const EMPTY_OVERLAY_STATE = { open: false, payload: undefined, anchor: null } as const;

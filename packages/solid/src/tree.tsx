@@ -13,11 +13,11 @@
 // setup for the same reason: the adapter reads a part's props more than once per
 // render, and re-creating JSX on each read would insert a second copy.
 //
-// Markup is the view-based component's: `ul[role=tree][data-slot=tree]`, one
+// The markup: `ul[role=tree][data-slot=tree]`, one
 // `li[role=treeitem]` per visible row with aria-level/aria-expanded/aria-selected,
 // the branch's `span[data-part=indicator]` (▸) and the `span[data-part=label]`.
 //
-// What stays here is the DOM the kernel cannot have (plan W1-11): after a key the
+// What stays here is the DOM the kernel cannot have: after a key the
 // wrapper focuses the row whose `data-id` is the new cursor, and a row press
 // focuses its own element once the primitive has decided the press was the row's.
 //

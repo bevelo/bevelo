@@ -3,16 +3,14 @@
 // The headless path: `@bevelo/core`'s aspectRatioPrimitive owns the frame's
 // attributes and its `aspect-ratio` declaration; React owns the element, so the
 // host's `className`, `style` and `data-*` reach the same frame. The host's
-// nodes go into the content part, which is where the view-based component's
-// content slot was.
+// nodes go into the content part.
 //
 // A ratio the frame cannot hold (zero, negative, NaN, infinity) drops the
 // declaration and marks the frame `data-unusable-ratio` rather than painting a
 // square: the caller asked for a shape that does not exist, and hiding it would
 // hide the bug.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { aspectRatioPrimitive } from "@bevelo/core";
 import type { ReactNode } from "react";

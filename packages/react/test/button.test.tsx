@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 describe("Button", () => {
-  it("renders one element, the reference kit's button", () => {
+  it("renders one button element", () => {
     const view = render(<Button label="Save" />);
     const element = view.container.querySelector("button");
     expect(element).not.toBeNull();
@@ -102,7 +102,7 @@ describe("Button", () => {
     view.unmount();
     // Disposal is one microtask late on purpose: React runs an effect's cleanup
     // and then the effect again under StrictMode, and an immediate dispose would
-    // kill the instance React is still holding (see use-component.ts). A real
+    // kill the instance React is still holding (see headless.tsx). A real
     // unmount has no setup to cancel it, so settling is enough.
     await Promise.resolve();
     element.click();

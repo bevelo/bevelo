@@ -1,8 +1,7 @@
 // @vitest-environment node
 //
 // A server render, in a process with no DOM at all: this is the environment a
-// Next/Remix/Rails host has. The component's *initial* description is rendered as
-// React elements (see describe.tsx), so the response contains the component's real
+// Next/Remix/Rails host has. The response must contain the component's real
 // markup rather than an empty container, and nothing in this file may touch
 // `document`.
 

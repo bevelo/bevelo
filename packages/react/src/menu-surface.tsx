@@ -1,4 +1,5 @@
-// The React adapter for the menu primitive.
+// The React adapter for the menu primitive, under the compound `Menu`,
+// `ContextMenu` and `TriggerMenu`.
 //
 // The primitive owns the open value, the submenu chain, the checked copies, the
 // typeahead prefix and every attribute a row or panel carries; this file owns
@@ -34,8 +35,7 @@
 //   and every write is remembered and restored when the host points the prop
 //   elsewhere or the menu is disposed.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// Internal: not exported from any public subpath.
 
 import { createElement, Fragment, useContext } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";

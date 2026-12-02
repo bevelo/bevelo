@@ -46,12 +46,12 @@ import * as ComboboxParts from "./combobox-parts";
 // the filter, the create row, the open transitions and every attribute; React
 // owns every element, the portal, the position binding, the dismissals and focus.
 //
-// Markup is the view-based component's own — `div[data-slot=combobox]` with the
+// The markup: `div[data-slot=combobox]` with the
 // optional value icon and visible label, the input, the optional trigger and clear
 // buttons, and a portalled panel holding the listbox, its group wrappers, the
 // create row, the empty status and the polite status region.
 //
-// What stays here, because the kernel has no element (plan W1-11): the portal,
+// What stays here, because the kernel has no element: the portal,
 // `positionElement` against the input, `bindDismissals` (a press on the input is
 // declined so clicking the field does not close it), and focus — the primitive's
 // `focusToken` says when a gesture would have called `.focus()`.

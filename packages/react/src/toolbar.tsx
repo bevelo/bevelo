@@ -31,10 +31,10 @@ import { ToolbarRootPart } from "./toolbar-parts";
 // entry in the tree and knows its inherited disabled flag. A host that composes
 // `ToolbarGroup`/`ToolbarButton` by hand does the same and never flattens.
 //
-// What stayed the same: the markup (`role=toolbar` root, `data-part` on every
-// entry, `data-toolbar-item` on the roving leaves), Enter/Space activating a
-// button, Enter on a link navigating rather than being claimed, the text field
-// reporting through its own `onInput`.
+// Markup: a `role=toolbar` root, `data-part` on every entry and
+// `data-toolbar-item` on the roving leaves. Enter/Space activate a button, Enter
+// on a link navigates rather than being claimed, and the text field reports
+// through its own `onInput`.
 //
 // `ref` is the toolbar element. A host shortcut that needs to move the tab stop
 // passes a controller from `createToolbarController()` as the `controller` prop

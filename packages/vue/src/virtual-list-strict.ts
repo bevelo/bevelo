@@ -1,9 +1,9 @@
-// Strict virtual-list proof on Vue: Vue owns the elements and the scroller,
+// The strict virtual list on Vue: Vue owns the elements and the scroller,
 // the shared binding turns them into plain facts, and the DOM-free primitive
 // owns only the window calculation. Rows are rendered from `part()` on every
 // primitive notification; there is no component instance or hidden DOM.
 //
-// @experimental — proof adapter; the shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { defineComponent, h, isVNode, onBeforeUnmount, onMounted, onUpdated, ref, watchEffect } from "vue";
 import type { ComponentPublicInstance, PropType, VNodeArrayChildren } from "vue";
@@ -38,7 +38,7 @@ function rowContent(renderRow: ((index: number) => unknown) | undefined, index: 
   return out;
 }
 
-/** Strict virtual-list adapter proof. The scoped `row` slot owns row content. */
+/** Strict virtual list. The scoped `row` slot owns row content. */
 export const StrictVirtualList = defineComponent({
   name: "StrictVirtualList",
   props: {

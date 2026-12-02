@@ -3,13 +3,11 @@
 // This is a composition, not a second implementation. `triggerMenuPrimitive`
 // owns the trigger's contract — the open value the panel reports, the decision a
 // press makes, the id, the disabled rule and the focus-return rule — and the
-// real `Menu` component hosts the panel. That is the headless answer to the
-// view-based wrapper's "mount a menu instance into a host div": both components
-// exist, neither duplicates the other, and every option a host can pass to the
-// panel it can pass here.
+// real `Menu` component hosts the panel: both components exist, neither
+// duplicates the other, and every option a host can pass to the panel it can
+// pass here.
 //
-// Two behaviours are worth naming, because they are the ones the old wrapper got
-// right and a naive composition would lose:
+// Two behaviours are worth naming, because a naive composition would lose them:
 //
 // - **Escape returns focus to the trigger.** The panel is a layer, so the
 //   platform's Escape listener is what closes it; a capture-phase listener here
@@ -20,12 +18,10 @@
 //   the primitive's `toggle()`.
 //
 // The panel is portalled to the layer root, so it is not a DOM child of this
-// wrapper (the view-based component moved it into `[data-menu-host]` after
-// portalling it). The hook element is still rendered, because it is part of the
-// component's markup contract.
+// wrapper. The `[data-menu-host]` hook element is still rendered, because it is
+// part of the component's markup contract.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import {
   Fragment,

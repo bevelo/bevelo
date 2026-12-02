@@ -4,19 +4,17 @@
 // the primitive owns the hooks a stylesheet selects and the swipe behaviour. This
 // wrapper places the host's nodes:
 //
-// - `children` is the free content under the title and description. The
-//   view-based component put React nodes in an inner `[data-slot=content]`
-//   element and description children after it, and this wrapper keeps both
-//   positions rather than quietly moving one channel into the other.
+// - `children` is the free content under the title and description: React
+//   nodes go in an inner `[data-slot=content]` element and description children
+//   after it.
 // - `leading`, `trailing`, `actionsStart` and `actionsEnd` take React nodes or a
 //   description list, told apart by shape.
 // - the row is bound to the swipe gesture from a ref, because binding needs a
 //   live element. The structure (`data-part=swipe-row`/`swipe-content`/
-//   `swipe-actions`) is the primitive's, so the behaviour's own selectors and
-//   attribute writes are the ones the view-based component used.
+//   `swipe-actions`) is the primitive's, so it matches the behaviour's own
+//   selectors and attribute writes.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement, Fragment, useCallback, useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
@@ -133,8 +131,7 @@ export function Item(props: ItemProps): ReactNode {
   }, [swipe, hasActions]);
 
   // The description channel renders after the title and description; React
-  // nodes go into the inner content slot, the position the view-based component
-  // portalled them into.
+  // nodes go into the inner content slot.
   const descriptions = isDescriptionList(props.children) ? props.children : undefined;
   const hostChildren = descriptions === undefined
     ? (props.children as ReactNode | undefined)

@@ -1,3 +1,8 @@
+// Presence and entry registries a compound root uses to learn which parts the
+// host rendered.
+//
+// Internal: not exported from any public subpath.
+
 import { useCallback, useRef, useState } from "react";
 import { useIsomorphicLayoutEffect } from "./primitive";
 

@@ -1,7 +1,7 @@
 // <bevelo-scroll-area> — strict custom element: a scrolling viewport with custom
 // horizontal and vertical scrollbars. Light-DOM children are the content.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { scrollAreaPrimitive } from "@bevelo/core/primitives/scroll-area";
 import { defineStrictElement } from "../strict/element";

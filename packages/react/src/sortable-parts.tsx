@@ -4,8 +4,7 @@
 // it from context. Rows are composed with `SortableItem` from
 // `@bevelo/react/sortable`.
 //
-// @experimental — the composition surface follows the component; it becomes @stable
-// when the component does.
+// @experimental — may change in any minor release.
 
 export { SortableInstructions as SortableInstructionsPart, SortableRoot as SortableRootPart } from "./sortable-root";
 export type { SortableRootProps as SortableRootPartProps } from "./sortable-root";

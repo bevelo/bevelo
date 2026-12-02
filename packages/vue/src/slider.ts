@@ -1,4 +1,4 @@
-// The Vue adapter for `Slider` on the headless path: the primitive owns the
+// The Vue adapter for `Slider`: the primitive owns the
 // value machine; the core binding owns the pointer geometry; Vue owns the
 // track, thumb and the hidden form carrier.
 //

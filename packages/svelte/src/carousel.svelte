@@ -1,4 +1,5 @@
 <script module lang="ts">
+  // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type { Child, PrimitiveCarouselOptions, Schedule } from "@bevelo/core";
   import type { Scheduler } from "@bevelo/motion";

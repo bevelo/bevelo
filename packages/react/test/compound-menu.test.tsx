@@ -6,11 +6,9 @@
 // host sets is the same value aria-expanded and the panel show.
 //
 // The final sections cover the `render` escape hatch on the compound families:
-// the same (props, state) contract the generated wrappers offer (see
-// primitive.test.tsx), on the elements this hand-written layer owns - the
-// triggers and the button group. There is one section per family; the overlay
-// sections stay in this file because compound-overlays.test.tsx has its own
-// owner, and they are self-contained if they move.
+// the same (props, state) contract every wrapper's `render` offers (see
+// primitive.test.tsx), on the elements the compound layer owns - the triggers
+// and the button group. There is one section per family.
 
 import { act } from "react";
 import type { ReactNode } from "react";

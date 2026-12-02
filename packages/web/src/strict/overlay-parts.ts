@@ -4,7 +4,7 @@
 //   cancelable `bevelo-action` with `event.detail.waitUntil(promise)` so async work
 //   keeps the panel open and marks the button pending until settled.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { elementBase, registerElement } from "../runtime/index";
 import { portalHostOf } from "./element";
@@ -111,7 +111,7 @@ function renderCompanionTag(
   return `${head}</${tag}>`;
 }
 
-/** Public constructor shape for overlay trigger/close companion elements. @experimental */
+/** Public constructor shape for overlay trigger/close companion elements. */
 export interface OverlayCompanionElementConstructor {
   new (...args: unknown[]): HTMLElement;
   readonly tag: string;

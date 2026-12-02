@@ -1,4 +1,4 @@
-// The Vue adapter for `Label` on the headless path: the primitive owns the
+// The Vue adapter for `Label`: the primitive owns the
 // control association and the required marker; Vue owns the elements.
 //
 // @stable — follows semver.

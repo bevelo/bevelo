@@ -1,5 +1,5 @@
 /**
- * @experimental — internal shared markup helper for React Dialog and AlertDialog.
+ * Internal: not exported from any public subpath.
  */
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";

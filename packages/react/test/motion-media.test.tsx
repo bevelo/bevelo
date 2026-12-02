@@ -1,4 +1,4 @@
-// The React wrappers for the motion-and-media batch: the primitive's model is
+// The React wrappers for the motion and media components: the primitive's model is
 // already covered in core; these tests assert the seam the wrapper owns --
 // element placement, markup, React-controlled inputs, the motion frames and the
 // autoplay timer.

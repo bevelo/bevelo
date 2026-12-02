@@ -1,6 +1,3 @@
-/**
- * @stable
- */
 import type { CSSProperties, ReactNode, Ref } from "react";
 import type {
   Child,
@@ -15,7 +12,9 @@ import { usePart, usePrimitive } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import type { PartElementProps, RenderProp } from "./primitive";
 
-// The element layer under the compound `Popover` in ./popover; not a public entry.
+// The element layer under the compound `Popover` in ./popover.
+//
+// Internal: not exported from any public subpath.
 //
 // `popoverPrimitive` owns the open value, the disabled veto and the panel's
 // attributes; this file owns the element. The split is the same one ./hover-card
@@ -24,7 +23,7 @@ import type { PartElementProps, RenderProp } from "./primitive";
 // unlike the hover card — the modal focus trap, the inert page and the scroll
 // lock all live here.
 //
-// The contract the view-based component had, kept exactly:
+// The contract:
 //
 // - A closed panel stays in the layer root as an empty, `hidden` element rather
 //   than being removed. Everything observable (role, label, aria-modal,
@@ -42,9 +41,9 @@ import type { PartElementProps, RenderProp } from "./primitive";
 //
 // The panel is a dialog even when it is not modal: it holds interactive content,
 // and a screen reader has to stop reading the page behind it. `aria-modal` is
-// only claimed when `modal` is set. A non-modal panel still takes focus (the
-// view-based component did, so a keyboard user lands inside the panel it just
-// opened); only a modal one hands focus back on close.
+// only claimed when `modal` is set. A non-modal panel still takes focus, so a
+// keyboard user lands inside the panel it just opened; only a modal one hands
+// focus back on close.
 
 /** The panel's part state, as a render function sees it. */
 interface PopoverPartState {
@@ -181,8 +180,7 @@ export function Popover(props: PopoverProps): ReactNode {
             state.showing && description !== undefined
               ? descriptionNodes(description)
               : null,
-            // The panel's closing slot: it renders in both states, exactly as the
-            // view-based component's did.
+            // The panel's closing slot: it renders in both states.
             <div key="panel" data-slot="panel-content" />,
           ],
         },

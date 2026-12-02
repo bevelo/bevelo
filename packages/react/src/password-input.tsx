@@ -11,12 +11,11 @@
 // render that changed the type. That bookkeeping is why this file keeps a ref to
 // the control at all.
 //
-// Markup is the view-based component's: the root `div[data-slot=
-// "password-input"]` carries the reveal/caps/strength hooks, then the control,
+// Markup: the root `div[data-slot="password-input"]` carries the reveal/caps/strength hooks, then the control,
 // the toggle, the visually hidden hint the control describes itself with, the
 // Caps Lock status line and the four strength bars. The hint text, the toggle's
 // words, the status line and the bars are component-owned content the kernel has
-// no slot for (plan W1-14).
+// no slot for.
 //
 // @stable — follows semver.
 
@@ -335,9 +334,9 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
       style,
       ref,
       // Reading order is the field's: control, the reveal toggle, the hint that
-      // describes it, the Caps Lock status then the strength meter — the order
-      // the view-based component rendered, with a fragment so no wrapper
-      // element appears between the root and its children.
+      // describes it, the Caps Lock status then the strength meter, in a
+      // fragment so no wrapper element appears between the root and its
+      // children.
       children: createElement(
         Fragment,
         null,

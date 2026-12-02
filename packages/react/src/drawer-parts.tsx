@@ -9,19 +9,14 @@
 // layer root, as the wrapper's panel does; `Handle`/`Close` are the drawer's own
 // controls.
 //
-// What this surface does not reproduce is content the view-based component
-// rendered for a part — the close button's ×, and the title's text. The kernel
-// has no content slot, so a composed `DrawerClosePart` renders the
-// host's children only; the wrapper keeps the ×.
+// What this surface does not reproduce is content the wrapper renders for a
+// part — the close button's ×, and the title's text. The kernel has no content
+// slot, so a composed `DrawerClosePart` renders the host's children only.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and `drawer` is
-// still in its TARGETS. Plan W4-41 moves emission onto the primitive; until
-// then the generator refuses to overwrite this file because it carries no
-// `@generated` marker.
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import type { ReactNode } from "react";
 import { drawerPrimitive } from "@bevelo/core/primitives/drawer";

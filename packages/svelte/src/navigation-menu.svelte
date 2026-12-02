@@ -1,4 +1,5 @@
 <script module lang="ts">
+  // @stable — follows semver.
   import type { Snippet } from "svelte";
   import { resolvePlacement } from "@bevelo/core";
   import type { NavigationMenuItem, PrimitiveNavigationMenuOptions } from "@bevelo/core";

@@ -5,8 +5,7 @@
 // The primitive's own rows are not rendered for the host — a slot carries no
 // content — so the parts are the host's to place inside `CardRootPart`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { cardPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";

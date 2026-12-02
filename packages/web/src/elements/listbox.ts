@@ -2,7 +2,7 @@
 // typeahead, single or multiple selection, and groups. Form-associated: the
 // selected value (or each selected value) is submitted under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { listboxPrimitive } from "@bevelo/core/primitives/listbox";
 import type { Child, IndexedOption, OptionSection } from "@bevelo/core";

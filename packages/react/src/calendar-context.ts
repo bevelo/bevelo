@@ -1,7 +1,9 @@
-// Shared internal calendar context so both <Calendar> and <DatePickerContent>
-// drive the same <CalendarGrid>, <CalendarWeekdays>, <CalendarWeekday>,
+// The calendar context that lets both <Calendar> and <DatePickerContent> drive
+// the same <CalendarGrid>, <CalendarWeekdays>, <CalendarWeekday>,
 // <CalendarWeeks>, <CalendarDay>, <CalendarHeading>, <CalendarPrevious> and
 // <CalendarNext> parts without nesting a duplicate wrapper.
+//
+// Internal: not exported from any public subpath.
 
 import { createContext } from "react";
 import type { PrimitiveCalendarApi } from "@bevelo/core";

@@ -1,4 +1,4 @@
-// Sixteenth composition proof: a listbox with no primitive. The host owns the
+// Composition proof: a listbox with no primitive. The host owns the
 // rows; bindListbox owns the one tab stop, aria-activedescendant, keyboard,
 // typeahead, selection attributes and click gestures.
 

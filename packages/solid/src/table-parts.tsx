@@ -5,19 +5,16 @@
 // uses `Table` from its wrapper; this file is for the host that places the pieces
 // itself.
 //
-// The exported names and tags are the generated surface's: `TableRootPart`,
-// `TableCaptionPart`, `TableHeadPart` and `TableBodyPart`. The tags come from the primitive's
-// slots now, so the markup a part renders is the markup the composed wrapper
-// renders for the same part. The root routes props by
+// The exported parts are `TableRootPart`, `TableCaptionPart`, `TableHeadPart` and
+// `TableBodyPart`. The tags come from the primitive's slots, so the markup a part
+// renders is the markup the composed wrapper renders for the same part. The root routes props by
 // `tablePrimitive.optionNames`.
 //
 // The primitive also publishes `row`, `cell`, `column`, the selection controls
-// and the empty-state parts. They are deliberately not exported here: a new name
-// would be unreachable from the barrels this batch cannot edit, and a host that
-// needs a row places the whole `Table`.
+// and the empty-state parts. They are not exported here; a host that needs a
+// row places the whole `Table`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { tablePrimitive } from "@bevelo/core/primitives/table";
 import { createParts } from "./headless";

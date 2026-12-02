@@ -1,7 +1,7 @@
 // The Select wrapper on the headless path: the primitive owns the trigger's
 // state, the panel's transitions, the option model and the ids; React owns the
-// portal, the position binding, the dismissals and focus. These pin the markup
-// the view-based component produced, the alias, the controlled `null`, the search
+// portal, the position binding, the dismissals and focus. These pin the markup,
+// the alias, the controlled `null`, the search
 // field, select-all, the clear button and the focus return.
 
 import { act } from "react";

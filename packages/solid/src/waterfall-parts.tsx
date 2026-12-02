@@ -5,11 +5,9 @@
 // that wants the kit's whole element uses `Waterfall` from its wrapper.
 //
 // `container` is the component's own name for the root element, so
-// `WaterfallContainerPart` renders the same element `WaterfallRootPart` does — which is
-// what the generated surface exported.
+// `WaterfallContainerPart` renders the same element `WaterfallRootPart` does.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { waterfallPrimitive } from "@bevelo/core/primitives/waterfall";
 import { createParts } from "./headless";

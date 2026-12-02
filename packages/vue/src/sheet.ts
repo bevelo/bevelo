@@ -1,10 +1,9 @@
-// The Vue adapter for `Sheet` and `SheetDrawer` on the headless path:
+// The Vue adapter for `Sheet` and `SheetDrawer`:
 // `sheetPrimitive` owns the open state, detents, drag gestures, layer, and
 // dismissal; Vue renders the backdrop, panel, grabber, scroll body, title,
 // description, and close button.
 //
-// @experimental: the core foundation behind it is new; the shape may change in
-// any minor release.
+// @stable — follows semver.
 
 import { defineComponent, h, Fragment, onBeforeUnmount } from "vue";
 import { sheetPrimitive } from "@bevelo/core/primitives/sheet";

@@ -1,9 +1,8 @@
-// The Vue adapter for `Breadcrumb` on the headless path: the primitive derives the
+// The Vue adapter for `Breadcrumb`: the primitive derives the
 // visible entries (truncation and gap marker) and reports them on root state; Vue
 // renders the `<nav>`, `<ol>`, items, and separators.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent } from "vue";
 import { breadcrumbPrimitive } from "@bevelo/core";

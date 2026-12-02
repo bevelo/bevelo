@@ -7,8 +7,7 @@
 // in their row (`scope="item"`), group (`scope="group"`) and trigger-value
 // (`scope="value"`) shapes.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 import type { JSX } from "solid-js";
 import { selectPrimitive } from "@bevelo/core";
 import type { PrimitiveSelectOptions } from "@bevelo/core";

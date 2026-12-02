@@ -1,8 +1,7 @@
-// The Vue adapter for `NativeSelect` on the headless path: renders a labelled
+// The Vue adapter for `NativeSelect`: renders a labelled
 // native `<select>` with placeholder prompt, options, and chevron icon.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent, h } from "vue";
 import { nativeSelectPrimitive, nativeSelectPrompt } from "@bevelo/core";

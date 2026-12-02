@@ -1,7 +1,6 @@
 // An icon-only button, on the Solid headless adapter.
 //
-// New in this batch: Solid had the parts surface but no whole-component wrapper
-// for the icon button. The element shape is the component's own — a wrapper that
+// The element shape is the component's own — a wrapper that
 // takes no box, the host span the stylesheet knows, and the real button inside —
 // and the behaviour is `iconButtonPrimitive`'s, shared with the button.
 //
@@ -9,7 +8,7 @@
 // `Child[]` description renders beside it (./description). `label` is the
 // accessible name, never visible text.
 //
-// @experimental — the primitive is new; the shape may change in any minor release.
+// @stable — follows semver.
 
 import { onCleanup } from "solid-js";
 import type { JSX } from "solid-js";

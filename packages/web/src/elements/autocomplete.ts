@@ -3,7 +3,7 @@
 // popup. Form-associated: the accepted text is submitted under the host's
 // `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { autocompletePrimitive } from "@bevelo/core/primitives/autocomplete";
 import { asChildren, defineStrictElement } from "../strict/element";

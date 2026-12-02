@@ -1,3 +1,7 @@
+// The context a `<CheckboxGroup>` publishes to the checkboxes inside it.
+//
+// Internal: not exported from any public subpath.
+
 import { createContext } from "react";
 
 export interface CheckboxGroupScope {

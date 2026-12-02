@@ -1,7 +1,8 @@
-<!-- Generated-shaped icon wrapper: unlike the other components the icon is a
+<!-- The icon wrapper: unlike the other components the icon is a
      rendered description, not a @bevelo/core instance, so there is nothing to
      place and no adapter involved. -->
 <script module lang="ts">
+  // @stable — follows semver.
   /** Props for `Icon`. */
   export interface IconProps {
     /** The icon's name in `@bevelo/icons`. */

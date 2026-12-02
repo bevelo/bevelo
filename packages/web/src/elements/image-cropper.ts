@@ -2,7 +2,7 @@
 // crop box (grid and resize handles), zoom controls and an optional preview.
 // The primitive owns pan, zoom and the crop rectangle; `bevelo-change` reports it.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { IMAGE_CROPPER_HANDLE_COUNT, imageCropperPrimitive } from "@bevelo/core/primitives/image-cropper";
 import { defineStrictElement } from "../strict/element";

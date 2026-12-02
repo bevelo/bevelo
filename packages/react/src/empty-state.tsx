@@ -6,18 +6,17 @@
 // the host's icon and action can be real kit components.
 //
 // `children` goes into the content part between the title and the description;
-// `icon` and `action` go into the two named regions the view-based component
-// used to portal into. The primitive emits no events: an empty state reports
+// `icon` and `action` go into their two named regions. The primitive emits no
+// events: an empty state reports
 // nothing, and the moment worth announcing is the host's own announcement
 // region.
 //
 // The parts that carry component-owned content are rendered here, because the
-// kernel has no content slot (plan W1-14). The composition surface in
+// kernel has no content slot. The composition surface in
 // ./empty-state-parts is the host-places-everything path; it does not reproduce
 // that content.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { emptyStatePrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
@@ -34,9 +33,9 @@ interface EmptyStateOwnProps {
   description?: string;
   /** 1..6; anything else is clamped into the range. */
   headingLevel?: number;
-  /** An illustration, hidden from the accessibility tree, or the old description list. */
+  /** An illustration, hidden from the accessibility tree, or a description list. */
   icon?: ReactNode | readonly Child[];
-  /** Buttons and links under the description, or the old description list. */
+  /** Buttons and links under the description, or a description list. */
   action?: ReactNode | readonly Child[];
   /** The host's content, between the title and the description. */
   children?: ReactNode;
@@ -84,8 +83,7 @@ export function EmptyState(props: EmptyStateProps): ReactNode {
     "root",
     {
       ...hostChannelProps(props as unknown as Record<string, unknown>),
-      // The view-based component's reading order: icon, title, host content,
-      // description, action.
+      // Reading order: icon, title, host content, description, action.
       children: createElement(
         Fragment,
         null,

@@ -1,6 +1,8 @@
 // The markup `Dialog` and `AlertDialog` share: the content slot or the
 // description list, the title, the description, the alert's actions, and the
 // portalled backdrop and root.
+//
+// Internal: not exported from any public subpath.
 
 import type { Slots, VNodeChild } from "vue";
 import type { Child, PrimitiveOptions } from "@bevelo/core";

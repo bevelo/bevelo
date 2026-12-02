@@ -3,7 +3,7 @@
 // the form. Positioning, dismissal, disabled close arbitration, and focus follow
 // run from Core `slot.bind`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { selectPrimitive } from "@bevelo/core/primitives/select";
 import type { Child } from "@bevelo/core";

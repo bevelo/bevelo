@@ -1,4 +1,4 @@
-// The Vue adapter for `ColorPicker` on the headless path (whole mode): the
+// The Vue adapter for `ColorPicker` (whole mode): the
 // primitive owns the color math and the pad sessions (its drag probes injected
 // from @bevelo/dom); the anchored panel owns positioning, dismissal and focus;
 // Vue owns the trigger/panel arrangement and the preset swatches.

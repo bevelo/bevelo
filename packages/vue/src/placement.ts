@@ -1,5 +1,7 @@
 // The placement props an anchored panel accepts on Vue, and their resolution
 // into the primitive's `placement`/`offset`/`padding`/`boundary` options.
+//
+// Internal: not exported from any public subpath.
 
 import { computed } from "vue";
 import type { ComputedRef, PropType } from "vue";

@@ -3,7 +3,7 @@
 // (positioning, presence, roving focus, dismissal); the element owns the
 // recursive description rendering.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import {
   menuPrimitive,

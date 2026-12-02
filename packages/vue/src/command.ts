@@ -1,4 +1,4 @@
-// The Vue adapter for `Command` on the headless path: the primitive owns the
+// The Vue adapter for `Command`: the primitive owns the
 // query, the filtering, the groups and the keyboard contract; core's focus
 // layer owns dismissal and focus containment; Vue owns the rows, the count
 // text, and the global shortcut registration.

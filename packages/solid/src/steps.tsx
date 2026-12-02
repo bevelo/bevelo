@@ -5,8 +5,7 @@
 // `onSelect` is passed, and the primitive reports that mode; this wrapper picks
 // the tag and places the number, the label and the description.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { For } from "solid-js";
 import type { JSX } from "solid-js";

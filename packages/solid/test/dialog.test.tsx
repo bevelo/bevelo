@@ -1,4 +1,4 @@
-// The dialog family on the Solid headless adapter (batch B18).
+// The dialog family on the Solid headless adapter.
 //
 // These tests are about the seam the primitive cannot own: the portal, the
 // backdrop, the layer's dismissal and focus hand-back, the controlled open value

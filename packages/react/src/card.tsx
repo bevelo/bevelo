@@ -5,13 +5,12 @@
 // body, `action` in the header's trailing row, `footer` in its own row. Both
 // forms still work - a `Child[]` description list a host produces from data, and
 // React content a host writes as JSX - because the two channels are told apart by
-// shape (see ./instance-ref's contentOf).
+// shape (see ./slot-content's contentOf).
 //
-// The body keeps an inner `data-slot="content"` element: it is part of the
-// component's long-standing markup, and the reference stylesheet selects it.
+// The body keeps an inner `data-slot="content"` element because the stylesheet
+// selects it.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";

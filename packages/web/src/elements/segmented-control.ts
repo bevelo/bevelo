@@ -2,7 +2,7 @@
 // adjacent segments with roving focus. Form-associated: the chosen value is
 // submitted under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
 import type { PrimitiveSegmentedControlItem } from "@bevelo/core";

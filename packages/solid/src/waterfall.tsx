@@ -5,10 +5,8 @@
 // its own scroll listener can report the visible id set, and renders one `item`
 // part per placement with the host's child at the same position.
 //
-// `children` was a description list on the core component; this wrapper accepts a
-// `Child[]` description and Solid nodes. A description is rendered through the
-// shared converter, so the markup is identical; anything else is placed
-// positionally.
+// `children` is a `Child[]` description or Solid nodes. A description is
+// rendered through the shared converter; anything else is placed positionally.
 //
 // @stable — follows semver.
 

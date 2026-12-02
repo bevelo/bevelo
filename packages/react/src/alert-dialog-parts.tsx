@@ -8,8 +8,7 @@
 // listeners onto the host's element, so the row closes the dialog exactly as the
 // component's own row does.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { createContext, createElement, useContext } from "react";
 import type { ReactNode } from "react";

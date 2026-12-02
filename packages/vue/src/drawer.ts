@@ -1,4 +1,4 @@
-// The Vue adapter for `Drawer` on the headless path: the primitive owns the
+// The Vue adapter for `Drawer`: the primitive owns the
 // open graph, dismissal policy and the swipe machine; the core modal-panel
 // binding owns the layer, focus trap, inert page and scroll lock; Vue owns
 // the panel and the grabber's pointer capture.

@@ -1,4 +1,5 @@
 <script module lang="ts">
+  // @stable — follows semver.
   import type { DialogProps } from "./dialog.svelte";
 
   /** Props for `AlertDialog`. `open` is bindable. */

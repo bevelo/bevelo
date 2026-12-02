@@ -1,6 +1,6 @@
 // The scroll area on the headless path: the primitive owns the geometry, the
 // scheduler frame and the instance API; React owns every element. These tests
-// pin the markup the view-based component produced and the controller seam the
+// pin the markup and the controller seam the
 // playground's stick-to-bottom tile uses.
 
 import { act, createRef } from "react";

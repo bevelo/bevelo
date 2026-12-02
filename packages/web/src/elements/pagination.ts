@@ -2,7 +2,7 @@
 // with ellipses, next and last, each in a list row. `bevelo-change` reports the
 // new page.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { paginationPrimitive } from "@bevelo/core/primitives/pagination";
 import { paginationRange } from "@bevelo/core";

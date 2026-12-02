@@ -1,7 +1,7 @@
 // <bevelo-avatar> — strict custom element: the image part with the initials
 // fallback, status reported as a DOM event.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { avatarPrimitive } from "@bevelo/core/primitives/avatar";
 import { defineStrictElement } from "../strict/element";

@@ -1,4 +1,4 @@
-// The Vue adapter for `TokenInput` on the headless path: the primitive owns
+// The Vue adapter for `TokenInput`: the primitive owns
 // the token machine, the chip tab stop and the suggestion filtering; Vue owns
 // the chips, the editor and the focus orchestration (delete returns focus to
 // the field, arrows move the tab stop).

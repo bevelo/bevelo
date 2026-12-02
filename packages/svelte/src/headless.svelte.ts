@@ -12,8 +12,7 @@
 // - `bindPartAction` connects mounted DOM elements to Core's `bindPart` (`slot.bind`,
 //   `slot.live`, and `agent.ts` registration).
 //
-// @internal — the adapters are the public surface.
-// @experimental — the strict adapter surface follows the primitives; it becomes @stable when they do.
+// Internal: not exported from any public subpath.
 
 import { getContext, onDestroy, setContext, untrack } from "svelte";
 import { createSubscriber } from "svelte/reactivity";

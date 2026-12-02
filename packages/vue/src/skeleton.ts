@@ -1,4 +1,4 @@
-// The Vue adapter for `Skeleton` on the headless path: the primitive owns the
+// The Vue adapter for `Skeleton`: the primitive owns the
 // shape and the pulse; Vue owns the elements. Text shape renders one line part
 // per line, addressed by index.
 //

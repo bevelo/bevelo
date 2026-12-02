@@ -2,7 +2,7 @@
 // replace the generated keys; otherwise `keys` renders one key part per entry
 // joined by the separator, or the label when there are none.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { kbdPrimitive } from "@bevelo/core/primitives/kbd";
 import type { Child } from "@bevelo/core";

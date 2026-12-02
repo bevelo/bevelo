@@ -6,8 +6,7 @@
 // so this renders the part with `defaultChecked` dropped and `checked` bound
 // as a live property.
 //
-// @experimental — the headless Vue path is new; the shape may change in any
-// minor release.
+// Internal: not exported from any public subpath.
 
 import { h } from "vue";
 import type { VNodeChild } from "vue";

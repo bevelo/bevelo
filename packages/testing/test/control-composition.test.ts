@@ -1,4 +1,4 @@
-// Sixth composition proof: a switch built from a bare div — no primitive, no
+// Composition proof: a switch built from a bare div — no primitive, no
 // framework. bindControl expresses the state, bindFormCarrier makes a real form
 // read it, and the host owns the one decision that is actually theirs: what a
 // press does.

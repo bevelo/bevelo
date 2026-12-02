@@ -1,3 +1,8 @@
+// Shared helpers for the compound components: overlay controllers, panel
+// labelling, registered surfaces and small DOM and class-name utilities.
+//
+// Internal: not exported from any public subpath.
+
 import {
   createContext,
   isValidElement,

@@ -4,7 +4,7 @@
 // the derived picker name and every attribute; Solid owns the elements and the
 // input node a host ref reaches.
 //
-// Markup is the view-based component's: `div[data-slot="date-input"][data-part="input"]`
+// The markup: `div[data-slot="date-input"][data-part="input"]`
 // containing the text input and the disclosure button (`button[data-picker-toggle]`
 // with a decorative `▾`). The `▾` is placed here because a slot carries
 // attributes and not content.
@@ -110,7 +110,7 @@ export function DateInput(props: DateInputProps): JSX.Element {
   const handle = usePrimitive(dateInputPrimitive, options);
 
   // The `▾` is component-owned content, so it is placed here: the kernel has no
-  // content slot (plan W1-14).
+  // content slot.
   const icon = usePart(handle, "picker-icon", () => ({ children: "\u25be" }));
   const picker = usePart(handle, "picker", () => ({ children: icon }));
 

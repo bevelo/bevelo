@@ -1,7 +1,6 @@
-// The Vue adapter for `Textarea` on the headless path: the primitive owns the
+// The Vue adapter for `Textarea`: the primitive owns the
 // value machine, the count and the clear behaviour; Vue owns the elements.
-// Composition order is control, then the live count, then the clear button —
-// the order the view-based component rendered.
+// Composition order is control, then the live count, then the clear button.
 //
 // @stable — follows semver.
 

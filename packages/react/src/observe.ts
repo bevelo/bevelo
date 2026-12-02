@@ -1,4 +1,6 @@
 // Fresh element rects and DOM observation helpers for React hosts.
+//
+// @experimental — may change in any minor release.
 export { measureRects, observeRects } from "@bevelo/dnd";
 export type { MeasuredSource } from "@bevelo/dnd";
 export { observe } from "@bevelo/core/agent";

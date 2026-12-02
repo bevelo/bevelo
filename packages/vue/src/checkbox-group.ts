@@ -1,4 +1,4 @@
-// The Vue adapter for `CheckboxGroup` on the headless path: the primitive owns
+// The Vue adapter for `CheckboxGroup`: the primitive owns
 // the value-set machine and the roving tab stop; Vue owns the elements and
 // focus movement. The chained keydown runs after the primitive's, so the
 // active id already names the box to focus.

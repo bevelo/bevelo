@@ -9,8 +9,7 @@
 // instance API (`open()`, `close()`, `toggle()`, `isOpen()`) is reachable through
 // the component's `handle` prop on a composition part.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import type { JSX } from "solid-js";
 import { isDescriptionList } from "@bevelo/core";
@@ -63,9 +62,8 @@ export function Sidebar(props: SidebarProps): JSX.Element {
     ...(props.onOpenChange === undefined ? {} : { onOpenChange: props.onOpenChange }),
   }));
 
-  // The description channel renders after the content slot, which is what the
-  // view-based component did: the slot is the portal target for Solid nodes,
-  // and a description list was rendered beside it.
+  // The description channel renders after the content slot: the slot holds Solid
+  // nodes, and a description list renders beside it.
   const descriptions = (): readonly Child[] | undefined =>
     isDescriptionList(props.children) ? props.children : undefined;
   const hostChildren = (): JSX.Element =>

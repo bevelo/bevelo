@@ -1,5 +1,5 @@
 // The half of a server render that actually runs: the server sent the component's
-// markup, React hydrates it, and then the live instance takes the container over.
+// markup, React hydrates it, and the component stays interactive.
 //
 // A hydration mismatch would be worse than no SSR: React 19 throws away the server
 // markup when it disagrees with the client render, which both loses the SSR win and
@@ -54,7 +54,7 @@ describe("hydration", () => {
     });
     expect(errors).toEqual([]);
 
-    // The live instance owns the element now: hydration is not a second copy.
+    // Hydration reuses the server's element rather than adding a second copy.
     expect(container.querySelectorAll("button")).toHaveLength(1);
     act(() => {
       container.querySelector("button")!.click();

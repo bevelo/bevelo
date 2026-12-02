@@ -1,4 +1,4 @@
-// The Vue adapter for `Tooltip` on the headless path: the primitive owns the
+// The Vue adapter for `Tooltip`: the primitive owns the
 // delay machine and the open graph; the anchored-panel binding owns positioning
 // and presence; Vue owns the elements. The content slot renders in both states
 // so a portal target exists before the tooltip ever opens.

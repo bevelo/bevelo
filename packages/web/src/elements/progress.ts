@@ -1,7 +1,7 @@
 // <bevelo-progress> — strict custom element: label, track with bar, and value
 // parts composed in light DOM.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { progressPrimitive } from "@bevelo/core/primitives/progress";
 import { defineStrictElement } from "../strict/element";

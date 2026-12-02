@@ -1,6 +1,6 @@
 // The native select on the headless path: the primitive owns the value, the id
 // and the change listener; React owns the frame, the caption and the options.
-// These pin the markup the view-based component produced, the controlled
+// These pin the markup, the controlled
 // contract, the prompt rule and the host channels.
 
 import { act } from "react";

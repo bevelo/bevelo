@@ -1,4 +1,4 @@
-// The Vue adapter for `ScrollArea` on the headless path: the primitive owns
+// The Vue adapter for `ScrollArea`: the primitive owns
 // the overflow machine; the channel measures the viewport, tracks and thumbs;
 // a ResizeObserver re-syncs on box changes. Vue owns the elements.
 //

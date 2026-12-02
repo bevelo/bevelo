@@ -27,8 +27,7 @@
 // - **Refs merged, not replaced.** A host ref and the part's own are chained
 //   into one function; both see the node.
 //
-// @experimental — the headless Vue path is new; the shape may change in any
-// minor release.
+// Internal: not exported from any public subpath.
 
 import { Teleport, h, onBeforeUnmount, onMounted, ref, shallowRef, useId, watchEffect } from "vue";
 import type { Ref, ShallowRef, VNodeChild } from "vue";

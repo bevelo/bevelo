@@ -4,16 +4,12 @@
 // fuller one, because the compound tooltip lives there; this file pins the
 // Solid-specific contract:
 //
-// - the bubble stays in the host's tree (the view-based Solid adapter moved every
-//   element into its container, and packages/solid/test/examples.test.tsx asserts
-//   a mounted port has content — so portalling would be a behaviour change),
+// - the bubble stays in the host's tree rather than portalling to the layer root,
 // - state and props are reactive: changing a signal updates the element in place
 //   without recreating it,
 // - the api is reachable through the wrapper's `ref` channel,
 // - Escape, positioning and the delays go through the same core helpers React
 //   uses, so the two adapters cannot disagree.
-//
-// @experimental — the wrappers are new on the kernel.
 
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";

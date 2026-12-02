@@ -1,9 +1,9 @@
-// Strict multi-container sortable proof as a Web Component. The custom element
+// Strict multi-container sortable as a Web Component. The custom element
 // is the board root; containers and rows are host light-DOM markup. The shared
 // binding owns measurement, input and effects, and the primitive owns board
 // state plus part contracts.
 //
-// @experimental — proof adapter; the shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import {
   bindSortableBoard,

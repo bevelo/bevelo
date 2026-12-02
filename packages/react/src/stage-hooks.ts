@@ -15,8 +15,7 @@
 //    back). "Is this a client render" is asked of React through useIsClient(),
 //    not of `typeof document`: a jsdom prerender has a document and no commit.
 // 3. **StrictMode's cleanup is not an unmount.** Disposal is deferred one
-//    microtask and cancelled by the next setup, the pattern use-component.ts
-//    established. Two mounts therefore leave one stage, not a live one and a
+//    microtask and cancelled by the next setup. Two mounts therefore leave one stage, not a live one and a
 //    dead one fighting over the same element.
 //
 // Rejected alternative for the whole file: a context provider owning one stage
@@ -113,7 +112,7 @@ export interface StageHandle {
   readonly present: CSSProperties;
   /**
    * The live stage, or undefined before the effect has created it (a server
-   * render, hydration's first pass). A getter, so reading it never costs a
+   * render, the first hydration render). A getter, so reading it never costs a
    * render and a host that reads it from an effect always sees the current one.
    */
   readonly stage: Stage | undefined;

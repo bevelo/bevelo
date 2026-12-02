@@ -1,4 +1,4 @@
-// Sixth coverage pass: strict element codec and property-accessor branches —
+// Coverage: strict element codec and property-accessor branches —
 // number/boolean/json attribute reads, property reflection, event reporting,
 // hydration attribute consumption.
 

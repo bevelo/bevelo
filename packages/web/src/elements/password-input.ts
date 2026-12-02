@@ -2,7 +2,7 @@
 // the strength meter and a Caps Lock warning. Form-associated: the password is
 // submitted under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { passwordInputPrimitive } from "@bevelo/core/primitives/password-input";
 import { defineStrictElement } from "../strict/element";

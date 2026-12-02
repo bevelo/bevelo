@@ -6,8 +6,7 @@
 // maps its own trail picks the entry's role. The primitive's `when` decides
 // whether that position has the role at all.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import type { JSX } from "solid-js";
 import { breadcrumbPrimitive } from "@bevelo/core";

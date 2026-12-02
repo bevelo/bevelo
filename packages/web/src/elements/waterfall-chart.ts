@@ -2,7 +2,7 @@
 // row per visible span (expandable for nested spans), a time axis with ticks,
 // and an empty state. `bevelo-select` reports the chosen span.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart";
 import type { Child } from "@bevelo/core";

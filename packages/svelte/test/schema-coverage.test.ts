@@ -1,5 +1,5 @@
 /// <reference types="vite-plus/client" />
-// The parity gate: every public Svelte component accepts every option its
+// Schema coverage: every public Svelte component accepts every option its
 // primitive's schema declares and forwards it to the instance. Each component
 // mounts with every schema option present (as `undefined`); the component's
 // first `usePrimitive` call is its own instance, and the keys of the options

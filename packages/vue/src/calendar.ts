@@ -1,4 +1,4 @@
-// The Vue adapter for `Calendar` on the headless path: the primitive owns the
+// The Vue adapter for `Calendar`: the primitive owns the
 // month machine, the grid math and the tab stop; Vue owns the cells and the
 // focus follow (only a gesture sets `focusIso`, so a mount never steals focus).
 //

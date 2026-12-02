@@ -9,7 +9,7 @@
 // found in the tree rather than through a flattened index; the primitive carries
 // a group's disabled flag down to its children itself.
 //
-// Icons are description lists (`Child[]`), the channel the component always took.
+// Icons are description lists (`Child[]`).
 // A description needs a DOM to become nodes, so a server render keeps the label
 // and omits the icon, the same trade the switch's custom mark makes.
 //

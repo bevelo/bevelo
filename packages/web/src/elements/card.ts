@@ -2,7 +2,7 @@
 // content and footer. Light-DOM children are the content; `slot="action"` and
 // `slot="footer"` children (or the matching properties) fill those regions.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { cardPrimitive } from "@bevelo/core/primitives/card";
 import { asChildren, defineStrictElement } from "../strict/element";

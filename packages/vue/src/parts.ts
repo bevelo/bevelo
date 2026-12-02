@@ -5,17 +5,15 @@
 //
 // The contract matches the React and Solid surfaces: every element is Vue's,
 // with the primitive's attributes and listeners on it through `renderPart`.
-// There is no detached description and no projection — the primitive never
-// owns DOM, so composition is the same headless path the wrappers use, with
-// the host choosing where each part goes.
+// The primitive never owns DOM, so composition uses the same path as the
+// wrappers, with the host choosing where each part goes.
 //
 // The root routes props by `primitive.optionNames`: anything else is an
 // element prop, so `aria-*`, `class` and data attributes reach the element
 // rather than the primitive. A part accepts `index`/`scope` to select a
 // repetition, the same address the primitive's `part()` takes.
 //
-// @experimental — the composition surface follows the primitive; it becomes
-// @stable when the primitive does.
+// @experimental — may change in any minor release.
 
 import { defineComponent, inject, provide } from "vue";
 import type { Component, InjectionKey } from "vue";

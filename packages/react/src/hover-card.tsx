@@ -43,7 +43,7 @@ import type { PartElementProps, RenderProp } from "./primitive";
 // `hoverCardPrimitive` owns the open value, the two longer delays, the hover
 // gate and the panel's attributes; this file owns the element. The split is the
 // same one ./tooltip documents, and for the same reason (the kernel has no
-// element, plan W1-11): the portal, the position binding, the presence observer
+// element): the portal, the position binding, the presence observer
 // and the Escape listener are here, and the phase they observe is reported back
 // through `api.setPhase` so the primitive stays the only writer of
 // data-starting-style / data-ending-style / inert / hidden.

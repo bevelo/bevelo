@@ -1,7 +1,7 @@
 // <bevelo-timeline> — strict custom element: one item per entry with an icon, a
 // connector, title, status, description and time.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { timelinePrimitive } from "@bevelo/core/primitives/timeline";
 import type { TimelineItem } from "@bevelo/core";

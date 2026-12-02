@@ -8,7 +8,7 @@
 // this module, which answers "is there a registry" without assuming one, so no
 // element module carries its own copy of the guard.
 //
-// @experimental — the web distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 /** Whether this host can register custom elements at all. */
 export function hasElementRegistry(): boolean {

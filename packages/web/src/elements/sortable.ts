@@ -4,7 +4,7 @@
 // position (an item without one shows its id). `bevelo-sort-change` reports the
 // new order.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
 import { defineStrictElement } from "../strict/element";

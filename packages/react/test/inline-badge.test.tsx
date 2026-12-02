@@ -69,7 +69,7 @@ describe("InlineBadge", () => {
 
   it("keeps the wrapper Badge able to hold React children", () => {
     const host = mount(createElement(Badge, { label: "x" }, createElement("b", null, "Bold")));
-    // The container path still portals host JSX into the component's slot.
+    // Host JSX lands inside the component's slot.
     expect(host.querySelector("b")?.textContent).toBe("Bold");
   });
 });

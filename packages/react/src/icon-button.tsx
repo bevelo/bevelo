@@ -2,7 +2,7 @@
 //
 // It is core's icon button: the press machine, the pending state, form submission
 // and keyboard activation are the icon-button primitive's, which shares them with
-// the button (`./button-core`). Its events come from the schema, so this wrapper
+// the button (core's `primitives/button-core`). Its events come from the schema, so this wrapper
 // declares no event map.
 //
 // `children` is React content and lands in the button's content slot, so an
@@ -12,10 +12,9 @@
 // The markup is the component's own: a wrapper that takes no box
 // (`data-slot="icon-button-wrapper"`, display: contents) around a span that is
 // the mount point the stylesheet knows (`data-icon-button-host`), around the real
-// button. Only the adapter container the old wrapper added is gone.
+// button.
 //
-// @experimental - the primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
@@ -120,8 +119,7 @@ export function IconButton(props: IconButtonProps): ReactElement {
     ...data,
   } as Readonly<Record<string, unknown>>);
   // `render` replaces the wrapper wholesale, so it receives the host's own
-  // content (the glyph), not a tree the host never asked to render — the same
-  // contract the generated wrappers' render path has.
+  // content (the glyph), not a tree the host never asked to render.
   const rendered = description !== undefined
     ? descriptionNodes(description)
     : hostChildren !== undefined && hostChildren !== null && hostChildren !== false

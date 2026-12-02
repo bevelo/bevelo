@@ -1,6 +1,3 @@
-/**
- * @stable
- */
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { tooltipPrimitive } from "@bevelo/core";
@@ -21,14 +18,15 @@ import type { Controller } from "./controller";
 import { PortalTargetProvider } from "./portal-context";
 import type { PartElementProps, RenderProp } from "./primitive";
 
-// The element layer under the compound `Tooltip` in ./tooltip; not a public entry.
+// The element layer under the compound `Tooltip` in ./tooltip.
+//
+// Internal: not exported from any public subpath.
 //
 // `tooltipPrimitive` owns the state, the two delays, the hover gate, the burst of
 // attributes and the Escape-independent dismissal contract; this file owns every
 // element. Four things are worth naming:
 //
-// - **The bubble is portalled** into core's layer root, which is where the
-//   view-based component's `portal: true` put it. A server render (and the pass
+// - **The bubble is portalled** into core's layer root. A server render (and the pass
 //   React hydrates with) cannot portal, so the bubble renders in place there and
 //   moves once the client render runs — the adapter's own rule.
 //
@@ -45,18 +43,15 @@ import type { PartElementProps, RenderProp } from "./primitive";
 //   through the `controller` prop (see `createTooltipController`), because they
 //   are gestures with a delay, not state a prop can set.
 //
-// - **`children` has two channels, as it always had.** Text, numbers and
+// - **`children` has two channels.** Text, numbers and
 //   `Child[]` descriptions are the description channel and render after the
 //   content slot; the label is the fallback when that channel is empty (so a
-//   host that passes JSX *and* a label gets both, as the view-based component
-//   rendered them). React content is portalled into the `content` slot, which is
+//   host that passes JSX *and* a label gets both). React content is portalled into the `content` slot, which is
 //   always present so the target exists before the bubble ever opens.
 
 /**
  * The root part's state, as a render function sees it. Not exported: the
- * package's public surface for this subpath is `Tooltip` and `TooltipProps`, as
- * it was before the migration (./switch.tsx keeps its part state internal for
- * the same reason).
+ * public surface for this subpath is `Tooltip` and `TooltipProps`.
  */
 interface TooltipPartState {
   readonly open: boolean;
@@ -187,7 +182,7 @@ export function Tooltip(props: TooltipProps): ReactNode {
   });
 
   // The description channel renders after the slot; the label is its fallback.
-  // Both can be present at once, which is what the view-based component did.
+  // Both can be present at once.
   const text = hasDescription
     ? descriptionNodes(description)
     : label === ""

@@ -3,7 +3,7 @@
 // are strings or description lists; `bevelo-sort-change`, `bevelo-change` (the
 // selection) and `bevelo-activate` report what the user did.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { tableCellValue, tablePrimitive } from "@bevelo/core/primitives/table";
 import type { Child, TableColumn, TableRow } from "@bevelo/core";

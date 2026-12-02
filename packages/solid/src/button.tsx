@@ -3,10 +3,10 @@
 // The component's element and behaviour are the same as every other adapter's:
 // `buttonPrimitive` owns the press machine, the pending state and the form type,
 // and this file places the element. Solid owns every node — there is no adapter
-// container any more, so the component's `<button>` is the root the host's tree
-// sees, with `[data-slot=content]` inside it for host children.
+// container, so the component's `<button>` is the root the host's tree sees,
+// with `[data-slot=content]` inside it for host children.
 //
-// `children` keeps the two channels the component has always had: Solid nodes go
+// `children` has two channels: Solid nodes go
 // into the content slot, and a `Child[]` description renders beside it (through
 // ./description). Description children win over `label`, and `label` is the text
 // when the host passes neither.
@@ -53,8 +53,7 @@ export type ButtonProps = {
   children?: JSX.Element | readonly Child[];
   onClick?: ButtonPressHandler;
   /**
-   * Replace the element. Additive on Solid: the headless adapter supports it, so
-   * the wrapper publishes it even though the generated wrapper did not.
+   * Replace the element; the headless adapter renders it in place of the button.
    */
   render?: (props: Record<string, unknown>, state: Record<string, unknown>) => unknown;
 };

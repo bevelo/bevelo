@@ -5,12 +5,11 @@
 //
 // A host composes: `<CardRootPart title="…"><CardHeader><CardTitlePart/></CardHeader>
 // <CardContentPart/></CardRootPart>`. The primitive's own rows are not rendered for the
-// host — SlotDefinition carries no content (plan W1-14) — so the parts are the
+// host — SlotDefinition carries no content — so the parts are the
 // host's to place, and a `title`/`description` prop placed on the root is an
 // option that only names the surface.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { cardPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";

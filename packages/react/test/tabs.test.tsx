@@ -264,7 +264,7 @@ describe("Tabs composition", () => {
       createElement(TabsPanel, { value: "password" }, "Choose a new password."),
     );
 
-  it("renders the reference's tree from the values the parts name", () => {
+  it("renders a composed tree from the values the parts name", () => {
     const host = render(composed());
     const tablist = host.querySelector<HTMLElement>("[role=tablist]");
     expect(tablist?.getAttribute("data-part")).toBe("list");

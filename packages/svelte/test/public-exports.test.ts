@@ -1,5 +1,5 @@
-// The root entry is the public surface hosts use. These presentational
-// components were implemented but unreachable; this test keeps them reachable.
+// The root entry is the public surface hosts use. This test keeps
+// the presentational components reachable from it.
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { Badge, Kbd, Skeleton, Spinner } from "../src/index";

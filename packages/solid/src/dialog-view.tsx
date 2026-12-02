@@ -1,5 +1,7 @@
 /**
- * @experimental — internal shared markup helper for Solid Dialog and AlertDialog.
+ * Shared markup for Dialog and AlertDialog.
+ *
+ * Internal: not exported from any public subpath.
  */
 import { Show, createEffect, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";

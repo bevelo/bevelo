@@ -1,6 +1,6 @@
 // The waterfall chart on the headless path: the primitive owns the geometry, the
 // visible rows, the controlled pair and the keyboard; React owns the elements.
-// These tests pin the markup the view-based component produced, the press and the
+// These tests pin the markup, the press and the
 // keyboard contract.
 
 import { act } from "react";

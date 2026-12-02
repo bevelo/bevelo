@@ -3,14 +3,12 @@
 // kit's whole element uses `ScrollArea` from its wrapper; this file is for the
 // host that places the pieces itself.
 //
-// Only `content` and `corner` are parts here, which is what the view-based
-// component published: the viewport, the bars and the thumbs carry `data-*`
-// hooks (`data-viewport`, `data-scrollbar`, `data-thumb`) rather than
+// Only `content` and `corner` are parts here: the viewport, the bars and the
+// thumbs carry `data-*` hooks (`data-viewport`, `data-scrollbar`, `data-thumb`) rather than
 // `data-part`, because a composition host that re-tags them would break the
 // measurement the wrapper's ref seam performs.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { scrollAreaPrimitive } from "@bevelo/core/primitives/scroll-area";
 import { createParts } from "./headless";

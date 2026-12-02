@@ -2,17 +2,15 @@
 //
 // `triggerMenuPrimitive` owns the trigger's contract — the open value the panel
 // reports, what a press decides, the id, the disabled rule and the focus-return
-// rule — and the real `Menu` component hosts the panel. The headless answer to
-// the view-based wrapper's "mount a menu instance into a host div": both
-// components exist, neither duplicates the other.
+// rule — and the real `Menu` component hosts the panel: both components exist,
+// neither duplicates the other.
 //
 // Escape is a layer dismissal handled by the platform, so a capture-phase
 // listener marks the close as one the trigger asked for, just before that
 // happens; a close by selection marks it in the panel's `onSelect`; an outside
 // press does not.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createEffect, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
@@ -59,7 +57,7 @@ export interface TriggerMenuPartState {
   readonly state: "open" | "closed";
 }
 
-/** The public imperative surface, the same shape the view-based wrapper had. */
+/** The public imperative surface. */
 export interface TriggerMenuInstance {
   open(): void;
   close(): void;

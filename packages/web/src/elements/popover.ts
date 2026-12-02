@@ -1,7 +1,7 @@
 // <bevelo-popover> — strict custom element: the panel portals into the layer root,
 // the anchored-panel binding owns position, presence and dismissal.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
 import type { Child } from "@bevelo/core";

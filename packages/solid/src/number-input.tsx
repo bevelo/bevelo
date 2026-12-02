@@ -4,8 +4,7 @@
 // and the keyboard grammar; Solid owns the field, the two step buttons and the
 // hidden form carrier. Press-and-hold is DOM work, so it stays here: the
 // primitive steps (`api.step`), and this wrapper binds `createRepeat` to each
-// button and moves focus back to the field after a press, exactly what the
-// view-based component's `mount` did.
+// button and moves focus back to the field after a press.
 //
 // @stable — follows semver.
 

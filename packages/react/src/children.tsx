@@ -1,45 +1,34 @@
 // React nodes into the kit's description children.
 //
-// Twelve components take their content as `readonly Child[]` — a description
-// tree the renderer owns ({ tag, attrs, on, children, key, ref } | string |
-// number | null | false) — because the instance builds and patches its own DOM.
-// A React host, however, writes JSX: <Dialog>Hello</Dialog>, or a kit <Button>
-// inside a popover panel. This module is that seam: it turns a React node tree
-// into the description children those props expect.
+// Some props take their content as `readonly Child[]` — a description tree
+// ({ tag, attrs, on, children, key, ref } | string | number | null | false)
+// that renders without React. A React host writes JSX. This module turns a
+// React node tree into the description children those props expect.
 //
 // Decisions worth naming:
 //
 // 1. Only real DOM elements convert. An element with a string type (div, span,
 //    kbd, a custom element) becomes a Description; an element whose type is a
 //    function, a class or a memo/forwardRef wrapper is refused with a message
-//    that says what to do instead. The renderer cannot mount a React tree inside
-//    the DOM it owns, and a converter that pretended otherwise would render the
-//    component's JSX *nowhere*: a silent hole in the page is worse than a
-//    failure at the call site.
+//    that says what to do instead. A description cannot carry a React tree, and
+//    a converter that pretended otherwise would render the component's JSX
+//    *nowhere*: a silent hole in the page is worse than a failure at the call
+//    site.
 // 2. Attributes are the contract, so only React's prop names that are not
 //    attribute names are translated: `className` → `class`, `htmlFor` → `for`,
 //    and an `onX` function → the DOM event type (`onClick` → "click",
-//    `onKeyDown` → "keydown"). Everything else is written as an attribute,
-//    which is exactly what render.ts does.
+//    `onKeyDown` → "keydown"). Everything else is written as an attribute.
 // 3. `style` is refused, not dropped: the kit never writes inline styles (state
 //    reaches CSS through data-*/aria-*) and a style object is a promise the
 //    renderer cannot keep. A value that cannot become an attribute (an object, a
 //    function that is not an `on` handler) is refused for the same reason.
 // 4. A description is already a valid Child, so it passes through untouched.
-//    Conversion is idempotent: a host that already builds Child[] (the way the
-//    kit worked before an adapter existed) keeps working, and converting twice
-//    gives the same tree as converting once.
+//    Conversion is idempotent: a host that builds Child[] itself keeps working,
+//    and converting twice gives the same tree as converting once.
 // 5. Refusal is reported two ways: `toChildren` throws with a message that names
 //    the prop and the fix, and `hasUnsupportedContent` returns the short reason
 //    without throwing, so a host rendering user-provided content can check
 //    before it renders.
-// 6. A named slot prop is a different channel, not an exception to this one: a
-//    slot (`action`, `footer`, `leading`, `icon`, ...) is a node the component's
-//    description hands over, so the adapter can mount React into it (./slot), while
-//    `children` is a tree the renderer builds and patches itself and a React
-//    element there has nowhere to live. Completing the converter to accept
-//    components would not make the slot work - it would hide the failure of the
-//    content channel by rendering the component's JSX nowhere.
 //
 // @stable — follows semver.
 

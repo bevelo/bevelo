@@ -1,5 +1,7 @@
 // What a host's `option` slot receives in the list widgets (combobox, select,
 // listbox, autocomplete): the option and the flags its row part reports.
+//
+// Internal: not exported from any public subpath.
 
 import type { ListboxOption } from "@bevelo/core";
 

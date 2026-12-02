@@ -9,15 +9,14 @@
 //   value, a drop or a removal), so a form submits files the user dropped;
 // - the owning form's `reset`, which restores `defaultValue`.
 //
-// This is the batch's collection case. The primitive publishes `input-item`,
-// `file-name`, `file-size` and `input-item-remove` addressed by index, so each
-// row is a component of its own (`FileRow`) and a shrinking list drops its rows
-// instead of leaving stale ones.
+// The primitive publishes `input-item`, `file-name`, `file-size` and
+// `input-item-remove` addressed by index, so each row is a component of its own
+// (`FileRow`) and a shrinking list drops its rows instead of leaving stale ones.
 //
-// Markup is the view-based component's: `div[role="group"][data-slot=
-// "file-input"][data-part="input"]` holding the hidden input, the picker, the
-// optional drop zone and the optional list. `formatFileSize` is core's, so a
-// row's size text cannot drift from the value the component reports.
+// The markup: `div[role="group"][data-slot="file-input"][data-part="input"]`
+// holding the hidden input, the picker, the optional drop zone and the optional
+// list. `formatFileSize` is core's, so a row's size text matches the value the
+// component reports.
 //
 // @stable — follows semver.
 

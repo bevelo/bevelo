@@ -8,19 +8,14 @@
 // root, as the wrapper's panel does; `Body` is the scroll region, and
 // `Handle`/`Close` are the sheet's own controls.
 //
-// What this surface does not reproduce is content the view-based component
-// rendered for a part — the close button's ×. The kernel has no content slot
-//, so a composed `SheetClosePart` renders the host's children only; the
-// wrapper keeps the ×.
+// What this surface does not render is component-owned content — the close
+// button's ×. The kernel has no content slot, so a composed `SheetClosePart`
+// renders the host's children only; the wrapper renders the ×.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and `sheet` is
-// still in its TARGETS. Plan W4-41 moves emission onto the primitive; until
-// then the generator refuses to overwrite this file because it carries no
-// `@generated` marker.
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import type { ReactNode } from "react";
 import { sheetPrimitive } from "@bevelo/core/primitives/sheet";

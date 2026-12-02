@@ -3,11 +3,10 @@
 // host's element through `createParts`.
 //
 // `SidebarSurfacePart` is the shell's own `<aside>` element — the same element the
-// composition root renders, named as a part because the view-based component
-// marked it `data-part="sidebar"`. `SidebarNavPart` is the labelled landmark.
+// composition root renders, named as a part because the component marks it
+// `data-part="sidebar"`. `SidebarNavPart` is the labelled landmark.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { sidebarPrimitive } from "@bevelo/core/primitives/sidebar";
 import { createParts } from "./headless";

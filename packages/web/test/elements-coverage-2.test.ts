@@ -1,4 +1,4 @@
-// Second coverage pass: tabs keyboard and indicator, menu submenus, select
+// Coverage: tabs keyboard and indicator, menu submenus, select
 // search branches, toast dismissal channels.
 
 import { flush } from "@bevelo/core";

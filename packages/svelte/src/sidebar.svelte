@@ -1,4 +1,5 @@
 <script module lang="ts">
+  // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type { Child } from "@bevelo/core";
   import type { PrimitiveSidebarOptions } from "@bevelo/core/primitives/sidebar";

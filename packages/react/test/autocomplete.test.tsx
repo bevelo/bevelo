@@ -1,6 +1,6 @@
 // The autocomplete on the headless path: the primitive owns the value/text
 // split, the filter and the parts; React owns every element. These tests pin the
-// markup the view-based component produced, the controlled contract, and the
+// markup, the controlled contract, and the
 // browser-level behaviours the adapter supplies (focus, blur-to-close).
 
 import { act } from "react";

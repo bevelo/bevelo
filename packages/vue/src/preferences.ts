@@ -1,11 +1,11 @@
-// `Preferences` for a Vue host: shows `createAttributePreference` values on
-// `data-*` attributes so CSS styles by them from the first paint — global ones
-// on `<html>`, the rest on its own `display: contents` element. On the server
-// it renders one inline script (`preferencesScript`) as its first child, which
-// puts every saved value on its attribute as the page loads, before hydration.
-// `usePreference` is the composable a control reads and writes through.
+// Vue bindings for attribute preferences. `Preferences` mirrors each value onto a
+// `data-*` attribute (on `<html>` when the preference is global, otherwise on a
+// wrapper styled `display: contents`) so stylesheets can key off it before any
+// script runs. During SSR the wrapper's first child is the `preferencesScript`
+// output, which applies stored values while the document parses. Controls read
+// and update a value with `usePreference`.
 //
-// @experimental — the attribute preference is new; the shape may change.
+// @experimental — may change in any minor release.
 
 import {
   preferencesScript,
@@ -45,33 +45,31 @@ function writeAttributes(
 }
 
 /**
- * Shows preferences on `data-*` attributes, so CSS styles by them from the
- * first paint: global ones on `<html>`, the rest on its own element, which has
- * `display: contents`. On the server it renders one inline script as its first
- * child, which puts every saved value on its attribute as the page loads,
- * before hydration. Content that reads a preference, through `usePreference`,
- * catches up after hydration.
- * @experimental
+ * Mirrors each preference onto its `data-*` attribute. Global preferences land
+ * on `<html>`; the others land on this component's `display: contents` wrapper.
+ * The server output starts with an inline script that applies stored values
+ * while the page parses, so styles are right on first paint; components using
+ * `usePreference` pick the stored value up once the app mounts.
  */
 const Preferences = defineComponent({
   name: "Preferences",
   props: {
-    /** The preferences to show, from `createAttributePreference`. */
+    /** Preferences created with `createAttributePreference`. */
     preferences: {
       type: Array as PropType<readonly AttributePreference<string>[]>,
       required: true,
     },
-    /** The nonce your Content Security Policy gives inline scripts. */
+    /** CSP nonce placed on the inline script. */
     nonce: String,
   },
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { slots }) {
-    // The server's values until mounted, so the first client render matches it.
+    // Start from the initial values so hydration sees the same markup the server sent.
     const values = shallowRef(
       props.preferences.map((preference) => preference.initialValue),
     );
-    // The script is in the server's HTML until then. A client-only render
-    // drops it right away, and the browser never runs a script Vue inserts.
+    // Until mount the inline script stays in the tree to match the SSR output; a
+    // script element Vue creates on the client would not execute anyway.
     const mounted = shallowRef(false);
     const element = shallowRef<HTMLElement>();
     let stop = () => {};
@@ -89,7 +87,7 @@ const Preferences = defineComponent({
       mounted.value = true;
       follow(props.preferences);
     });
-    // A template's inline list is a new array each render, so only a different preference starts over.
+    // Templates pass a fresh array literal on every render; resubscribe only when an entry differs.
     watch(
       () => props.preferences,
       (list, previous) => {
@@ -124,7 +122,7 @@ const Preferences = defineComponent({
           "data-slot": "preferences",
           ref: element,
           ...attributes.value,
-          // The script changes these attributes before hydration, so they may differ from the server's HTML.
+          // The inline script may rewrite these before hydration; tell Vue that mismatch is expected.
           "data-allow-mismatch": "attribute",
           style: { display: "contents" },
         },
@@ -142,15 +140,14 @@ const Preferences = defineComponent({
 });
 
 /**
- * A preference's current value as a computed ref — the server's until mounted,
- * the saved one right after — for a control that reads and writes it.
- * @experimental
+ * Returns a computed ref holding the preference's value: the initial value during
+ * SSR and hydration, then the stored value once mounted.
  */
 function usePreference<T extends string>(preference: AttributePreference<T>) {
   const state: ShallowRef<T> = shallowRef(preference.initialValue);
   let stop = () => {};
   onMounted(() => {
-    // Subscribing first reads back what was saved.
+    // Subscribe before reading so a value stored in between is not missed.
     stop = preference.subscribe((value) => (state.value = value));
     state.value = preference.get();
   });

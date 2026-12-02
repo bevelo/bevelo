@@ -1,12 +1,10 @@
 // Named slots: React elements as a kit component's own props.
 //
-// `children` is content and keeps ./children's refusal; a named slot is a node
-// the description hands over, so the adapter portals React into it. These tests
-// pin the three things that makes true: the element lands in the slot the core
-// component rendered, it is interactive (React owns it), and it goes when the
-// prop stops carrying React content. They also pin what has not changed - a
-// description or string list still converts, and a function-type element in the
-// content channel still throws.
+// `children` is content and keeps src/children's refusal; a named slot takes a
+// React node. These tests pin that the element lands in the slot, is
+// interactive (React owns it), and goes when the prop stops carrying React
+// content; and that a description or string list converts and a function-type
+// element in the content channel throws.
 
 import { StrictMode, useState } from "react";
 import type { ReactNode } from "react";

@@ -5,6 +5,8 @@
 // first client render stay deterministic. A part the host wrapped in its own
 // component is invisible to that look, so every part also announces itself
 // through context once it mounts; the root then renders the host's parts.
+//
+// Internal: not exported from any public subpath.
 
 import { createContext, useCallback, useContext, useState } from "react";
 import type { Context } from "react";

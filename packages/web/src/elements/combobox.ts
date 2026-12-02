@@ -4,7 +4,7 @@
 // slot bindings own positioning and dismissal. Form-associated: the committed
 // value is submitted under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { comboboxPrimitive } from "@bevelo/core/primitives/combobox";
 import type { Child, IndexedOption, ListboxOption, OptionSection } from "@bevelo/core";

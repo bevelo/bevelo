@@ -16,13 +16,10 @@
 // `render.ts` remembers, per element, the listeners it attached, and its whole
 // contract is "this renderer created every node it patches"; a node adopted from
 // markup has no such record, so patching it would double-attach listeners or
-// silently attach none. The alternative is to teach `@bevelo/core/render` to bind
-// a foreign tree, which is a change of ownership for the whole kit — every
-// patched node would have to answer "did I create this?" — and it belongs in the
-// renderer's own wave, not inside an adapter. So this module says what it buys
-// instead of pretending to more.
+// silently attach none. Binding a foreign tree would make every patched node
+// answer "did I create this?", which is a renderer concern, not an adapter's.
 //
-// @experimental — the web distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { toMarkup } from "@bevelo/core/markup";
 import type { Description } from "@bevelo/core/description";

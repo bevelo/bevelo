@@ -2,7 +2,7 @@
 // editor that commits new ones, and a suggestion listbox. Form-associated:
 // each token's label is one entry under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { tokenInputPrimitive } from "@bevelo/core/primitives/token-input";
 import type { PrimitiveToken } from "@bevelo/core";

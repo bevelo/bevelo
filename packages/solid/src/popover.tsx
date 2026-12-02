@@ -2,12 +2,12 @@
 //
 // `popoverPrimitive` owns the open value, the disabled veto and the panel's
 // attributes; Solid owns the element. The split, the portal and the fixed
-// positioning are the same ones ./hover-card documents — the kernel is DOM-free
-// (plan W1-11), so the position binding, the presence observer, the dismissals
+// positioning are the same ones ./hover-card documents — the kernel is DOM-free,
+// so the position binding, the presence observer, the dismissals
 // and, unlike the hover card, the modal focus trap, the inert page, the scroll
 // lock and the focus hand-back all live here.
 //
-// The contract the generated wrapper's component had, kept exactly:
+// The contract:
 //
 // - A closed panel stays in the layer root as an empty, `hidden` element rather
 //   than being removed. Everything observable (role, label, aria-modal,

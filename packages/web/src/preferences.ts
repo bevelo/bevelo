@@ -1,12 +1,12 @@
-// `<bevelo-preferences>` for a web-components host: shows `createAttributePreference`
-// values on `data-*` attributes so CSS styles by them — global ones on `<html>`,
-// the rest on the element itself, which has `display: contents`. Set the
-// `preferences` property to the list. For the first paint, render
-// `preferencesScript(preferences)` from `@bevelo/core` in a `<script>` as the
-// element's first child: it puts every saved value on its attribute as the page
-// loads, before this element is defined.
+// `<bevelo-preferences>`: a custom element that writes each
+// `createAttributePreference` value to a `data-*` attribute for stylesheets to
+// match. Global preferences go on `<html>`, others on the element, which renders
+// with `display: contents`. Assign the list to the `preferences` property. To
+// avoid a flash of defaults, emit `preferencesScript(preferences)` from
+// `@bevelo/core` inside a `<script>` as the element's first child; that script
+// applies stored values during page load, before the element is upgraded.
 //
-// @experimental — the attribute preference is new; the shape may change.
+// @experimental — may change in any minor release.
 
 import type { AttributePreference } from "@bevelo/core";
 
@@ -64,7 +64,7 @@ function definePreferencesElements() {
             }
           }
         };
-        // Subscribing first reads back what was saved.
+        // Subscribe first: subscribing loads each stored value before the first write.
         const stops = list.map((preference) => preference.subscribe(write));
         write();
         this.#stop = () => stops.forEach((stop) => stop());

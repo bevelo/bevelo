@@ -1,5 +1,5 @@
-// Behavioral and SSR parity tests for all 18 Vue components added to match
-// the React + Solid adapter surface.
+// Behavioral and SSR tests for 18 Vue components that share their surface with
+// the React and Solid adapters.
 
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -41,8 +41,8 @@ function mountVue(
   );
 }
 
-describe("Vue framework parity components", () => {
-  it("re-exports all 18 parity components from root entry", () => {
+describe("Vue shared-surface components", () => {
+  it("re-exports all 18 components from the root entry", () => {
     for (const key of [
       "Alert",
       "AspectRatio",
@@ -323,7 +323,7 @@ describe("Vue framework parity components", () => {
     steps.unmount();
   });
 
-  it("renders all 18 parity components safely under SSR", async () => {
+  it("renders all 18 components safely under SSR", async () => {
     const cases: Array<[unknown, Record<string, unknown>]> = [
       [Alert, { title: "Alert" }],
       [AspectRatio, { ratio: 1 }],

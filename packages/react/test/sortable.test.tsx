@@ -1,7 +1,7 @@
-// The legacy `Sortable` on the headless path: the primitive owns the machine, the
-// sensors, the keyboard step and the ARIA wiring; React owns every element. These
-// tests pin the view-based component's markup and the controlled contract, and
-// exercise the adapter's element seam (root attach + per-row refs) end to end.
+// `Sortable` on the headless path: the primitive owns the machine, the sensors,
+// the keyboard step and the ARIA wiring; React owns every element. These tests
+// pin the markup and the controlled contract, and exercise the adapter's element
+// seam (root attach + per-row refs) end to end.
 
 import { createRef } from "react";
 import { act } from "react";

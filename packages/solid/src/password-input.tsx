@@ -10,7 +10,7 @@
 // when the toggle is pressed — the primitive's own mousedown handler keeps focus
 // in the field — and restores it in an effect that reads the instance's revision.
 //
-// Markup is the view-based component's: root, control, toggle, hint, Caps Lock
+// The markup: root, control, toggle, hint, Caps Lock
 // status and the four strength bars, with no wrapper element between the root
 // and its children.
 //

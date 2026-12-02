@@ -2,7 +2,7 @@
 // `allow-half` is set. Read-only stars render as spans. Form-associated: the
 // value is submitted under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { ratingPrimitive } from "@bevelo/core/primitives/rating";
 import type { Child } from "@bevelo/core";

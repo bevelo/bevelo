@@ -2,7 +2,7 @@
 // its label, a prompt option when a placeholder is set, and the chevron.
 // Form-associated: the chosen value is submitted under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { nativeSelectPrimitive } from "@bevelo/core/primitives/native-select";
 import { nativeSelectPrompt } from "@bevelo/core";

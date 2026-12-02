@@ -377,8 +377,7 @@ export function TabsTab(props: TabsNamedPartProps): JSX.Element {
   const scope = useTabsScope("TabsTab");
   const index = createMemo(() => itemIndexOf("TabsTab", scope.items, local.value));
   // A host that names its tabs in `items` and leaves the part empty still gets
-  // the item's label, which is what the old projection rendered; explicit
-  // children win.
+  // the item's label; explicit children win.
   const label = (): unknown =>
     local.children === undefined ? scope.items[index()]?.label : local.children;
   const address = {

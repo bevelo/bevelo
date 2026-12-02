@@ -1,4 +1,4 @@
-// The Vue adapter for `MentionMenu` on the headless path: the primitive owns
+// The Vue adapter for `MentionMenu`: the primitive owns
 // the trigger detection, the filtering and the insert; core's caret panel
 // positions the popup at the caret; Vue owns the field's controlled text, the
 // commit/focus tokens, and the rows.

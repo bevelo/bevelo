@@ -2,7 +2,7 @@
 // groups by `group-size`. `bevelo-complete` reports the full code. Form-associated:
 // the code is submitted under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { otpInputPrimitive } from "@bevelo/core/primitives/otp-input";
 import type { Child } from "@bevelo/core";

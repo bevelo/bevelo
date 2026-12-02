@@ -3,7 +3,7 @@
 //
 // Written by scripts/sync-elements.mjs from the files in src/elements.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 export * from "./elements/accordion";
 export * from "./elements/alert";

@@ -1,9 +1,8 @@
-// The Vue adapter for `Image` on the headless path: the primitive owns the load
+// The Vue adapter for `Image`: the primitive owns the load
 // lifecycle, frame attributes, and `load`/`error` listeners; Vue renders the
 // frame, `<img>`, and fallback.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent } from "vue";
 import type { VNodeChild } from "vue";

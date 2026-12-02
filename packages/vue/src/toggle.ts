@@ -1,4 +1,4 @@
-// The Vue adapter for `Toggle` on the headless path: the primitive owns the
+// The Vue adapter for `Toggle`: the primitive owns the
 // pressed machine; Vue owns the elements. The icon is decoration whenever
 // something else names the button.
 //

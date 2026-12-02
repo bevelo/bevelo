@@ -17,8 +17,7 @@
 //   reads it, so an element that appears after the first render still gets its
 //   runtime bound.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { For, Show, createEffect, createSignal, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
@@ -127,7 +126,7 @@ function lazyHost(
   return host;
 }
 
-/** Description children as Solid nodes, the way the view-based component drew them. */
+/** Description children as Solid nodes. */
 function descriptionContent(children: readonly unknown[] | undefined): JSX.Element {
   if (children === undefined) {
     return undefined as unknown as JSX.Element;

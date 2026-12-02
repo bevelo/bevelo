@@ -2,13 +2,13 @@
 //
 // The primitive owns the value/text split, the controlled props, the filter, the
 // open state, the highlight and every part's attributes; Solid owns every
-// element. The markup is the view-based component's, so a stylesheet built
-// against `data-slot="autocomplete"` keeps working:
+// element. The markup, which a stylesheet selects through
+// `data-slot="autocomplete"`:
 //
 //   div[data-part=root] > label? + input[role=combobox] + button[data-part=trigger]?
 //                        + button[data-part=clear]? + div[data-part=popup]
 //
-// What stays here, because the kernel has no element (plan W1-11):
+// What stays here, because the kernel has no element:
 //
 // - the field's focus. The primitive bumps `state.focusRequest` when a gesture
 //   (clear, the trigger) would have focused the field; this wrapper performs it.
@@ -19,11 +19,9 @@
 //   expression changes, so a *controlled* query whose host refused a keystroke
 //   would keep the refused character on screen. The extra `onInput` below chains
 //   after the primitive's own listener and writes the primitive's text back —
-//   the same correction the view-based component did in its DOM sync and
-//   ./input.tsx documents.
+//   the same correction ./input.tsx documents.
 //
-// Solid has no adapter container: the root part is the host's own element, as
-// every migrated Solid wrapper places it.
+// Solid has no adapter container: the root part is the host's own element.
 //
 // @stable — follows semver.
 

@@ -1,4 +1,4 @@
-// Eleventh composition proof: a long activity feed with no virtual-list
+// Composition proof: a long activity feed with no virtual-list
 // primitive. createVirtualizer owns which rows may exist and the scroller's
 // geometry; bindSelection owns what a press means; the host owns the rows and
 // re-syncs selection after each window render.

@@ -1,7 +1,7 @@
 // <bevelo-sidebar> — strict custom element: a collapsible navigation region on
 // one side. Light-DOM children are the navigation content.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { sidebarPrimitive } from "@bevelo/core/primitives/sidebar";
 import { defineStrictElement } from "../strict/element";

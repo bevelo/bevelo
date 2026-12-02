@@ -11,7 +11,7 @@
 // interactive row content should build it from descriptions (or use the React
 // adapter, where the conversion preserves handlers).
 //
-// @stable — follows semver.
+// Internal: not exported from any public subpath.
 
 import type { Child, AttrValue } from "@bevelo/core";
 

@@ -1,4 +1,4 @@
-// Fourteenth composition proof: a removable notification list with no primitive.
+// Composition proof: a removable notification list with no primitive.
 // The host owns rows and deletion; bindFocusRestoration owns the memory of where
 // focus was and the one recovery focus() after a removal mutation.
 

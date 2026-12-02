@@ -1,7 +1,7 @@
 // A field on the headless primitive, with the composition surface React has.
 //
 // `Field` is the whole component when its children are description children (the
-// kit's `Child[]`, what the ported examples pass) and the composition root when
+// kit's `Child[]`) and the composition root when
 // they are host markup: the instance is created in both cases, and a
 // `FieldLabel`/`FieldDescription`/`FieldError` under it reads the same instance
 // from context.
@@ -12,8 +12,7 @@
 // guard are the primitive's `labelParts`, so a field and a standalone label
 // cannot drift apart.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { children, createContext, createMemo, Show, splitProps, useContext } from "solid-js";
 import type { JSX } from "solid-js";

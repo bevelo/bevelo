@@ -1,4 +1,5 @@
 <script module lang="ts">
+  // @stable — follows semver.
   import type {
     PrimitiveContextMenuApi,
     PrimitiveContextMenuOptions,

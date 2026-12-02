@@ -3,7 +3,7 @@
 // function from a row index to a description or a node; without one a row
 // shows its index.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
 import type { Child } from "@bevelo/core";

@@ -1,4 +1,4 @@
-// The Vue adapter for `TimeInput` on the headless path: the primitive owns the
+// The Vue adapter for `TimeInput`: the primitive owns the
 // segments and their validity; the wrapper composes hour, separator and minute
 // segments, or the single-field input when `singleField` is set.
 //

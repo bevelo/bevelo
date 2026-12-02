@@ -12,8 +12,7 @@
 // parts and lets the primitive's `when` pick one. The fallback's content is the
 // host's node, or the alt text when the host gave none.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import type { JSX } from "solid-js";
 import { imagePrimitive } from "@bevelo/core";

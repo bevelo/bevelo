@@ -1,6 +1,6 @@
 // The mention menu on the headless path: the primitive owns the derivation,
 // rows and insertion; React owns the field, the portalled panel and the caret
-// anchor. These tests pin the markup the view-based component produced, the
+// anchor. These tests pin the markup, the
 // keyboard contract and the write-back after a choice.
 
 import { act } from "react";

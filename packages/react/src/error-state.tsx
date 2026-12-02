@@ -11,8 +11,7 @@
 // current handler on each press. Further `action` nodes are placed after the
 // retry in the same action row.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { errorStatePrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
@@ -29,12 +28,12 @@ interface ErrorStateOwnProps {
   description?: string;
   /** 1..6; anything else is clamped into the range. */
   headingLevel?: number;
-  /** An illustration, hidden from the accessibility tree, or the old description list. */
+  /** An illustration, hidden from the accessibility tree, or a description list. */
   icon?: ReactNode | readonly Child[];
   /** The retry button's words; it is rendered whenever a handler is given. */
   retryLabel?: string;
   onRetry?: () => void;
-  /** Further controls, after the retry, or the old description list. */
+  /** Further controls, after the retry, or a description list. */
   action?: ReactNode | readonly Child[];
   /** The host's content, between the title and the description. */
   children?: ReactNode;

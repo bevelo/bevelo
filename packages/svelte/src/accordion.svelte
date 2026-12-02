@@ -1,4 +1,5 @@
 <script module lang="ts">
+  // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type { PrimitiveAccordionItem, PrimitiveAccordionOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";

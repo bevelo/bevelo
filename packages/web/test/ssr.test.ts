@@ -1,7 +1,7 @@
 // The package on a host with no DOM.
 //
 // This file runs in the node environment (no jsdom), which is what makes it a
-// test rather than a claim: importing a generated element module calls
+// test rather than a claim: importing an element module calls
 // `defineElement` at module top level, so if registration or the adapter read
 // `document` or `customElements` unguarded, the static imports below would throw
 // while this file loads and no assertion would run. What is asserted after that

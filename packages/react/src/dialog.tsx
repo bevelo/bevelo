@@ -14,9 +14,8 @@
 //    (and drop) them. The click listener is capture-phase so the open request runs
 //    before the host's own onClick.
 //
-// 2. Panel content is React content. The core dialog renders a content slot and
-//    the adapter portals React children into it, so a kit <Button>, a field or any
-//    other component in the panel keeps its own state, handlers and focus.
+// 2. Panel content is React content, so a kit <Button>, a field or any other
+//    component in the panel keeps its own state, handlers and focus.
 //
 // 3. DialogTitle and DialogDescription render their own h2 and p, with ids from
 //    the root, and register those ids from a layout effect. The panel carries

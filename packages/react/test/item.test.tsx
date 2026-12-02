@@ -1,7 +1,6 @@
 // The item on the headless path: the primitive owns the row's hooks and the
-// swipe behaviour; React owns every element. These tests pin the markup the
-// view-based component produced, the two children channels, and the gesture
-// binding.
+// swipe behaviour; React owns every element. These tests pin the markup, the two
+// children channels, and the gesture binding.
 
 import { act, createRef } from "react";
 import type { ReactNode } from "react";

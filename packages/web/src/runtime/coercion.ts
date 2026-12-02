@@ -3,20 +3,19 @@
 // A custom element has two input channels — markup and script — and only one of
 // them is typed. The schema says what a prop *is* (`prop.number`,
 // `prop.boolean`, `prop.data<string>`); this module says what its string form
-// means, and it is the only place that answer lives, so the generator, the
-// property accessors and the server renderer cannot disagree about it.
+// means, and it is the only place that answer lives, so the element
+// definitions, the property accessors and the server renderer cannot disagree
+// about it.
 //
-// Why the coercion is declared rather than inferred: TypeScript's types are
-// erased, so at runtime `prop.data<number>()` and `prop.data<HTMLElement>()`
-// are the same object. A `data` prop with no faithful string form is a
-// property, not an attribute; the generator reads the type argument from the
-// source and writes one of these four coercions into the element file, which is
-// the only place that information survives a build. The rejected alternative is
-// coercing every kind as a string — what this adapter did before a generator
-// existed — which makes `<bevelo-progress value="40">` hand the component the
-// string "40" for arithmetic it does with a number.
+// Why an element can declare the coercion rather than infer it: TypeScript's
+// types are erased, so at runtime `prop.data<number>()` and
+// `prop.data<HTMLElement>()` are the same object. A `data` prop with no faithful
+// string form is a property, not an attribute; a definition that knows better
+// names one of these four coercions per prop. Coercing every kind as a string
+// would make `<bevelo-progress value="40">` hand the component the string "40"
+// for arithmetic it does with a number.
 //
-// @experimental — the web distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 
 /** A schema kind, named without importing the schema that holds it. */
@@ -119,14 +118,12 @@ export function codecFor(coercion: Coercion): Codec {
 }
 
 /**
- * The coercion a schema kind implies, for a definition that carries no generated
- * table (a hand-written adapter, or a component generated before its `data`
- * props had a type argument).
+ * The coercion a schema kind implies, for a definition that passes no explicit
+ * table.
  *
- * `data` maps to `text` because that is what the adapter promised before a
- * generator existed, and `list`/`fn` have no string form at all. A generated
- * element passes an explicit table instead, which is what makes
- * `prop.data<number>()` read as a number rather than as the string "40".
+ * `data` maps to `text`, and `list`/`fn` have no string form at all. A
+ * definition that passes an explicit table is what makes `prop.data<number>()`
+ * read as a number rather than as the string "40".
  */
 export function coercionForKind(kind: PropKind): Coercion | undefined {
   switch (kind) {

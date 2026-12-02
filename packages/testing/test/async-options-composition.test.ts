@@ -1,4 +1,4 @@
-// Twelfth composition proof: a remote people picker built from an input, a
+// Composition proof: a remote people picker built from an input, a
 // listbox and a button — no combobox primitive. createAsyncOptions owns time,
 // request generations and abortion; roving owns the keys after the host renders;
 // the host owns markup and rendering.

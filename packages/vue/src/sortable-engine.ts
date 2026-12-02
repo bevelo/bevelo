@@ -2,7 +2,7 @@
 // accepting id arrays, optional handle chrome, controller API, and external
 // announcement callbacks.
 //
-// @stable: follows semver.
+// @stable — follows semver.
 
 import { defineComponent, h, Fragment, onBeforeUnmount, watchEffect } from "vue";
 import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";

@@ -1,5 +1,4 @@
-// A native select, on the headless kernel — the Solid wrapper the package was
-// missing.
+// A native select, on the headless kernel.
 //
 // The primitive owns the value (controlled or its own), the generated id and the
 // `change` listener that reports what the browser produced; Solid owns every
@@ -8,13 +7,12 @@
 // (`nativeSelectPrompt`) so the browser and the value state cannot disagree
 // about which option answers "".
 //
-// Markup matches the React surface and the view-based component: the frame
+// The markup matches the React surface: the frame
 // (`native-select-wrapper`), the caption from `labelParts` (with the required
 // marker it adds), the real `<select>` and the painted chevron. `class`/
 // `className`/`style`/`data-*`/`aria-*` land on the frame.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { For, Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";

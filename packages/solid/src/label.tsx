@@ -2,9 +2,9 @@
 //
 // The primitive owns the `<label>` attributes and the click guard (built by the
 // same `labelParts` producer `field` and `native-select` use); Solid owns the
-// element. The markup is the one the view-based wrapper rendered — a `<label>`
-// with `for`, `data-required`, `data-disabled`, the words as its text and the
-// required marker (aria-hidden) next to them — minus the adapter's container.
+// element. The markup is a `<label>` with `for`, `data-required`,
+// `data-disabled`, the words as its text and the required marker (aria-hidden)
+// next to them, with no container.
 //
 // Every reader is reactive: the words, the association and the marker all follow
 // their props in place.

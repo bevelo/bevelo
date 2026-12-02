@@ -2,7 +2,7 @@
 // arrow-key selection, one label row per item. Form-associated: the selected
 // value is submitted under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { radioPrimitive } from "@bevelo/core/primitives/radio";
 import type { PrimitiveRadioItem } from "@bevelo/core";

@@ -11,8 +11,7 @@
 // not re-render the parent for a child instance's state change, so the read has
 // to be explicit.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createEffect, splitProps } from "solid-js";
 import type { JSX } from "solid-js";

@@ -1,4 +1,4 @@
-// The Vue adapter for `Input` on the headless path: the primitive owns the
+// The Vue adapter for `Input`: the primitive owns the
 // value machine and the clear behaviour; Vue owns the elements and focus
 // movement. Vue patches `value` on an input as a property, which is exactly
 // the live controlled spelling the kernel's attributes describe; typing loops

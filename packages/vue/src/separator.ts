@@ -1,4 +1,4 @@
-// The Vue adapter for `Separator` on the headless path: the primitive owns the
+// The Vue adapter for `Separator`: the primitive owns the
 // role, orientation and name; Vue owns the one element. No container — a
 // separator sits between inline areas and a wrapper would add a block node.
 //

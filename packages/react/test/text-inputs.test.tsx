@@ -1,7 +1,6 @@
 // The four text-entry components on the React headless adapter.
 //
-// These pin the markup the view-based wrappers produced (minus the old
-// `data-bevelo-container` the headless path does not render), the event aliases,
+// These pin the markup (with no adapter container), the event aliases,
 // the controlled contract, the clear/Escape grammar, the reveal toggle and the
 // file input's indexed collection.
 

@@ -1,7 +1,6 @@
 // The autocomplete on Solid's headless path: the primitive owns the value/text
 // split, the filter and the parts; Solid owns every element. These tests pin the
-// markup the view-based adapter produced; Solid has no adapter container, so
-// every element in the tree is a part.
+// markup; Solid has no adapter container, so every element in the tree is a part.
 
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";

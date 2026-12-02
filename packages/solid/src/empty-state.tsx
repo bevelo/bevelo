@@ -6,15 +6,13 @@
 // element and the host's icon and action can be real kit components.
 //
 // `children` goes into the content part between the title and the description;
-// `icon` and `action` go into the two named regions the view-based component
-// used to portal into.
+// `icon` and `action` go into their two named regions.
 //
 // The parts that carry component-owned content are rendered here because the
-// kernel has no content slot (plan W1-14); the composition surface in
+// kernel has no content slot; the composition surface in
 // ./empty-state-parts does not reproduce it.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { Show } from "solid-js";
 import type { JSX } from "solid-js";
@@ -87,7 +85,7 @@ export function EmptyState(props: EmptyStateProps): JSX.Element {
 
   return usePart(handle, "root", () => ({
     ...channels(props as unknown as Record<string, unknown>),
-    // The view-based component's reading order: icon, title, host content,
+    // Reading order: icon, title, host content,
     // description, action.
     children: (
       <>

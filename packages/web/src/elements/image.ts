@@ -2,7 +2,7 @@
 // and shows the fallback while the image is loading or broken. A
 // `slot="fallback"` child is the fallback; otherwise the alt text is.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { imagePrimitive } from "@bevelo/core/primitives/image";
 import { defineStrictElement } from "../strict/element";

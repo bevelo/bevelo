@@ -4,7 +4,7 @@
 // children. The panel is positioned against the field while open.
 // Form-associated: the date is submitted as `YYYY-MM-DD`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { datePickerPrimitive } from "@bevelo/core/primitives/date-picker";
 import { positionElement } from "@bevelo/core";

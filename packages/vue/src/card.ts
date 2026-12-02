@@ -1,9 +1,8 @@
-// The Vue adapter for `Card` on the headless path: the primitive owns the
+// The Vue adapter for `Card`: the primitive owns the
 // surface and heading relationship; Vue places the title, description, action,
 // body content, and footer.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent, h } from "vue";
 import type { VNodeChild } from "vue";

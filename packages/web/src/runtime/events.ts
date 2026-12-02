@@ -2,7 +2,7 @@
 //
 // A component reports through the callbacks its schema declares (`onChange`,
 // `onOpenChange`, `onClick`). A custom element has no props to pass a callback
-// in, so the generated definition names the event each callback becomes and the
+// in, so the element definition names the event each callback becomes and the
 // adapter installs a stable reporter in its place: the component calls it as if
 // it were the host's function, and the host hears a CustomEvent.
 //
@@ -12,10 +12,9 @@
 //    because the component's own inner control is inside the host: a native
 //    `change` from the <input> the input component renders bubbles through the
 //    same element, so a host listening for `change` would be called twice — once
-//    by the browser and once by the kit — with different `detail` shapes. The
-//    reference ships the unnamespaced form and solves the same collision by
-//    making its events non-bubbling; a name that cannot collide is the cheaper
-//    answer, and it makes an event log readable.
+//    by the browser and once by the kit — with different `detail` shapes. A name
+//    that cannot collide is cheaper than relying on bubbling rules alone, and
+//    it makes an event log readable.
 // 2. **The detail is what the call passed.** No argument is `null` (the
 //    CustomEvent default), one argument is that value, and two or more are the
 //    argument list: a component that hands a host two values has no way to fold
@@ -26,7 +25,7 @@
 //    but an ancestor hears it only with `capture`. A dialog inside a dialog is
 //    the case: the outer one must not take the inner one's change for its own.
 //
-// @experimental — the web distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 /** `onClick` -> `bevelo-click`, `onOpenChange` -> `bevelo-open-change`. */
 export function eventNameFor(propName: string): string {

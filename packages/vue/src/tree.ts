@@ -1,4 +1,4 @@
-// The Vue adapter for `Tree` on the headless path: the primitive owns the
+// The Vue adapter for `Tree`: the primitive owns the
 // expansion machine, the visible run and the cursor; Vue owns the rows and
 // the focus orchestration (keys move the cursor, focus follows it).
 //

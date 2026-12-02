@@ -1,4 +1,4 @@
-// The Vue adapter for `Autocomplete` on the headless path: the primitive owns
+// The Vue adapter for `Autocomplete`: the primitive owns
 // the query machine and the visible filtering; Vue owns the input, the rows,
 // the blur-close wiring and the input's value re-assertion (the primitive
 // refuses characters without a state change).

@@ -75,15 +75,14 @@
 //   declares an `idSeed` option, so generated ids agree across a server render
 //   and hydration.
 //
-// What this adapter does not do, because core does not expose it yet:
+// What this adapter does not do, because core does not expose it:
 //
 // - A component-owned content/fallback slot (core's SlotDefinition has no
-//   children, plan W1-14). The host places children on the part it renders.
-// - Automatic data-part/data-slot markers (plan W1-14). A primitive that wants
-//   the old stylesheet contract writes them in its attrs.
+//   children). The host places children on the part it renders.
+// - Automatic data-part/data-slot markers. A primitive that wants them writes
+//   them in its attrs.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable — follows semver.
 
 import {
   Show,
@@ -617,8 +616,7 @@ function createPropMerger() {
 
 /** Whether this part is rendered outside the host's tree. */
 function isPortalPart(part: PrimitivePart | undefined): boolean {
-  // The kernel has no portal flag yet (plan W2-20); read it when it arrives
-  // without requiring a change here.
+  // The kernel has no portal flag; a part that carries `portal: true` is honoured.
   return part !== undefined && (part as PrimitivePart & { readonly portal?: boolean }).portal === true;
 }
 
@@ -976,7 +974,7 @@ export type HeadlessParts<
 };
 
 /**
- * UI SDK-shaped composition: Root creates the instance, every other part reads
+ * Composition by context: Root creates the instance, every other part reads
  * it from context. Every element is the host's, with the primitive's attributes
  * and listeners on it.
  *

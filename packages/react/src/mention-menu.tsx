@@ -26,8 +26,7 @@ import type { PartElementProps, RenderProp } from "./primitive";
 // `mentionMenuPrimitive` owns the derivation (the match, the filter, the active
 // row, the dismissal offset), the insertion and every attribute. This file owns
 // the elements and the one thing the kernel cannot do without a node: the caret
-// anchor. The split is the overlay batch's standing one (the kernel has no
-// element, plan W1-11):
+// anchor, because the kernel has no element:
 //
 // - **The field is the truth.** Input, caret moves and focus all report the
 //   field's live text and caret into the primitive (`typeText`/`syncCaret`), so a
@@ -41,7 +40,7 @@ import type { PartElementProps, RenderProp } from "./primitive";
 //   (./caret-mirror). `positionElement` places the panel and follows the anchor;
 //   a scroll or a resize re-measures rather than only re-positioning.
 // - **The portal and the dismissal layer.** The panel renders under core's layer
-//   root, where the view-based component's `portal: true` put it. `bindDismissals`
+//   root. `bindDismissals`
 //   closes on an outside press unless the press was in the field, and a press in
 //   the field is the field's own: the caret decides what happens next.
 // - **The write-back.** `commitToken` says a choice replaced a range; the effect
@@ -49,11 +48,9 @@ import type { PartElementProps, RenderProp } from "./primitive";
 //   `focusToken` is the primitive's "focus the field" request, so the keyboard
 //   never leaves the field while the menu is open.
 //
-// The parts surface (./mention-menu-parts) still composes the view-based
-// component: the kernel has no default content (plan W1-14), and the generated
-// projection renders the component's own rows, groups and panel contents, which a
-// headless part cannot reproduce without inventing them. That is recorded as an
-// open item rather than silently dropping the content.
+// The parts surface (./mention-menu-parts) places only the primitive's elements:
+// the kernel has no default content, so a composed host renders the rows, groups
+// and panel contents this wrapper renders for it.
 
 /** The root part's state, as a render function sees it. */
 interface MentionPartState {

@@ -1,4 +1,4 @@
-// The Vue adapter for `AlertDialog` on the headless path: the alert member of
+// The Vue adapter for `AlertDialog`: the alert member of
 // the dialog family, with its generated confirm/cancel actions.
 //
 // `v-model` (or `v-model:open`) is the open state; `confirm` and `cancel` are

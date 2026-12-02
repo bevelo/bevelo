@@ -7,7 +7,7 @@
 // matching the documented content contract. No shadow root: the kit's
 // stylesheet is page-global and its DOM is queried by page code.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { buttonPrimitive } from "@bevelo/core/primitives/button";
 import { defineStrictElement } from "../strict/element";

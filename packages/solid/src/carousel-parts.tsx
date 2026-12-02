@@ -1,18 +1,15 @@
 // The composition surface for `Carousel` on Solid: `CarouselRootPart` creates the
 // instance and provides it; each part is the primitive's element.
 //
-// `CarouselRegionPart` is the root under the view-based component's part name: the
-// region was always the root element, so a composed surface and a composed
-// region are the same node. `CarouselSlidePart`, `CarouselTilePart` and `CarouselDotPart`
+// `CarouselRegionPart` is the root under its `region` part name: the region is
+// the root element, so a composed surface and a composed region are the same
+// node. `CarouselSlidePart`, `CarouselTilePart` and `CarouselDotPart`
 // are repeated parts and take `index`.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and the
-// primitive is the surface now. It carries no `@generated` marker, which is how
-// the generator knows not to overwrite it (plan W4-41).
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { carouselPrimitive } from "@bevelo/core/primitives/carousel";
 import { createParts } from "./headless";
@@ -33,7 +30,7 @@ const parts = createParts(carouselPrimitive, {
 /** The composition root: it creates the instance and renders the region part. */
 export const CarouselRootPart = parts.Root;
 
-/** The region under the view-based component's part name. */
+/** The root element under its `region` part name. */
 export const CarouselRegionPart = parts.Root;
 
 /** The `viewport` part: the clipping box. */

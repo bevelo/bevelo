@@ -1,7 +1,7 @@
 // <bevelo-checkbox> — strict custom element. Authored light-DOM children are the
 // drawn mark inside the indicator part.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { checkboxPrimitive } from "@bevelo/core/primitives/checkbox";
 import { defineStrictElement } from "../strict/element";

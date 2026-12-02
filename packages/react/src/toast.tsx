@@ -33,14 +33,13 @@ import type { Overlays } from "./overlays";
 //
 // The two things a DOM-free kernel cannot do are both here:
 //
-// - `api.reconcile()` starts whatever timers the message list is owed. The
-//   view-based component ran it from an effect that watched `messages`; a layout
-//   effect after every commit is the same moment, and reconcile is idempotent.
+// - `api.reconcile()` starts whatever timers the message list is owed. It runs in
+//   a layout effect after every commit; reconcile is idempotent.
 // - The exit is settled by the DOM, not by the primitive: `whenSettled` reports
 //   when the closing node finished animating, and `api.settle(id)` drops the
 //   snapshot then. The same call is what prunes the entry record.
 //
-// The message's own chrome is the reference's: a title row with the status glyph
+// The message's own chrome: a title row with the status glyph
 // and the words, an optional description, an optional footer (action plus its
 // remaining-time ring, and/or a determinate progress bar) and a close button.
 // Every one of those is a part of the primitive, so the exported composition

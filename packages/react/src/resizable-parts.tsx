@@ -8,13 +8,10 @@
 // a composed root are the same element. `ResizablePanelPart` and `ResizableHandlePart`
 // are repeated parts and take `index`.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and the
-// primitive is the surface now. It carries no `@generated` marker, which is how
-// the generator knows not to overwrite it (plan W4-41).
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import type { PrimitiveResizableOptions } from "@bevelo/core/primitives/resizable";
@@ -41,5 +38,5 @@ export const ResizablePanelPart = parts.Panel;
 /** The `handle` part; address one with `index`. */
 export const ResizableHandlePart = parts.Handle;
 
-/** The root under the view-based component's part name. */
+/** The root under the component's own part name, `resizable`. */
 export const ResizableSurfacePart = parts.Root;

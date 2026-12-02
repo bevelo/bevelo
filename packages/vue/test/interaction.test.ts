@@ -1,7 +1,6 @@
-// Uncontrolled interaction on the Vue headless path: an absent controlled prop
-// is absence, not "controlled off" — Vue casts a missing Boolean prop to false,
-// and every tri-state here proved that wrong once. These tests click instead of
-// mount, because the example smoke tests cannot tell the difference.
+// Uncontrolled interaction in Vue: an absent controlled prop is absence, not
+// "controlled off", even though Vue casts a missing Boolean prop to false.
+// These tests click instead of mount, because the example smoke tests cannot tell the difference.
 
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vite-plus/test";

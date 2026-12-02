@@ -1,6 +1,5 @@
 // Colour maths for a React host: @bevelo/core's foundation module, re-exported
-// so the reference kit's import path keeps resolving. Pure maths, so there is
-// nothing for an adapter to add.
+// from this package. Pure maths, so there is nothing for an adapter to add.
 export {
   COLOR_FORMATS,
   contrastRatio,

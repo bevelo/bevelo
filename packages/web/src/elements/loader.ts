@@ -2,7 +2,7 @@
 // the minimum visible duration; the element renders the spinner and the label
 // inside the status region.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { loaderPrimitive } from "@bevelo/core/primitives/loader";
 import { defineStrictElement } from "../strict/element";

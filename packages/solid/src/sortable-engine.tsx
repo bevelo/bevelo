@@ -2,15 +2,15 @@
 // the flat props map onto `SortableStrictRoot` plus one `SortableStrictItem` per
 // row. The strict primitive owns the drag, the aria wiring, the roving tab stop
 // and the keyboard contract; the adapter binding owns every DOM effect; Solid
-// owns every element. The markup is unchanged: a `role=list` root with the
+// owns every element. The markup: a `role=list` root with the
 // visually hidden instructions first and one `role=listitem` row per id, the
 // handle glyph inside the row when `handle` is asked for.
 //
 // `ref` is the list element. The imperative surface (`cancel`, `order`) is
 // reached through the `controller` prop; the strict instance backs it.
 //
-// `frame` is accepted for source compatibility and no longer read: the motion is
-// a declarative CSS transition, so there is no frame loop left to drive.
+// `frame` is accepted and ignored: the motion is a declarative CSS transition, so
+// there is no frame loop to drive.
 //
 // @stable — follows semver.
 

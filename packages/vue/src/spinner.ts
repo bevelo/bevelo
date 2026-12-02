@@ -1,4 +1,4 @@
-// The Vue adapter for `Spinner` on the headless path: the primitive owns the
+// The Vue adapter for `Spinner`: the primitive owns the
 // role and the name; Vue owns the elements.
 //
 // @stable — follows semver.

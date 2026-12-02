@@ -1,9 +1,8 @@
-// The Vue adapter for `ErrorState` on the headless path: renders the assertive
+// The Vue adapter for `ErrorState`: renders the assertive
 // alert status, optional icon, title, host content, description, retry button,
 // and additional action controls.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
 import type { VNodeChild } from "vue";

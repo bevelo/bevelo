@@ -1,4 +1,4 @@
-// The Vue adapter for `Waterfall` on the headless path: the primitive owns the
+// The Vue adapter for `Waterfall`: the primitive owns the
 // placement machine; the channel measures the container; Vue owns the elements.
 //
 // @stable — follows semver.

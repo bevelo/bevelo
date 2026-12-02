@@ -1,4 +1,4 @@
-// The Vue strict proof: Vue owns rendering and the element; the primitive sees
+// The strict virtual list on Vue: Vue owns rendering and the element; the primitive sees
 // only measurement facts and answers with the window.
 
 import { mount } from "@vue/test-utils";

@@ -1,4 +1,4 @@
-// Fourth composition proof: click-selection joins the channel rail. Roving owns
+// Composition proof: click-selection joins the channel rail. Roving owns
 // the keys, typeahead owns typing, bindSelection owns the presses — three
 // behaviors on one container, each oblivious to the others.
 

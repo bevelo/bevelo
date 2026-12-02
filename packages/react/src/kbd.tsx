@@ -2,16 +2,14 @@
 //
 // The primitive owns the attributes and the parts; React owns every element.
 // `Kbd` renders the root `<kbd>` with the chord inside it, one `<kbd>` per key
-// and a decorative `<span>` between them, which is the markup the view-based
-// component rendered. Nothing is wrapped in a container: a kbd is the archetypal
+// and a decorative `<span>` between them. Nothing is wrapped in a container: a
+// kbd is the archetypal
 // inline component, and a `<div>` inside a `<p>` is invalid HTML.
 //
 // Keys are text (`keys`, or `label` for one key), never markup. A host that
-// wants an icon in a keycap passes it as `children`, and loses the chord form —
-// the documented behaviour of the view-based wrapper.
+// wants an icon in a keycap passes it as `children`, and loses the chord form.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";

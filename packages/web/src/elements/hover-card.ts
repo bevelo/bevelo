@@ -4,7 +4,7 @@
 // content. Set the `anchor` property to a function returning the anchor
 // element.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { hoverCardPrimitive } from "@bevelo/core/primitives/hover-card";
 import { hoverCapability } from "@bevelo/dom";

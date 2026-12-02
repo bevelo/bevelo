@@ -3,7 +3,7 @@
 // primitive owns the index, swipe and autoplay state; the element animates the
 // track toward the index and schedules the autoplay ticks.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { carouselPrimitive } from "@bevelo/core/primitives/carousel";
 import { scheduleWithTimeout } from "@bevelo/core";

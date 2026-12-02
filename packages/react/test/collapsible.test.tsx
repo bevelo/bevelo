@@ -83,7 +83,7 @@ describe("Collapsible", () => {
     expect(panelOf(host)).toBeNull();
   });
 
-  it("renders the panel, its region role and the reference once open", () => {
+  it("renders the panel, its region role and the aria-controls link once open", () => {
     const host = render(createElement(Collapsible, { id: "more", label: "More", defaultOpen: true }));
     expect(triggerOf(host).getAttribute("aria-expanded")).toBe("true");
     expect(triggerOf(host).getAttribute("aria-controls")).toBe("more-panel");

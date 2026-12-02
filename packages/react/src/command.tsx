@@ -1,17 +1,17 @@
 // The React adapter for the command palette primitive.
 //
 // `commandPrimitive` owns the open graph, the query, the filtered tree and the
-// highlight; React owns every element. Markup is the view-based component's:
+// highlight; React owns every element. The markup:
 //
 //   div[role=dialog][data-part=panel] > input[role=combobox]
 //                                    + div[data-part=status]
 //                                    + div[role=listbox] > div[role=group]...
 //                                    + div[data-slot=panel-content]
 //
-// The panel is portalled into core's layer root, exactly as the view-based
-// component portalled it, and its fixed centring style is the primitive's.
+// The panel is portalled into core's layer root, and its fixed centring style
+// is the primitive's.
 //
-// What stays here, because the kernel has no element (plan W1-11):
+// What stays here, because the kernel has no element:
 //
 // - the portal and its lifetime. `usePart`'s `portal` flag renders the panel
 //   under `layerRoot()` once the client render runs.

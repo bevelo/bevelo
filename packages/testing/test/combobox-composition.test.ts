@@ -1,4 +1,4 @@
-// Seventeenth composition proof: a combobox with no primitive. The host owns
+// Composition proof: a combobox with no primitive. The host owns
 // data, rendering, popup visibility and what selection means; the behaviors own
 // filtering, list semantics, input key policy, caret preservation and dismissal.
 

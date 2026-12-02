@@ -1,7 +1,6 @@
 // The content and collection statics on the Solid path: one component's own
 // markup, its parts' attributes, and the data-driven collections' derived states.
-// The avatar's two forms (whole and composed) are covered because the Solid
-// composition surface is new.
+// The avatar's two forms (whole and composed) are both covered.
 
 import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";

@@ -2,7 +2,7 @@
 // `<bevelo-alert-dialog-trigger>` and `<bevelo-alert-dialog-close action="..." waitUntil>`
 // companions sharing the dialog compose surface.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { alertDialogPrimitive } from "@bevelo/core/primitives/dialog";
 import { defineStrictElement } from "../strict/element";

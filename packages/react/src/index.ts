@@ -1,5 +1,5 @@
-// Every component, wrapped for React. The wrapper only places the instance's
-// element and forwards props; behaviour lives in @bevelo/core.
+// Every component, wrapped for React. A wrapper places the elements and
+// forwards props; behaviour lives in @bevelo/core.
 //
 // Each component also exports its props type (`ButtonProps`, ...), re-exported
 // here so a host can name a props object without reaching for a subpath:
@@ -751,8 +751,8 @@ export type { SkeletonProps } from "./skeleton";
 export type { SpinnerProps } from "./spinner";
 export type { StepsProps } from "./steps";
 
-// React parity subpaths: the reference kit's helper modules, re-exported from the
-// root. scripts/check-public-exports.mjs requires every name a subpath exports to
+// Helper subpaths, re-exported from the root.
+// scripts/check-public-exports.mjs requires every name a subpath exports to
 // be reachable here too, so this block is the subpaths' root half, not a second
 // surface. The overlay components and their props types are already above: the
 // ./overlays subpath re-exports the same bindings, so only the positioning

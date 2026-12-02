@@ -3,19 +3,15 @@
 // from its wrapper; this file is for the host that places the pieces itself.
 //
 // `frame` and the composition root are the same slot in the primitive: the
-// view-based component marks its root `data-part="frame"`, so both names carry
-// the frame's attributes. `image` exists only while the picture is showing and
-// `fallback` only while it is not; the primitive's `when` decides, so a host
-// renders both and gets one.
+// component marks its root `data-part="frame"`, so both names carry the frame's
+// attributes. `image` exists only while the picture is showing and `fallback`
+// only while it is not; the primitive's `when` decides, so a host renders both
+// and gets one.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and `image` is
-// still in its TARGETS. Plan W4-41 moves emission onto the primitive; until then
-// the generator refuses to overwrite this file because it carries no
-// `@generated` marker.
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { imagePrimitive } from "@bevelo/core";
 import type { PrimitiveImageOptions } from "@bevelo/core";

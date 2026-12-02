@@ -5,19 +5,17 @@
 // uses `TreeGrid` from its wrapper; this file is for the host that places the
 // pieces itself.
 //
-// The exported names and tags are the generated surface's: `TreeGridRootPart`,
-// `TreeGridCaptionPart`, `TreeGridHeadPart` and `TreeGridBodyPart`. The tags come from the
-// primitive's slots now, so the markup a part renders is the markup the composed
-// wrapper renders for the same part. The root routes props by
+// The exported parts are `TreeGridRootPart`, `TreeGridCaptionPart`,
+// `TreeGridHeadPart` and `TreeGridBodyPart`. The tags come from the primitive's
+// slots, so the markup a part renders is the markup the composed wrapper renders
+// for the same part. The root routes props by
 // `treeGridPrimitive.optionNames`.
 //
 // The primitive also publishes the rows, cells, twisty and empty-state parts.
-// They are deliberately not exported here: a new name would be unreachable from
-// the barrels this batch cannot edit, and a host that needs a row places the
-// whole `TreeGrid`.
+// They are not exported here; a host that needs a row places the whole
+// `TreeGrid`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { treeGridPrimitive } from "@bevelo/core/primitives/tree-grid";
 import { createParts } from "./headless";

@@ -6,8 +6,7 @@
 // rendered per item. A composing host that wants buttons passes `tag="button"` to
 // `StepsStepPart`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { stepsPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";

@@ -9,8 +9,7 @@
 // declaration and marks the frame `data-unusable-ratio` rather than painting a
 // square.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import type { JSX } from "solid-js";
 import { aspectRatioPrimitive } from "@bevelo/core";

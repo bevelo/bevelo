@@ -3,7 +3,7 @@
 // a result count. `bevelo-run` reports the chosen command id; `open-shortcut`
 // toggles it from the keyboard. Light-DOM children render below the list.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { commandPrimitive } from "@bevelo/core/primitives/command";
 import type { Child, CommandItem } from "@bevelo/core";

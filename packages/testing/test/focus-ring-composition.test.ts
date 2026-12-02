@@ -1,4 +1,4 @@
-// Seventeenth composition proof: custom controls draw focus rings from input
+// Composition proof: custom controls draw focus rings from input
 // modality without pretending pointer focus was keyboard focus.
 
 import { bindFocusRing } from "@bevelo/core";

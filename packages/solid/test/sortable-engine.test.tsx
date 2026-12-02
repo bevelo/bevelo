@@ -234,8 +234,8 @@ describe("Solid SortableEngine", () => {
     release();
     expect(calls).toEqual([["b", "a", "c"]]);
     expect(itemsOf(root)).toEqual(["b", "a", "c"]);
-    // The held arrangement retires with the adoption rather than writing a zero
-    // transform, which is the same visual fact.
+    // The held arrangement is dropped with the adoption rather than writing a
+    // zero transform, which is the same visual fact.
     expect(translateOf(rowOf(root, "b"))).toBeUndefined();
     expect(translateOf(rowOf(root, "a"))).toBeUndefined();
 

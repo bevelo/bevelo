@@ -45,10 +45,8 @@ import { SwitchThumbPart as SwitchPartsThumb } from "./switch-parts";
 // spelling for the hidden carrier (the kernel writes `checked`, which React
 // reads as initial state), and the host's own channels.
 //
-// Props this wrapper gained when it moved to the primitive: `render` (delegate
-// the control's element), `id`/`ref` (onto the control), `form` (onto the form
-// carrier), and `data-*`/`aria-*` (onto the control). The old container adapter
-// dropped them.
+// `render` delegates the control's element; `id`/`ref` and `data-*`/`aria-*`
+// land on the control; `form` lands on the form carrier.
 
 /** The control's part state, as a render function sees it. */
 interface SwitchPartState {
@@ -91,7 +89,7 @@ export type SwitchProps = {
   /**
    * Custom content for the moving mark; it replaces the drawn thumb. React nodes
    * render as they are; a `Child[]` (the description list a `@bevelo/icons` icon
-   * returns) is converted the way the view-based component rendered it.
+   * returns) is converted to elements.
    */
   indicator?: ReactNode | readonly Child[];
   controller?: Controller<SwitchApi> | Controller<Record<string, unknown>> | undefined;
@@ -258,7 +256,7 @@ export function Switch(props: SwitchProps): ReactNode {
       className,
       style,
       // A fragment: the mark and the form carrier sit directly inside the
-      // control, exactly as the view-based component renders them.
+      // control.
       children: createElement(Fragment, null, useCompound ? children : thumb, input),
     },
     render,

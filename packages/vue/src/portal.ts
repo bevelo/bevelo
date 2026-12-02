@@ -4,8 +4,7 @@
 // can provide a container (a shadow root, an iframe's body) to move the layer
 // under its own tree.
 //
-// @experimental — the headless Vue path is new; the shape may change in any
-// minor release.
+// Internal: not exported from any public subpath.
 
 import { inject, provide } from "vue";
 import type { InjectionKey } from "vue";

@@ -7,8 +7,7 @@
 // rendered per item. The wrapper picks `button` for the step when the host can be
 // told a step was pressed; a composing host does the same with `tag`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { stepsPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";

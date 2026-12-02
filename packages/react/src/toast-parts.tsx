@@ -5,15 +5,10 @@
 // instance and publishes it, and every part below projects that instance's
 // attributes and listeners onto the host's own element.
 //
-// It is hand-written now, not generated: the component's parts are declared by
-// `toastPrimitive`, and the generated surface read `data-part` from the
-// view-based source. The exported names are the ones the generated file shipped,
-// so a host's import does not move. (The generator is global and would overwrite
-// this file until the plan's per-batch emission lands — see the batch result's
-// unresolved list.)
+// Hand-written over the parts `toastPrimitive` declares: it carries no
+// `@generated` marker, so scripts/generate-parts.mjs leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { createElement } from "react";
 import type { ReactNode } from "react";

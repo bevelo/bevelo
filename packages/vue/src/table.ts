@@ -1,4 +1,4 @@
-// The Vue adapter for `Table` on the headless path: the primitive owns the
+// The Vue adapter for `Table`: the primitive owns the
 // sort/selection machine and the cursor; Vue owns the rows and the focus
 // orchestration (movement keys land on the row the tab stop moved to).
 //

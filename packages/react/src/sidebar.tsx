@@ -5,15 +5,13 @@
 // `<nav>` inside it, the content slot the host's nodes go into, and — for the
 // description channel a data-driven host produces — the extra nodes after it.
 //
-// The toggle stays the host's, exactly as the view-based component documented:
-// `onOpenChange` reports every request, and `ref` is the `<aside>` element. A host
+// The toggle stays the host's: `onOpenChange` reports every request, and `ref` is the `<aside>` element. A host
 // that needs to drive the shell from outside (the control that toggles it lives in
 // a header the shell does not render) passes a controller from
 // `createSidebarController()` and calls `open()`, `close()`, `toggle()` or
 // `isOpen()` on it.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
@@ -73,9 +71,8 @@ export function Sidebar(props: SidebarProps): ReactNode {
   useControllerAttach(props.controller, api);
   const capture = props.ref;
 
-  // The description channel renders after the content slot, which is what the
-  // view-based component did: the slot is the portal target for React nodes, and
-  // a description list was rendered beside it.
+  // The description channel renders after the content slot: the slot is the
+  // portal target for React nodes, and a description list renders beside it.
   const descriptions = isDescriptionList(props.children) ? props.children : undefined;
   const hostContent = descriptions === undefined
     ? (props.children as ReactNode | undefined)

@@ -14,8 +14,8 @@
 //   focuses the field from `focusToken`; a host's controlled `text` is applied
 //   only when the prop changes.
 //
-// The parts surface (./mention-menu-parts) still composes the view-based
-// component: the kernel has no default content (plan W1-14).
+// The parts surface (./mention-menu-parts) renders no default content: the kernel
+// has no content slot.
 //
 // @stable — follows semver.
 
