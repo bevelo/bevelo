@@ -224,7 +224,8 @@ export function scrollParents(el: Element): Scroller[] {
     // The root and body scroll as the window, which closes the list.
     if (node === doc.documentElement || node === doc.body) break;
     const style = view?.getComputedStyle(node);
-    if (style !== undefined && SCROLLABLE.test(style.overflowX + " " + style.overflowY)) {
+    // The shorthand too: some environments compute it without expanding the longhands.
+    if (style !== undefined && SCROLLABLE.test(style.overflow + " " + style.overflowX + " " + style.overflowY)) {
       found.push(scrollerOf(node));
     }
   }
