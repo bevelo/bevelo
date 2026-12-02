@@ -2505,6 +2505,15 @@ export type {
   TextFieldValidationTiming,
 } from "./bindings/text-field";
 export { createAsyncOptions } from "./bindings/async-options";
+export { createComboboxCompound } from "./bindings/combobox-compound";
+export type {
+  ComboboxCompound,
+  ComboboxCompoundApi,
+  ComboboxCompoundInit,
+  ComboboxCompoundProps,
+  ComboboxItemState,
+  ComboboxRowRegistration,
+} from "./bindings/combobox-compound";
 export type { AsyncOptionsBinding, AsyncOptionsBehaviorOptions } from "./bindings/async-options";
 export { createInlineEdit } from "./bindings/inline-edit";
 export type { InlineEditBinding, InlineEditCommitDetails, InlineEditOptions, InlineEditStartDetails } from "./bindings/inline-edit";
