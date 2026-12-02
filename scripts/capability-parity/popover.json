@@ -1,0 +1,24 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": ["controller", "onPayloadChange", "PopoverTrigger", "PopoverContent", "PopoverClose"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "container": {
+      "react": ["container"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "PopoverArrow": "registers the arrow element for the core `arrow` probe; every adapter accepts that schema option directly",
+    "PopoverTitle": "a plain h2 inside the content; the other adapters' content slot/snippet/children renders the same markup",
+    "PopoverDescription": "a plain p inside the content; the other adapters' content renders the same markup",
+    "PopoverShortcut": "renders the trigger's `shortcut` string in an aria-hidden kbd and binds no key; host markup produces the same element"
+  }
+}

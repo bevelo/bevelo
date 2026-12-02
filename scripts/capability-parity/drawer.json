@@ -1,0 +1,19 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": ["controller", "DrawerTrigger", "DrawerContent", "DrawerClose"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "DrawerBackdrop": "registers className/style for the core backdrop; the other adapters render the same backdrop part and style it through its attributes",
+    "DrawerTitle": "renders the panel's h2; the other adapters render the title part from `label`",
+    "DrawerDescription": "renders the panel's description; the other adapters render the description part from `description`",
+    "DrawerHandle": "the grabber part; every adapter renders the primitive's handle part with its swipe wiring",
+    "DrawerOutlet": "a div mirroring the open state as data-state; the other adapters' hosts hold the open value (v-model, bind:open, a signal, the open attribute) and render it themselves",
+    "SheetDrawer": "a Sheet preset (side left/right, one detent); every adapter's Sheet takes the same `side` and `detents`"
+  }
+}
