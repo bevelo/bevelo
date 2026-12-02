@@ -5,7 +5,7 @@
 
 import { defineComponent, h, Fragment } from "vue";
 import { tabsPrimitive } from "@bevelo/core";
-import type { PrimitiveTabsItem } from "@bevelo/core";
+import type { PrimitiveTabsApi, PrimitiveTabsItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import { vueOptions } from "./options";
@@ -34,7 +34,7 @@ export const Tabs = defineComponent({
     indicator: { type: Boolean, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  setup(props, { attrs, expose }) {
     const items = (): readonly PrimitiveTabsItem[] => (props.items as readonly PrimitiveTabsItem[] | undefined) ?? NO_ITEMS;
     const handle = usePrimitive(tabsPrimitive, schema.bind(props, () => ({
       defaultValue: props.defaultValue ?? "",
@@ -46,6 +46,8 @@ export const Tabs = defineComponent({
       label: props.label ?? "",
       indicator: props.indicator === true,
     })));
+    const api = handle.api as unknown as PrimitiveTabsApi;
+    expose({ api });
 
     return () => {
       void handle.revision.value;

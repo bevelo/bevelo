@@ -1506,15 +1506,20 @@ export type {
 // Layout.
 
 export type {
+  ScrollAreaControllerMethods,
+  ScrollAreaExtent,
   ScrollAreaOrientation,
   ScrollPosition,
 } from "./primitives/scroll-area-logic";
+export { scrollAreaControllerMethods, scrollAreaEdges } from "./primitives/scroll-area-logic";
 
 
 export type {
+  ResizableController,
   ResizableDirection,
   ResizablePanel,
 } from "./primitives/resizable-logic";
+export { RESIZABLE_COLLAPSED_AT, resizableController, resizePanelIn } from "./primitives/resizable-logic";
 
 export {
   flattenTree,
@@ -1640,6 +1645,9 @@ export {
 
 // Media and layout extras.
 export {
+  carouselAutoplayMs,
+  carouselControllerMethods,
+  carouselPlayingReason,
   carouselSlideCount,
 } from "./primitives/carousel-logic";
 
@@ -1738,6 +1746,8 @@ export type {
 } from "./primitives/autocomplete-logic";
 export type {
   CarouselApi,
+  CarouselControllerMethods,
+  CarouselPlayingSnapshot,
   CarouselReason,
 } from "./primitives/carousel-logic";
 export type {
@@ -2659,6 +2669,8 @@ export { createInlineEdit } from "./bindings/inline-edit";
 export type { InlineEditBinding, InlineEditCommitDetails, InlineEditOptions, InlineEditStartDetails } from "./bindings/inline-edit";
 export { bindStickToBottom } from "./bindings/stick-to-bottom";
 export type { StickToBottomBinding, StickToBottomOptions } from "./bindings/stick-to-bottom";
+export { bindSegmentedIndicator, segmentedIndicatorDirection } from "./bindings/segmented-indicator";
+export type { SegmentedIndicatorBox, SegmentedIndicatorDirection } from "./bindings/segmented-indicator";
 export type { ControlBinding, ControlBindingOptions, FormCarrierBinding } from "./bindings/control";
 export { bindGridFocus } from "./bindings/grid-focus";
 export type { GridFocusBinding, GridFocusBindingOptions } from "./bindings/grid-focus";

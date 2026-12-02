@@ -1,0 +1,25 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "indicator": {
+      "react": ["SegmentedControlIndicator"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "parts": {
+      "react": ["SegmentedControlItem"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

@@ -1,7 +1,11 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { PrimitiveSegmentedControlItem, PrimitiveSegmentedControlOptions } from "@bevelo/core";
+  import type {
+    PrimitiveSegmentedControlApi,
+    PrimitiveSegmentedControlItem,
+    PrimitiveSegmentedControlOptions,
+  } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** One segment, as the `item` snippet receives it. */
@@ -19,9 +23,16 @@
       {
         /** Renders a segment's content; the label text when left out. */
         item?: Snippet<[SegmentedControlItemState]> | undefined;
+        /** Renders the measured sliding indicator after the segments. */
+        indicator?: boolean | undefined;
       },
       HTMLDivElement
     > {}
+
+  /** The primitive's api plus `setValue`, returned by the instance's `api()`. */
+  export type SegmentedControlApi = PrimitiveSegmentedControlApi & {
+    setValue(value: string | null): void;
+  };
 </script>
 
 <script lang="ts">
@@ -30,12 +41,16 @@
   // injected from @bevelo/dom, the RTL-aware probe); Svelte owns the row. A
   // prevented default on keydown is the machine saying it moved — the probe
   // puts focus on the active segment.
-  import { segmentedControlPrimitive } from "@bevelo/core";
+  import { bindSegmentedIndicator, segmentedControlPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   const NO_ITEMS: readonly PrimitiveSegmentedControlItem[] = [];
 
-  let { value = $bindable(), item: itemSnippet, ...rest }: SegmentedControlProps = $props();
+  let { value = $bindable(), item: itemSnippet, indicator = false, ...rest }: SegmentedControlProps = $props();
+
+  function measured(element: HTMLElement): { destroy(): void } {
+    return { destroy: bindSegmentedIndicator(element) };
+  }
 
   const split = $derived(splitOptions(segmentedControlPrimitive, rest));
   const _uid = $props.id();
@@ -53,10 +68,17 @@
     };
   }, _uid);
 
+  /** The primitive's api, plus `setValue`, which selects as a click would. */
+  export function api(): SegmentedControlApi {
+    return Object.assign(Object.create(handle.api) as PrimitiveSegmentedControlApi, {
+      setValue: (next: string | null) => handle.api.select(next ?? ""),
+    });
+  }
+
   const root = $derived(handle.part("root"));
   const rows = $derived(split.options.items ?? NO_ITEMS);
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#each rows as item, index (item.value)}{@const part = handle.part("control-item", { index })}{#if part}{@const state = part.state as unknown as { checked: boolean; disabled: boolean }}<svelte:element this={part.tag} {...partProps(part)}>{#if itemSnippet}{@render itemSnippet({ item, index, checked: state.checked, disabled: state.disabled })}{:else}{item.label}{/if}</svelte:element>{/if}{/each}</svelte:element>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#each rows as item, index (item.value)}{@const part = handle.part("control-item", { index })}{#if part}{@const state = part.state as unknown as { checked: boolean; disabled: boolean }}<svelte:element this={part.tag} {...partProps(part)}>{#if itemSnippet}{@render itemSnippet({ item, index, checked: state.checked, disabled: state.disabled })}{:else}{item.label}{/if}</svelte:element>{/if}{/each}{#if indicator}<span use:measured data-slot="segmented-control-indicator" data-part="indicator" aria-hidden="true"></span>{/if}</svelte:element>
 {/if}

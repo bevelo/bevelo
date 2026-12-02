@@ -10,8 +10,8 @@
 export { Icon } from "./icon";
 export type { IconProps } from "./icon";
 
-export { Accordion } from "./accordion";
-export type { AccordionProps } from "./accordion";
+export { Accordion, createAccordionController } from "./accordion";
+export type { AccordionApi, AccordionProps } from "./accordion";
 export { AlertDialog } from "./alert-dialog";
 export type { AlertDialogProps } from "./alert-dialog";
 export { Autocomplete } from "./autocomplete";
@@ -39,14 +39,14 @@ export {
   CalendarYearSelect,
 } from "./calendar-compound";
 export type { CalendarDayState, CalendarWeekCellState } from "./calendar-compound";
-export { Carousel } from "./carousel";
-export type { CarouselProps } from "./carousel";
+export { Carousel, createCarouselController } from "./carousel";
+export type { CarouselApi, CarouselProps } from "./carousel";
 export { CheckboxGroup } from "./checkbox-group";
 export type { CheckboxGroupProps } from "./checkbox-group";
 export { Checkbox } from "./checkbox";
 export type { CheckboxProps } from "./checkbox";
-export { Collapsible } from "./collapsible";
-export type { CollapsibleProps } from "./collapsible";
+export { Collapsible, createCollapsibleController } from "./collapsible";
+export type { CollapsibleApi, CollapsibleProps } from "./collapsible";
 export {
   ColorPicker,
   ColorPickerAlphaThumb,
@@ -186,12 +186,12 @@ export { Radio, createRadioGroupController } from "./radio";
 export type { RadioProps } from "./radio";
 export { Rating, createRatingController } from "./rating";
 export type { RatingProps } from "./rating";
-export { Resizable } from "./resizable";
+export { Resizable, createResizableController } from "./resizable";
 export type { ResizableProps } from "./resizable";
-export { ScrollArea } from "./scroll-area";
-export type { ScrollAreaProps } from "./scroll-area";
-export { SegmentedControl } from "./segmented-control";
-export type { SegmentedControlProps } from "./segmented-control";
+export { ScrollArea, createScrollAreaController } from "./scroll-area";
+export type { ScrollAreaApi, ScrollAreaProps } from "./scroll-area";
+export { SegmentedControl, SegmentedControlIndicator, createSegmentedControlController } from "./segmented-control";
+export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-control";
 export { Select } from "./select";
 export type { SelectProps } from "./select";
 export { createSelectController } from "./select";
@@ -241,14 +241,14 @@ export { Switch, createSwitchController } from "./switch";
 export type { SwitchProps } from "./switch";
 export { Table } from "./table";
 export type { TableProps } from "./table";
-export { Tabs } from "./tabs";
-export type { TabsProps } from "./tabs";
+export { Tabs, TabsRoot, TabsList, TabsTab, TabsPanel, TabsIndicator, createTabsController } from "./tabs";
+export type { TabsApi, TabsProps } from "./tabs";
 export { Textarea, createTextareaController } from "./textarea";
 export type { TextareaApi, TextareaProps } from "./textarea";
 export { TimeInput } from "./time-input";
 export type { TimeInputProps } from "./time-input";
-export { Timeline } from "./timeline";
-export type { TimelineProps } from "./timeline";
+export { Timeline, createTimelineController } from "./timeline";
+export type { TimelineController, TimelineProps } from "./timeline";
 export {
   Toast,
   ToastRegion,

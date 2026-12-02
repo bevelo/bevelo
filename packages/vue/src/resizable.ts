@@ -8,7 +8,8 @@ import { defineComponent } from "vue";
 import type { VNodeChild } from "vue";
 import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import type { PrimitiveResizableOptions } from "@bevelo/core/primitives/resizable";
-import type { ResizablePanel } from "@bevelo/core";
+import { resizableController } from "@bevelo/core";
+import type { ResizableController, ResizablePanel } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 
@@ -27,11 +28,32 @@ export const Resizable = defineComponent({
     label: { type: String, default: "" },
     id: { type: String, required: false },
   },
-  emits: schema.emits,
-  setup(props, { attrs, slots }) {
+  emits: {
+    ...schema.emits,
+    /** The layout after a gesture, with `{ reason }`, beside `resize`. */
+    layoutChange: (_layout: number[], _details: { readonly reason: string }) => true,
+    /** The committed layout, with `{ reason }`, beside `resize`. */
+    layoutCommit: (_layout: number[], _details: { readonly reason: string }) => true,
+  },
+  setup(props, { attrs, slots, emit, expose }) {
+    const panelList = (): readonly ResizablePanel[] =>
+      (props.panels as readonly ResizablePanel[] | undefined) ?? EMPTY_PANELS;
+    // The primitive reports a committed layout once; the layout events are the
+    // same report under the names and `{ reason }` payload the other adapters use.
+    const reportLayout = (sizes: number[]): void => {
+      emit("resize", sizes);
+      emit("layoutChange", sizes, { reason: "drag" });
+      emit("layoutCommit", sizes, { reason: "drag" });
+    };
     const handle = usePrimitive(resizablePrimitive, schema.bind(props, () => ({
-      panels: (props.panels as readonly ResizablePanel[] | undefined) ?? EMPTY_PANELS,
+      panels: panelList(),
+      onResize: reportLayout,
     } as Partial<PrimitiveResizableOptions>)));
+    const api: ResizableController = resizableController(
+      handle.api as unknown as { sizes(): readonly number[]; adjust(index: number, move: number): void },
+      panelList,
+    );
+    expose({ api });
 
     return () => {
       void handle.revision.value;

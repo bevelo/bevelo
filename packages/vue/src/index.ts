@@ -11,7 +11,7 @@ export { Icon } from "./icon";
 export type { IconProps } from "./icon";
 
 export { Accordion } from "./accordion";
-export type { AccordionProps } from "./accordion";
+export type { AccordionApi, AccordionProps } from "./accordion";
 export { Alert } from "./alert";
 export type { AlertProps } from "./alert";
 export { AlertDialog } from "./alert-dialog";
@@ -54,13 +54,13 @@ export {
 export { Card } from "./card";
 export type { CardProps } from "./card";
 export { Carousel } from "./carousel";
-export type { CarouselProps } from "./carousel";
+export type { CarouselApi, CarouselProps } from "./carousel";
 export { CheckboxGroup } from "./checkbox-group";
 export type { CheckboxGroupProps } from "./checkbox-group";
 export { Checkbox } from "./checkbox";
 export type { CheckboxProps } from "./checkbox";
 export { Collapsible } from "./collapsible";
-export type { CollapsibleProps } from "./collapsible";
+export type { CollapsibleApi, CollapsibleProps } from "./collapsible";
 export {
   ColorPicker,
   ColorPickerAlphaThumb,
@@ -217,9 +217,9 @@ export type { RatingProps } from "./rating";
 export { Resizable } from "./resizable";
 export type { ResizableProps } from "./resizable";
 export { ScrollArea } from "./scroll-area";
-export type { ScrollAreaProps } from "./scroll-area";
-export { SegmentedControl } from "./segmented-control";
-export type { SegmentedControlProps } from "./segmented-control";
+export type { ScrollAreaApi, ScrollAreaProps } from "./scroll-area";
+export { SegmentedControl, SegmentedControlIndicator } from "./segmented-control";
+export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-control";
 export { Select } from "./select";
 export type { SelectProps } from "./select";
 export type { SelectApi, SelectEmptySlotProps, SelectValueSlotProps } from "./select";
@@ -250,7 +250,7 @@ export type { TextareaProps } from "./textarea";
 export { TimeInput } from "./time-input";
 export type { TimeInputProps } from "./time-input";
 export { Timeline } from "./timeline";
-export type { TimelineProps } from "./timeline";
+export type { TimelineController, TimelineProps } from "./timeline";
 export {
   Toast,
   ToastRegion,
@@ -400,6 +400,7 @@ export { SpinnerRootPart, SpinnerRingPart } from "./spinner-parts";
 export { StepsRootPart, StepsIndicatorPart, StepsLabelsPart, StepsLabelPart, StepsDescriptionPart, StepsStepPart } from "./steps-parts";
 export { SwitchRootPart, SwitchThumbPart } from "./switch-parts";
 export { TableRootPart, TableCaptionPart, TableHeadPart, TableBodyPart } from "./table-parts";
+export { TabsRootPart, TabsListPart, TabsTabPart, TabsIconPart, TabsPanelPart, TabsIndicatorPart } from "./tabs-parts";
 export { TextareaRootPart, TextareaTextareaWrapperPart } from "./textarea-parts";
 export { TimeInputRootPart, TimeInputInputSegmentPart, TimeInputInputPart } from "./time-input-parts";
 export { TimelineRootPart, TimelineSurfacePart, TimelineIconPart, TimelineConnectorPart, TimelineTitlePart, TimelineStatusPart, TimelineDescriptionPart, TimelineTimePart, TimelineItemPart } from "./timeline-parts";

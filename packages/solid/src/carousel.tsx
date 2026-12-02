@@ -15,15 +15,31 @@
 //
 // @stable — follows semver.
 
-import { For, createMemo, onCleanup } from "solid-js";
+import { For, createEffect, createMemo, on, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
 import { isServer } from "solid-js/web";
 import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
 import type { Animation, Driver, Scheduler } from "@bevelo/motion";
-import { isDescriptionList, scheduleWithTimeout } from "@bevelo/core";
-import type { Child, PrimitiveOptions, Schedule } from "@bevelo/core";
+import {
+  carouselAutoplayMs,
+  carouselControllerMethods,
+  carouselPlayingReason,
+  isDescriptionList,
+  scheduleWithTimeout,
+} from "@bevelo/core";
+import type { CarouselControllerMethods, Child, PrimitiveOptions, Schedule } from "@bevelo/core";
 import { carouselPrimitive } from "@bevelo/core/primitives/carousel";
-import type { PrimitiveCarouselOptions } from "@bevelo/core/primitives/carousel";
+import type { PrimitiveCarouselApi, PrimitiveCarouselOptions } from "@bevelo/core/primitives/carousel";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+
+/** The imperative half of a `Carousel`: the primitive's api plus pages counted from 1 and play/pause. */
+export type CarouselApi = PrimitiveCarouselApi & CarouselControllerMethods;
+
+/** A controller for a `Carousel`: its api, once the region is mounted. */
+export function createCarouselController(): Controller<CarouselApi> {
+  return createController<CarouselApi>();
+}
 import { descriptionNodes, hostProps } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
@@ -50,6 +66,22 @@ export type CarouselProps = {
   autoplayMs?: number;
   /** Reports every index change the component made. */
   onChange?: (index: number) => void;
+  /** Controlled autoplay: false holds the manual pause, true releases it. */
+  playing?: boolean;
+  /** Whether autoplay starts running; false starts it paused. */
+  defaultPlaying?: boolean;
+  /** Autoplay started or stopped, with the pause reason that changed. */
+  onPlayingChange?: (playing: boolean, details: { readonly reason: string }) => void;
+  /** A slide animation came to rest on this page, counted from 1. */
+  onPageChangeComplete?: (page: number) => void;
+  /** Receives the component's api while mounted. */
+  controller?: Controller<CarouselApi>;
+  /** The previous button's content; a chevron when left out. */
+  previousIcon?: JSX.Element;
+  /** The next button's content; a chevron when left out. */
+  nextIcon?: JSX.Element;
+  /** The play/pause button's content from whether autoplay is running. */
+  autoplayLabel?: (state: { readonly playing: boolean }) => JSX.Element;
   /** Slide content, positionally: children[i] is slide i. */
   children?: JSX.Element | readonly Child[];
   /** Timer injection for autoplay; defaults to a setTimeout wrapper. */
@@ -101,6 +133,14 @@ const OWNED = [
   "schedule",
   "scheduler",
   "reducedMotion",
+  "playing",
+  "defaultPlaying",
+  "onPlayingChange",
+  "onPageChangeComplete",
+  "controller",
+  "previousIcon",
+  "nextIcon",
+  "autoplayLabel",
 ] as const;
 
 /** The user's motion preference, read on the client only. */
@@ -181,7 +221,7 @@ export function Carousel(props: CarouselProps): JSX.Element {
       orientation: props.orientation ?? "horizontal",
       swipe: props.swipe !== false,
       label: props.label ?? "Carousel",
-      autoplayMs: props.autoplayMs ?? 0,
+      autoplayMs: carouselAutoplayMs(props.autoplayMs, props.playing, props.defaultPlaying),
       reducedMotion: reduced(),
     };
     if (props.index !== undefined) options.index = props.index;
@@ -191,6 +231,36 @@ export function Carousel(props: CarouselProps): JSX.Element {
   const presented = handle as unknown as CarouselHandle;
   const api = handle.api;
   const state = (): CarouselRootState => handle.state() as unknown as CarouselRootState;
+  useControllerAttach(
+    props.controller,
+    Object.create(api, Object.getOwnPropertyDescriptors(carouselControllerMethods(api))) as CarouselApi,
+  );
+
+  // `playing` holds or releases the manual pause; `defaultPlaying: false`
+  // starts with it held.
+  if (props.playing === false || (props.playing === undefined && props.defaultPlaying === false)) {
+    api.setReason("manual", true);
+  }
+  createEffect(
+    on(
+      () => props.playing,
+      (next) => {
+        if (next !== undefined) api.setReason("manual", !next);
+      },
+      { defer: true },
+    ),
+  );
+  const snapshot = () => {
+    const current = handle.instance.get() as { playing: boolean; reasons?: readonly string[] };
+    return { playing: current.playing, reasons: current.reasons ?? [] };
+  };
+  let seen = snapshot();
+  const reportPlaying = (): void => {
+    const now = snapshot();
+    const reason = carouselPlayingReason(seen, now);
+    seen = now;
+    if (reason !== undefined) props.onPlayingChange?.(now.playing, { reason });
+  };
 
   const scheduler: Scheduler = props.scheduler ?? createScheduler();
   const driver: Driver = { scheduler, reducedMotion: reduced };
@@ -230,6 +300,7 @@ export function Carousel(props: CarouselProps): JSX.Element {
       onComplete: () => {
         animation = undefined;
         api.setPercent(target);
+        props.onPageChangeComplete?.(target / 100 + 1);
       },
     });
   };
@@ -241,7 +312,7 @@ export function Carousel(props: CarouselProps): JSX.Element {
     const current = handle.instance.get();
     const key =
       String(current.playing) + "|" + String(current.count) + "|" + String(api.index()) + "|" +
-      String(props.autoplayMs ?? 0);
+      String(carouselAutoplayMs(props.autoplayMs, props.playing, props.defaultPlaying));
     if (key === autoplayKey) return;
     autoplayKey = key;
     timer?.cancel();
@@ -250,10 +321,11 @@ export function Carousel(props: CarouselProps): JSX.Element {
     timer = (props.schedule ?? scheduleWithTimeout)(() => {
       timer = undefined;
       api.tick();
-    }, props.autoplayMs ?? 0);
+    }, carouselAutoplayMs(props.autoplayMs, props.playing, props.defaultPlaying));
   };
 
   const sync = (): void => {
+    reportPlaying();
     syncMotion();
     syncAutoplay();
   };
@@ -285,10 +357,13 @@ export function Carousel(props: CarouselProps): JSX.Element {
   );
   const track = usePart(presented, "track", { children: slidesView });
   const viewport = usePart(presented, "viewport", { children: track });
-  const previous = usePart(presented, "previous", { children: chevron("previous") });
-  const next = usePart(presented, "next", { children: chevron("next") });
+  const previous = usePart(presented, "previous", () => ({ children: props.previousIcon ?? chevron("previous") }));
+  const next = usePart(presented, "next", () => ({ children: props.nextIcon ?? chevron("next") }));
   const autoplay = usePart(presented, "autoplay", () => ({
-    children: state().controlPaused ? "Play" : "Pause",
+    children:
+      props.autoplayLabel === undefined
+        ? state().controlPaused ? "Play" : "Pause"
+        : props.autoplayLabel({ playing: state().playing }),
   }));
   const dots = usePart(presented, "dots", { children: dotsView });
   const progress = usePart(presented, "progress", { children: <div /> });

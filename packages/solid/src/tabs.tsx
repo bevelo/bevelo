@@ -41,6 +41,16 @@ import type {
 import { renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+
+/** The imperative half of a `Tabs`: the primitive's api, reached through a controller. */
+export type TabsApi = PrimitiveTabsApi;
+
+/** A controller for a `Tabs`: its api (`select`, `selectedValue`, `setFocus`...) once mounted. */
+export function createTabsController(): Controller<TabsApi> {
+  return createController<TabsApi>();
+}
 
 export type TabsProps = {
   /** The host's selected value. A present value makes the tabs controlled. */
@@ -63,6 +73,8 @@ export type TabsProps = {
   label?: string;
   /** Publishes the measured indicator inside the tablist. */
   indicator?: boolean;
+  /** Receives the component's api while mounted. */
+  controller?: Controller<TabsApi>;
   /** Replace the root element. It receives the part's props and state. */
   render?: HeadlessPartRender<Record<string, unknown>>;
   /** The root element. */
@@ -120,6 +132,7 @@ const OPTION_KEYS = [
   "label",
   "indicator",
   "render",
+  "controller",
 ] as const;
 
 /** The primitive options for a props object, read reactively when it is a proxy. */
@@ -224,6 +237,7 @@ function TabsWhole(props: TabsProps): JSX.Element {
   const handle = usePrimitive(tabsPrimitive, () =>
     tabsOptions(local, local.items ?? NO_ITEMS),
   );
+  useControllerAttach(local.controller, handle.api);
 
   // Built once: the elements follow the state themselves, and the two memos
   // rebuild only the rows when the item list changes.
@@ -270,7 +284,10 @@ const TabsContext = createContext<TabsScope | undefined>(undefined);
 function TabsComposition(props: ComposedTabsProps): JSX.Element {
   const [local] = splitProps(props, [...OPTION_KEYS, "children"]);
   const items = createMemo(() => local.items ?? NO_ITEMS);
-  const handle = usePrimitive(tabsPrimitive, () => tabsOptions(local, items()));
+  // The indicator part is published whenever parts are composed: it renders
+  // only where a TabsIndicator asks for it.
+  const handle = usePrimitive(tabsPrimitive, () => ({ ...tabsOptions(local, items()), indicator: true }));
+  useControllerAttach(local.controller, handle.api);
   // A getter, so a host that swaps the item list does not need to re-create the
   // root for the parts to see it.
   const scope: TabsScope = {
@@ -436,4 +453,14 @@ export function TabsPanel(props: TabsNamedPartProps): JSX.Element {
     local.render,
     partOptions(local, address),
   );
+}
+
+/**
+ * The measured active-tab indicator, placed inside `TabsList`. The composition
+ * root publishes the part, so it renders wherever the host puts it.
+ */
+export function TabsIndicator(props: TabsPartProps): JSX.Element {
+  const [local, rest] = splitProps(props, ["render", "tag"]);
+  const scope = useTabsScope("TabsIndicator");
+  return usePart(scope.handle, "indicator", () => rest, local.render, partOptions(local));
 }

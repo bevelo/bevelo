@@ -37,6 +37,22 @@ export type PaginationProps = {
   defaultPage?: number;
   /** Total pages, at least one. */
   pageCount?: number;
+  /** Total item count; with `pageSize` it derives the page count when `pageCount` is absent. */
+  total?: number;
+  /** Items per page, read with `total`. */
+  pageSize?: number;
+  /** Renders a page button's content; the page number when left out. */
+  item?: (state: { readonly page: number; readonly current: boolean }) => JSX.Element;
+  /** Content of the first-page button. */
+  firstLabel?: JSX.Element;
+  /** Content of the previous-page button. */
+  previousLabel?: JSX.Element;
+  /** Content of the next-page button. */
+  nextLabel?: JSX.Element;
+  /** Content of the last-page button. */
+  lastLabel?: JSX.Element;
+  /** Content of a folded gap in the page list. */
+  ellipsis?: JSX.Element;
   /** Neighbours on each side of the current page. */
   siblingCount?: number;
   disabled?: boolean;
@@ -68,6 +84,14 @@ const OPTION_KEYS = [
   "render",
   "ref",
   "controller",
+  "total",
+  "pageSize",
+  "item",
+  "firstLabel",
+  "previousLabel",
+  "nextLabel",
+  "lastLabel",
+  "ellipsis",
 ] as const;
 
 type PaginationPrimitiveHandle = HeadlessHandle<
@@ -90,12 +114,16 @@ interface PaginationRootState {
 function PaginationPageNode(props: {
   readonly handle: PaginationPrimitiveHandle;
   readonly page: number;
+  readonly item: ((state: { readonly page: number; readonly current: boolean }) => JSX.Element) | undefined;
 }): JSX.Element {
   return usePart(
     props.handle,
     "page",
     () => ({
-      children: String(props.page),
+      children:
+        props.item === undefined
+          ? String(props.page)
+          : props.item({ page: props.page, current: (props.handle.state() as unknown as { page: number }).page === props.page }),
     }),
     undefined,
     { scope: String(props.page) },
@@ -106,6 +134,7 @@ function PaginationPageNode(props: {
 function PaginationEllipsisNode(props: {
   readonly handle: PaginationPrimitiveHandle;
   readonly side: "start" | "end";
+  readonly mark: JSX.Element;
 }): JSX.Element {
   return usePart(
     props.handle,
@@ -113,7 +142,7 @@ function PaginationEllipsisNode(props: {
     () => ({
       children: (
         <span aria-hidden="true" data-ellipsis={props.side}>
-          {"\u2026"}
+          {props.mark ?? "\u2026"}
         </span>
       ),
     }),
@@ -126,7 +155,7 @@ function PaginationEllipsisNode(props: {
 function PaginationStepNode(props: {
   readonly handle: PaginationPrimitiveHandle;
   readonly direction: "first" | "previous" | "next" | "last";
-  readonly label: string;
+  readonly label: JSX.Element;
 }): JSX.Element {
   return usePart(props.handle, props.direction, () => ({ children: props.label }));
 }
@@ -137,7 +166,11 @@ export function Pagination(props: PaginationProps): JSX.Element {
   const options = (): PrimitivePaginationOptions => ({
     ...(local.page === undefined ? {} : { page: local.page }),
     ...(local.defaultPage === undefined ? {} : { defaultPage: local.defaultPage }),
-    ...(local.pageCount === undefined ? {} : { pageCount: local.pageCount }),
+    ...(local.pageCount !== undefined
+      ? { pageCount: local.pageCount }
+      : local.total !== undefined && (local.pageSize ?? 10) > 0
+        ? { pageCount: Math.max(1, Math.ceil(local.total / (local.pageSize ?? 10))) }
+        : {}),
     ...(local.siblingCount === undefined ? {} : { siblingCount: local.siblingCount }),
     ...(local.disabled === undefined ? {} : { disabled: local.disabled }),
     ...(local.label === undefined ? {} : { label: local.label }),
@@ -181,27 +214,27 @@ export function Pagination(props: PaginationProps): JSX.Element {
   const list = (): JSX.Element => (
     <ul data-slot="pagination-list">
       <li data-slot="pagination-item">
-        <PaginationStepNode handle={handle} direction="first" label="First" />
+        <PaginationStepNode handle={handle} direction="first" label={local.firstLabel ?? "First"} />
       </li>
       <li data-slot="pagination-item">
-        <PaginationStepNode handle={handle} direction="previous" label="Previous" />
+        <PaginationStepNode handle={handle} direction="previous" label={local.previousLabel ?? "Previous"} />
       </li>
       <For each={range()}>
         {(entry) =>
           entry.type === "page" ? (
             <li data-slot="pagination-item">
-              <PaginationPageNode handle={handle} page={entry.page} />
+              <PaginationPageNode handle={handle} page={entry.page} item={local.item} />
             </li>
           ) : (
-            <PaginationEllipsisNode handle={handle} side={entry.side} />
+            <PaginationEllipsisNode handle={handle} side={entry.side} mark={local.ellipsis} />
           )
         }
       </For>
       <li data-slot="pagination-item">
-        <PaginationStepNode handle={handle} direction="next" label="Next" />
+        <PaginationStepNode handle={handle} direction="next" label={local.nextLabel ?? "Next"} />
       </li>
       <li data-slot="pagination-item">
-        <PaginationStepNode handle={handle} direction="last" label="Last" />
+        <PaginationStepNode handle={handle} direction="last" label={local.lastLabel ?? "Last"} />
       </li>
     </ul>
   );

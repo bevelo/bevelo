@@ -15,9 +15,22 @@ import type { JSX } from "solid-js";
 import type { Child } from "@bevelo/core";
 import { scrollAreaPrimitive } from "@bevelo/core/primitives/scroll-area";
 import type {
+  PrimitiveScrollAreaApi,
   ScrollAreaOrientation,
   ScrollPosition,
 } from "@bevelo/core/primitives/scroll-area";
+import { scrollAreaControllerMethods } from "@bevelo/core";
+import type { ScrollAreaControllerMethods, ScrollAreaExtent } from "@bevelo/core";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+
+/** The imperative half of a `ScrollArea`: the primitive's api plus the edge answers and `scrollToStart`. */
+export type ScrollAreaApi = PrimitiveScrollAreaApi & ScrollAreaControllerMethods;
+
+/** A controller for a `ScrollArea`: its api, once the region is mounted. */
+export function createScrollAreaController(): Controller<ScrollAreaApi> {
+  return createController<ScrollAreaApi>();
+}
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 import { descriptionNodes } from "./headless-props";
@@ -37,6 +50,12 @@ export interface ScrollAreaProps {
   id?: string;
   /** Replace the root's element. It receives the part's props and state. */
   render?: HeadlessPartRender<Record<string, unknown>>;
+  /** Scrollbar visibility mode, published as `data-type` for the stylesheet. */
+  type?: "hover" | "scroll" | "auto" | "always";
+  /** Text direction of the region. */
+  dir?: "ltr" | "rtl";
+  /** Receives the component's api while mounted. */
+  controller?: Controller<ScrollAreaApi>;
 }
 
 /** A node-valued prop as Solid content: a description list, or nodes as they are. */
@@ -60,6 +79,15 @@ export function ScrollArea(props: ScrollAreaProps): JSX.Element {
 
   // Every part is read once: a `when`-excluded part renders nothing, and Solid's
   // elements keep their identity across state changes.
+  const raw = handle.api as unknown as PrimitiveScrollAreaApi;
+  useControllerAttach(
+    props.controller,
+    Object.create(
+      raw,
+      Object.getOwnPropertyDescriptors(scrollAreaControllerMethods(raw, () => handle.state() as unknown as ScrollAreaExtent)),
+    ) as ScrollAreaApi,
+  );
+
   const content = usePart(handle, "content", () => ({
     children: contentOf(props.children),
   }));
@@ -77,7 +105,11 @@ export function ScrollArea(props: ScrollAreaProps): JSX.Element {
   return usePart(
     handle,
     "root",
-    () => ({ children: [viewport, barX, barY, corner] }),
+    () => ({
+      ...(props.type === undefined ? {} : { "data-type": props.type }),
+      ...(props.dir === undefined ? {} : { dir: props.dir }),
+      children: [viewport, barX, barY, corner],
+    }),
     props.render,
   );
 }

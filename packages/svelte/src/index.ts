@@ -12,6 +12,7 @@ export {
   default as Accordion,
   type AccordionItemState,
   type AccordionProps,
+  type AccordionApi,
 } from "./accordion.svelte";
 export { default as Alert, type AlertProps } from "./alert.svelte";
 export { default as AlertDialog, type AlertDialogProps } from "./alert-dialog.svelte";
@@ -33,10 +34,10 @@ export {
 export { default as Button, type ButtonProps } from "./button.svelte";
 export { default as Calendar, type CalendarProps } from "./calendar.svelte";
 export { default as Card, type CardProps } from "./card.svelte";
-export { default as Carousel, type CarouselProps } from "./carousel.svelte";
+export { default as Carousel, type CarouselApi, type CarouselProps } from "./carousel.svelte";
 export { default as CheckboxGroup, type CheckboxGroupProps } from "./checkbox-group.svelte";
 export { default as Checkbox, type CheckboxProps } from "./checkbox.svelte";
-export { default as Collapsible, type CollapsibleProps } from "./collapsible.svelte";
+export { default as Collapsible, type CollapsibleApi, type CollapsibleProps } from "./collapsible.svelte";
 export { default as ColorPicker, type ColorPickerProps } from "./color-picker.svelte";
 export type { ColorPickerApi, ColorPickerPartProps } from "./color-picker-context.js";
 export { default as ColorPickerArea } from "./color-picker-area.svelte";
@@ -177,9 +178,10 @@ export {
   type ResizablePanelState,
   type ResizableProps,
 } from "./resizable.svelte";
-export { default as ScrollArea, type ScrollAreaProps } from "./scroll-area.svelte";
+export { default as ScrollArea, type ScrollAreaApi, type ScrollAreaProps } from "./scroll-area.svelte";
 export {
   default as SegmentedControl,
+  type SegmentedControlApi,
   type SegmentedControlItemState,
   type SegmentedControlProps,
 } from "./segmented-control.svelte";
@@ -222,7 +224,7 @@ export { default as Table, type TableCellState, type TableProps } from "./table.
 export { default as Tabs, type TabsItemState, type TabsProps } from "./tabs.svelte";
 export { default as Textarea, type TextareaProps } from "./textarea.svelte";
 export { default as TimeInput, type TimeInputProps } from "./time-input.svelte";
-export { default as Timeline, type TimelineProps } from "./timeline.svelte";
+export { default as Timeline, type TimelineController, type TimelineProps } from "./timeline.svelte";
 export { default as Toast, type ToastItemControls, type ToastProps } from "./toast.svelte";
 export { createToaster } from "./toaster.js";
 export type { Toaster, ToasterItem, ToasterOptions, ToasterStatus, ToastInput } from "./toaster.js";

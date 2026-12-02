@@ -1,0 +1,22 @@
+{
+  "capabilities": {
+    "icon": {
+      "react": ["icon", "ToggleIcon"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "group": {
+      "react": ["value"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "id": "the element id: React's Toggle takes it in its props type but places no element props on the button, and the other adapters pass host attributes, id included, through to their root",
+    "ToggleGroup": "a re-export of ToggleGroup from the toggle module; every adapter ships ToggleGroup as its own component"
+  }
+}

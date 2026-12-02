@@ -8,6 +8,16 @@ import type { Child } from "@bevelo/core";
 import { isDescriptionContent, renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+
+/** The imperative half of a `Collapsible`, reached through its `controller`. */
+export interface CollapsibleApi {
+  open(): void;
+  close(): void;
+  toggle(): void;
+  setOpen(open: boolean): void;
+}
 
 // The Solid adapter for the collapsible primitive.
 //
@@ -41,6 +51,7 @@ const OPTION_KEYS = [
   "onOpenChange",
   "render",
   "ref",
+  "controller",
 ] as const;
 
 export type CollapsibleProps = {
@@ -65,6 +76,8 @@ export type CollapsibleProps = {
   render?: HeadlessPartRender<Record<string, unknown>>;
   /** The root element. */
   ref?: unknown;
+  /** Receives the component's api (`open`, `close`, `toggle`, `setOpen`) while mounted. */
+  controller?: Controller<CollapsibleApi>;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
@@ -85,6 +98,13 @@ export function Collapsible(props: CollapsibleProps): JSX.Element {
   });
 
   const handle = usePrimitive(collapsiblePrimitive, options);
+  const raw = handle.api as unknown as { isOpen(): boolean; setOpen(next: boolean): void };
+  useControllerAttach(local.controller, {
+    open: () => raw.setOpen(true),
+    close: () => raw.setOpen(false),
+    toggle: () => raw.setOpen(!raw.isOpen()),
+    setOpen: (next: boolean) => raw.setOpen(next),
+  });
 
   const content = (): JSX.Element =>
     isDescriptionContent(props.children)
@@ -113,6 +133,11 @@ export function Collapsible(props: CollapsibleProps): JSX.Element {
     }),
     local.render,
   );
+}
+
+/** A controller for a `Collapsible`: its api, once the disclosure is mounted. */
+export function createCollapsibleController(): Controller<CollapsibleApi> {
+  return createController<CollapsibleApi>();
 }
 
 export { CollapsibleRootPart, CollapsibleSurfacePart, CollapsibleTriggerPart, CollapsiblePanelPart } from "./collapsible-parts";
