@@ -27,6 +27,10 @@
       "svelte": "./src/aspect-ratio.svelte",
       "default": "./src/aspect-ratio.svelte"
     },
+    "./async-options": {
+      "svelte": "./src/async-options.svelte.ts",
+      "default": "./src/async-options.svelte.ts"
+    },
     "./autocomplete": {
       "svelte": "./src/autocomplete.svelte",
       "default": "./src/autocomplete.svelte"
@@ -430,6 +434,11 @@
       "./aspect-ratio": {
         "types": "./dist/aspect-ratio.svelte.d.ts",
         "svelte": "./dist/aspect-ratio.svelte"
+      },
+      "./async-options": {
+        "types": "./dist/async-options.svelte.d.ts",
+        "svelte": "./dist/async-options.svelte.js",
+        "default": "./dist/async-options.svelte.js"
       },
       "./autocomplete": {
         "types": "./dist/autocomplete.svelte.d.ts",

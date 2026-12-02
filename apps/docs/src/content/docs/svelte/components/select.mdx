@@ -76,6 +76,58 @@ Give options a `group` to bucket consecutive rows under a `role="group"` heading
 <ComponentExample name="select/disabled"
   caption={"disabled removes the tab stop, refuses every key and click, and closes the panel if the prop arrives while it is open."} />
 
+## Placement and Container
+
+`side` and `align` compose into the panel's `placement`; an explicit `placement` wins. `offset`, `alignOffset`, `padding` and `boundary` pass through to the positioner. `container` takes an element, a fragment or a function returning one, and the panel portals there instead of the document's layer root, which keeps it inside a shadow root, an iframe or a stacking context.
+
+```svelte
+<Select label="Size" options={sizes} side="top" align="start" container={() => dialogBody} />
+```
+
+## Search, Highlight and Async Options
+
+`onQueryChange(query)` reports the search field's text as it changes, and `onHighlight(value, { index })` reports every move of the highlighted row (`index` is `-1` with no highlight). `useAsyncOptions` from `@bevelo/svelte/async-options` (also on the package root) loads options for a query and keeps only the latest answer: wire `results.items`, `results.status` and `results.setQuery` into the select. Call it while a component initializes. An `$effect` starts it on mount and disposes it on unmount, aborting the request in flight; `results.dispose()` ends it sooner.
+
+```svelte
+<script>
+  import { Select, useAsyncOptions } from "@bevelo/svelte";
+  const results = useAsyncOptions(searchCountries, { immediate: true });
+</script>
+
+<Select searchable options={results.items} status={results.status} onQueryChange={results.setQuery}>
+  {#snippet empty(state)}{state.loading ? "" : `No countries match “${state.query}”.`}{/snippet}
+  {#snippet statusText(state)}{state.loading ? "Loading…" : `${state.count} shown`}{/snippet}
+</Select>
+```
+
+`load(query, { signal, page })` returns the items, or `{ items, hasMore }`. The result also has `hasMore`, `error`, `query`, `reload()` and `loadMore()`.
+
+<ComponentExample name="select/async-search"
+  caption={"The list loads for the search text after a short pause, and the status region reports the loading state and the count."} />
+
+## Custom Rendering
+
+The `item` snippet renders an option row's content from `(option, { index, value, label, selected, active, disabled })`. The `selection` snippet renders the trigger's value from `{ label, labels, value, values, placeholder }`, where `placeholder` is true with nothing selected. The `empty` snippet renders inside the panel as `div[data-part="empty"]` while the list has no rows and receives `{ status, query, count, empty, loading }`; `statusText` replaces the status region's text with the same state. `selectAllLabel` is the select-all row's text.
+
+<ComponentExample name="select/custom-rendering"
+  caption={"The trigger and every row render host markup; the disabled row's hint comes from the row state."} />
+
+## Controller
+
+Bind the instance with `bind:this` and call `api()`. It returns the primitive's api (`open`, `close`, `toggle`, `clear`, `select` and the rest) plus `focus()` for the trigger, `setValue(value)` (`null` clears, an array clears then selects each value, a string selects it) and `getValue()`.
+
+```svelte
+<script>
+  let status;
+</script>
+
+<button onclick={() => status.api().setValue("done")}>Mark done</button>
+<Select bind:this={status} label="Status" options={statuses} />
+```
+
+<ComponentExample name="select/controller"
+  caption={"Buttons outside the select open it, set and clear its value, and focus its trigger through api()."} />
+
 ## Keyboard
 
 <ComponentTable component="select" />

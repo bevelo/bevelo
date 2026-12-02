@@ -15,6 +15,11 @@ import AccordionControlled from "../../../examples/components/accordion/svelte/c
 import AccordionMultiple from "../../../examples/components/accordion/svelte/multiple.svelte";
 import AlertDialogDecision from "../../../examples/components/alert-dialog/svelte/decision.svelte";
 import AutocompleteBasic from "../../../examples/components/autocomplete/svelte/basic.svelte";
+import AutocompleteAsync from "../../../examples/components/autocomplete/svelte/async.svelte";
+import AutocompleteController from "../../../examples/components/autocomplete/svelte/controller.svelte";
+import AutocompleteGroups from "../../../examples/components/autocomplete/svelte/groups.svelte";
+import AutocompleteRecent from "../../../examples/components/autocomplete/svelte/recent.svelte";
+import AutocompleteForm from "../../../examples/components/autocomplete/svelte/form.svelte";
 import AvatarImage from "../../../examples/components/avatar/svelte/image.svelte";
 import AvatarSizes from "../../../examples/components/avatar/svelte/sizes.svelte";
 import AvatarBrokenSource from "../../../examples/components/avatar/svelte/broken-source.svelte";
@@ -131,6 +136,9 @@ import SelectDisabled from "../../../examples/components/select/svelte/disabled.
 import SelectGroups from "../../../examples/components/select/svelte/groups.svelte";
 import SelectMultiple from "../../../examples/components/select/svelte/multiple.svelte";
 import SelectControlled from "../../../examples/components/select/svelte/controlled.svelte";
+import SelectAsyncSearch from "../../../examples/components/select/svelte/async-search.svelte";
+import SelectController from "../../../examples/components/select/svelte/controller.svelte";
+import SelectCustomRendering from "../../../examples/components/select/svelte/custom-rendering.svelte";
 import SeparatorHorizontal from "../../../examples/components/separator/svelte/horizontal.svelte";
 import SliderBasic from "../../../examples/components/slider/svelte/basic.svelte";
 import SliderDisabled from "../../../examples/components/slider/svelte/disabled.svelte";
@@ -210,6 +218,11 @@ const EXAMPLES = [
   ["accordion/multiple", AccordionMultiple],
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
+  ["autocomplete/async", AutocompleteAsync],
+  ["autocomplete/controller", AutocompleteController],
+  ["autocomplete/groups", AutocompleteGroups],
+  ["autocomplete/recent", AutocompleteRecent],
+  ["autocomplete/form", AutocompleteForm],
   ["avatar/image", AvatarImage],
   ["avatar/sizes", AvatarSizes],
   ["avatar/broken-source", AvatarBrokenSource],
@@ -326,6 +339,9 @@ const EXAMPLES = [
   ["select/groups", SelectGroups],
   ["select/multiple", SelectMultiple],
   ["select/controlled", SelectControlled],
+  ["select/async-search", SelectAsyncSearch],
+  ["select/controller", SelectController],
+  ["select/custom-rendering", SelectCustomRendering],
   ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
   ["slider/step", SliderStep],
@@ -404,7 +420,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(201);
   });
 
   for (const [name, Example] of EXAMPLES) {
