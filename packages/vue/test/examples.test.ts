@@ -80,6 +80,7 @@ import MeterBasic from "../../../examples/components/meter/vue/basic.vue";
 import MeterOutOfRange from "../../../examples/components/meter/vue/out-of-range.vue";
 import MeterThresholds from "../../../examples/components/meter/vue/thresholds.vue";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/vue/basic.vue";
+import NavigationMenuCustomRendering from "../../../examples/components/navigation-menu/vue/custom-rendering.vue";
 import NumberInputBasic from "../../../examples/components/number-input/vue/basic.vue";
 import NumberInputStates from "../../../examples/components/number-input/vue/states.vue";
 import NumberInputFormatted from "../../../examples/components/number-input/vue/formatted.vue";
@@ -185,6 +186,7 @@ import ToggleGroupDisabled from "../../../examples/components/toggle-group/vue/d
 import ToggleGroupMultiple from "../../../examples/components/toggle-group/vue/multiple.vue";
 import TokenInputBasic from "../../../examples/components/token-input/vue/basic.vue";
 import ToolbarBasic from "../../../examples/components/toolbar/vue/basic.vue";
+import ToolbarController from "../../../examples/components/toolbar/vue/controller.vue";
 import ToolbarIcons from "../../../examples/components/toolbar/vue/icons.vue";
 import ToolbarDisabled from "../../../examples/components/toolbar/vue/disabled.vue";
 import ToolbarVertical from "../../../examples/components/toolbar/vue/vertical.vue";
@@ -276,6 +278,7 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
+  ["navigation-menu/custom-rendering", NavigationMenuCustomRendering],
   ["number-input/basic", NumberInputBasic],
   ["number-input/states", NumberInputStates],
   ["number-input/formatted", NumberInputFormatted],
@@ -381,6 +384,7 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
+  ["toolbar/controller", ToolbarController],
   ["toolbar/icons", ToolbarIcons],
   ["toolbar/disabled", ToolbarDisabled],
   ["toolbar/vertical", ToolbarVertical],
@@ -407,7 +411,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(194);
+    expect(EXAMPLES).toHaveLength(196);
   });
 
   for (const [name, Example] of EXAMPLES) {

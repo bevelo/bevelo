@@ -35,6 +35,13 @@ The toolbar is one tab stop; arrows move focus between items without activating 
 <ComponentExample name="toolbar/icons"
   caption={"icon takes description children, so an icon is rendered by the same tree the rest of the component uses; it is hidden from assistive technology because the label already names the button."} />
 
+## Moving Focus From Elsewhere
+
+A shortcut outside the toolbar moves focus into it through the template ref's `api`: `focus()` focuses the entry holding the tab stop, `focusItem(value)` moves the tab stop and focus to one entry, and `activeValue` names the entry that holds it.
+
+<ComponentExample name="toolbar/controller"
+  caption={"A button and Alt+F10 in the notes move focus into the toolbar through its api."} />
+
 ## Keyboard
 
 <ComponentTable component="toolbar" />

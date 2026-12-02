@@ -35,6 +35,10 @@ A context menu's anchor is usually not an element — it is the point where the 
 <ComponentExample name="context-menu/basic"
   caption={"Right clicking the dashed area opens the menu at the pointer; the choice arrives as bevelo-select."} />
 
+## Opening From Code
+
+The element's `api` property opens the menu without a gesture: `openAt(x, y)` moves the anchor to a point and opens the panel there, `close()` closes it, `isOpen()` reads what is on screen and `point()` reads where the anchor is.
+
 ## Keyboard
 
 <ComponentTable component="context-menu" />

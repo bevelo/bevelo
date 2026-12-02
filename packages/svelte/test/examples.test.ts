@@ -79,6 +79,7 @@ import MeterBasic from "../../../examples/components/meter/svelte/basic.svelte";
 import MeterOutOfRange from "../../../examples/components/meter/svelte/out-of-range.svelte";
 import MeterThresholds from "../../../examples/components/meter/svelte/thresholds.svelte";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/svelte/basic.svelte";
+import NavigationMenuCustomRendering from "../../../examples/components/navigation-menu/svelte/custom-rendering.svelte";
 import NumberInputBasic from "../../../examples/components/number-input/svelte/basic.svelte";
 import NumberInputStates from "../../../examples/components/number-input/svelte/states.svelte";
 import NumberInputFormatted from "../../../examples/components/number-input/svelte/formatted.svelte";
@@ -184,6 +185,7 @@ import ToggleGroupDisabled from "../../../examples/components/toggle-group/svelt
 import ToggleGroupMultiple from "../../../examples/components/toggle-group/svelte/multiple.svelte";
 import TokenInputBasic from "../../../examples/components/token-input/svelte/basic.svelte";
 import ToolbarBasic from "../../../examples/components/toolbar/svelte/basic.svelte";
+import ToolbarController from "../../../examples/components/toolbar/svelte/controller.svelte";
 import ToolbarIcons from "../../../examples/components/toolbar/svelte/icons.svelte";
 import ToolbarDisabled from "../../../examples/components/toolbar/svelte/disabled.svelte";
 import ToolbarVertical from "../../../examples/components/toolbar/svelte/vertical.svelte";
@@ -275,6 +277,7 @@ const EXAMPLES = [
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
+  ["navigation-menu/custom-rendering", NavigationMenuCustomRendering],
   ["number-input/basic", NumberInputBasic],
   ["number-input/states", NumberInputStates],
   ["number-input/formatted", NumberInputFormatted],
@@ -380,6 +383,7 @@ const EXAMPLES = [
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
+  ["toolbar/controller", ToolbarController],
   ["toolbar/icons", ToolbarIcons],
   ["toolbar/disabled", ToolbarDisabled],
   ["toolbar/vertical", ToolbarVertical],
@@ -406,7 +410,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(194);
+    expect(EXAMPLES).toHaveLength(196);
   });
 
   for (const [name, Example] of EXAMPLES) {

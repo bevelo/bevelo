@@ -80,6 +80,7 @@ import { Example as MeterBasic } from "../../../examples/components/meter/solid/
 import { Example as MeterOutOfRange } from "../../../examples/components/meter/solid/out-of-range";
 import { Example as MeterThresholds } from "../../../examples/components/meter/solid/thresholds";
 import { Example as NavigationMenuBasic } from "../../../examples/components/navigation-menu/solid/basic";
+import { Example as NavigationMenuCustomRendering } from "../../../examples/components/navigation-menu/solid/custom-rendering";
 import { Example as NumberInputBasic } from "../../../examples/components/number-input/solid/basic";
 import { Example as NumberInputStates } from "../../../examples/components/number-input/solid/states";
 import { Example as NumberInputFormatted } from "../../../examples/components/number-input/solid/formatted";
@@ -185,6 +186,7 @@ import { Example as ToggleGroupDisabled } from "../../../examples/components/tog
 import { Example as ToggleGroupMultiple } from "../../../examples/components/toggle-group/solid/multiple";
 import { Example as TokenInputBasic } from "../../../examples/components/token-input/solid/basic";
 import { Example as ToolbarBasic } from "../../../examples/components/toolbar/solid/basic";
+import { Example as ToolbarController } from "../../../examples/components/toolbar/solid/controller";
 import { Example as ToolbarIcons } from "../../../examples/components/toolbar/solid/icons";
 import { Example as ToolbarDisabled } from "../../../examples/components/toolbar/solid/disabled";
 import { Example as ToolbarVertical } from "../../../examples/components/toolbar/solid/vertical";
@@ -276,6 +278,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
+  ["navigation-menu/custom-rendering", NavigationMenuCustomRendering],
   ["number-input/basic", NumberInputBasic],
   ["number-input/states", NumberInputStates],
   ["number-input/formatted", NumberInputFormatted],
@@ -381,6 +384,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
+  ["toolbar/controller", ToolbarController],
   ["toolbar/icons", ToolbarIcons],
   ["toolbar/disabled", ToolbarDisabled],
   ["toolbar/vertical", ToolbarVertical],
@@ -422,7 +426,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(194);
+    expect(EXAMPLES).toHaveLength(196);
   });
 
   for (const [name, Example] of EXAMPLES) {

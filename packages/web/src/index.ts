@@ -83,6 +83,7 @@ export { UiToggleElement } from "./elements/toggle";
 export { UiToggleGroupElement } from "./elements/toggle-group";
 export { UiTokenInputElement } from "./elements/token-input";
 export { UiToolbarElement } from "./elements/toolbar";
+export type { UiToolbarApi } from "./elements/toolbar";
 export { UiTooltipElement } from "./elements/tooltip";
 export { UiTreeElement } from "./elements/tree";
 export { UiTreeGridElement } from "./elements/tree-grid";

@@ -135,7 +135,7 @@ export {
 } from "./toggle-group.svelte";
 export { default as Toggle, type ToggleProps } from "./toggle.svelte";
 export { default as TokenInput, type TokenInputProps } from "./token-input.svelte";
-export { default as Toolbar, type ToolbarProps } from "./toolbar.svelte";
+export { default as Toolbar, type ToolbarApi, type ToolbarProps } from "./toolbar.svelte";
 export { default as Tooltip, type TooltipProps } from "./tooltip.svelte";
 export {
   default as TreeGrid,

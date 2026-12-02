@@ -31,13 +31,18 @@
   const split = $derived(splitOptions(contextMenuPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(contextMenuPrimitive, () => ({ ...split.options, open }), _uid);
-  const api = handle.api;
+  const contextApi = handle.api;
+
+  /** The primitive's api: `openAt`, `close`, `isOpen`, `point` and the rest. */
+  export function api(): PrimitiveContextMenuApi {
+    return handle.api;
+  }
 
   let anchorEl: HTMLElement | undefined = $state(undefined);
   const menuController: { api?: PrimitiveMenuApi } = {};
 
   $effect(() => {
-    return api.attach({
+    return contextApi.attach({
       open: (reason?: PrimitiveMenuOpenReason) => {
         menuController.api?.open(reason);
       },
@@ -51,14 +56,14 @@
   $effect(() => {
     const { x, y } = split.options;
     if (x !== undefined || y !== undefined) {
-      api.setPoint(x ?? 0, y ?? 0);
+      contextApi.setPoint(x ?? 0, y ?? 0);
     }
   });
 
   $effect(() => {
     const bridge = controller;
     if (bridge === undefined) return;
-    bridge.api = api;
+    bridge.api = contextApi;
     return () => {
       delete bridge.api;
     };
@@ -70,7 +75,7 @@
   }
 
   function handleOpenChange(next: boolean): void {
-    api.setOpen(next);
+    contextApi.setOpen(next);
     open = next;
     split.options.onOpenChange?.(next);
   }

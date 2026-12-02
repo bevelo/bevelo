@@ -23,8 +23,10 @@ export const PLACEMENT_PROPERTIES = ["boundary", "arrow", "arrowPadding"] as con
 const PLACEMENT_KEYS = ["side", "align", "offset", "alignOffset", "padding"] as const;
 
 /**
- * Folds the attributes into `placement` and a `position` thunk. `placement`
- * wins over `side`/`align`, as on every adapter. The thunk reads the host's
+ * Folds the attributes into `placement` and a `position` thunk; with
+ * `withPlacement` the placement travels inside the thunk instead, for a
+ * primitive that has no `placement` option. `placement` wins over
+ * `side`/`align`, as on every adapter. The thunk reads the host's
  * `boundary`, `arrow` and `arrowPadding` properties when the binding asks, so a
  * later assignment is seen on the next reposition; a `position` the host set
  * itself is kept.
@@ -36,6 +38,7 @@ export function foldPlacement(
 ): Record<string, unknown> {
   const out: Record<string, unknown> = { ...options };
   for (const key of PLACEMENT_KEYS) delete out[key];
+  if (defaults.withPlacement === true) delete out["placement"];
   const props = host as unknown as {
     readonly boundary?: (() => Rect | undefined) | undefined;
     readonly arrow?: (() => HTMLElement | undefined) | undefined;
@@ -53,7 +56,7 @@ export function foldPlacement(
       defaultPlacement: defaults.placement,
       defaultOffset: defaults.offset,
     });
-  out["placement"] = resolve().placement;
+  if (defaults.withPlacement !== true) out["placement"] = resolve().placement;
   if (out["position"] === undefined) {
     out["position"] = () => {
       const resolved = resolve();

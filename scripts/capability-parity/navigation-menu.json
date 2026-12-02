@@ -1,0 +1,49 @@
+{
+  "capabilities": {
+    "positioning": {
+      "react": [
+        "side",
+        "align",
+        "offset",
+        "alignOffset",
+        "padding",
+        "boundary",
+        "placement",
+        "arrow",
+        "arrowPadding",
+        "NavigationMenuViewport"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "custom-content": {
+      "react": ["NavigationMenuTrigger", "NavigationMenuContent"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": "the element renders a trigger's label and the open panel's `content` description list, which carries any element tree (links with aria-current, icons, nested lists); there is no framework markup to slot into it"
+    },
+    "container": {
+      "react": ["container"],
+      "vue": true,
+      "svelte": true,
+      "solid": "the Solid adapter has no portal-target context for any component: portalled parts mount into the layer root. The bar itself portals nothing (its viewport is positioned in place), so only an overlay the host renders inside a panel is affected",
+      "web": "the element portals nothing: its viewport is positioned in place, and a panel's description content holds no overlay to retarget"
+    }
+  },
+  "reactOnly": {
+    "NavigationMenuList": "places the primitive's list part around the compound triggers; every other adapter renders that part from `items`",
+    "NavigationMenuItem": "places the primitive's item part and names its index for the trigger inside; every other adapter renders those parts from `items`",
+    "NavigationMenuLink": "an <a> carrying data-slot and, when current, aria-current=\"page\"; the `panel` slot, snippet or render function renders the host's own link with the same attributes, and Web's description content can carry them",
+    "NavigationMenuLinkIcon": "an aria-hidden <span> with data-mirror for right-to-left flipping: markup the host writes inside its panel content on every adapter"
+  }
+}

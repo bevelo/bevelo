@@ -18,6 +18,10 @@ Menubar is a horizontal bar of menus — File, Edit, View — where each top-lev
 
 `expanded` names which top-level menu is open — opening one closes the last, which is the menubar contract. Arrow keys move between the top-level items; Enter/Space/ArrowDown opens the focused menu; Escape closes it and returns focus to the bar. Each dropdown is the same item model [menu](/docs/components/menu) uses.
 
+## Moving Focus From Elsewhere
+
+A host shortcut reaches the bar through the element's `api` property: `focusItem(value)` moves the tab stop and focus to one menu's trigger, and `activeValue` names the trigger that holds it.
+
 ## Keyboard
 
 <ComponentTable component="menubar" />

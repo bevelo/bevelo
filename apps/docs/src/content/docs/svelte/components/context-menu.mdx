@@ -32,6 +32,10 @@ A context menu's anchor is usually not an element — it is the point where the 
 
 `closeOnSelect` behaves as in [menu](/docs/components/menu): checkbox and radio items can keep the panel open for multiple toggles.
 
+## Opening From Code
+
+The exported `api()`, reached through `bind:this` opens the menu without a gesture: `openAt(x, y)` moves the anchor to a point and opens the panel there, `close()` closes it, `isOpen()` reads what is on screen and `point()` reads where the anchor is.
+
 ## Keyboard
 
 <ComponentTable component="context-menu" />
