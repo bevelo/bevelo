@@ -3,10 +3,15 @@
   import { bindPartAction, partProps, usePrimitive } from "../src/headless.svelte.js";
 
   let {
-    label = undefined as string | undefined,
+    label,
     veto = false,
-    onAttrsEval = undefined as (() => void) | undefined,
-    onItemEval = undefined as ((index: number) => void) | undefined,
+    onAttrsEval,
+    onItemEval,
+  }: {
+    label?: string | undefined;
+    veto?: boolean;
+    onAttrsEval?: (() => void) | undefined;
+    onItemEval?: ((index: number) => void) | undefined;
   } = $props();
 
   const probePrimitive = definePrimitive<
@@ -59,8 +64,8 @@
     }),
   });
 
-  const handle = usePrimitive(probePrimitive as never, () => ({ label }));
-  const props = $derived(
+  const handle = usePrimitive(probePrimitive, () => ({ label }));
+  const rootProps = $derived(
     partProps(handle.part("root"), {
       onclick: (e: Event) => {
         if (veto) e.preventDefault();
@@ -79,7 +84,7 @@
   }
 </script>
 
-<button use:bindPartAction={{ handle, name: "root" }} {...props}>probe</button>
+<button use:bindPartAction={{ handle, name: "root" }} {...rootProps}>probe</button>
 <span use:bindPartAction={{ handle, name: "item", address: { index: 0 } }} {...item0}>0</span>
 <span use:bindPartAction={{ handle, name: "item", address: { index: 1 } }} {...item1}>1</span>
 <span use:bindPartAction={{ handle, name: "item", address: { index: 2 } }} {...item2}>2</span>

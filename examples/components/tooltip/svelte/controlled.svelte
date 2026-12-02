@@ -14,10 +14,6 @@
   function anchor(): Element | undefined {
     return trigger;
   }
-
-  function changed(next: boolean): void {
-    open = next;
-  }
 </script>
 
 <div class="row">
@@ -35,9 +31,8 @@
   <Tooltip
     id="tooltip-controlled"
     label="Autosave keeps a copy every 30 seconds"
-    {open}
+    bind:open
     {anchor}
-    onOpenChange={changed}
   />
   <div class="row">
     <button type="button" onclick={() => (open = true)}>Open from the host</button>

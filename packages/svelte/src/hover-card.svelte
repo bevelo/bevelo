@@ -1,47 +1,59 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { Child, PrimitiveHoverCardOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `HoverCard`. `open` is bindable. */
+  export interface HoverCardProps
+    extends PrimitiveProps<
+      PrimitiveHoverCardOptions,
+      {
+        /** The card's content: a snippet or a description list. */
+        children?: Snippet | readonly Child[] | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `HoverCard` on the headless path: the primitive
   // owns the open/close delay machine; the anchored-panel binding owns
   // positioning, presence and dismissal; Svelte owns the elements and the
   // portal.
   import { hoverCardPrimitive } from "@bevelo/core";
-  import type { Child } from "@bevelo/core";
   import { hoverCapability } from "@bevelo/dom";
-  import type { Snippet } from "svelte";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
+  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
-  let {
-    open = undefined, defaultOpen = undefined, openDelay = undefined, closeDelay = undefined,
-    label = "", placement = undefined, offset = undefined, side = undefined, align = undefined,
-    sideOffset = undefined, alignOffset = undefined, collisionPadding = undefined,
-    collisionBoundary = undefined, anchor: anchorFn = undefined,
-    arrow = undefined, arrowPadding = undefined, children = undefined,
-    onopenchange = undefined, onOpenChange = undefined, style: hostStyle = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
+  let { open = $bindable(), children, ...rest }: HoverCardProps = $props();
 
+  const split = $derived(splitOptions(hoverCardPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(hoverCardPrimitive, () => ({
-    open, defaultOpen, openDelay, closeDelay, label,
-    placement, side, align, offset, sideOffset, alignOffset,
-    collisionPadding, collisionBoundary, arrow, arrowPadding,
-    anchor: anchorFn,
-    onOpenChange: onOpenChange ?? onopenchange,
-    canHover: hoverCapability,
-  } as never), _uid);
+  const handle = usePrimitive(hoverCardPrimitive, () => {
+    const report = split.options.onOpenChange;
+    return {
+      ...split.options,
+      open,
+      children,
+      canHover: split.options.canHover ?? hoverCapability,
+      onOpenChange: (next: boolean) => {
+        open = next;
+        report?.(next);
+      },
+    };
+  }, _uid);
 
-  const description = $derived(
-    Array.isArray(children) ? (children as readonly Child[]) : undefined,
-  );
-  const snippet = $derived(typeof children === "function" ? (children as Snippet) : undefined);
+  const description = $derived(Array.isArray(children) ? (children as readonly Child[]) : undefined);
+  const snippet = $derived(typeof children === "function" ? children : undefined);
 
   const root = $derived(handle.part("root"));
   const state = $derived(handle.state as { showing?: boolean });
+  const hostStyle = $derived(split.attrs["style"]);
   const mergedStyle = $derived(
     `position:fixed;left:0;top:0;margin:0;${typeof hostStyle === "string" ? hostStyle : ""}`,
   );
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:portal use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, { ...rest, style: mergedStyle })}>{#if state.showing === true}{#if description}{#each description as child}<Describe node={child} />{/each}{:else if snippet}{@render snippet()}{/if}{/if}</svelte:element>
+  <svelte:element this={root.tag} use:portal use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, { ...split.attrs, style: mergedStyle })}>{#if state.showing === true}{#if description}{#each description as child}<Describe node={child} />{/each}{:else if snippet}{@render snippet()}{/if}{/if}</svelte:element>
 {/if}

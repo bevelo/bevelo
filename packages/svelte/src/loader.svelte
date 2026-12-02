@@ -1,43 +1,24 @@
+<script module lang="ts">
+  import type { PrimitiveLoaderOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `Loader`. */
+  export interface LoaderProps extends PrimitiveProps<PrimitiveLoaderOptions, object, HTMLDivElement> {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Loader` on the headless path: `loaderPrimitive`
   // owns delay/min-duration timers and state transitions via `bindPartAction`.
   import { loaderPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
+  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
-  let {
-    loading = false,
-    label = undefined,
-    delay = undefined,
-    minDuration = undefined,
-    now = undefined,
-    size = undefined,
-    schedule = undefined,
-    onVisibleChange = undefined,
-    onvisiblechange = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
+  let { ...rest }: LoaderProps = $props();
 
+  const split = $derived(splitOptions(loaderPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(
-    loaderPrimitive,
-    () => {
-      const options: Record<string, unknown> = { loading: loading === true };
-      if (label !== undefined) options["label"] = label;
-      if (delay !== undefined) options["delay"] = delay;
-      if (minDuration !== undefined) options["minDuration"] = minDuration;
-      if (now !== undefined) options["now"] = now;
-      if (size !== undefined) options["size"] = size;
-      if (schedule !== undefined) options["schedule"] = schedule;
-      const visibleHandler = onVisibleChange ?? onvisiblechange;
-      if (visibleHandler !== undefined) options["onVisibleChange"] = visibleHandler;
-      return options as never;
-    },
-    _uid,
-  );
+  const handle = usePrimitive(loaderPrimitive, () => split.options, _uid);
 
-  const labelText = $derived(
-    (label as string | undefined) ?? (loaderPrimitive.defaults.label as string | undefined) ?? "",
-  );
+  const labelText = $derived(split.options.label ?? loaderPrimitive.defaults.label ?? "");
   const root = $derived(handle.part("root"));
   const status = $derived(handle.part("status"));
   const spinner = $derived(handle.part("spinner"));
@@ -45,7 +26,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
     {#if status}
       <svelte:element this={status.tag} {...partProps(status)}>
         {#if spinner}<svelte:element this={spinner.tag} {...partProps(spinner)}></svelte:element>{/if}

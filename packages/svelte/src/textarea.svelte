@@ -1,43 +1,56 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { PrimitiveTextareaOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `Textarea`. `value` is bindable. */
+  export interface TextareaProps
+    extends PrimitiveProps<
+      PrimitiveTextareaOptions,
+      {
+        /** The clear button's mark. */
+        clearIcon?: string | Snippet | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Textarea` on the headless path: the primitive and its
   // Core bindings own the value machine, focus restoration, count, and
   // autosize; Svelte owns the elements.
   import { textareaPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
+  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
-  let {
-    value = undefined, defaultValue = undefined, rows = undefined, cols = undefined,
-    resize = undefined, maxLength = undefined, showCount = undefined,
-    autoResize = undefined, placeholder = undefined, disabled = undefined,
-    readOnly = undefined, required = undefined, invalid = undefined, valid = undefined,
-    name = undefined, label = undefined, autocomplete = undefined, inputMode = undefined,
-    id = undefined, describedBy = undefined, clearable = undefined, clearLabel = undefined,
-    onchange = undefined, onvaluechange = undefined, onenter = undefined, onclear = undefined,
-    onChange = undefined, onValueChange = undefined, onEnter = undefined, onClear = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
+  let { value = $bindable(), clearIcon = "×", ...rest }: TextareaProps = $props();
 
+  const split = $derived(splitOptions(textareaPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(textareaPrimitive, () => ({
-    value, defaultValue, rows, cols, resize, maxLength, showCount, autoResize,
-    placeholder, disabled, readOnly, required, invalid, valid, name, label,
-    autocomplete, inputMode, id, describedBy, clearable, clearLabel,
-    onChange: onChange ?? onchange,
-    onValueChange: onValueChange ?? onvaluechange,
-    onEnter: onEnter ?? onenter,
-    onClear: onClear ?? onclear,
-  } as never), _uid);
+  const handle = usePrimitive(textareaPrimitive, () => {
+    const report = split.options.onChange ?? split.options.onValueChange;
+    return {
+      ...split.options,
+      value,
+      onChange: (next: string) => {
+        value = next;
+        report?.(next);
+      },
+      onValueChange: undefined,
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
   const control = $derived(handle.part("control"));
   const clear = $derived(handle.part("clear"));
-  const clearIcon = $derived(handle.part("clear-icon"));
+  const clearIconPart = $derived(handle.part("clear-icon"));
   const counter = $derived(handle.part("counter"));
-  const counterState = $derived(
-    (handle.part("counter") as { state?: { text?: string } } | undefined)?.state,
-  );
+  const counterState = $derived(counter?.state as { text?: string } | undefined);
 </script>
 
+{#snippet clearMark()}
+  {#if typeof clearIcon === "function"}{@render clearIcon()}{:else}{clearIcon}{/if}
+{/snippet}
+
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>{#if control}<svelte:element this={control.tag} use:bindPartAction={{ handle: handle as never, name: "control", revision: handle.revision }} {...partProps(control)}></svelte:element>{/if}{#if clear}<svelte:element this={clear.tag} use:bindPartAction={{ handle: handle as never, name: "clear", revision: handle.revision }} {...partProps(clear)}>{#if clearIcon}<svelte:element this={clearIcon.tag} {...partProps(clearIcon)}>×</svelte:element>{:else}×{/if}</svelte:element>{/if}{#if counter}<svelte:element this={counter.tag} {...partProps(counter)}>{counterState?.text ?? ""}</svelte:element>{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if control}<svelte:element this={control.tag} use:bindPartAction={{ handle, name: "control", revision: handle.revision }} {...partProps(control)}></svelte:element>{/if}{#if clear}<svelte:element this={clear.tag} use:bindPartAction={{ handle, name: "clear", revision: handle.revision }} {...partProps(clear)}>{#if clearIconPart}<svelte:element this={clearIconPart.tag} {...partProps(clearIconPart)}>{@render clearMark()}</svelte:element>{:else}{@render clearMark()}{/if}</svelte:element>{/if}{#if counter}<svelte:element this={counter.tag} {...partProps(counter)}>{counterState?.text ?? ""}</svelte:element>{/if}</svelte:element>
 {/if}

@@ -30,19 +30,3 @@ export type PrimitiveProps<
 > = Own &
   Omit<PrimitiveInput<Options> & LowercaseEvents<Options>, keyof Own> &
   Omit<HTMLAttributes<Root>, keyof Options | Lowercase<EventOption<Options>> | keyof Own>;
-
-/**
- * The props of a component with no primitive of its own: its `Own` props and
- * the HTML attributes of its root element.
- */
-export type ElementProps<Own extends object = object, Root extends EventTarget = HTMLElement> =
-  Own & Omit<HTMLAttributes<Root>, keyof Own>;
-
-/** Props for `Icon`. */
-export interface IconProps {
-  name: string;
-  size?: number | undefined;
-  strokeWidth?: number | undefined;
-  label?: string | undefined;
-  class?: string | undefined;
-}

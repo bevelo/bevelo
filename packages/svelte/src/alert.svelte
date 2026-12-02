@@ -1,55 +1,48 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { Child, PrimitiveAlertOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `Alert`. */
+  export interface AlertProps
+    extends PrimitiveProps<
+      PrimitiveAlertOptions,
+      {
+        /** The leading icon: text, a snippet or a description list. */
+        leading?: string | Snippet | readonly Child[] | undefined;
+        /** The close button's visible mark; `closeLabel` names it. */
+        closeIcon?: string | Snippet | undefined;
+        /** Content inside the content part. */
+        children?: Snippet | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Alert` on the headless path: the primitive owns the
   // role, live region, dismissal, and attributes; Svelte owns the elements.
   import { alertPrimitive, isDescriptionList } from "@bevelo/core";
-  import type { Child } from "@bevelo/core";
-  import type { Snippet } from "svelte";
-  import { usePrimitive, partProps } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
-  function present(value: unknown): boolean {
-    if (Array.isArray(value)) return value.length > 0;
-    return value !== undefined && value !== null && value !== false && value !== "";
-  }
+  let { leading, closeIcon = "×", children, ...rest }: AlertProps = $props();
 
-  let {
-    variant = undefined,
-    title = undefined,
-    description = undefined,
-    leading = undefined,
-    dismissible = false,
-    closeLabel = "Dismiss",
-    onDismiss = undefined,
-    ondismiss = undefined,
-    children = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
+  const hasLeading = $derived(
+    Array.isArray(leading) ? leading.length > 0 : leading !== undefined && leading !== "",
+  );
 
+  const split = $derived(splitOptions(alertPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(
     alertPrimitive,
-    () => {
-      const options: Record<string, unknown> = {
-        dismissible: dismissible === true,
-        closeLabel: (closeLabel as string | undefined) ?? "Dismiss",
-      };
-      if (variant !== undefined) options["variant"] = variant;
-      if (title !== undefined) options["title"] = title;
-      if (description !== undefined) options["description"] = description;
-      if (present(leading)) options["leading"] = [leading];
-      const dismissHandler = onDismiss ?? ondismiss;
-      if (dismissHandler !== undefined) options["onDismiss"] = dismissHandler;
-      return options as never;
-    },
+    () => ({ ...split.options, leading: hasLeading ? [leading] : undefined }),
     _uid,
   );
 
-  const defaults = alertPrimitive.defaults;
-  const headingText = $derived((title as string | undefined) ?? defaults.title ?? "");
-  const sentenceText = $derived((description as string | undefined) ?? defaults.description ?? "");
-  const snippet = $derived(typeof children === "function" ? (children as Snippet) : undefined);
-  const leadingSnippet = $derived(typeof leading === "function" ? (leading as Snippet) : undefined);
-  const leadingList = $derived(isDescriptionList(leading) ? (leading as readonly Child[]) : undefined);
+  const headingText = $derived(split.options.title ?? "");
+  const sentenceText = $derived(split.options.description ?? "");
+  const leadingList = $derived(isDescriptionList(leading) ? leading : undefined);
 
   const root = $derived(handle.part("root"));
   const iconPart = $derived(handle.part("icon"));
@@ -60,10 +53,10 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>
-    {#if present(leading) && iconPart}
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
+    {#if hasLeading && iconPart}
       <svelte:element this={iconPart.tag} {...partProps(iconPart)}>
-        {#if leadingSnippet}{@render leadingSnippet()}{:else if leadingList}{#each leadingList as child}<Describe node={child} />{/each}{:else}{leading}{/if}
+        {#if typeof leading === "function"}{@render leading()}{:else if leadingList}{#each leadingList as child}<Describe node={child} />{/each}{:else}{leading}{/if}
       </svelte:element>
     {/if}
     {#if headingText !== "" && titlePart}
@@ -74,11 +67,11 @@
     {/if}
     {#if contentPart}
       <svelte:element this={contentPart.tag} {...partProps(contentPart)}>
-        {#if snippet}{@render snippet()}{/if}
+        {#if children}{@render children()}{/if}
       </svelte:element>
     {/if}
-    {#if dismissible === true && closePart}
-      <svelte:element this={closePart.tag} {...partProps(closePart)}><span aria-hidden="true">×</span></svelte:element>
+    {#if split.options.dismissible === true && closePart}
+      <svelte:element this={closePart.tag} {...partProps(closePart)}><span aria-hidden="true">{#if typeof closeIcon === "function"}{@render closeIcon()}{:else}{closeIcon}{/if}</span></svelte:element>
     {/if}
   </svelte:element>
 {/if}

@@ -20,7 +20,7 @@
 </script>
 
 <div class="stack">
-  <TimeInput label="Stand-up" {value} minuteStep={15} onValueChange={(next) => (value = next)} />
+  <TimeInput label="Stand-up" bind:value minuteStep={15} />
   <p data-log>host value: {format(value)}</p>
   <button type="button" onclick={() => (value = { hour: 16, minute: 20 })}>
     Set 16:20 from the host

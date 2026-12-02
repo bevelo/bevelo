@@ -1,7 +1,9 @@
 // The password input's reveal contract, controlled value, and strength meter in svelte.
 import { flushSync, mount, unmount } from "svelte";
+import type { Component } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import PasswordInput from "../src/password-input.svelte";
+import BindHarness from "./form-bind-harness.svelte";
 
 const apps: Array<Record<string, never>> = [];
 afterEach(async () => {
@@ -9,10 +11,13 @@ afterEach(async () => {
   flushSync();
   document.body.innerHTML = "";
 });
-function mountPassword(props: Record<string, unknown>): HTMLDivElement {
+function mountPassword(
+  props: Record<string, unknown>,
+  component: Component<never> = PasswordInput as Component<never>,
+): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(PasswordInput, { target, props }) as never);
+  apps.push(mount(component, { target, props: props as never }) as never);
   flushSync();
   return target;
 }
@@ -63,7 +68,7 @@ describe("svelte password input", () => {
 
   it("keeps a controlled value", () => {
     const onChange = vi.fn();
-    const view = mountPassword({ value: "fixed", onChange });
+    const view = mountPassword({ kind: "password-input", initial: "fixed", refuse: true, props: { onChange } }, BindHarness);
     type(controlOf(view), "changed");
     expect(onChange).toHaveBeenCalledWith("changed");
     expect(controlOf(view).value).toBe("fixed");

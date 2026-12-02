@@ -1,80 +1,149 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type {
+    CalendarDayPartState,
+    Placement,
+    PopupPlacementProps,
+    PositionElementOptions,
+    PrimitiveDatePickerOptions,
+    PrimitiveDatePickerPreset,
+  } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `DatePicker`. `value` and `open` are bindable. */
+  export interface DatePickerProps
+    extends PrimitiveProps<
+      PrimitiveDatePickerOptions,
+      PopupPlacementProps & {
+        /** The panel's side and alignment in one; wins over `side` and `align`. */
+        placement?: Placement | undefined;
+        /** Gap from the field; wins over `sideOffset`. */
+        offset?: number | undefined;
+        /** The panel's arrow element, read on every position update. */
+        arrow?: PositionElementOptions["arrow"];
+        /** Distance kept between the arrow and the panel's corners. */
+        arrowPadding?: number | undefined;
+        /** Extra content at the bottom of the panel. */
+        children?: Snippet | undefined;
+        /** Renders a preset button's content; the preset's label when left out. */
+        preset?: Snippet<[PrimitiveDatePickerPreset]> | undefined;
+        /** Renders a calendar day's content; the day number when left out. */
+        day?: Snippet<[CalendarDayPartState]> | undefined;
+        /** The previous-month button's content. */
+        previousIcon?: string | Snippet | undefined;
+        /** The next-month button's content. */
+        nextIcon?: string | Snippet | undefined;
+        /** The previous-month button's name. */
+        previousLabel?: string | undefined;
+        /** The next-month button's name. */
+        nextLabel?: string | undefined;
+        /** The clear button's content. */
+        clearIcon?: string | Snippet | undefined;
+        /** The clear button's name. */
+        clearLabel?: string | undefined;
+        /** The panel toggle's content. */
+        triggerIcon?: string | Snippet | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `DatePicker` on the headless path: the primitive
   // owns the parse/validate machine and the open graph; the position binding
   // anchors the panel to the field; Svelte owns the elements and the nested
   // calendar. Choosing a date hands focus back to the opener the machine
   // names.
-  import { datePickerPrimitive, resolvePlacement } from "@bevelo/core";
-  import { positionElement } from "@bevelo/core";
+  import { datePickerPrimitive, positionElement, resolvePlacement } from "@bevelo/core";
+  import type { PositionBinding } from "@bevelo/core";
   import type { CivilDate } from "@bevelo/date";
-  import { onDestroy, type Snippet } from "svelte";
-  import { usePrimitive, partProps, portal, bindPartAction } from "./headless.svelte.js";
+  import { onDestroy } from "svelte";
+  import { usePrimitive, partProps, portal, bindPartAction, splitOptions } from "./headless.svelte.js";
+  import { bound } from "./bound.svelte.js";
   import Calendar from "./calendar.svelte";
 
-  const NO_PRESETS: readonly { label: string; value: CivilDate }[] = [];
+  const NO_PRESETS: readonly PrimitiveDatePickerPreset[] = [];
 
   let {
-    value = undefined, defaultValue = undefined, min = undefined, max = undefined,
-    today = undefined, isDateDisabled = undefined, open = undefined,
-    disabled = undefined, readOnly = undefined, name = undefined, required = undefined,
-    label = undefined, locale = undefined, weekStartsOn = undefined,
-    hint = undefined, clearable = undefined, presets = NO_PRESETS,
-    defaultOpen = undefined, id = undefined,
-    placement = undefined, offset = undefined, side = undefined, align = undefined,
-    sideOffset = undefined, alignOffset = undefined, collisionPadding = undefined,
-    collisionBoundary = undefined, arrow = undefined, arrowPadding = undefined,
-    children = undefined,
-    onchange = undefined, onvaluechange = undefined, onopenchange = undefined,
-    onChange = undefined, onValueChange = undefined, onOpenChange = undefined,
+    value = $bindable(),
+    open = $bindable(),
+    id,
+    placement,
+    offset,
+    side,
+    align,
+    sideOffset,
+    alignOffset,
+    collisionPadding,
+    collisionBoundary,
+    arrow,
+    arrowPadding,
+    children,
+    preset,
+    day,
+    previousIcon = "‹",
+    nextIcon = "›",
+    previousLabel = "Previous month",
+    nextLabel = "Next month",
+    clearIcon = "×",
+    clearLabel = "Clear date",
+    triggerIcon = "▾",
     ...rest
-  }: Record<string, unknown> = $props();
+  }: DatePickerProps = $props();
 
   const resolved = $derived(
     resolvePlacement({
-      placement: placement as never,
-      side: side as never,
-      align: align as never,
-      offset: offset as number | undefined,
-      sideOffset: sideOffset as number | undefined,
-      alignOffset: alignOffset as number | undefined,
-      collisionPadding: collisionPadding as never,
-      collisionBoundary: collisionBoundary as never,
+      placement,
+      side,
+      align,
+      offset,
+      sideOffset,
+      alignOffset,
+      collisionPadding,
+      collisionBoundary,
       defaultPlacement: "bottom-start",
       defaultOffset: 4,
     }),
   );
 
+  const split = $derived(splitOptions(datePickerPrimitive, rest));
+  const valueBound = bound(value);
   const _uid = $props.id();
-  const handle = usePrimitive(datePickerPrimitive, () => ({
-    value, defaultValue, min, max, today, isDateDisabled, open, disabled, readOnly,
-    name, required, label, locale, weekStartsOn, hint, clearable, presets, defaultOpen,
-    onChange: onChange ?? onchange,
-    onValueChange: onValueChange ?? onvaluechange,
-    onOpenChange: onOpenChange ?? onopenchange,
-  } as never), _uid);
+  const handle = usePrimitive(datePickerPrimitive, () => {
+    const reportValue = split.options.onChange ?? split.options.onValueChange;
+    const reportOpen = split.options.onOpenChange;
+    return {
+      ...split.options,
+      value: valueBound.option(value),
+      defaultValue: value ?? split.options.defaultValue,
+      open,
+      onChange: (next) => {
+        valueBound.reported(next);
+        value = next;
+        reportValue?.(next);
+      },
+      onValueChange: undefined,
+      onOpenChange: (next) => {
+        open = next;
+        reportOpen?.(next);
+      },
+    };
+  }, _uid);
 
-  const kernel = handle.api as {
-    openedFrom(): string | undefined;
-    isOpen(): boolean;
-    choose(date: CivilDate): void;
-    visibleMonth(): CivilDate;
-    calendarLabel(): string;
-    calendarDisabled(date: CivilDate): boolean;
-    value(): CivilDate | undefined;
-  };
+  const kernel = handle.api;
 
-  let fieldNode = $state<HTMLInputElement | null>(null);
-  let triggerNode = $state<HTMLButtonElement | null>(null);
+  let fieldNode = $state<HTMLElement | null>(null);
+  let triggerNode = $state<HTMLElement | null>(null);
   let panelNode = $state<HTMLElement | null>(null);
 
-  let binding: { destroy(): void } | null = null;
+  let binding: PositionBinding | null = null;
   $effect(() => {
     handle.revision;
-    const panelOpen = (handle.state as { open?: boolean }).open === true;
+    const shown = (handle.state as { open?: boolean }).open === true;
     const anchor = fieldNode ?? triggerNode;
     binding?.destroy();
     binding = null;
-    if (!panelOpen || panelNode === null || anchor === null) {
+    if (!shown || panelNode === null || anchor === null) {
       return;
     }
     binding = positionElement(anchor, panelNode, {
@@ -83,9 +152,9 @@
       alignOffset,
       padding: resolved.padding,
       boundary: resolved.boundary,
-      arrow: arrow as never,
+      arrow,
       arrowPadding,
-    } as never) as never;
+    });
   });
 
   onDestroy(() => {
@@ -97,20 +166,21 @@
   const root = $derived(handle.part("root"));
   const input = $derived(handle.part("input"));
   const clear = $derived(handle.part("clear"));
-  const clearIcon = $derived(handle.part("clear-icon"));
+  const clearIconPart = $derived(handle.part("clear-icon"));
   const trigger = $derived(handle.part("trigger"));
-  const triggerIcon = $derived(handle.part("trigger-icon"));
+  const triggerIconPart = $derived(handle.part("trigger-icon"));
   const hintPart = $derived(handle.part("hint"));
   const previous = $derived(handle.part("previous"));
   const next = $derived(handle.part("next"));
+  const panelHeading = $derived(handle.part("panel-heading"));
   const nav = $derived(handle.part("panel-nav"));
   const calendarHost = $derived(handle.part("calendar-host"));
   const panel = $derived(handle.part("panel"));
   const panelContent = $derived(handle.part("panel-content"));
   const carrier = $derived(handle.part("carrier"));
 
-  const state = $derived(handle.state as { open?: boolean });
-  const panelOpen = $derived(state.open === true);
+  const pickerState = $derived(handle.state as { open?: boolean });
+  const panelOpen = $derived(pickerState.open === true);
   const selectedValue = $derived.by(() => {
     handle.revision;
     return kernel.value();
@@ -119,22 +189,31 @@
     handle.revision;
     return kernel.visibleMonth();
   });
-  const presetList = $derived(presets as readonly { label: string; value: CivilDate }[]);
-  const snippet = $derived(typeof children === "function" ? (children as Snippet) : undefined);
+  const presetList = $derived(split.options.presets ?? NO_PRESETS);
+  const headingText = $derived(String((panelHeading?.state as { text?: unknown } | undefined)?.text ?? ""));
 </script>
 
+{#snippet content(glyph: string | Snippet)}
+  {#if typeof glyph === "function"}{@render glyph()}{:else}{glyph}{/if}
+{/snippet}
+
+{#snippet hidden(glyph: string | Snippet)}
+  {#if typeof glyph === "function"}{@render glyph()}{:else}<span aria-hidden="true">{glyph}</span>{/if}
+{/snippet}
+
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>
-    {#if input}<svelte:element this={input.tag} bind:this={fieldNode} use:bindPartAction={{ handle: handle as never, name: "input", revision: handle.revision }} {...partProps(input, id !== undefined ? { id } : {})}></svelte:element>{/if}
-    {#if clear}<svelte:element this={clear.tag} {...partProps(clear)}>{#if clearIcon}<svelte:element this={clearIcon.tag} {...partProps(clearIcon)}>×</svelte:element>{:else}×{/if}</svelte:element>{/if}
-    {#if trigger}<svelte:element this={trigger.tag} bind:this={triggerNode} use:bindPartAction={{ handle: handle as never, name: "trigger", revision: handle.revision }} {...partProps(trigger)}>{#if triggerIcon}<svelte:element this={triggerIcon.tag} {...partProps(triggerIcon)}>▾</svelte:element>{:else}▾{/if}</svelte:element>{/if}
-    {#if hintPart}<svelte:element this={hintPart.tag} {...partProps(hintPart)}>{hint as string ?? ""}</svelte:element>{/if}
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
+    {#if input}<svelte:element this={input.tag} bind:this={fieldNode} use:bindPartAction={{ handle, name: "input", revision: handle.revision }} {...partProps(input, id !== undefined ? { id } : {})}></svelte:element>{/if}
+    {#if clear}<svelte:element this={clear.tag} {...partProps(clear, { "aria-label": clearLabel })}>{#if clearIconPart}<svelte:element this={clearIconPart.tag} {...partProps(clearIconPart)}>{@render content(clearIcon)}</svelte:element>{:else}{@render content(clearIcon)}{/if}</svelte:element>{/if}
+    {#if trigger}<svelte:element this={trigger.tag} bind:this={triggerNode} use:bindPartAction={{ handle, name: "trigger", revision: handle.revision }} {...partProps(trigger)}>{#if triggerIconPart}<svelte:element this={triggerIconPart.tag} {...partProps(triggerIconPart)}>{@render content(triggerIcon)}</svelte:element>{:else}{@render content(triggerIcon)}{/if}</svelte:element>{/if}
+    {#if hintPart}<svelte:element this={hintPart.tag} {...partProps(hintPart)}>{split.options.hint ?? ""}</svelte:element>{/if}
     {#if panel}
       <svelte:element this={panel.tag} bind:this={panelNode} use:portal {...partProps(panel, { style: "position:fixed;left:0;top:0;" })}>
         {#if nav}
           <svelte:element this={nav.tag} {...partProps(nav)}>
-            {#if previous}<svelte:element this={previous.tag} {...partProps(previous)}><span aria-hidden="true">‹</span></svelte:element>{/if}
-            {#if next}<svelte:element this={next.tag} {...partProps(next)}><span aria-hidden="true">›</span></svelte:element>{/if}
+            {#if previous}<svelte:element this={previous.tag} {...partProps(previous, { "aria-label": previousLabel })}>{@render hidden(previousIcon)}</svelte:element>{/if}
+            {#if panelHeading}<svelte:element this={panelHeading.tag} {...partProps(panelHeading)}>{headingText}</svelte:element>{/if}
+            {#if next}<svelte:element this={next.tag} {...partProps(next, { "aria-label": nextLabel })}>{@render hidden(nextIcon)}</svelte:element>{/if}
           </svelte:element>
         {/if}
         {#if calendarHost}
@@ -142,22 +221,23 @@
             {#if panelOpen}
               <Calendar
                 month={visibleMonth}
-                weekStartsOn={weekStartsOn}
-                locale={locale}
+                weekStartsOn={split.options.weekStartsOn}
+                locale={split.options.locale}
                 label={kernel.calendarLabel()}
                 isDateDisabled={(date: CivilDate) => kernel.calendarDisabled(date)}
                 onSelect={(date: CivilDate) => kernel.choose(date)}
                 selected={selectedValue}
-                today={today}
+                today={split.options.today}
+                {day}
               />
             {/if}
           </svelte:element>
         {/if}
-        {#each presetList as preset, index ("preset:" + preset.label + ":" + preset.value.year + "-" + preset.value.month + "-" + preset.value.day)}
+        {#each presetList as entry, index ("preset:" + entry.label + ":" + entry.value.year + "-" + entry.value.month + "-" + entry.value.day)}
           {@const presetPart = handle.part("preset", { index })}
-          {#if presetPart}<svelte:element this={presetPart.tag} {...partProps(presetPart)}>{preset.label}</svelte:element>{/if}
+          {#if presetPart}<svelte:element this={presetPart.tag} {...partProps(presetPart)}>{#if preset}{@render preset(entry)}{:else}{entry.label}{/if}</svelte:element>{/if}
         {/each}
-        {#if panelContent}<svelte:element this={panelContent.tag} {...partProps(panelContent)}>{#if snippet}{@render snippet()}{/if}</svelte:element>{/if}
+        {#if panelContent}<svelte:element this={panelContent.tag} {...partProps(panelContent)}>{#if children}{@render children()}{/if}</svelte:element>{/if}
       </svelte:element>
     {/if}
     {#if carrier}<svelte:element this={carrier.tag} {...partProps(carrier)}></svelte:element>{/if}

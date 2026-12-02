@@ -1,65 +1,56 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { NativeSelectOption, PrimitiveNativeSelectOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `NativeSelect`. `value` is bindable. */
+  export interface NativeSelectProps
+    extends PrimitiveProps<
+      PrimitiveNativeSelectOptions,
+      {
+        /** Renders an option's text in place of its label; an `<option>` holds text only. */
+        item?: Snippet<[NativeSelectOption]> | undefined;
+        /** The chevron's content. */
+        chevron?: string | Snippet | undefined;
+        /** The required marker after the label text. */
+        requiredMarker?: string | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `NativeSelect` on the headless path: renders a
   // labelled `<select>` with placeholder prompt, options, and chevron icon.
   import { nativeSelectPrimitive, nativeSelectPrompt } from "@bevelo/core";
-  import type { NativeSelectOption } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   const EMPTY_OPTIONS: readonly NativeSelectOption[] = [];
 
   let {
-    options = undefined,
-    value = undefined,
-    defaultValue = undefined,
-    label = undefined,
-    placeholder = undefined,
-    disabled = undefined,
-    required = undefined,
-    invalid = undefined,
-    name = undefined,
-    id = undefined,
-    describedBy = undefined,
-    size = undefined,
-    onChange = undefined,
-    onchange = undefined,
-    onValueChange = undefined,
-    onvaluechange = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
+    value = $bindable(), item, chevron = "▾", requiredMarker = "*", ...rest
+  }: NativeSelectProps = $props();
 
-  const optionList = $derived(
-    (options as readonly NativeSelectOption[] | undefined) ?? EMPTY_OPTIONS,
+  const split = $derived(splitOptions(nativeSelectPrimitive, rest));
+  const optionList = $derived(split.options.options ?? EMPTY_OPTIONS);
+  const labelText = $derived(split.options.label ?? "");
+  const prompt = $derived(
+    nativeSelectPrompt({ options: optionList, placeholder: split.options.placeholder ?? "" }),
   );
-  const labelText = $derived((label as string | undefined) ?? "");
-  const placeholderText = $derived((placeholder as string | undefined) ?? "");
-  const prompt = $derived(nativeSelectPrompt({ options: optionList, placeholder: placeholderText }));
 
   const _uid = $props.id();
-  const handle = usePrimitive(
-    nativeSelectPrimitive,
-    () => {
-      const opts: Record<string, unknown> = {
-        options: optionList,
-        label: labelText,
-        placeholder: placeholderText,
-        disabled: disabled === true,
-        required: required === true,
-        invalid: invalid === true,
-        name: (name as string | undefined) ?? "",
-      };
-      if (value !== undefined) opts["value"] = value;
-      if (defaultValue !== undefined) opts["defaultValue"] = defaultValue;
-      if (id !== undefined) opts["id"] = id;
-      if (describedBy !== undefined) opts["describedBy"] = describedBy;
-      if (size !== undefined) opts["size"] = size;
-      const changeHandler = onChange ?? onchange;
-      const valueChangeHandler = onValueChange ?? onvaluechange;
-      if (changeHandler !== undefined) opts["onChange"] = changeHandler;
-      if (valueChangeHandler !== undefined) opts["onValueChange"] = valueChangeHandler;
-      return opts as never;
-    },
-    _uid,
-  );
+  const handle = usePrimitive(nativeSelectPrimitive, () => {
+    const report = split.options.onChange ?? split.options.onValueChange;
+    return {
+      ...split.options,
+      value,
+      onChange: (next: string) => {
+        value = next;
+        report?.(next);
+      },
+      onValueChange: undefined,
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
   const marker = $derived(handle.part("required-marker"));
@@ -69,9 +60,9 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if labelText !== "" && caption}
-      <svelte:element this={caption.tag} {...partProps(caption)}>{labelText}{#if marker}<svelte:element this={marker.tag} {...partProps(marker)}>*</svelte:element>{/if}</svelte:element>
+      <svelte:element this={caption.tag} {...partProps(caption)}>{labelText}{#if marker}<svelte:element this={marker.tag} {...partProps(marker)}>{requiredMarker}</svelte:element>{/if}</svelte:element>
     {/if}
     {#if select}
       <svelte:element this={select.tag} {...partProps(select)}>
@@ -84,13 +75,13 @@
             disabled={option.disabled === true ? true : undefined}
             data-slot="native-select-option"
           >
-            {option.label}
+            {#if item}{@render item(option)}{:else}{option.label}{/if}
           </option>
         {/each}
       </svelte:element>
     {/if}
     {#if icon}
-      <svelte:element this={icon.tag} {...partProps(icon)}>▾</svelte:element>
+      <svelte:element this={icon.tag} {...partProps(icon)}>{#if typeof chevron === "function"}{@render chevron()}{:else}{chevron}{/if}</svelte:element>
     {/if}
   </svelte:element>
 {/if}

@@ -1,3 +1,27 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+
+  /** Props for the strict virtual list. */
+  export interface StrictVirtualListProps {
+    /** Items in the data set. */
+    count: number;
+    /** Height of one row, in pixels. */
+    itemSize?: number | undefined;
+    /** Extra rows rendered above and below the viewport. */
+    overscan?: number | undefined;
+    /** Height of the scroller, in pixels. */
+    height?: number | undefined;
+    /** Accessible name for the list. */
+    label?: string | undefined;
+    /** Text for a row from its index; `Row <index>` when left out. */
+    renderRow?: ((index: number) => unknown) | undefined;
+    /** Renders a row's content from its index; wins over `renderRow`. */
+    row?: Snippet<[number]> | undefined;
+    /** Fills the empty state shown when `count` is 0. */
+    empty?: Snippet | undefined;
+  }
+</script>
+
 <script lang="ts">
   // Strict virtual-list proof on Svelte: Svelte owns the elements, `usePrimitive`
   // + `bindPartAction` binds Core's viewport listener, and the primitive owns windowing.
@@ -11,17 +35,12 @@
     height = 300,
     label = "",
     renderRow,
-  }: {
-    count: number;
-    itemSize?: number;
-    overscan?: number;
-    height?: number;
-    label?: string;
-    renderRow?: (index: number) => unknown;
-  } = $props();
+    row,
+    empty,
+  }: StrictVirtualListProps = $props();
 
   const _uid = $props.id();
-  const handle = usePrimitive(virtualListPrimitive as never, () => ({
+  const handle = usePrimitive(virtualListPrimitive, () => ({
     count,
     itemSize,
     overscan,
@@ -31,10 +50,10 @@
 
   const root = $derived(handle.part("root"));
   const spacer = $derived(handle.part("spacer"));
-  const empty = $derived(handle.part("empty"));
-  const state = $derived(handle.state as { start: number; end: number });
+  const emptyPart = $derived(handle.part("empty"));
+  const windowState = $derived(handle.state as { start: number; end: number });
   const indices = $derived(
-    Array.from({ length: Math.max(0, state.end - state.start) }, (_, i) => state.start + i),
+    Array.from({ length: Math.max(0, windowState.end - windowState.start) }, (_, i) => windowState.start + i),
   );
 
   function rowContent(index: number): unknown {
@@ -47,18 +66,18 @@
 {#if root}
   <svelte:element
     this={root.tag}
-    use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }}
+    use:bindPartAction={{ handle, name: "root", revision: handle.revision }}
     {...partProps(root)}
   >
     {#each indices as index (index)}
-      {@const row = handle.part("row", { index })}
-      {#if row}
-        <svelte:element this={row.tag} {...partProps(row)}>
-          <slot name="row" {index}>{rowContent(index)}</slot>
+      {@const rowPart = handle.part("row", { index })}
+      {#if rowPart}
+        <svelte:element this={rowPart.tag} {...partProps(rowPart)}>
+          {#if row}{@render row(index)}{:else}{rowContent(index)}{/if}
         </svelte:element>
       {/if}
     {/each}
     {#if spacer}<svelte:element this={spacer.tag} {...partProps(spacer)}></svelte:element>{/if}
-    {#if empty}<svelte:element this={empty.tag} {...partProps(empty)}><slot name="empty" /></svelte:element>{/if}
+    {#if emptyPart}<svelte:element this={emptyPart.tag} {...partProps(emptyPart)}>{#if empty}{@render empty()}{/if}</svelte:element>{/if}
   </svelte:element>
 {/if}

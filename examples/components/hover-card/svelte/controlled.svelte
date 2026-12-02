@@ -20,10 +20,6 @@
   function anchor(): Element | undefined {
     return trigger;
   }
-
-  function changed(next: boolean): void {
-    open = next;
-  }
 </script>
 
 <div class="stack">
@@ -37,6 +33,6 @@
       Grace Hopper
     </button>
   </div>
-  <HoverCard {open} anchor={anchor} label="Grace Hopper" children={preview} onOpenChange={changed} />
+  <HoverCard bind:open anchor={anchor} label="Grace Hopper" children={preview} />
   <p class="muted" data-log>{open ? "open (host owns the value)" : "closed (host owns the value)"}</p>
 </div>

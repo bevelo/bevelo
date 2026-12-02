@@ -15,19 +15,10 @@
     { id: "write", label: "Write", description: "Push commits and open pull requests" },
     { id: "admin", label: "Admin", description: "Manage members, billing and settings" },
   ];
-
-  function changed(next: string[]): void {
-    value = next;
-  }
 </script>
 
 <div class="stack">
-  <CheckboxGroup
-    label="Permissions"
-    {permissions}
-    {value}
-    onValueChange={changed}
-  />
+  <CheckboxGroup label="Permissions" items={permissions} bind:value />
   <div class="row">
     <button type="button" onclick={() => (value = permissions.map((item) => item.id))}>
       Select all

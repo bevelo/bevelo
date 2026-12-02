@@ -1,7 +1,9 @@
 // The token input's chips, editor, suggestions, and controlled text behavior in svelte.
 import { flushSync, mount, unmount } from "svelte";
+import type { Component } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import TokenInput from "../src/token-input.svelte";
+import BindHarness from "./form-bind-harness.svelte";
 
 const TOKENS = [
   { id: "red", label: "Red" },
@@ -13,10 +15,13 @@ afterEach(async () => {
   flushSync();
   document.body.innerHTML = "";
 });
-function mountToken(props: Record<string, unknown>): HTMLDivElement {
+function mountToken(
+  props: Record<string, unknown>,
+  component: Component<never> = TokenInput as Component<never>,
+): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(TokenInput, { target, props }) as never);
+  apps.push(mount(component, { target, props: props as never }) as never);
   flushSync();
   return target;
 }
@@ -86,7 +91,10 @@ describe("svelte token input", () => {
 
   it("keeps a controlled editor value", () => {
     const onInput = vi.fn();
-    const view = mountToken({ tokens: [], inputValue: "fixed", onInput });
+    const view = mountToken(
+      { kind: "token-input", initial: "fixed", refuse: true, props: { tokens: [], onInput } },
+      BindHarness,
+    );
     typeInto(editorOf(view), "changed");
     expect(onInput).toHaveBeenCalledWith("changed");
     expect(editorOf(view).value).toBe("fixed");

@@ -15,18 +15,13 @@
     { value: "italic", label: "Italic" },
     { value: "underline", label: "Underline" },
   ];
-
-  function changed(values: string[]): void {
-    pressed = values;
-  }
 </script>
 
 <div class="stack">
   <ToggleGroup
     label="Controlled formatting"
     items={formatting}
-    {pressed}
-    onValueChange={changed}
+    bind:value={pressed}
   />
   <div class="row">
     <button type="button" onclick={() => (pressed = [])}>Clear from the host</button>

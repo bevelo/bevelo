@@ -1,16 +1,31 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { PrimitiveKbdOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `Kbd`. */
+  export interface KbdProps
+    extends PrimitiveProps<
+      PrimitiveKbdOptions,
+      {
+        /** The key content; the chord or the label when left out. */
+        children?: Snippet | undefined;
+      },
+      HTMLElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Kbd` on the headless path: the primitive owns the
-  // chord split; Svelte owns the elements — key, separator, key, in order.
+  // chord split; Svelte owns the elements: key, separator, key, in order.
   import { kbdPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
-  let {
-    label = undefined, keys = undefined, separator = undefined, size = undefined,
-    children = undefined, ...rest
-  }: Record<string, unknown> = $props();
+  let { children, ...rest }: KbdProps = $props();
 
+  const split = $derived(splitOptions(kbdPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(kbdPrimitive, () => ({ label, keys, separator, size } as never), _uid);
+  const handle = usePrimitive(kbdPrimitive, () => split.options, _uid);
   const root = $derived(handle.part("root"));
   const state = $derived(handle.state as {
     label?: string;
@@ -21,5 +36,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>{#if children}{@render (children as never)()}{:else if chordKeys.length === 0}{state.label ?? ""}{:else}{#each chordKeys as key, index (index)}{#if index > 0}{@const sep = handle.part("separator", { index })}{#if sep}<svelte:element this={sep.tag} {...partProps(sep)}>{state.separator ?? "+"}</svelte:element>{/if}{/if}{@const keyPart = handle.part("key", { index })}{#if keyPart}<svelte:element this={keyPart.tag} {...partProps(keyPart)}>{key}</svelte:element>{/if}{/each}{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if children}{@render children()}{:else if chordKeys.length === 0}{state.label ?? ""}{:else}{#each chordKeys as key, index (index)}{#if index > 0}{@const sep = handle.part("separator", { index })}{#if sep}<svelte:element this={sep.tag} {...partProps(sep)}>{state.separator ?? ""}</svelte:element>{/if}{/if}{@const keyPart = handle.part("key", { index })}{#if keyPart}<svelte:element this={keyPart.tag} {...partProps(keyPart)}>{key}</svelte:element>{/if}{/each}{/if}</svelte:element>
 {/if}

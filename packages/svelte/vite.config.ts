@@ -16,10 +16,9 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary"],
-      // The .svelte files are the generated one-component wrappers; v8 cannot
-      // turn their compiled output into a meaningful number, so the gate
-      // measures the hand-written adapter (component.ts) that they all route
-      // through. See coverage.json's note.
+      // v8 cannot turn compiled .svelte output into a meaningful number, so
+      // the gate measures the TypeScript modules the components route through
+      // (headless.svelte.ts and friends). See coverage.json's note.
       include: ["src/**/*.ts"],
     },
   },

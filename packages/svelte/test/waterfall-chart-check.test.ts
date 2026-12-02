@@ -2,6 +2,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import WaterfallChart from "../src/waterfall-chart.svelte";
+import RefuseHarness from "./waterfall-chart-refuse-harness.svelte";
 
 const TRACE = [
   { id: "checkout", label: "POST /checkout", startMs: 0, durationMs: 920, depth: 1, children: ["auth", "cart", "payment"] },
@@ -17,10 +18,10 @@ afterEach(async () => {
   flushSync();
   document.body.innerHTML = "";
 });
-function mountChart(props: Record<string, unknown>): HTMLDivElement {
+function mountChart(props: Record<string, unknown>, component: unknown = WaterfallChart): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(WaterfallChart, { target, props }) as never);
+  apps.push(mount(component as typeof WaterfallChart, { target, props }) as never);
   flushSync();
   return target;
 }
@@ -71,9 +72,9 @@ describe("svelte waterfall chart", () => {
     expect(rowsOf(view)).toHaveLength(4);
   });
 
-  it("leaves controlled expansion to the host", () => {
+  it("keeps the expansion a host refuses", () => {
     const onExpandedChange = vi.fn();
-    const view = mountChart({ spans: TRACE, expanded: [], onExpandedChange, format: ms });
+    const view = mountChart({ spans: TRACE, onExpandedChange, format: ms }, RefuseHarness);
     click(rowById(view, "checkout").querySelector("[data-part='indicator']")!);
     expect(onExpandedChange).toHaveBeenLastCalledWith(["checkout"]);
     expect(rowsOf(view)).toHaveLength(1);

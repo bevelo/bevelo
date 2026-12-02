@@ -1,3 +1,28 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { Child, PrimitiveToggleGroupItem, PrimitiveToggleGroupOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** One button, as the `item` snippet receives it. */
+  export interface ToggleGroupItemState {
+    readonly item: PrimitiveToggleGroupItem;
+    readonly index: number;
+    readonly pressed: boolean;
+    readonly disabled: boolean;
+  }
+
+  /** Props for `ToggleGroup`. `value` is bindable. */
+  export interface ToggleGroupProps
+    extends PrimitiveProps<
+      PrimitiveToggleGroupOptions,
+      {
+        /** Renders a button's content after its icon; the label text when left out. */
+        item?: Snippet<[ToggleGroupItemState]> | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `ToggleGroup` on the headless path: the primitive
   // owns the selection machine and the roving tab stop; Svelte owns the row.
@@ -5,36 +30,49 @@
   // so in a right-to-left subtree the keys swap direction before it ever sees
   // them, and the adapter does the stepping itself.
   import { toggleGroupPrimitive } from "@bevelo/core";
-  import type { Child } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
+  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
-  let {
-    value = undefined, defaultValue = undefined, type = undefined,
-    orientation = undefined, disabled = undefined, items = [], label = undefined,
-    id = undefined, onchange = undefined, onvaluechange = undefined,
-    onChange = undefined, onValueChange = undefined, ...rest
-  }: Record<string, unknown> = $props();
+  const NO_ITEMS: readonly PrimitiveToggleGroupItem[] = [];
 
+  let { value = $bindable(), item: itemSnippet, ...rest }: ToggleGroupProps = $props();
+
+  const split = $derived(splitOptions(toggleGroupPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(toggleGroupPrimitive, () => ({
-    value, defaultValue: defaultValue ?? [], type, orientation, disabled, items,
-    label, id,
-    onChange: onChange ?? onchange,
-    onValueChange: onValueChange ?? onvaluechange,
-  } as never), _uid);
+  const handle = usePrimitive(toggleGroupPrimitive, () => {
+    const report = split.options.onChange ?? split.options.onValueChange;
+    return {
+      ...split.options,
+      value,
+      defaultValue: split.options.defaultValue ?? [],
+      items: split.options.items ?? NO_ITEMS,
+      onChange: (next: string[]) => {
+        value = next;
+        report?.(next);
+      },
+      onValueChange: undefined,
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
-  const rows = $derived(items as readonly { value: string; label: string; icon?: readonly Child[] }[]);
+  const rows = $derived(split.options.items ?? NO_ITEMS);
+
+  // The primitive types an item's icon as opaque; the adapter renders it as a description list.
+  function iconOf(item: PrimitiveToggleGroupItem): readonly Child[] {
+    return (item.icon ?? []) as readonly Child[];
+  }
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
     {#each rows as item, index (item.value)}
       {@const address = { index }}
       {@const toggle = handle.part("toggle", address)}
       {@const icon = handle.part("icon", address)}
-      {#if toggle}<svelte:element this={toggle.tag} {...partProps(toggle)}>{#if icon && item.icon !== undefined && item.icon.length > 0}<svelte:element this={icon.tag} {...partProps(icon)}>{#each item.icon as child}<Describe node={child} />{/each}</svelte:element>{/if}{item.label}</svelte:element>{/if}
+      {#if toggle}
+        {@const state = toggle.state as unknown as { pressed: boolean; disabled: boolean }}
+        <svelte:element this={toggle.tag} {...partProps(toggle)}>{#if icon && item.icon !== undefined && item.icon.length > 0}<svelte:element this={icon.tag} {...partProps(icon)}>{#each iconOf(item) as child}<Describe node={child} />{/each}</svelte:element>{/if}{#if itemSnippet}{@render itemSnippet({ item, index, pressed: state.pressed, disabled: state.disabled })}{:else}{item.label}{/if}</svelte:element>
+      {/if}
     {/each}
   </svelte:element>
 {/if}

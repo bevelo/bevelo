@@ -1,42 +1,58 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { ListboxOption, PrimitiveListboxOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** One option row's state, as the `item` snippet receives it. */
+  export interface ListboxOptionState {
+    readonly index: number;
+    readonly value: string;
+    readonly label: string;
+    readonly disabled: boolean;
+    readonly selected: boolean;
+    readonly active: boolean;
+  }
+
+  /** Props for `Listbox`. `value` is bindable. */
+  export interface ListboxProps
+    extends PrimitiveProps<
+      PrimitiveListboxOptions,
+      {
+        /** Renders an option's content in place of its label text. */
+        item?: Snippet<[ListboxOption, ListboxOptionState]> | undefined;
+        /** The selected row's mark inside the indicator part. */
+        checkmark?: string | Snippet | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Listbox` on the headless path: the primitive owns
   // the selection machine and the typeahead; Svelte owns the rows. A row click
   // hands focus back to the root so the typeahead keeps working.
   import { listboxPrimitive } from "@bevelo/core";
-  import type { Child } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
+  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
-  const EMPTY_OPTIONS: readonly never[] = [];
+  let { value = $bindable(), item, checkmark = "✓", ...rest }: ListboxProps = $props();
 
-  interface OptionRow {
-    value: string;
-    label: string;
-    disabled?: boolean;
-    icon?: Child;
-  }
-
-  let {
-    value = undefined, defaultValue = undefined, multiple = undefined,
-    disabled = undefined, label = undefined, options = EMPTY_OPTIONS,
-    indicator = undefined, id = undefined,
-    onchange = undefined, onvaluechange = undefined,
-    onChange = undefined, onValueChange = undefined, ...rest
-  }: Record<string, unknown> = $props();
-
+  const split = $derived(splitOptions(listboxPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(listboxPrimitive, () => ({
-    value, defaultValue, multiple, disabled, label, options, indicator, id,
-    onChange: onChange ?? onchange,
-    onValueChange: onValueChange ?? onvaluechange,
-  } as never), _uid);
+  const handle = usePrimitive(listboxPrimitive, () => {
+    const report = split.options.onChange ?? split.options.onValueChange;
+    return {
+      ...split.options,
+      value,
+      onChange: (next: string | string[] | undefined) => {
+        value = next;
+        report?.(next);
+      },
+      onValueChange: undefined,
+    };
+  }, _uid);
 
-  const api = handle.api as {
-    sections(): readonly {
-      group?: string;
-      options: readonly { index: number; option: OptionRow }[];
-    }[];
-  };
+  const api = handle.api;
 
   const root = $derived(handle.part("root"));
   const sections = $derived.by(() => {
@@ -45,17 +61,17 @@
   });
 </script>
 
-{#snippet row(entry: { index: number; option: OptionRow })}
+{#snippet row(entry: { index: number; option: ListboxOption })}
   {@const option = handle.part("option", { index: entry.index })}
   {@const iconPart = handle.part("icon", { index: entry.index })}
   {@const indicatorPart = handle.part("indicator", { index: entry.index })}
   {#if option}
-    <svelte:element this={option.tag} use:bindPartAction={{ handle: handle as never, name: "option", address: { index: entry.index }, revision: handle.revision }} {...partProps(option)}>{#if iconPart && entry.option.icon !== undefined}<svelte:element this={iconPart.tag} {...partProps(iconPart)}><Describe node={entry.option.icon} /></svelte:element>{/if}{entry.option.label}{#if indicatorPart}<svelte:element this={indicatorPart.tag} {...partProps(indicatorPart)}>✓</svelte:element>{/if}</svelte:element>
+    <svelte:element this={option.tag} use:bindPartAction={{ handle, name: "option", address: { index: entry.index }, revision: handle.revision }} {...partProps(option)}>{#if iconPart && entry.option.icon !== undefined}<svelte:element this={iconPart.tag} {...partProps(iconPart)}><Describe node={entry.option.icon} /></svelte:element>{/if}{#if item}{@render item(entry.option, option.state as unknown as ListboxOptionState)}{:else}{entry.option.label}{/if}{#if indicatorPart}<svelte:element this={indicatorPart.tag} {...partProps(indicatorPart)}>{#if typeof checkmark === "function"}{@render checkmark()}{:else}{checkmark}{/if}</svelte:element>{/if}</svelte:element>
   {/if}
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
     {#each sections as section, index (section.group ?? "section:" + index)}
       {#if section.group === undefined}
         {#each section.options as entry (entry.option.value)}

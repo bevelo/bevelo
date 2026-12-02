@@ -9,14 +9,10 @@
   import { Button, OtpInput } from "@bevelo/svelte";
 
   let code = $state("");
-
-  function changed(next: string): void {
-    code = next;
-  }
 </script>
 
 <div class="stack">
-  <OtpInput {code} label="Verification code" onValueChange={changed} />
+  <OtpInput bind:value={code} label="Verification code" />
   <div class="row">
     <Button label="Fill 123456" onClick={() => (code = "123456")} />
     <Button label="Clear" onClick={() => (code = "")} />

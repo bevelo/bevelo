@@ -1,7 +1,9 @@
 // The file input's picker, validation, dropzone, list, and form attributes in svelte.
 import { flushSync, mount, unmount } from "svelte";
+import type { Component } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import FileInput from "../src/file-input.svelte";
+import BindHarness from "./form-bind-harness.svelte";
 
 const apps: Array<Record<string, never>> = [];
 afterEach(async () => {
@@ -9,10 +11,13 @@ afterEach(async () => {
   flushSync();
   document.body.innerHTML = "";
 });
-function mountFileInput(props: Record<string, unknown>): HTMLDivElement {
+function mountFileInput(
+  props: Record<string, unknown>,
+  component: Component<never> = FileInput as Component<never>,
+): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(FileInput, { target, props }) as never);
+  apps.push(mount(component, { target, props: props as never }) as never);
   flushSync();
   return target;
 }
@@ -89,7 +94,10 @@ describe("svelte file input", () => {
   it("keeps a controlled file list", () => {
     const controlled = file("controlled.txt", 8);
     const onChange = vi.fn();
-    const view = mountFileInput({ value: [controlled], multiple: true, onChange });
+    const view = mountFileInput(
+      { kind: "file-input", initial: [controlled], refuse: true, props: { multiple: true, onChange } },
+      BindHarness,
+    );
     choose(nativeOf(view), [file("new.txt", 8)]);
     expect(onChange).toHaveBeenCalled();
     expect(view.querySelector("[data-file-name]")?.textContent).toBe("controlled.txt");

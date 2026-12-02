@@ -1,38 +1,60 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { PrimitiveCheckboxGroupItem, PrimitiveCheckboxGroupOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `CheckboxGroup`. `value` is bindable. */
+  export interface CheckboxGroupProps
+    extends PrimitiveProps<
+      PrimitiveCheckboxGroupOptions,
+      {
+        /** Renders a row's content inside its label part; the item's label when left out. */
+        item?: Snippet<[PrimitiveCheckboxGroupItem]> | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `CheckboxGroup` on the headless path: the primitive
   // owns the multi-select machine and the roving tab stop; Svelte owns the rows.
   // Focus follows the active id through the DOM probe.
   import { checkboxGroupPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
+  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
-  let {
-    value = undefined, defaultValue = undefined, label = undefined, items = [],
-    orientation = undefined, disabled = undefined,
-    onchange = undefined, onvaluechange = undefined,
-    onChange = undefined, onValueChange = undefined, ...rest
-  }: Record<string, unknown> = $props();
+  const NO_ITEMS: readonly PrimitiveCheckboxGroupItem[] = [];
 
+  let { value = $bindable(), item, ...rest }: CheckboxGroupProps = $props();
+
+  const split = $derived(splitOptions(checkboxGroupPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(checkboxGroupPrimitive, () => ({
-    value, defaultValue, label, items, orientation, disabled,
-    onChange: onChange ?? onchange,
-    onValueChange: onValueChange ?? onvaluechange,
-  } as never), _uid);
+  const handle = usePrimitive(checkboxGroupPrimitive, () => {
+    const report = split.options.onChange ?? split.options.onValueChange;
+    return {
+      ...split.options,
+      value,
+      onChange: (next: string[]) => {
+        value = next;
+        report?.(next);
+      },
+      onValueChange: undefined,
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
-  const rows = $derived(items as readonly { id: string; label: string }[]);
+  const rows = $derived(split.options.items ?? NO_ITEMS);
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
-    {#each rows as item, index (item.id)}
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+    {#each rows as row, index (row.id)}
       {@const address = { index }}
       {@const itemPart = handle.part("item", address)}
       {@const control = handle.part("checkbox", address)}
       {@const mark = handle.part("indicator", address)}
       {@const text = handle.part("label", address)}
       {@const description = handle.part("description", address)}
-      {#if itemPart}<svelte:element this={itemPart.tag} {...partProps(itemPart)}>{#if control}<svelte:element this={control.tag} {...partProps(control)}>{#if mark}<svelte:element this={mark.tag} {...partProps(mark)}></svelte:element>{/if}</svelte:element>{/if}{#if text}<svelte:element this={text.tag} {...partProps(text)}>{item.label}</svelte:element>{/if}{#if description}<svelte:element this={description.tag} {...partProps(description)}>{item.description}</svelte:element>{/if}</svelte:element>{/if}
+      {#if itemPart}<svelte:element this={itemPart.tag} {...partProps(itemPart)}>{#if control}<svelte:element this={control.tag} {...partProps(control)}>{#if mark}<svelte:element this={mark.tag} {...partProps(mark)}></svelte:element>{/if}</svelte:element>{/if}{#if text}<svelte:element this={text.tag} {...partProps(text)}>{#if item}{@render item(row)}{:else}{row.label}{/if}</svelte:element>{/if}{#if description}<svelte:element this={description.tag} {...partProps(description)}>{row.description}</svelte:element>{/if}</svelte:element>{/if}
     {/each}
   </svelte:element>
 {/if}

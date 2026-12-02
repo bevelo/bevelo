@@ -1,3 +1,44 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { PrimitiveTreeGridOptions, TreeGridColumn, TreeItem } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** One visible row, as the `item` and `cell` snippets receive it. */
+  export interface TreeGridRowState {
+    readonly id: string;
+    readonly item: TreeItem;
+    readonly level: number;
+    readonly hasChildren: boolean;
+    readonly expanded: boolean;
+    readonly disabled: boolean;
+    readonly selected: boolean;
+    readonly tabStop: boolean;
+  }
+
+  /** One data cell, as the `cell` snippet receives it. */
+  export interface TreeGridCellState {
+    readonly row: TreeGridRowState;
+    readonly column: TreeGridColumn;
+    /** What the cell shows by default: `column.cell(item)`. */
+    readonly value: ReturnType<NonNullable<TreeGridColumn["cell"]>> | undefined;
+  }
+
+  /** Props for `TreeGrid`. `expanded` and `selected` are bindable. */
+  export interface TreeGridProps
+    extends PrimitiveProps<
+      PrimitiveTreeGridOptions,
+      {
+        /** Renders a row's label in the tree column; the item's label when left out. */
+        item?: Snippet<[TreeGridRowState]> | undefined;
+        /** Renders a data cell's content; the column's cell value when left out. */
+        cell?: Snippet<[TreeGridCellState]> | undefined;
+        /** Renders a column header's content; the header text when left out. */
+        header?: Snippet<[TreeGridColumn]> | undefined;
+      },
+      HTMLTableElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `TreeGrid` on the headless path: the primitive owns
   // the expansion machine, the visible window and the keyboard contract;
@@ -5,40 +46,31 @@
   // keydown is the primitive saying the cursor moved, and the DOM probe puts
   // the ring on the row it names.
   import { treeGridPrimitive, treeGridColumns, treeGridCellValue } from "@bevelo/core";
-  import type { Child } from "@bevelo/core";
-  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte.js";
+  import { usePrimitive, partProps, bindPartAction, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
-  const EMPTY_COLUMNS: readonly never[] = [];
-  const EMPTY_ITEMS: readonly never[] = [];
+  let { expanded = $bindable(), selected = $bindable(), item, cell, header, ...rest }: TreeGridProps = $props();
 
-  interface TreeGridItem {
-    id: string;
-    label: string;
-    children?: readonly TreeGridItem[];
-    [key: string]: unknown;
-  }
-
-  let {
-    columns = EMPTY_COLUMNS, items = EMPTY_ITEMS,
-    expanded = undefined, defaultExpanded = undefined, selection = undefined, selected = undefined,
-    disabled = undefined, label = undefined, caption = undefined,
-    stickyHeader = undefined, emptyLabel = undefined, indent = undefined,
-    onexpandedchange = undefined, onchange = undefined, onselectionchange = undefined,
-    onExpandedChange = undefined, onChange = undefined, onSelectionChange = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
-
+  const split = $derived(splitOptions(treeGridPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(treeGridPrimitive, () => ({
-    columns, items, expanded, defaultExpanded, selection, selected, disabled, label, caption,
-    stickyHeader, emptyLabel, indent,
-    onExpandedChange: onExpandedChange ?? onexpandedchange,
-    onChange: onChange ?? onchange,
-    onSelectionChange: onSelectionChange ?? onselectionchange,
-  } as never), _uid);
-
-  const api = handle.api as { visibleIds(): readonly string[] };
+  const handle = usePrimitive(treeGridPrimitive, () => {
+    const reportExpanded = split.options.onExpandedChange;
+    const reportSelection = split.options.onChange ?? split.options.onSelectionChange;
+    return {
+      ...split.options,
+      expanded,
+      selected,
+      onExpandedChange: (ids) => {
+        expanded = ids;
+        reportExpanded?.(ids);
+      },
+      onChange: (ids) => {
+        selected = ids;
+        reportSelection?.(ids);
+      },
+      onSelectionChange: undefined,
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
   const captionPart = $derived(handle.part("caption"));
@@ -48,26 +80,30 @@
   const emptyCell = $derived(handle.part("empty-cell"));
   const emptyStatus = $derived(handle.part("empty-status"));
 
-  const columnList = $derived(columns as readonly { id: string; header: unknown }[]);
-  const itemList = $derived(items as readonly TreeGridItem[]);
-  const effectiveColumns = $derived(treeGridColumns({ columns: columnList as never, items: itemList as never }) as readonly { id: string; header: unknown }[]);
+  const effectiveColumns = $derived(treeGridColumns({ columns: split.options.columns ?? [] }));
   const dataColumns = $derived(effectiveColumns.slice(1));
+  const captionText = $derived(String((captionPart?.state as { caption?: unknown } | undefined)?.caption ?? ""));
+  const emptyText = $derived(String((emptyStatus?.state as { label?: unknown } | undefined)?.label ?? ""));
 
   const rowIds = $derived.by(() => {
     handle.revision;
-    return api.visibleIds();
+    return handle.api.visibleIds();
   });
 </script>
 
+{#snippet cellValue(value: TreeGridCellState["value"])}
+  {#if typeof value === "string"}{value}{:else if Array.isArray(value)}{#each value as child}<Describe node={child} />{/each}{/if}
+{/snippet}
+
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
-    {#if captionPart}<svelte:element this={captionPart.tag} {...partProps(captionPart)}>{caption as string ?? ""}</svelte:element>{/if}
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+    {#if captionPart}<svelte:element this={captionPart.tag} {...partProps(captionPart)}>{captionText}</svelte:element>{/if}
     {#if head}
       <svelte:element this={head.tag} {...partProps(head)}>
         <tr role="row">
           {#each effectiveColumns as column, index (column.id)}
             {@const columnPart = handle.part("column", { index })}
-            {#if columnPart}<svelte:element this={columnPart.tag} {...partProps(columnPart)}>{#if typeof column.header === "string"}{column.header}{:else if Array.isArray(column.header)}{#each column.header as child}<Describe node={child as Child} />{/each}{/if}</svelte:element>{/if}
+            {#if columnPart}<svelte:element this={columnPart.tag} {...partProps(columnPart)}>{#if header}{@render header(column)}{:else}{column.header}{/if}</svelte:element>{/if}
           {/each}
         </tr>
       </svelte:element>
@@ -79,7 +115,7 @@
             <svelte:element this={emptyRow.tag} {...partProps(emptyRow)}>
               {#if emptyCell}
                 <svelte:element this={emptyCell.tag} {...partProps(emptyCell)}>
-                  {#if emptyStatus}<svelte:element this={emptyStatus.tag} {...partProps(emptyStatus)}>{emptyLabel as string ?? ""}</svelte:element>{/if}
+                  {#if emptyStatus}<svelte:element this={emptyStatus.tag} {...partProps(emptyStatus)}>{emptyText}</svelte:element>{/if}
                 </svelte:element>
               {/if}
             </svelte:element>
@@ -92,9 +128,8 @@
             {@const indentPart = handle.part("indent", address)}
             {@const toggle = handle.part("toggle", address)}
             {@const placeholder = handle.part("toggle-placeholder", address)}
-            {@const indentState = (handle.part("indent", address)?.state ?? {}) as { label?: string }}
-            {@const rowState = (handle.part("row", address)?.state ?? {}) as { item?: TreeGridItem }}
             {#if row}
+              {@const rowState = row.state as unknown as TreeGridRowState}
               <svelte:element this={row.tag} {...partProps(row)}>
                 {#if treeCell}
                   <svelte:element this={treeCell.tag} {...partProps(treeCell)}>
@@ -102,16 +137,16 @@
                       <svelte:element this={indentPart.tag} {...partProps(indentPart)}>
                         {#if toggle}<svelte:element this={toggle.tag} {...partProps(toggle)}></svelte:element>{/if}
                         {#if placeholder}<svelte:element this={placeholder.tag} {...partProps(placeholder)}></svelte:element>{/if}
-                        {indentState.label ?? ""}
+                        {#if item}{@render item(rowState)}{:else}{rowState.item.label}{/if}
                       </svelte:element>
                     {/if}
                   </svelte:element>
                 {/if}
                 {#each dataColumns as column (column.id)}
                   {@const cellPart = handle.part("cell", { index, scope: column.id })}
-                  {@const cellValue = treeGridCellValue(column as never, rowState.item as never)}
+                  {@const value = treeGridCellValue(column, rowState.item)}
                   {#if cellPart}
-                    <svelte:element this={cellPart.tag} {...partProps(cellPart)}>{#if typeof cellValue === "string"}{cellValue}{:else if Array.isArray(cellValue)}{#each cellValue as child}<Describe node={child as Child} />{/each}{/if}</svelte:element>
+                    <svelte:element this={cellPart.tag} {...partProps(cellPart)}>{#if cell}{@render cell({ row: rowState, column, value })}{:else}{@render cellValue(value)}{/if}</svelte:element>
                   {/if}
                 {/each}
               </svelte:element>

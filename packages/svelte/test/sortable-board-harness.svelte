@@ -1,7 +1,8 @@
 <script lang="ts">
+  import type { ComponentProps } from "svelte";
   import StrictSortableBoard from "../src/sortable-board-strict.svelte";
 
-  let { handleOnly = false, ...hostProps }: Record<string, unknown> & { handleOnly?: boolean } = $props();
+  let { handleOnly = false, ...hostProps }: Omit<ComponentProps<typeof StrictSortableBoard>, "children"> = $props();
 </script>
 
 <StrictSortableBoard {...hostProps} handleOnly={handleOnly}>

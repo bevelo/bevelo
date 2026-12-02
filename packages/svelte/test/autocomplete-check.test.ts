@@ -2,6 +2,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Autocomplete from "../src/autocomplete.svelte";
+import BindHarness from "./autocomplete-bind-harness.svelte";
 
 const SUGGESTIONS = ["Apple", "Apricot", "Banana", "Blueberry"];
 const apps: Array<Record<string, never>> = [];
@@ -10,10 +11,10 @@ afterEach(async () => {
   flushSync();
   document.body.innerHTML = "";
 });
-function mountAutocomplete(props: Record<string, unknown>): HTMLDivElement {
+function mountAutocomplete(props: Record<string, unknown>, component: unknown = Autocomplete): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(Autocomplete, { target, props }) as never);
+  apps.push(mount(component as typeof Autocomplete, { target, props }) as never);
   flushSync();
   return target;
 }
@@ -122,14 +123,20 @@ describe("svelte autocomplete", () => {
     expect(field(view).value).toBe("Banana");
   });
 
-  it("puts a controlled query back after a refused keystroke", () => {
+  it("writes typing back through bind:query and keeps a refused query", () => {
     const onQueryChange = vi.fn();
-    const view = mountAutocomplete({ query: "ap", options: SUGGESTIONS, onQueryChange });
+    const view = mountAutocomplete({ options: SUGGESTIONS, onQueryChange }, BindHarness);
     focus(field(view));
     expect(rowTexts(view)).toEqual(["Apple", "Apricot"]);
     type(field(view), "ban");
     expect(onQueryChange).toHaveBeenCalledWith("ban");
-    expect(field(view).value).toBe("ap");
+    expect(view.querySelector("output")?.textContent).toBe("ban");
+    expect(rowTexts(view)).toEqual(["Banana"]);
+
+    const refused = mountAutocomplete({ refuse: true, options: SUGGESTIONS, onQueryChange }, BindHarness);
+    type(field(refused), "ban");
+    expect(onQueryChange).toHaveBeenLastCalledWith("ban");
+    expect(field(refused).value).toBe("ap");
   });
 
   it("clears the value and focuses the field", () => {

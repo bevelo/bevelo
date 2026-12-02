@@ -1,26 +1,46 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { PrimitiveColorPickerOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `ColorPicker`. `value` is bindable. */
+  export interface ColorPickerProps
+    extends PrimitiveProps<
+      PrimitiveColorPickerOptions,
+      {
+        /** Extra content at the end of the panel. */
+        children?: Snippet | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `ColorPicker` on the headless path: the primitive
   // owns the color machine and the pad math (through `startPadSession`); the
   // anchored-panel binding owns positioning and dismissal; Svelte owns the
   // elements. A press on the trigger is not an outside press.
   import { colorPickerPrimitive } from "@bevelo/core";
-  import type { Snippet } from "svelte";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
+  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
 
-  let {
-    value = undefined, defaultValue = undefined, format = undefined,
-    disabled = undefined, label = undefined, presets = undefined,
-    children = undefined,
-    onchange = undefined, onvaluechange = undefined,
-    onChange = undefined, onValueChange = undefined, ...rest
-  }: Record<string, unknown> = $props();
+  const NO_PRESETS: readonly string[] = [];
 
+  let { value = $bindable(), children, ...rest }: ColorPickerProps = $props();
+
+  const split = $derived(splitOptions(colorPickerPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(colorPickerPrimitive, () => ({
-    value, defaultValue, format, disabled, label, presets,
-    onChange: onChange ?? onchange,
-    onValueChange: onValueChange ?? onvaluechange,
-  } as never), _uid);
+  const handle = usePrimitive(colorPickerPrimitive, () => {
+    const report = split.options.onChange ?? split.options.onValueChange;
+    return {
+      ...split.options,
+      value,
+      onChange: (next: string) => {
+        value = next;
+        report?.(next);
+      },
+      onValueChange: undefined,
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
   const row = $derived(handle.part("row"));
@@ -39,17 +59,16 @@
 
   const state = $derived(handle.state as { open?: boolean });
   const open = $derived(state.open === true);
-  const valueState = $derived((handle.part("value")?.state ?? {}) as { text?: string });
-  const colors = $derived((presets as readonly string[] | undefined) ?? []);
-  const snippet = $derived(typeof children === "function" ? (children as Snippet) : undefined);
+  const valueState = $derived((valuePart?.state ?? {}) as { text?: string });
+  const colors = $derived(split.options.presets ?? NO_PRESETS);
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
     {#if row}
       <svelte:element this={row.tag} {...partProps(row)}>
         {#if trigger}
-          <svelte:element this={trigger.tag} use:bindPartAction={{ handle: handle as never, name: "trigger", revision: handle.revision }} {...partProps(trigger)}>
+          <svelte:element this={trigger.tag} use:bindPartAction={{ handle, name: "trigger", revision: handle.revision }} {...partProps(trigger)}>
             {#if triggerSwatch}<svelte:element this={triggerSwatch.tag} {...partProps(triggerSwatch)}></svelte:element>{/if}
           </svelte:element>
         {/if}
@@ -57,16 +76,16 @@
       </svelte:element>
     {/if}
     {#if panel}
-      <svelte:element this={panel.tag} use:portal use:bindPartAction={{ handle: handle as never, name: "panel", revision: handle.revision }} {...partProps(panel, { style: "position:fixed;left:0;top:0;margin:0;" })}>
+      <svelte:element this={panel.tag} use:portal use:bindPartAction={{ handle, name: "panel", revision: handle.revision }} {...partProps(panel, { style: "position:fixed;left:0;top:0;margin:0;" })}>
         {#if open}
           <div>
             {#if area}
-              <svelte:element this={area.tag} use:bindPartAction={{ handle: handle as never, name: "area", revision: handle.revision }} {...partProps(area)}>
+              <svelte:element this={area.tag} use:bindPartAction={{ handle, name: "area", revision: handle.revision }} {...partProps(area)}>
                 {#if areaThumb}<svelte:element this={areaThumb.tag} {...partProps(areaThumb)}></svelte:element>{/if}
               </svelte:element>
             {/if}
             {#if slider}
-              <svelte:element this={slider.tag} use:bindPartAction={{ handle: handle as never, name: "slider", revision: handle.revision }} {...partProps(slider)}>
+              <svelte:element this={slider.tag} use:bindPartAction={{ handle, name: "slider", revision: handle.revision }} {...partProps(slider)}>
                 {#if sliderThumb}<svelte:element this={sliderThumb.tag} {...partProps(sliderThumb)}></svelte:element>{/if}
               </svelte:element>
             {/if}
@@ -82,7 +101,7 @@
             {#if preview}<svelte:element this={preview.tag} {...partProps(preview)}></svelte:element>{/if}
           </div>
         {/if}
-        {#if panelContent}<svelte:element this={panelContent.tag} {...partProps(panelContent)}>{#if snippet}{@render snippet()}{/if}</svelte:element>{/if}
+        {#if panelContent}<svelte:element this={panelContent.tag} {...partProps(panelContent)}>{#if children}{@render children()}{/if}</svelte:element>{/if}
       </svelte:element>
     {/if}
   </svelte:element>

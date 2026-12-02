@@ -1,3 +1,4 @@
+/// <reference types="vite-plus/client" />
 // The parity gate: every public Svelte component accepts every option its
 // primitive's schema declares and forwards it to the instance. Each component
 // mounts with every schema option present (as `undefined`); the component's
@@ -29,11 +30,9 @@ vi.mock("../src/headless.svelte.js", async (importOriginal) => {
 });
 
 /**
- * Public components that are not one primitive's options: `icon` draws a glyph,
- * `preferences` is a settings store, and the strict sortable board takes the
- * host's own binding instead of a primitive instance.
+ * Public components that are not one primitive's options: `icon` draws a glyph.
  */
-const NOT_PRIMITIVE_BACKED = new Set(["icon", "sortable-board-strict"]);
+const NOT_PRIMITIVE_BACKED = new Set(["icon"]);
 
 /**
  * Schema options a component sets itself and does not take from the host,
@@ -51,10 +50,10 @@ const modules = import.meta.glob<{ default: Component<Record<string, unknown>> }
 });
 
 const components = Object.entries(manifest.exports)
-  .filter(([, target]) => target.endsWith(".svelte"))
+  .filter(([, target]) => target.svelte.endsWith(".svelte"))
   .map(([subpath, target]) => ({
     name: subpath.slice(2),
-    component: modules[target.replace("./src/", "../src/")]!.default,
+    component: modules[target.svelte.replace("./src/", "../src/")]!.default,
   }))
   .filter(({ name }) => !NOT_PRIMITIVE_BACKED.has(name));
 

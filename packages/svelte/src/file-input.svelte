@@ -1,30 +1,67 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { PrimitiveFileInputDetails, PrimitiveFileInputOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** One row of the file list, as the `item` snippet receives it. */
+  export interface FileInputRow {
+    readonly file: File;
+    readonly index: number;
+  }
+
+  /** Props for `FileInput`. `value` is bindable. */
+  export interface FileInputProps
+    extends PrimitiveProps<
+      PrimitiveFileInputOptions,
+      {
+        /** Renders a row's name inside its file-name part; the file name when left out. */
+        item?: Snippet<[FileInputRow]> | undefined;
+        /** The picker button's text when one file is taken. */
+        chooseFileLabel?: string | undefined;
+        /** The picker button's text when several files are taken. */
+        chooseFilesLabel?: string | undefined;
+        /** The drop zone's content. */
+        dropLabel?: string | Snippet | undefined;
+        /** Each row's remove button content. */
+        removeLabel?: string | Snippet | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `FileInput` on the headless path: the primitive
   // owns the file machine and the core bindings own the hidden input — its
   // `files` sync, the form reset and the picker's click. The adapter composes.
+  // A change the host cancels through `details.cancel()` is not written back.
   import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
+  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   let {
-    accept = "", multiple = undefined, directory = undefined, disabled = undefined,
-    label = "File upload", maxSize = 0, minSize = 0, maxFiles = 0,
-    dropzone = undefined, value = undefined, defaultValue = undefined,
-    validate = undefined, name = undefined, form = undefined, required = undefined,
-    capture = undefined,
-    onchange = undefined, onvaluechange = undefined, onfileschange = undefined, onreject = undefined,
-    onChange = undefined, onValueChange = undefined, onFilesChange = undefined, onReject = undefined,
+    value = $bindable(),
+    item,
+    chooseFileLabel = "Choose file",
+    chooseFilesLabel = "Choose files",
+    dropLabel = "Drop files here",
+    removeLabel = "Remove",
     ...rest
-  }: Record<string, unknown> = $props();
+  }: FileInputProps = $props();
 
+  const split = $derived(splitOptions(fileInputPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(fileInputPrimitive, () => ({
-    accept, multiple, directory, disabled, label, maxSize, minSize, maxFiles,
-    dropzone, value, defaultValue, validate, name, form, required, capture,
-    onChange: onChange ?? onchange,
-    onValueChange: onValueChange ?? onvaluechange,
-    onFilesChange: onFilesChange ?? onfileschange,
-    onReject: onReject ?? onreject,
-  } as never), _uid);
+  const handle = usePrimitive(fileInputPrimitive, () => {
+    const report = split.options.onChange ?? split.options.onValueChange ?? split.options.onFilesChange;
+    return {
+      ...split.options,
+      value,
+      onChange: (next: File[], details: PrimitiveFileInputDetails) => {
+        report?.(next, details);
+        if (!details.canceled) value = next;
+      },
+      onValueChange: undefined,
+      onFilesChange: undefined,
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
   const state = $derived(handle.state as { files?: readonly File[] });
@@ -33,23 +70,25 @@
   const trigger = $derived(handle.part("input-trigger"));
   const zone = $derived(handle.part("input-dropzone"));
   const list = $derived(handle.part("input-list"));
-  const pickerLabel = $derived(multiple === true || directory === true ? "Choose files" : "Choose file");
+  const pickerLabel = $derived(
+    split.options.multiple === true || split.options.directory === true ? chooseFilesLabel : chooseFileLabel,
+  );
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>
-    {#if native}<svelte:element this={native.tag} use:bindPartAction={{ handle: handle as never, name: "input-input", revision: handle.revision }} {...partProps(native)}></svelte:element>{/if}
-    {#if trigger}<svelte:element this={trigger.tag} use:bindPartAction={{ handle: handle as never, name: "input-trigger", revision: handle.revision }} {...partProps(trigger)}>{pickerLabel}</svelte:element>{/if}
-    {#if zone}<svelte:element this={zone.tag} {...partProps(zone)}>Drop files here</svelte:element>{/if}
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
+    {#if native}<svelte:element this={native.tag} use:bindPartAction={{ handle, name: "input-input", revision: handle.revision }} {...partProps(native)}></svelte:element>{/if}
+    {#if trigger}<svelte:element this={trigger.tag} use:bindPartAction={{ handle, name: "input-trigger", revision: handle.revision }} {...partProps(trigger)}>{pickerLabel}</svelte:element>{/if}
+    {#if zone}<svelte:element this={zone.tag} {...partProps(zone)}>{#if typeof dropLabel === "function"}{@render dropLabel()}{:else}{dropLabel}{/if}</svelte:element>{/if}
     {#if list}
       <svelte:element this={list.tag} {...partProps(list)}>
         {#each files as file, index (index + ":" + file.name)}
-          {@const item = handle.part("input-item", { index })}
+          {@const row = handle.part("input-item", { index })}
           {@const fileName = handle.part("file-name", { index })}
           {@const fileSize = handle.part("file-size", { index })}
           {@const remove = handle.part("input-item-remove", { index })}
-          {#if item}
-            <svelte:element this={item.tag} {...partProps(item)}>{#if fileName}<svelte:element this={fileName.tag} {...partProps(fileName)}>{file.name}</svelte:element>{/if}{#if fileSize}<svelte:element this={fileSize.tag} {...partProps(fileSize)}>{formatFileSize(file.size)}</svelte:element>{/if}{#if remove}<svelte:element this={remove.tag} {...partProps(remove)}>Remove</svelte:element>{/if}</svelte:element>
+          {#if row}
+            <svelte:element this={row.tag} {...partProps(row)}>{#if fileName}<svelte:element this={fileName.tag} {...partProps(fileName)}>{#if item}{@render item({ file, index })}{:else}{file.name}{/if}</svelte:element>{/if}{#if fileSize}<svelte:element this={fileSize.tag} {...partProps(fileSize)}>{formatFileSize(file.size)}</svelte:element>{/if}{#if remove}<svelte:element this={remove.tag} {...partProps(remove)}>{#if typeof removeLabel === "function"}{@render removeLabel()}{:else}{removeLabel}{/if}</svelte:element>{/if}</svelte:element>
           {/if}
         {/each}
       </svelte:element>

@@ -1,3 +1,17 @@
+<script module lang="ts">
+  import type { PrimitiveTriggerMenuOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+  import type { MenuProps } from "./menu.svelte";
+
+  /** Props for `TriggerMenu`. `open` is bindable. */
+  export interface TriggerMenuProps
+    extends PrimitiveProps<
+      PrimitiveTriggerMenuOptions,
+      Pick<MenuProps, "item" | "checkmark" | "radioMark" | "submenuArrow">,
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `TriggerMenu` on the headless path: the trigger
   // primitive owns the button's keyboard contract; the nested `Menu` owns the
@@ -5,64 +19,54 @@
   // machine's: `observeOpen` answers whether the close should hand the ring
   // back to the trigger.
   import { triggerMenuPrimitive } from "@bevelo/core";
-  import type { PrimitiveMenuApi } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
+  import type { ChangeDetails, PrimitiveMenuApi } from "@bevelo/core";
+  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { bound } from "./bound.svelte.js";
   import Menu from "./menu.svelte";
 
-  let {
-    triggerLabel = "", items = [], placement = undefined, label = "",
-    open = undefined, defaultOpen = undefined, closeOnSelect = undefined,
-    hoverDelay = undefined, schedule = undefined, disabled = undefined, id = undefined,
-    onselect = undefined, onopenchange = undefined,
-    onSelect = undefined, onOpenChange = undefined, ...rest
-  }: Record<string, unknown> = $props();
+  let { open = $bindable(), item, checkmark, radioMark, submenuArrow, ...rest }: TriggerMenuProps =
+    $props();
+
+  const split = $derived(splitOptions(triggerMenuPrimitive, rest));
 
   let buttonElement = $state<HTMLButtonElement | null>(null);
   const menuController: { api?: PrimitiveMenuApi } = {};
+  const openBound = bound(open);
 
   const _uid = $props.id();
-  const handle = usePrimitive(triggerMenuPrimitive, () => {
-    const options: Record<string, unknown> = {
-      triggerLabel,
-      items,
-      requestToggle: (request: string) => {
-        if (request === "open") {
-          menuController.api?.open();
-          return;
-        }
-        menuController.api?.close();
-      },
-    };
-    if (placement !== undefined) options["placement"] = placement;
-    if (label !== "") options["label"] = label;
-    if (open !== undefined) options["open"] = open;
-    if (defaultOpen !== undefined) options["defaultOpen"] = defaultOpen;
-    if (closeOnSelect !== undefined) options["closeOnSelect"] = closeOnSelect;
-    if (hoverDelay !== undefined) options["hoverDelay"] = hoverDelay;
-    if (schedule !== undefined) options["schedule"] = schedule;
-    if (disabled !== undefined) options["disabled"] = disabled;
-    if (id !== undefined) options["id"] = id;
-    return options;
-  }, _uid);
+  const handle = usePrimitive(triggerMenuPrimitive, () => ({
+    ...split.options,
+    open: openBound.option(open),
+    defaultOpen: open ?? split.options.defaultOpen,
+    requestToggle: (request: string) => {
+      if (request === "open") {
+        menuController.api?.open();
+        return;
+      }
+      menuController.api?.close();
+    },
+  }), _uid);
 
-  const api = handle.api as unknown as {
-    observeOpen(next: boolean): boolean;
-    markReturnFocus(): void;
-  };
+  const api = handle.api;
 
   const root = $derived(handle.part("root"));
   const trigger = $derived(handle.part("trigger"));
   const menuHost = $derived(handle.part("menu-host"));
-  const panelLabel = $derived(label === "" ? triggerLabel : label);
+  const triggerLabel = $derived(split.options.triggerLabel ?? "");
+  const panelLabel = $derived(
+    split.options.label === undefined || split.options.label === "" ? triggerLabel : split.options.label,
+  );
+  const anchor = $derived(split.options.anchor ?? (() => buttonElement ?? undefined));
 
   function menuSelect(selected: string): void {
     api.markReturnFocus();
-    (onSelect ?? onselect)?.(selected);
+    split.options.onSelect?.(selected);
   }
 
-  function menuOpenChange(next: boolean, details: unknown): void {
+  function menuOpenChange(next: boolean, details?: ChangeDetails<string>): void {
     const shouldFocus = api.observeOpen(next);
-    (onOpenChange ?? onopenchange)?.(next, details);
+    split.options.onOpenChange?.(next);
+    if (details?.canceled !== true) openBound.reported(next);
     if (!next && shouldFocus) {
       buttonElement?.focus();
     }
@@ -70,17 +74,21 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>{#if trigger}<svelte:element this={trigger.tag} bind:this={buttonElement} {...partProps(trigger, id !== undefined ? { id } : {})}>{triggerLabel}</svelte:element>{/if}{#if menuHost}<svelte:element this={menuHost.tag} {...partProps(menuHost)}></svelte:element>{/if}<Menu
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#if trigger}<svelte:element this={trigger.tag} bind:this={buttonElement} {...partProps(trigger, split.options.id !== undefined ? { id: split.options.id } : {})}>{triggerLabel}</svelte:element>{/if}{#if menuHost}<svelte:element this={menuHost.tag} {...partProps(menuHost)}></svelte:element>{/if}<Menu
     controller={menuController}
-    anchor={() => buttonElement ?? undefined}
-    {items}
-    {placement}
+    {anchor}
+    items={split.options.items}
+    placement={split.options.placement}
     label={panelLabel}
-    {open}
-    {defaultOpen}
-    {closeOnSelect}
-    {hoverDelay}
-    {schedule}
+    bind:open
+    defaultOpen={split.options.defaultOpen}
+    closeOnSelect={split.options.closeOnSelect}
+    hoverDelay={split.options.hoverDelay}
+    schedule={split.options.schedule}
+    {item}
+    {checkmark}
+    {radioMark}
+    {submenuArrow}
     onSelect={menuSelect}
     onOpenChange={menuOpenChange}
   /></svelte:element>

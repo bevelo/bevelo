@@ -1,7 +1,9 @@
 // The number input's stepping, commit, bounds, and hidden carrier behavior in svelte.
 import { flushSync, mount, unmount } from "svelte";
+import type { Component } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import NumberInput from "../src/number-input.svelte";
+import BindHarness from "./form-bind-harness.svelte";
 
 const apps: Array<Record<string, never>> = [];
 afterEach(async () => {
@@ -9,10 +11,13 @@ afterEach(async () => {
   flushSync();
   document.body.innerHTML = "";
 });
-function mountNumber(props: Record<string, unknown>): HTMLDivElement {
+function mountNumber(
+  props: Record<string, unknown>,
+  component: Component<never> = NumberInput as Component<never>,
+): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(NumberInput, { target, props }) as never);
+  apps.push(mount(component, { target, props: props as never }) as never);
   flushSync();
   return target;
 }
@@ -91,7 +96,7 @@ describe("svelte number input", () => {
 
   it("keeps a controlled value", () => {
     const onChange = vi.fn();
-    const view = mountNumber({ value: 3, onChange });
+    const view = mountNumber({ kind: "number-input", initial: 3, refuse: true, props: { onChange } }, BindHarness);
     click(view.querySelector("[data-step='up']")!, 0);
     expect(onChange).toHaveBeenCalledWith(4);
     expect(controlOf(view).value).toBe("3");

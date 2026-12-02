@@ -51,6 +51,18 @@ describe("svelte date input", () => {
     expect(pickerOf(view)?.querySelector("[data-picker-icon]")?.textContent).toBe("▾");
   });
 
+  it("clears a committed value on an unbound field", () => {
+    const onChange = vi.fn();
+    const view = mountDate({ onChange });
+    typeInto(fieldOf(view), "2024-03-05");
+    blur(fieldOf(view));
+    expect(onChange).toHaveBeenLastCalledWith(day(2024, 3, 5));
+    typeInto(fieldOf(view), "");
+    blur(fieldOf(view));
+    expect(onChange).toHaveBeenLastCalledWith(undefined);
+    expect((view.firstElementChild as HTMLElement).getAttribute("data-state")).toBe("empty");
+  });
+
   it("shows the default value as ISO", () => {
     const view = mountDate({ defaultValue: day(2024, 3, 5) });
     expect(fieldOf(view).value).toBe("2024-03-05");

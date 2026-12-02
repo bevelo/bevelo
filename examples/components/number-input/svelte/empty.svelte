@@ -12,12 +12,11 @@
   let log = $state("reported: no value");
 
   function changed(next: number | undefined): void {
-    value = next;
     log = "reported: " + (next === undefined ? "no value" : String(next));
   }
 </script>
 
 <div class="stack">
-  <NumberInput label="Optional width" min={0} onValueChange={changed} />
+  <NumberInput label="Optional width" min={0} bind:value onValueChange={changed} />
   <p data-log class="muted">{log}</p>
 </div>

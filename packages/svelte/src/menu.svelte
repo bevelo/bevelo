@@ -1,87 +1,118 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type {
+    PanelPosition,
+    PopupPlacementProps,
+    PrimitiveMenuApi,
+    PrimitiveMenuCommandNode,
+    PrimitiveMenuOptions,
+  } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `Menu`. `open` is bindable. */
+  export interface MenuProps
+    extends PrimitiveProps<
+      PrimitiveMenuOptions,
+      PopupPlacementProps & {
+        /** The arrow element the root panel points at its anchor. */
+        arrow?: PanelPosition["arrow"];
+        /** Distance the arrow keeps from the panel's corners. */
+        arrowPadding?: number | undefined;
+        /** Receives the menu's api while it is mounted. */
+        controller?: { api?: PrimitiveMenuApi } | undefined;
+        /** Renders a command row's content in place of its label text. */
+        item?: Snippet<[PrimitiveMenuCommandNode]> | undefined;
+        /** A checked checkbox row's mark. */
+        checkmark?: string | Snippet | undefined;
+        /** A checked radio row's mark. */
+        radioMark?: string | Snippet | undefined;
+        /** A submenu row's arrow. */
+        submenuArrow?: string | Snippet | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Menu` on the headless path: the primitive owns the
   // tree, the typeahead, the hover intent, and the dismissal arbitration;
   // core's slot bindings own every element concern; Svelte owns the recursive
   // rendering.
-  import {
-    menuPrimitive,
-    resolvePlacement,
-  } from "@bevelo/core";
+  import { menuPrimitive, resolvePlacement } from "@bevelo/core";
   import type {
-    PrimitiveMenuApi,
+    ChangeDetails,
     PrimitiveMenuTreeNode,
-    PrimitiveMenuCommandNode,
     PrimitiveMenuGroupNode,
     PrimitiveMenuSeparatorNode,
     PrimitiveMenuPanelNode,
-    PanelPosition,
     Child,
   } from "@bevelo/core";
-  import { onDestroy } from "svelte";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
+  import { onDestroy, untrack } from "svelte";
+  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
   let {
-    open = undefined, defaultOpen = undefined, anchor: anchorFn = undefined,
-    items = [], placement = undefined, side = undefined, align = undefined,
-    sideOffset = undefined, alignOffset = undefined, collisionPadding = undefined,
-    collisionBoundary = undefined, arrow = undefined, arrowPadding = undefined,
-    label = undefined, contextTrigger = undefined, closeOnSelect = undefined,
-    hoverDelay = undefined, schedule = undefined, controller = undefined, id = undefined,
-    onselect = undefined, onopenchange = undefined,
-    onSelect = undefined, onOpenChange = undefined, style: hostStyle = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
+    open = $bindable(), side, align, sideOffset, alignOffset, collisionPadding,
+    collisionBoundary, arrow, arrowPadding, controller, item, checkmark = "✓",
+    radioMark = "•", submenuArrow = "›", ...rest
+  }: MenuProps = $props();
+
+  const split = $derived(splitOptions(menuPrimitive, rest));
 
   const resolved = $derived(
     resolvePlacement({
-      placement: placement as never,
-      side: side as never,
-      align: align as never,
-      sideOffset: sideOffset as number | undefined,
-      alignOffset: alignOffset as number | undefined,
-      collisionPadding: collisionPadding as never,
-      collisionBoundary: collisionBoundary as never,
+      placement: split.options.placement,
+      side,
+      align,
+      sideOffset,
+      alignOffset,
+      collisionPadding,
+      collisionBoundary,
       defaultPlacement: "bottom-start",
     }),
   );
 
-  const rootPosition = $derived({
+  const rootPosition = $derived<PanelPosition>({
     offset: resolved.offset,
     alignOffset,
     padding: resolved.padding,
     boundary: resolved.boundary,
-    arrow: arrow as never,
+    arrow,
     arrowPadding,
-  } as PanelPosition);
+  });
+
+  const openBound = bound(open);
 
   const _uid = $props.id();
   const handle = usePrimitive(menuPrimitive, () => {
-    const options: Record<string, unknown> = { items };
-    if (open !== undefined) options["open"] = open;
-    if (defaultOpen !== undefined) options["defaultOpen"] = defaultOpen;
-    if (anchorFn !== undefined) options["anchor"] = anchorFn;
-    options["placement"] = resolved.placement;
-    // A thunk, not the object: the kernel's payload diff exempts function
-    // identities, and a fresh object would resynchronize state every pass.
-    options["position"] = () => rootPosition;
-    if (label !== undefined) options["label"] = label;
-    if (closeOnSelect !== undefined) options["closeOnSelect"] = closeOnSelect;
-    if (hoverDelay !== undefined) options["hoverDelay"] = hoverDelay;
-    if (schedule !== undefined) options["schedule"] = schedule;
-    options["onSelect"] = onSelect ?? onselect;
-    options["onOpenChange"] = onOpenChange ?? onopenchange;
-    return options;
+    const reportOpen = split.options.onOpenChange;
+    return {
+      ...split.options,
+      placement: resolved.placement,
+      // A thunk, not the object: the kernel's payload diff exempts function
+      // identities, and a fresh object would resynchronize state every pass.
+      position: split.options.position ?? (() => rootPosition),
+      open: openBound.option(open),
+      defaultOpen: open ?? split.options.defaultOpen,
+      onOpenChange: (next: boolean, details?: ChangeDetails<string>) => {
+        reportOpen?.(next, details);
+        if (details?.canceled === true) return;
+        openBound.reported(next);
+        open = next;
+      },
+    };
   }, _uid);
-  const api = handle.api as unknown as PrimitiveMenuApi;
+  const api = handle.api;
 
-  const controllerBridge = controller as { api?: PrimitiveMenuApi } | undefined;
-  if (controllerBridge !== undefined) {
-    controllerBridge.api = api;
+  // The bridge a host passes at mount receives the api for the menu's lifetime.
+  const bridge = untrack(() => controller);
+  if (bridge !== undefined) {
+    bridge.api = api;
   }
   onDestroy(() => {
-    if (controllerBridge !== undefined) {
-      delete controllerBridge.api;
+    if (bridge !== undefined) {
+      delete bridge.api;
     }
   });
 
@@ -97,10 +128,13 @@
     return api.nodes();
   });
 
-  const mergedStyle = $derived(
-    `position:fixed;left:0;top:0;${typeof hostStyle === "string" ? hostStyle : ""}`,
-  );
+  const rootAttrs = $derived({
+    ...split.attrs,
+    style: `position:fixed;left:0;top:0;${typeof split.attrs["style"] === "string" ? split.attrs["style"] : ""}`,
+  });
 </script>
+
+{#snippet glyph(content: string | Snippet)}{#if typeof content === "function"}{@render content()}{:else}{content}{/if}{/snippet}
 
 {#snippet menuNodes(nodes: readonly PrimitiveMenuTreeNode[])}
   {#each nodes as node (node.key)}
@@ -117,18 +151,18 @@
       {#if separator}<svelte:element this={separator.tag} {...partProps(separator)}></svelte:element>{/if}
     {:else}
       {@const commandNode = node as PrimitiveMenuCommandNode}
-      {@const item = handle.part("item", { index: commandNode.index })}
+      {@const itemPart = handle.part("item", { index: commandNode.index })}
       {@const indicator = handle.part("indicator", { index: commandNode.index })}
       {@const iconPart = handle.part("icon", { index: commandNode.index })}
       {@const shortcut = handle.part("shortcut", { index: commandNode.index })}
       {@const arrowPart = handle.part("arrow", { index: commandNode.index })}
-      {#if item}
-        <svelte:element this={item.tag} use:bindPartAction={{ handle: handle as never, name: "item", address: { index: commandNode.index }, revision: handle.revision }} {...partProps(item)}>{#if (commandNode.kind === "checkbox" || commandNode.kind === "radio") && indicator}<svelte:element this={indicator.tag} {...partProps(indicator)}>{commandNode.kind === "radio" ? "•" : "✓"}</svelte:element>{/if}{#if iconPart && commandNode.item.icon !== undefined && (commandNode.item.icon as readonly Child[]).length > 0}<svelte:element this={iconPart.tag} {...partProps(iconPart)}>{#each commandNode.item.icon as readonly Child[] as child}<Describe node={child} />{/each}</svelte:element>{/if}<span data-menu-label="">{commandNode.item.label}</span>{#if (commandNode.item.shortcut ?? "") !== "" && shortcut}<svelte:element this={shortcut.tag} {...partProps(shortcut)}>{commandNode.item.shortcut}</svelte:element>{/if}{#if commandNode.kind === "submenu"}{#if arrowPart}<svelte:element this={arrowPart.tag} {...partProps(arrowPart)}>›</svelte:element>{/if}{#if commandNode.panel !== undefined}{@const panel = commandNode.panel as PrimitiveMenuPanelNode}{@const submenu = handle.part("submenu", { index: panel.index })}{#if submenu}<svelte:element this={submenu.tag} use:portal use:bindPartAction={{ handle: handle as never, name: "submenu", address: { index: panel.index }, revision: handle.revision }} {...partProps(submenu)}>{@render menuNodes(panel.children)}</svelte:element>{/if}{/if}{/if}</svelte:element>
+      {#if itemPart}
+        <svelte:element this={itemPart.tag} use:bindPartAction={{ handle, name: "item", address: { index: commandNode.index }, revision: handle.revision }} {...partProps(itemPart)}>{#if (commandNode.kind === "checkbox" || commandNode.kind === "radio") && indicator}<svelte:element this={indicator.tag} {...partProps(indicator)}>{@render glyph(commandNode.kind === "radio" ? radioMark : checkmark)}</svelte:element>{/if}{#if iconPart && commandNode.item.icon !== undefined && (commandNode.item.icon as readonly Child[]).length > 0}<svelte:element this={iconPart.tag} {...partProps(iconPart)}>{#each commandNode.item.icon as readonly Child[] as child}<Describe node={child} />{/each}</svelte:element>{/if}<span data-menu-label="">{#if item}{@render item(commandNode)}{:else}{commandNode.item.label}{/if}</span>{#if (commandNode.item.shortcut ?? "") !== "" && shortcut}<svelte:element this={shortcut.tag} {...partProps(shortcut)}>{commandNode.item.shortcut}</svelte:element>{/if}{#if commandNode.kind === "submenu"}{#if arrowPart}<svelte:element this={arrowPart.tag} {...partProps(arrowPart)}>{@render glyph(submenuArrow)}</svelte:element>{/if}{#if commandNode.panel !== undefined}{@const panel = commandNode.panel as PrimitiveMenuPanelNode}{@const submenu = handle.part("submenu", { index: panel.index })}{#if submenu}<svelte:element this={submenu.tag} use:portal use:bindPartAction={{ handle, name: "submenu", address: { index: panel.index }, revision: handle.revision }} {...partProps(submenu)}>{@render menuNodes(panel.children)}</svelte:element>{/if}{/if}{/if}</svelte:element>
       {/if}
     {/if}
   {/each}
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:portal use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, { ...rest, style: mergedStyle, ...(id !== undefined ? { id } : {}) })}>{@render menuNodes(nodes)}</svelte:element>
+  <svelte:element this={root.tag} use:portal use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, rootAttrs)}>{@render menuNodes(nodes)}</svelte:element>
 {/if}
