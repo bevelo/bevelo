@@ -6,7 +6,17 @@
 
 import { collapsiblePrimitive } from "@bevelo/core/primitives/collapsible";
 import { defineStrictElement } from "../strict/element";
-import { extendApi } from "../strict/extend-api";
+import { withMethods } from "../strict/extend-api";
+import type { WithApi } from "../strict/extend-api";
+import type { PrimitiveCollapsibleApi } from "@bevelo/core";
+
+function collapsibleMethods(api: PrimitiveCollapsibleApi) {
+  return {
+    open: (): void => api.setOpen(true),
+    close: (): void => api.setOpen(false),
+    toggle: (): void => api.setOpen(!api.isOpen()),
+  };
+}
 
 const CollapsibleElement = defineStrictElement(collapsiblePrimitive, {
   tag: "bevelo-collapsible",
@@ -18,14 +28,14 @@ const CollapsibleElement = defineStrictElement(collapsiblePrimitive, {
     const trigger = slotted("trigger");
     return [part("root", [part("trigger", trigger.length > 0 ? trigger : [label]), part("panel", slot)])];
   },
+  extendApi: (api: PrimitiveCollapsibleApi) => withMethods(api, collapsibleMethods(api)),
 });
 
 /** The element's `api`: the primitive's methods plus the controller the other adapters offer. */
-export const UiCollapsibleElement = extendApi(CollapsibleElement, (api) => ({
-  open: (): void => api.setOpen(true),
-  close: (): void => api.setOpen(false),
-  toggle: (): void => api.setOpen(!api.isOpen()),
-}));
+export const UiCollapsibleElement = CollapsibleElement as WithApi<
+  typeof CollapsibleElement,
+  ReturnType<typeof collapsibleMethods>
+>;
 
 declare global {
   interface HTMLElementTagNameMap {

@@ -10,9 +10,10 @@
 
 import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
 import { bindSegmentedIndicator } from "@bevelo/core";
-import type { PrimitiveSegmentedControlItem } from "@bevelo/core";
+import type { PrimitiveSegmentedControlApi, PrimitiveSegmentedControlItem } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
-import { extendApi } from "../strict/extend-api";
+import { withMethods } from "../strict/extend-api";
+import type { WithApi } from "../strict/extend-api";
 import { formField } from "../strict/form-value";
 
 /** One indicator node per element, kept across renders so its measured style survives patching. */
@@ -28,6 +29,10 @@ function indicatorFor(host: HTMLElement): HTMLElement {
     indicators.set(host, indicator);
   }
   return indicator;
+}
+
+function segmentedMethods(api: PrimitiveSegmentedControlApi) {
+  return { setValue: (next: string | null): void => api.select(next ?? "") };
 }
 
 const SegmentedControlElement = defineStrictElement(segmentedControlPrimitive, {
@@ -49,12 +54,14 @@ const SegmentedControlElement = defineStrictElement(segmentedControlPrimitive, {
     const indicator = indicators.get(host);
     return indicator === undefined ? undefined : bindSegmentedIndicator(indicator);
   },
+  extendApi: (api: PrimitiveSegmentedControlApi) => withMethods(api, segmentedMethods(api)),
 });
 
 /** The element's `api`: the primitive's methods plus the controller's `setValue`. */
-export const UiSegmentedControlElement = extendApi(SegmentedControlElement, (api) => ({
-  setValue: (next: string | null): void => api.select(next ?? ""),
-}));
+export const UiSegmentedControlElement = SegmentedControlElement as WithApi<
+  typeof SegmentedControlElement,
+  ReturnType<typeof segmentedMethods>
+>;
 
 declare global {
   interface HTMLElementTagNameMap {

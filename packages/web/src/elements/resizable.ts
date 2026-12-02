@@ -8,10 +8,11 @@
 
 import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import { resizableController } from "@bevelo/core";
-import type { Child, ResizablePanel } from "@bevelo/core";
+import type { Child, PrimitiveResizableApi, ResizableController, ResizablePanel } from "@bevelo/core";
 import { reportEvent } from "../runtime/index";
 import { defineStrictElement } from "../strict/element";
-import { extendApi } from "../strict/extend-api";
+import { withMethods } from "../strict/extend-api";
+import type { WithApi } from "../strict/extend-api";
 
 /** The `detail` of `bevelo-layout-change` and `bevelo-layout-commit`: the layout and why it changed. */
 export type ResizableLayoutDetail = [layout: number[], details: { readonly reason: string }];
@@ -43,12 +44,15 @@ const ResizableElement = defineStrictElement(resizablePrimitive, {
     host.addEventListener("bevelo-resize", relay);
     return () => host.removeEventListener("bevelo-resize", relay);
   },
+  extendApi: (api: PrimitiveResizableApi, host) =>
+    withMethods(
+      api,
+      resizableController(api, () => ((host as { panels?: unknown }).panels ?? []) as readonly ResizablePanel[]),
+    ),
 });
 
 /** The element's `api`: the primitive's methods plus the layout controller the other adapters offer. */
-export const UiResizableElement = extendApi(ResizableElement, (api, host) =>
-  resizableController(api, () => ((host.panels ?? []) as readonly ResizablePanel[])),
-);
+export const UiResizableElement = ResizableElement as WithApi<typeof ResizableElement, ResizableController>;
 
 declare global {
   interface HTMLElementTagNameMap {

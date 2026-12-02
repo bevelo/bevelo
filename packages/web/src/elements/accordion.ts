@@ -12,7 +12,9 @@
 import { accordionPrimitive } from "@bevelo/core/primitives/accordion";
 import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
-import { extendApi } from "../strict/extend-api";
+import { withMethods } from "../strict/extend-api";
+import type { WithApi } from "../strict/extend-api";
+import type { PrimitiveAccordionApi } from "@bevelo/core";
 
 const AccordionElement = defineStrictElement(accordionPrimitive, {
   tag: "bevelo-accordion",
@@ -46,12 +48,12 @@ const AccordionElement = defineStrictElement(accordionPrimitive, {
     });
     return [part("root", rows)];
   },
+  extendApi: (api: PrimitiveAccordionApi, host) => withMethods(api, accordionMethods(api, host)),
 });
 
-/** The element's `api`: the primitive's methods plus the controller the other adapters offer. */
-export const UiAccordionElement = extendApi(AccordionElement, (api, host) => {
+function accordionMethods(api: PrimitiveAccordionApi, host: HTMLElement) {
   const values = (): readonly string[] =>
-    ((host.items ?? []) as readonly { value: string }[]).map((item) => item.value);
+    (((host as { items?: unknown }).items ?? []) as readonly { value: string }[]).map((item) => item.value);
   const open = (value: string): void => {
     if (!api.isOpen(value)) api.toggle(value);
   };
@@ -68,7 +70,13 @@ export const UiAccordionElement = extendApi(AccordionElement, (api, host) => {
       for (const value of values()) close(value);
     },
   };
-});
+}
+
+/** The element's `api`: the primitive's methods plus the controller the other adapters offer. */
+export const UiAccordionElement = AccordionElement as WithApi<
+  typeof AccordionElement,
+  ReturnType<typeof accordionMethods>
+>;
 
 declare global {
   interface HTMLElementTagNameMap {
