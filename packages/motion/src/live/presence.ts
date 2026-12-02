@@ -6,7 +6,6 @@
 // @experimental — may change in any minor release.
 
 import type { ReadableStore } from "@bevelo/runtime";
-import { getDocumentRuntime } from "@bevelo/runtime";
 import { presenceGroupStep, presenceStep } from "../pure/presence";
 import type { PresenceGroupState, PresenceMode, PresenceState } from "../pure/presence";
 
@@ -30,9 +29,10 @@ function isRunning(state: PresenceState): state is Phase {
 }
 
 /**
- * Writes data-state, waits one frame so @starting-style and transitions exist, then awaits
- * Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)).
- * An element with no running animation settles after that one frame.
+ * Writes data-state, waits one animation frame so @starting-style and transitions exist, then
+ * awaits Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)).
+ * An element with no running animation settles after that one frame. The wait uses the
+ * element's window directly, so the entry carries no frame loop.
  */
 export const cssRunner: PresenceRunner = (el, phase, signal) =>
   new Promise<void>((resolve) => {
@@ -41,15 +41,24 @@ export const cssRunner: PresenceRunner = (el, phase, signal) =>
       return;
     }
     el.setAttribute("data-state", phase);
-    const scheduler = getDocumentRuntime(el.ownerDocument).frame.scheduler;
-    const handle = scheduler.request(() => {
+    const view = el.ownerDocument.defaultView;
+    const settle = (): void => {
+      if (signal.aborted) return;
       const animations = typeof el.getAnimations === "function" ? el.getAnimations({ subtree: true }) : [];
       void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => resolve());
-    });
+    };
+    let cancel: () => void;
+    if (view !== null && typeof view.requestAnimationFrame === "function") {
+      const id = view.requestAnimationFrame(settle);
+      cancel = () => view.cancelAnimationFrame(id);
+    } else {
+      const id = setTimeout(settle, 16);
+      cancel = () => clearTimeout(id);
+    }
     signal.addEventListener(
       "abort",
       () => {
-        scheduler.cancel(handle);
+        cancel();
         resolve();
       },
       { once: true },
