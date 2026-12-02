@@ -5,6 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
+import type { VNodeChild } from "vue";
 import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import type { PrimitiveResizableOptions } from "@bevelo/core/primitives/resizable";
 import type { ResizablePanel } from "@bevelo/core";
@@ -36,7 +37,7 @@ export const Resizable = defineComponent({
       void handle.revision.value;
       const panels = (props.panels as readonly ResizablePanel[] | undefined) ?? EMPTY_PANELS;
       const slotNodes = slots.default?.() ?? [];
-      const parts: unknown[] = [];
+      const parts: VNodeChild[] = [];
       panels.forEach((panel, index) => {
         if (index > 0) {
           parts.push(
@@ -58,7 +59,7 @@ export const Resizable = defineComponent({
       for (const [key, value] of Object.entries(attrs)) {
         host[key] = value;
       }
-      return renderPart(handle, "root", host, parts as never);
+      return renderPart(handle, "root", host, parts);
     };
   },
 });

@@ -5,7 +5,7 @@
 // release.
 
 import { defineComponent, h, Fragment, onBeforeUnmount, shallowRef, watchEffect } from "vue";
-import type { PropType } from "vue";
+import type { PropType, VNodeChild } from "vue";
 import { isDescriptionList } from "@bevelo/core";
 import type { Child, SwipeSide } from "@bevelo/core";
 import { itemPrimitive } from "@bevelo/core/primitives/item";
@@ -17,9 +17,9 @@ import { vueOptions } from "./options";
 
 const schema = vueOptions(itemPrimitive);
 
-function contentOf(value: unknown): unknown {
+function contentOf(value: unknown): VNodeChild {
   if (value === undefined) return undefined;
-  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : value;
+  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : (value as VNodeChild);
 }
 
 export const Item = defineComponent({
@@ -119,7 +119,7 @@ export const Item = defineComponent({
         handle,
         "leading",
         { key: "leading" },
-        contentOf(leadingValue()) as never,
+        contentOf(leadingValue()),
       );
       const titlePart = renderPart(handle, "title", { key: "title" }, props.title);
       const descriptionPart = renderPart(
@@ -138,7 +138,7 @@ export const Item = defineComponent({
         handle,
         "trailing",
         { key: "trailing" },
-        [metaPart, contentOf(trailingValue())] as never,
+        [metaPart, contentOf(trailingValue())],
       );
 
       const bodyChildren = hasActions()
@@ -151,7 +151,7 @@ export const Item = defineComponent({
                 handle,
                 "swipe-actions",
                 { key: "actions-start" },
-                contentOf(actionsStartValue()) as never,
+                contentOf(actionsStartValue()),
                 { scope: "start" },
               ),
               renderPart(
@@ -164,7 +164,7 @@ export const Item = defineComponent({
                 handle,
                 "swipe-actions",
                 { key: "actions-end" },
-                contentOf(actionsEndValue()) as never,
+                contentOf(actionsEndValue()),
                 { scope: "end" },
               ),
             ],

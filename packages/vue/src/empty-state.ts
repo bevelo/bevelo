@@ -5,6 +5,7 @@
 // release.
 
 import { defineComponent } from "vue";
+import type { VNodeChild } from "vue";
 import { emptyStatePrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
@@ -18,9 +19,9 @@ function present(value: unknown): boolean {
   return value !== undefined && value !== null && value !== false && value !== "";
 }
 
-function contentOf(value: unknown): unknown {
+function contentOf(value: unknown): VNodeChild {
   if (value === undefined) return undefined;
-  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : value;
+  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : (value as VNodeChild);
 }
 
 export const EmptyState = defineComponent({
@@ -65,9 +66,9 @@ export const EmptyState = defineComponent({
       const action = actionValue();
       const headingText = props.title ?? defaults.title ?? "";
       const sentenceText = props.description ?? defaults.description ?? "";
-      const children: unknown[] = [];
+      const children: VNodeChild[] = [];
       if (present(icon)) {
-        children.push(renderPart(handle, "icon", { key: "icon" }, contentOf(icon) as never));
+        children.push(renderPart(handle, "icon", { key: "icon" }, contentOf(icon)));
       }
       if (headingText !== "") {
         children.push(renderPart(handle, "title", { key: "title" }, headingText));
@@ -77,9 +78,9 @@ export const EmptyState = defineComponent({
         children.push(renderPart(handle, "description", { key: "description" }, sentenceText));
       }
       if (present(action)) {
-        children.push(renderPart(handle, "action", { key: "action" }, contentOf(action) as never));
+        children.push(renderPart(handle, "action", { key: "action" }, contentOf(action)));
       }
-      return renderPart(handle, "root", { ...attrs }, children as never);
+      return renderPart(handle, "root", { ...attrs }, children);
     };
   },
 });

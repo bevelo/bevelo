@@ -5,6 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h } from "vue";
+import type { VNodeChild } from "vue";
 import { paginationPrimitive, paginationRange } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
@@ -45,7 +46,7 @@ export const Pagination = defineComponent({
 
     return () => {
       const now = state();
-      const step = (direction: "first" | "previous" | "next" | "last", text: string): unknown =>
+      const step = (direction: "first" | "previous" | "next" | "last", text: string): VNodeChild =>
         renderPart(handle, direction, { key: direction }, text);
 
       const rows: unknown[] = [

@@ -5,14 +5,15 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment, computed } from "vue";
-import { navigationMenuPrimitive, resolvePlacement } from "@bevelo/core";
+import { defineComponent, h, Fragment } from "vue";
+import { navigationMenuPrimitive } from "@bevelo/core";
 import type { NavigationMenuItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
 import type { Child } from "@bevelo/core";
 import { vueOptions } from "./options";
+import { placementProps, usePlacement } from "./placement";
 
 const schema = vueOptions(navigationMenuPrimitive, {
   modelValue: ["openId", "onOpenChange"],
@@ -26,16 +27,9 @@ export const NavigationMenu = defineComponent({
   inheritAttrs: false,
   props: {
     ...schema.props,
+    ...placementProps,
     items: { type: Array, required: false },
     orientation: { type: String, default: "horizontal" },
-    placement: { type: String, required: false },
-    offset: { type: Number, required: false },
-    side: { type: String, required: false },
-    align: { type: String, required: false },
-    sideOffset: { type: Number, required: false },
-    alignOffset: { type: Number, required: false },
-    collisionPadding: { type: [Number, Object], required: false },
-    collisionBoundary: { type: [Object, Array], required: false },
     arrow: { type: Function, required: false },
     arrowPadding: { type: Number, required: false },
     container: { type: [Object, Function], required: false },
@@ -47,20 +41,7 @@ export const NavigationMenu = defineComponent({
   },
   emits: schema.emits,
   setup(props, { attrs }) {
-    const resolved = computed(() =>
-      resolvePlacement({
-        placement: props.placement as never,
-        side: props.side as never,
-        align: props.align as never,
-        offset: props.offset,
-        sideOffset: props.sideOffset,
-        alignOffset: props.alignOffset,
-        collisionPadding: props.collisionPadding as never,
-        collisionBoundary: props.collisionBoundary as never,
-        defaultPlacement: "bottom-start",
-        defaultOffset: 8,
-      }),
-    );
+    const resolved = usePlacement(props, "bottom-start", 8);
 
     const handle = usePrimitive(navigationMenuPrimitive, schema.bind(props, () => ({
       items: (props.items as readonly NavigationMenuItem[] | undefined) ?? EMPTY_ITEMS,

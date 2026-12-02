@@ -5,8 +5,8 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, h, Fragment, watchPostEffect, onBeforeUnmount, computed } from "vue";
-import { datePickerPrimitive, resolvePlacement } from "@bevelo/core";
+import { defineComponent, ref, h, Fragment, watchPostEffect, onBeforeUnmount } from "vue";
+import { datePickerPrimitive } from "@bevelo/core";
 import type { CivilDate } from "@bevelo/date";
 import { positionElement } from "@bevelo/core";
 import type { PositionBinding, PositionElementOptions } from "@bevelo/core";
@@ -14,6 +14,7 @@ import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { Calendar } from "./calendar";
 import { vueOptions } from "./options";
+import { placementProps, usePlacement } from "./placement";
 
 const schema = vueOptions(datePickerPrimitive, {
   modelValue: ["value", "onChange"],
@@ -28,6 +29,7 @@ export const DatePicker = defineComponent({
   inheritAttrs: false,
   props: {
     ...schema.props,
+    ...placementProps,
     value: { type: Object, required: false },
     defaultValue: { type: Object, required: false },
     min: { type: Object, required: false },
@@ -46,14 +48,6 @@ export const DatePicker = defineComponent({
     presets: { type: Array, required: false },
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, default: false },
-    placement: { type: String, required: false },
-    offset: { type: Number, required: false },
-    side: { type: String, required: false },
-    align: { type: String, required: false },
-    sideOffset: { type: Number, required: false },
-    alignOffset: { type: Number, required: false },
-    collisionPadding: { type: [Number, Object], required: false },
-    collisionBoundary: { type: [Object, Array], required: false },
     arrow: { type: Function, required: false },
     arrowPadding: { type: Number, required: false },
     container: { type: [Object, Function], required: false },
@@ -61,20 +55,7 @@ export const DatePicker = defineComponent({
   },
   emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const resolved = computed(() =>
-      resolvePlacement({
-        placement: props.placement as never,
-        side: props.side as never,
-        align: props.align as never,
-        offset: props.offset,
-        sideOffset: props.sideOffset,
-        alignOffset: props.alignOffset,
-        collisionPadding: props.collisionPadding as never,
-        collisionBoundary: props.collisionBoundary as never,
-        defaultPlacement: "bottom-start",
-        defaultOffset: 4,
-      }),
-    );
+    const resolved = usePlacement(props, "bottom-start", 4);
 
     const handle = usePrimitive(datePickerPrimitive, schema.bind(props, () => ({
       presets: (props.presets as typeof NO_PRESETS | undefined) ?? NO_PRESETS,
@@ -190,7 +171,7 @@ export const DatePicker = defineComponent({
         },
         // The binding writes a viewport transform, so the panel is fixed.
         style: { position: "fixed", left: "0", top: "0" },
-      }, [h(Fragment, null, [nav, calendarHost, ...(presetRows as never[]), panelContent] as never)], { portal: true });
+      }, [h(Fragment, null, [nav, calendarHost, ...(presetRows), panelContent])], { portal: true });
       const carrier = renderPart(handle, "carrier", { key: "carrier" });
 
       const host: Record<string, unknown> = { ...attrs };

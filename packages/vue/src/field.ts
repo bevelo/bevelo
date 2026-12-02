@@ -6,6 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
+import type { VNodeChild } from "vue";
 import { fieldPrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
@@ -29,7 +30,7 @@ function shown(state: FieldState, text: string): boolean {
 }
 
 /** The caption's content: the words, then the marker hidden from its name. */
-function labelContent(state: FieldState): unknown {
+function labelContent(state: FieldState): VNodeChild {
   return h(Fragment, null, [
     state.label,
     state.required === true
@@ -58,24 +59,24 @@ export const Field = defineComponent({
   setup(props, { attrs, slots }) {
     const handle = usePrimitive(fieldPrimitive, schema.bind(props));
 
-    const renderChildren = (given: unknown): unknown => {
+    const renderChildren = (given: unknown): VNodeChild => {
       if (given === undefined) return undefined;
       if (isDescriptionList(given)) {
         return descriptionNodes(given as readonly Child[]);
       }
-      return given;
+      return given as VNodeChild;
     };
 
     return () => {
       void handle.revision.value;
       const state = handle.state as unknown as FieldState;
-      const label = renderPart(handle, "label", { key: "label" }, [labelContent(state) as never]);
+      const label = renderPart(handle, "label", { key: "label" }, [labelContent(state)]);
       const description = renderPart(handle, "description", { key: "description" },
         state.hint === "" ? undefined : state.hint);
       const error = renderPart(handle, "error", { key: "error" },
         state.error === "" ? undefined : state.error);
       const legend = renderPart(handle, "legend", { key: "legend" }, state.label);
-      const group = renderPart(handle, "group", { key: "group" }, renderChildren(props.items) as never);
+      const group = renderPart(handle, "group", { key: "group" }, renderChildren(props.items));
       const set = renderPart(handle, "set", { key: "set" }, [
         h(Fragment, null, [
           legend,

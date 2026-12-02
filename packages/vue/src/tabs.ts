@@ -63,7 +63,7 @@ export const Tabs = defineComponent({
       });
       const list = renderPart(handle, "list", {
         key: "list",
-      }, [h(Fragment, null, [...(tabs as never[]), indicator] as never)]);
+      }, [h(Fragment, null, [...tabs, indicator])]);
       const panels = now.map((item, index) =>
         renderPart(handle, "panel", { key: "panel:" + item.value },
           item.content === undefined ? undefined : (descriptionNodes(item.content)), { index }),
@@ -71,7 +71,7 @@ export const Tabs = defineComponent({
 
       const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
-        h(Fragment, null, [list, ...(panels as never[])] as never),
+        h(Fragment, null, [list, ...panels]),
       ]);
     };
   },

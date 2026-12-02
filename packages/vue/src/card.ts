@@ -6,6 +6,7 @@
 // release.
 
 import { defineComponent, h } from "vue";
+import type { VNodeChild } from "vue";
 import { cardPrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
@@ -14,9 +15,9 @@ import { vueOptions } from "./options";
 
 const schema = vueOptions(cardPrimitive);
 
-function contentOf(value: unknown): unknown {
+function contentOf(value: unknown): VNodeChild {
   if (value === undefined) return undefined;
-  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : value;
+  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : (value as VNodeChild);
 }
 
 export const Card = defineComponent({
@@ -57,11 +58,11 @@ export const Card = defineComponent({
       void handle.revision.value;
       const title = renderPart(handle, "title", { key: "title" }, props.title);
       const description = renderPart(handle, "description", { key: "description" }, props.description);
-      const action = renderPart(handle, "action", { key: "action" }, contentOf(actionValue()) as never);
+      const action = renderPart(handle, "action", { key: "action" }, contentOf(actionValue()));
       const header = renderPart(handle, "header", { key: "header" }, [title, description, action]);
       const body = h("div", { key: "body", "data-slot": "content" }, slots.default?.());
       const content = renderPart(handle, "content", { key: "content" }, body);
-      const footer = renderPart(handle, "footer", { key: "footer" }, contentOf(footerValue()) as never);
+      const footer = renderPart(handle, "footer", { key: "footer" }, contentOf(footerValue()));
       return renderPart(handle, "root", { ...attrs }, [header, content, footer]);
     };
   },

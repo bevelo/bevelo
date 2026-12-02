@@ -6,7 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment, onBeforeUnmount, computed } from "vue";
-import { menuPrimitive, resolvePlacement } from "@bevelo/core";
+import { menuPrimitive } from "@bevelo/core";
 import type {
   PrimitiveMenuApi,
   PrimitiveMenuTreeNode,
@@ -20,8 +20,9 @@ import type {
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
-import type { VNode } from "vue";
+import type { VNode, VNodeChild } from "vue";
 import { vueOptions } from "./options";
+import { placementProps, usePlacement } from "./placement";
 
 const schema = vueOptions(menuPrimitive, {
   modelValue: ["open", "onOpenChange"],
@@ -39,17 +40,11 @@ export const Menu = defineComponent({
   inheritAttrs: false,
   props: {
     ...schema.props,
+    ...placementProps,
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     anchor: { type: Function, required: false },
     items: { type: Array, required: false },
-    placement: { type: String, required: false },
-    side: { type: String, required: false },
-    align: { type: String, required: false },
-    sideOffset: { type: Number, required: false },
-    alignOffset: { type: Number, required: false },
-    collisionPadding: { type: [Number, Object], required: false },
-    collisionBoundary: { type: [Object, Array], required: false },
     arrow: { type: Function, required: false },
     arrowPadding: { type: Number, required: false },
     container: { type: [Object, Function], required: false },
@@ -63,18 +58,7 @@ export const Menu = defineComponent({
   },
   emits: schema.emits,
   setup(props, { attrs }) {
-    const resolved = computed(() =>
-      resolvePlacement({
-        placement: props.placement as never,
-        side: props.side as never,
-        align: props.align as never,
-        sideOffset: props.sideOffset,
-        alignOffset: props.alignOffset,
-        collisionPadding: props.collisionPadding as never,
-        collisionBoundary: props.collisionBoundary as never,
-        defaultPlacement: "bottom-start",
-      }),
-    );
+    const resolved = usePlacement(props, "bottom-start");
     const placement = computed(() => resolved.value.placement);
     const rootPosition = computed<PanelPosition>(() => ({
       offset: resolved.value.offset,
@@ -131,18 +115,18 @@ export const Menu = defineComponent({
       renderPart(handle, "separator", { key: "separator:" + node.key }, undefined, { index: node.index });
 
     const renderGroup = (node: PrimitiveMenuGroupNode): any => {
-      const children: unknown[] = [];
+      const children: VNodeChild[] = [];
       if (node.item.label !== "") {
         children.push(
           renderPart(handle, "label", { key: "label" }, node.item.label, { index: node.index }),
         );
       }
       children.push(h(Fragment, { key: "children" }, renderNodes(node.children)));
-      return renderPart(handle, "group", { key: "group:" + node.key }, children as never, { index: node.index });
+      return renderPart(handle, "group", { key: "group:" + node.key }, children, { index: node.index });
     };
 
     const renderItem = (node: PrimitiveMenuCommandNode): any => {
-      const children: unknown[] = [];
+      const children: VNodeChild[] = [];
       if (node.kind === "checkbox" || node.kind === "radio") {
         children.push(
           renderPart(handle, "indicator", { key: "indicator" },
@@ -172,7 +156,7 @@ export const Menu = defineComponent({
       }
       return renderPart(handle, "item", {
         key: "item:" + node.key,
-      }, children as never, { index: node.index });
+      }, children, { index: node.index });
     };
 
     const renderSubmenuPanel = (panel: PrimitiveMenuPanelNode, itemKey: string): any =>

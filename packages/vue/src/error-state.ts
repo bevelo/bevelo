@@ -6,6 +6,7 @@
 // release.
 
 import { defineComponent, h, Fragment } from "vue";
+import type { VNodeChild } from "vue";
 import { errorStatePrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
@@ -19,9 +20,9 @@ function present(value: unknown): boolean {
   return value !== undefined && value !== null && value !== false && value !== "";
 }
 
-function contentOf(value: unknown): unknown {
+function contentOf(value: unknown): VNodeChild {
   if (value === undefined) return undefined;
-  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : value;
+  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : (value as VNodeChild);
 }
 
 export const ErrorState = defineComponent({
@@ -72,9 +73,9 @@ export const ErrorState = defineComponent({
       const showRetry = handle.instance.options().onRetry !== undefined;
       const showAction = showRetry || present(action);
 
-      const children: unknown[] = [];
+      const children: VNodeChild[] = [];
       if (present(icon)) {
-        children.push(renderPart(handle, "icon", { key: "icon" }, contentOf(icon) as never));
+        children.push(renderPart(handle, "icon", { key: "icon" }, contentOf(icon)));
       }
       if (headingText !== "") {
         children.push(renderPart(handle, "title", { key: "title" }, headingText));
@@ -92,11 +93,11 @@ export const ErrorState = defineComponent({
             handle,
             "action",
             { key: "action" },
-            h(Fragment, null, [retryPart, contentOf(action)] as never) as never,
+            h(Fragment, null, [retryPart, contentOf(action)]),
           ),
         );
       }
-      return renderPart(handle, "root", { ...attrs }, children as never);
+      return renderPart(handle, "root", { ...attrs }, children);
     };
   },
 });

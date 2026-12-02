@@ -89,10 +89,10 @@ export const Command = defineComponent({
         const heading = renderPart(handle, "group-label", { key: "heading" },
           match.group.label, { index: groupIndex });
         rows.push(renderPart(handle, "group", { key: match.group.id },
-          [h(Fragment, null, [heading, ...(items as never[])] as never)], { index: groupIndex }) as never);
+          [h(Fragment, null, [heading, ...(items)])], { index: groupIndex }));
       });
       const list = renderPart(handle, "list", { key: "list" }, [
-        h(Fragment, null, [...(rows as never[]), total === 0 ? empty : null] as never),
+        h(Fragment, null, [...(rows), total === 0 ? empty : null]),
       ]);
       const slotContent = slots.default?.();
       const body = h("div", { "data-slot": "panel-content", style: { display: "contents" } }, slotContent);

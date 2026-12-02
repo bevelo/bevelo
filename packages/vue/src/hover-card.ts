@@ -49,7 +49,7 @@ export const HoverCard = defineComponent({
     const anchorFn = props.anchor as (() => HTMLElement | null) | undefined;
     const handle = usePrimitive(hoverCardPrimitive, schema.bind(props, () => ({
       anchor: anchorFn,
-      canHover: hoverCapability,
+      canHover: props.canHover ?? hoverCapability,
     })));
 
     const containerElement =

@@ -8,6 +8,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
+import type { VNodeChild } from "vue";
 import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@bevelo/core/primitives/image-cropper";
 import type { PrimitiveImageCropperOptions } from "@bevelo/core/primitives/image-cropper";
 import { usePrimitive, renderPart } from "./headless";
@@ -41,11 +42,11 @@ export const ImageCropper = defineComponent({
     return () => {
       void handle.revision.value;
       const grid = renderPart(handle, "grid", { key: "grid" });
-      const grips: unknown[] = [];
+      const grips: VNodeChild[] = [];
       for (let index = 0; index < IMAGE_CROPPER_HANDLE_COUNT; index += 1) {
         grips.push(renderPart(handle, "handle", { key: "grip:" + String(index) }, undefined, { index }));
       }
-      const crop = renderPart(handle, "crop", { key: "crop" }, [grid, ...(grips as never[])]);
+      const crop = renderPart(handle, "crop", { key: "crop" }, [grid, ...(grips)]);
       const image = renderPart(handle, "image", { key: "image" });
       const viewport = renderPart(handle, "viewport", { key: "viewport" }, [image, crop]);
       const noop = (): void => {};

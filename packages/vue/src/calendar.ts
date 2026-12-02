@@ -85,7 +85,7 @@ export const Calendar = defineComponent({
         host[key] = value;
       }
       const grid = renderPart(handle, "root", host, [
-        h(Fragment, null, [weekdays, ...(weekRows as never[])] as never),
+        h(Fragment, null, [weekdays, ...(weekRows)]),
       ]);
 
       if (!props.header) {

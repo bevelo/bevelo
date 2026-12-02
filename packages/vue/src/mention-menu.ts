@@ -78,12 +78,12 @@ export const MentionMenu = defineComponent({
         const address = { index: sectionIndex };
         const separator = renderPart(handle, "separator", { key: "sep" }, undefined, address);
         if (section.group === undefined) {
-          return h(Fragment, { key: "section:" + sectionIndex }, [separator, ...(rows as never[])] as never);
+          return h(Fragment, { key: "section:" + sectionIndex }, [separator, ...(rows)]);
         }
         const groupLabel = renderPart(handle, "group-label", { key: "group-label" },
           section.group, address);
         const grouped = renderPart(handle, "group", { key: "group" },
-          [h(Fragment, null, [groupLabel, ...(rows as never[])] as never)], address);
+          [h(Fragment, null, [groupLabel, ...(rows)])], address);
         return h(Fragment, { key: "section:" + sectionIndex }, [separator, grouped]);
       });
 

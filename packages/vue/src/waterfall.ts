@@ -4,6 +4,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
+import type { VNodeChild } from "vue";
 import { waterfallPrimitive } from "@bevelo/core/primitives/waterfall";
 import type { WaterfallPlacement } from "@bevelo/core/primitives/waterfall";
 import { usePrimitive, renderPart } from "./headless";
@@ -46,7 +47,7 @@ export const Waterfall = defineComponent({
         if (key === "ref") continue;
         host[key] = value;
       }
-      const items: unknown[] = [];
+      const items: VNodeChild[] = [];
       const slotNodes = slots.default?.() ?? [];
       for (let position = 0; position < placements.length; position += 1) {
         const placement = placements[position];
@@ -64,7 +65,7 @@ export const Waterfall = defineComponent({
         );
       }
       items.push(renderPart(handle, "spacer", { key: "spacer" }));
-      return renderPart(handle, "root", host, items as never);
+      return renderPart(handle, "root", host, items);
     };
   },
 });

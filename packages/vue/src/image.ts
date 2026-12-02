@@ -6,6 +6,7 @@
 // release.
 
 import { defineComponent } from "vue";
+import type { VNodeChild } from "vue";
 import { imagePrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
@@ -19,9 +20,9 @@ function present(value: unknown): boolean {
   return value !== undefined && value !== null && value !== false && value !== "";
 }
 
-function contentOf(value: unknown): unknown {
+function contentOf(value: unknown): VNodeChild {
   if (value === undefined) return undefined;
-  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : value;
+  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : (value as VNodeChild);
 }
 
 export const Image = defineComponent({
@@ -71,7 +72,7 @@ export const Image = defineComponent({
           : altText;
 
       const picture = renderPart(handle, "image", { key: "image" });
-      const fallbackPart = renderPart(handle, "fallback", { key: "fallback" }, fallbackContent as never);
+      const fallbackPart = renderPart(handle, "fallback", { key: "fallback" }, fallbackContent);
       return renderPart(
         handle,
         "root",

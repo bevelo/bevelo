@@ -5,6 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, watchPostEffect, onBeforeUnmount } from "vue";
+import type { VNodeChild } from "vue";
 import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
 import type { Scheduler } from "@bevelo/motion";
 import { scheduleWithTimeout } from "@bevelo/core";
@@ -28,7 +29,7 @@ function prefersReducedMotionNow(): boolean {
   return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function chevron(direction: "previous" | "next"): unknown {
+function chevron(direction: "previous" | "next"): VNodeChild {
   return h("svg", {
     viewBox: "0 0 16 16",
     width: "16",
@@ -69,7 +70,7 @@ export const Carousel = defineComponent({
   setup(props, { attrs, slots }) {
     const slideNodes = () => slots.default?.() ?? [];
     const handle = usePrimitive(carouselPrimitive, schema.bind(props, () => ({
-      childCount: slideNodes().length,
+      childCount: props.childCount ?? slideNodes().length,
       reducedMotion: props.reducedMotion ?? prefersReducedMotionNow(),
     } as Partial<PrimitiveCarouselOptions>)));
     const api = handle.api as {
@@ -148,7 +149,7 @@ export const Carousel = defineComponent({
       void handle.revision.value;
       const now = state();
       const slides = slideNodes();
-      const slideParts: unknown[] = [];
+      const slideParts: VNodeChild[] = [];
       for (let position = 0; position < now.count; position += 1) {
         const content = slides[position];
         slideParts.push(
@@ -156,16 +157,16 @@ export const Carousel = defineComponent({
             content !== undefined ? [content] : undefined, { index: position }),
         );
       }
-      const dotParts: unknown[] = [];
+      const dotParts: VNodeChild[] = [];
       for (let position = 0; position < now.count; position += 1) {
         dotParts.push(renderPart(handle, "dot", { key: "dot:" + String(position) }, undefined, { index: position }));
       }
-      const track = renderPart(handle, "track", { key: "track" }, slideParts as never);
+      const track = renderPart(handle, "track", { key: "track" }, slideParts);
       const viewport = renderPart(handle, "viewport", { key: "viewport" }, [track]);
-      const previous = renderPart(handle, "previous", { key: "previous" }, chevron("previous") as never);
-      const next = renderPart(handle, "next", { key: "next" }, chevron("next") as never);
+      const previous = renderPart(handle, "previous", { key: "previous" }, chevron("previous"));
+      const next = renderPart(handle, "next", { key: "next" }, chevron("next"));
       const autoplay = renderPart(handle, "autoplay", { key: "autoplay" }, now.controlPaused ? "Play" : "Pause");
-      const dots = renderPart(handle, "dots", { key: "dots" }, dotParts as never);
+      const dots = renderPart(handle, "dots", { key: "dots" }, dotParts);
       const progress = renderPart(handle, "progress", { key: "progress" }, undefined);
 
       const host: Record<string, unknown> = { id: props.id };

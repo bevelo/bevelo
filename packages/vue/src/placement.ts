@@ -39,7 +39,7 @@ interface PlacementValues {
 export function usePlacement(
   props: PlacementValues,
   defaultPlacement: Placement,
-  defaultOffset: number,
+  defaultOffset?: number,
 ): ComputedRef<ResolvedPlacement> {
   return computed(() =>
     resolvePlacement({

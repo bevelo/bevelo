@@ -5,6 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
+import type { VNodeChild } from "vue";
 import type { TableCell, TableColumn, TableRow } from "@bevelo/core";
 import { tableCellValue, tablePrimitive } from "@bevelo/core/primitives/table";
 import { usePrimitive, renderPart } from "./headless";
@@ -20,7 +21,7 @@ const EMPTY_COLUMNS: readonly TableColumn[] = [];
 const EMPTY_ROWS: readonly TableRow[] = [];
 const EMPTY_IDS: readonly string[] = [];
 
-function cellContent(value: TableCell | undefined): unknown {
+function cellContent(value: TableCell | undefined): VNodeChild {
   if (value === undefined) return undefined;
   if (typeof value === "string") return value;
   if (isDescriptionList(value)) return descriptionNodes(value);
@@ -57,7 +58,7 @@ export const Table = defineComponent({
       const columns = (props.columns as readonly TableColumn[] | undefined) ?? EMPTY_COLUMNS;
       const rows = (props.rows as readonly TableRow[] | undefined) ?? EMPTY_ROWS;
 
-      const bodyRows: unknown[] = [];
+      const bodyRows: VNodeChild[] = [];
       if (rows.length === 0) {
         const emptyStatus = renderPart(handle, "empty-cell", { key: "empty-cell" }, props.emptyLabel);
         bodyRows.push(renderPart(handle, "empty-row", { key: "empty" }, [emptyStatus]));
@@ -68,7 +69,7 @@ export const Table = defineComponent({
           const selectionCell = renderPart(handle, "selection-cell", { key: `${row.id}-selcell` }, [checkbox], address);
           const cells = columns.map((column, columnIndex) => {
             const value = tableCellValue(row, column, columnIndex);
-            return renderPart(handle, "cell", { key: `${row.id}-${column.id}` }, cellContent(value) as never, {
+            return renderPart(handle, "cell", { key: `${row.id}-${column.id}` }, cellContent(value), {
               index,
               scope: column.id,
             });
@@ -78,7 +79,7 @@ export const Table = defineComponent({
               handle,
               "row",
               { key: row.id },
-              [h(Fragment, null, [selectionCell, ...(cells as never[])] as never)],
+              [h(Fragment, null, [selectionCell, ...(cells)])],
               address,
             ),
           );
@@ -94,9 +95,9 @@ export const Table = defineComponent({
           column.sortable === true ? [sortButton] : (column.header), address);
       });
       const head = renderPart(handle, "head", { key: "head" }, [
-        h("tr", null, [selectionHeader, ...(headerCells as never[])]),
+        h("tr", null, [selectionHeader, ...(headerCells)]),
       ]);
-      const body = renderPart(handle, "body", { key: "body" }, bodyRows as never);
+      const body = renderPart(handle, "body", { key: "body" }, bodyRows);
       const captionPart = renderPart(handle, "caption", { key: "caption" }, props.caption);
 
       const host: Record<string, unknown> = {};

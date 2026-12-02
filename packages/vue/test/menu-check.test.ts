@@ -20,7 +20,7 @@ const ITEMS = [
       { id: "link", label: "Copy Link" },
     ],
   },
-] as never[];
+];
 
 function mountMenu(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
   return mount(

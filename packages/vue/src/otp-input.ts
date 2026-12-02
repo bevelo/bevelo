@@ -7,6 +7,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
+import type { VNodeChild } from "vue";
 import { otpInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -54,7 +55,7 @@ export const OtpInput = defineComponent({
 
       let content: unknown[];
       if (groupSize > 0 && count > groupSize) {
-        const runs: unknown[] = [];
+        const runs: VNodeChild[] = [];
         for (let start = 0, run = 0; start < count; start += groupSize, run += 1) {
           if (run > 0) {
             runs.push(

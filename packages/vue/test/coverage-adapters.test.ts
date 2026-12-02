@@ -13,7 +13,7 @@ describe("TriggerMenu", () => {
   const items = [
     { id: "cut", label: "Cut" },
     { id: "copy", label: "Copy" },
-  ] as never[];
+  ];
 
   it("opens the menu when the trigger is pressed", async () => {
     const wrapper = mount(
@@ -70,11 +70,11 @@ describe("Table", () => {
   const columns = [
     { id: "name", header: "Name", sortable: true },
     { id: "age", header: "Age" },
-  ] as never[];
+  ];
   const rows = [
     { id: "r1", cells: ["Ada", "36"] },
     { id: "r2", cells: ["Grace", "85"] },
-  ] as never[];
+  ];
 
   it("renders columns and rows", async () => {
     const wrapper = mount(
@@ -136,11 +136,11 @@ describe("Table", () => {
 });
 
 describe("TreeGrid", () => {
-  const columns = [{ key: "name", label: "Name" }] as never[];
+  const columns = [{ key: "name", label: "Name" }];
   const items = [
     { id: "a", label: "Alpha", children: [{ id: "a1", label: "Alpha one" }] },
     { id: "b", label: "Beta" },
-  ] as never[];
+  ];
 
   it("renders tree rows", async () => {
     const wrapper = mount(
@@ -212,13 +212,13 @@ describe("Table keyboard and cells", () => {
   const columns = [
     { id: "name", header: "Name", sortable: true },
     { id: "age", header: "Age" },
-  ] as never[];
+  ];
 
   it("moves row focus with arrow keys", async () => {
     const rows = [
       { id: "r1", cells: ["Ada", "36"] },
       { id: "r2", cells: ["Grace", "85"] },
-    ] as never[];
+    ];
     const wrapper = mount(
       defineComponent({ setup: () => () => h(Table, { columns, rows }) }),
       { attachTo: document.body },
@@ -236,7 +236,7 @@ describe("Table keyboard and cells", () => {
   it("focuses a row when clicked", async () => {
     const rows = [
       { id: "r1", cells: ["Ada", "36"] },
-    ] as never[];
+    ];
     const wrapper = mount(
       defineComponent({ setup: () => () => h(Table, { columns, rows }) }),
       { attachTo: document.body },
@@ -252,7 +252,7 @@ describe("Table keyboard and cells", () => {
   it("renders description-list cell content", async () => {
     const rows = [
       { id: "r1", cells: [[{ tag: "em", children: ["emphasised"] }], "36"] },
-    ] as never[];
+    ];
     const wrapper = mount(
       defineComponent({ setup: () => () => h(Table, { columns, rows }) }),
       { attachTo: document.body },
@@ -264,11 +264,11 @@ describe("Table keyboard and cells", () => {
 });
 
 describe("TreeGrid keyboard", () => {
-  const columns = [{ id: "name", label: "Name", header: "Name" }] as never[];
+  const columns = [{ id: "name", label: "Name", header: "Name" }];
   const items = [
     { id: "a", label: "Alpha", children: [{ id: "a1", label: "Alpha one" }] },
     { id: "b", label: "Beta" },
-  ] as never[];
+  ];
 
   it("handles row key navigation and click without error", async () => {
     const wrapper = mount(
@@ -292,7 +292,7 @@ describe("TreeGrid keyboard", () => {
 
 describe("TriggerMenu keyboard", () => {
   it("escape while open does not throw and the trigger keeps working", async () => {
-    const items = [{ id: "cut", label: "Cut" }] as never[];
+    const items = [{ id: "cut", label: "Cut" }];
     const wrapper = mount(
       defineComponent({
         setup: () => () => h(TriggerMenu, { items, defaultOpen: true }),

@@ -6,6 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
+import type { VNodeChild } from "vue";
 import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
@@ -34,7 +35,7 @@ export const VirtualList = defineComponent({
       const end = Number(state["end"] ?? 0);
       const renderRow = props.renderRow as ((index: number) => unknown) | undefined;
 
-      const rows: unknown[] = [];
+      const rows: VNodeChild[] = [];
       for (let index = start; index < end; index += 1) {
         rows.push(
           renderPart(
@@ -54,7 +55,7 @@ export const VirtualList = defineComponent({
       }
       return renderPart(handle, "root", host, [
         h(Fragment, null, [
-          ...(rows as never[]),
+          ...(rows),
           renderPart(handle, "spacer", { key: "spacer" }),
           renderPart(handle, "empty", { key: "empty" }),
         ]),

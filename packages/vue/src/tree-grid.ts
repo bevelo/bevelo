@@ -5,6 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
+import type { VNodeChild } from "vue";
 import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 import { treeGridCellValue, treeGridColumns, treeGridPrimitive } from "@bevelo/core/primitives/tree-grid";
 import { usePrimitive, renderPart } from "./headless";
@@ -57,7 +58,7 @@ export const TreeGrid = defineComponent({
       const dataColumns = effectiveColumns.slice(1);
 
       const rowIds = api.visibleIds();
-      const bodyRows: unknown[] = [];
+      const bodyRows: VNodeChild[] = [];
       if (rowIds.length === 0) {
         const emptyStatus = renderPart(handle, "empty-status", { key: "empty-status" }, props.emptyLabel);
         const emptyCell = renderPart(handle, "empty-cell", { key: "empty-cell" }, [emptyStatus]);
@@ -90,7 +91,7 @@ export const TreeGrid = defineComponent({
               handle,
               "row",
               { key: id },
-              [h(Fragment, null, [treeCell, ...(cells as never[])] as never)],
+              [h(Fragment, null, [treeCell, ...(cells)])],
               address,
             ),
           );
@@ -103,7 +104,7 @@ export const TreeGrid = defineComponent({
       const head = renderPart(handle, "head", { key: "head" }, [
         h("tr", { role: "row" }, headerCells),
       ]);
-      const body = renderPart(handle, "body", { key: "body" }, bodyRows as never);
+      const body = renderPart(handle, "body", { key: "body" }, bodyRows);
       const captionPart = renderPart(handle, "caption", { key: "caption" }, props.caption);
 
       const host: Record<string, unknown> = {};

@@ -5,6 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
+import type { VNodeChild } from "vue";
 import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart";
 import type { WaterfallSpan } from "@bevelo/core/primitives/waterfall-chart";
 import { usePrimitive, renderPart } from "./headless";
@@ -55,7 +56,7 @@ export const WaterfallChart = defineComponent({
     return () => {
       void handle.revision.value;
       const ids = api.visibleIds();
-      const rows: unknown[] = [];
+      const rows: VNodeChild[] = [];
       for (let index = 0; index < ids.length; index += 1) {
         const address = { index };
         const icon = stateOf("indicator", address)["icon"];
@@ -83,7 +84,7 @@ export const WaterfallChart = defineComponent({
       }
 
       const tickCount = Number(handle.part("axis")?.state["tickCount"] ?? 0);
-      const ticks: unknown[] = [];
+      const ticks: VNodeChild[] = [];
       for (let index = 0; index < tickCount; index += 1) {
         ticks.push(
           renderPart(handle, "tick", { key: "tick:" + String(index) }, String(stateOf("tick", { index })["label"] ?? ""), { index }),
@@ -91,7 +92,7 @@ export const WaterfallChart = defineComponent({
       }
       const mark = renderPart(handle, "mark", { key: "mark" }, String(stateOf("mark")["label"] ?? ""));
       const axis = renderPart(handle, "axis", { key: "axis" }, [
-        h(Fragment, null, [...(ticks as never[]), mark] as never),
+        h(Fragment, null, [...(ticks), mark]),
       ]);
       const labelHeader = renderPart(handle, "column-header", { key: "ch0" }, String(stateOf("column-header", { index: 0 })["label"] ?? ""), { index: 0 });
       const axisHeader = renderPart(handle, "column-header", { key: "ch1" }, [axis], { index: 1 });
@@ -109,7 +110,7 @@ export const WaterfallChart = defineComponent({
         host[key] = value;
       }
       return renderPart(handle, "root", host, [
-        h(Fragment, null, [header, ...(rows as never[]), empty] as never),
+        h(Fragment, null, [header, ...(rows), empty]),
       ]);
     };
   },

@@ -6,6 +6,7 @@
 // release.
 
 import { defineComponent, h } from "vue";
+import type { VNodeChild } from "vue";
 import { alertPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
@@ -59,7 +60,7 @@ export const Alert = defineComponent({
       const lead = leadingNode();
       const headingText = props.title ?? defaults.title ?? "";
       const sentenceText = props.description ?? defaults.description ?? "";
-      const children: unknown[] = [];
+      const children: VNodeChild[] = [];
       if (present(lead)) {
         children.push(renderPart(handle, "icon", { key: "icon" }, lead as never));
       }
@@ -80,7 +81,7 @@ export const Alert = defineComponent({
           ),
         );
       }
-      return renderPart(handle, "root", { ...attrs }, children as never);
+      return renderPart(handle, "root", { ...attrs }, children);
     };
   },
 });
