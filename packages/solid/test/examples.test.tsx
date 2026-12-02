@@ -16,6 +16,14 @@ import { Example as AccordionControlled } from "../../../examples/components/acc
 import { Example as AccordionMultiple } from "../../../examples/components/accordion/solid/multiple";
 import { Example as AlertDialogDecision } from "../../../examples/components/alert-dialog/solid/decision";
 import { Example as AutocompleteBasic } from "../../../examples/components/autocomplete/solid/basic";
+import { Example as AutocompleteAsync } from "../../../examples/components/autocomplete/solid/async";
+import { Example as AutocompleteController } from "../../../examples/components/autocomplete/solid/controller";
+import { Example as AutocompleteGroups } from "../../../examples/components/autocomplete/solid/groups";
+import { Example as AutocompleteRecent } from "../../../examples/components/autocomplete/solid/recent";
+import { Example as AutocompleteForm } from "../../../examples/components/autocomplete/solid/form";
+import { Example as SelectAsyncSearch } from "../../../examples/components/select/solid/async-search";
+import { Example as SelectController } from "../../../examples/components/select/solid/controller";
+import { Example as SelectCustomRendering } from "../../../examples/components/select/solid/custom-rendering";
 import { Example as AvatarImage } from "../../../examples/components/avatar/solid/image";
 import { Example as AvatarSizes } from "../../../examples/components/avatar/solid/sizes";
 import { Example as AvatarBrokenSource } from "../../../examples/components/avatar/solid/broken-source";
@@ -103,6 +111,7 @@ import { Example as PasswordInputControlled } from "../../../examples/components
 import { Example as PopoverBasic } from "../../../examples/components/popover/solid/basic";
 import { Example as PopoverDisabled } from "../../../examples/components/popover/solid/disabled";
 import { Example as PopoverPlacement } from "../../../examples/components/popover/solid/placement";
+import { Example as PreferencesBasic } from "../../../examples/components/preferences/solid/basic";
 import { Example as PopoverModal } from "../../../examples/components/popover/solid/modal";
 import { Example as ProgressBasic } from "../../../examples/components/progress/solid/basic";
 import { Example as ProgressClamped } from "../../../examples/components/progress/solid/clamped";
@@ -214,6 +223,11 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["accordion/multiple", AccordionMultiple],
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
+  ["autocomplete/async", AutocompleteAsync],
+  ["autocomplete/controller", AutocompleteController],
+  ["autocomplete/groups", AutocompleteGroups],
+  ["autocomplete/recent", AutocompleteRecent],
+  ["autocomplete/form", AutocompleteForm],
   ["avatar/image", AvatarImage],
   ["avatar/sizes", AvatarSizes],
   ["avatar/broken-source", AvatarBrokenSource],
@@ -301,6 +315,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["popover/basic", PopoverBasic],
   ["popover/disabled", PopoverDisabled],
   ["popover/placement", PopoverPlacement],
+  ["preferences/basic", PreferencesBasic],
   ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
   ["progress/clamped", ProgressClamped],
@@ -328,6 +343,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["segmented-control/disabled", SegmentedControlDisabled],
   ["segmented-control/controlled", SegmentedControlControlled],
   ["select/basic", SelectBasic],
+  ["select/async-search", SelectAsyncSearch],
+  ["select/controller", SelectController],
+  ["select/custom-rendering", SelectCustomRendering],
   ["select/disabled", SelectDisabled],
   ["select/groups", SelectGroups],
   ["select/multiple", SelectMultiple],
@@ -426,7 +444,12 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(196);
+    // Every example file on disk has an entry, and every entry names a file.
+    const onDisk = Object.keys(import.meta.glob("../../../examples/components/*/solid/*.tsx"))
+      .map((path) => /components\/([^/]+)\/solid\/([^/]+)\.tsx$/.exec(path))
+      .filter((match): match is RegExpExecArray => match !== null)
+      .map((match) => `${match[1]}/${match[2]}`);
+    expect([...EXAMPLES.map(([name]) => name)].sort()).toEqual(onDisk.sort());
   });
 
   for (const [name, Example] of EXAMPLES) {

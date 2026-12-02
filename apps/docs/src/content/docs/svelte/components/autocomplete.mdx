@@ -28,6 +28,68 @@ The two callbacks are the contract: `onInput` fires on every keystroke with the 
 <ComponentExample name="autocomplete/basic"
   caption={"Type a letter to filter, then choose a suggestion with the pointer or Enter. The log shows the committed value, not the text."} />
 
+## Open State, Read-Only and Looping
+
+`open` is bindable and `onOpenChange(open)` reports every transition; `defaultOpen` starts the popup open. Bound to a value the host refuses to change, `open` brings the popup back after a gesture moves it. `readOnly` puts `readonly` on the input: the popup never opens, the clear button is not rendered and nothing commits. `loop` makes ArrowDown on the last suggestion go to the first and ArrowUp on the first go to the last.
+
+## Grouped Items
+
+`items` takes strings, `{ type: "separator" }` and `{ type: "group", label, items }` and wins over `options`. Each group renders as `div[role="group"][data-part="group"]`, labelled by its `div[data-part="label"][data-scope="group"]`. Groups and separators with no visible suggestion are dropped. `emptyItems` is the list while the field is blank, for recent searches.
+
+```svelte
+<Autocomplete label="Search docs" items={topics} emptyItems={[{ type: "group", label: "Recent searches", items: recent }]} />
+```
+
+<ComponentExample name="autocomplete/groups"
+  caption={"Suggestions are grouped by kind, with separators between groups. A group with no match disappears."} />
+
+<ComponentExample name="autocomplete/recent"
+  caption={"A blank field shows recent searches; typing switches to the full topic list."} />
+
+## Status and Async Suggestions
+
+`status` names where the suggestions stand (`"idle"`, `"loading"`, `"ready"`, `"error"` or the host's own word); `"loading"` sets `loading`. The `statusText` snippet renders a `div[role="status"][data-part="status"]` region inside the popup, and `emptyText` takes a snippet too. Both receive `{ loading, count, query, empty, status }`. `useAsyncOptions` from `@bevelo/svelte/async-options` loads suggestions for the typed text and keeps only the latest answer. Call it while a component initializes. An `$effect` starts it on mount and disposes it on unmount; `results.dispose()` ends it sooner.
+
+```svelte
+<script>
+  import { Autocomplete, useAsyncOptions } from "@bevelo/svelte";
+  const results = useAsyncOptions(searchCities, { debounce: 200 });
+</script>
+
+<Autocomplete label="City" items={results.items} filter={() => true} status={results.status} onInput={results.setQuery}>
+  {#snippet statusText(state)}{state.loading ? "Searching…" : `${state.count} cities`}{/snippet}
+</Autocomplete>
+```
+
+<ComponentExample name="autocomplete/async"
+  caption={"Suggestions load for the typed text after a short pause; the status region reports the search and the count."} />
+
+## Submit, Highlight and Custom Rows
+
+`submitOnSelect` calls `onSubmit(value)` after a suggestion is chosen by click or Enter, never for a clear. `onHighlight(value, { index })` reports every move of the highlight, with `index` among the visible suggestions or `-1`. The `item` snippet receives `(option, { option, index, active, selected, segments })`, where `segments` is the suggestion split around the field's text (`{ text, match }` runs) so the matched part can be emphasized. `optionIcons` keep rendering beside it.
+
+```svelte
+<Autocomplete options={fruits}>
+  {#snippet item(option, state)}
+    {#each state.segments as segment}{#if segment.match}<mark>{segment.text}</mark>{:else}{segment.text}{/if}{/each}
+  {/snippet}
+</Autocomplete>
+```
+
+## Forms
+
+`name`, `form` and `required` go on the input, so the field's text submits under `name`, joins a form elsewhere on the page through `form`, and blocks submission while empty and `required`. `placeholder` is the input's placeholder.
+
+<ComponentExample name="autocomplete/form"
+  caption={"The field submits its text under its name with the form it names."} />
+
+## Controller
+
+Bind the instance with `bind:this` and call `api()`. It returns the primitive's api (`open`, `close`, `setValue`, `clear`, `move`, `commit` and the rest) plus `focus()` for the input.
+
+<ComponentExample name="autocomplete/controller"
+  caption={"Buttons outside the field open it, set and clear its value, and focus its input through api()."} />
+
 ## Keyboard
 
 <ComponentTable component="autocomplete" />

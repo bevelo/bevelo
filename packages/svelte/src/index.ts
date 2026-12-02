@@ -18,8 +18,10 @@ export { default as AlertDialog, type AlertDialogProps } from "./alert-dialog.sv
 export { default as AspectRatio, type AspectRatioProps } from "./aspect-ratio.svelte";
 export {
   default as Autocomplete,
+  type AutocompleteApi,
   type AutocompleteOptionState,
   type AutocompleteProps,
+  type AutocompleteStatusState,
 } from "./autocomplete.svelte";
 export { default as Avatar, type AvatarProps } from "./avatar.svelte";
 export { default as Badge, type BadgeProps } from "./badge.svelte";
@@ -101,7 +103,23 @@ export {
   type SegmentedControlItemState,
   type SegmentedControlProps,
 } from "./segmented-control.svelte";
-export { default as Select, type SelectOptionState, type SelectProps } from "./select.svelte";
+export {
+  default as Select,
+  type SelectApi,
+  type SelectContainer,
+  type SelectListState,
+  type SelectOptionState,
+  type SelectProps,
+  type SelectValueState,
+} from "./select.svelte";
+export {
+  useAsyncOptions,
+  type AsyncOptionsAnswer,
+  type AsyncOptionsContext,
+  type AsyncOptionsOptions,
+  type AsyncOptionsResult,
+  type AsyncOptionsStatus,
+} from "./async-options.svelte.js";
 export { default as Separator, type SeparatorProps } from "./separator.svelte";
 export { default as Sheet, type SheetProps } from "./sheet.svelte";
 export { default as Sidebar, type SidebarProps } from "./sidebar.svelte";

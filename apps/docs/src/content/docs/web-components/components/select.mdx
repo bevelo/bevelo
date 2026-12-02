@@ -62,6 +62,22 @@ Give options a `group` to bucket consecutive rows under a `role="group"` heading
 
 `disabled` on the select disables the trigger and keeps the panel from opening.
 
+## Custom Rendering
+
+Set `renderOption(option, state)` to render a row from `{ option, index, selected, active, disabled }`, `renderValue(state)` to render the trigger's value from `{ label, labels, value, values, placeholder }`, and `renderEmpty(state)` to fill `div[data-part="empty"]` while the list has no rows, from `{ status, query, count, empty, loading }`. Each returns a string, a node, a description or a list of them. The `select-all-text` attribute names the select-all row.
+
+## Placement, Container and Events
+
+The `side` and `align` attributes compose the panel's placement (`placement` wins). The `container` property is the element, fragment or function the panel portals into. `bevelo-query-change` carries the search text and `bevelo-highlight` carries `[value, { index }]` for the active row.
+
+## Remote Options
+
+`createAsyncOptionsLoader(load, { debounce, immediate, query, onChange })` from `@bevelo/web/async-options` loads options as the query changes and keeps only the newest answer. Write each state's `items` to `options` and `status` to `status` in `onChange`, and call `setQuery` from `bevelo-query-change`. `dispose()` stops it.
+
+## The api
+
+`element.api` is the primitive's api plus `focus()`, `setValue(value | values | null)` and `getValue()`.
+
 ## Keyboard
 
 <ComponentTable component="select" />

@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./agent": "./src/agent.ts",
+    "./async-options": "./src/async-options.ts",
     "./elements": "./src/elements.ts",
     "./virtual-list-strict": "./src/virtual-list-strict.ts",
     "./sortable-board-strict": "./src/sortable-board-strict.ts",
@@ -144,6 +145,10 @@
       "./agent": {
         "types": "./dist/agent.d.ts",
         "import": "./dist/agent.js"
+      },
+      "./async-options": {
+        "types": "./dist/async-options.d.ts",
+        "import": "./dist/async-options.js"
       },
       "./elements": {
         "types": "./dist/elements.d.ts",

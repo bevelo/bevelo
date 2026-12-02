@@ -33,13 +33,14 @@ const PLACEMENT_KEYS = ["side", "align", "offset", "alignOffset", "padding"] as 
  */
 export function foldPlacement(
   options: Record<string, unknown>,
-  host: HTMLElement,
+  host: HTMLElement | undefined,
   defaults: { readonly placement: Placement; readonly offset?: number | undefined; readonly withPlacement?: boolean },
 ): Record<string, unknown> {
   const out: Record<string, unknown> = { ...options };
   for (const key of PLACEMENT_KEYS) delete out[key];
   if (defaults.withPlacement === true) delete out["placement"];
-  const props = host as unknown as {
+  // On a server render there is no element yet: boundary and arrow fall back to their defaults.
+  const props = (host ?? {}) as unknown as {
     readonly boundary?: (() => Rect | undefined) | undefined;
     readonly arrow?: (() => HTMLElement | undefined) | undefined;
     readonly arrowPadding?: number | undefined;

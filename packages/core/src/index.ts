@@ -1518,8 +1518,12 @@ export {
 } from "./primitives/command-logic";
 
 export {
+  autocompleteItemValues,
+  autocompleteLoopStep,
+  autocompleteSections,
   defaultAutocompleteFilter,
   filterOptions,
+  matchSegments,
 } from "./primitives/autocomplete-logic";
 
 // Media and layout extras.
@@ -1598,7 +1602,11 @@ export type {
 export type {
   AutocompleteApi,
   AutocompleteFilter,
+  AutocompleteItem,
   AutocompleteReason,
+  AutocompleteRow,
+  AutocompleteSection,
+  MatchSegment,
 } from "./primitives/autocomplete-logic";
 export type {
   CarouselApi,

@@ -34,6 +34,33 @@ The two callbacks are the contract: `onInput` fires on every keystroke with the 
 <ComponentExample name="autocomplete/basic"
   caption={"Type a letter to filter, then choose a suggestion with the pointer or Enter. The log shows the committed value, not the text."} />
 
+## Groups and Recent Suggestions
+
+`items` takes strings, `{ type: "separator" }` and `{ type: "group", label, items }` and wins over `options`; groups render as labelled `role="group"` sections. `emptyItems` is the list while the field is blank.
+
+<ComponentExample name="autocomplete/groups"
+  caption={"Suggestions sit in labelled groups with separators; a group with no match disappears."} />
+
+<ComponentExample name="autocomplete/recent"
+  caption={"A blank field shows recent searches; typing searches every topic and marks the matched text."} />
+
+## Rendering, Status and Behaviour
+
+`item` renders a suggestion from `{ option, index, active, segments }`, where `segments` splits the text around the query. `status` ("loading" shows the loading part) feeds `statusText` and `emptyText`, which receive `{ loading, count, query, empty, status }`. `open`, `defaultOpen` and `onOpenChange` control the popup; `readOnly` keeps it shut; `loop` wraps the arrows; `submitOnSelect` calls `onSubmit` after a choice; `onHighlight(value, { index })` reports the active row. `name`, `form` and `required` go on the input.
+
+<ComponentExample name="autocomplete/form"
+  caption={"The field submits its text under its name with the form it names."} />
+
+## Remote Suggestions and the Controller
+
+`createAsyncOptions` from `@bevelo/solid/async-options` feeds `items` and `status` from a loader as `onInput` reports the text. `createAutocompleteController()` passed as `controller` reaches the primitive's api plus `focus()`.
+
+<ComponentExample name="autocomplete/async"
+  caption={"Typing asks the loader after a pause; the status line counts the answer."} />
+
+<ComponentExample name="autocomplete/controller"
+  caption={"Buttons outside the field open it, set a value, clear it and focus the input."} />
+
 ## Keyboard
 
 <ComponentTable component="autocomplete" />

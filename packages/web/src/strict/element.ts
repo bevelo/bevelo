@@ -152,12 +152,6 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
    * element contract carries, for one. */
   readonly mapReport?: (callback: string, args: readonly unknown[]) => readonly unknown[];
   /**
-   * Folds attributes the element spells the web way into the options the
-   * primitive reads (`side` and `align` into `placement`, say), after every
-   * other source. `host` reaches the element's `properties`.
-   */
-  readonly mapOptions?: (options: Record<string, unknown>, host: HTMLElement) => Record<string, unknown>;
-  /**
    * The element's `api`: the primitive's, plus the methods only the element can
    * answer (focusing its own nodes, say). Built once per connected instance.
    */
@@ -178,6 +172,17 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
    * needs, driven with the panel's attributes already patched.
    */
   readonly afterRender?: (host: HTMLElement, instance: StrictElementContext["instance"]) => void;
+  /**
+   * Derives the options the primitive receives from the ones the host gave:
+   * element-level props (a `side` beside `placement`, an `items` list) folded
+   * into the primitive's own. `host` and `instance` are undefined on a server
+   * render and on the first read before the instance exists.
+   */
+  readonly mapOptions?: (
+    options: Record<string, unknown>,
+    host: HTMLElement | undefined,
+    instance: StrictElementContext["instance"] | undefined,
+  ) => Record<string, unknown>;
 }
 
 interface RenderState {
@@ -672,7 +677,7 @@ export function defineStrictElement<
         out.name = undefined;
         if (this.formDisabled) out.disabled = true;
       }
-      return definition.mapOptions === undefined ? out : definition.mapOptions(out, this);
+      return definition.mapOptions === undefined ? out : definition.mapOptions(out, this, this.inner);
     }
 
     private partRefFor(name: string, address?: number | PartAddress): (el: HTMLElement | null) => void {
@@ -861,10 +866,11 @@ export function defineStrictElement<
   /** The server render: attributes for the props that have them, and the
    * serialized composition inside. */
   function render(props: Record<string, unknown> = {}, _options: { hydrate?: boolean } = {}): string {
-    const input: Record<string, unknown> = { ...props };
+    const given: Record<string, unknown> = { ...props };
     for (const callback of Object.keys(definition.events)) {
-      delete input[callback];
+      delete given[callback];
     }
+    const input = definition.mapOptions === undefined ? given : definition.mapOptions(given, undefined, undefined);
     const instance = (primitive as (input?: PrimitiveInput<never>) => Instance)(input as never);
     let inner = "";
     const context: StrictElementContext = {

@@ -76,6 +76,31 @@ Give options a `group` to bucket consecutive rows under a `role="group"` heading
 <ComponentExample name="select/disabled"
   caption={"disabled removes the tab stop, refuses every key and click, and closes the panel if the prop arrives while it is open."} />
 
+## Custom Rendering
+
+`item` renders a row's content from `{ option, index, selected, active, disabled }`, `selection` renders the trigger's value from `{ label, labels, value, values, placeholder }`, and `selectAllLabel` names the select-all row. `empty` renders `div[data-part="empty"]` while the list has no rows, from `{ status, query, count, empty, loading }`.
+
+<ComponentExample name="select/custom-rendering"
+  caption={"Each row shows an avatar badge and an email from the host's own data; the trigger shows the same badge for the choice."} />
+
+## Placement, Container and Reports
+
+`side` and `align` compose the panel's placement (`placement` wins when given), with `offset`, `alignOffset`, `padding` and `boundary` beside them. `container` is the element, fragment or function the panel portals into. `onQueryChange(query)` reports the search text and `onHighlight(value, { index })` the active row.
+
+## Remote Options
+
+`createAsyncOptions(load, { debounce, immediate, query })` from `@bevelo/solid/async-options` loads options as the query changes and keeps only the newest answer. Its getters (`items`, `status`, `hasMore`, `error`, `query`) track; wire `items` to `options`, `status` to `status` and `setQuery` to `onQueryChange`.
+
+<ComponentExample name="select/async-search"
+  caption={"Typing in the search field asks the loader again after a pause; the status region says what the load is doing."} />
+
+## Controller
+
+`createSelectController()` passed as `controller` reaches the primitive's api plus `focus()`, `setValue(value | values | null)` and `getValue()` while the select is mounted.
+
+<ComponentExample name="select/controller"
+  caption={"Buttons outside the select open it, set a value, clear it and move focus to the trigger."} />
+
 ## Keyboard
 
 <ComponentTable component="select" />

@@ -16,6 +16,11 @@ import AccordionControlled from "../../../examples/components/accordion/vue/cont
 import AccordionMultiple from "../../../examples/components/accordion/vue/multiple.vue";
 import AlertDialogDecision from "../../../examples/components/alert-dialog/vue/decision.vue";
 import AutocompleteBasic from "../../../examples/components/autocomplete/vue/basic.vue";
+import AutocompleteAsync from "../../../examples/components/autocomplete/vue/async.vue";
+import AutocompleteController from "../../../examples/components/autocomplete/vue/controller.vue";
+import AutocompleteGroups from "../../../examples/components/autocomplete/vue/groups.vue";
+import AutocompleteRecent from "../../../examples/components/autocomplete/vue/recent.vue";
+import AutocompleteForm from "../../../examples/components/autocomplete/vue/form.vue";
 import AvatarImage from "../../../examples/components/avatar/vue/image.vue";
 import AvatarSizes from "../../../examples/components/avatar/vue/sizes.vue";
 import AvatarBrokenSource from "../../../examples/components/avatar/vue/broken-source.vue";
@@ -103,6 +108,7 @@ import PasswordInputControlled from "../../../examples/components/password-input
 import PopoverBasic from "../../../examples/components/popover/vue/basic.vue";
 import PopoverDisabled from "../../../examples/components/popover/vue/disabled.vue";
 import PopoverPlacement from "../../../examples/components/popover/vue/placement.vue";
+import PreferencesBasic from "../../../examples/components/preferences/vue/basic.vue";
 import PopoverModal from "../../../examples/components/popover/vue/modal.vue";
 import ProgressBasic from "../../../examples/components/progress/vue/basic.vue";
 import ProgressClamped from "../../../examples/components/progress/vue/clamped.vue";
@@ -134,6 +140,9 @@ import SelectDisabled from "../../../examples/components/select/vue/disabled.vue
 import SelectGroups from "../../../examples/components/select/vue/groups.vue";
 import SelectMultiple from "../../../examples/components/select/vue/multiple.vue";
 import SelectControlled from "../../../examples/components/select/vue/controlled.vue";
+import SelectAsyncSearch from "../../../examples/components/select/vue/async-search.vue";
+import SelectController from "../../../examples/components/select/vue/controller.vue";
+import SelectCustomRendering from "../../../examples/components/select/vue/custom-rendering.vue";
 import SeparatorHorizontal from "../../../examples/components/separator/vue/horizontal.vue";
 import SliderBasic from "../../../examples/components/slider/vue/basic.vue";
 import SliderDisabled from "../../../examples/components/slider/vue/disabled.vue";
@@ -214,6 +223,11 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["accordion/multiple", AccordionMultiple],
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
+  ["autocomplete/async", AutocompleteAsync],
+  ["autocomplete/controller", AutocompleteController],
+  ["autocomplete/groups", AutocompleteGroups],
+  ["autocomplete/recent", AutocompleteRecent],
+  ["autocomplete/form", AutocompleteForm],
   ["avatar/image", AvatarImage],
   ["avatar/sizes", AvatarSizes],
   ["avatar/broken-source", AvatarBrokenSource],
@@ -301,6 +315,7 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["popover/basic", PopoverBasic],
   ["popover/disabled", PopoverDisabled],
   ["popover/placement", PopoverPlacement],
+  ["preferences/basic", PreferencesBasic],
   ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
   ["progress/clamped", ProgressClamped],
@@ -332,6 +347,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["select/groups", SelectGroups],
   ["select/multiple", SelectMultiple],
   ["select/controlled", SelectControlled],
+  ["select/async-search", SelectAsyncSearch],
+  ["select/controller", SelectController],
+  ["select/custom-rendering", SelectCustomRendering],
   ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
   ["slider/step", SliderStep],
@@ -411,7 +429,12 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(196);
+    // Every example file on disk has an entry, and every entry names a file.
+    const onDisk = Object.keys(import.meta.glob("../../../examples/components/*/vue/*.vue"))
+      .map((path) => /components\/([^/]+)\/vue\/([^/]+)\.vue$/.exec(path))
+      .filter((match): match is RegExpExecArray => match !== null)
+      .map((match) => `${match[1]}/${match[2]}`);
+    expect([...EXAMPLES.map(([name]) => name)].sort()).toEqual(onDisk.sort());
   });
 
   for (const [name, Example] of EXAMPLES) {

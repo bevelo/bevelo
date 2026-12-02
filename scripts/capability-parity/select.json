@@ -1,0 +1,57 @@
+{
+  "capabilities": {
+    "placement": {
+      "react": ["side", "align"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "query-change": {
+      "react": ["onQueryChange"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "highlight": {
+      "react": ["onHighlight"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "container": {
+      "react": ["container"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "custom-rendering": {
+      "react": [
+        "SelectItem",
+        "SelectItemText",
+        "SelectItemIndicator",
+        "SelectItemIcon",
+        "SelectValueIcon",
+        "SelectValue",
+        "SelectList",
+        "SelectSelectAll"
+      ],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "groups": {
+      "react": ["SelectGroup", "SelectGroupLabel"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "empty": {
+      "react": ["SelectEmpty"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "async": {
+      "react": [],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    }
+  },
+  "reactOnly": {
+    "SelectTrigger": "places the trigger button; the other adapters render it from the button part and expose it through their select/parts composition surface (SelectButtonPart)",
+    "SelectClear": "places the clear button; the other adapters render the clear part when `clearable` is set, replace its glyph through a clear-icon slot, snippet or prop, and expose SelectClearPart",
+    "SelectContent": "places the portalled panel; the other adapters render the content part and expose SelectContentPart; its placement props are the root's side/align/offset (capability placement)",
+    "SelectArrow": "a decorative span; the primitive's `arrow` option positions any element the host supplies in every adapter",
+    "SelectSeparator": "a decorative divider with no state or ARIA beyond role=separator; groups are the boundary the adapters render (capability groups)",
+    "SelectLabel": "a span for the field's visible label; every adapter takes the core `label` option and the Field component's label"
+  }
+}
