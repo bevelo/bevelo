@@ -2,9 +2,7 @@
 // The svelte part-name ratchet.
 //
 // `handle.part("name")` is a stringly typed edge: a misspelling compiles, renders
-// nothing, and behavior-light tests stay green. PasswordInput shipped exactly that
-// failure by asking for `"bar"` while the primitive declares `"strength-level"`.
-// This check resolves every literal part lookup against the primitive's declared
+// nothing, and behavior-light tests stay green. This check resolves every literal part lookup against the primitive's declared
 // slots, using the same source scanner as the composition-surface check.
 
 import { readFileSync, readdirSync } from "node:fs";

@@ -5,8 +5,8 @@
 // listeners but never invokes a slot's `bind`. A slot's binding (dismissal,
 // positioning, roving focus, drag runtimes) only fires through
 // `use:bindPartAction`. A template that forgets the action compiles fine and
-// even passes behavior-light tests while the DOM runtime is dead — the menu's
-// Escape dismissal shipped exactly that failure.
+// even passes behavior-light tests while the DOM runtime is dead (Escape never
+// dismisses, a panel is never positioned).
 //
 // This check walks every svelte component, maps template variables to the
 // primitive slots they render, and fails when an element renders a slot whose
@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 
-/** Slots exempt from the rule, as `file:solt` — host-composed strict variants
+/** Slots exempt from the rule, as `file:slot` — host-composed strict variants
  * bind manually, and a few parts are rendered through shared components. */
 const EXEMPT = new Set([
   "sortable-board-strict.svelte:root",

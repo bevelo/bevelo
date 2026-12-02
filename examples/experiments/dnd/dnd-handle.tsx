@@ -32,8 +32,8 @@ const SEED: readonly string[] = [
   "Review the quarterly retention notes",
   "Ship the pricing experiment readout",
   "Rewrite the onboarding checklist",
-  "Close the billing migration ticket",
-  "Plan the design system audit",
+  "Close the billing migration issue",
+  "Plan the design system review",
   "Draft the support rotation rota",
 ];
 

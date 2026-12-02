@@ -6,11 +6,7 @@ import type { ReactNode } from "react";
  * is what is executed.
  *
  * This file is the shape every component module in ./components fills in. The
- * reference kit keeps one file per variant per framework
- * (components/<name>/<framework>/<variant>.tsx); we co-locate a component's
- * variants in one module because only the React adapter exists so far. Adding a
- * second adapter means adding ./components/<name>/<framework>/ next to it, not
- * rewriting the docs.
+ * per-framework variant files live under ../components/<name>/<framework>/.
  */
 export interface Example {
   /** Stable id, `<component>-<variant>`. */

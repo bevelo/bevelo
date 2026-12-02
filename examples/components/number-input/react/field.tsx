@@ -26,7 +26,7 @@ function Example() {
         </NumberInputGroup>
       </NumberInput>
       <FieldDescription>
-        Each ticket admits one person to the workshop.
+        Each one admits one person to the workshop.
       </FieldDescription>
     </Field>
   )

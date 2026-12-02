@@ -1,16 +1,8 @@
-// The reference kit's avatar examples, ported as written.
-//
-// These variants are the reference's `examples/components/avatar/react/*.tsx`
-// with one change: the import path. The tree, the part names, the values and the
-// copy are the reference's; only the import path changed.
+// Avatar composed out of its parts: a root, an image and a fallback.
 
 import { Avatar, AvatarFallback, AvatarImage } from "@bevelo/react/avatar";
 import type { ComponentDoc } from "../types";
 
-// The reference's two example files, unchanged except for the import above. They
-// keep their own names (the second one is renamed `RtlExample` only because both
-// files call theirs `Example`), so they can be compared with the originals line
-// by line.
 const person = {
   name: "shadcn",
   src: "https://github.com/shadcn.png",
@@ -64,11 +56,10 @@ export function RtlExample() {
 
 export const doc: ComponentDoc = {
   name: "avatar-ported",
-  title: "Avatar (reference port)",
+  title: "Avatar (composed parts)",
   description:
-    "The reference kit's avatar examples, composed out of a root, an image and a fallback. This page exists to prove the part API against the reference: the examples are the reference's markup, not a second tutorial.",
+    "Avatar composed out of a root, an image and a fallback, each placed by the host.",
   notes: [
-    "Ported from the reference's examples/components/avatar/react: the markup, the part names and the copy are the reference's; only the import path changed.",
     "The parts are the model: a composed avatar reads its src and alt off <AvatarImage>, so the host writes the person once instead of repeating them as props.",
     "Both parts are always rendered on a composed avatar, with hidden on whichever the state is not showing: the host placed both, so neither may vanish from the tree.",
     "The image's own load and error events move the state, exactly as in the whole component: a failed picture is what shows the fallback.",
@@ -78,7 +69,7 @@ export const doc: ComponentDoc = {
       id: "avatar-ported-basic",
       title: "Basic",
       description:
-        "The reference's basic example: a root with the image and a two-line fallback, the visible initials and a visually hidden name.",
+        "A root with the image and a two-line fallback, the visible initials and a visually hidden name.",
       render() {
         return <Example />;
       },
@@ -87,7 +78,7 @@ export const doc: ComponentDoc = {
       id: "avatar-ported-rtl",
       title: "Right to left",
       description:
-        "The reference's rtl example: three people, each with a picture and initials, in a right-to-left row with a count beside them.",
+        "Three people, each with a picture and initials, in a right-to-left row with a count beside them.",
       render() {
         return <RtlExample />;
       },

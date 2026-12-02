@@ -8,9 +8,8 @@
    primitives (the root type scale, buttons, outputs), and nine copies would rot. It is
    still a scope, not a global selector: it can only match inside an experiment root.
 
-   The root is the reference's own canvas. examples.motion.dev draws every example inside
-   `#page-container[data-scheme="blue"]` — a dark room, #0c0d11, with a faint blue dot grid
-   on a 20px lattice — and `#sandbox` centres the example on it. The gallery's stage is a
+   The root is a dark room, #0c0d11, with a faint blue dot grid on a 20px lattice, and the
+   example is centred on it. The gallery's stage is a
    light surface, so the group brings that room with it; the 780px reading measure every
    example was designed against moves from the root to its children, because the root is now
    full-bleed and only the content column stays narrow. The negative margin cancels the

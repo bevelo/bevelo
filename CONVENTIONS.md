@@ -1,7 +1,30 @@
-# Conventions — how every package in this repo is built
+# Conventions: how every package in this repo is built
 
 These are not style preferences. Each rule exists because breaking it produces a
-class of bug that tests cannot see.
+class of bug that tests cannot see. [CONTRIBUTING.md](./CONTRIBUTING.md) covers
+setup, the verify chain and commit style.
+
+## 0. Where things live
+
+```
+packages/core/src/primitives/<name>.ts        a component: definePrimitive(...)
+packages/core/src/primitives/<name>-logic.ts  its pure state and maths, when it has any
+packages/core/src/{kernel,bindings,engines}   the kernel, shared DOM bindings, pure engines
+packages/react/src/<name>.tsx                 React component; <name>-parts.tsx is its parts layer
+packages/vue/src/<name>.ts                    Vue component; <name>-parts.ts
+packages/solid/src/<name>.tsx                 Solid component; <name>-parts.tsx
+packages/svelte/src/<name>.svelte             Svelte component
+packages/web/src/elements/<name>.ts           custom element (bevelo-<name>)
+packages/{runtime,dom,motion,dnd,virtual,date,...}  engines and foundations below core
+examples/src/components/<name>.tsx            the component's doc module and inline variants
+examples/components/<name>/<framework>/       one file per variant per framework
+apps/docs/src/content/docs/<framework>/components/<name>.mdx  the docs page per framework
+apps/playground                               the fixture harness
+scripts/                                      the repo-wide gates in `pnpm verify`
+```
+
+[ARCHITECTURE.md](./ARCHITECTURE.md) explains the dependency tiers; `pnpm check:deps`
+enforces them.
 
 ## 1. Layers, and what each may touch
 
@@ -75,7 +98,39 @@ Every animation, debounce, long-press or autoscroll takes a driver or a clock.
 Explain **why**, and name the alternative that was rejected when a choice is not
 obvious. A comment that restates the code is deleted.
 
-## 7. No dependencies
+Comments and docs describe the code as it is now. Plan ids, design-document
+section numbers, "used to" and "no longer" notes, and stories of how a file got
+here belong in git history, not in the tree. `pnpm check:hygiene` fails on the
+common markers.
 
-The workspace has no runtime dependencies, and that stays true: a package that
-needs a browser API uses it behind a layer that can be faked.
+## 7. No third-party runtime dependencies
+
+Packages depend only on each other and on their framework peer (`react`, `vue`,
+`solid-js`, `svelte`), and that stays true: a package that needs a browser API
+uses it behind a layer that can be faked.
+
+## 8. Adding a component
+
+A component ships in every adapter at once; the gates fail on a partial one.
+
+1. **Core.** Write `packages/core/src/primitives/<name>.ts` with
+   `definePrimitive(...)`, and put DOM-free state and maths in `<name>-logic.ts`.
+   Add the subpath to `packages/core/package.json` and re-export it from
+   `src/index.ts` (`pnpm check:exports`).
+2. **Adapters.** Add the component to `@bevelo/react`, `@bevelo/vue`,
+   `@bevelo/solid`, `@bevelo/svelte` and `@bevelo/web` (see section 0), each with
+   its package subpath and root re-export (`pnpm check:framework-exports`). A
+   composable component gets a parts layer; `pnpm parts` writes the generated
+   ones and `pnpm check:parts` checks the hand-written ones.
+3. **Stability.** Open each new module with `@stable` or `@experimental`
+   (`pnpm check:stability`).
+4. **Examples.** Write `examples/src/components/<name>.tsx` (`pnpm check:parity`
+   requires it; the SSR and a11y gates mount it) and the per-framework variants
+   under `examples/components/<name>/`. See
+   [examples/README.md](./examples/README.md).
+5. **Docs.** Add a page per framework under
+   `apps/docs/src/content/docs/<framework>/components/`; the docs build fails when
+   a registry component has no page.
+6. **Size.** If the component adds a subpath worth guarding, add a budget to
+   `size-budget.json`.
+7. Run `pnpm verify`.

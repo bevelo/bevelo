@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 // Parses and bundles the styles package with lightningcss.
 //
-// The CLI (lightningcss-cli) is not installed and is not in the offline store, so
-// this uses the library the workspace already depends on (nested under .pnpm),
-// with the options a CLI run would use: bundle + minify. A file that parses is not
+// It uses the lightningcss library the workspace already depends on (nested
+// under .pnpm) with bundle + minify. A file that parses is not
 // necessarily a file that paints, so this only catches the mechanical failures
 // (syntax, unknown at-rules, unbalanced blocks); the visual check is described in
 // the styles package's README.
@@ -17,11 +16,13 @@ const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const entries = [
   join(root, "packages/styles/src/index.css"),
-  // The examples' layer: the ported tokens, base rules and the 54 per-component
-  // stylesheets. It is imported by the docs app and the playground, so a syntax
-  // error here breaks both; bundling it from its one entry point covers every
-  // ported file, including examples/styles/components/*.css.
+  // The examples' layer: tokens, base rules and the per-component stylesheets.
+  // It is imported by the docs app and the playground, so a syntax error here
+  // breaks both; bundling it from its one entry point covers every file,
+  // including examples/styles/components/*.css.
   join(root, "examples/styles/index.css"),
+  // The playground's experiment gallery stylesheet and its per-group imports.
+  join(root, "examples/experiments/experiments.css"),
 ];
 
 /** The library is a transitive dependency, so it lives under .pnpm, not .bin. */

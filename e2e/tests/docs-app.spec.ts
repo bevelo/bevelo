@@ -4,8 +4,7 @@ import type { Page } from "playwright/test";
 /**
  * What only a browser can answer about the docs app (apps/docs).
  *
- * The app is a different stack from the Vite docs the sibling tests cover: TanStack
- * Start renders each route on the server, a route handler serves llms.txt and the
+ * TanStack Start renders each route on the server, a route handler serves llms.txt and the
  * "*.md" pages, fumadocs' sidebar is a client tree, and every framework has its
  * own docs section whose <ComponentExample> figures load a prebuilt example
  * bundle - React through the docs' own React, the others through their runtime's
@@ -143,14 +142,14 @@ test.describe("docs-app: a core guide's examples", () => {
   });
 });
 
-test.describe("docs-app: the old surfaces are gone", () => {
+test.describe("docs-app: URL routing", () => {
   test("/docs/components/<name> redirects to the React page", async ({ page }) => {
     await page.goto("/docs/components/button");
     await expect(page).toHaveURL(/\/docs\/react\/components\/button$/);
     await expect(page.locator("main article h1").first()).toContainText("Button");
   });
 
-  test("/for/<framework> is not a route", async ({ page }) => {
+  test("a framework-first /for/<framework> path is not a route", async ({ page }) => {
     const response = await page.goto("/for/vue/components/select");
     expect(response?.status()).toBe(404);
   });
@@ -170,7 +169,7 @@ test.describe("docs-app: the agent-facing files", () => {
     expect(body).toContain("### Overlays");
     expect(body).toMatch(/- \[Button\]\(\/docs\/react\/components\/button\)/);
     expect(body).toMatch(/- \[Dialog\]\(\/docs\/react\/components\/dialog\)/);
-    // The framework sections link their docs trees, not a gallery that is gone.
+    // The framework sections link their own docs trees.
     expect(body).toContain("](/docs/vue/llms.txt)");
     expect(body).not.toContain("/for/");
   });

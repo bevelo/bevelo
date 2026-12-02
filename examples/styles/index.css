@@ -1,9 +1,9 @@
 /* The examples' whole style layer, in one import.
 
-   Three layers, in the order the reference kit loads them:
-   1. tokens.css  — the reference's token names, mapped onto @bevelo/styles';
-   2. base.css    — the reference's element, layout-slot and component rules;
-   3. components/ — the reference's one stylesheet per component family.
+   Three layers, in load order:
+   1. tokens.css  — the example token names, mapped onto @bevelo/styles';
+   2. base.css    — element, layout-slot and shared component rules;
+   3. components/ — one stylesheet per component family.
 
    Every rule in all three is scoped to [data-example], so a host imports this
    next to @bevelo/styles and the layer dresses example frames only: the docs

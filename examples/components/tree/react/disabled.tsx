@@ -21,8 +21,8 @@ const items: TreeItemData[] = [
     ],
   },
   {
-    value: "legacy",
-    label: "Legacy plans",
+    value: "archived",
+    label: "Archived plans",
     disabled: true,
     children: [{ value: "starter", label: "Starter" }],
   },

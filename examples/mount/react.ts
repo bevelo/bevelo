@@ -1,27 +1,18 @@
-// The React adapter's mount helpers, ported from the reference kit's
-// examples/mount/react.ts.
+// The React adapter's mount helpers: `mount` renders a variant module into a
+// host element and returns the unmount, and `ExampleRoot` renders one inside an
+// existing tree, optionally with a log context the variant can write to.
 //
-// Reference: examples/mount/react.ts exports one component, ExampleRoot, which
-// renders a variant module's `Example` inside a log context so the docs can show
-// what the example logged. We do not need the context: an example in this repo
-// renders its own log (the `<p data-log>` the variant owns), so the log travels
-// with the markup instead of through React context, and the docs frame has
-// nothing to thread. What is left is the adapter's job — mounting a variant
-// module into a host element and taking it down again.
-//
-// A "variant module" is one file from the generated tree
-// (components/<name>/react/<variant>.tsx): it exports `Example`, which is the
-// module's own render function. That is why mounting here and mounting the
-// registry's example directly are the same thing at runtime.
+// A "variant module" is one file from the variant tree
+// (components/<name>/react/<variant>.tsx): it exports `Example`.
 
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import type { ComponentType } from "react";
 import { LogContext } from "../shared/react/log";
 
-/** One variant file from the generated tree. */
+/** One variant file from the variant tree. */
 export interface ExampleModule {
-  /** The variant, as the generated file exports it. */
+  /** The variant, as the file exports it. */
   Example: ComponentType;
 }
 

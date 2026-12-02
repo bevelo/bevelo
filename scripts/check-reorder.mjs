@@ -7,19 +7,15 @@
 // count of insertions is the same in both, which is why the *count* is the assertion and the
 // wall-clock number is only printed.
 //
-// What this guard exists for. `patchChildren` used to place a reordered list with
+// What it guards. A naive patch loop that inserts each node whose index differs re-inserts the
+// whole tail, because every insert shifts the child list: moving one row from the top to the
+// bottom of a 1,000-row list costs 999 inserts while the final order stays correct, so only a
+// count catches it.
 //
-//   ordered.forEach((node, index) => { if (childNodes[index] !== node) insertBefore(...) })
-//
-// which is subtly wrong: every insert shifts the child list, so the index the next iteration
-// reads is stale, and the loop re-inserts the whole tail. Moving one row from the top to the
-// bottom of a 1,000-row list issued 999 inserts. The order was always correct, so no test
-// caught it; only a browser measured the cost.
-//
-// The fix is a longest-increasing-subsequence pass (`placeOrdered` in packages/core/src/
-// render.ts): nodes whose current positions already ascend keep their relative order and are
-// never touched, and the rest are inserted right to left. One move is one insert; a reversal
-// is n - 1.
+// The renderer (packages/web/src/strict/render.ts) places children with a
+// longest-increasing-subsequence pass: nodes whose current positions already ascend keep their
+// relative order and are never touched, and the rest are inserted right to left. One move is
+// one insert; a reversal is n - 1.
 //
 // Usage: node scripts/check-reorder.mjs      (part of `pnpm verify`)
 

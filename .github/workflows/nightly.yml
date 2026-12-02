@@ -7,7 +7,7 @@
 # chain on purpose. A nightly that only ran the fast gates would go green on a
 # night when the e2e suite is broken.
 #
-#   schedule          03:00 UTC daily, which is the quiet hour for this repo
+#   schedule          03:00 UTC daily
 #   workflow_dispatch run it by hand from the Actions tab (see README.md)
 #
 # One job, timed phase by phase. The phases are sequential so the summary can
@@ -94,9 +94,8 @@ jobs:
             pnpm exec playwright install --with-deps chrome
           fi
 
-      # The whole developer chain: typecheck, unit suites, the capability,
-      # export, size, CSS, SSR, a11y, builds and browser gates, coverage,
-      # then the e2e suite. Timed even when it fails, so the summary can report
+      # The whole developer chain: pnpm verify (every gate in the root
+      # package.json's verify script), then the e2e suite. Timed even when it fails, so the summary can report
       # how far a broken night got before it went red.
       - name: Gates - pnpm run ci
         id: gates

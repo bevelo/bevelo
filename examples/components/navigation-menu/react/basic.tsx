@@ -94,7 +94,7 @@ function Example() {
             <ul data-slot="grid">
               <li>
                 <NavigationMenuLink href="#" data-variant="featured">
-                  <span>ui-sdk</span>
+                  <span>Bevelo</span>
                   <span data-slot="hint">
                     Accessible components for React, Vue, Svelte, Solid and Web
                     Components.

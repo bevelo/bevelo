@@ -10,9 +10,8 @@ import { expect, test } from "playwright/test";
  * and a fixture page has to mount the component - not an empty stage with a
  * spinner that never resolves.
  *
- * The suite covers React, Vue, Solid and Svelte, which are the frameworks
- * `examples/components/<name>/` publishes; there is no web (custom element)
- * example tree, so there is no web column to check.
+ * The suite covers React, Vue, Solid and Svelte, the frameworks the playground
+ * has fixtures for; the playground has no web (custom element) column.
  */
 
 /** Five fixtures, so a passing suite is not five mounts of the same component. */
