@@ -23,6 +23,7 @@ import type { HeadlessHandle } from "./headless";
 import { renderElement, type PartElementProps, type PartHostProps, type RenderProp } from "./primitive";
 import * as AccordionParts from "./accordion-parts";
 import { nodeText } from "./compound-helpers";
+import { useEntryRegistry, useRegisterEntry } from "./compound-registry";
 
 export interface AccordionApi {
   open(value: string): void;
@@ -76,8 +77,6 @@ export type AccordionProps = {
   type?: "single" | "multiple";
   /** Convenience boolean alias for `type="multiple"`. */
   multiple?: boolean;
-  /** Allows browser find-in-page to reveal collapsed panels. */
-  hiddenUntilFound?: boolean;
   /** In single mode, whether the open item may be closed again. */
   collapsible?: boolean;
   /** Disables every trigger at once. */
@@ -153,6 +152,9 @@ function AccordionRow(props: {
 interface AccordionCompoundScope {
   readonly handle: Handle;
   readonly indexByValue: Map<string, number>;
+  /** Values the root found in its own children. */
+  readonly walked: ReadonlySet<string>;
+  readonly register: (item: AccordionItemData) => () => void;
 }
 const AccordionCompoundContext = createContext<AccordionCompoundScope | null>(null);
 const AccordionItemIndexContext = createContext<number | null>(null);
@@ -189,7 +191,6 @@ export function Accordion(props: AccordionProps): ReactNode {
     defaultValue,
     type = "single",
     multiple = false,
-    hiddenUntilFound: _hiddenUntilFound,
     collapsible = true,
     disabled = false,
     headingLevel = 3,
@@ -209,10 +210,18 @@ export function Accordion(props: AccordionProps): ReactNode {
 
   const resolvedType = multiple ? "multiple" : type;
   const compound = itemsProp === undefined && children !== undefined;
-  const items = useMemo(
+  const walkedItems = useMemo(
     () => (itemsProp !== undefined ? itemsProp : extractAccordionItems(children)),
     [itemsProp, children],
   );
+  // Items the walk cannot see (inside another component) register once mounted.
+  const registry = useEntryRegistry<AccordionItemData>();
+  const { withRegistered } = registry;
+  const items = useMemo(
+    () => (compound ? withRegistered(walkedItems) : walkedItems),
+    [compound, withRegistered, walkedItems],
+  );
+  const walked = useMemo(() => new Set(walkedItems.map((item) => item.value)), [walkedItems]);
   const indexByValue = useMemo(() => {
     const map = new Map<string, number>();
     items.forEach((it, idx) => map.set(it.value, idx));
@@ -260,7 +269,14 @@ export function Accordion(props: AccordionProps): ReactNode {
   const body = compound
     ? createElement(
         AccordionCompoundContext.Provider,
-        { value: { handle: handle as unknown as Handle, indexByValue } },
+        {
+          value: {
+            handle: handle as unknown as Handle,
+            indexByValue,
+            walked,
+            register: registry.register,
+          },
+        },
         children,
       )
     : items.map((item, index) =>
@@ -289,24 +305,16 @@ export function Accordion(props: AccordionProps): ReactNode {
 export interface AccordionItemProps extends PartHostProps<Record<string, unknown>> {
   readonly value?: string | undefined;
   readonly disabled?: boolean | undefined;
-  readonly onOpenChange?:
-    | ((
-        open: boolean,
-        details: { readonly reason: string; cancel(): void },
-      ) => void)
-    | undefined;
-  readonly onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   readonly ref?: Ref<HTMLDivElement> | undefined;
 }
 
-export function AccordionItem({
-  value,
-  disabled: _disabled,
-  onOpenChange: _onOpenChange,
-  onOpenChangeComplete: _onOpenChangeComplete,
-  ...props
-}: AccordionItemProps): ReactNode {
+export function AccordionItem({ value, disabled, ...props }: AccordionItemProps): ReactNode {
   const scope = useContext(AccordionCompoundContext);
+  useRegisterEntry<AccordionItemData>(
+    scope?.register,
+    { value: value ?? "", label: value ?? "", ...(disabled === true ? { disabled: true } : {}) },
+    scope === null || value === undefined || scope.walked.has(value),
+  );
   if (scope === null) {
     return AccordionParts.AccordionItem(props as never);
   }

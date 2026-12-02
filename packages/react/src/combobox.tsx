@@ -104,8 +104,6 @@ export type ComboboxProps = PopupPlacementProps & {
   query?: string | undefined;
   defaultQuery?: string | undefined;
   onQueryChange?: ((query: string) => void) | undefined;
-  onLoadMore?: (() => void) | undefined;
-  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
   disabled?: boolean | undefined;
   readOnly?: boolean | undefined;
@@ -118,10 +116,7 @@ export type ComboboxProps = PopupPlacementProps & {
   indicator?: boolean | undefined;
   status?: string | undefined;
   valueIcon?: boolean | undefined;
-  autoHighlight?: boolean | undefined;
   loop?: boolean | undefined;
-  presentation?: string | undefined;
-  debug?: boolean | undefined;
   /** Form field name: the selected value submits under it. */
   name?: string | undefined;
   /** Id of a form elsewhere on the page that this combobox belongs to. */
@@ -150,9 +145,6 @@ export type ComboboxProps = PopupPlacementProps & {
   items?: ListData | undefined;
   emptyItems?: ListData | undefined;
   itemToLabel?: ((value: string) => string) | undefined;
-  announcement?:
-    | ((change: { readonly type?: string; readonly count?: number; readonly [key: string]: unknown }) => string | null)
-    | undefined;
   filter?: ComboboxFilterProp | undefined;
   /** Reports a chosen option. `details.reason` names the cause and
    * `details.cancel()` keeps the current value when the combobox owns it. */
@@ -329,26 +321,6 @@ const ComboboxItemScopeContext = createContext<{
   readonly selected: boolean;
 } | null>(null);
 
-function hasComboboxCompound(node: ReactNode): boolean {
-  if (Array.isArray(node)) return node.some((c) => hasComboboxCompound(c as ReactNode));
-  if (!isValidElement(node)) return false;
-  if (node.type === Fragment) return hasComboboxCompound((node.props as { children?: ReactNode }).children);
-  if (
-    node.type === ComboboxInput ||
-    node.type === ComboboxContent ||
-    node.type === ComboboxList ||
-    node.type === ComboboxItem ||
-    node.type === ComboboxTrigger ||
-    node.type === ComboboxClear ||
-    node.type === ComboboxLabel ||
-    node.type === ComboboxChips ||
-    node.type === ComboboxValue
-  ) {
-    return true;
-  }
-  return hasComboboxCompound((node.props as { children?: ReactNode }).children);
-}
-
 function ComboboxCompound(props: ComboboxProps): ReactNode {
   const {
     value: valueProp,
@@ -362,8 +334,6 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     query: queryProp,
     defaultQuery = "",
     onQueryChange,
-    onLoadMore: _olm,
-    onOpenChangeComplete: _oocc,
     onHighlight,
     disabled = false,
     readOnly = false,
@@ -376,10 +346,7 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     indicator: _ind,
     status: statusProp = "idle",
     valueIcon: _vi,
-    autoHighlight: _ah,
     loop = true,
-    presentation: _pr,
-    debug: _db,
     name: _nm,
     form: _fm,
     required: _rq,
@@ -398,7 +365,6 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     items: itemsProp,
     emptyItems: emptyItemsProp,
     itemToLabel,
-    announcement: _an,
     filter: filterProp,
     onChange,
     onValueChange,
@@ -735,7 +701,8 @@ export function Combobox(
 ): ReactNode;
 export function Combobox(props: ComboboxProps): ReactNode;
 export function Combobox(props: ComboboxProps): ReactNode {
-  if (hasComboboxCompound(props.children) || props.items !== undefined) {
+  // Children are the compound parts; the data path renders its own from `options`.
+  if (props.children !== undefined || props.items !== undefined) {
     return createElement(ComboboxCompound, props);
   }
 
@@ -751,8 +718,6 @@ export function Combobox(props: ComboboxProps): ReactNode {
     query: _q,
     defaultQuery: _dq,
     onQueryChange: _oqc,
-    onLoadMore: _olm,
-    onOpenChangeComplete: _oocc,
     onHighlight: _oh,
     placement: placementProp,
     offset: offsetProp,
@@ -776,10 +741,7 @@ export function Combobox(props: ComboboxProps): ReactNode {
     indicator = false,
     status,
     valueIcon = false,
-    autoHighlight: _ah,
     loop: _lp,
-    presentation: _pr,
-    debug: _db,
     name,
     form,
     required = false,
@@ -787,7 +749,6 @@ export function Combobox(props: ComboboxProps): ReactNode {
     items: _its,
     emptyItems: _eits,
     itemToLabel: _itl,
-    announcement: _an,
     filter,
     onChange,
     onValueChange,
@@ -1194,22 +1155,14 @@ export function ComboboxCreate({
 
 export function ComboboxContent({
   children,
-  side: _s,
-  align: _a,
-  sideOffset: _so,
-  alignOffset: _ao,
-  collisionPadding: _cp,
-  collisionBoundary: _cb,
-  anchor: _an,
-  keepMounted: _km,
+  keepMounted = false,
   ...dom
-}: ComponentPropsWithoutRef<"div"> &
-  PopupPlacementProps & {
-    readonly anchor?: Element | null | undefined;
-    readonly keepMounted?: boolean | undefined;
-  }): ReactNode {
+}: ComponentPropsWithoutRef<"div"> & {
+  /** Keeps the content in the page while the list is closed. */
+  readonly keepMounted?: boolean | undefined;
+}): ReactNode {
   const scope = useContext(ComboboxCompoundScopeContext);
-  if (scope !== null && !scope.open && !_km) return null;
+  if (scope !== null && !scope.open && !keepMounted) return null;
   return createElement("div", { "data-part": "content", ...dom }, children);
 }
 
@@ -1503,13 +1456,18 @@ export function ComboboxItemIndicator({
 }
 
 export function ComboboxItemIcon({
-  mirror: _mirror,
+  mirror,
   children,
   ...rest
 }: ComponentPropsWithoutRef<"span"> & {
+  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
   readonly mirror?: boolean | undefined;
 }): ReactNode {
-  return createElement("span", { "data-part": "icon", "aria-hidden": "true", ...rest }, children);
+  return createElement(
+    "span",
+    { "data-part": "icon", "aria-hidden": "true", ...(mirror ? { "data-mirror": "" } : {}), ...rest },
+    children,
+  );
 }
 
 export function ComboboxValueIcon({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {

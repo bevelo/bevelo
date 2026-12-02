@@ -32,6 +32,7 @@ import { renderElement } from "./primitive";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 import * as RadioParts from "./radio-parts";
 import { nodeText } from "./compound-helpers";
+import { useAnnounce, usePresence } from "./compound-registry";
 
 // The headless path for a radio group.
 //
@@ -84,14 +85,10 @@ export type RadioProps = {
   items?: readonly PrimitiveRadioItem[];
   /** Compound `<Radio value="...">` children when used as RadioGroup. */
   children?: ReactNode;
-  /** Disabled when used as an item inside `<RadioGroup>`. */
-  disabledItem?: boolean;
   /** Form field name; when present each radio renders a hidden radio input. */
   name?: string;
-  /** Form id for HTML form association. */
+  /** Id of a form the hidden radios join when the group is not inside it. */
   form?: string;
-  /** Whether selection is required for form submission. */
-  required?: boolean;
   controller?: Controller<RadioGroupApi> | undefined;
   onChange?: ((value: string) => void) | undefined;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
@@ -186,11 +183,15 @@ function RadioRow(props: {
 }
 
 /** One hidden form carrier, with `checked` bound live for React. */
-function RadioInput(props: { readonly handle: RadioHandle; readonly index: number }): ReactNode {
+function RadioInput(props: {
+  readonly handle: RadioHandle;
+  readonly index: number;
+  readonly form: string | undefined;
+}): ReactNode {
   return usePart<{ checked: boolean }>(
     props.handle,
     "input",
-    {},
+    props.form === undefined ? {} : { form: props.form },
     (partProps, partState) => {
       // React treats `checked` as live state and the kernel's attribute as
       // initial state, so the translated `defaultChecked` is dropped and the
@@ -215,7 +216,13 @@ interface RadioGroupScope {
   readonly selectValue: (value: string) => void;
 }
 const RadioGroupContext = createContext<RadioGroupScope | null>(null);
-const RadioItemIndicatorContext = createContext<{ handle: RadioHandle; index: number } | null>(null);
+interface RadioItemIndicatorScope {
+  readonly handle: RadioHandle;
+  readonly index: number;
+  /** A `RadioIndicator` anywhere inside the radio claims the mark, hiding the default one. */
+  readonly claim: () => () => void;
+}
+const RadioItemIndicatorContext = createContext<RadioItemIndicatorScope | null>(null);
 
 function itemsEqual(a: readonly PrimitiveRadioItem[], b: readonly PrimitiveRadioItem[]): boolean {
   if (a.length !== b.length) return false;
@@ -278,8 +285,7 @@ export function RadioGroup(props: RadioProps): ReactElement {
     items: itemsProp,
     children,
     name: _name,
-    form: _form,
-    required: _required,
+    form,
     onChange: _onChange,
     onValueChange: _onValueChange,
     controller,
@@ -379,6 +385,7 @@ export function RadioGroup(props: RadioProps): ReactElement {
       key: "input:" + item.value,
       handle: typedHandle,
       index,
+      form,
     }),
   );
 
@@ -450,19 +457,23 @@ function RadioItemInGroup(props: {
   const index = scope.indexByValue.get(value) ?? -1;
   const partIndex = index >= 0 ? index : scope.itemCount;
   const address = { index: partIndex };
-  const hasIndicatorPart =
-    isValidElement(children)
-      ? children.type === RadioIndicator
-      : Array.isArray(children) &&
-        children.some((c) => isValidElement(c) && c.type === RadioIndicator);
+  // A direct `RadioIndicator` child is seen on the first render, so server markup
+  // carries only that mark; one nested in another component claims the mark
+  // through context once it mounts.
+  const { present: claimed, announce: claim } = usePresence();
+  const ownsMark = claimed || hasDirectIndicator(children);
   const defaultIndicator = usePart(scope.handle, "indicator", {}, undefined, address);
+  const indicatorScope = useMemo(
+    () => ({ handle: scope.handle, index, claim }),
+    [scope.handle, index, claim],
+  );
   const inner =
     index < 0
       ? null
       : createElement(
           RadioItemIndicatorContext.Provider,
-          { value: { handle: scope.handle, index } },
-          hasIndicatorPart ? children : createElement(Fragment, null, defaultIndicator, children),
+          { value: indicatorScope },
+          ownsMark ? children : createElement(Fragment, null, defaultIndicator, children),
         );
 
   const radioPart = usePart(
@@ -501,10 +512,17 @@ export function Radio(props: RadioProps): ReactElement {
 
 Radio.displayName = "radio";
 
+function hasDirectIndicator(children: ReactNode): boolean {
+  return isValidElement(children)
+    ? children.type === RadioIndicator
+    : Array.isArray(children) && children.some((c) => isValidElement(c) && c.type === RadioIndicator);
+}
+
 export function RadioIndicator(
   props: PartHostProps<PrimitiveState> & { keepMounted?: boolean | undefined },
 ): ReactNode {
   const ctx = useContext(RadioItemIndicatorContext);
+  useAnnounce(ctx?.claim);
   if (ctx === null) {
     return RadioParts.RadioIndicator(props as never);
   }

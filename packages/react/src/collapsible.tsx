@@ -2,11 +2,9 @@
  * @stable
  */
 import {
-  Children,
   createContext,
   createElement,
   Fragment,
-  isValidElement,
   useContext,
   useMemo,
   type ComponentPropsWithoutRef,
@@ -63,7 +61,11 @@ export type CollapsibleProps = {
   defaultOpen?: boolean;
   disabled?: boolean;
   variant?: "default" | "card" | "ghost";
-  /** The trigger's text. */
+  /**
+   * The trigger's text. With a `label` (or description children) the root renders
+   * its own trigger and panel and `children` fill the panel; without one,
+   * `children` are the compound parts (`CollapsibleTrigger`, `CollapsiblePanel`).
+   */
   label?: string;
   /** The panel's content: description children, or React nodes. */
   children?: ReactNode | readonly Child[];
@@ -71,8 +73,6 @@ export type CollapsibleProps = {
   id?: string;
   /** Reports the next value; the host owns what follows. */
   onOpenChange?: (open: boolean, details: { readonly reason: string }) => void;
-  /** Called once open/close transition completes. */
-  onOpenChangeComplete?: (open: boolean) => void;
   className?: string;
   style?: CSSProperties;
   /** Replace the root element. It receives the part's props and state. */
@@ -86,30 +86,15 @@ export type CollapsibleProps = {
 
 const CollapsibleCompoundContext = createContext<Handle | null>(null);
 
-function hasCollapsibleParts(node: ReactNode): boolean {
-  let found = false;
-  Children.forEach(node, (child) => {
-    if (found || !isValidElement(child)) return;
-    if (child.type === CollapsibleTrigger || child.type === CollapsiblePanel) {
-      found = true;
-      return;
-    }
-    const nested = (child.props as { readonly children?: ReactNode } | null)?.children;
-    if (nested !== undefined && hasCollapsibleParts(nested)) found = true;
-  });
-  return found;
-}
-
 export function Collapsible(props: CollapsibleProps): ReactNode {
   const {
     open,
     defaultOpen,
     disabled = false,
     variant = "default",
-    label = "",
+    label,
     id,
     onOpenChange,
-    onOpenChangeComplete: _onOpenChangeComplete,
     controller,
     className,
     style,
@@ -133,7 +118,7 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     disabled,
     variant,
-    label,
+    label: label ?? "",
     ...(id === undefined ? {} : { id }),
     ...(forwardedOnOpenChange === undefined ? {} : { onOpenChange: forwardedOnOpenChange }),
   });
@@ -150,7 +135,7 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
   );
   useControllerAttach(controller, controllerApi);
 
-  const isCompound = !isDescriptionList(children) && hasCollapsibleParts(children as ReactNode);
+  const isCompound = label === undefined && !isDescriptionList(children);
 
   const content = isDescriptionList(children)
     ? descriptionNodes(children)
@@ -161,7 +146,7 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
   const trigger = usePart<CollapsiblePartState>(
     handle as unknown as Handle,
     "trigger",
-    { children: label },
+    { children: label ?? "" },
   );
   const panel = usePart<Record<string, unknown>>(
     handle as unknown as Handle,
@@ -191,12 +176,10 @@ export function createCollapsibleController(): Controller<CollapsibleApi> {
 }
 
 export function CollapsibleTrigger({
-  index: _index,
   render,
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"button">, "children"> & {
-  readonly index?: number | undefined;
   readonly ref?: Ref<HTMLButtonElement> | undefined;
   readonly render?: RenderProp<PartElementProps<CollapsiblePartState>, CollapsiblePartState> | undefined;
   readonly children?: ReactNode | ((state: CollapsiblePartState) => ReactNode) | undefined;
@@ -225,16 +208,10 @@ export function CollapsibleTrigger({
 }
 
 export function CollapsiblePanel({
-  index: _index,
-  keepMounted: _keepMounted,
-  hiddenUntilFound: _hiddenUntilFound,
   render,
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly index?: number | undefined;
-  readonly keepMounted?: boolean | undefined;
-  readonly hiddenUntilFound?: boolean | undefined;
   readonly ref?: Ref<HTMLDivElement> | undefined;
   readonly render?: RenderProp<PartElementProps<CollapsiblePartState>, CollapsiblePartState> | undefined;
   readonly children?: ReactNode | ((state: CollapsiblePartState) => ReactNode) | undefined;

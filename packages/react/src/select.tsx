@@ -7,8 +7,10 @@ import {
   createElement,
   isValidElement,
   useContext,
+  useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import {
@@ -32,8 +34,10 @@ import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
+import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { flattenListData, nodeText } from "./compound-helpers";
+import { useEntryRegistry, useRegisterEntry } from "./compound-registry";
 import type { ListData } from "./listbox";
 export type { ListData } from "./listbox";
 import * as SelectParts from "./select-parts";
@@ -82,25 +86,16 @@ export type SelectProps = PopupPlacementProps & {
   options?: readonly ListboxOption[] | undefined;
   /** Alias for `options` (supports nested groups and separators). */
   items?: ListData | undefined;
-  emptyItems?: unknown;
   placeholder?: string | undefined;
   clearable?: boolean | undefined;
   searchable?: boolean | undefined;
   selectAll?: boolean | undefined;
-  filter?: boolean | string | ((option: ListboxOption, query: string) => boolean) | undefined;
-  query?: string | undefined;
+  /** Reports the search field's text as it changes. */
   onQueryChange?: ((query: string) => void) | undefined;
-  onLoadMore?: (() => void) | undefined;
   status?: string | undefined;
   indicator?: boolean | undefined;
   valueIcon?: boolean | undefined;
-  loop?: boolean | undefined;
-  modal?: boolean | "pointer" | undefined;
-  presentation?: string | undefined;
-  virtualFocus?: boolean | undefined;
-  autoComplete?: string | undefined;
-  announcement?: ((change: { readonly type?: string; readonly count?: number; readonly [key: string]: unknown }) => string | null) | undefined;
-  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
+  /** Reports the highlighted option as it moves, with its index in the whole list. */
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
   /** Form field name: every selected value submits under it. */
   name?: string | undefined;
@@ -234,6 +229,10 @@ function SelectSection(props: SectionProps): ReactNode {
 }
 
 interface SelectCompoundScope {
+  /** Values the root found in its own children. */
+  readonly walked: ReadonlySet<string>;
+  readonly register: (option: ListboxOption) => () => void;
+  readonly setContentPlacement: (placement: PopupPlacementProps | undefined) => void;
   readonly handle: Handle;
   readonly state: SelectPartState;
   readonly placeholder: string;
@@ -248,12 +247,8 @@ const SelectCompoundContext = createContext<SelectCompoundScope | null>(null);
 const SelectItemStateContext = createContext<{ selected: boolean } | null>(null);
 const SelectExternalTriggerContext = createContext<boolean>(false);
 
-function extractSelectOptions(children: ReactNode): {
-  options: ListboxOption[];
-  isCompound: boolean;
-} {
+function extractSelectOptions(children: ReactNode): ListboxOption[] {
   const options: ListboxOption[] = [];
-  let isCompound = false;
   const walk = (node: ReactNode, groupLabel?: string): void => {
     if (Array.isArray(node)) {
       for (const c of node) walk(c as ReactNode, groupLabel);
@@ -266,12 +261,10 @@ function extractSelectOptions(children: ReactNode): {
       return;
     }
     if (el.type === SelectTrigger || el.type === SelectContent || el.type === SelectLabel) {
-      isCompound = true;
       walk(el.props["children"] as ReactNode, groupLabel);
       return;
     }
     if (el.type === SelectGroup) {
-      isCompound = true;
       const gLabel =
         typeof el.props["label"] === "string"
           ? el.props["label"]
@@ -285,7 +278,6 @@ function extractSelectOptions(children: ReactNode): {
       return;
     }
     if (el.type === SelectItem) {
-      isCompound = true;
       const rawVal = el.props["value"];
       const explicitLabel = typeof el.props["label"] === "string" ? el.props["label"] : undefined;
       const textVal =
@@ -307,7 +299,28 @@ function extractSelectOptions(children: ReactNode): {
     }
   };
   walk(children);
-  return { options, isCompound };
+  return options;
+}
+
+/** Reports highlight and search changes the primitive's state records. */
+function useSelectReports(
+  state: SelectPartState,
+  onHighlight: SelectProps["onHighlight"],
+  onQueryChange: SelectProps["onQueryChange"],
+): void {
+  const seen = useRef({ activeValue: state.activeValue, query: state.query });
+  const handlers = useRef({ onHighlight, onQueryChange });
+  handlers.current = { onHighlight, onQueryChange };
+  useEffect(() => {
+    const previous = seen.current;
+    seen.current = { activeValue: state.activeValue, query: state.query };
+    if (previous.activeValue !== state.activeValue) {
+      handlers.current.onHighlight?.(state.activeValue, { index: state.activeIndex ?? -1 });
+    }
+    if (previous.query !== state.query) {
+      handlers.current.onQueryChange?.(state.query);
+    }
+  }, [state.activeValue, state.activeIndex, state.query]);
 }
 
 function SelectCompound(props: SelectProps & { readonly extractedOptions: readonly ListboxOption[] }): ReactNode {
@@ -322,26 +335,15 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     extractedOptions,
     options: _optionsProp,
     items: itemsProp,
-    emptyItems: _emptyItems,
     placeholder = "Select",
     clearable = false,
     searchable = false,
     selectAll = false,
-    filter: _filter,
-    query: _query,
-    onQueryChange: _onQueryChange,
-    onLoadMore: _onLoadMore,
+    onQueryChange,
     status,
     indicator = false,
     valueIcon = false,
-    loop: _loop,
-    modal: _modal,
-    presentation: _presentation,
-    virtualFocus: _virtualFocus,
-    autoComplete: _autoComplete,
-    announcement: _announcement,
-    onOpenChangeComplete: _onOpenChangeComplete,
-    onHighlight: _onHighlight,
+    onHighlight,
     name,
     form,
     required = false,
@@ -371,20 +373,29 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     ...element
   } = props;
 
-  const resolvedOptions = useMemo(
-    () => (extractedOptions.length > 0 ? extractedOptions : flattenSelectItems(itemsProp)),
-    [extractedOptions, itemsProp],
+  // Items the walk cannot see (inside another component) register once mounted.
+  const registry = useEntryRegistry<ListboxOption>();
+  const { withRegistered } = registry;
+  const walked = useMemo(
+    () => new Set(extractedOptions.map((option) => option.value)),
+    [extractedOptions],
   );
+  const resolvedOptions = useMemo(() => {
+    const collected = withRegistered(extractedOptions);
+    return collected.length > 0 ? collected : flattenSelectItems(itemsProp);
+  }, [withRegistered, extractedOptions, itemsProp]);
   const resolvedDefaultValue = defaultValue === null ? undefined : defaultValue;
 
+  // `SelectContent`'s placement props win over the root's, prop by prop.
+  const [contentPlacement, setContentPlacement] = useState<PopupPlacementProps | undefined>(undefined);
   const resolved = resolvePlacement({
-    placement: placementProp,
-    side,
-    align,
-    sideOffset,
-    alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    placement: contentPlacement?.side !== undefined || contentPlacement?.align !== undefined ? undefined : placementProp,
+    side: contentPlacement?.side ?? side,
+    align: contentPlacement?.align ?? align,
+    sideOffset: contentPlacement?.sideOffset ?? sideOffset,
+    alignOffset: contentPlacement?.alignOffset ?? alignOffset,
+    collisionPadding: contentPlacement?.collisionPadding ?? collisionPadding,
+    collisionBoundary: contentPlacement?.collisionBoundary ?? collisionBoundary,
     defaultPlacement: "bottom",
     defaultOffset: 8,
   });
@@ -410,7 +421,7 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     required,
     placement: resolved.placement,
     offset: resolved.offset ?? 8,
-    ...(alignOffset === undefined ? {} : { alignOffset }),
+    ...(resolved.alignOffset === undefined ? {} : { alignOffset: resolved.alignOffset }),
     ...(resolved.padding === undefined ? {} : { padding: resolved.padding }),
     ...(resolved.boundary === undefined ? {} : { boundary: resolved.boundary }),
     ...(arrow === undefined ? {} : { arrow }),
@@ -426,6 +437,7 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
 
   const api = handle.api;
   const state = handle.state as unknown as SelectPartState;
+  useSelectReports(state, onHighlight, onQueryChange);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const controllerApi = useMemo<SelectApi>(
     () => ({
@@ -482,6 +494,9 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
           labelByValue,
           triggerRef,
           containerElement,
+          walked,
+          register: registry.register,
+          setContentPlacement,
         },
       },
       usePart<SelectPartState>(
@@ -502,12 +517,13 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
 
 export function Select(props: SelectProps): ReactNode {
   const { options: givenOptions, children } = props;
+  const compound = givenOptions === undefined && children !== undefined;
   const extracted = useMemo(
-    () => (givenOptions === undefined && children !== undefined ? extractSelectOptions(children) : { options: EMPTY_OPTIONS, isCompound: false }),
-    [givenOptions, children],
+    () => (compound ? extractSelectOptions(children) : EMPTY_OPTIONS),
+    [compound, children],
   );
-  if (extracted.isCompound) {
-    return createElement(SelectCompound, { ...props, extractedOptions: extracted.options });
+  if (compound) {
+    return createElement(SelectCompound, { ...props, extractedOptions: extracted });
   }
 
   const {
@@ -520,26 +536,15 @@ export function Select(props: SelectProps): ReactNode {
     label = "",
     options,
     items: itemsProp,
-    emptyItems: _emptyItems,
     placeholder = "Select",
     clearable = false,
     searchable = false,
     selectAll = false,
-    filter: _filter,
-    query: _query,
-    onQueryChange: _onQueryChange,
-    onLoadMore: _onLoadMore,
+    onQueryChange,
     status,
     indicator = false,
     valueIcon = false,
-    loop: _loop,
-    modal: _modal,
-    presentation: _presentation,
-    virtualFocus: _virtualFocus,
-    autoComplete: _autoComplete,
-    announcement: _announcement,
-    onOpenChangeComplete: _onOpenChangeComplete,
-    onHighlight: _onHighlight,
+    onHighlight,
     name,
     form,
     required = false,
@@ -625,6 +630,7 @@ export function Select(props: SelectProps): ReactNode {
 
   const api = handle.api;
   const state = handle.state as unknown as SelectPartState;
+  useSelectReports(state, onHighlight, onQueryChange);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const controllerApi = useMemo<SelectApi>(
     () => ({
@@ -885,31 +891,26 @@ export function SelectValue({
 export function SelectContent({
   children,
   style,
-  alignItemWithTrigger: _alignItemWithTrigger,
-  keepMounted: _keepMounted,
-  anchor: _anchor,
-  container: _container,
-  ...rest
-}: ComponentPropsWithoutRef<"div"> &
-  PopupPlacementProps & {
-    readonly alignItemWithTrigger?: boolean | undefined;
-    readonly keepMounted?: boolean | undefined;
-    readonly anchor?: Element | null | undefined;
-    readonly container?: HTMLElement | DocumentFragment | null | undefined;
-  }): ReactNode {
+  side,
+  align,
+  sideOffset,
+  alignOffset,
+  collisionPadding,
+  collisionBoundary,
+  ...domProps
+}: ComponentPropsWithoutRef<"div"> & PopupPlacementProps): ReactNode {
   const scope = useContext(SelectCompoundContext);
+  const setContentPlacement = scope?.setContentPlacement;
+  useIsomorphicLayoutEffect(() => {
+    if (setContentPlacement === undefined) return;
+    const placement = { side, align, sideOffset, alignOffset, collisionPadding, collisionBoundary };
+    if (Object.values(placement).every((entry) => entry === undefined)) return;
+    setContentPlacement(placement);
+    return () => setContentPlacement(undefined);
+  }, [setContentPlacement, side, align, sideOffset, alignOffset, collisionPadding, collisionBoundary]);
   if (scope === null) {
-    return SelectParts.SelectContent({ children, style, ...rest } as never);
+    return SelectParts.SelectContent({ children, style, ...domProps } as never);
   }
-  const {
-    side: _s,
-    align: _a,
-    sideOffset: _so,
-    alignOffset: _ao,
-    collisionPadding: _cp,
-    collisionBoundary: _cb,
-    ...domProps
-  } = rest;
   const listbox = usePart(scope.handle as never, "listbox", { children });
   return usePart(
     scope.handle as never,
@@ -927,10 +928,9 @@ export function SelectContent({
 export function SelectItem({
   value,
   index: indexProp,
-  label: _label,
-  disabled: _disabled,
-  textValue: _textValue,
-  keywords: _keywords,
+  label,
+  disabled,
+  textValue,
   render,
   children,
   ...rest
@@ -940,7 +940,6 @@ export function SelectItem({
   readonly label?: string | undefined;
   readonly disabled?: boolean | undefined;
   readonly textValue?: string | undefined;
-  readonly keywords?: readonly string[] | undefined;
   readonly render?:
     | RenderProp<
         PartElementProps<{ readonly selected: boolean; readonly disabled: boolean; readonly active: boolean }>,
@@ -956,6 +955,12 @@ export function SelectItem({
       }) => ReactNode);
 }): ReactNode {
   const scope = useContext(SelectCompoundContext);
+  const text = label ?? textValue ?? (typeof children === "function" ? "" : nodeText(children));
+  useRegisterEntry<ListboxOption>(
+    scope?.register,
+    { value, label: text || value, ...(disabled === true ? { disabled: true } : {}) },
+    scope === null || scope.walked.has(value),
+  );
   if (scope === null) {
     return null;
   }
@@ -965,13 +970,23 @@ export function SelectItem({
   const active = scope.state.activeValue === value;
   const content =
     typeof children === "function"
-      ? children({ selected, disabled: Boolean(_disabled), active })
+      ? children({ selected, disabled: Boolean(disabled), active })
       : children;
   return createElement(
     SelectItemStateContext.Provider,
     { value: { selected } },
-    usePart(scope.handle as never, "option", { ...rest, children: content }, render as never, { index }),
+    createElement(OptionPart, { handle: scope.handle, index, host: { ...rest, children: content }, render }),
   );
+}
+
+/** An option part as its own component, so an item that has no index yet calls no part hooks. */
+function OptionPart(props: {
+  readonly handle: unknown;
+  readonly index: number;
+  readonly host: Record<string, unknown>;
+  readonly render: unknown;
+}): ReactNode {
+  return usePart(props.handle as never, "option", props.host, props.render as never, { index: props.index });
 }
 
 export function SelectItemIndicator({
@@ -1010,13 +1025,18 @@ export function SelectItemIndicator({
 }
 
 export function SelectItemIcon({
-  mirror: _mirror,
+  mirror,
   children,
   ...rest
 }: ComponentPropsWithoutRef<"span"> & {
+  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
   readonly mirror?: boolean | undefined;
 }): ReactNode {
-  return createElement("span", { "data-part": "icon", "aria-hidden": "true", ...rest }, children);
+  return createElement(
+    "span",
+    { "data-part": "icon", "aria-hidden": "true", ...(mirror ? { "data-mirror": "" } : {}), ...rest },
+    children,
+  );
 }
 export function SelectValueIcon({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
   return createElement("span", { "data-part": "value-icon", "aria-hidden": "true", ...rest }, children);

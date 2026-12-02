@@ -22,6 +22,7 @@ import { mergeRefs, renderElement } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { flattenListData, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
+import { useEntryRegistry, useRegisterEntry } from "./compound-registry";
 
 // The headless path for Listbox: the primitive owns the option model, the
 // selection, the active row and the keyboard; React owns every element.
@@ -64,25 +65,13 @@ export type ListboxProps = {
   multiple?: boolean | undefined;
   disabled?: boolean | undefined;
   readOnly?: boolean | undefined;
-  virtualFocus?: boolean | undefined;
-  /** Selection follows focus ("automatic") or requires Enter/Space ("manual"). */
-  activation?: "automatic" | "manual" | undefined;
   /** Axis for arrow navigation. */
   orientation?: "horizontal" | "vertical" | undefined;
-  /** Whether arrow navigation wraps around the list ends. */
-  loop?: boolean | undefined;
-  /** Allows deselecting the single selected option. */
-  deselectable?: boolean | undefined;
   /** Accessible name of the listbox. */
   label?: string | undefined;
   options?: readonly ListboxOption[] | undefined;
   /** Alias for `options`. */
   items?: ListData | undefined;
-  /** Optional form submission field name. */
-  name?: string | undefined;
-  /** Associated form element id. */
-  form?: string | undefined;
-  required?: boolean | undefined;
   /** Renders the selected-state indicator in each selected row. */
   indicator?: boolean | undefined;
   onChange?: ValueChange | undefined;
@@ -177,15 +166,14 @@ const ListboxCompoundContext = createContext<{
   readonly handle: Handle;
   readonly state: ListboxPartState;
   readonly indexByValue: Map<string, number>;
+  /** Values the root found in its own children. */
+  readonly walked: ReadonlySet<string>;
+  readonly register: (option: ListboxOption) => () => void;
 } | null>(null);
 const ListboxItemStateContext = createContext<{ readonly selected: boolean } | null>(null);
 
-function extractListboxOptions(children: ReactNode): {
-  options: ListboxOption[];
-  isCompound: boolean;
-} {
+function extractListboxOptions(children: ReactNode): ListboxOption[] {
   const options: ListboxOption[] = [];
-  let isCompound = false;
   const walk = (node: ReactNode, groupLabel?: string): void => {
     if (Array.isArray(node)) {
       for (const c of node) walk(c as ReactNode, groupLabel);
@@ -198,7 +186,6 @@ function extractListboxOptions(children: ReactNode): {
       return;
     }
     if (el.type === ListboxGroup) {
-      isCompound = true;
       const kids = el.props["children"] as ReactNode;
       const arr = Array.isArray(kids) ? kids : [kids];
       const lbl = arr.find((k) => isValidElement(k) && k.type === ListboxGroupLabel);
@@ -212,7 +199,6 @@ function extractListboxOptions(children: ReactNode): {
       return;
     }
     if (el.type === ListboxItem) {
-      isCompound = true;
       const val = typeof el.props["value"] === "string" ? el.props["value"] : "";
       const labelProp = el.props["label"];
       const textVal = typeof labelProp === "string" ? labelProp : nodeText(el.props["children"] as ReactNode);
@@ -229,7 +215,7 @@ function extractListboxOptions(children: ReactNode): {
     }
   };
   walk(children);
-  return { options, isCompound };
+  return options;
 }
 
 export function Listbox(props: ListboxProps): ReactNode {
@@ -239,17 +225,10 @@ export function Listbox(props: ListboxProps): ReactNode {
     multiple = false,
     disabled = false,
     readOnly = false,
-    virtualFocus: _virtualFocus,
-    activation: _activation,
     orientation,
-    loop: _loop,
-    deselectable: _deselectable,
     label = "",
     options,
     items,
-    name: _name,
-    form: _form,
-    required: _required,
     indicator = false,
     onChange,
     onValueChange,
@@ -265,16 +244,26 @@ export function Listbox(props: ListboxProps): ReactNode {
   } = props;
 
   const extracted = useMemo(
-    () => (options === undefined && children !== undefined ? extractListboxOptions(children) : { options: EMPTY_OPTIONS, isCompound: false }),
+    () => (options === undefined && children !== undefined ? extractListboxOptions(children) : EMPTY_OPTIONS),
     [options, children],
   );
   const flattenedItems = useMemo(
     () => (items === undefined ? undefined : flattenListData(items)),
     [items],
   );
-  const resolvedOptions =
-    options ?? flattenedItems ?? (extracted.isCompound ? extracted.options : EMPTY_OPTIONS);
-  const isCompound = children !== undefined && (extracted.isCompound || items !== undefined);
+  // Items the walk cannot see (inside another component) register once mounted.
+  const registry = useEntryRegistry<ListboxOption>();
+  const { withRegistered } = registry;
+  const compoundOptions = useMemo(
+    () => withRegistered(extracted),
+    [withRegistered, extracted],
+  );
+  const walked = useMemo(
+    () => new Set(extracted.map((option) => option.value)),
+    [extracted],
+  );
+  const isCompound = children !== undefined && (options === undefined || items !== undefined);
+  const resolvedOptions = options ?? flattenedItems ?? (isCompound ? compoundOptions : EMPTY_OPTIONS);
   const resolvedValue = value === null ? undefined : value;
   const resolvedDefaultValue = defaultValue === null ? undefined : defaultValue;
   const effectiveValue =
@@ -391,7 +380,7 @@ export function Listbox(props: ListboxProps): ReactNode {
   }
   return createElement(
     ListboxCompoundContext.Provider,
-    { value: { handle, state, indexByValue } },
+    { value: { handle, state, indexByValue, walked, register: registry.register } },
     root,
   );
 }
@@ -429,6 +418,16 @@ export function ListboxItem({
   readonly children?: ReactNode | ((state: ListboxItemState) => ReactNode) | undefined;
 }): ReactNode {
   const scope = useContext(ListboxCompoundContext);
+  const registeredLabel = label ?? (typeof children === "function" ? "" : nodeText(children));
+  useRegisterEntry<ListboxOption>(
+    scope?.register,
+    {
+      value,
+      label: registeredLabel || value,
+      ...(disabled === true ? { disabled: true } : {}),
+    },
+    scope === null || scope.walked.has(value),
+  );
   if (scope === null) {
     const fallbackState: ListboxItemState = {
       index: explicitIndex ?? 0,
@@ -458,14 +457,18 @@ export function ListboxItem({
   return createElement(
     ListboxItemStateContext.Provider,
     { value: { selected } },
-    usePart(
-      scope.handle as never,
-      "option",
-      { ...rest, children },
-      render as RenderProp<PartElementProps<Record<string, unknown>>, Record<string, unknown>> | undefined,
-      { index },
-    ),
+    createElement(OptionPart, { handle: scope.handle, index, host: { ...rest, children }, render }),
   );
+}
+
+/** An option part as its own component, so an item that has no index yet calls no part hooks. */
+function OptionPart(props: {
+  readonly handle: unknown;
+  readonly index: number;
+  readonly host: Record<string, unknown>;
+  readonly render: unknown;
+}): ReactNode {
+  return usePart(props.handle as never, "option", props.host, props.render as never, { index: props.index });
 }
 
 export function ListboxItemIndicator({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {

@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { Fragment, createContext, createElement, isValidElement, useContext, useMemo } from "react";
+import { Fragment, createContext, createElement, isValidElement, useContext, useMemo, useRef } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { resolvePlacement } from "@bevelo/core";
 import type {
@@ -22,9 +22,10 @@ import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
-import { renderElement, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
+import { renderElement, useIsomorphicLayoutEffect, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
 import * as NavigationParts from "./navigation-menu-parts";
 import { nodeText } from "./compound-helpers";
+import { useAnnounce, usePresence } from "./compound-registry";
 
 // The headless path for the navigation menu.
 //
@@ -88,8 +89,6 @@ export type NavigationMenuProps = PopupPlacementProps & {
   arrow?: (() => HTMLElement | undefined) | undefined;
   /** Accessible name of the navigation landmark. */
   label?: string | undefined;
-  /** Whether hovering a trigger opens its panel. */
-  openOnHover?: boolean | undefined;
   /** The host's value. A present value makes the panel controlled. */
   openId?: string | undefined;
   /** Reported whenever the open section changes; undefined for closed. */
@@ -98,8 +97,6 @@ export type NavigationMenuProps = PopupPlacementProps & {
     | undefined;
   /** Alias for `onOpenChange`. */
   onValueChange?: ((value: string | undefined) => void) | undefined;
-  /** Fires when open/close animation completes. */
-  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   /** How long a hover waits before a panel opens, in milliseconds. */
   hoverDelay?: number | undefined;
   /** The clock hover intent runs on. Defaults to setTimeout. */
@@ -171,6 +168,10 @@ interface NavCompoundScope {
   readonly openId: string | undefined;
   readonly items: readonly NavigationMenuItemData[];
   readonly panels: Map<number, ReactNode>;
+  /** The host's viewport announces itself here, so the root drops its default one. */
+  readonly announceViewport: () => () => void;
+  /** The host viewport's placement props, read when the open panel is positioned. */
+  readonly viewportPlacement: { current: PopupPlacementProps | undefined };
 }
 const NavCompoundContext = createContext<NavCompoundScope | null>(null);
 const NavItemIndexContext = createContext<number | null>(null);
@@ -277,11 +278,9 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     arrowPadding,
     container,
     label = "Navigation",
-    openOnHover: _openOnHover,
     openId,
     onOpenChange,
     onValueChange,
-    onOpenChangeComplete: _onOpenChangeComplete,
     hoverDelay,
     schedule,
     id,
@@ -298,22 +297,35 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     [itemsProp, children],
   );
   const items = itemsProp ?? extracted?.items ?? EMPTY_ITEMS;
-  const isCompound = extracted?.isCompound === true;
+  const isCompound = extracted !== null;
+  const viewportPresence = usePresence();
+  const viewportPlacement = useRef<PopupPlacementProps | undefined>(undefined);
 
-  const resolved = resolvePlacement({
-    placement: placementProp,
-    side,
-    align,
-    offset: offsetProp,
-    sideOffset,
-    alignOffset,
-    collisionPadding,
-    collisionBoundary,
-    defaultPlacement: "bottom-start",
-    defaultOffset: 8,
-  });
-  const placement = resolved.placement;
-  const offset = resolved.offset ?? 8;
+  // The host's viewport props win over the root's, prop by prop.
+  const resolvePosition = () => {
+    const fromViewport = viewportPlacement.current ?? {};
+    const resolved = resolvePlacement({
+      placement: placementProp,
+      side: fromViewport.side ?? side,
+      align: fromViewport.align ?? align,
+      offset: fromViewport.sideOffset ?? offsetProp,
+      sideOffset,
+      alignOffset: fromViewport.alignOffset ?? alignOffset,
+      collisionPadding: fromViewport.collisionPadding ?? collisionPadding,
+      collisionBoundary: fromViewport.collisionBoundary ?? collisionBoundary,
+      defaultPlacement: "bottom-start",
+      defaultOffset: 8,
+    });
+    return {
+      placement: resolved.placement,
+      offset: resolved.offset ?? 8,
+      alignOffset: resolved.alignOffset,
+      padding: resolved.padding,
+      boundary: resolved.boundary,
+      arrow,
+      arrowPadding,
+    };
+  };
 
   const handleOpenChange = (next: string | undefined, details: ChangeDetails<string>): void => {
     onOpenChange?.(next, details);
@@ -331,15 +343,7 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     ...(hoverDelay === undefined ? {} : { hoverDelay }),
     ...(schedule === undefined ? {} : { schedule }),
     ...(id === undefined ? {} : { id }),
-    position: () => ({
-      placement,
-      offset,
-      alignOffset,
-      padding: resolved.padding,
-      boundary: resolved.boundary,
-      arrow,
-      arrowPadding,
-    }),
+    position: resolvePosition,
   });
   const api = handle.api;
   useControllerAttach(controller, api);
@@ -354,6 +358,8 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
       openId: open,
       items,
       panels: extracted?.panels ?? new Map(),
+      announceViewport: viewportPresence.announce,
+      viewportPlacement,
     };
     return createElement(
       PortalTargetProvider,
@@ -373,7 +379,9 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
               Fragment,
               null,
               children,
-              extracted?.hasViewport ? null : createElement(NavigationMenuViewport),
+              extracted?.hasViewport === true || viewportPresence.present
+                ? null
+                : createElement(NavViewport, { scope, host: false }),
             ),
           },
           render as never,
@@ -501,13 +509,10 @@ export function NavigationMenuTrigger({
   );
 }
 
-export function NavigationMenuContent(
-  _props: Omit<ComponentPropsWithoutRef<"div">, "children"> &
-    PopupPlacementProps & {
-      readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | ReactElement | undefined;
-      readonly children?: ReactNode | ((state: { readonly motion?: string | undefined }) => ReactNode);
-    },
-): ReactNode {
+/** An item's panel content. It renders inside the menu's viewport while its item is open. */
+export function NavigationMenuContent(_props: {
+  readonly children?: ReactNode | ((state: { readonly motion?: string | undefined }) => ReactNode);
+}): ReactNode {
   return null;
 }
 
@@ -552,13 +557,21 @@ export function NavigationMenuLink({
 }
 
 export function NavigationMenuLinkIcon({
-  mirror: _mirror,
+  mirror,
   children,
   ...rest
-}: ComponentPropsWithoutRef<"span"> & { readonly mirror?: boolean | undefined }): ReactNode {
+}: ComponentPropsWithoutRef<"span"> & {
+  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
+  readonly mirror?: boolean | undefined;
+}): ReactNode {
   return createElement(
     "span",
-    { "data-slot": "navigation-menu-link-icon", "aria-hidden": "true", ...rest },
+    {
+      "data-slot": "navigation-menu-link-icon",
+      "aria-hidden": "true",
+      ...(mirror ? { "data-mirror": "" } : {}),
+      ...rest,
+    },
     children,
   );
 }
@@ -566,19 +579,46 @@ export function NavigationMenuLinkIcon({
 export function NavigationMenuViewport(
   props: ComponentPropsWithoutRef<"div"> & PopupPlacementProps,
 ): ReactNode {
-  const {
-    side: _side,
-    align: _align,
-    sideOffset: _sideOffset,
-    alignOffset: _alignOffset,
-    collisionPadding: _collisionPadding,
-    collisionBoundary: _collisionBoundary,
-    ...rest
-  } = props;
   const scope = useContext(NavCompoundContext);
   if (scope === null) {
+    const {
+      side: _side,
+      align: _align,
+      sideOffset: _sideOffset,
+      alignOffset: _alignOffset,
+      collisionPadding: _collisionPadding,
+      collisionBoundary: _collisionBoundary,
+      ...rest
+    } = props;
     return NavigationParts.NavigationMenuViewport(rest as never);
   }
+  return createElement(NavViewport, { ...props, scope, host: true });
+}
+
+function NavViewport(
+  props: ComponentPropsWithoutRef<"div"> &
+    PopupPlacementProps & { readonly scope: NavCompoundScope; readonly host: boolean },
+): ReactNode {
+  const {
+    scope,
+    host,
+    side,
+    align,
+    sideOffset,
+    alignOffset,
+    collisionPadding,
+    collisionBoundary,
+    ...rest
+  } = props;
+  useAnnounce(host ? scope.announceViewport : undefined);
+  const { viewportPlacement } = scope;
+  useIsomorphicLayoutEffect(() => {
+    if (!host) return;
+    viewportPlacement.current = { side, align, sideOffset, alignOffset, collisionPadding, collisionBoundary };
+    return () => {
+      viewportPlacement.current = undefined;
+    };
+  }, [host, viewportPlacement, side, align, sideOffset, alignOffset, collisionPadding, collisionBoundary]);
   const panels = scope.items.map((item, index) =>
     createElement(NavPanelSlot, {
       key: "panel:" + item.id,
@@ -593,4 +633,3 @@ export function NavigationMenuViewport(
     children: createElement(Fragment, null, ...panels),
   });
 }
-
