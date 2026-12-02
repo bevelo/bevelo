@@ -268,6 +268,6 @@ describe("navigation-menu primitive: ids", () => {
       "main-docs-panel",
     );
     const seeded = make({ idSeed: "R2" });
-    expect(seeded.api.buttonId("about")).toBe("ui-kit-navigation-menu-R2-about");
+    expect(seeded.api.buttonId("about")).toBe("bevelo-navigation-menu-R2-about");
   });
 });

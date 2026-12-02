@@ -115,7 +115,7 @@ describe("native-select primitive", () => {
 
   it("seeds the id from the adapter and lets a host id win", () => {
     const seeded = nativeSelectPrimitive({ idSeed: "R1", label: "Country" });
-    expect(seeded.get().controlId).toBe("ui-kit-native-select-R1");
+    expect(seeded.get().controlId).toBe("bevelo-native-select-R1");
     const host = nativeSelectPrimitive({ idSeed: "R1", id: "country" });
     expect(host.get().controlId).toBe("country");
     const first = nativeSelectPrimitive({});

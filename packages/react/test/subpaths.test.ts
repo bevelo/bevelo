@@ -156,7 +156,7 @@ describe("overlays", () => {
 describe("preferences", () => {
   it("remembers a value over a Storage and notifies subscribers", () => {
     const store = preferences.createPreferences({
-      key: "ui-kit-subpaths-test",
+      key: "bevelo-subpaths-test",
       area: preferences.memoryStorage(),
       default: "compact",
     });
@@ -176,7 +176,7 @@ describe("preferences", () => {
     const { createRoot } = await import("react-dom/client");
     const { renderToString } = await import("react-dom/server");
     const theme = preferences.createAttributePreference({
-      key: "ui-kit-theme-test",
+      key: "bevelo-theme-test",
       attribute: "data-theme",
       area: preferences.memoryStorage(),
       values: ["light", "dark"] as const,
@@ -184,7 +184,7 @@ describe("preferences", () => {
       global: true,
     });
     const scoped = preferences.createAttributePreference({
-      key: "ui-kit-density-test",
+      key: "bevelo-density-test",
       attribute: "data-density",
       area: preferences.memoryStorage(),
       values: ["regular", "compact"] as const,

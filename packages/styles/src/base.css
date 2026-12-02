@@ -120,7 +120,7 @@
    container is layout-transparent: it carries no look and no state, so a flex
    or grid parent must see the component's own root as the child, or the
    component's width, align-self and gap would reason about the wrong box. */
-[data-ui-kit-container] {
+[data-bevelo-container] {
   display: contents;
 }
 
@@ -3260,10 +3260,10 @@ div:has(> [data-action="toggle-reveal"])>input {
 
 [role="progressbar"][data-indeterminate] [data-part="bar"] {
   inline-size: 40%;
-  animation: ui-kit-indeterminate calc(var(--ui-duration) * 6) var(--ui-ease-standard) infinite;
+  animation: bevelo-indeterminate calc(var(--ui-duration) * 6) var(--ui-ease-standard) infinite;
 }
 
-@keyframes ui-kit-indeterminate {
+@keyframes bevelo-indeterminate {
   from {
     inset-inline-start: -40%;
   }

@@ -8853,7 +8853,7 @@ export function Sink() {
 
   return (
     <div className="sink">
-      <h1 className="sr-only">ui-kit sink</h1>
+      <h1 className="sr-only">bevelo sink</h1>
       <Filter
         families={chips}
         counts={counts}

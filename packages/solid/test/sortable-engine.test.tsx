@@ -452,7 +452,7 @@ describe("Solid SortableEngine", () => {
     const view = renderView(() => <SortableEngine items={ITEMS} animateGaps={false} />);
     const root = rootOf(view);
     const id = root.querySelector('[data-part="instructions"]')?.getAttribute("id") ?? "";
-    expect(id).toMatch(/^ui-kit-strict-sortable-instructions-[a-zA-Z0-9_-]+$/u);
+    expect(id).toMatch(/^bevelo-strict-sortable-instructions-[a-zA-Z0-9_-]+$/u);
   });
 
   it("unmounts mid-drag without touching a disposed owner", () => {

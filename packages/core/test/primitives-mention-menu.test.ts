@@ -276,6 +276,6 @@ describe("mention-menu primitive: rows, groups and regions", () => {
     expect(host.api.listboxId()).toBe("message-listbox");
     expect(host.api.optionId(2)).toBe("message-option-2");
     const seeded = make({ idSeed: "R1" });
-    expect(seeded.api.instanceId()).toBe("ui-kit-mention-menu-R1");
+    expect(seeded.api.instanceId()).toBe("bevelo-mention-menu-R1");
   });
 });

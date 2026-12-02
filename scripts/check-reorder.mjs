@@ -57,7 +57,7 @@ const MIME = {
 //
 // The package ships its source (`exports` points at .ts), and the bench needs a real ES module
 // a browser can import. Vite is already a dependency; a library build of one entry is 40ms.
-const work = mkdtempSync(join(tmpdir(), "ui-kit-reorder-"));
+const work = mkdtempSync(join(tmpdir(), "bevelo-reorder-"));
 const entry = join(work, "entry.ts");
 const configPath = join(work, "vite.config.ts");
 writeFileSync(entry, 'export { create, update } from ' + JSON.stringify(join(root, "packages/web/src/strict/render.ts")) + ";\n");
@@ -119,7 +119,7 @@ const server = createServer((request, response) => {
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const origin = "http://127.0.0.1:" + String(server.address().port);
 
-const profile = mkdtempSync(join(tmpdir(), "ui-kit-reorder-profile-"));
+const profile = mkdtempSync(join(tmpdir(), "bevelo-reorder-profile-"));
 const chrome = spawn(
   CHROME,
   [

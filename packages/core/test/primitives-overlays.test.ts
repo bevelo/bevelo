@@ -86,7 +86,7 @@ describe("tooltipPrimitive rendering", () => {
     expect(root?.attrs["data-slot"]).toBe("tooltip-content");
     expect(root?.attrs["data-state"]).toBe("closed");
     expect(root?.attrs["hidden"]).toBe(true);
-    expect(String(root?.attrs["id"])).toMatch(/^ui-kit-tooltip-\d+$/u);
+    expect(String(root?.attrs["id"])).toMatch(/^bevelo-tooltip-\d+$/u);
     expect(root?.attrs).not.toHaveProperty("tabindex");
     expect(instance.api.isOpen()).toBe(false);
     // The content slot is always rendered, so a portal target exists before the
@@ -102,7 +102,7 @@ describe("tooltipPrimitive rendering", () => {
     host.dispose();
 
     const seeded = tooltipPrimitive({ idSeed: "r3" });
-    expect(seeded.part("root")?.attrs["id"]).toBe("ui-kit-tooltip-r3");
+    expect(seeded.part("root")?.attrs["id"]).toBe("bevelo-tooltip-r3");
     seeded.dispose();
   });
 

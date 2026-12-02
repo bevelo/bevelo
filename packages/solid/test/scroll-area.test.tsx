@@ -145,7 +145,7 @@ describe("Solid ScrollArea", () => {
     const generated = renderView(() => <ScrollArea label="Log" />);
     const generatedRoot = generated.firstElementChild as HTMLElement;
     const id = viewportOf(generatedRoot).getAttribute("id");
-    expect(id).toContain("ui-kit-scroll-area-");
+    expect(id).toContain("bevelo-scroll-area-");
     expect(thumbOf(generatedRoot, "vertical").getAttribute("aria-controls")).toBe(id);
   });
 

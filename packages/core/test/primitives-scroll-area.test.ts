@@ -200,9 +200,9 @@ describe("scroll-area primitive: structure", () => {
     expect(host.part("thumb", { scope: "y" })?.attrs["aria-controls"]).toBe("notes");
 
     const seeded = scrollAreaPrimitive({ idSeed: "R3" });
-    expect(seeded.part("viewport")?.attrs["id"]).toBe("ui-kit-scroll-area-R3");
+    expect(seeded.part("viewport")?.attrs["id"]).toBe("bevelo-scroll-area-R3");
     expect(seeded.part("thumb", { scope: "y" })?.attrs["aria-controls"]).toBe(
-      "ui-kit-scroll-area-R3",
+      "bevelo-scroll-area-R3",
     );
   });
 

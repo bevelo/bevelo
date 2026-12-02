@@ -64,7 +64,7 @@ function ssrFixtures(): Plugin {
     };
 
   return {
-    name: "ui-kit-playground-ssr",
+    name: "bevelo-playground-ssr",
     configureServer(server) {
       server.middlewares.use(
         handle(

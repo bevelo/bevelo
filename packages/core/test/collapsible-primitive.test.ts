@@ -210,8 +210,8 @@ describe("collapsible primitive ids", () => {
   it("builds the pair from an idSeed, so a server render and hydration agree", () => {
     const first = collapsiblePrimitive({ idSeed: "r1", defaultOpen: true });
     const second = collapsiblePrimitive({ idSeed: "r2", defaultOpen: true });
-    expect(first.part("trigger")?.attrs["id"]).toBe("ui-kit-collapsible-r1-trigger");
-    expect(second.part("trigger")?.attrs["id"]).toBe("ui-kit-collapsible-r2-trigger");
+    expect(first.part("trigger")?.attrs["id"]).toBe("bevelo-collapsible-r1-trigger");
+    expect(second.part("trigger")?.attrs["id"]).toBe("bevelo-collapsible-r2-trigger");
     first.dispose();
     second.dispose();
   });

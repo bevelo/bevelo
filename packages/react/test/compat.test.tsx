@@ -1,4 +1,4 @@
-// The compatibility suite: reference-style host code, the same result on ui-kit.
+// The compatibility suite: reference-style host code, the same result on bevelo.
 //
 // A host written against the reference kit's React surface writes `onClick`,
 // a `render` prop when it wants the element, `usePrimitive` + `usePart` when it

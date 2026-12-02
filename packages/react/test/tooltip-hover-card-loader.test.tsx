@@ -199,7 +199,7 @@ describe("Tooltip", () => {
     expect(bubble.textContent).toBe("Copy to clipboard");
     expect(bubble.getAttribute("data-state")).toBe("closed");
     expect(bubble.hasAttribute("hidden")).toBe(true);
-    expect(bubble.id).toMatch(/^ui-kit-tooltip-/u);
+    expect(bubble.id).toMatch(/^bevelo-tooltip-/u);
     expect(bubble.hasAttribute("tabindex")).toBe(false);
     expect(bubble.querySelector('[data-slot="content"]')).not.toBeNull();
     view.unmount();

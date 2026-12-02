@@ -453,7 +453,7 @@ describe("SortableEngine", () => {
     const root = rootOf(view.container);
     const id = root.querySelector('[data-part="instructions"]')?.getAttribute("id") ?? "";
     // React's useId, stripped to id-safe characters.
-    expect(id).toMatch(/^ui-kit-strict-sortable-instructions-[a-zA-Z0-9_-]+$/u);
+    expect(id).toMatch(/^bevelo-strict-sortable-instructions-[a-zA-Z0-9_-]+$/u);
     view.unmount();
   });
 

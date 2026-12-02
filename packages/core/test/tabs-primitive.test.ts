@@ -238,7 +238,7 @@ describe("tabs primitive: parts, ids and panels", () => {
 
   it("uses the adapter's id seed for a generated prefix", () => {
     const instance = mount({ idSeed: "R3" });
-    expect(tab(instance, "one")?.attrs["id"]).toBe("ui-kit-tabs-R3-tab-one");
+    expect(tab(instance, "one")?.attrs["id"]).toBe("bevelo-tabs-R3-tab-one");
   });
 
   it("generates a unique prefix per instance", () => {

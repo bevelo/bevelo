@@ -38,10 +38,10 @@ describe("Button", () => {
   it("renders the component's button directly, with no adapter container", () => {
     const root = renderView(() => <Button label="Save" />);
     // The headless wrapper places the element itself; the old adapter's
-    // `[data-ui-kit-container]` div is gone, and the button's own content slot is
+    // `[data-bevelo-container]` div is gone, and the button's own content slot is
     // inside it.
     expect(root.firstElementChild?.tagName).toBe("BUTTON");
-    expect(root.querySelector("[data-ui-kit-container]")).toBeNull();
+    expect(root.querySelector("[data-bevelo-container]")).toBeNull();
     expect(control(root, "button").textContent).toBe("Save");
     expect(control(root, "button").getAttribute("data-state")).toBe("idle");
     expect(control(root, "button").querySelector("[data-slot=content]")).not.toBeNull();

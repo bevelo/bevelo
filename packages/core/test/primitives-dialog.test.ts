@@ -29,7 +29,7 @@ describe("dialogPrimitive markup", () => {
     expect(root?.attrs["data-modal"]).toBe("");
     expect(root?.attrs["data-dismissible"]).toBe("");
     expect(root?.attrs["hidden"]).toBe(true);
-    expect(String(root?.attrs["id"])).toMatch(/^ui-kit-dialog-\d+$/u);
+    expect(String(root?.attrs["id"])).toMatch(/^bevelo-dialog-\d+$/u);
     instance.dispose();
   });
 
@@ -77,7 +77,7 @@ describe("dialogPrimitive markup", () => {
     second.dispose();
 
     const seeded = dialogPrimitive({ idSeed: "r3" });
-    expect(seeded.part("root")?.attrs["id"]).toBe("ui-kit-dialog-r3");
+    expect(seeded.part("root")?.attrs["id"]).toBe("bevelo-dialog-r3");
     expect(seeded.part("description")).toBeUndefined();
     seeded.dispose();
   });

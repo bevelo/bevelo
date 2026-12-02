@@ -90,7 +90,7 @@ describe("accordion primitive rendering", () => {
     b.dispose();
 
     const seeded = accordionPrimitive({ items, idSeed: "r1" });
-    expect(trigger(seeded, 0)?.attrs["id"]).toBe("ui-kit-accordion-r1-trigger-one");
+    expect(trigger(seeded, 0)?.attrs["id"]).toBe("bevelo-accordion-r1-trigger-one");
     seeded.dispose();
   });
 

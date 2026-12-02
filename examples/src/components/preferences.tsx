@@ -4,7 +4,7 @@ import { Preferences, usePreference } from "@bevelo/react/preferences";
 import type { ComponentDoc } from "../types";
 
 const view = createAttributePreference({
-  key: "ui-kit-docs-files-view",
+  key: "bevelo-docs-files-view",
   attribute: "data-view",
   values: ["list", "grid"],
   defaultValue: "list",
