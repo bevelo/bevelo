@@ -15,7 +15,7 @@ import { formField } from "../strict/form-value";
 const PANEL_STYLE = "position: fixed; left: 0; top: 0;";
 
 /** One option row: icon, label and the selected tick. */
-export function optionRow(part: StrictElementContext["part"], entry: IndexedOption): Child {
+function optionRow(part: StrictElementContext["part"], entry: IndexedOption): Child {
   const item = { index: entry.index, scope: "item" };
   return part(
     "option",
@@ -30,7 +30,7 @@ export function optionRow(part: StrictElementContext["part"], entry: IndexedOpti
 }
 
 /** The option rows of every section, a grouped section under its group label. */
-export function sectionRows(part: StrictElementContext["part"], sections: readonly OptionSection[]): Child[] {
+function sectionRows(part: StrictElementContext["part"], sections: readonly OptionSection[]): Child[] {
   const rows: Child[] = [];
   sections.forEach((section, index) => {
     if (section.group === undefined) {

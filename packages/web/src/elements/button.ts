@@ -11,8 +11,9 @@
 
 import { buttonPrimitive } from "@bevelo/core/primitives/button";
 import { defineStrictElement } from "../strict/element";
+import type { StrictElementClass } from "../strict/element";
 
-export const UiButtonElement = defineStrictElement(buttonPrimitive, {
+export const UiButtonElement: StrictElementClass<typeof buttonPrimitive, { onClick: "ui-click" }> = defineStrictElement(buttonPrimitive, {
   tag: "ui-button",
   bindings: {
     disabled: "boolean",

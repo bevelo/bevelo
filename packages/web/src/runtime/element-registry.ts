@@ -1,16 +1,12 @@
 // The element registry, behind one guard.
 //
 // "Importing @bevelo/web must not touch a document" is what makes the package
-// SSR-safe, and the sharp edge is registration: a generated element file calls
-// `defineElement` at module top level, so on a server with no DOM that call is
-// the difference between a render and a `ReferenceError`. Every access to
+// SSR-safe, and the sharp edge is registration: every element module defines
+// its tag at module top level, so on a server with no DOM that call is the
+// difference between a render and a `ReferenceError`. Every access to
 // `customElements` (and to `document`, for a customised built-in) goes through
-// this module, which answers "is there a registry" without assuming one.
-//
-// The rejected alternative is the one the reference takes — check
-// `typeof customElements === "undefined"` inline at each call site — which puts
-// the same guard in twenty generated files and in every hand-written definition,
-// and makes the rule unenforceable when one of them forgets.
+// this module, which answers "is there a registry" without assuming one, so no
+// element module carries its own copy of the guard.
 //
 // @experimental — the web distribution's shape may change in any minor release.
 

@@ -1,6 +1,5 @@
 // The strict element runtime: one generic binder from a headless primitive to
-// a custom element. Where the legacy path mounts a component instance and
-// adopts its element, this path renders a composition — a function of the
+// a custom element. The element renders a composition — a function of the
 // primitive's parts into the description channel — into the host's light DOM
 // with the patching renderer. The same composition serializes for SSR, so the
 // client and the server never disagree about structure.
@@ -355,6 +354,21 @@ export interface StrictElementConstructor<Instance extends HTMLElement = StrictE
   render(props?: Record<string, unknown>, options?: { hydrate?: boolean }): string;
 }
 
+/**
+ * The class `defineStrictElement` returns for a primitive, its event table and
+ * its form association. Spelled out as an annotation where the inferred type
+ * would name a module the primitive's package does not export.
+ */
+export type StrictElementClass<
+  Factory,
+  Events extends Record<string, string>,
+  Form extends FormAssociation | undefined = undefined,
+> = StrictElementConstructor<
+  Form extends FormAssociation
+    ? StrictElementOf<Factory, Events, keyof StrictFormControl> & StrictFormControl
+    : StrictElementOf<Factory, Events>
+>;
+
 function toFormData(name: string, value: FormValue): string | File | FormData | null {
   if (value === null || typeof value === "string" || !Array.isArray(value)) return value as string | File | null;
   const data = new FormData();
@@ -376,11 +390,7 @@ export function defineStrictElement<
 >(
   primitive: Factory,
   definition: DefineStrictElementOptions<Events> & { readonly form?: Form },
-): StrictElementConstructor<
-  Form extends FormAssociation
-    ? StrictElementOf<Factory, Events, keyof StrictFormControl> & StrictFormControl
-    : StrictElementOf<Factory, Events>
-> {
+): StrictElementClass<Factory, Events, Form> {
   type Instance = PrimitiveInstance<PrimitiveOptions, unknown, unknown>;
   const resolvedBindings = resolveBindings(primitive, definition.bindings);
   if (definition.form !== undefined) {

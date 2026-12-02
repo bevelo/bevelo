@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// React and Solid are the reference adapter surfaces. Every component both
-// expose as a subpath must exist in Vue, Svelte and the custom elements of
-// @bevelo/web, and be reachable there: through the package subpath and through
-// the root entry (for web, the elements aggregate the root re-exports).
+// Every component both React and Solid expose as a subpath must exist in Vue,
+// Svelte and the custom elements of @bevelo/web, and be reachable there:
+// through the package subpath and through the root entry (for web, the
+// elements aggregate).
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
