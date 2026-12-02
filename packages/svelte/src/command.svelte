@@ -66,7 +66,7 @@
   import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
   import CommandInline from "./command-inline.svelte";
-  import type { CommandApi } from "./command-inline.svelte.js";
+  import type { CommandApi } from "./command-scope.svelte.js";
 
   let {
     open = $bindable(), query = $bindable(), item, emptyText = "No commands found",

@@ -14,7 +14,7 @@
 </script>
 
 <script lang="ts">
-  import { inlineCommand } from "./command-inline.svelte.js";
+  import { inlineCommand } from "./command-scope.svelte.js";
 
   let { value, id, children }: CommandPageProps = $props();
   const scope = inlineCommand();

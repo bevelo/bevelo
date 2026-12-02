@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-  import { commandItem } from "./command-inline.svelte.js";
+  import { commandItem } from "./command-scope.svelte.js";
 
   let { children, ...rest }: CommandShortcutProps = $props();
   const item = commandItem();

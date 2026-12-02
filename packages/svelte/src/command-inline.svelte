@@ -2,7 +2,7 @@
   // Internal: `Command` renders this in its inline mode.
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
-  import type { InlineCommandOptions } from "./command-inline.svelte.js";
+  import type { InlineCommandOptions } from "./command-scope.svelte.js";
 
   /** Props for the inline list's region. */
   export interface CommandInlineProps extends InlineCommandOptions, Omit<HTMLAttributes<HTMLDivElement>, "onInput" | "children"> {
@@ -12,8 +12,8 @@
 </script>
 
 <script lang="ts">
-  import { InlineCommandScope, provideInlineCommand } from "./command-inline.svelte.js";
-  import type { CommandApi } from "./command-inline.svelte.js";
+  import { InlineCommandScope, provideInlineCommand } from "./command-scope.svelte.js";
+  import type { CommandApi } from "./command-scope.svelte.js";
 
   let {
     query = $bindable(), label = "Command", items, status, pages, page, filter,

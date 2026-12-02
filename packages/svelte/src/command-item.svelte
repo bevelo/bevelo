@@ -2,7 +2,7 @@
   // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
-  import type { CommandItemState } from "./command-inline.svelte.js";
+  import type { CommandItemState } from "./command-scope.svelte.js";
 
   /**
    * Props for `CommandItem`: one row. Its value is `value`, else its label; its
@@ -24,7 +24,7 @@
 
 <script lang="ts">
   import { onMount } from "svelte";
-  import { commandGroups, inlineCommand, provideItem, visibleText } from "./command-inline.svelte.js";
+  import { commandGroups, inlineCommand, provideItem, visibleText } from "./command-scope.svelte.js";
 
   let {
     value, label, keywords, shortcut = "", page, disabled = false, onSelect, onclick, children, ...rest

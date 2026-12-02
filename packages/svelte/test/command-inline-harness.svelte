@@ -9,7 +9,7 @@
   import CommandPage from "../src/command-page.svelte";
   import CommandShortcut from "../src/command-shortcut.svelte";
   import CommandStatus from "../src/command-status.svelte";
-  import type { CommandApi } from "../src/command-inline.svelte.js";
+  import type { CommandApi } from "../src/command-scope.svelte.js";
 
   let {
     scenario,

@@ -109,7 +109,7 @@ export { default as CommandPage, type CommandPageProps } from "./command-page.sv
 export { default as CommandSeparator, type CommandSeparatorProps } from "./command-separator.svelte";
 export { default as CommandShortcut, type CommandShortcutProps } from "./command-shortcut.svelte";
 export { default as CommandStatus, type CommandStatusProps } from "./command-status.svelte";
-export type { CommandApi, CommandItemState, CommandListState } from "./command-inline.svelte.js";
+export type { CommandApi, CommandItemState, CommandListState } from "./command-scope.svelte.js";
 export type { CommandData, CommandDataItem, CommandFilterMode } from "@bevelo/core";
 export { default as ContextMenu, type ContextMenuProps } from "./context-menu.svelte";
 export { default as DateInput, type DateInputApi, type DateInputProps } from "./date-input.svelte";

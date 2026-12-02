@@ -12,7 +12,7 @@
 
 <script lang="ts">
   import { commandTextSegments } from "@bevelo/core";
-  import { commandItem, inlineCommand } from "./command-inline.svelte.js";
+  import { commandItem, inlineCommand } from "./command-scope.svelte.js";
 
   let { children, ...rest }: CommandItemTextProps = $props();
   const scope = inlineCommand();

@@ -2,7 +2,7 @@
   // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
-  import type { CommandListState } from "./command-inline.svelte.js";
+  import type { CommandListState } from "./command-scope.svelte.js";
 
   /** Props for `CommandStatus`: a polite live region. Its snippet receives the list's state. */
   export interface CommandStatusProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
@@ -11,7 +11,7 @@
 </script>
 
 <script lang="ts">
-  import { inlineCommand } from "./command-inline.svelte.js";
+  import { inlineCommand } from "./command-scope.svelte.js";
 
   let { children, ...rest }: CommandStatusProps = $props();
   const scope = inlineCommand();

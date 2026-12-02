@@ -15,7 +15,7 @@
   // The group hides rather than unmounts while a query leaves none of its rows
   // matching: its rows stay registered, so it comes back when a later query
   // matches one of them.
-  import { inlineCommand, provideGroup } from "./command-inline.svelte.js";
+  import { inlineCommand, provideGroup } from "./command-scope.svelte.js";
 
   let { label, heading, children, ...rest }: CommandGroupProps = $props();
   const scope = inlineCommand();

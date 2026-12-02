@@ -5,7 +5,7 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Harness from "./command-inline-harness.svelte";
 import Command from "../src/command.svelte";
-import type { CommandApi } from "../src/command-inline.svelte.js";
+import type { CommandApi } from "../src/command-scope.svelte.js";
 
 const apps: ReturnType<typeof mount>[] = [];
 

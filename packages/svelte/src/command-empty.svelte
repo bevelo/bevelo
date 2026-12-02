@@ -2,7 +2,7 @@
   // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
-  import type { CommandListState } from "./command-inline.svelte.js";
+  import type { CommandListState } from "./command-scope.svelte.js";
 
   /**
    * Props for `CommandEmpty`: shown while no row matches. Its snippet receives
@@ -16,7 +16,7 @@
 </script>
 
 <script lang="ts">
-  import { inlineCommand } from "./command-inline.svelte.js";
+  import { inlineCommand } from "./command-scope.svelte.js";
 
   let { children, when, ...rest }: CommandEmptyProps = $props();
   const scope = inlineCommand();
