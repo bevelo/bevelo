@@ -360,9 +360,9 @@ try {
   // tree. A frame is also what the panel's entry animation needs.
   const clicked = await evaluate(`
     (() => {
-      const trigger = [...document.querySelectorAll("button")].find((button) =>
-        /^open\\b/i.test((button.textContent ?? "").trim()),
-      );
+      // The page shows several dialog examples, some non-modal; the first trigger that
+      // announces a dialog popup belongs to the basic modal example.
+      const trigger = document.querySelector('button[aria-haspopup="dialog"]');
       if (!trigger) {
         return {
           trigger: false,
@@ -377,7 +377,7 @@ try {
   await evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
   const opened = await evaluate(`
     (() => {
-      const panel = document.querySelector('[role="dialog"]:not([hidden])');
+      const panel = document.querySelector('[role="dialog"][aria-modal="true"]:not([hidden])');
       const box = panel === null ? null : panel.getBoundingClientRect();
       return {
         trigger: ${clicked.trigger === true},
@@ -409,7 +409,7 @@ try {
       return {
         hidden: panel === null || panel.hidden || panel.getBoundingClientRect().width === 0,
         inertSiblings: [...document.body.children].filter((child) => child.hasAttribute("inert")).length,
-        focusIsTrigger: /^open\\b/i.test((document.activeElement?.textContent ?? "").trim()),
+        focusIsTrigger: document.activeElement === document.querySelector('button[aria-haspopup="dialog"]'),
         mismatchedIds: [...document.querySelectorAll("[data-example] [aria-controls]")].filter(
           (element) => document.getElementById(element.getAttribute("aria-controls")) === null,
         ).length,
