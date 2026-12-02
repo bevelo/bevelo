@@ -2,7 +2,7 @@
 // the host, input fed in, and the frame flow that reads layout, dispatches, and writes
 // shifts, the preview and announcements. It also owns the drop and settle sequence.
 
-import { createStore, environmentOf, frameLoopOf, getTransformAgnosticClientRect, startAutoscroll } from "@bevelo/runtime";
+import { createStore, frameLoopOf, getTransformAgnosticClientRect, startAutoscroll } from "@bevelo/runtime";
 import type { ActivationOptions, FrameLoop, LayoutMove, Point, ReadableStore, Rect, Scroller } from "@bevelo/runtime";
 import type { AutoscrollPolicy } from "@bevelo/runtime/geometry";
 import { announcement, defaultMessages } from "../pure/a11y";
@@ -82,6 +82,8 @@ export interface Dnd<Op extends Operation = Operation> {
   cancel(): void;
   dispose(): void;
 }
+
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 type Dragging<Op extends Operation> = Extract<DragState<Op>, { readonly phase: "dragging" }>;
 
@@ -418,7 +420,7 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
           writer.put(move.el as HTMLElement, "transform", translate({ x: move.from.x - move.to.x, y: move.from.y - move.to.y }));
         }
         const signal = s.abort.signal;
-        strategy({ moves, reducedMotion: environmentOf(doc).reducedMotion(), frame, signal }).then(
+        strategy({ moves, reducedMotion: typeof view.matchMedia === "function" && view.matchMedia(REDUCED_MOTION).matches, frame, signal }).then(
           () => signal.aborted || finish(),
           () => signal.aborted || finish(),
         );
