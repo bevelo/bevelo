@@ -31,6 +31,26 @@ Toast is the transient notification surface — confirmations, warnings and erro
 <ComponentExample name="toast/schedule"
   caption={"One message with a duration but a schedule the example supplies: it stores the callback instead of starting a timer, so the auto-dismiss only happens when a person fires it. The same seam lets a test run time at its own pace."} />
 
+## A Toaster Store
+
+`createToaster()` holds the list for you. Call it from anywhere (`toaster("Saved")`, `toaster.error(...)`, `toaster.promise(task, { loading, success, error })`) and pass it as `toaster`; the region renders its messages and sends dismissals and actions back to it. An `item` snippet replaces a toast's content and receives the toast (its `message`, `status` and `phase`) with `{ dismiss, action }`; `closeIcon` replaces the close glyph.
+
+```svelte
+<script lang="ts">
+  import { Toast, createToaster } from "@bevelo/svelte";
+
+  const toaster = createToaster({ duration: 4000 });
+</script>
+
+<button onclick={() => toaster.success("Saved")}>Save</button>
+<Toast {toaster} label="Notifications">
+  {#snippet item(toast, { dismiss })}
+    <strong>{toast.message.title}</strong>
+    <button onclick={dismiss}>Undo</button>
+  {/snippet}
+</Toast>
+```
+
 ## Keyboard
 
 <ComponentTable component="toast" />
