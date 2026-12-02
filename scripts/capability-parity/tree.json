@@ -1,7 +1,7 @@
 {
   "capabilities": {
     "checked": {
-      "react": ["checked", "defaultChecked", "onCheckedChange", "TreeItemCheckbox"],
+      "react": ["checkboxes", "checked", "defaultChecked", "onCheckedChange", "TreeItemCheckbox"],
       "vue": true,
       "svelte": true,
       "solid": true,
