@@ -18,8 +18,8 @@ import {
   type VirtualizerAlign,
 } from "../pure/anchor";
 import { defaultRangeExtractor, normalizeIndices, type RangeExtractor } from "../pure/extract";
-import { createSizeIndex, toRangeIndex, type SizeIndex } from "../pure/measure";
-import { computeRange, type Range } from "../pure/range";
+import { createSizeIndex, type SizeIndex } from "../pure/measure";
+import type { Range } from "../pure/range";
 
 /** What a virtualizer windows and how. Passed whole to `createVirtualizer` and to every `update`. */
 export interface VirtualizerOptions {
@@ -317,15 +317,22 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
 
   function publish(): void {
     const count = keys.length;
-    const rows = computeRange({
-      count: index.count,
-      scroll: view.start,
-      viewport: view.size,
-      overscan: opts.overscan ?? 2,
-      estimate: () => 0,
-      index: toRangeIndex(index),
-    });
-    const range: Range = { ...rows, start: rows.start * lanes, end: Math.min(count, rows.end * lanes) };
+    const rows = index.count;
+    const overscan = Math.max(0, Math.floor(opts.overscan ?? 2));
+    const top = Math.min(Math.max(0, view.start), maxStart());
+    // The first visible row and the first row starting at or past the view's end, as computeRange.
+    const first = rows === 0 ? 0 : index.indexAt(top);
+    const last = rows === 0 ? 0 : Math.max(first + 1, index.lowerBound(top + view.size));
+    const startRow = Math.max(0, first - overscan);
+    const endRow = Math.min(rows, last + overscan);
+    const offset = index.offsetOf(startRow);
+    const range: Range = {
+      start: startRow * lanes,
+      end: Math.min(count, endRow * lanes),
+      offset,
+      size: index.offsetOf(endRow) - offset,
+      total: total(),
+    };
     const items = snapshotItems(range, count);
     const previous = store.get();
     const atEnd = isAtEnd();
