@@ -21,6 +21,20 @@ export const UiCommandElement = defineStrictElement(commandPrimitive, {
     onOpenChange: "bevelo-open-change",
     onInput: "bevelo-input",
   },
+  // The palette's api with the inline list's page and highlight methods as
+  // no-ops, so one controller shape fits `<bevelo-inline-command>` too.
+  api: (_host, instance) => {
+    const primitive = instance.api as { run(id: string): boolean; runActive(): void; activeId(): string | undefined };
+    return {
+      ...primitive,
+      run: (id?: string) =>
+        id === undefined ? primitive.activeId() !== undefined && (primitive.runActive(), true) : primitive.run(id),
+      push: () => {},
+      pop: () => {},
+      setValue: () => {},
+      focus: () => {},
+    };
+  },
   compose: ({ part, slot, instance }) => {
     const api = instance.api as { matches(): readonly CommandMatch[]; count(): number };
     const total = api.count();

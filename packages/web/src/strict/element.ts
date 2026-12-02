@@ -166,6 +166,12 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
    * needs, driven with the panel's attributes already patched.
    */
   readonly afterRender?: (host: HTMLElement, instance: StrictElementContext["instance"]) => void;
+  /**
+   * The element's `api` when it is more than the primitive's: the methods a
+   * component's controller adds in the other adapters (open a nested menu,
+   * insert into a field) that the primitive cannot perform on its own.
+   */
+  readonly api?: (host: HTMLElement, instance: StrictElementContext["instance"]) => unknown;
 }
 
 interface RenderState {
@@ -435,7 +441,7 @@ export function defineStrictElement<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     get api(): any {
       if (this.inner === undefined) throw new Error(`${definition.tag} is not connected`);
-      return this.inner.api;
+      return definition.api === undefined ? this.inner.api : definition.api(this, this.inner as never);
     }
     private unsubscribe: (() => void) | undefined;
     private readonly renderState: RenderState = { children: [] };
