@@ -1,0 +1,49 @@
+---
+title: Text
+description: Formatting decisions every component makes once — initials, truncation, byte counts, plurals, locale lists — in @bevelo/core/foundation/text.
+---
+
+The text module is the small formatting every component would otherwise reimplement. It lives in `@bevelo/core/foundation/text` (and is re-exported from the root barrel), is pure, and never throws inside a view: a missing or odd value renders something sensible.
+
+```ts
+import { formatBytes, formatList, initials, pluralise, truncate } from "@bevelo/core";
+```
+
+`Intl` does the language-specific work. Plural rules and list separators differ per locale, and hand-written English rules are wrong in every other language; the two functions that cannot use `Intl` are total.
+
+| Function | What it decides | Example |
+| --- | --- | --- |
+| `initials(name, max = 2)` | The letters an avatar shows when there is no picture: first and last word, one letter for one word, middle words only when `max` makes room. | `"Ada Lovelace" → "AL"`, `"Ada" → "A"` |
+| `truncate(text, chars, ellipsis = "…")` | Cuts at `chars` **code points** (never splitting an emoji) and appends the ellipsis only when something was cut. | `"Marseille" → "Mars…"` at 4 |
+| `formatBytes(size)` | Binary units (1024) with one decimal, because that is what a file manager reports for the same file; non-positive or non-finite is `"0 B"`. | `1536 → "1.5 KB"` |
+| `pluralise(count, singular, plural?)` | Exactly one is singular; the irregular plural is passed in, not guessed. | `0 → "0 items"`, `1 → "1 item"` |
+| `formatList(items, style = "long", locale?)` | Joins with the locale's conjunction and serial comma via `Intl.ListFormat`. | `["a","b"] → "a and b"` |
+
+Two of those decisions are worth reading in full because they are easy to get subtly wrong:
+
+- **`truncate` counts code points, not UTF-16 units.** `Array.from(text)` is what stops a family emoji or an astral character from being cut in half, and `chars` counts kept characters, not the ellipsis.
+- **`formatBytes` is binary.** A 1.5 MB photo in a file manager is 1.5 MB here too; the decimal interpretation would disagree with the operating system for the same file.
+
+The module's own source is short and commented: `packages/core/src/foundation/text.ts`. The `initials` rule is also exported from the avatar (`@bevelo/core/avatar`), because that is where the component's contract names it.
+
+## A live consumer
+
+The avatar is the one component that currently imports this module: its fallback is `initials(name)`, and its accessible name is the full name, so the letters are decoration rather than the name.
+
+<ComponentExample name="avatar/initials" />
+
+<ComponentExample name="avatar/broken-source" />
+
+## Honest state
+
+- `truncate`, `formatBytes`, `pluralise` and `formatList` have **no component consumer yet**. They are the module a host imports when it needs the same decision the kit would make — a file list, a table cell, a status line — and they are tested in `packages/core/test`. That is a gap in reuse, not in behaviour: the functions are complete.
+- There is **no text search/ranking module**. Filtering lives with the widgets that own it: `defaultOptionFilter` (combobox), `defaultCommandFilter` (command), `defaultAutocompleteFilter` (autocomplete) and the listbox's prefix typeahead. A host that needs one ranked filter across all of them has to compose them itself.
+
+## Where this differs from the reference
+
+The reference's Text page is also a search module: `fuzzyScore` ranks names and keywords for a picker. We have no ranking primitive; each filtering widget owns its own match and they agree on the contract (a filter is a function from a query and an item to a match) rather than on an implementation.
+
+## Read next
+
+- [Numbers](/docs/core/number) — the numeric sibling.
+- [Reference](/docs/core/reference) — the package map.

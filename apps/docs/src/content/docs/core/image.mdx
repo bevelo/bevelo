@@ -1,0 +1,56 @@
+---
+title: Image
+description: Fit, scale, pan and crop geometry in @bevelo/core/foundation/image — pure functions of sizes and offsets, so a host can compute a crop without mounting a cropper.
+---
+
+Image geometry is a foundation module because fitting, panning and cropping are functions of sizes and offsets, not of a component. `@bevelo/core/foundation/image` assumes the cropper's model: the image **covers** its viewport at zoom 1 (a stylesheet does that with `object-fit: cover`), so the overflow at zoom Z is `viewport × (Z − 1)` and the image may move by at most half of it.
+
+```ts
+import {
+  aspectRatio,
+  clampOffset,
+  clampZoom,
+  computeCrop,
+  dataUrlBytes,
+  fitContain,
+  maxOffset,
+  scaleBy,
+} from "@bevelo/core";
+```
+
+| Function | Decision |
+| --- | --- |
+| `clampZoom(zoom, min, max)` | Keeps a zoom in range; a non-finite zoom becomes the minimum, because a broken number must not become an infinite scale. |
+| `maxOffset(viewport, zoom)` / `clampOffset(offset, viewport, zoom)` | How far the image may pan, so a pan never reveals the page behind the photograph. |
+| `computeCrop({ viewport, aspect? })` | The crop rectangle: the whole viewport without an aspect; otherwise the largest rectangle of that aspect that fits, centred, so the constraint costs as little visible image as possible. |
+| `fitContain(source, frame)` | The largest size of the source's aspect that fits the frame — the maths behind `object-fit: contain`, usable before the image loads. It may scale up; "fit" is about the frame, not refusing to enlarge. |
+| `scaleBy(factor, base)`, `aspectRatio(w, h)` | Sizing helpers; degenerate input is an empty box or a 0 ratio, not a division by zero. |
+| `dataUrlBytes(dataUrl)` | The decoded size of a data URL without decoding it, for the size check a pasted image needs. Counting the base64 length would over-count by a third and reject files that fit. |
+
+```ts
+computeCrop({ viewport: { width: 400, height: 300 }, aspect: 1 });
+// { x: 50, y: 0, width: 300, height: 300 }
+```
+
+## A live consumer
+
+The image cropper is the component that owns the interaction: the pointer sensor comes from `@bevelo/dnd`, the zoom and pan are clamped by this module, and the crop rect is what the host receives through `onCropChange`.
+
+<ComponentExample name="image-cropper/basic" />
+
+<ComponentExample name="image-cropper/aspect" />
+
+## Honest limits
+
+- The module does **no decoding and no resampling**. Producing a cropped bitmap is the host's job (canvas, `createImageBitmap`, a server); this module only agrees with the component about the rectangle.
+- `dataUrlBytes` counts the payload, not any image header semantics: it answers "how many bytes would this decode to", not "is this a valid PNG".
+- There is no colour-profile or EXIF handling anywhere in the kit.
+
+## Where this differs from the reference
+
+The reference keeps crop geometry inside its image behaviour; here it is a package-visible function a host can call from a form validator or a thumbnail layout. The cropper still owns the pointer gesture and the DOM.
+
+## Read next
+
+- [Colour](/docs/core/color) — the other foundation a picker needs.
+- [Direct manipulation](/docs/core/behaviors/direct-manipulation) — how the pointer reaches this geometry.

@@ -1,0 +1,79 @@
+---
+title: "Button"
+description: "A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. A promise returned from onPress turns the button pending and refuses further presses until it settles."
+---
+
+<ComponentMeta component="button" />
+
+Button renders a native `button` and adds what it doesn't do on its own: it stays pending while an async action runs, so a form can't submit twice, it announces slow actions to screen readers, it can stay focusable while disabled, and every press reports how it happened. For a plain click handler, a native `button` is enough.
+
+## Usage
+
+Pass `label` for the text, or `children` when the content is richer than a string. `onPress` runs on activation and receives the event plus a details object whose `source` is `"mouse"`, `"keyboard"` or `"programmatic"`. Bind it with `onPress`.
+
+```svelte
+<Button label="Save" onPress={(event, details) => save(details.source)} />
+```
+
+<ComponentExample name="button/basic"
+  caption={"The log reports how the press arrived, which is what a host needs to tell a pointer click from a key press."} />
+
+<ComponentExample name="button/disabled"
+  caption={"The first button leaves the tab order; the second keeps it with aria-disabled so a keyboard user can reach it and hear why it cannot run."} />
+
+<ComponentExample name="button/pending"
+  caption={"A promise from onPress keeps the button busy for its duration; the log counts the saves, and every press meanwhile is ignored."} />
+
+<ComponentExample name="button/children"
+  caption={"children replaces label. The Svelte adapter accepts it as the `children` prop, a description list; a framework element is not a valid Child."} />
+
+<ComponentExample name="button/icon"
+  caption={"Icon content goes through the component's content slot, so a kit icon works as a child. Without a label an icon is aria-hidden, so the button keeps its own name, and the icon is the same description data @bevelo/icons ships to every adapter."} />
+
+## Pending
+
+Return a Promise from `onPress` and the button stays pending until it settles: `aria-busy`, `data-state="pending"`, and further presses are refused by the state machine rather than by a guard in your handler. It keeps focus the whole time.
+
+```svelte
+<Button
+  label="Save"
+  onPress={() => new Promise((resolve) => setTimeout(resolve, 1500))}
+/>
+```
+
+After one second it announces "Loading" through a polite live region; quick actions stay silent. To change what the button shows while it waits, mark content with `data-show="idle"` or `data-show="pending"` and hide it in the other state. Keep the label and change only the visual: swapping the text itself fights the accessible name.
+
+## Disabled
+
+`disabled` uses the native attribute: presses do nothing and the button leaves the tab order. A disabled `<fieldset>` around it disables it too.
+
+```svelte
+<Button label="Publish" disabled />
+<Button label="Why not?" disabled focusableWhenDisabled aria-describedby="publish-hint" />
+<p id="publish-hint">Add a title to publish.</p>
+```
+
+`focusableWhenDisabled` drops the native attribute for `aria-disabled`, so the button stays in the tab order and can explain why it cannot run.
+
+## Forms
+
+`type` is `"button"` by default. `"submit"` submits the enclosing form and `"reset"` restores its defaults. One keyboard caveat: `preventDefault` on Enter and Space is what stops the native click firing twice, so `type="submit"` does not submit on a key press — a pointer press does.
+
+```svelte
+<Button label="Subscribe" type="submit" />
+<Button label="Reset" type="reset" />
+```
+
+The button tracks the Promise returned by its own `onPress`, not one from the form's submit handler. For an async submit handler, keep your own pending flag and set `disabled` while it runs, with `focusableWhenDisabled` so the button keeps focus.
+
+## Keyboard
+
+<ComponentTable component="button" />
+
+## Notes
+
+<ComponentNotes component="button" />
+
+## API
+
+<PropsTable component="button" />

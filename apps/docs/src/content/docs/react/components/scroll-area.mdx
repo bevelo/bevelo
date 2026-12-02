@@ -1,0 +1,216 @@
+---
+title: Scroll Area
+description: Add styled scrollbars, edge indicators, and follow-to-end behavior to native scrolling.
+---
+
+<ComponentMeta component="scroll-area" />
+
+Use a scroll area when content needs its own scrolling region with scrollbars that match your design. The browser still does the scrolling, so the wheel, touch, keyboard and find in page work as usual.
+
+<ComponentExample
+  name="scroll-area/basic"
+  caption="Scroll the tags with the wheel, the keyboard or the scrollbar thumb. The scrollbar shows while the pointer is over the list."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build a `ScrollArea`:
+
+```text
+ScrollArea
+├── ScrollAreaViewport
+│   └── ScrollAreaContent
+└── ScrollAreaScrollbar
+    └── ScrollAreaThumb
+```
+
+Put the content inside a viewport, then add a scrollbar for each axis you want to style.
+
+The viewport is the real scroller. Give the root a size, and the viewport the root's full width and height. Scrollbars sit over the viewport's edges. A thumb appears when its axis overflows; [`type`](#when-scrollbars-show) controls when the scrollbar is visible. Render only the scrollbars you want: with none, the browser's own scrollbars stay.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+"use client"
+
+import {
+  ScrollArea,
+  ScrollAreaViewport,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+} from "@bevelo/react/scroll-area"
+
+function ReleaseNotes() {
+  return (
+    <ScrollArea>
+      <ScrollAreaViewport role="region" aria-label="Release notes">
+        <ScrollAreaContent>Content to scroll</ScrollAreaContent>
+      </ScrollAreaViewport>
+      <ScrollAreaScrollbar orientation="vertical">
+        <ScrollAreaThumb />
+      </ScrollAreaScrollbar>
+    </ScrollArea>
+  )
+}
+
+export { ReleaseNotes }
+```
+
+## Horizontal
+
+A horizontal scrollbar scrolls the inline axis. With one, the content grows as wide as it needs instead of wrapping. Here `type="auto"` keeps the scrollbar in view, so the row reads as one that scrolls.
+
+<ComponentExample
+  name="scroll-area/horizontal"
+  caption="Drag the scrollbar, or use Shift and the wheel, to scroll the palette from Sand to Ink."
+/>
+
+## Both Axes
+
+With both scrollbars, each stops short of the corner where they meet, which `ScrollAreaCorner` fills.
+
+<ComponentExample
+  name="scroll-area/both-axes"
+  caption="Scroll the releases down and across. The header row stays in place, and the scrollbars stop short of the corner."
+/>
+
+## Edge Fades
+
+The root holds how far the content reaches past each edge, as `--scroll-area-overflow-y-start`, `--scroll-area-overflow-y-end` and their `x` versions, and how far along the view is, as `--scroll-area-progress-y` and `-x`. A fade as tall as `min(2rem, var(--scroll-area-overflow-y-start))` is gone at the top and full once there's more above. For a fade that only switches, use `data-at-y-start` and `data-at-y-end`.
+
+These variables aren't inherited, so scrolling restyles the root and never the content. An element that reads one takes it from the root with `inherit`, like the fades here, which are children of the root: `--scroll-area-overflow-y-start: inherit`. The first scroll area registers the six names for the whole page with `CSS.registerProperty`. A page that needs them to inherit calls it first, with `inherits: true`. An `@property` rule can't, since a registration in script wins.
+
+<ComponentExample
+  name="scroll-area/edge-fade"
+  caption="Scroll the release notes. The top fade grows in as you leave the top, and the bottom fade shrinks away at the end."
+/>
+
+## Native Scrollbars
+
+Leave out the Scrollbar parts to keep the browser's own scrollbars, with everything else: data attributes, edge variables, sticking to the end and the controller.
+
+<ComponentExample
+  name="scroll-area/native-scrollbars"
+  caption="Scroll the inbox with the browser's own scrollbar. The scroll area still tracks its edges and state."
+/>
+
+## When Scrollbars Show
+
+`type` decides when each scrollbar gets `data-visible`:
+
+| `type`              | Shows                                                         |
+| ------------------- | ------------------------------------------------------------- |
+| `"hover"` (default) | While the pointer is over the scroll area, or while scrolling |
+| `"scroll"`          | While its own axis scrolls, or its thumb is dragged           |
+| `"auto"`            | Whenever the content overflows on its axis                    |
+| `"always"`          | Always, even when the content fits, with no thumb then        |
+
+Style the attribute: give the scrollbar `opacity: 0`, and `opacity: 1` under `[data-visible]`. A hidden scrollbar ignores the pointer, so it never catches presses meant for the content under it.
+
+<ComponentExample
+  name="scroll-area/type"
+  caption="Hover and scroll each list to compare. The auto and always scrollbars show from the start; hover waits for the pointer and scroll for scrolling."
+/>
+
+## Hide Delay
+
+With `"scroll"` and `"hover"`, `scrollHideDelay` keeps a scrollbar for a while after scrolling stops or the pointer leaves, in ms. It defaults to 600.
+
+<ComponentExample
+  name="scroll-area/hide-delay"
+  caption="Scroll each list and stop. The scrollbar on the left hides at once; the one on the right waits 2000 milliseconds."
+/>
+
+## Controller
+
+A [controller](#controller-1), from `createScrollAreaController()`, scrolls the area from anywhere and reads where it is. Pass it as `controller`.
+
+<ComponentExample
+  name="scroll-area/controller"
+  caption="Press Jump to the End, then Back to Top. The console logs each end of the list as the view reaches it."
+/>
+
+For a chat or a log, set `stickToEnd` to start at the bottom and keep new content in view until the user scrolls up; `ScrollAreaScrollToEnd` is a button that brings it back.
+
+## Pointer
+
+- **Dragging the thumb** moves the content as far along as the thumb moves along its track. Text doesn't get selected, scroll snapping pauses until the pointer lifts, and Escape puts the content back where the drag started.
+- **Pressing the track** pages toward the pointer, by most of a viewport, like a native scrollbar, and keeps paging while it's held until the thumb reaches the pointer. With Alt (Option on a Mac), it jumps there and drags instead.
+- **A wheel over a scrollbar** scrolls the viewport as far as it would over the content, and the page once the viewport can't scroll further.
+- **Pressing a scrollbar** never moves focus.
+
+## Custom Rendering
+
+Every part takes `render`, to render a different element or component in its place, like `render={<section />}`. `render`, `className`, `style` and `children` can be functions of the part's state, like `className={(state) => (state.atEnd ? "done" : undefined)}`.
+
+Here the root renders a `section` and the viewport an `article`, and the root's children read its state to show a hint until you reach the end. See [Parts and Composition](../parts-and-composition) for the rendering contract and [State](#state) for each part's fields.
+
+<ComponentExample
+  name="scroll-area/render"
+  caption="Scroll the releases. The hint under the list reads the root's state, changes once you leave the top, and disappears at the end."
+/>
+
+## Styling
+
+Give the root a size and the viewport its full width and height; the parts set the positioning and overflow they need. Give each scrollbar a width or height and show it under `data-visible`. The thumb sizes and moves itself. Fades and shadows read the root's CSS variables.
+
+Each part has a `data-slot`, such as `scroll-area-thumb`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+### ScrollArea [#styling-scrollarea]
+
+
+### ScrollAreaScrollbar [#styling-scrollareascrollbar]
+
+
+## Data Attributes
+
+`ScrollAreaCorner` has no state attributes.
+
+### ScrollArea [#data-attributes-scrollarea]
+
+<DataAttributesTable component="scroll-area" />
+
+### ScrollAreaViewport [#data-attributes-scrollareaviewport]
+
+<DataAttributesTable component="scroll-area" />
+
+### ScrollAreaContent [#data-attributes-scrollareacontent]
+
+<DataAttributesTable component="scroll-area" />
+
+### ScrollAreaScrollbar [#data-attributes-scrollareascrollbar]
+
+<DataAttributesTable component="scroll-area" />
+
+### ScrollAreaThumb [#data-attributes-scrollareathumb]
+
+<DataAttributesTable component="scroll-area" />
+
+### ScrollAreaScrollToEnd [#data-attributes-scrollareascrolltoend]
+
+<DataAttributesTable component="scroll-area" />
+
+## API Reference
+
+<PropsTable component="scroll-area" />
+
+## Data Attributes
+
+<DataAttributesTable component="scroll-area" />
+
+## Accessibility
+
+No WAI-ARIA pattern covers scroll areas: the viewport is a native scroller, and keyboard access follows axe's [scrollable-region-focusable](https://dequeuniversity.com/rules/axe/4.10/scrollable-region-focusable) rule. Scrollbars and the corner are hidden from screen readers, which scroll the viewport themselves. Make the viewport a landmark with `role="region"` and an `aria-label` when it's worth finding, or give a chat `role="log"`.
+
+### Keyboard
+
+The viewport scrolls natively, so arrow keys, Page Up and Down, Home, End and Space work once focus is inside it. A viewport that scrolls and holds nothing focusable is a tab stop itself, so keyboard users can reach it; one with links or fields inside isn't, since Tab reaches them and they scroll it.

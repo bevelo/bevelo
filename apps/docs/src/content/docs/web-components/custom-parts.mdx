@@ -1,0 +1,14 @@
+---
+title: Custom parts
+description: What composition looks like for the shipped custom elements.
+---
+
+The preset elements (`ui-button`, `ui-select`, `ui-dialog`, …) are built on `defineStrictElement`, the adapter's internal compiler: it takes a primitive from `@bevelo/core`, plus a table of attribute bindings and event mappings, and registers the tag. That compiler is internal — the web distribution's public surface is the finished elements, and its shape is marked `@experimental` while it settles.
+
+What composition means here today:
+
+- **Slots and light-DOM content.** The elements you ship content into — labels, icons, trigger content — project your nodes into the composition. The element owns behavior; the content stays yours.
+- **Attributes and properties.** Scalar options arrive as attributes (`disabled`, `value`, `orientation`); callbacks and objects are properties. Reports arrive as `ui-*` CustomEvents, with the original callback still running first when set as a property.
+- **Styling.** State is data attributes (`data-state`, `data-disabled`, …), so your stylesheet reads the same contract as in every other adapter.
+
+For a component the catalog does not cover, the paths are the same as everywhere else: compose [behaviors](/docs/core/compose-behaviors) onto your own markup, or write a primitive with `definePrimitive` (see [build a component](/docs/core/build-a-component)) — the strict-element compiler that turns one into a custom element is not public API yet.

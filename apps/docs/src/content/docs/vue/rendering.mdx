@@ -1,0 +1,32 @@
+---
+title: Rendering
+description: How a primitive's parts become DOM inside a Vue tree.
+---
+
+Every component is authored once in `@bevelo/core` as a primitive: options and state in, parts (tag, attributes, listeners) plus an `api` out. The Vue adapter's job is lifetime and placement — nothing else.
+
+## The pipeline
+
+Each wrapper creates the primitive instance in `setup` and keeps it current: a `watchEffect` forwards reactive props into `instance.update(...)`, the instance's subscription bumps a ref so the template re-renders on state change, and `onBeforeUnmount` disposes. Vue decides where the elements live; the primitive decides what attributes and listeners they carry, so Vue never diffs behavior.
+
+```vue
+<script setup lang="ts">
+import { Tabs } from "@bevelo/vue";
+</script>
+
+<template>
+  <Tabs :options="['Overview', 'Activity']" :default-value="'Overview'" />
+</template>
+```
+
+The wrapper renders the primitive's parts as real elements in your tree — there is no detached description layer in the Vue adapter. Parts marked `when` in the primitive appear and disappear with their condition.
+
+## Where the DOM lives
+
+- **Inline components** render inside your tree, in place.
+- **Content slots** — your slot children keep their Vue identity, reactivity and lifecycle; the primitive supplies the attributes around them.
+- **Popup panels** mount where the composition puts them; the kit's positioning philosophy does not require portals — see [compose behaviors](/docs/core/compose-behaviors) for how the layered primitives arrange their panels.
+
+## Server rendering
+
+The primitive model is DOM-free until a part is bound, but the Vue adapter's rendering surface is still client-first: the wrappers create their instance in `setup` and measure real elements. Gate them behind your framework's client-only mechanism (`<ClientOnly>` in Nuxt, `v-if` on a mounted flag elsewhere) when server-rendering. See [server rendering](/docs/vue/server-rendering).

@@ -1,0 +1,476 @@
+@layer ui-sdk, ui-kit;
+@import "tailwindcss";
+
+/* /sink brings its own stylesheets, drawn over the browser's defaults: its
+class names stay out of the utilities, and Preflight steps aside for it. */
+@source not "../sink";
+
+@layer base {
+  .sink :where(*, *::before, *::after) {
+    all: revert-layer;
+  }
+}
+
+@custom-variant dark {
+  &:where(
+    .dark,
+    .dark *,
+    [data-color-scheme="dark"],
+    [data-color-scheme="dark"] *
+  ) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-color-scheme="system"], [data-color-scheme="system"] *) {
+      @slot;
+    }
+  }
+}
+
+@utility hit-area {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 2rem);
+    height: max(100%, 2rem);
+    translate: -50% -50%;
+  }
+}
+
+@utility container {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1920px;
+  padding-inline: --spacing(6);
+  @variant sm {
+    padding-inline: --spacing(8);
+  }
+  @variant lg {
+    padding-inline: --spacing(10);
+  }
+}
+
+@keyframes carousel-progress {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes caret-blink {
+  0%,
+  70%,
+  100% {
+    opacity: 1;
+  }
+  20%,
+  50% {
+    opacity: 0;
+  }
+}
+
+:root {
+  color-scheme: light dark;
+  --font-geist: "Geist Variable";
+  --font-geist-mono: "Geist Mono Variable";
+}
+
+[data-color-scheme="system"] {
+  color-scheme: light dark;
+}
+
+[data-color-scheme="light"],
+.light {
+  color-scheme: light;
+}
+
+[data-color-scheme="dark"],
+.dark {
+  color-scheme: dark;
+}
+
+:root,
+.light,
+.dark,
+[data-color-scheme] {
+  --canvas: light-dark(oklch(0.98 0 0), oklch(0.175 0 0));
+  --selection: light-dark(#cce1ff, #0b3d91);
+  --selection-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --subtle: light-dark(oklch(0.48 0 0), oklch(0.72 0 0));
+  --radius: 0px;
+  --background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
+  --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --card: light-dark(oklch(1 0 0), oklch(0.205 0 0));
+  --card-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --popover: light-dark(oklch(1 0 0), oklch(0.205 0 0));
+  --popover-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --primary: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
+  --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
+  --secondary: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+  --secondary-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
+  --muted: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+  --muted-foreground: light-dark(oklch(0.54 0 0), oklch(0.708 0 0));
+  --accent: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+  --accent-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
+  --destructive: light-dark(
+    oklch(0.577 0.245 27.325),
+    oklch(0.704 0.191 22.216)
+  );
+  --border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
+  --input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
+  --ring: light-dark(oklch(0.708 0 0), oklch(0.556 0 0));
+  --brand: light-dark(#100000, oklch(0.72 0.12 255));
+  --blue: light-dark(#006bff, oklch(0.7 0.14 255));
+  --blue-solid: light-dark(#006bff, oklch(0.52 0.16 258));
+  --blue-solid-hover: light-dark(#0059d6, oklch(0.47 0.14 258));
+  --blue-inverse: light-dark(oklch(0.7 0.14 255), oklch(0.52 0.16 258));
+  --hairline: light-dark(oklch(0.94 0 0), oklch(0.22 0 0));
+  --frame: light-dark(oklch(0.833 0 0), oklch(0.31 0 0));
+}
+
+@theme inline {
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --animate-caret-blink: caret-blink 1.25s ease-out infinite;
+  --color-canvas: var(--canvas);
+  --color-subtle: var(--subtle);
+  --color-brand: var(--brand);
+  --color-blue: var(--blue);
+  --color-blue-solid: var(--blue-solid);
+  --color-blue-solid-hover: var(--blue-solid-hover);
+  --color-blue-inverse: var(--blue-inverse);
+  --color-hairline: var(--hairline);
+  --color-frame: var(--frame);
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, "SF Mono", SFMono-Regular, Menlo,
+    monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Corners nest: a control inside a frame's corner is inset the same on every side, and its
+     radius is the frame's minus that inset. Segments do the same inside their track. */
+  --radius-frame: 0px;
+  --spacing-frame: 0.5rem;
+  --radius-frame-control: 0px;
+  --spacing-frame-track: 3px;
+  --radius-frame-segment: 0px;
+}
+
+html {
+  scrollbar-gutter: stable;
+  overscroll-behavior-y: none;
+}
+
+svg.lucide {
+  stroke-width: 1.5;
+}
+
+::selection {
+  background-color: var(--selection);
+  color: var(--selection-foreground);
+}
+
+/* The site is square: only marked shapes, like a pill or a drawn circle, keep
+   their curve, and /sink, which draws its own. */
+:not([data-round], .sink *),
+:not([data-round], .sink *)::before,
+:not([data-round], .sink *)::after {
+  border-radius: 0 !important;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+html {
+  background: var(--canvas);
+  color: var(--foreground);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--canvas) !important;
+  color: var(--foreground) !important;
+}
+
+.shiki,
+.shiki span {
+  color: light-dark(var(--shiki-light), var(--shiki-dark));
+}
+
+[data-code-frame] {
+  --code-pad: 1rem;
+  --gutter-bg: light-dark(
+    var(--background),
+    color-mix(in srgb, var(--foreground) 3%, var(--canvas))
+  );
+  --line-tint: transparent;
+}
+
+/* Offscreen code blocks skip restyles, most of the work when a dialog opens on
+   a long page. Lines don't wrap, so the height they hold is exact. */
+[data-code-frame] pre {
+  --pad-start: var(--code-pad);
+  padding-inline: 0;
+
+  &:not([data-text]) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto min(var(--lines) * 1lh, 20lh);
+
+    /* An example's Code tab skips its styles until it opens, at the same height. */
+    [data-inactive] & {
+      content-visibility: hidden;
+    }
+  }
+}
+
+article [data-variant="flat"] {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 16rem;
+}
+
+[data-code-frame] pre code {
+  display: block;
+  width: fit-content;
+  min-width: 100%;
+  padding-block: 0;
+  padding-inline: var(--pad-start) var(--code-pad);
+}
+
+[data-code-frame]:not([data-copy-scope] *):has(> [data-copy-float]) pre code {
+  padding-inline-end: calc(var(--code-pad) + 2.5rem);
+}
+
+[data-code-frame] pre[data-text] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  & code {
+    width: auto;
+  }
+
+  & .line.step {
+    display: inline-block;
+    padding-inline-start: 3ch;
+    text-indent: -3ch;
+  }
+}
+
+[data-code-frame] .line:is(.highlighted, .diff) {
+  display: inline-block;
+  min-width: calc(100% + var(--pad-start) + var(--code-pad));
+  margin-inline: calc(var(--pad-start) * -1);
+  padding-inline: var(--pad-start) var(--code-pad);
+  background: var(--line-tint);
+
+  &.highlighted {
+    --line-tint: color-mix(in oklab, var(--foreground) 6%, transparent);
+  }
+
+  &.diff.add {
+    --line-tint: color-mix(in oklab, var(--color-green-500) 14%, transparent);
+  }
+
+  &.diff.remove {
+    --line-tint: color-mix(in oklab, var(--color-red-500) 14%, transparent);
+  }
+}
+
+[data-code-frame] .highlighted-word {
+  border-radius: 0.25rem;
+  padding: 0.1em 0.2em;
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+[data-code-frame] pre.has-focused .line:not(.focused) {
+  opacity: 0.4;
+  transition: opacity 150ms;
+}
+
+[data-code-frame] pre.has-focused:hover .line {
+  opacity: 1;
+}
+
+[data-code-frame] pre:not([data-text]):has(.line + .line) {
+  --pad-start: 0px;
+
+  & code {
+    counter-reset: line;
+  }
+
+  & .line::before {
+    --gutter-gap: 1.25rem;
+    counter-increment: line;
+    content: counter(line);
+    position: sticky;
+    inset-inline-start: 0;
+    display: inline-block;
+    box-sizing: border-box;
+    width: calc(var(--code-pad) + 2ch + var(--gutter-gap));
+    padding-inline: var(--code-pad) var(--gutter-gap);
+    text-align: end;
+    color: color-mix(in oklab, var(--subtle) 55%, transparent);
+    user-select: none;
+    background: var(--gutter-bg);
+  }
+
+  & .line:is(.highlighted, .diff)::before {
+    background:
+      linear-gradient(var(--line-tint), var(--line-tint)), var(--gutter-bg);
+  }
+}
+
+/* On touch screens, small controls on the homepage get an invisible 44px hit area. */
+@layer components {
+  @media (pointer: coarse) {
+    main[data-width="wide"]
+      :is(
+        button,
+        a[href],
+        [role="slider"],
+        [role="switch"],
+        [data-slot$="-thumb"],
+        [data-slot$="-handle"]
+      ):not([data-slot="switch-thumb"]) {
+      position: relative;
+    }
+    main[data-width="wide"]
+      :is(
+        button,
+        a[href],
+        [role="slider"],
+        [role="switch"],
+        [data-slot$="-thumb"],
+        [data-slot$="-handle"]
+      ):not([data-slot="switch-thumb"])::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2));
+    }
+  }
+}
+
+/* Touch screens have no hover, so links and buttons dim while a finger is on them.
+   The examples and the homepage demos keep their own look. */
+@layer components {
+  @media (hover: none) {
+    :where(a[href], button, summary, [role="option"]):not(
+        :disabled,
+        [data-example] *,
+        [data-poster] *,
+        [data-press]
+      ):active {
+      opacity: 0.6;
+    }
+  }
+}
+
+/* Docs buttons shrink a little while pressed. Unlayered so a `transition-colors`
+   utility can't drop `scale` from the transition. */
+:where(button, [role="button"]):not(
+  :disabled,
+  main[data-width="wide"] *,
+  [data-example] *,
+  [data-press]
+) {
+  transition-property:
+    color, background-color, border-color, outline-color, text-decoration-color,
+    fill, stroke, opacity, box-shadow, scale;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, [role="button"]):not(
+      :disabled,
+      main[data-width="wide"] *,
+      [data-example] *,
+      [data-press]
+    ):active {
+    scale: 0.97;
+  }
+}
+
+/* Icon buttons grow under the finger and spring back when it lifts. */
+@media (hover: none) {
+  [data-press="grow"] {
+    transition-property: color, background-color, scale;
+    transition-duration: 400ms;
+    transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  [data-press="grow"]:active {
+    scale: 1.12;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@media (hover: none) and (prefers-reduced-motion: reduce) {
+  [data-press="grow"] {
+    transition-property: color, background-color;
+  }
+}
+
+/* Two-column docs tables stack on narrow phones, so the description isn't squeezed to one word per line. */
+@media (width < 25rem) {
+  table[data-docs-table]:not(:has(td:nth-child(3))) {
+    &,
+    & tbody,
+    & tr,
+    & td {
+      display: block;
+    }
+    & thead {
+      display: none;
+    }
+    & tr {
+      border-bottom: 1px solid
+        color-mix(in oklab, var(--border) 60%, transparent);
+      padding-block: 0.75rem;
+    }
+    & tr:last-child {
+      border-bottom: 0;
+    }
+    & td {
+      border: 0;
+      padding-block: 0.125rem;
+    }
+  }
+}
+
+@keyframes strip-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

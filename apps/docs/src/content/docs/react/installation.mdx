@@ -1,0 +1,21 @@
+---
+title: Installation
+description: The React adapter and what it needs beside it.
+---
+
+```bash
+pnpm add @bevelo/core @bevelo/react
+```
+
+`@bevelo/react` peers on `react` and `react-dom` 19 or newer; everything else it needs (`@bevelo/core` and the motion, drag-and-drop, virtualisation and date packages the components build on) is a dependency it declares itself.
+
+The stylesheet is a package too. `@bevelo/styles` ships the design tokens by default — `index.css` is the tokens, and `base.css` is an optional attribute-keyed look for hosts that want the kit's component styling. A host with its own design system can skip the base layer, because the components write state to attributes, never to class names.
+
+```bash
+pnpm add @bevelo/styles
+```
+
+```ts
+import "@bevelo/styles/index.css";
+import "@bevelo/styles/base.css"; // optional: the kit's component look
+```

@@ -9,7 +9,7 @@ import {
   createCaretPanel,
   createHoverPopup,
   moveTreeNode,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 
 interface ProbeTreeNode {
   readonly id: string;

@@ -1,0 +1,210 @@
+---
+title: React parity with the reference kit
+description: The reference's helper subpaths next to ours - what is 1:1, what is renamed, what is genuinely missing - and the import to render migration recipe.
+---
+
+A host written against the reference kit's React surface should move to
+`@bevelo/react` by changing import paths, not by relearning components. This page
+is the ledger: every helper subpath, what it really is, and what is not here.
+
+Two caveats first, because a parity table without them would be marketing. The
+parity spec names the reference's subpaths, and that list is the only fact about
+the reference in this repository; the reference column below is an import path,
+never a claimed signature. And "ours" is always a re-export of a package that
+already owns the behaviour - no subpath contains a second implementation, which
+is what makes the claim checkable: `packages/react/test/subpaths.test.ts` imports
+each one by package name, and `pnpm check:exports` proves every name a subpath
+exports is reachable from the root barrel.
+
+## The helper subpaths
+
+| Reference subpath | Ours | Status | What a host gets |
+| --- | --- | --- | --- |
+| `async-options` | `@bevelo/react/async-options` | partial | The option model an async list feeds: `indexOptions`, `enabledValues`, `firstEnabled`, `lastEnabled`, `moveEnabled`, `resolveActive`, and the `ListboxOption`/`IndexedOption`/`ValueChange` types. There is no async loader and no loading hook: fetch, cancellation and caching are host policy. `Autocomplete`'s `loading` prop shows a pending fetch. |
+| `color` | `@bevelo/react/color` | 1:1 | `hexToRgb`, `rgbToHex`, `rgbToHsv`, `hsvToRgb`, `parseColor`, `formatColor`, `relativeLuminance`, `contrastRatio`, `mix`, `COLOR_FORMATS`. |
+| `date` | `@bevelo/react/date` | 1:1 | `formatDate`, `formatISODate`, `formatISODateTime`, `formatRange`, `formatRelative`, `parseDate`, and the locale field order a date input needs: `dateOrder`, `formatDateInput`, `parseDateInput`. |
+| `gesture` | `@bevelo/react/gesture` | 1:1 | `createGestureRecognizer` and `recognize`: tap, long-press, swipe, drag and pinch from events whose timestamps the caller supplies. No clock is read. |
+| `image` | `@bevelo/react/image` | 1:1 | `aspectRatio`, `fitContain`, `scaleBy`, `clampZoom`, `maxOffset`, `clampOffset`, `computeCrop`, `dataUrlBytes`: the pure half of `ImageCropper`. |
+| `number` | `@bevelo/react/number` | 1:1 | `parseNumber`, `formatNumber`, `clampNumber`, `roundNumber`, `stepNumber`, `decimalsOf`, `percentOf`. |
+| `overlays` | `@bevelo/react/overlays` | renamed parts | The positioning engine (`computePosition`, `positionElement`, `PLACEMENTS`, `DEFAULT_OFFSET`, `DEFAULT_PADDING`) and the overlay components the barrel ships: `Popover`/`PopoverTrigger`/`PopoverContent`, `Tooltip`/`TooltipTrigger`/`TooltipContent`, `HoverCard`. Parts are flat named exports, not a namespace object. |
+| `preferences` | `@bevelo/react/preferences` | partial | `createPreferences` (get, set, subscribe, clear over a `Storage`; schema-validated; an in-memory fallback when a write fails) and `memoryStorage`. No `usePreference` hook: the store is the source of truth and a hook would be a second one. |
+| `shortcuts` | `@bevelo/react/shortcuts` | 1:1 | `createShortcuts` (one document listener, scopes, layer awareness, `handle`, `keyshortcutsFor`), `formatShortcut`, `matchesShortcut`. |
+| `text-match` | `@bevelo/react/text-match` | 1:1 | The filters the four searching surfaces share: `defaultAutocompleteFilter`, `defaultOptionFilter`, `defaultCommandFilter`, `filterOptions`, `filterCommandGroups`, `filterSuggestions`, and their types. |
+| `agent` | `@bevelo/react/agent` | 1:1 | `snapshot`, `query`, `act`, `agentTools`, `registerAgentComponent`, `unregisterAgentComponent`, `resetAgentRefs`. |
+| `observe` | `@bevelo/react/observe` | partial | `observeRects` and `measureRects`: fresh element rects on resize or scroll, with `ResizeObserver` read at call time and skipped where absent (jsdom, SSR). A measurement observer, not a generic signal observer. |
+| `history` | `@bevelo/react` (`useInputHistory`) | partial | The reference's field recall — ArrowUp/ArrowDown through what was sent, draft preserved, edits to a recalled entry remembered — over the engine's `createInputHistory`. It is recall, not undo/redo: a past/future stack over document edits is still the host's. |
+| `primitive` | `@bevelo/react/primitive` | ported separately | The hook-based primitive layer - instance lifetime, parts, render replacement, prop and ref merging - is its own contract with its own names (`docs/specs/react-parity.md`). It is not a re-export of anything that existed before, and its names are ours rather than the reference's where ours read better. |
+
+## Where a component import changes shape
+
+| What a host writes | Ours |
+| --- | --- |
+| `import { Button } from "@bevelo/react"` | the same, the root barrel |
+| `import { Button } from "@bevelo/react/button"` | the same, one wrapper and its props type |
+| a namespaced overlay: `Popover.Root`, `Popover.Trigger`, `Popover.Content` | flat named parts: `Popover`, `PopoverTrigger`, `PopoverContent` - and the same for `Tooltip`, `Dialog`, `Menu` |
+| the data-driven wrapper of a compound family | kept, renamed out of the compound name's way: `MenuData`, `DialogData`, `PopoverData`, `TooltipData` |
+
+Two renames make the JSX read the React way: `CheckboxGroup` for the core's
+`checkboxGroup`, and `RadioGroup` as an alias of `Radio`. Core calls its switch
+component `switchControl` because `switch` is reserved; the wrapper is `Switch`.
+
+## Recipe: import, component, props, render
+
+**Import.** The barrel when a host uses many components; the subpath when it wants
+one wrapper and its props type and nothing else.
+
+```tsx
+import { Button } from "@bevelo/react";
+import type { ButtonProps } from "@bevelo/react";
+
+// the same component, and only what the button needs
+import { Button } from "@bevelo/react/button";
+import type { ButtonProps } from "@bevelo/react/button";
+```
+
+**Component.** Replace the reference wrapper with the generated one of the same
+name; overlay families become flat parts.
+
+```tsx
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogClose,
+} from "@bevelo/react";
+
+<Dialog open={open} onOpenChange={(next) => setOpen(next)}>
+  <DialogTrigger>
+    <button type="button">Delete project</button>
+  </DialogTrigger>
+  <DialogContent label="Delete project">
+    <DialogTitle>Delete this project?</DialogTitle>
+    <DialogDescription>Everyone loses access immediately.</DialogDescription>
+    <DialogClose>Cancel</DialogClose>
+  </DialogContent>
+</Dialog>;
+```
+
+**Props.** The schema's props are the props, and the wrapper also accepts the DOM
+event name: both names are typed as the same handler, and the handler receives
+what the schema passes. A button press gets `(event, details)`, so
+`details.source` is `"mouse" | "keyboard" | "programmatic"`. Controlled props are
+the `open`/`checked`/`value` family: a present value is the truth, an absent one
+leaves the state to the component.
+
+```tsx
+<Button
+  label="Save"
+  onClick={(event, details) => {
+    if (details.source === "keyboard") track("save-via-keyboard");
+    save();
+  }}
+/>
+```
+
+Content is JSX where the schema takes content, and the adapter decides how it
+lands: a component with a content slot gets the React children portalled into it,
+so `<Button><Icon name="check" /></Button>` renders a real React-owned icon; a
+description-list component gets them converted into the description tree.
+
+**Render.** The component owns its DOM. A host does not restyle it with
+`className` or `style`: state reaches CSS through `data-*` and `aria-*`
+attributes and the `@bevelo/styles` tokens, which is also why the same component
+renders the same in the web adapter.
+
+### A preference without a hook
+
+`preferences` is a store, so the React half is four lines rather than a hook in
+the package.
+
+```tsx
+import { useSyncExternalStore } from "react";
+import { createPreferences } from "@bevelo/react/preferences";
+
+const density = createPreferences({
+  key: "ui-kit.density",
+  default: "comfortable" as "comfortable" | "compact",
+  schema: (value) => (value === "comfortable" || value === "compact" ? value : undefined),
+});
+
+function useDensity() {
+  return useSyncExternalStore(
+    (notify) => density.subscribe(() => notify()),
+    () => density.get(),
+    () => density.get(), // the server has no storage: the default is the snapshot
+  );
+}
+```
+
+### A shortcut the page registers and disposes
+
+```tsx
+import { useEffect } from "react";
+import { createShortcuts } from "@bevelo/react/shortcuts";
+
+const shortcuts = createShortcuts();
+
+function CommandK({ open }: { open: () => void }) {
+  useEffect(() => shortcuts.register("mod+k", () => open()), [open]);
+  return null;
+}
+```
+
+### An agent that drives the page
+
+```tsx
+import { act, query, snapshot } from "@bevelo/react/agent";
+
+const view = snapshot(document.body); // the ref tree, with roles and names
+const [save] = query({ text: "Save", limit: 1 });
+if (save?.ref !== undefined) {
+  const result = act({ ref: save.ref, kind: "click" });
+  result.ok; // false comes with a reason: "disabled", "unknown-ref", ...
+}
+```
+
+## Parts, and taking one over
+
+A component's inner elements are named by `data-part`, so a host can own one without owning the whole
+component. The slider's thumb is the usual example: the root keeps `role="slider"`, `aria-valuenow`,
+`tabindex` and the drag listeners, and the thumb the host renders carries the offset the component
+computed.
+
+```tsx
+import { usePrimitive, usePart } from "@bevelo/react/headless";
+import { sliderPrimitive } from "@bevelo/core";
+
+function Thumb() {
+  const handle = usePrimitive(sliderPrimitive, { defaultValue: 30, label: "Volume" });
+  return usePart(handle, "thumb"); // the marked element, with the kit's own attributes
+}
+```
+
+Three of the families are shapes rather than single elements: a slider is `track` > `fill` plus
+`thumb`, a progress bar is `track` > `bar` plus `value` when the value is shown, and a meter has the
+progress shape without the value label. Every other name is in the generated component/part table: the
+[data attributes page](/docs/data-attributes) renders it as its Parts section, and
+`docs/REACT-PARITY.md` carries the same table. Neither is written by hand - both are produced from the
+`data-part` markers in the component sources (`pnpm --filter @bevelo/docs parts`), so a part that
+exists in code cannot be missing from them. An overlay's panel is usually the component's own root, and
+a root is not a part, so a dialog, tooltip or popover names no `panel`. `usePart` fails loudly on a
+name a component does not have. Taking a part over does not take the component's behaviour with it,
+but it does hand the composition to the host: the instance's own element is not inserted, so the host
+places the parts in order.
+
+## What is missing, and why
+
+- **undo/redo**: `useInputHistory` covers field *recall* (the arrow keys through
+  what was sent, with the draft and per-entry edits preserved). A past/future
+  stack over document edits is not here: the components report every change
+  through their callbacks, which is what such a stack is built from, and the
+  engine's CRDT is the thing that would own the merge rules.
+- **an async options hook**: the option model is here, the fetch is not. The kit
+  does not own a request lifecycle, and `useAsyncOptions` would put cancellation,
+  caching and auth inside the adapter.
+- **a preferences hook**: the recipe above. The store is the source of truth; a
+  hook would need a second one for the initial value.
+- **a generic observer**: the kit's observer measures element rects. There is no
+  signal-observation API to re-export.

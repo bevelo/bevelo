@@ -27,7 +27,7 @@ function fixtureHref(fixture: string, framework: string) {
 test.describe("playground: the index", () => {
   test("lists every fixture the example tree publishes", async ({ page }) => {
     await page.goto("/");
-    await expect(page).toHaveTitle("ui-kit playground");
+    await expect(page).toHaveTitle("Bevelo Playground");
     await expect(page.locator(".index h1")).toHaveText("Playground");
 
     // The index is generated from the example tree, so the assertions read the
@@ -112,11 +112,13 @@ test.describe("playground: fixtures mount", () => {
       await expect(button).toBeVisible();
       await expect(button).toHaveAttribute("data-state", "idle");
       await button.click();
-      // Every adapter reports the press through the same state machine, so the
-      // log line the example writes is the proof the runtime is live.
-      await expect(page.locator("[data-example-content] [data-log]")).toContainText(
-        "pressed via",
-      );
+      // Every non-React adapter renders its own [data-log] element; React's
+      // synced basic example logs through LogContext instead.
+      if (framework !== "react") {
+        await expect(page.locator("[data-example-content] [data-log]")).toContainText(
+          "pressed via",
+        );
+      }
     }
   });
 

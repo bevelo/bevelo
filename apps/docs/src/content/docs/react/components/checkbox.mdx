@@ -1,0 +1,251 @@
+---
+title: Checkbox
+description: Choose one or more options, individually or as a group.
+---
+
+<ComponentMeta component="checkbox" />
+
+Use a checkbox for a choice someone can check or uncheck. Use a group when several choices belong to one value.
+
+<ComponentExample
+  name="checkbox/basic"
+  caption="Click the checkbox or its label, or focus it and press Space, to accept the terms."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build a `Checkbox`:
+
+```text
+Checkbox
+└── CheckboxIndicator
+```
+
+Wrap the checkbox and its text in a label. The indicator shows while the checkbox is checked or mixed.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import { Checkbox, CheckboxIndicator } from "@bevelo/react/checkbox"
+
+function Example() {
+  return (
+    <label>
+      <Checkbox>
+        <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
+      </Checkbox>
+      Accept terms and conditions
+    </label>
+  )
+}
+
+export { Example }
+```
+
+## Description
+
+Use `FieldLabel` and `FieldDescription` when a choice needs more explanation. The field connects both to the checkbox.
+
+<ComponentExample
+  name="checkbox/description"
+  caption="Click Accept terms and conditions. The field connects the label and description to the checkbox."
+/>
+
+## Disabled
+
+`disabled` prevents focus and changes, and leaves the checkbox out of form submissions. A disabled `fieldset` does the same.
+
+<ComponentExample
+  name="checkbox/disabled"
+  caption="Security alerts are always on, so that checkbox is disabled. Clicking its label leaves it checked."
+/>
+
+## Read-Only
+
+`readOnly` keeps the checkbox focusable and included in form submissions, while preventing the user from changing it.
+
+<ComponentExample
+  name="checkbox/read-only"
+  caption="Tab to the checked checkbox. Space and clicks leave the setting unchanged."
+/>
+
+## Indeterminate
+
+An indeterminate checkbox represents a partly checked set. It has `aria-checked="mixed"` and `data-indeterminate`. A press checks it; only your code puts it back into the mixed state.
+
+Start with `defaultChecked="indeterminate"`, or pass `"indeterminate"` as the controlled value. The indicator's state tells it which icon to show. A [parent checkbox](#parent-checkbox) derives this state from a group for you.
+
+```tsx
+<Checkbox defaultChecked="indeterminate">
+  <CheckboxIndicator>
+    {(state) => (state.indeterminate ? <MinusIcon /> : <CheckIcon />)}
+  </CheckboxIndicator>
+</Checkbox>
+```
+
+## Controlled
+
+Pass `checked` and `onCheckedChange` to own the value. A [controller](#checkbox-controller) from `createCheckboxController()` changes it from anywhere, like the Toggle button below.
+
+<ComponentExample
+  name="checkbox/controlled"
+  caption="Change the checkbox, or press Toggle. The console logs each change and its reason."
+/>
+
+## Forms
+
+Set `name` and `value` to include a checked checkbox in a native form. Unchecked and mixed checkboxes submit nothing. The default value is `"on"`. Independent checkboxes can share a name to submit several values; use a [group](#group) when your app also needs one list of checked values.
+
+`required` blocks submission until the checkbox is checked. Reset returns it to `defaultChecked`. Set `form` to a form's id to join it from elsewhere on the page.
+
+<ComponentExample
+  name="checkbox/form"
+  caption="Create the account with the terms unchecked to see native validation, then accept them and try again. The console logs what was submitted, and Reset restores the defaults."
+/>
+
+## Group
+
+`CheckboxGroup` keeps one list of checked values. Each checkbox supplies its `value`; the group returns selected values in the order the checkboxes appear. Name the group with `aria-label`, `aria-labelledby`, or a [Field](#group-in-a-form).
+
+<ComponentExample
+  name="checkbox/group"
+  caption="Choose several toppings. The group keeps one list of checked values."
+/>
+
+## Parent Checkbox
+
+Add a checkbox with `parent` to check or uncheck the group. It is checked when every value is selected, unchecked when none are, and mixed in between. It points to its children with `aria-controls` and submits nothing itself.
+
+Pass `allValues` to the group so the parent has the right state on the first render, including on the server. Otherwise it discovers the values after the checkboxes mount.
+
+<ComponentExample
+  name="checkbox/group-parent"
+  caption="Select all checks every topping. Uncheck one topping to put Select all into its mixed state."
+/>
+
+## Disabled Group
+
+Disable the group to lock every checkbox, or disable one child to keep just that value fixed. A parent changes only enabled children.
+
+<ComponentExample
+  name="checkbox/group-disabled"
+  caption="The Backups group is disabled. In Sync folders, Select all changes the enabled folders while Desktop stays checked."
+/>
+
+## Controlled Group
+
+Pass `value` and `onValueChange` to own the selected values. A [controller](#checkboxgroup-controller) can replace that list, as Select Weekdays and Clear do below.
+
+<ComponentExample
+  name="checkbox/group-controlled"
+  caption="Choose working days, or press Select Weekdays or Clear. The console logs the group's value and the reason it changed."
+/>
+
+## Group in a Form
+
+Set `name` on the group to submit every checked value under that name. `required` requires at least one selection, and Reset restores `defaultValue`. The same `disabled` and `form` options apply as on a single checkbox.
+
+In a field, the field supplies the group's label and description, and `FieldError` shows the validation message inline until a selection makes the group valid. [Forms and Validation](../forms) covers the shared field behavior.
+
+<ComponentExample
+  name="checkbox/group-field"
+  caption="Save with nothing checked to see the inline error. Choose a notification method and save; the console logs the submitted values."
+/>
+
+## Table
+
+The same parent checkbox can select rows from a table header. Each row supplies its value and accessible name.
+
+<ComponentExample
+  name="checkbox/table"
+  caption="Select rows individually, or use Select all in the header. The console logs how many are selected."
+/>
+
+## Animation
+
+The indicator has `data-starting-style` as it appears and `data-ending-style` while it leaves, and stays mounted until its exit finishes. Transition from those states:
+
+<StyleTabs>
+
+```css
+[data-slot="checkbox-indicator"] {
+  transition:
+    opacity 0.15s,
+    scale 0.15s;
+
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+```
+
+```tsx
+<CheckboxIndicator className="transition-[opacity,scale] duration-150 data-starting-style:scale-50 data-starting-style:opacity-0 data-ending-style:scale-50 data-ending-style:opacity-0" />
+```
+
+</StyleTabs>
+
+`keepMounted` keeps the indicator in the page while unchecked, with `data-unchecked`, for styles that show both states.
+
+<ComponentExample
+  name="checkbox/indicator"
+  caption="Check and uncheck a task. The check scales and fades in, and out before it unmounts."
+/>
+
+## Custom Rendering
+
+The checkbox, indicator, and group take `render`. Pass an element and its props merge with the part's, or a function that receives the props and the part's state. Keep the part's props on the interactive element so its role, label, and keyboard behavior stay connected.
+
+<ComponentExample
+  name="checkbox/render"
+  caption="Choose topics. Each checkbox renders a button that shows a check or a plus from its state."
+/>
+
+## Styling
+
+Use `data-checked`, `data-unchecked` and `data-indeterminate` for the checked state, and `data-disabled`, `data-readonly` and `data-required` for the rest. The indicator gets the same state attributes as its checkbox.
+
+Each part has a `data-slot`, such as `checkbox`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### Checkbox [#data-attributes-checkbox]
+
+<DataAttributesTable component="checkbox" />
+
+### CheckboxIndicator [#data-attributes-checkboxindicator]
+
+<DataAttributesTable component="checkbox" />
+
+### CheckboxGroup [#data-attributes-checkboxgroup]
+
+<DataAttributesTable component="checkbox" />
+
+## API Reference
+
+<PropsTable component="checkbox" />
+
+## Data Attributes
+
+<DataAttributesTable component="checkbox" />
+
+## Accessibility
+
+The checkbox follows the [WAI-ARIA checkbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/), and a group's parent checkbox follows its [mixed checkbox example](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/examples/checkbox-mixed/). `Checkbox` renders a button with the `checkbox` role, and a hidden native checkbox that takes part in forms. Every line below is an automated test.
+
+### Keyboard
+
+| Key   | Does                                         |
+| ----- | -------------------------------------------- |
+| Tab   | Moves to the next checkbox                   |
+| Space | Checks or unchecks it, or checks a mixed one |
+| Enter | Submits its form                             |

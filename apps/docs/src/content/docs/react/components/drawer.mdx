@@ -1,0 +1,368 @@
+---
+title: Drawer
+description: A sheet you can open, drag, and resize from an edge of the screen.
+---
+
+<ComponentMeta component="drawer" />
+
+A drawer gives a task its own sheet without leaving the page. It shares [Dialog’s](./dialog) focus and dismissal behavior, then adds dragging, snap points, and a handle you can use with the keyboard.
+
+<ComponentExample
+  name="drawer/basic"
+  caption="Open the drawer, adjust the daily goal, then Submit or Cancel. You can also press Escape, press outside, or drag the sheet toward its edge to close it."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build a `Drawer`:
+
+```text
+Drawer
+├── DrawerTrigger
+├── DrawerBackdrop
+└── DrawerContent
+    ├── DrawerTitle
+    ├── DrawerDescription
+    └── DrawerClose
+```
+
+The content is the sheet. The drawer positions it inside a full-screen viewport and moves it with `translate`. Give it a size, a surface, and corners; leave positioning and translation to the drawer. Give the backdrop a color, such as `bg-black/30`; the drawer manages its opacity.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@bevelo/react/drawer"
+
+function Example() {
+  return (
+    <Drawer>
+      <DrawerTrigger>Filters</DrawerTrigger>
+      <DrawerBackdrop />
+      <DrawerContent>
+        <DrawerTitle>Filters</DrawerTitle>
+        <DrawerDescription>Narrow down the results.</DrawerDescription>
+        <DrawerClose>Done</DrawerClose>
+      </DrawerContent>
+    </Drawer>
+  )
+}
+
+export { Example }
+```
+
+## Scrollable Content
+
+Put long content in an inner `min-h-0 flex-1 overflow-y-auto` area. A downward drag scrolls that area first; when it reaches the top, the same gesture can move the drawer. `initialFocus="content"` starts focus on the sheet itself.
+
+<ComponentExample
+  name="drawer/scrollable"
+  caption="Open the long sheet and scroll its text. At the top, drag downward to move the sheet; on a keyboard, Tab reaches the controls and Escape closes it."
+/>
+
+Fields, sliders and color areas inside the sheet keep their own drags. For a drag surface of your own, like a canvas or a map, add `data-drawer-no-drag` to it, and a drag that starts there won't move the drawer.
+
+## Sides
+
+`side` chooses bottom, top, left, or right. Logical `start` and `end` follow text direction. The content’s `data-side` tells you which physical edge to style.
+
+Side drawers can opt into `preventEdgeSwipe` to keep an edge gesture from starting iOS Safari’s back or forward navigation. It also prevents clicks right at those edges, so use it only when you need that tradeoff.
+
+<ComponentExample
+  name="drawer/sides"
+  caption="Open a sheet from each edge. Drag it back toward that edge, press outside, or press Escape to close it."
+/>
+
+## Snap Points
+
+`snapPoints` are the places the drawer can rest. It opens at the first, or at `defaultSnapPoint`, and settles at another after a drag. A fast fling can skip intermediate points.
+
+| Value              | Size                                       |
+| ------------------ | ------------------------------------------ |
+| `0.5`              | Half the viewport along the drawer’s axis. |
+| `320` or `"320px"` | Pixels; numbers above 1 are pixel values.  |
+| `"20rem"`          | A multiple of the root font size.          |
+| `"50%"`            | A percentage of the viewport.              |
+| `"content"`        | The sheet’s own size, the default.         |
+
+The sheet’s CSS size is the limit: `1` cannot make a short sheet fill the screen. Use a height such as `h-[calc(100dvh-3rem)]` when the largest point should nearly fill it. The drawer measures again when content or available space changes; a moved resting point reports `content-resize`.
+
+A Handle is a button with an accessible name. Pressing it moves to the next larger snap point, then wraps to the smallest. Arrow keys along the drawer’s axis move one point without wrapping; Home and End move to the ends. `canExpand` and `canCollapse` let the example show which moves remain.
+
+For a sheet with one snap point, use a decorative bar instead of an inactive button.
+
+<ComponentExample
+  name="drawer/snap-points"
+  caption="Open the sheet at its middle snap point. Drag it, press the handle, or Tab to the handle and use Up, Down, Home and End to try the other resting points."
+/>
+
+## Controlled
+
+Pass `open` with `onOpenChange`, or `snapPoint` with `onSnapPointChange`. You can control opening and snap points independently. Cancel a proposed change with `details.cancel()`; a canceled swipe springs back. `onOpenChangeComplete` runs after the sheet settles.
+
+```tsx
+const [open, setOpen] = React.useState(false)
+const [snapPoint, setSnapPoint] = React.useState<SnapPoint>(0.5)
+
+<Drawer
+  open={open}
+  onOpenChange={setOpen}
+  snapPoints={[0.25, 0.5, 1]}
+  snapPoint={snapPoint}
+  onSnapPointChange={setSnapPoint}
+>
+```
+
+## Not Dismissible
+
+With `dismissible` false, Escape, outside presses, back gestures, and swipes leave the drawer open. `onDismissAttempt` tells you what was tried, so you can offer a way to discard unsaved work. Close parts, triggers, and controllers can still close it deliberately.
+
+```tsx
+<Drawer
+  dismissible={false}
+  onDismissAttempt={(details) => setAttempt(details.reason)}
+>
+  <DrawerTrigger>Write a Post</DrawerTrigger>
+  <DrawerBackdrop />
+  <DrawerContent>
+    {attempt && <DrawerClose>Discard</DrawerClose>}
+    <DrawerClose value="post">Post</DrawerClose>
+  </DrawerContent>
+</Drawer>
+```
+
+## Modal
+
+Set `modalAbove` when the page should stay usable beside a small sheet. At or below that point there is no dim, inert page, scroll lock, or `aria-modal`. Above it, `modal` applies. The switch happens when the drawer settles and does not move focus; `data-interactive` exposes the usable-page state.
+
+`modal` has the same choices as [Dialog](./dialog#modal): `true` blocks the page, `"trap-focus"` keeps Tab inside while leaving the page usable, and `false` allows focus to leave. A click on the page also closes a `"trap-focus"` drawer, while a non-modal drawer closes on an outside press only when `closeOnOutsidePress` is enabled.
+
+<ComponentExample
+  name="drawer/non-modal"
+  caption="Open directions at the small snap point and choose another place behind the sheet. Expand it to make the sheet modal, then collapse it to use the page again."
+/>
+
+## Nested Drawers
+
+A drawer opened inside another joins its stack. Escape and outside presses affect the topmost one; closing a parent closes its children. `--drawer-stack` follows the sheets above it as they open and drag, so a parent can scale back with `[scale:calc(1-var(--drawer-stack)*0.04)]`.
+
+<ComponentExample
+  name="drawer/nested"
+  caption="Open Account, then Change Password. The parent steps back as the child opens; Escape closes one sheet at a time."
+/>
+
+## Forms
+
+A Close part’s `action` can return a Promise. The sheet stays open while it runs, including through Escape or a swipe. A rejection leaves the action’s error state available for a retry. See [Alert Dialog’s async action](./alert-dialog#async-action) for the shared pending and error contract.
+
+`keepMounted` preserves unfinished fields, and `finalFocus` returns focus to the updated profile.
+
+```tsx
+<DrawerContent keepMounted finalFocus={() => summary.current}>
+  <form ref={form}>{/* fields */}</form>
+  <DrawerClose action={save}>
+    {(state) =>
+      state.pending ? "Saving…" : state.error ? "Try Again" : "Save Changes"
+    }
+  </DrawerClose>
+</DrawerContent>
+```
+
+## Outlets
+
+An Outlet makes another element follow the sheet’s progress. Its `keyframes` run from collapsed to fully expanded; this example scales and rounds the inbox behind a compose sheet. An outlet outside the drawer connects through its controller.
+
+<ComponentExample
+  name="drawer/outlet"
+  caption="Open Compose, then drag the sheet slowly. The inbox behind it scales and rounds with the sheet’s progress."
+/>
+
+## Opening from Anywhere
+
+Connect external triggers and the drawer to one `createDrawerController<Payload, Result>()`. Each trigger passes a `payload`; the content reads it from its state. This lets one sheet serve every row, including disabled triggers for unavailable actions.
+
+Calling `open({ payload })` on the controller returns a Promise with the closing `reason` and `returnValue`. `getSnapPoint()` and `setSnapPoint()` also let code read or move the sheet. The [controller guide](../controllers) covers the shared result and payload flow.
+
+```tsx
+const share = createDrawerController<SharedFile, "copy" | "email">()
+
+<DrawerTrigger controller={share} payload={file} disabled={file.uploading}>
+  Share
+</DrawerTrigger>
+
+<Drawer controller={share}>
+  <DrawerBackdrop />
+  <DrawerContent<SharedFile>>
+    {(state) => <DrawerTitle>Share {state.payload?.name}</DrawerTitle>}
+  </DrawerContent>
+</Drawer>
+
+const { reason, returnValue } = await share.open({ payload: roadmap })
+```
+
+## Action Sheet
+
+A sheet can offer choices instead of a form. Give each Close part a `value`; the open Promise returns the chosen action. Escape, an outside press, or a swipe returns no value, which this example treats as Cancel.
+
+Put the least risky action first because a keyboard or code open starts there. Use an [Alert Dialog](./alert-dialog) when a choice needs confirmation.
+
+<ComponentExample
+  name="drawer/action-sheet"
+  caption="Open Photo Options and choose an action. The console logs the returned value; dismissing the sheet counts as Cancel."
+/>
+
+## Responsive
+
+This recipe uses a media query to choose a Drawer on a narrow screen and a Dialog on a wide screen. It replaces the component tree at the breakpoint, so an open sheet closes and local field edits reset. Lift the open and field values above that branch if they must survive the switch.
+
+```tsx
+const isDesktop = useMediaQuery("(min-width: 768px)")
+
+if (isDesktop) {
+  return (
+    <Dialog>
+      <DialogTrigger>Edit Profile</DialogTrigger>
+      <DialogBackdrop />
+      <DialogContent>
+        <ProfileForm />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+return (
+  <Drawer>
+    <DrawerTrigger>Edit Profile</DrawerTrigger>
+    <DrawerBackdrop />
+    <DrawerContent>
+      <ProfileForm />
+    </DrawerContent>
+  </Drawer>
+)
+```
+
+## Driver and Physics
+
+`driver` picks how the sheet moves. `"scroll-snap"` uses native scrolling and CSS snap points for a bottom sheet; `"pointer"` uses pointer dragging and spring motion on every side. The default `"auto"` chooses native scrolling for a bottom sheet on a touch screen, and pointer dragging for mouse and pen, other sides, `modalAbove`, or `expandOnScroll` false. `data-driver` reports the active choice.
+
+Override part of `sheetPhysics.ios` with `physics` to tune the pointer driver: `response` changes spring timing, `dampingRatio` changes settling, `momentumDampingRatio` affects flings, and `rubberBand` changes resistance past the largest point.
+
+```tsx
+<Drawer driver="pointer" physics={{ response: 0.3, dampingRatio: 0.9 }} />
+```
+
+## Page Integration
+
+`themeColor` dims an existing `<meta name="theme-color">` with the backdrop, so the browser's toolbars can follow it; pages without that tag are left alone. `persistentElements` keeps selected elements usable while the drawer is modal: an array of elements or selectors, or a function returning elements. Something that must stay above the backdrop also needs its own top-layer surface.
+
+Drawers render in place and use the top layer. `container` moves the backdrop and viewport elsewhere, for example into a shadow root or out of a surrounding form. See the shared [popup guide](../popups#mounting-and-containers).
+
+```tsx
+<Drawer themeColor persistentElements={["#chat-launcher"]}>
+  <DrawerContent container={shadowRoot} />
+</Drawer>
+```
+
+## Custom Rendering
+
+Every part takes `render`. Pass an element and its props merge with the part's, or a function that receives the props and the part's state.
+
+```tsx
+<DrawerTrigger
+  shortcut="mod+j"
+  render={(props, state) => <button {...props}>{state.open ? "Viewing" : "View Details"}</button>}
+/>
+<DrawerContent>
+  {(state) => (
+    <>
+      <DrawerTitle render={<h3 />}>Quarterly report</DrawerTitle>
+      <DrawerDescription>{state.expanded ? "Showing all of it." : "Drag up to see more."}</DrawerDescription>
+      <DrawerClose render={<a href="/reports/q3" />}>Open the Full Page</DrawerClose>
+    </>
+  )}
+</DrawerContent>
+```
+
+## Styling
+
+Each part has a `data-slot`, such as `drawer-content`, and shows its state through the attributes listed under [Data Attributes](#data-attributes).
+
+Leave the content's `translate` and the backdrop's opacity to the drawer. You can style scale, corners, colors, and the inner scroll area. A bottom sheet can use an `after` element below its edge to cover the gap during overscroll, as the examples do. The drawer respects reduced motion, fading instead of sliding.
+
+### DrawerContent [#styling-drawercontent]
+
+
+### Viewport [#styling-viewport]
+
+
+### DrawerOutlet [#styling-draweroutlet]
+
+
+## Data Attributes
+
+### DrawerTrigger [#data-attributes-drawertrigger]
+
+<DataAttributesTable component="drawer" />
+
+### DrawerBackdrop [#data-attributes-drawerbackdrop]
+
+<DataAttributesTable component="drawer" />
+
+### Viewport [#data-attributes-viewport]
+
+<DataAttributesTable component="drawer" />
+
+### DrawerContent [#data-attributes-drawercontent]
+
+<DataAttributesTable component="drawer" />
+
+### DrawerHandle [#data-attributes-drawerhandle]
+
+<DataAttributesTable component="drawer" />
+
+### DrawerClose [#data-attributes-drawerclose]
+
+<DataAttributesTable component="drawer" />
+
+### DrawerOutlet [#data-attributes-draweroutlet]
+
+<DataAttributesTable component="drawer" />
+
+## API Reference
+
+<PropsTable component="drawer" />
+
+## Data Attributes
+
+<DataAttributesTable component="drawer" />
+
+## Accessibility
+
+The trigger is a button that opens a dialog, and the drawer follows the [WAI-ARIA modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) while it's modal: `aria-modal`, focus trapped inside, the page inert, labelled by its title and described by its description. Escape closes it. The handle is a button that controls the drawer: a press moves to the next snap point, arrow keys along the drawer's axis step, and Home and End go to the ends. Every line below is an automated test.
+
+### Keyboard
+
+| Key                       | Does                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| Enter, Space              | On the trigger, opens the drawer; on the handle, moves to the next snap point |
+| Arrow keys along the axis | On the handle, moves one snap point without wrapping                          |
+| Home, End                 | On the handle, moves to the smallest or largest snap point                    |
+| Tab, Shift+Tab            | Moves through the sheet's controls, staying inside while it's modal           |
+| Escape                    | Closes the topmost drawer when it's dismissible                               |
+
+It shares [Dialog’s focus behavior](./dialog#focus): focus moves inside on open and returns when it closes. A touch open focuses the content so a field does not summon the keyboard immediately, unless you set `initialFocus`. When the on-screen keyboard opens, the viewport shrinks and the focused field can scroll into view inside the sheet.

@@ -1,0 +1,60 @@
+---
+title: Trees
+description: A tree is a flat list of visible rows over nested data — flattenTree is pure, and the tree, tree-grid and table share the row idea without sharing a DOM shape.
+---
+
+A tree does not render nested lists. The visible part of the data is **flattened** into one array of rows on every render, and the DOM is a plain list of `treeitem` elements carrying `aria-level`. That choice makes "the next visible row" an index in an array instead of a DOM walk, which is what lets the APG keyboard contract be a small table of row arithmetic.
+
+```ts
+import { flattenTree } from "@bevelo/core";
+import type { TreeItem, TreeRow } from "@bevelo/core";
+
+const rows = flattenTree(items, expanded, false);
+// rows: { item, level, parentId, hasChildren, expanded, disabled }
+```
+
+`flattenTree` is pure and shared. It decides:
+
+- a node's children are visible only while it is expanded;
+- `level` is 1 for a root row, 2 for its children, and so on;
+- **disabled is inherited**: a subtree under a disabled parent is disabled, so marking only the parent cannot leave focusable rows inside an inert branch.
+
+<ComponentExample name="tree/basic" />
+
+## What the tree owns
+
+- **Expansion** is the only state the component keeps, and only while the host does not pass `expanded`: a present prop makes the host the owner, exactly like every other controlled prop in the kit. `api` exposes `toggle(id)` and `visibleIds()` so a host that controls expansion can still drive and read the tree.
+- **Focus** is one roving tab stop with the treeview keys: Up/Down move between visible rows, Right expands then enters children, Left collapses then goes to the parent, Home/End jump, and typeahead matches labels.
+- **Selection is the host's** (`selected` in, `onSelect` out). A tree that kept its own selection would disagree with the host the first time the host cleared it.
+
+<ComponentExample name="tree/controlled-expansion" />
+
+## Tree-grid: the same rows with columns
+
+`tree-grid` imports `flattenTree` rather than walking the data again, so the two components cannot disagree about which nodes are visible, what depth a row is at or what "disabled" means. What it adds is a column grid over those rows, and the keyboard moves on `createGridFocus` (two axes) rather than the tree's single roving axis.
+
+Its decisions, stated in the source:
+
+- the **first column is never data** — it is where the expand/collapse control and the label live, because a data cell would have nowhere to put the control;
+- **sorting is not implemented**; headers are static `th[scope=col]` with `data-kind`/`data-align` for a stylesheet, because a sortable header that reported nothing would be a lie;
+- expansion and selection follow the tree's rule: the host's when passed, internal otherwise.
+
+<ComponentExample name="tree-grid/basic" />
+
+<ComponentExample name="tree-grid/controlled-expansion" />
+
+## Honest limits
+
+- **No drag-to-reparent.** Ordering a hierarchy by pointer is not implemented (sortable is flat).
+- **No lazy loading.** Children are data; an async branch would need a loading row the component does not have.
+- **No tree virtualisation.** `virtual-list` windows a flat row list and `@bevelo/virtual/headers` can pin a band, but no component composes the two into a virtual tree.
+- **No multi-select with shift ranges** in the tree; the tree-grid's selection is a set of ids, checked per row.
+
+## Where this differs from the reference
+
+The reference's trees behaviour nests rows as nested elements and derives depth from the DOM. Ours flattens in a pure function so depth, visibility and disabledness are testable with data, and the two tree-shaped components share that function instead of a DOM convention.
+
+## Read next
+
+- [Lists](/docs/core/behaviors/lists) — the row and window model trees reuse.
+- [Focus](/docs/core/behaviors/focus) — the roving and grid engines.

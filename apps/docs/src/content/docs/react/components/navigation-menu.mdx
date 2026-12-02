@@ -1,0 +1,441 @@
+---
+title: Navigation Menu
+description: Groups site links into panels that open from a row of triggers.
+---
+
+<ComponentMeta component="navigation-menu" />
+
+Use a Navigation Menu for a site's main links, grouped into panels that open from a row of triggers. For a list of actions, use a [Menu](./menu).
+
+<ComponentExample
+  name="navigation-menu/basic"
+  caption="Open each section, then use Tab or the arrow keys to move through its links."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build a `NavigationMenu`:
+
+```text
+NavigationMenu
+├── NavigationMenuList
+│   ├── NavigationMenuItem
+│   │   ├── NavigationMenuTrigger
+│   │   └── NavigationMenuContent
+│   │       └── NavigationMenuLink
+│   └── NavigationMenuItem
+│       ├── NavigationMenuTrigger
+│       └── NavigationMenuContent
+│           └── NavigationMenuLink
+└── NavigationMenuViewport
+```
+
+Give the navigation an `aria-label`. Each item holds a trigger and its panel, or a plain link. This follows the [disclosure navigation pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/): buttons show groups of ordinary links. Use a [Menu](./menu) for actions instead.
+
+The viewport holds the open panel and follows its size and position. Size it with `--viewport-width` and `--viewport-height` and clip its overflow when you use one; [Contents in the Viewport](#contents-in-the-viewport) explains the geometry. You can also [leave the viewport out](#without-a-viewport) and position each panel separately.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+"use client"
+
+import {
+  NavigationMenu,
+  NavigationMenuList,
+  NavigationMenuItem,
+  NavigationMenuTrigger,
+  NavigationMenuContent,
+  NavigationMenuLink,
+  NavigationMenuViewport,
+} from "@bevelo/react/navigation-menu"
+
+function Example() {
+  return (
+    <NavigationMenu aria-label="Main">
+      <NavigationMenuList>
+        <NavigationMenuItem value="guides">
+          <NavigationMenuTrigger>Guides</NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <NavigationMenuLink href="/docs">Introduction</NavigationMenuLink>
+          </NavigationMenuContent>
+        </NavigationMenuItem>
+      </NavigationMenuList>
+      <NavigationMenuViewport />
+    </NavigationMenu>
+  )
+}
+
+export { Example }
+```
+
+## Link Component
+
+Render your router's link for client-side navigation. `current` marks the link for the current page with `aria-current="page"` and `data-current`.
+
+Pass the router's link to `render`, like `render={<Link href="/docs" />}`.
+
+<ComponentExample
+  name="navigation-menu/link-component"
+  caption="Choose a link to update the current page without reloading the example."
+/>
+
+Routers call `preventDefault()` on a link's click to navigate without a page load. The menu listens on the link element itself, so it still closes after a client-side route change. A press with a modifier key or the middle button opens the link elsewhere and leaves the menu open. Set `closeOnSelect` to false to keep it open on every press, see [Close on Select](#close-on-select).
+
+## Link and Panel
+
+A top-level item can link to its section's page and open a panel too. Put the link and a small trigger next to each other in the item. The link goes to the page, and the trigger opens the panel on hover, from the keyboard and on touch. Tab and the arrow keys reach both. Give the trigger a name of its own, since it may show only an arrow.
+
+```tsx
+<NavigationMenuItem value="products">
+  <NavigationMenuLink href="/products">Products</NavigationMenuLink>
+  <NavigationMenuTrigger aria-label="More in Products">▾</NavigationMenuTrigger>
+  <NavigationMenuContent>
+    <NavigationMenuLink href="/products/analytics">
+      Analytics
+    </NavigationMenuLink>
+  </NavigationMenuContent>
+</NavigationMenuItem>
+```
+
+## Icons
+
+Put a link's icon in a `NavigationMenuLinkIcon`, before its text, like the With Icon panel in the menu at the top of the page. Screen readers skip it, so an SVG's `<title>`, an icon font's glyph or an emoji never joins the link's name.
+
+- **Icons that point a way**, like the arrow on All issues, flip in right-to-left text with `mirror`.
+- **Links with only an icon** need an `aria-label`. In development, one with no name warns.
+- **Lining up links.** Links with an icon get `data-has-icon`, and the content or list around them gets `data-has-icons` while any link has one, so links without an icon can leave its space: `[data-has-icons] [data-slot="navigation-menu-link"]:not([data-has-icon])`.
+
+## Vertical
+
+`orientation="vertical"` is for a sidebar: Up and Down move between the items, and panels open beside the menu, at the inline end, unless `side` says otherwise.
+
+<ComponentExample
+  name="navigation-menu/vertical"
+  caption="Use Up and Down between the sidebar items, then open a panel beside its trigger."
+/>
+
+## Click Only
+
+Resting the pointer on a trigger opens its panel. With `openOnHover` set to false, the menu opens on click only: pressing a trigger opens and closes its panel, and moving the pointer does nothing. Keyboard and touch work the same either way.
+
+<ComponentExample
+  name="navigation-menu/click-only"
+  caption="Click a trigger to open it. Moving the pointer between triggers does not open another panel."
+/>
+
+## Nested
+
+A navigation menu inside another menu's content is a submenu. It renders a plain element instead of a second `<nav>` landmark, gets `data-nested`, and closes with its parent when the parent moves on to another item. Without a viewport of its own, its panels open beside its triggers. Pressing a link in it closes every menu.
+
+<ComponentExample
+  name="navigation-menu/nested"
+  caption="Open Components, then open Overlays or Forms. Escape closes the inner panel first."
+/>
+
+## Animation
+
+The viewport and contents get `data-starting-style` for their first frame and `data-ending-style` while they animate out, and stay mounted until their animation finishes. Contents also get `data-motion` while another item takes over: `from-end` or `from-start` on the one coming in, and `to-start` or `to-end` on the one giving way. Order is logical, so in right-to-left layouts the end is on the left. The viewport can transition `width`, `height`, `left` and `top` as it follows the open item.
+
+`onOpenChangeComplete` runs once the menu has finished opening or closing, after any animation, with the new open state. Switching between items doesn't count.
+
+<ComponentExample
+  name="navigation-menu/animation"
+  caption="Switch between Guides and Components to see the viewport resize and the panels slide."
+/>
+
+The menu waits for whatever animations run, and only those. Turn them off for people who ask for less motion with a `prefers-reduced-motion` media query, and panels switch and close at once.
+
+## Delay
+
+`delay` is how long the pointer rests on a trigger before its panel opens, and `closeDelay` how long the panel stays once the pointer leaves the trigger and the panel: 50 milliseconds each by default. The pointer can cross the gap between a trigger and its panel without closing it. Once a panel is open, moving to another trigger switches at once, unless the pointer is only passing over it on the way into the open panel. Coming back right after closing skips the delay.
+
+```tsx
+<NavigationMenu aria-label="Main" delay={400} closeDelay={600}>
+  ...
+</NavigationMenu>
+```
+
+## Indicator
+
+`NavigationMenuIndicator` sits under the open trigger, or under the top-level link with `current` while every panel is closed. Its box comes from the `--active-item-*` [variables](#styling-navigationmenuindicator), relative to its positioned ancestor, and it gets `data-visible` while it has something to cover. Screen readers skip it.
+
+```tsx
+<NavigationMenu aria-label="Main">
+  <NavigationMenuList>...</NavigationMenuList>
+  <NavigationMenuIndicator />
+  <NavigationMenuViewport />
+</NavigationMenu>
+```
+
+```css
+[data-slot="navigation-menu"] {
+  position: relative;
+}
+
+[data-slot="navigation-menu-indicator"] {
+  position: absolute;
+  left: var(--active-item-left);
+  bottom: var(--active-item-bottom);
+  width: var(--active-item-width);
+  height: 2px;
+  opacity: 0;
+}
+
+[data-slot="navigation-menu-indicator"][data-visible] {
+  opacity: 1;
+}
+```
+
+Give it `followHover` and it follows the top-level trigger or link under the pointer, then goes back to the open trigger or the current link when the pointer leaves the list.
+
+## Viewport Placement
+
+The viewport opens below the open trigger, lined up with its start, or beside it in a vertical menu. `side` and `align` change that, `sideOffset` is the gap (4 pixels by default), `alignOffset` shifts it along the trigger, and `collisionPadding` is the space kept from the window's edges. It flips and shifts to stay on screen.
+
+`anchor` positions it against something else: an element, a CSS selector, a point like `{ x, y }`, or anything with `getBoundingClientRect()`. Anchoring to the whole bar gives one dropdown that stays put while its contents change.
+
+```tsx
+<NavigationMenuViewport
+  side="bottom"
+  align="center"
+  sideOffset={8}
+  collisionPadding={16}
+  anchor="#site-header"
+/>
+```
+
+## Without a Viewport
+
+Leave the viewport out and each content is its own popup, placed against its trigger. Contents then take the same placement props as the viewport: `side`, `align`, `sideOffset`, `alignOffset`, `collisionPadding` and `anchor`. Style each content as a popup rather than positioning it inside one.
+
+```tsx
+<NavigationMenu aria-label="Main">
+  <NavigationMenuList>
+    <NavigationMenuItem value="guides">
+      <NavigationMenuTrigger>Guides</NavigationMenuTrigger>
+      <NavigationMenuContent side="bottom" align="start" sideOffset={8}>
+        ...
+      </NavigationMenuContent>
+    </NavigationMenuItem>
+  </NavigationMenuList>
+</NavigationMenu>
+```
+
+## Controlled
+
+Pass `value` and `onValueChange` to control which item is open. `value` is the open item's `value`, or `null` while every panel is closed. Use `defaultValue` to start with a panel open without controlling it.
+
+Items take a `value`, which is generated when left out. Every change carries a [reason](#reasons), like `trigger-hover`, `trigger-press`, `link-press` or `outside-press`. Call `details.cancel()` to stop it.
+
+```tsx
+const [value, setValue] = React.useState<string | null>(null)
+
+<NavigationMenu aria-label="Main" value={value} onValueChange={setValue}>
+  ...
+</NavigationMenu>
+```
+
+## Opening from Anywhere
+
+A [controller](#controller), from `createNavigationMenuController()`, opens, closes and focuses the menu from anywhere, without controlling it. Pass it as `controller`.
+
+```tsx
+const [menu] = React.useState(() => createNavigationMenuController())
+
+<button onClick={() => menu.setValue("components")}>Browse Components</button>
+<NavigationMenu aria-label="Main" controller={menu}>
+  ...
+</NavigationMenu>
+```
+
+## Keep Mounted
+
+Closed contents leave the page by default. `keepMounted` keeps them in it, hidden, so the server's HTML and crawlers have every link. `hiddenUntilFound` also lets find in page reach them: closed content gets `hidden="until-found"`, and a match opens its item with the `find-in-page` reason. It implies `keepMounted`.
+
+Closed content stays in its item, with its own classes, and moves into the viewport when it opens. Put padding on an element inside it rather than on the content, so the hidden box has no size where it sits.
+
+```tsx
+<NavigationMenuContent hiddenUntilFound>...</NavigationMenuContent>
+```
+
+## Close on Select
+
+Pressing a link closes the menu by default, like after a route change. With `closeOnSelect` set to false on the menu, it stays open, and a link's own `closeOnSelect` wins over the menu's.
+
+```tsx
+<NavigationMenu aria-label="Main" closeOnSelect={false}>
+  ...
+  <NavigationMenuLink href="/docs/components" closeOnSelect>
+    Browse All
+  </NavigationMenuLink>
+</NavigationMenu>
+```
+
+## Container
+
+Panels render in place and show in the top layer, so no ancestor clips or covers them. `container` renders the viewport, or each content without one, somewhere else, for iframes, shadow roots or a specific stacking context. Set it on the menu, or on the viewport or a content.
+
+```tsx
+<NavigationMenu aria-label="Main" container={container}>
+  ...
+</NavigationMenu>
+```
+
+## Custom Rendering
+
+<ComponentExample
+  name="navigation-menu/custom-rendering"
+  caption="Open Guides to see its render state, then compare the current link and disabled trigger."
+/>
+
+Use [render functions](../parts-and-composition) to change the markup or read a part's state. Here a trigger reads `open` to swap its icon, the content reads `motion`, the current link reads `current` to say you're there, and a disabled trigger reads `disabled` to show a badge.
+
+`disabled` on a trigger stops it from opening its panel. Each part's state is listed under [State](#state).
+
+## Styling
+
+Parts are unstyled. Style them through the attributes they render, which are the same in every framework. Each part has a `data-slot`, such as `navigation-menu-trigger`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+### Contents in the Viewport
+
+The viewport is one popup that holds whichever content is open. For it to take that content's size:
+
+- Place contents at the viewport's corner, with their own width: `position: absolute; top: 0; inset-inline-start: 0`, and a width like `400px` or `max-content`. Contents of different widths make the viewport resize as it switches.
+- Put padding on the contents, not the viewport. `--viewport-width` and `--viewport-height` are the open content's size plus the viewport's own border.
+- Size the viewport with those variables and clip it, so contents sliding in and out stay inside.
+- Copy `--available-height` to an inheriting variable such as `--panel-height`, then use it to cap the content and let long panels scroll. The positioning variables themselves do not inherit.
+
+In plain CSS:
+
+```css
+[data-slot="navigation-menu-viewport"] {
+  --panel-height: var(--available-height);
+  width: var(--viewport-width);
+  height: var(--viewport-height);
+  overflow: hidden;
+  transition:
+    width 200ms,
+    height 200ms,
+    left 200ms,
+    top 200ms,
+    opacity 200ms;
+}
+
+[data-slot="navigation-menu-viewport"] > [data-slot="navigation-menu-content"] {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  max-height: var(--available-height, var(--panel-height));
+  overflow-y: auto;
+}
+
+[data-slot="navigation-menu-content"][data-motion="from-end"][data-starting-style],
+[data-slot="navigation-menu-content"][data-motion="to-end"][data-ending-style] {
+  translate: 48px 0;
+}
+
+[data-slot="navigation-menu-content"][data-motion="from-start"][data-starting-style],
+[data-slot="navigation-menu-content"][data-motion="to-start"][data-ending-style] {
+  translate: -48px 0;
+}
+
+[data-slot="navigation-menu-content"]:dir(
+    rtl
+  )[data-motion="from-end"][data-starting-style],
+[data-slot="navigation-menu-content"]:dir(
+    rtl
+  )[data-motion="to-end"][data-ending-style] {
+  translate: -48px 0;
+}
+
+[data-slot="navigation-menu-content"]:dir(
+    rtl
+  )[data-motion="from-start"][data-starting-style],
+[data-slot="navigation-menu-content"]:dir(
+    rtl
+  )[data-motion="to-start"][data-ending-style] {
+  translate: 48px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="navigation-menu-viewport"],
+  [data-slot="navigation-menu-content"] {
+    transition: none;
+  }
+}
+```
+
+### NavigationMenuContent [#styling-navigationmenucontent]
+
+
+### NavigationMenuViewport [#styling-navigationmenuviewport]
+
+
+### NavigationMenuIndicator [#styling-navigationmenuindicator]
+
+
+## Data Attributes
+
+### NavigationMenu [#data-attributes-navigationmenu]
+
+<DataAttributesTable component="navigation-menu" />
+
+### NavigationMenuList [#data-attributes-navigationmenulist]
+
+<DataAttributesTable component="navigation-menu" />
+
+### NavigationMenuItem [#data-attributes-navigationmenuitem]
+
+<DataAttributesTable component="navigation-menu" />
+
+### NavigationMenuTrigger [#data-attributes-navigationmenutrigger]
+
+<DataAttributesTable component="navigation-menu" />
+
+### NavigationMenuContent [#data-attributes-navigationmenucontent]
+
+<DataAttributesTable component="navigation-menu" />
+
+### NavigationMenuLink [#data-attributes-navigationmenulink]
+
+<DataAttributesTable component="navigation-menu" />
+
+### NavigationMenuLinkIcon [#data-attributes-navigationmenulinkicon]
+
+<DataAttributesTable component="navigation-menu" />
+
+### NavigationMenuViewport [#data-attributes-navigationmenuviewport]
+
+<DataAttributesTable component="navigation-menu" />
+
+### NavigationMenuIndicator [#data-attributes-navigationmenuindicator]
+
+<DataAttributesTable component="navigation-menu" />
+
+## API Reference
+
+<PropsTable component="navigation-menu" />
+
+## Data Attributes
+
+<DataAttributesTable component="navigation-menu" />
+
+## Accessibility
+
+The menu follows the [disclosure navigation pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/): a landmark with a list of buttons that show and hide groups of links.
+
+### Keyboard
+
+Tab moves through the triggers and top-level links in order, like any links on a page. Enter or Space on a trigger opens its panel and leaves focus on the trigger, and Tab from an open trigger moves into its panel, wherever the panel renders. Tab past the panel's last link moves on to the next item, and Shift+Tab from its first link returns to the trigger. Escape closes the panel and returns focus to its trigger, and focus leaving the navigation closes it.
+
+The arrow keys add to Tab, as the pattern allows: Left and Right move between the top-level items (Up and Down in a vertical menu), Home and End go to the first and last, Down (the inline end in a vertical menu) opens a trigger's panel and moves into it, and in a panel Up and Down, or Left and Right, move between the links and Home and End go to the first and last. Nothing wraps, and keys pressed with a modifier, like Alt+Left for Back, are left to the browser.
+
+Touch screens have no hover: a tap on a trigger opens its panel and another tap closes it.

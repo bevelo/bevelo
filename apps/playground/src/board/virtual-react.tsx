@@ -1,8 +1,8 @@
 import "./board.css";
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { useVirtualizer } from "@ui-kit/react";
-import { createDragMotion } from "@ui-kit/motion";
+import { useVirtualizer } from "@bevelo/react";
+import { createDragMotion } from "@bevelo/motion";
 import { demoFlags } from "./flags";
 import {
   SortableBoardStrictAnnouncer,
@@ -11,7 +11,7 @@ import {
   SortableBoardStrictInstructions,
   SortableBoardStrictItem,
   SortableBoardStrictRoot,
-} from "@ui-kit/react/sortable-board-strict";
+} from "@bevelo/react/sortable-board-strict";
 
 type Board = readonly { readonly id: string; readonly items: readonly string[] }[];
 

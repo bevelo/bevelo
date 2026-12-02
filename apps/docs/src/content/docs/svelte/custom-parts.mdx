@@ -1,0 +1,31 @@
+---
+title: Custom parts
+description: Compose any component factory with the two generic parts components.
+---
+
+Svelte's composition surface is already the custom-parts API (currently `@experimental` — it follows the primitive layer as it settles): there is nothing generated per component. `PartsRoot` takes any primitive factory from `@bevelo/core`, and `PartsPart` takes the same factory plus a `data-part` name — so composing a layout the catalog does not ship is the same code as composing a shipped one.
+
+```svelte
+<script lang="ts">
+  import { cardPrimitive } from "@bevelo/core";
+  import { Button, PartsPart, PartsRoot } from "@bevelo/svelte";
+</script>
+
+<PartsRoot factory={cardPrimitive} title="Project details" description="Last updated today." action={["Share"]}>
+  <PartsPart factory={cardPrimitive} name="title">Project details</PartsPart>
+  <PartsPart factory={cardPrimitive} name="description">Last updated today.</PartsPart>
+  <div class="cover-body">
+    <PartsPart factory={cardPrimitive} name="content">
+      <p>Milestone two is on track.</p>
+    </PartsPart>
+    <PartsPart factory={cardPrimitive} name="action">
+      <Button label="Share" />
+    </PartsPart>
+  </div>
+</PartsRoot>
+```
+
+- `PartsRoot` props: `factory`, `portalled` (render the children without a wrapper element, for components whose root lives in a layer), `as` (override the root tag), the component's schema props as ordinary props, and a `children` snippet carrying the parts.
+- `PartsPart` props: `factory`, `name` (the kebab-case `data-part` name), `as` (override the part's tag), and a `children` snippet for content.
+
+The contract is unchanged: `partProps(part, host)` merges the part's attributes and listeners with your own props — host listeners chain after the primitive's — while you keep ownership of the element and its content. A part outside its root throws — context flows through the render tree. `PartsRoot` creates the instance at init exactly like the adapter, so it throws during SSR — gate it behind `{#if browser}`; there is no server projection.

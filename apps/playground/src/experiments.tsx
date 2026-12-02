@@ -1,8 +1,8 @@
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react";
 import { createRoot } from "react-dom/client";
-import { EXPERIMENTS, EXPERIMENT_GROUPS, experimentById, type Experiment } from "@ui-kit/examples/experiments";
-import { OFFICIAL_ENTRIES } from "@ui-kit/examples/experiments/official";
-import { isOfficialMessage, renderOfficial as mountOfficial, type OfficialStatus } from "@ui-kit/examples/experiments/official-boundary";
+import { EXPERIMENTS, EXPERIMENT_GROUPS, experimentById, type Experiment } from "@bevelo/examples/experiments";
+import { OFFICIAL_ENTRIES } from "@bevelo/examples/experiments/official";
+import { isOfficialMessage, renderOfficial as mountOfficial, type OfficialStatus } from "@bevelo/examples/experiments/official-boundary";
 
 const BEHAVIOR_CHECKED = new Set([
   "Animation-between-value-types-x",

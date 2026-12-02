@@ -1,0 +1,370 @@
+---
+title: Accordion
+description: Show and hide sections of content from their headings.
+---
+
+<ComponentMeta component="accordion" />
+
+Use an Accordion for content people can explore one section at a time, such as answers, settings, or a course outline. Each heading is a button that opens its panel.
+
+<ComponentExample
+  name="accordion/basic"
+  caption="Press “What is your return policy?”. Its answer opens and the shipping answer closes. Press the same heading again to close it."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build an `Accordion`:
+
+```text
+Accordion
+├── AccordionItem
+│   ├── AccordionHeader
+│   │   └── AccordionTrigger
+│   └── AccordionPanel
+└── AccordionItem
+    ├── AccordionHeader
+    │   └── AccordionTrigger
+    └── AccordionPanel
+```
+
+Give every item a unique `value`. Put its trigger inside a heading, then add the panel it opens. The accordion's value is always an array of open item values, even when only one can be open.
+
+`AccordionHeader` renders an `h3` by default. Use a heading level that fits the surrounding document. Tab moves between triggers; Enter or Space opens and closes their panels. Arrow keys, Home and End do nothing here: the APG removed them from the pattern, and a screen reader’s heading navigation already reaches each trigger.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import {
+  Accordion,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@bevelo/react/accordion"
+
+function Example() {
+  return (
+    <Accordion>
+      <AccordionItem value="shipping">
+        <AccordionHeader>
+          <AccordionTrigger>Shipping</AccordionTrigger>
+        </AccordionHeader>
+        <AccordionPanel>Orders arrive in five to seven days.</AccordionPanel>
+      </AccordionItem>
+    </Accordion>
+  )
+}
+
+export { Example }
+```
+
+## Build Your Own
+
+`@bevelo/react/accordion` comes with a ready-made Accordion. If you'd like to build your own, with your own names, start from the `accordion` primitive in `@bevelo/core`:
+
+```ts title="faq.ts"
+"use client"
+
+import { accordion } from "@bevelo/core/accordion"
+import { createParts } from "@bevelo/react/primitive"
+
+const {
+  Root: FaqList,
+  Item: FaqItem,
+  Header: FaqHeading,
+  Trigger: FaqQuestion,
+  Panel: FaqAnswer,
+} = createParts(accordion, {
+  root: "div",
+  item: "div",
+  header: "h3",
+  trigger: "button",
+  panel: "div",
+})
+
+export { FaqAnswer, FaqHeading, FaqItem, FaqList, FaqQuestion }
+```
+
+```tsx
+<FaqList>
+  <FaqItem value="shipping">
+    <FaqHeading>
+      <FaqQuestion>What are your shipping options?</FaqQuestion>
+    </FaqHeading>
+    <FaqAnswer>Standard, express and overnight.</FaqAnswer>
+  </FaqItem>
+</FaqList>
+```
+
+Each part keeps the behavior, state and data attributes of its ready-made counterpart. See [Rendering](../rendering) and [Custom Parts](../custom-parts) for more.
+
+## Multiple
+
+Add `multiple` to let several items stay open. Opening one then leaves the others as they are.
+
+<ComponentExample
+  name="accordion/multiple"
+  caption="Open Privacy and security. Notification settings stays open; close either section independently."
+/>
+
+## Disabled
+
+Set `disabled` on an item or on a single trigger to prevent changes, or on the accordion to disable every item. Disabled triggers stay in the tab order so people can still discover them. A disabled `<fieldset>` around the accordion disables it too.
+
+<ComponentExample
+  name="accordion/disabled"
+  caption="Tab to Premium feature information. It stays focusable, and pressing it leaves its panel closed. Try “How do I update my email address?” instead."
+/>
+
+<span id="behavior-and-options" />
+
+## Collapsible
+
+Set `collapsible={false}` when the open item should stay open until another item replaces it. Pair it with `defaultValue={["overview"]}` so a panel starts open.
+
+The open trigger reports `aria-disabled="true"` because pressing it leaves its panel open.
+
+```tsx
+<Accordion collapsible={false} defaultValue={["overview"]} />
+```
+
+<ComponentExample
+  name="accordion/collapsible"
+  caption="Open Timeline, then press it again. It stays open until you choose another heading."
+/>
+
+## Controlled
+
+Use `value` and `onValueChange` to own the open items. [State and Events](../state-and-events) covers the shared pattern.
+
+An item can refuse a change: call `details.cancel()` in its `onOpenChange` callback. Item callbacks run before the accordion's `onValueChange`, including the item that would close when another opens. Canceling any one of them cancels the whole change. `onValueChange` also gets the [reason](#reasons) for the change.
+
+<ComponentExample
+  name="accordion/controlled"
+  caption="Press Security to open it, then press it again. Cancel the confirmation and Security stays open; accept it and the section closes."
+/>
+
+## Keep Mounted
+
+A closed panel normally unmounts. Add `keepMounted` to one panel or the whole accordion to keep its content hidden in the page. This preserves local state, such as a draft in a field.
+
+<ComponentExample
+  name="accordion/keep-mounted"
+  caption="Write a message, switch to Formatting, then return to Reply to this thread. Your draft is still there."
+/>
+
+## Find in Page
+
+Add `hiddenUntilFound` to keep closed panels available to the browser's Find command. A match opens the item immediately, without an animation, with the [reason](#reasons) `find-in-page`.
+
+<ComponentExample
+  name="accordion/find-in-page"
+  caption="Use your browser’s Find command to search for “pineapple”. The closed “Which fruit do you stock?” panel opens to reveal the match."
+/>
+
+<span id="deep-links" />
+
+A link to an element inside a closed panel can reveal it too. Give the target an `id` and link to it with a hash, such as `href="#refund-timeline"`.
+
+<ComponentExample
+  name="accordion/deep-link"
+  caption="Press Jump to the refund timeline. The closed Refunds panel opens and the browser moves to the linked paragraph."
+/>
+
+With `hiddenUntilFound`, React's server render writes `hidden=""`, so closed panels become findable after hydration. Vue and Svelte render `hidden="until-found"` from the start. For an initial URL hash, [open the item explicitly](#url-hash).
+
+## Animation
+
+Each part has a `data-slot`, such as `accordion-panel`. The panel exposes its measured height as `--accordion-panel-height`. Animate that height to or from zero with `data-starting-style` and `data-ending-style`:
+
+<StyleTabs>
+
+```css
+[data-slot="accordion-panel"] {
+  height: var(--accordion-panel-height);
+  overflow: hidden;
+  transition: height 0.15s;
+
+  &:is([data-starting-style], [data-ending-style]) {
+    height: 0;
+  }
+}
+```
+
+```tsx
+<AccordionPanel className="h-(--accordion-panel-height) overflow-hidden transition-[height] data-starting-style:h-0 data-ending-style:h-0" />
+```
+
+</StyleTabs>
+
+The panel stays mounted until its exit animation finishes. An item's `onOpenChangeComplete` runs afterward with the open state. A panel that starts open appears right away, with no animation and no completion callback.
+
+<ComponentExample
+  name="accordion/animation"
+  caption="Open or close an item. Its panel animates its height."
+/>
+
+## Expand All
+
+With `multiple`, a controller's `openAll()` opens every enabled item. `closeAll()` closes every item that may close. [Controllers](../controllers) explains how to connect one.
+
+<ComponentExample
+  name="accordion/expand-all"
+  caption="Press Expand all or Collapse all. Open an individual week near the bottom to scroll it into view after its panel opens."
+/>
+
+## Nested
+
+Put another accordion inside a panel when a section has its own expandable sections. Each accordion tracks its own items. Give the inner headings a lower level than the outer headings.
+
+<ComponentExample
+  name="accordion/nested"
+  caption="Open Billing, then Invoices inside it. The inner accordion changes without closing Billing."
+/>
+
+## FAQ Search
+
+<span id="faq-with-search" />
+
+Combine a search field with a controlled accordion: filter the questions and set `value` to the matching items. The example also highlights matches and leaves the triggers usable while the search is active.
+
+<ComponentExample
+  name="accordion/search"
+  caption="Search for “refund” to show and open matching answers. Try “zzz” for the empty result, then clear the search to restore all questions."
+/>
+
+## URL Hash
+
+<span id="open-the-item-in-the-url-hash" />
+
+A hash can name an item's `value` instead of an element inside its panel. Read it after mount and on `hashchange`, then open and focus the matching item through your controller:
+
+```ts
+const value = decodeURIComponent(location.hash.slice(1))
+if (items.some((item) => item.value === value)) {
+  accordion.open(value)
+  accordion.focus(value)
+}
+```
+
+Check the value against your items first. A controller can hold a value even when no item renders it. Remove the `hashchange` listener when the component unmounts.
+
+## Query String
+
+<span id="keep-open-items-in-the-query-string" />
+
+Use `open` query parameters when several items should be shareable. Read the initial values from your router on the server, then write accepted changes back to the URL:
+
+```ts
+function saveOpenItems(value: string[]) {
+  const url = new URL(location.href)
+  url.searchParams.delete("open")
+  for (const item of value) url.searchParams.append("open", item)
+  history.replaceState(null, "", url)
+}
+```
+
+Call this from `onValueChange` after updating your state. If your app already has a router, use its navigation API instead.
+
+## Scroll into View
+
+<span id="scroll-an-item-into-view" />
+
+Scroll after `onOpenChangeComplete`, when the panel has its full height. Scrolling in `onOpenChange` would measure it before it opens. The [Expand All example](#expand-all) shows the full setup and scrolls only when someone opens a single item.
+
+## Custom Rendering
+
+<span id="render-functions" />
+
+Use `render` to choose another heading level or element. [Parts and Composition](../parts-and-composition#choose-the-element) covers custom elements and part state. Accordion's states are listed under [State](#state).
+
+<ComponentExample
+  name="accordion/render"
+  caption="Each step is an h4 with its number and a Show or Hide hint that follows its open state. Open Import the parts to see it update."
+/>
+
+## Styling
+
+Style the parts with the attributes below. This turns the chevron as its panel opens, mirrors it in right to left with `:dir(rtl)`, and dims disabled triggers:
+
+<StyleTabs>
+
+```css
+[data-slot="accordion-trigger"] {
+  & > svg {
+    rotate: -90deg;
+
+    &:dir(rtl) {
+      rotate: 90deg;
+    }
+  }
+
+  &[data-open] > svg {
+    rotate: 0deg;
+  }
+
+  &[data-disabled] {
+    color: gray;
+  }
+}
+```
+
+```tsx
+<AccordionTrigger className="data-disabled:text-gray-500 [&>svg]:-rotate-90 rtl:[&>svg]:rotate-90 data-open:[&>svg]:rotate-0" />
+```
+
+</StyleTabs>
+
+### AccordionPanel [#styling-accordionpanel]
+
+
+## Data Attributes
+
+### Accordion [#data-attributes-accordion]
+
+<DataAttributesTable component="accordion" />
+
+### AccordionItem [#data-attributes-accordionitem]
+
+<DataAttributesTable component="accordion" />
+
+### AccordionHeader [#data-attributes-accordionheader]
+
+<DataAttributesTable component="accordion" />
+
+### AccordionTrigger [#data-attributes-accordiontrigger]
+
+<DataAttributesTable component="accordion" />
+
+### AccordionPanel [#data-attributes-accordionpanel]
+
+<DataAttributesTable component="accordion" />
+
+## API Reference
+
+<PropsTable component="accordion" />
+
+## Data Attributes
+
+<DataAttributesTable component="accordion" />
+
+## Accessibility
+
+The accordion follows the [WAI-ARIA accordion pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/). Every line below is an automated test.
+
+
+Beyond the pattern's baseline:
+
+
+Every panel is a region labelled by its trigger, so screen readers can list open panels as landmarks. With many panels open at once, such as `multiple` with Expand all, keep the number of items modest so that list stays short.
+
+Screen readers hear the same thing in each tested framework, recorded by a virtual screen reader:

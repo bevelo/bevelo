@@ -1,0 +1,29 @@
+---
+title: Styling
+description: The attributes are the API; tokens come from @bevelo/styles by default, theming from data-theme.
+---
+
+The attributes are the API. A component puts its state in `aria-*` and `data-*` attributes and never in class names, so a stylesheet — yours or `@bevelo/styles` — can select on exactly the state the behaviour is in.
+
+```css
+[data-state="pending"] { opacity: 0.7; cursor: progress; }
+[role="tab"][aria-selected="true"] { font-weight: 600; }
+input[aria-invalid="true"] { border-color: var(--danger); }
+[role="region"][data-state="open"] { display: block; }
+```
+
+The attributes worth knowing, in the order a stylesheet usually needs them:
+
+- `data-state` — the interaction state the machine is in (`open` and `closed`, `pending`, `active` and `inactive`, `empty` and `filled`). `data-disabled`, `data-orientation`, `data-invalid`, `data-required` and `data-readonly` follow the same idea. The boolean ones are present-and-empty when true, so select `[data-disabled]`, not `[data-disabled="true"]`.
+- `aria-expanded`, `aria-selected`, `aria-checked`, `aria-pressed`, `aria-invalid`, `aria-busy` — the ARIA contract doubles as the styling hook, so what a screen reader hears and what you style can never disagree.
+- `data-part` on the structural sub-elements (`input`, `list`, `item`, `panel`), so a rule can name a part without depending on the tag a component happened to choose; `data-value` carries the item's value where one exists.
+
+## Tokens
+
+`@bevelo/styles` exports `tokens.css` — colour, spacing, radius, type and motion as CSS custom properties — and nothing else by default: `index.css` is the tokens, and `base.css` is an optional starting look written against the attributes above for hosts that want the kit's own component styling. A host with its own design language imports the tokens and writes rules against the attributes; a host that wants the kit's look imports `base.css` as well.
+
+## Theming
+
+The tokens have light and dark values. `prefers-color-scheme` picks one by default; `data-theme="light"` or `data-theme="dark"` on the html element pins one. This site's header toggle writes the theme, and the examples below follow it because they import the same tokens.
+
+Reduced motion is a media query, not a prop: transitions and keyframes are dropped under `prefers-reduced-motion: reduce`. Colour is never the only signal for state — every state that is visible also has an attribute a test can read.

@@ -1,5 +1,5 @@
 {
-  "name": "@ui-kit/playground",
+  "name": "@bevelo/playground",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,14 +11,14 @@
     "fixtures:check": "node scripts/generate-fixtures.mjs --check"
   },
   "dependencies": {
-    "@ui-kit/core": "workspace:*",
-    "@ui-kit/date": "workspace:*",
-    "@ui-kit/dnd": "workspace:*",
-    "@ui-kit/examples": "workspace:*",
-    "@ui-kit/motion": "workspace:*",
-    "@ui-kit/react": "workspace:*",
-    "@ui-kit/shortcuts": "workspace:*",
-    "@ui-kit/styles": "workspace:*",
+    "@bevelo/core": "workspace:*",
+    "@bevelo/date": "workspace:*",
+    "@bevelo/dnd": "workspace:*",
+    "@bevelo/examples": "workspace:*",
+    "@bevelo/motion": "workspace:*",
+    "@bevelo/react": "workspace:*",
+    "@bevelo/shortcuts": "workspace:*",
+    "@bevelo/styles": "workspace:*",
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },

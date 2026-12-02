@@ -1,0 +1,38 @@
+---
+title: Parts and composition
+description: Assemble a component's parts and choose what each one renders.
+---
+
+Components that render named parts can ship a composition surface — most of the catalog does; check the barrel for `XxxRoot` exports (slider, tabs, field, avatar, badge and a few others render `data-part`s but have no generated surface). Where it exists: `XxxRoot` creates the instance and provides it to the parts below, and each `data-part` the component renders gets a named export — `CardRoot` with `CardTitle`, `CardDescription`, `CardContent`, `CardAction`, and `Menu` included (`MenuRoot`, `MenuItem`, `MenuLabel`, `MenuIcon`).
+
+```tsx
+import { CardAction, CardContent, CardDescription, CardRoot, CardTitle, Button } from "@bevelo/solid";
+
+export function ProjectCard() {
+  return (
+    <CardRoot title="Project details" description="Last updated today." action={["Share"]}>
+      <CardTitle>Project details</CardTitle>
+      <CardDescription>Last updated today.</CardDescription>
+      <CardContent><p>Milestone two is on track.</p></CardContent>
+      <CardAction><Button label="Share" /></CardAction>
+    </CardRoot>
+  );
+}
+```
+
+Conditional parts need their prop set to exist at all — `card` renders `title`, `description` and `action` only when the matching prop is non-empty, which is why the root above carries them even though the parts supply the markup.
+
+## Your element, their contract
+
+A part renders the element the component chose for it — or the tag you pass as `as` — with your props and its children as content. The part's own contract (role, `aria-*`, `data-*`, listeners) is projected onto that element and kept current as state changes; because Solid's props proxy is read per prop, contract updates flow through the projection rather than re-rendering your JSX.
+
+Two limits to know:
+
+- A part resolves by name to the **first** match in document order — there is no index or scope selection.
+- There is **no server projection**: the root creates the instance in the component body, so it throws during SSR like the plain wrapper — gate it behind your client-only mechanism.
+
+Parts must live inside their `Root` — the context lookup throws otherwise.
+
+## Custom parts
+
+`usePrimitive(factory, options)` and `usePart(handle, name)` from `@bevelo/solid/headless` are the pair the generated files use; call them yourself when a component's surface does not cover your layout — see [custom parts](/docs/solid/custom-parts).

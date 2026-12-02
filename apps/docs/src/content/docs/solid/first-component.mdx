@@ -1,0 +1,29 @@
+---
+title: First component
+description: A button in Solid, from import to press.
+---
+
+Import the component and render it in JSX. Props are attributes; the press callback is `onPress` and receives `(event, details)`.
+
+```tsx
+import { createSignal } from "solid-js";
+import { Button } from "@bevelo/solid";
+
+export function Example() {
+  const [log, setLog] = createSignal("nothing pressed yet");
+  return (
+    <div class="stack">
+      <div class="row">
+        <Button label="Save" onPress={(_event, details) => setLog("pressed via " + details.source)} />
+      </div>
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+```
+
+## Controlled and uncontrolled
+
+`defaultValue` seeds an uncontrolled component; `value` plus the change callback drives a controlled one — the same contract as the React, Vue and Svelte adapters, because all four wrap the same kernel factories. Because Solid's reactivity is fine-grained, a signal update re-runs only the expressions that read it; the component's own element is mounted once and patched by the kernel, never re-created by the renderer.
+
+Every variant runs live in the [component pages](/docs/solid/components), each mounted by the Solid adapter.

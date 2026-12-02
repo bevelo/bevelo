@@ -4,7 +4,7 @@ The browser gates for the apps. Unit tests run in jsdom, which has no layout, no
 module graph and no prerendered document; everything this folder asserts is a thing
 jsdom cannot see.
 
-The docs site is **apps/docs-tanstack** (see [docs/README.md](../docs/README.md)), so two
+The docs site is **apps/docs** (see [docs/README.md](../docs/README.md)), so two
 of the three projects below point at it.
 
 - **docs** (`tests/docs.spec.ts`) - the docs site as a reader meets it: a component
@@ -17,7 +17,7 @@ of the three projects below point at it.
 - **playground** (`tests/playground.spec.ts`) - the sink renders all 115 tiles, the
   planned chip filters them down to its 34, and the schema-derived prop panel
   changes the preview DOM when `disabled` is toggled.
-- **docs-tanstack** (`tests/docs-tanstack.spec.ts`) - the TanStack Start + fumadocs
+- **docs-app** (`tests/docs-app.spec.ts`) - the TanStack Start + fumadocs
   mechanics: a component page's framework tabs mount a real Vue, Solid or Svelte
   component that logs its own press, `/for/vue/components/select` opens on Vue,
   `/llms.txt` and `/docs/components/button.md` are Markdown, a guide page renders
@@ -33,7 +33,7 @@ pnpm verify:e2e      # same thing, for the verify chain (NOT part of `verify`)
 
 `pnpm test:e2e` builds first because the suite runs against built output
 (`pnpm build:apps`): the playground preview serves `apps/playground/dist`, and the
-docs preview serves the `dist/` that `pnpm --filter @ui-kit/docs-tanstack build`
+docs preview serves the `dist/` that `pnpm --filter @bevelo/docs build`
 writes, through the app's own `server.mjs`. Running
 `pnpm exec playwright test -c e2e/playwright.config.ts` directly skips the build
 and tests whatever is there.
@@ -57,19 +57,19 @@ nor blocks it:
 
 The docs site is not served as a directory of files: the app's `server.mjs` is the
 only way to run its route handlers (`/llms.txt`, the `*.md` pages through the
-rewrite in `apps/docs-tanstack/src/server.ts`, `/api/search`, the OG images)
+rewrite in `apps/docs/src/server.ts`, `/api/search`, the OG images)
 exactly as a deployment would.
 
 Because `build:apps` builds the docs app, do not run another docs build (or a docs
 dev server) at the same time as this suite: its generators rewrite
-`apps/docs-tanstack/src/generated` and `src/content/docs/changelog.mdx` while the
+`apps/docs/src/generated` and `src/content/docs/changelog.mdx` while the
 suite's server is serving the same tree, so a concurrent build races the pages it is
 being tested on.
 
 ## Coverage
 
 ```sh
-pnpm coverage        # vp test run --coverage in @ui-kit/core
+pnpm coverage        # vp test run --coverage in @bevelo/core
 ```
 
 `packages/core/vite.config.ts` sets the v8 provider and the thresholds
@@ -80,7 +80,7 @@ whole module or branch family going untested does.
 
 ## The docs site's own theme toggle
 
-`apps/docs-tanstack` has no bespoke theme script: its root route wraps every page
+`apps/docs` has no bespoke theme script: its root route wraps every page
 in fumadocs' `RootProvider`, whose theme switch (`[data-theme-toggle]`, labelled
 "Toggle Theme") is the app's own toggle. The test drives that button and asserts the
 two things the stylesheet depends on - the `dark`/`light` class on `<html>` and

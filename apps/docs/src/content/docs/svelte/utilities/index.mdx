@@ -1,0 +1,9 @@
+---
+title: Utilities
+description: The framework-free helpers a Svelte app wires itself — the async options machine and the shortcut registry.
+---
+
+Two helpers ui-sdk ships as Svelte functions have no `@bevelo/svelte` counterpart here, on purpose: `useAsyncOptions` and `useShortcut` would each own a second source of truth next to the core machine and the key registry. The Svelte surface is the same machinery every adapter uses, wired from your own runes and lifecycle — a state machine for async options, a registry for shortcuts.
+
+- [Async options](/docs/svelte/utilities/async-options) — `initialAsyncOptions`/`asyncOptionsStep`/`canLoadMore` from `@bevelo/core`, plus the Svelte glue that runs requests, honours aborts and schedules debounce wake-ups.
+- [Shortcuts](/docs/svelte/utilities/shortcuts) — `createShortcuts`, `formatShortcut` and `matchesShortcut` from `@bevelo/shortcuts`: one document listener, named scopes, layer awareness.

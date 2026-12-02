@@ -1,0 +1,28 @@
+---
+title: Styling and animation
+description: Components are styled through their data attributes and design tokens, not through class names on internals you do not own.
+---
+
+Every component publishes its state and structure as attributes: `data-state`, `data-part`, `data-disabled`, `data-orientation`, the ARIA contract, and per-part hooks like `data-part="input"`. Design tokens carry color, spacing and type. That contract is the styling API — the internals are kernel-rendered DOM, so there are no stable class names to target.
+
+```css
+[data-slot="button"][data-state="pending"] { opacity: 0.7; }
+[data-disabled] { cursor: not-allowed; }
+```
+
+The full attribute list is on the [styling guide](/docs/guides/styling) and [data attributes](/docs/data-attributes) pages; the token set is on [tokens](/docs/tokens).
+
+## Scoped styles will not reach the internals
+
+Svelte's scoped styles compile `.foo` into `.foo.svelte-<hash>` — the hash class is added to elements Svelte compiles, and the kernel creates its internals with `createElement`, so they never carry it. A scoped rule silently matches nothing inside a component.
+
+Two honest options:
+
+- `:global(.foo)` — the escape hatch, which makes the selector match everywhere including inside kit components.
+- A global stylesheet keyed on `data-*` attributes, which is what the contract is designed for.
+
+Prefer the second, same as Vue: the attribute selectors are documented, stable across all five adapters, and survive internals churn.
+
+## Animation
+
+State transitions are CSS-first: `[data-state]` changes are ordinary attribute changes, so transitions and keyframes on the attribute selectors animate open/close, hover and pending states with zero JS. For motion that needs JavaScript — springs, gestures, sequenced reveals — `@bevelo/motion` is framework-free; the [motion guide](/docs/core/behaviors/motion) covers it. Note the adapter renders into a host element inside your component, so `{@attach}`-style lifecycle tricks on internals are not yours to write — drive motion through the attributes or `@bevelo/motion`.

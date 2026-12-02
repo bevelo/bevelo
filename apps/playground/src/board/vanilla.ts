@@ -1,8 +1,8 @@
 import "./board.css";
-import { sortableBoardStrictPrimitive } from "@ui-kit/core/primitives/sortable-board-strict";
-import { bindSortableBoard } from "@ui-kit/core/bindings/sortable-board";
-import type { AttrValue } from "@ui-kit/core";
-import { createDragMotion } from "@ui-kit/motion";
+import { sortableBoardStrictPrimitive } from "@bevelo/core/primitives/sortable-board-strict";
+import { bindSortableBoard } from "@bevelo/core/bindings/sortable-board";
+import type { AttrValue } from "@bevelo/core";
+import { createDragMotion } from "@bevelo/motion";
 import { demoFlags } from "./flags";
 
 type Board = readonly { readonly id: string; readonly items: readonly string[] }[];

@@ -1,0 +1,21 @@
+---
+title: Installation
+description: The custom-element adapter and what it needs beside it.
+---
+
+```bash
+pnpm add @bevelo/core @bevelo/web
+```
+
+`@bevelo/web` depends only on `@bevelo/core`; there is no framework peer to install. Importing `@bevelo/web/elements` defines every pre-built tag as a side effect and is safe on a server — with no custom-element registry it defines nothing.
+
+The stylesheet is optional, as with every adapter: `@bevelo/styles` ships the design tokens by default, with `base.css` as an optional look written against the attributes components emit. Elements render into light DOM by default — no shadow root — so the page-global stylesheet reaches them; a definition that opts into `shadow` needs the styles inside the shadow root instead.
+
+```bash
+pnpm add @bevelo/styles
+```
+
+```ts
+import "@bevelo/styles/index.css";
+import "@bevelo/styles/base.css"; // optional: the kit's component look
+```

@@ -17,7 +17,7 @@
 // The kit's tokens, the examples' layout classes, then the reference kit's
 // example style layer (tokens, base and per-component rules, scoped to
 // [data-example] - the stage is the scope), then this app's chrome.
-import "@ui-kit/styles/tokens.css";
+import "@bevelo/styles/tokens.css";
 import "./experiments.css";
 import { renderExperiments, renderOfficial } from "./experiments";
 import { renderBehaviorProbes } from "./behavior-probes";
@@ -47,10 +47,10 @@ const framework = params.get("framework") ?? "react";
 
 if (!params.has("official")) {
   await Promise.all([
-    import("@ui-kit/examples/styles.css"),
-    import("@ui-kit/examples/styles/index.css"),
+    import("@bevelo/examples/styles.css"),
+    import("@bevelo/examples/styles/index.css"),
     import("./index.css"),
-    import("@ui-kit/examples/experiments.css"),
+    import("@bevelo/examples/experiments.css"),
   ]);
 }
 
@@ -197,7 +197,7 @@ if (params.has("official")) {
     reportMissing(
       known ? `No ${framework} fixture for ${fixture}` : `No fixture named ${fixture}`,
       known
-        ? `${fixture} has ${available.join(", ")}. Add the example under examples/components/${fixture}/${framework}/ and regenerate (pnpm --filter @ui-kit/playground fixtures).`
+        ? `${fixture} has ${available.join(", ")}. Add the example under examples/components/${fixture}/${framework}/ and regenerate (pnpm --filter @bevelo/playground fixtures).`
         : `The fixture list is generated from examples/components; this page has no entry for that name.`,
     );
   } else {

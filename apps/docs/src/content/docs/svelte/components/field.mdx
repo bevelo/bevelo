@@ -1,0 +1,71 @@
+---
+title: "Field"
+description: "Layout and description around a control the host supplies: a caption, an optional hint, an optional error, and the ids that connect them. It is deliberately not an input — the control's props (value, type, items) belong to the control, and a field that guessed them would be a second input."
+---
+
+<ComponentMeta component="field" />
+
+Field is layout and description around a control the host supplies: a caption, an optional hint, an optional error, and the ids that connect them. It is deliberately not an input — the control's props (`value`, `type`, `items`) belong to the control, and a field that guessed them would be a second input.
+
+## Usage
+
+`label` is the caption, `hint` the help text, `error` the message. The field does not render a control — `children` is a list of element descriptions the host wires by hand: the control's `id` and `aria-describedby` come from an explicit `id` prop or from the api's `controlId()`, `labelId()` and `describedBy()`.
+
+```svelte
+<script>
+  import type { Child } from "@bevelo/core";
+
+  const control: Child[] = [
+    {
+      tag: "input",
+      attrs: {
+        type: "email",
+        id: "account-email",
+        "aria-describedby": "account-email-hint",
+        required: true,
+      },
+    },
+  ];
+</script>
+
+<Field id="account-email" label="Email" hint="We use it for sign-in only." required children={control} />
+```
+
+In React there is also a composed form: `<Field>` accepts `FieldLabel`, `FieldDescription` and `FieldError` parts as real children — `<Field><FieldLabel>Email</FieldLabel><Input type="email" /><FieldDescription>…</FieldDescription></Field>` — and the presence of a part switches the field into composition mode.
+
+<ComponentExample name="field/basic"
+  caption={"An explicit id makes the wiring plain: the caption's for and the control's id are the same, and aria-describedby names the hint the field rendered."} />
+
+## Ids
+
+With an explicit `id` the ids are predictable: `<id>` for the control, `<id>-label`, `<id>-hint`, `<id>-error` for the messages. Without one the field generates `ui-field-N`; in a React host a ref is only set after the first render, so a control fed generated ids must be updated in an effect — or the host should pass `id` for stable server-rendered markup.
+
+`describedBy()` names only the messages that are currently rendered, so it is empty, one id, or two — and it changes when a hint or error appears, which is why the host re-reads it rather than copying it once.
+
+## Groups and Parts
+
+`items` instead of `children` makes the field a native `fieldset`: the caption becomes the legend, the fields are laid out in a group, and `disabled` disables them all at once.
+
+`parts` is composed mode: the host places `FieldLabel`, `FieldDescription` and `FieldError`, so the caption, hint and error render even while their text props are empty — a part can only be taken over when the element exists.
+
+## States
+
+`required` adds `data-required` and an asterisk marked `aria-hidden` — it does not set `required` on the control, and `invalid` only styles the wrapper: the control still needs its own `required` and `aria-invalid`. `disabled` marks the field and swallows a click on the caption so it cannot activate a disabled control; it does not disable the control either. Field has no keyboard interaction of its own — the control it wraps owns the keys.
+
+<ComponentExample name="field/invalid"
+  caption={"Both messages are rendered, so describedBy names both, hint first. The control carries aria-invalid and the two ids; the field's own data-invalid is only for styling."} />
+
+<ComponentExample name="field/disabled"
+  caption={"The field marks itself disabled and stops its caption from activating anything, but the control is still the host's to disable — both are shown together here."} />
+
+## Keyboard
+
+<ComponentTable component="field" />
+
+## Notes
+
+<ComponentNotes component="field" />
+
+## API
+
+<PropsTable component="field" />

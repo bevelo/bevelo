@@ -5,8 +5,8 @@
 // forms-airlines, drag-toasts).
 //
 // Every demo here is a composition of primitives that already exist; no new
-// primitive was added. The toast tile is @ui-kit/dnd's pointer sensor plus
-// @ui-kit/motion's animate. The form tiles use the sink's own field pattern
+// primitive was added. The toast tile is @bevelo/dnd's pointer sensor plus
+// @bevelo/motion's animate. The form tiles use the sink's own field pattern
 // (FormField below, the same markup as tiles.tsx's TileField, plus a hint and an
 // error that can be wired to the control's describedBy).
 //
@@ -25,13 +25,13 @@
 
 import { useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { formatFileSize } from "@ui-kit/core";
-import type { Token } from "@ui-kit/core";
-import { createPointerSensor, systemClock } from "@ui-kit/dnd";
-import type { PointerSensorState } from "@ui-kit/dnd";
-import { animate, createScheduler, easeOutCubic } from "@ui-kit/motion";
-import type { Animation } from "@ui-kit/motion";
-import { Button, FileInput, Input, Radio, TokenInput } from "@ui-kit/react";
+import { formatFileSize } from "@bevelo/core";
+import type { Token } from "@bevelo/core";
+import { createPointerSensor, systemClock } from "@bevelo/dnd";
+import type { PointerSensorState } from "@bevelo/dnd";
+import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
+import type { Animation } from "@bevelo/motion";
+import { Button, FileInput, Input, Radio, TokenInput } from "@bevelo/react";
 import type { Tile } from "./tiles";
 import "./tiles-forms.css";
 

@@ -48,7 +48,7 @@ function ssrFixtures(): Plugin {
       if (fixture === null || page === null || !(RENDERERS as readonly string[]).includes(framework)) {
         res.statusCode = 404;
         res.end(
-          `No server renderer for ${framework || "that framework"}. The playground server-renders ${RENDERERS.join(", ")}: the Vue, Solid and Svelte adapters build their DOM through @ui-kit/core's renderer, which needs a document, so those are client-rendered only.`,
+          `No server renderer for ${framework || "that framework"}. The playground server-renders ${RENDERERS.join(", ")}: the Vue, Solid and Svelte adapters build their DOM through @bevelo/core's renderer, which needs a document, so those are client-rendered only.`,
         );
         return;
       }

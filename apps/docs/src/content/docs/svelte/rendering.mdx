@@ -1,0 +1,30 @@
+---
+title: Rendering
+description: How a component's description becomes DOM inside a Svelte tree.
+---
+
+Every component is authored once in `@bevelo/core` as a factory: props in, a description tree plus an `api` out. The Svelte adapter's job is lifetime and placement — nothing else.
+
+## The pipeline
+
+Each `*.svelte` wrapper is a headless composition: the script creates the primitive instance with `usePrimitive`, derives each part with `handle.part(name)`, and renders the parts as Svelte elements — `<svelte:element this={part.tag} {...partProps(part, rest)}>`. The primitive owns the attributes and listeners; Svelte owns every node, so rune updates and the primitive's state flow through the same reactivity. Prop changes flow into `instance.update(...)` through the getter `usePrimitive` was given; destroying the component disposes the instance.
+
+```svelte
+<script lang="ts">
+  import { Button } from "@bevelo/svelte";
+</script>
+
+<Button label="Save" />
+```
+
+That is the whole story for the generated wrappers — the factory call is the only line that differs per component.
+
+## Where the DOM lives
+
+- **Inline components** render inside your tree, in place.
+- **Content slots** — Svelte has no portal primitive, so the adapter renders your `children` snippet into a host-owned `span` first, then **moves** that span into the slot element the description declares. The nodes keep their Svelte ownership and reactivity on the other side; with no slot the span simply stays where it rendered.
+- **Popup panels** mount into a layer root the platform owns, out of reach of `overflow` ancestors.
+
+## Client-only
+
+The instance is created when the component initializes and the factory builds real DOM immediately — there is no described pass — so rendering during SSR throws on the missing `document`. Gate components behind `{#if browser}` from `$app/environment` (or a mounted flag) and let the client build fresh. See [server rendering](/docs/svelte/server-rendering).

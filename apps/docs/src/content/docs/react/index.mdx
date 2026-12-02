@@ -1,0 +1,60 @@
+---
+title: React
+description: The React adapter places each component's element inside a container your JSX owns, and forwards props to the description the kernel renders.
+---
+
+`@bevelo/react` is the thinnest of the adapters: a component in React is the same factory every framework gets, wrapped once so JSX can carry it. The wrapper creates one container element, mounts the component's description inside it, and re-renders the container when props change. It never re-implements behaviour — focus, keyboard and ARIA all live in `@bevelo/core`.
+
+```tsx
+import { Button, Slider } from "@bevelo/react";
+
+<Button label="Save" onPress={save} />
+<Slider defaultValue={30} onValueChange={setLevel} />
+```
+
+Every component is importable from the barrel or from its own subpath (`@bevelo/react/button`), and every subpath exports the component and its props type. The pages in this section cover installation, your first component, how events and JSX content map onto the kit's contract, and how the adapter compares to the reference implementation.
+
+
+Every component also has a live, copyable example on its page under [/docs/react/components](/docs/react/components).
+
+<Cards>
+<Card title="Installation" href="/docs/react/installation">
+The package and what it depends on.
+</Card>
+<Card title="First component" href="/docs/react/first-component">
+A button in JSX, end to end.
+</Card>
+<Card title="State and events" href="/docs/react/state-and-events">
+Event aliases, JSX children, and the conversion the renderer owns.
+</Card>
+<Card title="React parity" href="/docs/react/react-parity">
+Where the adapter matches the reference implementation, and where it differs.
+</Card>
+<Card title="Forms" href="/docs/react/forms">
+Submission, carriers and the controls that do not join a form yet.
+</Card>
+<Card title="Server rendering" href="/docs/react/server-rendering">
+The described pass, hydration, and carriers in the HTML.
+</Card>
+<Card title="Popups" href="/docs/react/popups">
+The layer root, compound overlays and controlled open.
+</Card>
+<Card title="Lists and menus" href="/docs/react/lists-and-menus">
+Data-driven options, the async state machine, virtual lists.
+</Card>
+<Card title="Styling and animation" href="/docs/react/styling-and-animation">
+The data-attribute styling contract and CSS-first motion.
+</Card>
+<Card title="Parts and composition" href="/docs/react/parts-and-composition">
+Assemble a component's parts and choose what each renders.
+</Card>
+<Card title="Custom parts" href="/docs/react/custom-parts">
+Build your own composition surface.
+</Card>
+<Card title="Controllers" href="/docs/react/controllers">
+Imperative access, or why you probably do not need it.
+</Card>
+<Card title="Rendering" href="/docs/react/rendering">
+How a component's description becomes DOM.
+</Card>
+</Cards>

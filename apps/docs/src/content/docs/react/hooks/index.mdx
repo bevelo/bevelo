@@ -1,0 +1,9 @@
+---
+title: Hooks
+description: The React-facing helpers that are not hooks — the async options machine and the shortcut registry, wired from your own effects.
+---
+
+Two ui-sdk hooks have no counterpart here, on purpose: `useAsyncOptions` and `useShortcut`. The request lifecycle and the key registry are host policy and framework-free core, so React hosts wire the same machinery every adapter uses — a state machine for async options, a registry for shortcuts — from their own effects rather than from kit hooks that would own a second source of truth.
+
+- [Async options](/docs/react/hooks/async-options) — `initialAsyncOptions`/`asyncOptionsStep`/`canLoadMore` from `@bevelo/core`, plus the React glue that runs requests, honours aborts and schedules debounce wake-ups.
+- [Shortcuts](/docs/react/hooks/shortcuts) — `createShortcuts`, `formatShortcut` and `matchesShortcut` from `@bevelo/react/shortcuts`: one document listener, named scopes, layer awareness.

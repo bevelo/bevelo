@@ -1,0 +1,337 @@
+---
+title: Dialog
+description: Open a focused task over the page.
+---
+
+<ComponentMeta component="dialog" />
+
+A dialog gives a task its own space: share a link, edit a record, or collect a few details. It manages focus, Escape, outside presses, and returning to where you started.
+
+<ComponentExample
+  name="dialog/basic"
+  caption="Open Share, then close it with either Close button, Escape, or a press outside. Focus returns to Share."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build a `Dialog`:
+
+```text
+Dialog
+├── DialogTrigger
+├── DialogBackdrop
+└── DialogContent
+    ├── DialogTitle
+    ├── DialogDescription
+    └── DialogClose
+```
+
+The title names the dialog; the description gives it context. A dialog can have several Close parts. Give an icon-only close button an accessible name, as the first example does.
+
+The backdrop is optional. Without one, style the content’s `::backdrop`. For a question that requires an explicit answer, use [Alert Dialog](./alert-dialog).
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@bevelo/react/dialog"
+
+function Example() {
+  return (
+    <Dialog>
+      <DialogTrigger>Open</DialogTrigger>
+      <DialogBackdrop />
+      <DialogContent>
+        <DialogTitle>Project details</DialogTitle>
+        <DialogDescription>
+          Review the details before continuing.
+        </DialogDescription>
+        <DialogClose>Close</DialogClose>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export { Example }
+```
+
+## Build Your Own
+
+`@bevelo/react/dialog` comes with a ready-made Dialog. If you'd like to build your own, with your own names, start from the `dialog` primitive in `@bevelo/core`:
+
+```ts title="share.ts"
+"use client"
+
+import { dialog } from "@bevelo/core/dialog"
+import { createParts } from "@bevelo/react/primitive"
+
+const {
+  Root: Share,
+  Trigger: ShareTrigger,
+  Backdrop: ShareBackdrop,
+  Content: SharePanel,
+  Title: ShareTitle,
+  Description: ShareDescription,
+  Close: ShareClose,
+} = createParts(dialog, {
+  trigger: "button",
+  backdrop: "div",
+  content: "div",
+  title: "h2",
+  description: "p",
+  close: "button",
+})
+
+export {
+  Share,
+  ShareBackdrop,
+  ShareClose,
+  ShareDescription,
+  SharePanel,
+  ShareTitle,
+  ShareTrigger,
+}
+```
+
+```tsx
+<Share>
+  <ShareTrigger>Share</ShareTrigger>
+  <ShareBackdrop />
+  <SharePanel>
+    <ShareTitle>Share this page</ShareTitle>
+    <ShareDescription>Anyone with the link can view it.</ShareDescription>
+    <ShareClose>Done</ShareClose>
+  </SharePanel>
+</Share>
+```
+
+Each part keeps the behavior, state and data attributes of its ready-made counterpart: the content opens in the top layer, traps focus and makes the page inert. See [Rendering](../rendering) and [Custom Parts](../custom-parts) for more.
+
+## Scrollable Content
+
+Keep the header and actions outside the scrolling area. A viewport height limit, a shrinking middle grid row, and `overflow-y: auto` keep long content usable. `initialFocus="content"` focuses the dialog itself so reading starts at the top.
+
+<ComponentExample
+  name="dialog/scrollable"
+  caption="Open Scrollable Content in a short window. Scroll the terms while the title and Decline/Accept buttons stay in view."
+/>
+
+## Forms
+
+A form with `method="dialog"` closes the dialog on a valid submission. The submit button’s `value` becomes the `returnValue`, just like a Close part’s `value`. An ordinary form stays open until you close the dialog yourself.
+
+<ComponentExample
+  name="dialog/form"
+  caption="Open New Article and choose Save Draft or Publish. The console logs the submitted button's value. An empty title prevents submission."
+/>
+
+## Focus
+
+Use `initialFocus` to pick where focus starts, and `finalFocus` to choose where it goes after closing. Each takes a selector, an element or a function returning one. The default returns to the trigger, or to the element focused before a controller opened the dialog. See [popup focus](../popups#focus) for the shared focus rules.
+
+```tsx
+<DialogContent
+  initialFocus="#invite-email"
+  finalFocus={() => nextStep.current}
+/>
+```
+
+## Controlled
+
+Pass `open` and update it in `onOpenChange`. Cancel a proposed change with `details.cancel()`. `onOpenChangeComplete` reports when opening or closing has finished; see [state and events](../state-and-events) for the common change contract.
+
+<ComponentExample
+  name="dialog/controlled"
+  caption="Check Open or press Notification Settings, then close the dialog. The console logs each change, its reason and when it finishes."
+/>
+
+## Keyboard Shortcut
+
+A trigger’s `shortcut` opens it from the keyboard. `mod+j` means Command+J on Apple platforms and Control+J elsewhere. The Shortcut part displays the right keys and the trigger exposes `aria-keyshortcuts`.
+
+<ComponentExample
+  name="dialog/shortcut"
+  caption="Press Command+J or Control+J to open New contact. The button shows the keys, and Escape returns focus to it."
+/>
+
+## Animation
+
+The content and backdrop have `data-starting-style` while they open and `data-ending-style` while they close. Transition from those states, and the dialog stays mounted until the exit finishes. `onOpenChangeComplete` runs after the transition, and `keepMounted` keeps the content in the page while closed.
+
+<StyleTabs>
+
+```css
+[data-slot="dialog-content"] {
+  transition:
+    opacity 0.2s,
+    translate 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.96;
+  }
+
+  &[data-ending-style] {
+    transition-duration: 0.15s;
+  }
+}
+```
+
+```tsx
+<DialogContent className="transition-[opacity,translate,scale] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:translate-y-4 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:translate-y-4 data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-150" />
+```
+
+</StyleTabs>
+
+<ComponentExample
+  name="dialog/animation"
+  caption="Open the dialog and close it. The console logs when each animation finishes; focus returns as closing starts."
+/>
+
+## Modal
+
+`modal` controls how the dialog shares the page:
+
+- `true`, the default, makes the page inert, locks scrolling, and keeps Tab inside.
+- `"trap-focus"` keeps Tab inside while the page can still scroll and receive clicks. A click on the page also closes the dialog, unless `closeOnOutsidePress` is false.
+- `false` puts the dialog beside the page and lets focus leave it. Escape closes it while focus is inside; outside presses close it only when `closeOnOutsidePress` is enabled.
+
+To keep a small part of the page usable while a modal dialog is open, like a chat launcher, pass it to `persistentElements`: an array of elements or selectors, or a function returning elements when the dialog opens. Persistent elements don't change stacking on their own.
+
+Dialogs render where you put them and use the browser's top layer. Set `container` when their DOM needs to live elsewhere, like a shadow root. The [popup guide](../popups#mounting-and-containers) covers containers and iframes.
+
+<ComponentExample
+  name="dialog/modal"
+  caption="Choose a mode, open Notes, and try Tab or clicking the page. Check Close on outside press to compare dismissal."
+/>
+
+## Inside a Frame
+
+A dialog opens above the whole page. Set `inline` on the content to keep it and its backdrop where they are in the page, like inside an app preview. Your CSS sizes and places them in their frame. Pair it with `modal="trap-focus"` so the page around the frame stays usable.
+
+<ComponentExample
+  name="dialog/inline"
+  caption="Open Delete Draft. The dialog and its dim cover only the frame, and Tab stays inside the dialog."
+/>
+
+## Warn Before Closing a Dirty Form
+
+Set `dismissible` to false while there are unsaved changes. Escape, an outside press, or a back gesture then keeps the dialog open and reports `onDismissAttempt`. Explicit Close parts and controller calls still work, so you can offer a deliberate way out.
+
+<ComponentExample
+  name="dialog/dirty-form"
+  caption="Type a post, then press Escape or click outside. Keep editing returns to the field; Discard closes the dialog and clears the draft."
+/>
+
+## Nested Dialogs
+
+A dialog opened inside another joins its stack. Escape closes the topmost dialog and returns focus to its trigger. Closing the parent also closes its children. `data-nested-open` and `--dialog-stack` let you show which layer is active.
+
+<ComponentExample
+  name="dialog/nested"
+  caption="Open Account, then Change Password. Press Escape once to return to Account, and again to close it."
+/>
+
+## Opening from a Menu Item
+
+Render the dialog outside the menu and open it with the dialog’s controller. When the item disappears, the menu’s trigger becomes the place to return focus.
+
+<ComponentExample
+  name="dialog/from-menu"
+  caption="Open File Actions and choose Rename. Close the dialog to return focus to the File Actions button."
+/>
+
+## Opening from Anywhere
+
+Connect several triggers to one `createDialogController<Payload, Result>()`. Each trigger passes a `payload`; the content reads it from its state. `controller.open({ payload })` opens it from code and returns a promise that resolves when it closes, with the reason and any `returnValue`. Each trigger remains the return-focus target for the dialog it opened. See [controllers](../controllers) for the shared controller pattern.
+
+<ComponentExample
+  name="dialog/payload"
+  caption="Open a reminder from either unpaid invoice, or press Open from Code. The same dialog shows that invoice, and the console logs how it closed."
+/>
+
+## Presentation
+
+`presentation="sheet"` presents the same task as a sheet. Use `"auto"` to choose a sheet on small touch screens and a centered dialog elsewhere, decided each time it opens. A swipe down closes a dismissible sheet; a protected one springs back and reports a dismissal attempt.
+
+Style `data-presentation` to support both layouts. The sheet manages its own position and movement, so do not apply the centered dialog’s translation to it. `--sheet-backdrop` styles the dimmed page when no Backdrop part is present.
+
+<ComponentExample
+  name="dialog/presentation"
+  caption="Open Edit Profile as a sheet. On a touch screen, drag it down to dismiss it, or use Cancel or Save Changes."
+/>
+
+## Custom Rendering
+
+Every part takes `render`. Pass an element and its props merge with the part's, or a function that receives the props and the part's state.
+
+<ComponentExample
+  name="dialog/custom-rendering"
+  caption="Open View Details. The trigger's label and the description come from their state, and Close renders as a link."
+/>
+
+## Styling
+
+Each part has a `data-slot`, such as `dialog-content`, and shows its state through the attributes listed under [Data Attributes](#data-attributes). Use `data-open` and `data-closed` for each state, and `data-starting-style` and `data-ending-style` for transitions.
+
+### DialogContent [#styling-dialogcontent]
+
+
+### Viewport [#styling-viewport]
+
+
+## Data Attributes
+
+### DialogTrigger [#data-attributes-dialogtrigger]
+
+<DataAttributesTable component="dialog" />
+
+### DialogBackdrop [#data-attributes-dialogbackdrop]
+
+<DataAttributesTable component="dialog" />
+
+### DialogContent [#data-attributes-dialogcontent]
+
+<DataAttributesTable component="dialog" />
+
+### DialogClose [#data-attributes-dialogclose]
+
+<DataAttributesTable component="dialog" />
+
+## API Reference
+
+<PropsTable component="dialog" />
+
+## Data Attributes
+
+<DataAttributesTable component="dialog" />
+
+## Accessibility
+
+The trigger is a button that opens a dialog, and the dialog follows the [WAI-ARIA modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/): `aria-modal` while it's modal, labelled by its title, described by its description only while one is rendered. Every line below is an automated test.
+
+### Keyboard
+
+| Key                  | Does                                                                 |
+| -------------------- | -------------------------------------------------------------------- |
+| Enter, Space         | On the trigger, opens the dialog                                     |
+| Tab, Shift+Tab       | Moves through the dialog's controls, staying inside while it's modal |
+| Escape               | Closes the topmost dialog and returns focus to its trigger           |
+| A trigger's shortcut | Opens its dialog from anywhere on the page                           |

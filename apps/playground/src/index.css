@@ -1,5 +1,5 @@
 /* The harness's own chrome: the index page and the stage a fixture mounts into.
-   Nothing here dresses a component - that is @ui-kit/examples/styles, scoped to
+   Nothing here dresses a component - that is @bevelo/examples/styles, scoped to
    [data-example] - so this file only lays out the page and the frame. */
 
 html {

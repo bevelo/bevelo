@@ -1,7 +1,7 @@
 import { StrictMode, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { buttonPrimitive, switchPrimitive } from "@ui-kit/core";
-import { createParts } from "@ui-kit/react/headless";
+import { buttonPrimitive, switchPrimitive } from "@bevelo/core";
+import { createParts } from "@bevelo/react/headless";
 import "./headless.css";
 
 // Exactly the UI SDK shape: a primitive and the tags its parts render as.

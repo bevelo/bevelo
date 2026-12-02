@@ -8,8 +8,8 @@ import {
   SortableBoardStrictInstructions,
   SortableBoardStrictItem,
   SortableBoardStrictRoot,
-} from "@ui-kit/react/sortable-board-strict";
-import { createDragMotion } from "@ui-kit/motion";
+} from "@bevelo/react/sortable-board-strict";
+import { createDragMotion } from "@bevelo/motion";
 import { demoFlags } from "./flags";
 
 type Board = readonly { readonly id: string; readonly items: readonly string[] }[];

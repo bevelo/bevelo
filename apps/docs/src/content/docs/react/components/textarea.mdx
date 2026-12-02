@@ -1,0 +1,143 @@
+---
+title: Textarea
+description: Enter multiple lines of text, grow the field as you type, and connect it to a form.
+---
+
+<ComponentMeta component="textarea" />
+
+A textarea is a native multi-line text field for messages, notes and descriptions. It works inside a field and a form, can grow with its text, and reports the same change reasons as Input.
+
+<ComponentExample
+  name="textarea/basic"
+  caption="Click Message to focus the textarea, then type. Press Enter to start a new line."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Usage
+
+`Textarea` renders a native `<textarea>`. Pass `rows`, `placeholder`, `maxLength` and other native attributes directly.
+
+```tsx
+import { Textarea } from "@bevelo/react/textarea"
+
+function Example() {
+  return <Textarea aria-label="Message" placeholder="Type your message here…" />
+}
+
+export { Example }
+```
+
+## Field
+
+Wrap the textarea in a [Field](./field) to give it a visible label and a description. The field also supplies its `name` when the textarea has none.
+
+<ComponentExample
+  name="textarea/field"
+  caption="Click Feedback to focus the textarea. A screen reader reads the description with the field."
+/>
+
+## Auto Resize
+
+Set `autoResize` to grow and shrink the textarea with its text. CSS `min-height` and `max-height` set its limits; past the maximum, the text scrolls inside it.
+
+<ComponentExample
+  name="textarea/auto-resize"
+  caption="Type several lines in Notes. The textarea grows with each line until it reaches its maximum height, then scrolls. Delete the lines and it shrinks back."
+/>
+
+Browsers that support `field-sizing: content` size it natively. Elsewhere, the component measures it when the value changes, the form resets or its width changes.
+
+## Controlled
+
+Keep `value` in state and update it with `onValueChange`. Here the character count is derived from that value, and the native `maxLength` caps the text.
+
+<ComponentExample
+  name="textarea/controlled"
+  caption="Edit Bio and watch the character count under it. The textarea stops accepting text at 160 characters."
+/>
+
+Textarea shares Input's [change reasons](#reasons) and cancellation behavior. See [State and Events](../state-and-events) for the shared conventions.
+
+## Form
+
+A textarea submits its value through a native form under its field's `name`. Pass a controller from `createInputController()` to change it from outside, here to empty it after sending. The native `required` constraint blocks an empty message.
+
+<ComponentExample
+  name="textarea/button"
+  caption="Type a message and press Send Message. The console logs it and the textarea clears. Pressing Send Message while it's empty is blocked."
+/>
+
+[Controllers](../controllers) covers creating and sharing a controller.
+
+## Disabled
+
+Set `disabled` on the textarea or its field to prevent editing and leave it out of the tab order and the submitted values.
+
+<ComponentExample
+  name="textarea/disabled"
+  caption="Try to edit Reply or reach it with Tab. The disabled textarea keeps its value but can't be changed."
+/>
+
+## Invalid
+
+Set `invalid` on the field for an error your app decides. The field shows its error, associates it with the textarea and sets `aria-invalid`. [Field](./field#validation) covers native constraints and error matches.
+
+<ComponentExample
+  name="textarea/invalid"
+  caption="Focus Review. The textarea is marked invalid, and the error below says how long the review should be."
+/>
+
+## Submit Shortcut
+
+Set `submitShortcut` to submit the textarea's form from the keyboard. With `"mod+enter"`, Enter still starts a new line and Command or Control+Enter submits. With `"enter"`, Enter submits and Shift+Enter starts a new line. Without it, Enter always starts a new line, and neither submits while an input method is composing.
+
+```tsx
+import { Textarea } from "@bevelo/react/textarea"
+
+function Example() {
+  return (
+    <form action="/messages" method="post">
+      <Textarea
+        name="message"
+        aria-label="Message"
+        required
+        submitShortcut="mod+enter"
+      />
+      <button type="submit">Send</button>
+    </form>
+  )
+}
+
+export { Example }
+```
+
+The shortcut submits like the Send button, so `required` and the form's `onSubmit` still apply. Pass `onSubmit` to the textarea to handle the shortcut yourself instead. It receives the value, and the form doesn't submit.
+
+## Styling
+
+Style the native textarea directly, with `data-filled`, `data-disabled`, `data-readonly` and `data-required` for its states. Inside a field it also receives the field's validation attributes, such as `data-invalid`. For `autoResize`, set `min-height` and `max-height` to bound its growth. Use logical spacing so the text follows the surrounding direction.
+
+The textarea has a `data-slot` of `textarea`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### Textarea [#data-attributes-textarea]
+
+<DataAttributesTable component="textarea" />
+
+## API Reference
+
+<PropsTable component="textarea" />
+
+## Data Attributes
+
+<DataAttributesTable component="textarea" />
+
+## Accessibility
+
+There's no WAI-ARIA pattern for a multi-line text field. The textarea stays a native `<textarea>`, with standard text editing, selection, spell checking and form behavior. Give it a visible field label or an `aria-label`, and keep descriptions and errors in their field parts so they're associated with it.

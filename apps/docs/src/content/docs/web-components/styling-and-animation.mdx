@@ -1,0 +1,23 @@
+---
+title: Styling and animation
+description: Components are styled through their data attributes and design tokens, not through class names on internals you do not own.
+---
+
+Every component publishes its state and structure as attributes: `data-state`, `data-part`, `data-disabled`, `data-orientation`, the ARIA contract, and per-part hooks like `data-part="input"`. Design tokens carry color, spacing and type. That contract is the styling API — the internals are kernel-rendered DOM, so there are no stable class names to target.
+
+```css
+[data-slot="button"][data-state="pending"] { opacity: 0.7; }
+[data-disabled] { cursor: not-allowed; }
+```
+
+The full attribute list is on the [styling guide](/docs/guides/styling) and [data attributes](/docs/data-attributes) pages; the token set is on [tokens](/docs/tokens).
+
+## Light DOM is the default
+
+Elements render into the light DOM by default, so a plain stylesheet reaches every internal — no `::part`, no `::slotted`, no piercing selectors. That is deliberate: the `data-*` contract is what stays stable if an element ever opts into shadow roots, and it is identical to what React, Vue, Solid and Svelte consumers write.
+
+If you define your own element with `shadow: true`, the same rules apply inside the shadow root — style via the attributes, never via generated class names.
+
+## Animation
+
+State transitions are CSS-first: `[data-state]` changes are ordinary attribute changes, so transitions and keyframes on the attribute selectors animate open/close, hover and pending states with zero JS — and because the DOM is right there in your document, your existing CSS pipeline applies unchanged. For motion that needs JavaScript — springs, gestures, sequenced reveals — `@bevelo/motion` is framework-free; the [motion guide](/docs/core/behaviors/motion) covers it.

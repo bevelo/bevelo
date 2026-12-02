@@ -3,8 +3,8 @@ import { expect, test } from "playwright/test";
 /**
  * The docs site, read the way a reader meets it.
  *
- * apps/docs-tanstack is the docs site (docs/README.md): TanStack Start + fumadocs,
- * one server-rendered page per route. The sibling docs-tanstack.spec.ts covers the
+ * apps/docs is the docs site (docs/README.md): TanStack Start + fumadocs,
+ * one server-rendered page per route. The sibling docs-app.spec.ts covers the
  * same app's framework tabs, route handlers and theme; this file covers what makes
  * it a documentation site rather than a component gallery - the server-rendered
  * document a reader gets before any JavaScript, the four reference pages that are
@@ -37,7 +37,7 @@ test.describe("docs: without JavaScript", () => {
 
     // The route's own head() and heading come from the server, not from a client
     // render: the document is what a crawler or a reader without JavaScript gets.
-    await expect(page).toHaveTitle("Button · ui-kit");
+    await expect(page).toHaveTitle("Button · Bevelo");
     await expect(pageHeading(page)).toContainText("Button");
 
     // The page is the component's whole variant list, each variant a figure with
@@ -45,12 +45,12 @@ test.describe("docs: without JavaScript", () => {
     // mount is the only thing that needs script; the prerendered HTML is what a
     // reader without JavaScript gets.
     const figures = page.locator("main article figure[data-component]");
-    expect(await figures.count()).toBe(6);
+    expect(await figures.count()).toBe(8);
     await expect(figures.first().locator("[data-example]").first()).toHaveAttribute(
       "data-example",
       "button/basic",
     );
-    await expect(figures.first().locator("p[data-log]").first()).toHaveText("nothing pressed yet");
+    await expect(figures.first().locator("[data-example-content] button").first()).toContainText("Button");
 
     // The site chrome is server-rendered too: the sidebar with its links, and the
     // theme button a reader can use as soon as hydration runs.
@@ -65,7 +65,7 @@ test.describe("docs: without JavaScript", () => {
 test.describe("docs: the reference pages", () => {
   test("tokens: every token file declaration, with both halves of each pair", async ({ page }) => {
     await page.goto("/docs/tokens");
-    await expect(page).toHaveTitle("Tokens · ui-kit");
+    await expect(page).toHaveTitle("Tokens · Bevelo");
     await expect(pageHeading(page)).toContainText("Tokens");
 
     // The table is generated from packages/styles/src/tokens.css, so the count
@@ -89,7 +89,7 @@ test.describe("docs: the reference pages", () => {
 
   test("data attributes: families, the generated parts table, and per-component rows", async ({ page }) => {
     await page.goto("/docs/data-attributes");
-    await expect(page).toHaveTitle("Data attributes · ui-kit");
+    await expect(page).toHaveTitle("Data attributes · Bevelo");
     await expect(pageHeading(page)).toContainText("Data attributes");
 
     // A family section lists the attributes it groups and what each says.
@@ -122,7 +122,7 @@ test.describe("docs: the reference pages", () => {
 
   test("web elements: the adapter's contract and a tag per component", async ({ page }) => {
     await page.goto("/docs/web-components/web-elements");
-    await expect(page).toHaveTitle("Web elements · ui-kit");
+    await expect(page).toHaveTitle("Web elements · Bevelo");
     await expect(pageHeading(page)).toContainText("Web elements");
 
     // The contract rows are the adapter's own members, not a page's invention.
@@ -148,7 +148,7 @@ test.describe("docs: the reference pages", () => {
 
   test("changelog: CHANGELOG.md rendered as a page, not a second copy", async ({ page }) => {
     await page.goto("/docs/changelog");
-    await expect(page).toHaveTitle("Changelog · ui-kit");
+    await expect(page).toHaveTitle("Changelog · Bevelo");
     await expect(pageHeading(page)).toContainText("Changelog");
 
     // The file's own milestone headings are the page's headings (the file's h1 is
@@ -170,9 +170,10 @@ test.describe("docs: the sidebar and the search index", () => {
     // folders and the top-level reference pages, without the framework trees.
     await page.goto("/docs/tokens");
     const nav = sidebar(page);
-    for (const name of ["Tokens", "Data attributes", "Changelog"]) {
+    for (const name of ["Tokens", "Data attributes"]) {
       await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
     }
+    await expect(nav.locator('a[href="/docs/changelog"]')).toBeVisible();
     await nav.getByRole("link", { name: "Tokens", exact: true }).click();
     await expect(page).toHaveURL(/\/docs\/tokens$/);
     await expect(pageHeading(page)).toContainText("Tokens");

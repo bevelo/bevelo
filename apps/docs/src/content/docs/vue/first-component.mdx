@@ -1,0 +1,30 @@
+---
+title: First component
+description: A button in a Vue template, from import to press.
+---
+
+Import the component in `<script setup>` and render it in the template. Kebab-case attributes carry the props; callbacks arrive as `(event, details)` where `details.source` is `"mouse"`, `"keyboard"` or `"programmatic"`.
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { Button } from "@bevelo/vue";
+
+const log = ref("nothing pressed yet");
+
+function pressed(_event: Event | undefined, details: { source: string }): void {
+  log.value = "pressed via " + details.source;
+}
+</script>
+
+<template>
+  <Button label="Save" :on-press="pressed" />
+  <p>{{ log }}</p>
+</template>
+```
+
+## Controlled and uncontrolled
+
+The same contract as every adapter: `defaultValue` seeds an uncontrolled component, `value` plus its change callback (`on-value-change`, `on-checked-change`, ...) drives a controlled one. Vue reactivity flows through ordinary props — the wrapper re-renders the container when a prop changes and the component patches what moved.
+
+Every variant of every component runs live in the [component pages](/docs/vue/components), each mounted by the Vue adapter.

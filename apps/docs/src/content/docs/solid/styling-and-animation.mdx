@@ -1,0 +1,23 @@
+---
+title: Styling and animation
+description: Components are styled through their data attributes and design tokens, not through class names on internals you do not own.
+---
+
+Every component publishes its state and structure as attributes: `data-state`, `data-part`, `data-disabled`, `data-orientation`, the ARIA contract, and per-part hooks like `data-part="input"`. Design tokens carry color, spacing and type. That contract is the styling API — the internals are kernel-rendered DOM, so there are no stable class names to target.
+
+```css
+[data-slot="button"][data-state="pending"] { opacity: 0.7; }
+[data-disabled] { cursor: not-allowed; }
+```
+
+The full attribute list is on the [styling guide](/docs/guides/styling) and [data attributes](/docs/data-attributes) pages; the token set is on [tokens](/docs/tokens).
+
+## Solid notes
+
+Solid has no scoped-CSS story — a plain stylesheet reaches everything, the kernel internals included. That makes the `data-*` contract the natural fit: write your rules once against the attributes and they work identically here, in React, and in the docs' own examples.
+
+One Solid-specific caution: the props proxy tracks reads, not DOM. Styling hooks are attributes on rendered nodes, so nothing about fine-grained reactivity changes how you target them — but if you compute a class name in a `createMemo` for your own wrapper markup, that memo does not need to know anything about the internals.
+
+## Animation
+
+State transitions are CSS-first: `[data-state]` changes are ordinary attribute changes, so transitions and keyframes on the attribute selectors animate open/close, hover and pending states with zero JS. For motion that needs JavaScript — springs, gestures, sequenced reveals — `@bevelo/motion` is framework-free; the [motion guide](/docs/core/behaviors/motion) covers it.

@@ -1,0 +1,53 @@
+---
+title: Lists
+description: "Virtualisation in @bevelo/virtual, the listbox option model, the table's row model and the waterfall's pure placement maths."
+---
+
+Large lists are a package, `@bevelo/virtual`, and the components are thin bindings over it:
+
+| Module | Decision |
+| --- | --- |
+| `range.ts` | `computeRange({ count, scroll, viewport, overscan, estimate, measured })` → `{ start, end, offset, size, total }`. Unknown sizes fall through to the estimate, so a first paint is as valid as a later one. |
+| `measure.ts` | `createSizeIndex` — a prefix-sum index with binary search, so "which item is at offset X" is O(log n), measured or estimated. |
+| `anchor.ts` | `anchorFor`, `reconcileAnchor` — keep the item under the viewport's top edge in place when sizes arrive late or items are prepended. |
+| `bidirectional.ts` | `createWindow` — growth at both ends (chat, logs). |
+| `headers.ts` | `headerBand`, `groupedHeaders`, `stickyColumnOffsets`, `columnWindow` — the table's sticky band and horizontal windowing. |
+| `dom.ts` | `createVirtualizer` — the one binding: scroll/resize in, ranges out. |
+
+`computeRange` looks up with two binary searches over the prefix sums, never a scan; construction is O(n) because it receives accessors rather than a prepared index — which is exactly the first frame this function exists to get right.
+
+## The virtual list
+
+<ComponentExample name="virtual-list/basic" />
+
+Three decisions the component makes, and they are visible in its markup:
+
+- **Rows are placeholders.** Every visible index renders an empty `<div data-index role="listitem">` with a fixed inline height; a host fills it. A row that stays visible keeps its DOM node, and therefore the content a host put in it, across a scroll.
+- **The spacer comes after the items**, never around them: list semantics only work when the listitems are the list's own children.
+- **Every row carries `aria-setsize` and `aria-posinset`**, because a windowed DOM has no stable count — that is what lets "row 4 of 5000" be announced while four rows exist.
+
+<ComponentExample name="virtual-list/scroll-to-index" />
+
+## The other collections
+
+- **listbox** is the selection model (see [Selection](/docs/core/behaviors/selection)); select, combobox, autocomplete and command host it.
+- **table** has its own row model with sorting, selection modes, a header band and a virtual body when given row heights.
+- **waterfall** places items in the shortest column with a pure `layoutWaterfall` and reports the visible set through an injected scheduler. It deliberately does **not** virtualise yet; composing it with `@bevelo/virtual` would replace the item list with the window's slice.
+- **scroll-area** is the scroll container with a ResizeObserver, not a virtualiser.
+
+<ComponentExample name="waterfall/basic" />
+
+## Honest limits
+
+- **No generic list behaviour.** A list is three different things here: a window (virtual-list), a selection model (listbox) and a layout (waterfall/table). A host composing them wires them itself.
+- **No grouping inside a virtual list.** Group headers are not pinned or height-accounted; `headers.ts` exists for the table's band, not for a list.
+- **No bidirectional list component.** `createWindow` supports growth at both ends; no component uses it.
+
+## Where this differs from the reference
+
+The reference's lists behaviour is a helper over its collection primitive. Ours splits the window maths into a package, so a host can virtualise its own markup without adopting a component, and keeps the selection/option model with the listbox family.
+
+## Read next
+
+- [Trees](/docs/core/behaviors/trees) — a flattened hierarchy over the same row idea.
+- [Observe](/docs/core/observe) — the measurement seam these components share.

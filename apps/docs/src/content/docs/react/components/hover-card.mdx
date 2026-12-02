@@ -1,0 +1,228 @@
+---
+title: Hover Card
+description: Preview a link on hover or keyboard focus while keeping its normal navigation.
+---
+
+<ComponentMeta component="hover-card" />
+
+A hover card shows a preview of where a link goes, like a person's profile, to someone who pauses on it. The link still works as a link.
+
+<ComponentExample
+  name="hover-card/basic"
+  caption="Hover @hollis, or Tab to it and wait, to open Hollis Grant's profile preview. Move the pointer away or press Escape to close it."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build a `HoverCard`:
+
+```text
+HoverCard
+├── HoverCardTrigger
+└── HoverCardContent
+    └── HoverCardArrow
+```
+
+The trigger is a link (an `<a>`, so give it an `href`), and pressing it follows the link. The content is the preview, and the arrow is optional.
+
+The card only adds a preview for people who pause on the link: everything in it should be reachable from the page the link goes to, since touch and screen reader users may never open it. For a tip on a button, use a [Tooltip](./tooltip). For content that opens with a press, use a [Popover](./popover).
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@bevelo/react/hover-card"
+
+function Example() {
+  return (
+    <HoverCard>
+      <HoverCardTrigger href="/people/hollis">@hollis</HoverCardTrigger>
+      <HoverCardContent>
+        <p>Hollis Grant</p>
+        <p>Design engineer on the payments team.</p>
+      </HoverCardContent>
+    </HoverCard>
+  )
+}
+
+export { Example }
+```
+
+## Positioning
+
+`side` picks where the card opens, `bottom` by default, and `align` lines it up with the start, center or end of the link. The card flips to the other side when there isn't room and shifts along the link to stay on screen.
+
+`HoverCardArrow` follows the side the card actually lands on, including after a flip, and gets the same `data-side`. It points at the middle of the link and keeps `arrowPadding` away from the corners; `data-arrow-clamped` tells you when it can't reach the middle.
+
+<ComponentExample
+  name="hover-card/side"
+  caption="Choose a side and an alignment, then hover @ines. The card opens there and its arrow points at the link."
+/>
+
+`sideOffset` is the gap to the link, 4 pixels by default. `alignOffset` shifts the card along it, and `collisionPadding` is the space kept from the edges of the window. `anchor` positions the card against something other than the link: an element, a CSS selector, a point like `{ x, y }`, or anything with `getBoundingClientRect()`.
+
+```tsx
+<HoverCardContent
+  side="right"
+  align="start"
+  sideOffset={8}
+  collisionPadding={16}
+  anchor={row}
+/>
+```
+
+## Delays
+
+`delay` is how long the pointer rests on the link, or keyboard focus stays on it, before the card opens: 600 milliseconds by default. `closeDelay` is how long it stays open once the pointer leaves the link and the card: 300 milliseconds by default. The pointer can cross the gap between the link and the card without closing it.
+
+`disabled` stops the card from opening and leaves a plain link.
+
+```tsx
+<HoverCard delay={300} closeDelay={150} disabled={!previews}>
+```
+
+## Controlled
+
+Pass `open` and update it in `onOpenChange`. Every change carries a [reason](#reasons), like `trigger-hover`, `trigger-focus`, `focus-out`, `escape-key` or `outside-press`. Call `details.cancel()` to stop it.
+
+```tsx
+const [open, setOpen] = React.useState(false)
+
+<HoverCard open={open} onOpenChange={setOpen}>
+```
+
+## One Card for Many Links
+
+A feed or a list can share one card instead of rendering one per link. Connect the links and the card to one `createHoverCardController<Payload>()`. Each link passes a `payload`, like its person, and the content reads it from its state. Only the link that opened the card gets `data-open`. `controller.open({ payload })` opens the card from code.
+
+```tsx
+const profile = createHoverCardController<Person>()
+
+{
+  people.map((person) => (
+    <HoverCardTrigger
+      key={person.handle}
+      controller={profile}
+      payload={person}
+      href={person.url}
+    >
+      {person.name}
+    </HoverCardTrigger>
+  ))
+}
+
+;<HoverCard controller={profile}>
+  <HoverCardContent<Person>>
+    {(state) => <p>{state.payload?.bio}</p>}
+  </HoverCardContent>
+</HoverCard>
+```
+
+A card can have links of its own. Tab from a link with an open card moves into the card, and Tab past its end moves on to the page after the link. Focus leaving the card closes it.
+
+## Container
+
+Cards render in place and show in the top layer, so no ancestor clips or covers them. `container` renders the card somewhere else, for iframes, shadow roots or a specific stacking context. See the shared [popup guide](../popups).
+
+```tsx
+<HoverCardContent container={shadowRoot} />
+```
+
+## Animation
+
+The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the card stays mounted until the exit finishes. `onOpenChangeComplete` runs after the transition, and `keepMounted` keeps the closed card in the page, hidden, for animation libraries that drive the exit from state.
+
+<StyleTabs>
+
+```css
+[data-slot="hover-card-content"] {
+  transition:
+    opacity 150ms,
+    scale 150ms;
+
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+```
+
+```tsx
+<HoverCardContent className="origin-(--transform-origin) transition-[opacity,scale] duration-150 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0" />
+```
+
+</StyleTabs>
+
+## Custom Rendering
+
+Every part takes `render`. Pass an element and its props merge with the part's, or a function that receives the props and the part's state.
+
+```tsx
+<HoverCardTrigger
+  href="/people/hollis"
+  render={(props) => (
+    <a {...props}>
+      <span aria-hidden="true">HG</span>
+      Hollis Grant
+    </a>
+  )}
+/>
+```
+
+## Styling
+
+Each part has a `data-slot`, such as `hover-card-content`, and shows its state through the attributes listed under [Data Attributes](#data-attributes). Use `data-open` on the trigger to mark the link whose card is showing, and `data-side` to style the content and arrow for the side they landed on. Put `transform-origin: var(--transform-origin)` on the content so it scales from the link.
+
+Keep overflow visible around an arrow that extends outside the card. If the body needs to scroll, put scrolling on an inner element.
+
+### HoverCardContent [#styling-hovercardcontent]
+
+
+## Data Attributes
+
+### HoverCardTrigger [#data-attributes-hovercardtrigger]
+
+<DataAttributesTable component="hover-card" />
+
+### HoverCardContent [#data-attributes-hovercardcontent]
+
+<DataAttributesTable component="hover-card" />
+
+### HoverCardArrow [#data-attributes-hovercardarrow]
+
+<DataAttributesTable component="hover-card" />
+
+## API Reference
+
+<PropsTable component="hover-card" />
+
+## Data Attributes
+
+<DataAttributesTable component="hover-card" />
+
+## Accessibility
+
+The trigger stays a plain link, and the card is a preview beside it, not a dialog. Every line below is an automated test.
+
+### Keyboard
+
+| Key    | Does                                                                         |
+| ------ | ---------------------------------------------------------------------------- |
+| Tab    | On the link, opens the card after `delay`; with the card open, moves into it |
+| Enter  | Follows the link                                                             |
+| Escape | Closes the card and leaves focus on the link                                 |
+
+Keyboard focus opens the card after the same `delay` as the pointer, so tabbing through a page of links doesn't flash a card at every stop. Focus leaving the card closes it.
+
+Touch screens have no hover, so a tap follows the link without opening the card. Anything in the card should be on the page the link goes to.

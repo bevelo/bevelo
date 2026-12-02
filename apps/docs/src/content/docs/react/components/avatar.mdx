@@ -1,0 +1,187 @@
+---
+title: Avatar
+description: Show an image with a fallback while it loads or if it fails.
+---
+
+<ComponentMeta component="avatar" />
+
+Use an Avatar for a person or a team, like in a comment, a member list or an account menu. It shows initials or an icon until the image loads, and keeps showing them if the image fails.
+
+<ComponentExample
+  name="avatar/basic"
+  caption="The image replaces the initials once it loads. A screen reader can read the person's name in either state."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build an `Avatar`:
+
+```text
+Avatar
+├── AvatarImage
+└── AvatarFallback
+```
+
+- `Avatar` shares the image's loading state with its parts.
+- `AvatarImage` renders the image.
+- `AvatarFallback` shows when no image is loaded.
+
+The image is a real `img`, including in server markup. The browser can start fetching it before hydration. The fallback stays visible until the image loads; if loading fails, the fallback remains.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+<Avatar>
+  <AvatarImage src="/ada.png" alt="Ada Lovelace" />
+  <AvatarFallback>AL</AvatarFallback>
+</Avatar>
+```
+
+## Build Your Own
+
+`@bevelo/react/avatar` comes with a ready-made Avatar. If you'd like to build your own, with your own names, start from the `avatar` primitive in `@bevelo/core`:
+
+```ts title="user-photo.ts"
+"use client"
+
+import { avatar } from "@bevelo/core/avatar"
+import { createParts } from "@bevelo/react/primitive"
+
+const {
+  Root: UserPhoto,
+  Image: UserPhotoImage,
+  Fallback: UserPhotoInitials,
+} = createParts(avatar, { root: "span", image: "img", fallback: "span" })
+
+export { UserPhoto, UserPhotoImage, UserPhotoInitials }
+```
+
+```tsx
+<UserPhoto>
+  <UserPhotoImage src="https://github.com/shadcn.png" alt="shadcn" />
+  <UserPhotoInitials>CN</UserPhotoInitials>
+</UserPhoto>
+```
+
+These are the same parts the ready-made Avatar is made of, with your names. See [Rendering](../rendering) and [Custom Rendering](#custom-rendering) for more.
+
+## Fallback Delay
+
+<span id="behavior-and-options" />
+
+Set `delay` on the fallback to wait before showing it. This avoids flashing initials when an image loads quickly. Without a delay, the fallback appears immediately, including on the server.
+
+```tsx
+<Avatar>
+  <AvatarImage src="https://github.com/shadcn.png" alt="shadcn" />
+  <AvatarFallback delay={600}>CN</AvatarFallback>
+</Avatar>
+```
+
+## Image Attributes
+
+Pass image attributes such as `srcSet`, `crossOrigin`, and `referrerPolicy` to the image. They work on the same `img` the browser loads. For avatars farther down a page, use `loading="lazy"`.
+
+```tsx
+<Avatar>
+  <AvatarImage
+    src="https://github.com/shadcn.png"
+    srcSet="https://github.com/shadcn.png?size=80 1x, https://github.com/shadcn.png?size=160 2x"
+    alt="shadcn"
+    crossOrigin="anonymous"
+    referrerPolicy="no-referrer"
+    loading="lazy"
+  />
+  <AvatarFallback>CN</AvatarFallback>
+</Avatar>
+```
+
+<span id="render-functions" />
+
+## Interactive Avatar
+
+Use a button when clicking an avatar performs an action. Give it an accessible name that stays available while the image loads.
+
+```tsx
+<Avatar
+  render={<button type="button" aria-label="shadcn" />}
+  onClick={openProfile}
+>
+  <AvatarImage src="https://github.com/shadcn.png" alt="" />
+  <AvatarFallback aria-hidden>CN</AvatarFallback>
+</Avatar>
+```
+
+[Parts and Composition](../parts-and-composition) explains how to change the root element in this framework.
+
+## Loading Status
+
+`onLoadingStatusChange` receives the new status and change details. The possible statuses are `loading`, `loaded`, `error`, and `idle`.
+
+```tsx
+<Avatar
+  onLoadingStatusChange={(status, details) => {
+    if (status === "error") reportBrokenImage(details.reason)
+  }}
+>
+  <AvatarImage src={user.image} alt={user.name} />
+  <AvatarFallback>{user.initials}</AvatarFallback>
+</Avatar>
+```
+
+When you replace a loaded image, the browser keeps it visible while the next source loads. A failed replacement shows the fallback. The change details explain why the status changed; see [Reasons](#reasons).
+
+## Custom Rendering
+
+Use [Parts and Composition](../parts-and-composition) to replace an element or read its state. Every part receives the loading status, so the fallback can say something different when the image fails:
+
+```tsx
+<Avatar>
+  <AvatarImage src={user.image} alt={user.name} />
+  <AvatarFallback>
+    {(state) => (state.loadingStatus === "error" ? "?" : user.initials)}
+  </AvatarFallback>
+</Avatar>
+```
+
+## Styling
+
+Set the root's size and let the image and fallback fill it. The image manages its own hidden styles until it loads; keep those styles intact when changing its element.
+
+Each part has a `data-slot`, such as `avatar-fallback`, and shows the loading status through the attributes listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### Avatar [#data-attributes-avatar]
+
+<DataAttributesTable component="avatar" />
+
+### AvatarImage [#data-attributes-avatarimage]
+
+<DataAttributesTable component="avatar" />
+
+### AvatarFallback [#data-attributes-avatarfallback]
+
+<DataAttributesTable component="avatar" />
+
+## API Reference
+
+<PropsTable component="avatar" />
+
+## Data Attributes
+
+<DataAttributesTable component="avatar" />
+
+## Accessibility
+
+Give the image meaningful `alt` text. Include the person's name in the fallback too, using visually hidden text if you only want to show initials.
+
+When a visible name beside the avatar already identifies the person, use an empty `alt` and hide decorative fallback content from screen readers.

@@ -1,0 +1,116 @@
+---
+title: Label
+description: Name any control with a label, and let a press on the label reach it.
+---
+
+<ComponentMeta component="label" />
+
+A plain `<label>` only reaches inputs, buttons and selects. Label names any control by its `htmlFor`, including a radio group or a slider, and a press on the label moves focus into it.
+
+<ComponentExample
+  name="label/basic"
+  caption="Press Shipping speed. Focus moves to the checked option, and a screen reader names the group Shipping speed."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Usage
+
+Import the label and point its `htmlFor` at the control's `id`:
+
+```tsx
+import { Label } from "@bevelo/react/label"
+import { Radio, RadioGroup } from "@bevelo/react/radio"
+
+function Plan() {
+  return (
+    <>
+      <Label htmlFor="plan">Plan</Label>
+      <RadioGroup id="plan" defaultValue="pro">
+        <Radio value="free">Free</Radio>
+        <Radio value="pro">Pro</Radio>
+      </RadioGroup>
+    </>
+  )
+}
+
+export { Plan }
+```
+
+Label renders a native `<label>`. When the browser can reach the control on its own, like an input, it does. For anything else, the control takes the label as its name, and a press on the label focuses it, checks it or clicks it, as a native label would.
+
+Inside a [Field](./field), use `FieldLabel`, which also ties the field's description and errors to the control.
+
+## Build Your Own
+
+`@bevelo/react/label` comes with a ready-made Label. If you'd like to build your own, with your own name, start from the `label` primitive in `@bevelo/core`:
+
+```ts title="caption.ts"
+"use client"
+
+import { label } from "@bevelo/core/label"
+import { createParts } from "@bevelo/react/primitive"
+
+const { Root: Caption } = createParts(label, { root: "label" })
+
+export { Caption }
+```
+
+```tsx
+<Caption htmlFor="plan">Plan</Caption>
+```
+
+`Caption` keeps the behavior of the ready-made Label: it names the control and reaches it on a press. See [Rendering](../rendering) and [Custom Parts](../custom-parts) for more.
+
+## Slider
+
+A label for a slider names its thumb, so the thumb reads as **Volume**, and a press on the label focuses it.
+
+<ComponentExample
+  name="label/slider"
+  caption="Press Volume, then use the arrow keys. The thumb moves, and a screen reader reads it as Volume."
+/>
+
+## Switch
+
+Point the label at a switch beside it. A press on the label turns the switch on and off.
+
+<ComponentExample
+  name="label/switch"
+  caption="Press Email me product updates. The switch turns on."
+/>
+
+## Wrapping a Control
+
+Put the control inside the label instead of pointing at it, and you need no `id`.
+
+<ComponentExample
+  name="label/wrap"
+  caption="Press Accept terms and conditions. The checkbox checks, and a double click doesn't select the text."
+/>
+
+## Custom Rendering
+
+Pass `render` to use a different element, such as `render={<span />}`. A label that isn't a `<label>` still names its control and reaches it on a press. See [Parts and Composition](../parts-and-composition) for more.
+
+## Styling
+
+The label is unstyled. It has a `data-slot` of `label`.
+
+A double click on the label doesn't select its text, so you don't need `user-select: none` for that.
+
+## API Reference
+
+<PropsTable component="label" />
+
+## Data Attributes
+
+<DataAttributesTable component="label" />
+
+## Accessibility
+
+A native `<label>` names the element its `for` points at only when that element is labelable, like an input or a button. Label names any other control through `aria-labelledby`, unless the control has an `aria-label` or an `aria-labelledby` of its own, which win. Its press does what a native label's does: it checks a checkbox, a switch or a radio, focuses a group's checked radio, and focuses anything else. A press on a disabled control does nothing.

@@ -10,8 +10,8 @@ import { fileURLToPath } from "node:url";
  * what a static host plus the app's server would serve - the server-rendered HTML
  * on a route before any JavaScript, and the client render after it.
  *
- * apps/docs-tanstack is the docs site (see docs/README.md): its own server entry
- * (apps/docs-tanstack/server.mjs) serves the built pages and is the only way to
+ * apps/docs is the docs site (see docs/README.md): its own server entry
+ * (apps/docs/server.mjs) serves the built pages and is the only way to
  * exercise its route handlers and rewrites (llms.txt, the "*.md" pages, search,
  * OG images), so it gets its own project and its own port.
  *
@@ -47,7 +47,7 @@ function previewServer(packageName: string, port: number) {
  */
 function docsServer(port: number) {
   return {
-    command: "pnpm --filter @ui-kit/docs-tanstack start",
+    command: "pnpm --filter @bevelo/docs start",
     cwd: repoRoot,
     // The app's own defaults are 5322 and localhost; the suite picks a port no
     // default uses and binds the loopback address it waits on.
@@ -91,7 +91,7 @@ export default defineConfig({
     {
       // The docs site, read the way a reader meets it: the server-rendered
       // document, the reference pages generated from source, the sidebar and the
-      // search index. docs-tanstack.spec.ts covers the same app's framework tabs,
+      // search index. docs-app.spec.ts covers the same app's framework tabs,
       // route handlers and theme; both are the docs site's own projects.
       name: "docs",
       testMatch: /docs\.spec\.ts/,
@@ -103,13 +103,13 @@ export default defineConfig({
       use: { baseURL: `http://${HOST}:${PLAYGROUND_PREVIEW_PORT}` },
     },
     {
-      name: "docs-tanstack",
-      testMatch: /docs-tanstack\.spec\.ts/,
+      name: "docs-app",
+      testMatch: /docs-app\.spec\.ts/,
       use: { baseURL: `http://${HOST}:${DOCS_PREVIEW_PORT}` },
     },
   ],
   webServer: [
-    previewServer("@ui-kit/playground", PLAYGROUND_PREVIEW_PORT),
+    previewServer("@bevelo/playground", PLAYGROUND_PREVIEW_PORT),
     docsServer(DOCS_PREVIEW_PORT),
   ],
 });

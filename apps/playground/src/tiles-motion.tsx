@@ -6,7 +6,7 @@
 // spring animation and the grid engine landed, so almost every demo below is
 // composition: a pointer sensor reduced to drag events, one pure helper per
 // question, and the kit's motion for the landing. Only the sheet adds something
-// new - two pure text conversions, in @ui-kit/core's foundation/cells, because a
+// new - two pure text conversions, in @bevelo/core's foundation/cells, because a
 // cell range is data rather than interaction and belongs with the other maths.
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -25,10 +25,10 @@ import {
   hueFromPoint,
   saturationValueFromPoint,
   textToCells,
-} from "@ui-kit/core";
-import type { CellAddress, CellRange } from "@ui-kit/core";
-import { animate, createScheduler, solveSpring } from "@ui-kit/motion";
-import type { Driver } from "@ui-kit/motion";
+} from "@bevelo/core";
+import type { CellAddress, CellRange } from "@bevelo/core";
+import { animate, createScheduler, solveSpring } from "@bevelo/motion";
+import type { Driver } from "@bevelo/motion";
 import {
   applyBoardMove,
   computeAutoscroll,
@@ -40,7 +40,7 @@ import {
   rectContains,
   reorder,
   systemClock,
-} from "@ui-kit/dnd";
+} from "@bevelo/dnd";
 import type {
   BoardMove,
   BoardState,
@@ -48,7 +48,7 @@ import type {
   PointerSensorState,
   Point,
   Rect,
-} from "@ui-kit/dnd";
+} from "@bevelo/dnd";
 import type { Tile } from "./tiles";
 import "./tiles-motion.css";
 
@@ -1613,7 +1613,7 @@ function RadialMenu() {
 /* language-sheet -----------------------------------------------------------
    A block of cells: arrow keys move, Shift extends, and copy or paste goes
    through the clipboard as TSV. The range maths and both text conversions are
-   @ui-kit/core's foundation/cells, so the sheet and any other grid cannot
+   @bevelo/core's foundation/cells, so the sheet and any other grid cannot
    disagree about what a selection copies to. */
 
 const sheetColumns = ["A", "B", "C", "D"] as const;

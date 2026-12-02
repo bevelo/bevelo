@@ -1,0 +1,126 @@
+---
+title: Render a component
+description: A primitive's parts become a description tree. One renderer patches it into DOM, another serialises it to HTML with no document, and keys and portals are the only two structural decisions.
+---
+
+A primitive does not render. Each part is data — a tag, attributes, listeners — and the adapter assembles those parts into a description tree, which two renderers consume:
+
+- `create` / `update` in `render.ts` build and patch real DOM;
+- `toMarkup` in `markup.ts` serialises the same tree to a string with no document.
+
+Nothing in the description is framework-specific: no JSX, no component references, no style objects, no class strings. That is why the React adapter's server pass and the custom-element adapter produce the same markup from the same definition.
+
+## The description
+
+```ts
+interface Description {
+  tag: string;
+  attrs?: Record<string, string | number | boolean | null | undefined>;
+  on?: Record<string, (event: Event) => void>;
+  children?: readonly Child[];
+  key?: string | number;
+  ref?: (element: Element | null) => void;
+  portal?: boolean;
+}
+```
+
+`Child` is a description, a string, a number, or `null`/`undefined`/`false` for a hole. The rules an attribute follows are the DOM's own:
+
+- `false`, `null` and `undefined` remove the attribute;
+- `true` writes an empty attribute (`disabled`, `open`, `hidden`);
+- everything else is stringified.
+
+Listeners are keyed by event type and replaced only when the function identity changes, so a re-render does not detach and re-attach a handler that did not change. There is no HTML channel: a string child is text, never markup, in both renderers.
+
+## Keys: identity among siblings
+
+Unkeyed children patch by position, which is the cheap common case. A child with a `key` keeps its DOM node across a reorder: the patch applies the new descriptions first and then moves nodes into the new order, so a node that only moved is never recreated and never loses focus.
+
+Accordion items are the clearest case, because the list is the component's data:
+
+```ts title="an accordion item's part, as its adapter assembles it"
+return {
+  tag: "div",
+  key: item.value,
+  attrs: {
+    "data-slot": "accordion-item",
+    "data-value": item.value,
+    "data-state": isOpen ? "open" : "closed",
+    "data-disabled": disabled ? "" : undefined,
+  },
+  children: [trigger, panel],
+};
+```
+
+Two consequences worth knowing:
+
+- An element whose `tag` changes is **replaced**, not renamed — the one case that can lose focus, and therefore an explicit one.
+- A primitive's root part must keep one tag for the instance's lifetime. Changing it replaces the element, because a rename is not a thing the DOM can do — the one case that can lose focus, and therefore an explicit one.
+
+## Portals: an overlay that is not in its parent
+
+An overlay panel cannot live inside the box that clips it, so a description may mark itself `portal: true`. `create` then appends the element to the document's shared layer root (`<div data-example>`, created lazily as the last child of `body`) instead of to its natural parent, and patches it in place from then on.
+
+```ts title="a dialog panel's part, as its adapter assembles it"
+return {
+  tag: "div",
+  portal: true,
+  ref: (element) => {
+    if (element instanceof HTMLElement) {
+      panel = element;
+      sync();
+    } else {
+      panel = undefined;
+    }
+  },
+  attrs: panelAttrs,
+  children: [backdrop, ...body],
+};
+```
+
+The patch still owns the node: `render.ts` remembers which element each portalled description produced. Dismissal also needs the logical tree, so `registerPortal` records the natural parent of every portalled node; a press inside the panel reads as inside the component even though the DOM says otherwise.
+
+Because the panel leaves the component's subtree, it must be found through the element a `ref` or `mount` received — a query from the component root will not see it. That is also the one DOM fact the description tree cannot express, which is why the dialog reorders the backdrop before the panel in layer-root order itself (a portalled child is appended after its portalled parent).
+
+<ComponentExample name="dialog/basic" />
+
+`data-state`, `aria-modal` and the backdrop all come from the same description, so the panel is styleable before it is moved.
+
+## Server rendering
+
+Both adapters use it for the first paint.
+
+```ts
+import { separatorPrimitive } from "@bevelo/core";
+import { toMarkup } from "@bevelo/core/markup";
+
+const instance = separatorPrimitive({ orientation: "vertical", label: "Details" });
+const part = instance.part("root")!;
+const html = toMarkup({ tag: part.tag, attrs: part.attrs, children: [] });
+// <div role="separator" aria-orientation="vertical" aria-label="Details" ...></div>
+```
+
+A whole component is the same trick one level up: the adapter assembles the parts into one description tree and hands it to `toMarkup` — no DOM anywhere in the pass. The custom-element adapter does exactly this in `renderElementMarkup` (`@bevelo/web`), and the React adapter maps the same tree onto React elements for its server pass.
+
+What the string renderer deliberately drops:
+
+- **listeners and refs** — there is nothing to attach them to, and the adapter wires them when the component takes over on the client;
+- **the portal position** — a portalled element is serialised where it sits in the natural tree, because moving it is a client decision. The server markup is the component's semantics; the client moves the node once it mounts.
+
+Generated ids are the one thing a server render and its hydration must agree on. A primitive that allocates ids declares `idSeed` among its `optionNames`; the adapter derives the seed (`useId()` in React) and passes the same seed on both passes, so the server render and the hydration instance produce the same ids. A host that renders both sides by hand passes its own stable seed.
+
+## How the adapters use it
+
+Both adapters own nothing about the tree:
+
+- **React** creates the instance in `usePrimitive` and renders each part with `usePart`: the part's attributes map onto a React element, the listeners React cannot carry are attached through a stable ref, and `instance.version()` is the subscription that re-renders on state change. The server pass maps the same part data onto React elements without creating listeners.
+- **Custom elements** create the instance on connect, render the parts into real elements through the description renderer, and map attributes/properties onto `update()`.
+
+## Where this differs from the reference
+
+The reference's renderer renders _slots_: a primitive declares parts and the adapter decides which element each part becomes. Here the description is the DOM: a component names its tag and its parts are real children carrying `data-part` (and the reference-compatible `data-slot`). A host that must choose the element uses the React primitive layer, which reads a part's attributes and listeners off the rendered element rather than re-rendering it.
+
+## Read next
+
+- [Style a component](/docs/core/kernel/style-a-component) — why the description carries attributes rather than classes.
+- [Server rendering](/docs/guides/server-rendering) — the guide for the same mechanism at page level.

@@ -1,0 +1,243 @@
+---
+title: Trigger Menu
+description: "Opens suggestions at the caret when you type a trigger such as @, /, or #."
+---
+
+<ComponentMeta component="trigger-menu" />
+
+A trigger menu suggests what to insert when someone types a trigger character, like `@` for people or `/` for commands. It opens at the caret, narrows as they type, and inserts the choice into the text.
+
+<ComponentExample
+  name="trigger-menu/demo"
+  caption="Type @, narrow the list with a name, and press Enter to insert the highlighted person."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build a `TriggerMenu`:
+
+```text
+TriggerMenu
+├── TriggerMenuInput
+├── TriggerMenuStatus
+└── TriggerMenuContent
+    ├── TriggerMenuEmpty
+    └── TriggerMenuList
+        ├── TriggerMenuItem
+        └── TriggerMenuItem
+```
+
+`TriggerMenu` holds the triggers and what each one lists. `TriggerMenuInput` is the field people type in, and `TriggerMenuContent` is the popup with the suggestions. Without a `TriggerMenuContent` among its direct children, the menu renders the current trigger's items for you. Inside a [Token Input](./token-input), leave out `TriggerMenuInput`: the menu suggests into the token input.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import {
+  TriggerMenu,
+  TriggerMenuContent,
+  TriggerMenuInput,
+  TriggerMenuItem,
+  TriggerMenuList,
+} from "@bevelo/react/trigger-menu"
+
+function Example() {
+  return (
+    <TriggerMenu triggers={[{ char: "@" }]}>
+      <TriggerMenuInput
+        aria-label="Message"
+        placeholder="Type @ to mention someone…"
+      />
+      <TriggerMenuContent>
+        <TriggerMenuList>
+          <TriggerMenuItem value="hollis" label="Hollis Grant">
+            Hollis Grant
+          </TriggerMenuItem>
+          <TriggerMenuItem value="ines" label="Inès Moreau">
+            Inès Moreau
+          </TriggerMenuItem>
+        </TriggerMenuList>
+      </TriggerMenuContent>
+    </TriggerMenu>
+  )
+}
+
+export { Example }
+```
+
+`label` is the text an item is matched by and inserts. Choosing Hollis Grant replaces `@` and what was typed after it with `@Hollis Grant `.
+
+## Trigger Menu or Token Input
+
+Trigger Menu suggests what to insert: it matches the trigger, filters, moves the highlight, loads items and asks for a command's arguments. [Token Input](./token-input) holds a value that mixes text and tokens.
+
+Use Trigger Menu with a textarea or an input to insert text. Put it inside a Token Input to insert tokens instead. Another editor connects through an [adapter](#any-editor).
+
+## Triggers as Data
+
+Give each trigger a `char` and its `items`. Items can be strings, objects, groups or a loader, and they render themselves when you leave out `TriggerMenuContent`. The same field can offer people after `@`, commands after `/` and channels after `#`.
+
+<ComponentExample
+  name="trigger-menu/data"
+  caption="Type @ for people, / at the start for commands, or # to load channels."
+/>
+
+## Commands with Arguments
+
+A trigger with `boundary: "start"` matches only at the start of the text, so a leading space escapes it. An item with `arguments` asks for each one in order: `TriggerMenuHint` shows what's left at the caret, Tab accepts the highlighted suggestion and moves to the next argument, Enter finishes once only optional arguments remain, and Backspace past an argument's start goes back. An argument without `items` is free text. `after: "submit"` sends the form once the item is inserted.
+
+<ComponentExample
+  name="trigger-menu/commands"
+  caption="Type /status, then press Tab to choose a status and an optional time, and Enter to finish. Choose /away to send it at once. The console logs each command."
+/>
+
+## Icons
+
+Put an item's icon in a `TriggerMenuItemIcon`, before its text. Screen readers skip it, and filtering and the text a choice inserts ignore it, so an SVG's `<title>`, an icon font's glyph or an emoji never joins the item's name or the field. Items as data have no icon, so compose the items that show one.
+
+- **Icons that point a way**, like arrows and reply, flip in right-to-left text with `mirror`.
+- **Items with only an icon** need an `aria-label`, which filtering matches too. In development, one with no name warns.
+- **Lining up items.** Items with an icon get `data-has-icon`, and the list gets `data-has-icons` while any item has one, so items without an icon can keep its space with padding.
+
+<ComponentExample
+  name="trigger-menu/icons"
+  caption="Type / to open the commands, then type re to narrow them. Each icon sits before its name, and filtering ignores it."
+/>
+
+## Loading Items
+
+A trigger's `items` can be a loader, called with the query and an `AbortSignal` once typing pauses. A newer query aborts the older load, so only its results land, and the last results stay while the next ones load. `TriggerMenuStatus` and `TriggerMenuEmpty` get `loading`, and while a load runs, `aria-busy` marks the list, so you can fade the results that are about to change.
+
+<ComponentExample
+  name="trigger-menu/async"
+  caption="Type # and a channel name. The list says it's loading, and older results fade while newer ones load."
+/>
+
+## Custom Items
+
+Compose `TriggerMenuItem`s with any content, in groups. `label` is what's matched and inserted, `keywords` adds words to match, and `disabled` keeps an item in the list without letting it be chosen. A trigger's `spaces`, `pattern` and `maxLength` decide what its query may hold, `filter` how it narrows the items, and `insert` what replaces the trigger and query. An item's own `onSelect` runs first and can insert something else with `details.insert()`.
+
+<ComponentExample
+  name="trigger-menu/custom-items"
+  caption="Type @ and the start of a first name to insert it, or choose Notify everyone here to insert @here. Deactivated people can't be chosen."
+/>
+
+## Input
+
+Render the input part as an `<input>` for a single line. It's a combobox with `aria-expanded`. In a single line, Enter often submits a form, so this example sets `autoHighlight={false}`: Enter chooses only once an arrow key has highlighted a person, and `loop={false}` stops the arrows at either end of the list.
+
+<ComponentExample
+  name="trigger-menu/input"
+  caption="Type @ in the empty task. Nothing is highlighted until you press ArrowDown, then Enter assigns the person."
+/>
+
+## Positioning
+
+By default, the list opens below the trigger at the caret and flips to stay on screen. `side`, `align` and the offsets place it, and `anchor` positions it against another element. This example opens the list above the whole field, lines its items up with the label, and renders it inside the field with `container`.
+
+<ComponentExample
+  name="trigger-menu/positioning"
+  caption="Type @ in the comment. The list opens above the field, lined up with its label."
+/>
+
+## Controlled
+
+Pass `open` and update it in `onOpenChange` to own the popup state. The details say why it changed. `onQueryChange` reports the text after the trigger and the argument being typed, and `onOpenChangeComplete` runs once the menu has finished opening or closing. Escape dismisses a match, and `shortcut` reopens it, Control+Space by default.
+
+<ComponentExample
+  name="trigger-menu/controlled"
+  caption="Type @ and a name, press Escape, then Control+J to reopen the list. The console logs each callback with its reason."
+/>
+
+## Controller
+
+Create a controller with `createTriggerMenuController()` and pass it as `controller` to open suggestions, insert text at the caret, or read the current match. `open()` types the trigger at the caret and returns a Promise that resolves when the menu closes.
+
+<ComponentExample
+  name="trigger-menu/controller"
+  caption="Press Mention and choose a person. The console logs why the list closed. Insert Date adds today's date at the caret."
+/>
+
+## Any Editor
+
+Pass `editor` to connect the menu to a field you render yourself, or to another editor. `textFieldAdapter()` makes one for a textarea or an input.
+
+<ComponentExample
+  name="trigger-menu/editor"
+  caption="Type @ in the notes, a textarea connected through an editor adapter, and choose a person."
+/>
+
+An adapter for another editor reads its text and selection, measures a rectangle at an offset, replaces a range as one undo step, and reports changes. Report changes that weren't the user's with `user: false`, like a collaborator's, and the menu never opens for them.
+
+
+## Undo
+
+Choosing an item keeps the native text field's undo history. Press Command+Z or Control+Z to bring back the query. Safari may combine the insertion with the typing before it in one undo step.
+
+A custom editor adapter must make each replacement one undo step. [Token Input](./token-input) handles its own token history.
+
+## Custom Rendering
+
+Every part takes `render`. Render `TriggerMenuInput` as an `<input>`, as the input example does, or through another component, like a `FieldControl`, as every example here does to join a [Field](./field). [Parts and Composition](../parts-and-composition#choose-the-element) explains how props merge, and each part's state is listed under [State](#state).
+
+## Styling
+
+Style the field, the popup and its items. The content shows `data-trigger`, so each trigger's list can look different, like commands in a monospace font. Items show `data-highlighted` and `data-disabled`, and `data-has-icon` when they hold a `TriggerMenuItemIcon`; the list shows `data-has-icons` while any item has one. Fade a loading list with `aria-busy`, and style the hint as ghost text: it's positioned at the caret for you.
+
+Each part has a `data-slot`, such as `trigger-menu-item`, and shows its state through the attributes listed under [Data Attributes](#data-attributes).
+
+### TriggerMenuContent [#styling-triggermenucontent]
+
+
+## Data Attributes
+
+### TriggerMenuInput [#data-attributes-triggermenuinput]
+
+<DataAttributesTable component="trigger-menu" />
+
+### TriggerMenuContent [#data-attributes-triggermenucontent]
+
+<DataAttributesTable component="trigger-menu" />
+
+### TriggerMenuItem [#data-attributes-triggermenuitem]
+
+<DataAttributesTable component="trigger-menu" />
+
+### TriggerMenuEmpty [#data-attributes-triggermenuempty]
+
+<DataAttributesTable component="trigger-menu" />
+
+### TriggerMenuItemIcon [#data-attributes-triggermenuitemicon]
+
+<DataAttributesTable component="trigger-menu" />
+
+## API Reference
+
+<PropsTable component="trigger-menu" />
+
+## Data Attributes
+
+<DataAttributesTable component="trigger-menu" />
+
+## Accessibility
+
+Focus stays in the field while the arrow keys move the highlight. A `<textarea>` stays a textbox, the only role ARIA allows it, and points at the list with `aria-controls` and, after an arrow key, `aria-activedescendant`. An `<input>` is a combobox with `aria-expanded`. Counts and loading are said through `TriggerMenuStatus`, a polite status, never through the field, so render one: visually hidden, as in the demo, or at the top of the list, as in [Loading Items](#loading-items). Give the field a visible label through a [Field](./field), or an `aria-label`.
+
+### Keyboard
+
+| Key                  | Does                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| ArrowDown, ArrowUp   | Moves the highlight while the list is open; the caret stays in the field                          |
+| Enter                | Chooses the highlighted item. In a command's arguments, finishes once only optional ones are left |
+| Tab                  | Chooses the highlighted item, or accepts an argument and moves to the next                        |
+| Escape               | Closes the list and dismisses the match, so typing on doesn't reopen it                           |
+| Control+Space        | Reopens a dismissed match with the caret in it; `shortcut` changes the key                        |
+| Backspace            | Past an argument's start, goes back to the previous argument                                      |
+| Command+Z, Control+Z | Undoes the insertion and brings back the query                                                    |

@@ -1,0 +1,57 @@
+---
+title: "Hover card"
+description: "A rich preview that opens on hover or focus and closes when the pointer leaves — for user profiles, link previews and glanceable detail. Unlike tooltip, it holds interactive content; unlike popover, it is not anchored to a deliberate click."
+---
+
+<ComponentMeta component="hover-card" />
+
+HoverCard is a rich preview that opens on hover or focus and closes when the pointer leaves — for user profiles, link previews and glanceable detail. Unlike [tooltip](/docs/components/tooltip), it holds interactive content; unlike [popover](/docs/components/popover), it is not anchored to a deliberate click.
+
+## Usage
+
+`children` is a `Child[]` description tree — `{ tag, children }` nodes that can hold links, buttons and formatted content. `anchor` returns the trigger element, `open`/`defaultOpen` control the state, `onOpenChange` reports changes. `openDelay` (default 300ms) and `closeDelay` (default 150ms) tune the intent window so a passing pointer does not flash the card, `placement` picks the side, and `label` names the card.
+
+```vue
+<a ref="trigger" href="/users/ada">@ada</a>
+<HoverCard
+  :open="open"
+  label="Ada"
+  :anchor="anchor"
+  :on-open-change="changed"
+  :children="preview"
+/>
+```
+
+<Callout>
+Web components do not ship a hover-card element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Intent, Not Accident
+
+The delays are the contract: `openDelay` keeps a passing pointer from flashing the card, `closeDelay` gives the user time to move into the card itself — which is why the content can hold links and buttons. Focus opens the card too, so keyboard users get the same preview; Escape closes it.
+
+`open` makes it controlled, `defaultOpen` seeds the uncontrolled state, and `onOpenChange` reports every transition.
+
+<ComponentExample name="hover-card/basic"
+  caption={"Pointer enter calls show(), pointer leave calls hide(). The 300ms open delay is what stops a card flashing up while the pointer crosses the trigger."} />
+
+<ComponentExample name="hover-card/controlled"
+  caption={"A present open prop makes the card controlled: the pointer handlers still call show() and hide(), but the card only moves when the host writes the reported value back."} />
+
+<ComponentExample name="hover-card/focus"
+  caption={"A host that also shows the card on focus makes the preview available without a pointer. Escape closes it, and focus stays on the trigger throughout — the card never becomes a place to type."} />
+
+<ComponentExample name="hover-card/placement"
+  caption={"placement is a preference, not a promise: the engine flips the card when the preferred side has no room. data-placement on the panel reports where it landed."} />
+
+## Keyboard
+
+<ComponentTable component="hover-card" />
+
+## Notes
+
+<ComponentNotes component="hover-card" />
+
+## API
+
+<PropsTable component="hover-card" />

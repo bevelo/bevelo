@@ -4,7 +4,7 @@
 // tile shape is bento/types.ts, the frame (stage, error boundary, copy, uses
 // tags) is bento/tile.tsx, and every family list below adapts
 // tiles/forms.tsx, overlays.tsx, collections.tsx, motion.tsx, drag.tsx,
-// language.tsx and reference.tsx. The demos are rewritten against @ui-kit/react
+// language.tsx and reference.tsx. The demos are rewritten against @bevelo/react
 // because the stack differs, not the ideas; each tile keeps the reference's id,
 // lead-in title and tone where the idea survived the port.
 //
@@ -26,8 +26,8 @@ import type {
   PointerEvent as ReactPointerEvent,
   ReactNode,
 } from "react";
-import { announce, createGridFocus, formatFileSize, formatNumber } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { announce, createGridFocus, formatFileSize, formatNumber } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import type {
   AnnouncePriority,
   GridFocus,
@@ -36,7 +36,7 @@ import type {
   TimelineItem,
   Token,
   TreeItem,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import {
   Accordion,
   AlertDialog,
@@ -109,14 +109,14 @@ import {
   Tree,
   VirtualList,
   toChildren,
-} from "@ui-kit/react";
-import type { MenuDataProps } from "@ui-kit/react";
+} from "@bevelo/react";
+import type { MenuDataProps } from "@bevelo/react";
 // This app declares its dependencies on the adapters, not on the primitive
 // packages, so the demos reach the primitives the way the kit does internally:
 // through their source modules, the same relative-import seam the docs site uses
 // for packages/styles.
 // be the other way, and is out of this change's file scope.
-import { animate, createScheduler, easeOutCubic } from "@ui-kit/motion";
+import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
 import {
   createPointerSensor,
   dropIndexAt,
@@ -126,8 +126,8 @@ import {
   reorder,
   spatialMove,
   systemClock,
-} from "@ui-kit/dnd";
-import type { Point, PointerSensorState, Rect } from "@ui-kit/dnd";
+} from "@bevelo/dnd";
+import type { Point, PointerSensorState, Rect } from "@bevelo/dnd";
 import {
   addDays,
   dateOrder,
@@ -136,10 +136,10 @@ import {
   generateMonthGrid,
   parseDateInput,
   weekdayNames,
-} from "@ui-kit/date";
-import type { Weekday } from "@ui-kit/date";
-import { createShortcuts, formatShortcut } from "@ui-kit/shortcuts";
-import type { ShortcutInfo, Shortcuts } from "@ui-kit/shortcuts";
+} from "@bevelo/date";
+import type { Weekday } from "@bevelo/date";
+import { createShortcuts, formatShortcut } from "@bevelo/shortcuts";
+import type { ShortcutInfo, Shortcuts } from "@bevelo/shortcuts";
 import { Filter, matches } from "./filter";
 
 /** How much of the grid a tile takes: one cell, two columns, two rows, or two by two. */
@@ -5896,7 +5896,7 @@ const collections: readonly Tile[] = [
 
 /* ---------------------------------------------------------------------------
    motion-stickies: sticky notes on a board. The pointer sensor is the kit's drag
-   reducer, and the landing is @ui-kit/motion, so a released note settles rather
+   reducer, and the landing is @bevelo/motion, so a released note settles rather
    than jumps to its snapped position.
    --------------------------------------------------------------------------- */
 
@@ -8224,7 +8224,7 @@ function CityMap() {
 
 /* ---------------------------------------------------------------------------
    language-parse-date: the same digits read three ways. The locale's field order
-   comes from Intl through @ui-kit/date, so the hint and the parser cannot
+   comes from Intl through @bevelo/date, so the hint and the parser cannot
    disagree about which number is the month.
    --------------------------------------------------------------------------- */
 
@@ -8271,7 +8271,7 @@ function ParseDate() {
 
 /* ---------------------------------------------------------------------------
    language-weeks: one month, three locales, each starting on its own weekday.
-   The grid, the header and the month name all come from @ui-kit/date, so what
+   The grid, the header and the month name all come from @bevelo/date, so what
    the tile shows is the primitive's answer rather than a hand-written table.
    --------------------------------------------------------------------------- */
 

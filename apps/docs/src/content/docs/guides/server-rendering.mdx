@@ -1,0 +1,37 @@
+---
+title: Server rendering
+description: Primitive parts are data, so the server pass is a rendering decision, and hydration agrees because the same parts produce it.
+---
+
+A primitive's parts are plain data — a tag, attributes, listeners, state — computed without touching a document. That is what makes server rendering a small problem: the adapter serialises the same parts it would render on the client, and nothing in the primitive knows the difference.
+
+```ts
+import { separatorPrimitive } from "@bevelo/core";
+import { toMarkup } from "@bevelo/core/markup";
+
+const instance = separatorPrimitive({ orientation: "vertical", label: "Details" });
+const part = instance.part("root")!;
+const html = toMarkup({ tag: part.tag, attrs: part.attrs, children: [] });
+instance.dispose();
+// <div role="separator" aria-orientation="vertical" aria-label="Details" ...></div>
+```
+
+`toMarkup` serialises a description tree to a string with no DOM anywhere in the pass: attributes follow the DOM's own rules (`false`/`null`/`undefined` remove, `true` writes the empty attribute), string children are text and never HTML, and listeners simply do not exist on a server.
+
+## How the React adapter does it
+
+You do none of this by hand in React. `usePart` asks React for its *server snapshot* rather than checking for a `document`: on a server pass it maps the part's attributes onto React elements and drops the listeners, on the client it renders the same element and attaches the listeners through a stable ref. Hydration agrees because both passes read the same instance state. The adapter stays correct when a DOM global exists for a reason other than a browser, which is exactly the case of this site's build step.
+
+## How the web adapter does it
+
+The strict custom elements carry a static `render(props, { hydrate })` on their class that produces the host tag with the composition inside — see [web components server rendering](/docs/web-components/server-rendering).
+
+## What server markup cannot carry
+
+- **No listeners.** They attach when the instance takes over on the client.
+- **Only the initial state.** Anything that needs measurement, a real layout or an event — a popover's position, a virtual list's window — is in its pre-interaction state, which is the same first paint a browser gets.
+- **Generated ids need a seed.** Primitives that allocate ids declare `idSeed` among their `optionNames`, and the adapters derive it from the framework's own stable id (`useId()` in React), so the server render and hydration produce the same ids. If you render both passes by hand, pass the same `idSeed` to both.
+
+## What this site does
+
+Every component page mounts its examples live: the page's build renders each example through React's server renderer, so the HTML that arrives already contains the component's real markup, and hydration makes it interactive. Every example is also rendered through the DOM-free pass in `pnpm check:ssr`, which is the acceptance test for the whole story at a scale one page cannot fake.

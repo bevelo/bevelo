@@ -1,0 +1,49 @@
+---
+title: Dates
+description: Civil dates as three integers in @bevelo/date, with arithmetic, grids, ranges, Intl formatting, locale field order and time zones as separate modules.
+---
+
+Dates are a package, `@bevelo/date`, because the JavaScript `Date` object is the wrong carrier for a calendar: it is an instant, so "add one day" is an 86,400,000 ms addition and is wrong across a daylight-saving transition, and every field accessor depends on the host zone.
+
+Here a date is three integers:
+
+```ts
+type CivilDate = { year: number; month: number; day: number };
+```
+
+`Date` appears only at the boundary (`fromDate`/`toDate`), where the platform timezone database cannot be avoided. The ambiguity is written down rather than inherited: an ambiguous wall clock resolves to the **earlier** instant, a nonexistent one shifts forward by the gap.
+
+## Modules
+
+| Module | Exports | What it decides |
+| --- | --- | --- |
+| `civil` | `fromDate`, `toDate`, `fromEpochDay`, `toEpochDay`, `daysInMonth`, `isLeapYear` | Integers and the one epoch-day form, with Hinnant's algorithms. |
+| `arithmetic` | `addDays`, `addMonths`, `addYears`, `startOfWeek`, `endOfMonth`, `eachDay`, `compare`, `min`/`max` | Relative movement and boundaries. Pure integer maths. |
+| `calendar` | `generateMonthGrid`, `generateYear`, `isoWeek`, `weekdayNames` | A month grid is a pure function of `{ month, weekStartsOn }`: always seven columns, four to six rows. |
+| `range` | `normalizeRange`, `mergeRanges`, `intersectRanges`, `clampRange`, `eachDayInRange`, `rangeContains` | Inclusive spans, in either direction. |
+| `format` | `formatDate`, `formatISODate`, `formatRange`, `formatRelative`, `parseDate` | `Intl` does the locale work; ISO is the floor when `Intl` is absent. Civil dates are formatted as UTC so a host zone cannot move the day. |
+| `pattern` | `dateOrder`, `formatDateInput`, `parseDateInput` | Which field a locale writes first, read from a 2001-02-03 probe rather than a shipped table — the ambiguity in "01/02/2024" has no parser-only answer. |
+| `timezone` | `zonedParts`, `instantFor`, `offsetAt`, `dayLength`, `startOfDayInZone`, `zoneIds` | Wall clocks in a named zone over the runtime's own IANA data in `Intl`; no bundled tz database, and `zoneIds` reports only what the runtime ships. |
+
+The one dependency-shaped choice: `@bevelo/date-fns` is an **optional** adapter that exposes date-fns' `format`/`parse`/`isValid` behind the same civil-date contract. Its import of date-fns is dynamic inside the function that needs it, so the package can be imported where date-fns is not installed; the price is that its four functions are asynchronous.
+
+## Who uses it
+
+`calendar` builds its grid from `generateMonthGrid`; `date-input` reads and writes the locale's field order from `pattern`; `date-picker` moves months with `addMonths`; `time-input` works on civil times. Every component takes `today`/`now` as a prop or api input rather than reading the clock, which is what makes date behaviour testable.
+
+<ComponentExample name="calendar/basic" />
+
+<ComponentExample name="date-input/basic" />
+
+## The DST policy, in one place
+
+`toDate` is where a wall clock becomes an instant, and it is the only place that resolves a gap or an overlap. `instantFor` in the timezone module delegates to it rather than reimplementing the rule, so a picker, a formatter and a host that computes a deadline cannot disagree about what 02:30 on a spring-forward night means.
+
+## Where this differs from the reference
+
+The reference treats dates as utilities inside core (`foundation/date`); we made it a package so the calendar's arithmetic can be tested without a component, the React adapter can re-export it, and the optional date-fns breadth can depend on it without making it mandatory. There is no `@bevelo/date` equivalent of the reference's relative-time *component*; `formatRelative` is the function, and `timeline` is the only component that shows times.
+
+## Read next
+
+- [Lists](/docs/core/behaviors/lists) — calendar and picker navigation use the grid engine, not roving focus.
+- [Reference](/docs/core/reference) — where `@bevelo/date` sits in the package graph.

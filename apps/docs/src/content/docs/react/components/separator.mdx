@@ -1,0 +1,126 @@
+---
+title: Separator
+description: Divide groups of content with a horizontal or vertical line.
+---
+
+<ComponentMeta component="separator" />
+
+Use a separator between groups of content that a reader should take as separate, like a profile's header and its bio.
+
+<ComponentExample
+  name="separator/basic"
+  caption="Read the profile with a screen reader. It announces a separator between Hollis Grant's name and email and the bio below."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Usage
+
+Import the separator and put it between two groups of content:
+
+```tsx
+import { Separator } from "@bevelo/react/separator"
+
+function Profile() {
+  return (
+    <section>
+      <h2>Hollis Grant</h2>
+      <Separator />
+      <p>Designs the billing and onboarding flows.</p>
+    </section>
+  )
+}
+
+export { Profile }
+```
+
+## Build Your Own
+
+`@bevelo/react/separator` comes with a ready-made Separator. If you'd like to build your own, with your own name, start from the `separator` primitive in `@bevelo/core`:
+
+```ts title="divider.ts"
+"use client"
+
+import { separator } from "@bevelo/core/separator"
+import { createParts } from "@bevelo/react/primitive"
+
+const { Root: Divider } = createParts(separator, { root: "div" })
+
+export { Divider }
+```
+
+```tsx
+<Divider orientation="vertical" />
+```
+
+`Divider` keeps the behavior, state and data attributes of the ready-made Separator: the `separator` role, `aria-orientation` and `data-orientation`. See [Rendering](../rendering) and [Custom Parts](../custom-parts) for more.
+
+## Vertical
+
+Set `orientation="vertical"` for a line between items in a row. It takes the row's height.
+
+<ComponentExample
+  name="separator/vertical"
+  caption="Read across Privacy, Terms and Cookies. A screen reader announces a vertical separator between each link."
+/>
+
+## Stacked Content
+
+A vertical separator stretches to the tallest item in its row, so it spans a number and its label.
+
+<ComponentExample
+  name="separator/menu"
+  caption="Compare the lines with the stats. Each one runs the full height of Projects, Followers and Following."
+/>
+
+## Rows
+
+Put a separator between each pair of rows to divide a list of details.
+
+<ComponentExample
+  name="separator/list"
+  caption="Read the plan details with a screen reader. It announces a separator between Plan, Seats and Renews."
+/>
+
+## Decorative
+
+Set `decorative` when the line adds no information. Here, the word “or” already says the two ways to sign in are separate, so a screen reader skips the lines.
+
+<ComponentExample
+  name="separator/decorative"
+  caption="Read from Sign In with Passkey to Email Me a Link with a screen reader. It reads “or” and skips the lines."
+/>
+
+A decorative separator gets `role="none"` and no `aria-orientation`. It keeps `data-orientation` for styling.
+
+## Custom Rendering
+
+Pass `render` to use a different element, such as `render={<hr />}`. See [Parts and Composition](../parts-and-composition) for reading the separator's state.
+
+## Styling
+
+The separator is unstyled. Give it a background, a height when it's horizontal and a width when it's vertical, and use `data-orientation` to tell them apart. A vertical line takes its row's height with `align-self: stretch`.
+
+The separator has a `data-slot` of `separator`, and its `data-orientation` is listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### Separator [#data-attributes-separator]
+
+<DataAttributesTable component="separator" />
+
+## API Reference
+
+<PropsTable component="separator" />
+
+## Data Attributes
+
+<DataAttributesTable component="separator" />
+
+## Accessibility
+
+The component follows the [WAI-ARIA separator role](https://www.w3.org/TR/wai-aria-1.2/#separator). A separator divides content a screen reader should hear as separate, and it's announced with `role="separator"` and its `aria-orientation`. A decorative separator is only visual: it gets `role="none"`, so screen readers skip it. Use `decorative` only when the surrounding content already conveys the division. Either way, a separator never takes focus, so Tab moves past it.

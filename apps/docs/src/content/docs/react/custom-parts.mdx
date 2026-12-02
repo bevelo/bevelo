@@ -1,0 +1,30 @@
+---
+title: Custom parts
+description: Build your own composition surface on the primitive layer.
+---
+
+The generated `XxxRoot`/`XxxPart` files are thin wrappers over two exports from `@bevelo/react`'s primitive layer. Reach for them when a component's surface does not cover your layout — a part the catalog does not name, a different grouping, a wrapper that needs the instance itself.
+
+```tsx
+import { usePart, usePrimitive } from "@bevelo/react";
+import { cardPrimitive } from "@bevelo/core";
+
+function CoverCard({ title, children }: { title: string; children?: React.ReactNode }) {
+  // card renders its title and action parts only when the matching props
+  // are non-empty, so the instance has to be created with them set.
+  const handle = usePrimitive(cardPrimitive, { title, action: ["Share"] });
+  return (
+    <section>
+      {usePart(handle, "root")}
+      <header>{usePart(handle, "title", { children: title })}</header>
+      <div className="cover-body">{children}</div>
+      {usePart(handle, "action")}
+    </section>
+  );
+}
+```
+
+- `usePrimitive(factory, options)` creates the instance from the component's own props and returns a handle carrying `instance`, the resolved `options`, and the live `state` and `api`.
+- `usePart(handle, name, props?, render?, options?)` renders one part as a `ReactNode`. It throws a descriptive error when the primitive has no such part, merges the part's own attributes under yours, and falls back to the part's slot content when you pass no children. `render` replaces the element the part would render as. `options` accepts an index or scope when a name matches more than once.
+
+The contract is unchanged: everything the part owns — attributes, listeners, ARIA — comes from the primitive, not from you. Parts that carry listeners React cannot express (capture phases, non-delegated events) are attached through the part's ref, so the same element is safe on a server render and after hydration.

@@ -1,0 +1,30 @@
+---
+title: Server rendering
+description: The element class renders its own markup to a string with no DOM, and the hydrate attribute tells the element to adopt it on upgrade.
+---
+
+Every strict element class carries a static `render`:
+
+```ts
+import { UiToggleElement } from "@bevelo/web";
+
+const html = UiToggleElement.render(
+  { label: "Mute", pressed: true },
+  { hydrate: true },
+);
+// <ui-toggle label="Mute" pressed hydrate>...the composition inside...</ui-toggle>
+```
+
+Write that string into your template. The props become attributes through the same binding table the element reads on the client; inside the tag is the serialized composition — the parts' real markup, with roles, `aria-*` and `data-*` state already in place.
+
+When the element upgrades in the browser, the `hydrate` attribute tells the connect path to adopt the server markup instead of rendering cold. After the instance takes over it removes the attribute, and the element's `.hydrated` property reports which path ran.
+
+## What the markup contains
+
+Everything the parts declare: roles, `aria-*`, `data-*` state, the visible control — and the form carriers. A `ui-select`'s hidden input is in the HTML before upgrade, so a form posted early submits the component's value.
+
+## The limits
+
+- **No listeners.** Server markup carries none; the live instance attaches them on adoption or mount.
+- **No interactivity state.** The render is the primitive's initial state for the props you passed. Anything that needs measurement, layout or an event — a popover's position, a virtual list's window — is in its pre-interaction state, which is the same first paint a browser gets.
+- **Callbacks are not props.** `render` drops event-callback props, because a function has no attribute form; wire them on the client after upgrade.

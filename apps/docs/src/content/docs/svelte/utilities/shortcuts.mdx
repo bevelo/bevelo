@@ -1,0 +1,28 @@
+---
+title: Shortcuts
+description: Register keyboard shortcuts and show the right keys for the user's platform — through the registry, not a rune wrapper.
+---
+
+There is no shortcut rune wrapper here. `@bevelo/shortcuts` owns one document listener, named scopes and layer awareness; `createShortcuts` returns the registry, and a Svelte component creates it in its script and wires its lifetime to the component's:
+
+```ts
+import { onDestroy, onMount } from "svelte";
+import { createShortcuts, formatShortcut } from "@bevelo/shortcuts";
+
+const shortcuts = createShortcuts();
+const hint = formatShortcut("mod+s");
+
+onMount(() => {
+  shortcuts.register("mod+s", () => save(), {
+    id: "save",
+    description: "Save document",
+  });
+});
+onDestroy(() => shortcuts.dispose());
+```
+
+- `register(keys, handler, options)` returns an unregister function; `options.scope` gates the shortcut behind `setScope(scope, active)`, `options.element` ties it to the platform's top layer (paused while a modal is above it), `options.when` is a last veto queried at dispatch time, and `id`/`description` feed `list()` and `keyshortcutsFor(id)` — the registry's answer for an `aria-keyshortcuts` attribute.
+- `formatShortcut("mod+s")` renders ⌘S or Ctrl+S per platform; `matchesShortcut(event, "mod+s")` answers "would this chord match" for hosts with their own listener.
+- `handle(event)` lets a host that already owns a key listener route events through the same registry instead of installing a second one.
+
+The registry is framework-free, so the same object works identically under React, Vue, Solid and plain DOM — only the lifecycle plumbing differs.

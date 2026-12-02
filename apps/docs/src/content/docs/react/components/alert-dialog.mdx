@@ -1,0 +1,274 @@
+---
+title: Alert Dialog
+description: Ask someone to confirm an action before you continue.
+---
+
+<ComponentMeta component="alert-dialog" />
+
+Use an alert dialog when someone needs to answer a question before an action continues, such as deleting a project.
+
+<ComponentExample
+  name="alert-dialog/basic"
+  caption="Open the dialog with Enter to start on Cancel. Tab stays inside, clicking outside leaves it open, and Escape closes it and returns focus to the trigger."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build an `AlertDialog`:
+
+```text
+AlertDialog
+├── AlertDialogTrigger
+├── AlertDialogBackdrop
+└── AlertDialogContent
+    ├── AlertDialogTitle
+    ├── AlertDialogDescription
+    ├── AlertDialogClose
+    └── AlertDialogClose
+```
+
+Put the question in `AlertDialogTitle`, explain what happens in `AlertDialogDescription`, and use `AlertDialogClose` for each answer. Add `AlertDialogBackdrop` to dim the page.
+
+A Close part reports its `value` when it closes. `value="confirm"` is the agreeing answer that the [confirm helper](#confirm) recognizes.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@bevelo/react/alert-dialog"
+
+function Example() {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger>Delete Project</AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogTitle>Delete this project?</AlertDialogTitle>
+        <AlertDialogDescription>
+          The project and its files will be deleted for everyone.
+        </AlertDialogDescription>
+        <AlertDialogClose>Cancel</AlertDialogClose>
+        <AlertDialogClose value="confirm">Delete</AlertDialogClose>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+export { Example }
+```
+
+## Build Your Own
+
+`@bevelo/react/alert-dialog` comes with a ready-made Alert Dialog. If you'd like to build your own, with your own names, start from the `alertDialog` primitive in `@bevelo/core`:
+
+```ts title="confirm.ts"
+"use client"
+
+import { alertDialog } from "@bevelo/core/alert-dialog"
+import { createParts } from "@bevelo/react/primitive"
+
+const {
+  Root: Confirm,
+  Trigger: ConfirmTrigger,
+  Backdrop: ConfirmBackdrop,
+  Content: ConfirmContent,
+  Title: ConfirmTitle,
+  Description: ConfirmDescription,
+  Close: ConfirmClose,
+} = createParts(alertDialog, {
+  trigger: "button",
+  backdrop: "div",
+  content: "div",
+  title: "h2",
+  description: "p",
+  close: "button",
+})
+
+export {
+  Confirm,
+  ConfirmBackdrop,
+  ConfirmClose,
+  ConfirmContent,
+  ConfirmDescription,
+  ConfirmTitle,
+  ConfirmTrigger,
+}
+```
+
+```tsx
+<Confirm>
+  <ConfirmTrigger>Delete Project</ConfirmTrigger>
+  <ConfirmBackdrop />
+  <ConfirmContent>
+    <ConfirmTitle>Delete this project?</ConfirmTitle>
+    <ConfirmDescription>
+      This permanently deletes the project.
+    </ConfirmDescription>
+    <ConfirmClose>Cancel</ConfirmClose>
+    <ConfirmClose value="confirm">Delete</ConfirmClose>
+  </ConfirmContent>
+</Confirm>
+```
+
+Each part keeps the behavior, state and data attributes of its ready-made counterpart: the content opens in the top layer, traps focus and makes the page inert. See [Rendering](../rendering) and [Custom Parts](../custom-parts) for more.
+
+## Controlled
+
+Pass `open` and `onOpenChange` when your app needs to read or control whether the dialog is open. [State and Events](../state-and-events) explains controlled state and canceling a change.
+
+<ComponentExample
+  name="alert-dialog/controlled"
+  caption="Choose Review Changes, then Keep Editing or Discard."
+/>
+
+## Shortcut
+
+Give the trigger a `shortcut` to open the dialog from the keyboard, and put `AlertDialogShortcut` inside it to show the keys. [Dialog](./dialog#keyboard-shortcut) covers the shortcut syntax.
+
+<ComponentExample
+  name="alert-dialog/shortcut"
+  caption="Press Cmd+Shift+H (Ctrl+Shift+H on Windows and Linux) to open the dialog without clicking."
+/>
+
+## Animation
+
+The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the dialog stays mounted until the exit finishes:
+
+<StyleTabs>
+
+```css
+[data-slot="alert-dialog-content"] {
+  transition:
+    opacity 0.2s,
+    translate 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.96;
+  }
+
+  &[data-ending-style] {
+    transition-duration: 0.15s;
+  }
+}
+```
+
+```tsx
+<AlertDialogContent className="transition-[opacity,translate,scale] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:translate-y-4 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:translate-y-4 data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-150" />
+```
+
+</StyleTabs>
+
+<ComponentExample
+  name="alert-dialog/animation"
+  caption="Open and close the dialog. It slides up and fades in, and slides down and fades out before it unmounts."
+/>
+
+## Nested
+
+An alert dialog opened inside another joins its stack, such as a second confirmation before something can't be undone. Escape closes the topmost one and returns focus to its trigger. The dialog underneath gets `data-nested-open`, so you can show which layer is active. To close both once the last question is answered, control the outer dialog and close it when the inner one closes with `returnValue` `"confirm"`.
+
+<ComponentExample
+  name="alert-dialog/nested"
+  caption="Choose Delete Workspace, then Delete. Press Escape to step back to the first question, or choose Delete Workspace to close both."
+/>
+
+## Async Action
+
+An `action` on a Close part runs before it closes the dialog. Return a Promise to keep the dialog open until the work finishes. A resolved Promise closes it with the reason `action`; a rejection keeps it open and puts the error in that part's state.
+
+<ComponentExample
+  name="alert-dialog/async-action"
+  caption="Choose Delete Project, then Delete. The first attempt fails so you can try again. While Deleting… is shown, Cancel and Escape leave the dialog open. A successful retry closes it."
+/>
+
+While the action runs, its button stays focusable and gets `data-pending`, `aria-busy`, and `aria-disabled`. Other Close parts get `aria-disabled` and `data-disabled`, and neither they nor dismissals can close the dialog until it settles. `onDismissAttempt` reports refused dismissals; a controller can still close it.
+
+The root's `pendingAnnouncement` sets what screen readers hear after a second of waiting. The error clears on the next attempt or when the dialog opens again. The action also receives `{ source }` after its event argument; [Changes After an Await](./button#changes-after-an-await) explains when to use it.
+
+## Confirm From Anywhere
+
+The shared `confirm()` asks a question without any dialog markup. Render `OverlayHost` once near the root of your app, and it shows each question as an alert dialog. `confirm()` resolves `true` when someone agrees. [Confirm Options](#confirm-options) lists what you can pass.
+
+<ComponentExample
+  name="alert-dialog/confirm-anywhere"
+  caption="Choose Archive Project, then Archive or Cancel. The console shows the answer."
+/>
+
+## Confirm
+
+Use `createConfirm<Payload>()` to ask a question from an event handler and await the answer. Create it once, then pass its `controller` to your alert dialog. The content reads the question's data from `state.payload`.
+
+`await confirm({ name })` resolves `true` when the Close part with `value="confirm"` closes the dialog. Cancel, Escape, and other answers resolve `false`. This lets several rows share one dialog:
+
+<ComponentExample
+  name="alert-dialog/confirm"
+  caption="Delete a project. Cancel or Escape keeps it; Delete removes it and focuses a neighboring row's button. Reset Projects brings the list back."
+/>
+
+When the action removes the button that opened the dialog, choose a useful place for focus to go. This example focuses a neighboring row, or Reset Projects when the list is empty.
+
+## Queued Questions
+
+Calls to the same confirm function wait their turn. You can ask two questions at once; the second appears only after the first has an answer.
+
+<ComponentExample
+  name="alert-dialog/queue"
+  caption="Choose Review Two Projects. Answer the Acme question, then the Globex question. The console shows both answers once the second one is in."
+/>
+
+## Styling
+
+Each part has a `data-slot`, such as `alert-dialog-content`, and shows its state through the attributes listed under [Data Attributes](#data-attributes). [Styling and Animation](../styling-and-animation) covers state attributes and entry and exit transitions.
+
+### AlertDialogContent [#styling-alertdialogcontent]
+
+
+## Data Attributes
+
+### AlertDialogTrigger [#data-attributes-alertdialogtrigger]
+
+<DataAttributesTable component="alert-dialog" />
+
+### AlertDialogBackdrop [#data-attributes-alertdialogbackdrop]
+
+<DataAttributesTable component="alert-dialog" />
+
+### AlertDialogContent [#data-attributes-alertdialogcontent]
+
+<DataAttributesTable component="alert-dialog" />
+
+### AlertDialogClose [#data-attributes-alertdialogclose]
+
+<DataAttributesTable component="alert-dialog" />
+
+## API Reference
+
+<PropsTable component="alert-dialog" />
+
+## Data Attributes
+
+<DataAttributesTable component="alert-dialog" />
+
+## Accessibility
+
+Give the dialog a title and a description, and put the least destructive answer first. It follows the [WAI-ARIA alert dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/).
+
+The dialog uses the `alertdialog` role and keeps the rest of the page inert while it's open. Screen readers announce its title and description. Opening it focuses the first Close part, so put Cancel first. A touch open focuses the content instead, so no on-screen keyboard appears, unless you set `initialFocus`. Escape closes the dialog, but pressing outside never does. [Dialog](./dialog#focus) covers other initial and final focus targets.
+
+These behaviors are covered by automated tests:

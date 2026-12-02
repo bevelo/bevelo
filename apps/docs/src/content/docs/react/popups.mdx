@@ -1,0 +1,55 @@
+---
+title: Popups
+description: The layer root every overlay shares, the compound surface for the big four, and the controlled open contract.
+---
+
+Overlay mechanics are kernel business: the layer stack decides what is on top, the positioning engine places the panel against its anchor, dismissal handles Escape and outside presses, and focus is trapped and restored. Adapters supply none of it — they place the component's element and the renderer puts a portalled panel where it belongs.
+
+## The layer root
+
+Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in one `<div data-example>` the platform appends as the last child of `body`, one per document. Panels stack in document order inside it, so no z-index arithmetic is needed and an ancestor's `overflow` cannot clip a panel. The root is created on first use; nothing configures it.
+
+## Compound overlays
+
+Dialog, Popover, Tooltip and Menu each have a compound surface: a root that owns the open value, a `Trigger` that is the anchor, and content parts that are markers — the root reads them once and builds the component's own description. The panel itself is the component's portal; your parts never mount inside it.
+
+```tsx
+import { Button } from "@bevelo/react";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+  DialogActions,
+  DialogClose,
+} from "@bevelo/react";
+
+<Dialog>
+  <DialogTrigger>
+    <button type="button">Delete project</button>
+  </DialogTrigger>
+  <DialogContent label="Delete project">
+    <DialogTitle>Delete this project?</DialogTitle>
+    <p>This cannot be undone.</p>
+    <DialogActions>
+      <DialogClose>Cancel</DialogClose>
+      <Button label="Delete" onClick={remove} />
+    </DialogActions>
+  </DialogContent>
+</Dialog>;
+```
+
+The same four also keep their data-driven wrappers — props and items instead of marker children — which suits server output or a command list built from state.
+
+## Controlled open
+
+Every overlay is uncontrolled by default (`defaultOpen`) or controlled (`open` + `onOpenChange`). The trigger's request and the panel's own closes — Escape, outside presses, and the pattern's other dismissals — all report through the same callback with a reason, so one boolean is always the truth on screen.
+
+```tsx
+const [open, setOpen] = useState(false);
+<Dialog open={open} onOpenChange={setOpen}>
+  …
+</Dialog>;
+```
+
+For custom overlay markup, the generated parts surface projects each part's attributes and listeners onto your own elements — `DialogRoot` is the barrel's export for this component; the compound `DialogTitle` above is a marker, not a projecting part. Other components ship their full `XxxRoot`/`XxxPart` sets — see [State and events](/docs/react/state-and-events).

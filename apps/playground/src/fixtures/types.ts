@@ -34,7 +34,7 @@ export interface FixtureModule {
    *
    * Every framework's fixture exports it, but only React's is reachable today:
    * /__ssr has a renderer for React alone, because the other adapters build their
-   * DOM through @ui-kit/core's renderer, which needs a document (see
+   * DOM through @bevelo/core's renderer, which needs a document (see
    * ssr-plugin.ts). The export stays so the contract is the same in all four and
    * a framework gains the path the day its adapter can describe markup.
    */

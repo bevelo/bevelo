@@ -1,0 +1,65 @@
+---
+title: State and events
+description: Snippet children moved into the content slot, event aliases, the generic composition parts, and which grouping component to use.
+---
+
+Every wrapper composes the same headless surface: `usePrimitive` creates the instance from the props getter, each part renders as a Svelte element carrying `partProps(part, rest)`, and state changes re-read the parts through the handle's revision. Svelte owns every node; the primitive owns attributes and listeners. Destroying the component disposes the instance.
+
+```svelte
+<script lang="ts">
+  import { Button } from "@bevelo/svelte";
+  // or the subpath that carries only this wrapper:
+  // import { Button } from "@bevelo/svelte/button";
+
+  const save = { label: "Save", onPress: () => saveIt() };
+</script>
+
+<Button {...save} />
+```
+
+Every component is importable from the barrel or from its own subpath (`@bevelo/svelte/button`). Callbacks receive the `(event, details)` pair the kernel emits, so `details.source` distinguishes `"mouse"`, `"keyboard"` and `"programmatic"`.
+
+## Event aliases
+
+The schema names callbacks the DOM-idiom way (`onClick`, `onChange`, `onInput`), and the kit's names are the aliases of the same type: `onPress` feeds `onClick`, `onValueChange` feeds the value callback `onChange`. Pass either. When a host passes both, the canonical name wins and the alias is ignored — not merged — so one press can never call two handlers.
+
+```svelte
+<Button label="Save" onPress={run} />   <!-- the kit's name -->
+<Button label="Save" onClick={run} />    <!-- the same handler type -->
+<Slider onChange={setLevel} />           <!-- onValueChange -->
+```
+
+## Children: a snippet moved into the slot
+
+Your `children` snippet composes inside the component's parts like any other Svelte content — the snippet keeps its anchor nodes and reactivity because it never leaves Svelte's ownership. Overlay components portal their panel into the layer root through the adapter's `portal` action; the content itself is still yours.
+
+```svelte
+<Dialog {open}>
+  <p>Delete <strong>this project</strong>?</p>
+</Dialog>
+```
+
+A component whose `children` prop is a list also accepts a description array (`Child[]`) — text, tags and attrs as data — which takes the prop channel because a snippet is a function and a description is data. Two limits are real. First, the snippet channel only lands inside a component that renders a content slot; for any other component the span stays where the adapter put it, after the component's element, rather than inside it. Second, a description cannot carry a Svelte component — the kit's renderer builds its own DOM. Render framework components as snippet children; pass text and descriptions through props.
+
+## Composition parts
+
+Svelte's composition surface is generic rather than per-component: `PartsRoot` creates the instance from a primitive factory and provides it through context, and `PartsPart` names the `data-part` to borrow. The kit renders its own description DOM — detached for inline components, in the layer root for portalled ones; your element takes the part's contract attributes and listeners, projected on mount and restored on destroy. You write the markup; the part lends it the behaviour. A part outside its root throws.
+
+```svelte
+<script lang="ts">
+  import { itemPrimitive } from "@bevelo/core";
+  import { PartsRoot, PartsPart } from "@bevelo/svelte";
+</script>
+
+<PartsRoot factory={itemPrimitive} description="the desc">
+  <PartsPart factory={itemPrimitive} name="description">hello</PartsPart>
+</PartsRoot>
+```
+
+Pass `portalled` to `PartsRoot` for a component whose root lives in a portal. This surface is `@experimental`.
+
+React is the adapter with a different composition API: its Menu, Popover, Dialog and Tooltip take marker children (`MenuTrigger`, `MenuContent`) that a hand-written root converts into the component's item list. Vue and Solid compose through per-component `XxxRoot`/`XxxPart` wrappers; Svelte uses the generic pair above.
+
+## Controlled or uncontrolled
+
+An overlay or input is uncontrolled by default: it keeps its own value and reports changes through its callback. Pass the value prop (`open`, `value`, `checked`) and that prop becomes the truth — the component reports every request but renders only what you pass back, so a handler that ignores the write freezes it.

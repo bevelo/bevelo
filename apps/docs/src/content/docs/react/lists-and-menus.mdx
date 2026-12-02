@@ -1,0 +1,54 @@
+---
+title: Lists and menus
+description: Options are data, typeahead and keyboard come built in, async loading is a state machine, and long lists virtualise.
+---
+
+Collections in this kit are data-driven: you hand the component rows, it owns filtering, typeahead, keyboard navigation, selection state and the ARIA. There is no render-prop tree to maintain.
+
+## Options are data
+
+`Select`, `Combobox` and `Listbox` take `options: ListboxOption[]` — `{ value, label, disabled?, group?, icon? }`. `Autocomplete` takes `options: string[]` — plain suggestion strings, with per-value icons through `optionIcons`. Groups are consecutive equal `group` strings; `icon` is a description `Child` shown before the label and hidden from assistive tech, so it never joins the row's name or its typeahead.
+
+```tsx
+import { Select } from "@bevelo/react";
+
+<Select
+  label="Fruit"
+  options={[
+    { value: "apple", label: "Apple" },
+    { value: "banana", label: "Banana", disabled: true },
+    { value: "pear", label: "Pear", group: "Orchard" },
+  ]}
+  onValueChange={(value) => save(value)}
+/>
+```
+
+`MenuData` takes the same idea as `items: MenuItem[]` — `{ id, label, kind, disabled?, shortcut, checked, icon, children }`, where `kind` is `"item"`, `"separator"`, `"group"`, `"submenu"`, `"checkbox"` or `"radio"` and `children` nests groups and submenus — and `Tree` takes `items: TreeItem[]`, nested through each item's `children`. The option model itself is shared: `indexOptions`, `enabledValues`, `firstEnabled` and friends are exported from `@bevelo/core` for hosts building their own collection.
+
+## Async options
+
+Loading is a state machine, not a hook: `asyncOptionsStep` in `@bevelo/core` takes the state plus an event — `query`, `tick`, `more`, `retry`, `settled`, `failed`, `aborted`, `cancel` — and returns the next state **and the work it asks the host for**: a `request` to run and an `abort` to honour on the step, a `dueAt` on the state to schedule a wake-up for. Every answer quotes the request id it answers, so a slow first query landing after a fast second one is dropped, not merged; an aborted request closes its generation and cannot set an error. The fetch is host policy; the machine has no clock and no promise, which is what makes the whole flow testable without a network.
+
+```ts
+import { asyncOptionsStep } from "@bevelo/core";
+
+let step = asyncOptionsStep(state, { kind: "query", query: text, at: Date.now() });
+const request = step.request;
+const pending = step.state;
+if (request !== null) {
+  fetchOptions(request).then((page) => {
+    step = asyncOptionsStep(pending, { kind: "settled", request: request.id, result: page });
+  });
+}
+state = step.state; // feed state.items to options, state.status === "loading" to the loading prop
+```
+
+Feed `state.items` to the component's `options`; `state.status` is `"idle" | "loading" | "loaded" | "failed"`, so the boolean loading prop takes `state.status === "loading"`. `Autocomplete`'s loading state shows the pending row itself.
+
+## Long lists
+
+`VirtualList` renders only the visible window plus overscan. `renderRow` — `(index) => Child[]` — is available in every adapter. React and Solid reach `scrollToIndex`/`visibleRange` through a controller prop, web through `element.api`; Vue and Svelte expose the same facts through the documented `data-visible`/`data-index`/`data-empty` attributes. See the [virtual-list examples](/docs/react/components/virtual-list) for both shapes.
+
+## Keys and shortcuts
+
+Arrow keys, typeahead, Enter/Space and Escape are the component's contract — you do not bind them. For shortcuts your own UI owns, `@bevelo/shortcuts` ships `createShortcuts`, `matchesShortcut` and `formatShortcut` (the `mod+k` grammar that renders as ⌘K or Ctrl+K per platform). It is framework-free; every adapter's host can use it.

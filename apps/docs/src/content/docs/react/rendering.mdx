@@ -1,0 +1,36 @@
+---
+title: Rendering
+description: How headless primitives become React elements, and who owns the DOM afterwards.
+---
+
+Every shipped React component is headless: a core primitive owns the interaction, options, state and part contract, while the React wrapper owns the elements. React therefore renders and reconciles the real tree; there is no adapter container hiding a second DOM tree.
+
+## The pipeline
+
+`usePrimitive(primitive, options)` creates one DOM-free primitive instance in the component body. The instance computes part attributes, listeners and state, and notifies React when state changes. `usePart(handle, "root", props, render)` turns one part into a React element: attributes are translated to React props, listeners become event props, refs are merged, and a portal part is rendered through `createPortal` when the browser is available.
+
+```tsx
+import { usePart, usePrimitive } from "@bevelo/react/headless";
+import { buttonPrimitive } from "@bevelo/core";
+
+function SaveButton(props: { label?: string }) {
+  const handle = usePrimitive(buttonPrimitive, { label: props.label });
+  return usePart(handle as never, "root", { children: props.label });
+}
+```
+
+That is the shape the shipped wrappers follow, with their own parts, content and render props added. The important split is ownership: the primitive decides what the element means, React decides where the element lives.
+
+## Where the DOM lives
+
+- **Inline components** render inside your tree, in place.
+- **Children as content** stay React children. A component with a content surface places them in the part that owns that surface, so React keeps their identity and state.
+- **Popup panels** render into the layer root on the client when the primitive part is a portal. They are never clipped by an `overflow` ancestor there.
+
+## The lower-level factory path
+
+A primitive you write yourself mounts through the same `usePrimitive`/`usePart` pair the shipped wrappers use — the path shown in [build a component](/docs/core/build-a-component) and [custom parts](/docs/react/custom-parts). The primitive owns the parts' attributes and listeners; React owns the elements they land on.
+
+## Server rendering
+
+Because the headless primitive does not need a DOM, React can server-render the parts it owns. Portal parts follow the hydration contract described in [server rendering](/docs/react/server-rendering).

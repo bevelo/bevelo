@@ -1,0 +1,46 @@
+---
+title: "Slider"
+description: "One thumb over a numeric range. It handles pointer drags directly and rounds every value to the step, so a 0.1 step never renders 0.30000000000000004. It is meant for an approximate value; a precise number belongs in a number input."
+---
+
+<ComponentMeta component="slider" />
+
+Slider is one thumb over a numeric range. It handles pointer drags directly and rounds every value to the step, so a `0.1` step never renders `0.30000000000000004`. It is meant for an approximate value; a precise number belongs in a [NumberInput](/docs/components/number-input).
+
+## Usage
+
+`min`, `max` and `step` bound the range; `defaultValue` seeds an uncontrolled slider, `value` makes it controlled, and `onValueChange` reports each step the thumb lands on. `orientation` picks the axis, `label`/`labelledBy` name it, `name` puts it in a form through a hidden input, and `readOnly`/`invalid`/`disabled` cover the states.
+
+```ts
+import { UiSliderElement } from "@bevelo/web/elements/slider";
+
+const slider = new UiSliderElement();
+slider.label = "Volume";
+slider.min = 0;
+slider.max = 100;
+slider.step = 5;
+slider.defaultValue = 40;
+slider.addEventListener("ui-change", (event) => {
+  console.log((event as CustomEvent).detail);
+});
+root.append(slider);
+```
+
+## The Value Contract
+
+Every reported value is already rounded to `step` — drag, arrow keys and the api all land on the same grid. While `value` is present it wins over the internal copy, so a controlled slider whose host ignores `onValueChange` does not move.
+
+<ComponentExample name="slider/basic"
+  caption={"Arrows move by one step, PageUp/PageDown by ten, Home/End jump to the ends, and a drag sets the value under the pointer. The value is read after a gesture through the instance api."} />
+
+## Keyboard
+
+<ComponentTable component="slider" />
+
+## Notes
+
+<ComponentNotes component="slider" />
+
+## API
+
+<PropsTable component="slider" />

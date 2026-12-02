@@ -1,0 +1,14 @@
+---
+title: Custom parts
+description: Compose beyond the shipped surface in Vue.
+---
+
+Vue's adapter ships finished components (`Tabs`, `Dialog`, `Select`, …) whose parts you compose in the template. The lower composition surface — `usePrimitive` plus per-part rendering — exists inside the adapter but is not public API yet: it is how the shipped wrappers themselves are built, and its shape is still settling.
+
+What you can do today, in order of preference:
+
+1. **Compose the shipped parts.** Every interactive component exposes its parts as components or scoped slots, and state arrives as data attributes — the layout is already yours.
+2. **Reach for bindings.** The behavior layer in `@bevelo/core` is framework-agnostic: `bindTabs`, `bindRovingFocus`, `bindSelection` and their peers attach to elements you own in `onMounted` and detach in `onUnmounted`. This is the documented path for a component the catalog does not cover — see [compose behaviors](/docs/core/compose-behaviors).
+3. **Write a primitive** with `definePrimitive` when the component must also ship to other frameworks — see [build a component](/docs/core/build-a-component). Rendering it in Vue then uses the same internal machinery the shipped wrappers use, so expect to track the adapter until the headless surface is public.
+
+When the headless surface stabilises it will be documented here.

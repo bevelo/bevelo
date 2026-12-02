@@ -6,7 +6,7 @@ import {
   SortableStrictInstructions,
   SortableStrictItem,
   SortableStrictRoot,
-} from "@ui-kit/react/sortable-strict";
+} from "@bevelo/react/sortable-strict";
 
 function List() {
   const [items, setItems] = useState(() => Array.from({ length: 8 }, (_, index) => "rl-" + String(index + 1)));

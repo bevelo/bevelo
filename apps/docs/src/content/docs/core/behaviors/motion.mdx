@@ -1,0 +1,54 @@
+---
+title: Motion
+description: "@bevelo/motion makes time an input — schedulers, easings, closed-form springs, presence, orchestration and FLIP — and only some of it is used by shipping components yet."
+---
+
+Motion is a package, `@bevelo/motion`, because animation is a domain with its own maths, not a set of CSS strings. Two decisions shape all of it:
+
+- **Time is injected.** `Scheduler` is an interface; the browser implementation uses `requestAnimationFrame`, tests use a manual scheduler that advances frames. No module reads `performance.now()` on its own.
+- **Springs are solved in closed form** (underdamped / critically damped / overdamped), so the value at time `t` is a pure function: frame-rate independent, no drift, and the settling time is computed rather than observed.
+
+| Module | What it exports |
+| --- | --- |
+| `clock` | `createScheduler`, `createManualScheduler`, the `Scheduler` type. |
+| `easing` | `linear`, `easeIn/Out/InOut`, `easeOutCubic`, `easeOutExpo`, `easeOutQuint`, `easeOutBack`, `cubicBezier`. |
+| `spring` | `solveSpring`, `springEasing`, `DEFAULT_SPRING`, `SpringConfig`. |
+| `keyframes` | `sampleFrames`, `framesFromEasing`, `framesFromSpring`. |
+| `animate` | `animate(options)` → an `Animation` you can stop, finish or await, driven by a `Driver` (clock + reduced-motion policy). |
+| `orchestration` | `parallel`, `sequence`, `stagger`, `tween` — many motions on one timeline. |
+| `presence` | `createPresence` — mount/unmount policy driven by the clock, not by `transitionend`. |
+| `layout` | `measure`, `flipTransform`, `applyTransform`, `layoutAnimation` — FLIP over a real element's rect. |
+| `timeline` | `createTimeline` — a viewport over a duration, for scrubbing and zooming (`@bevelo/motion/scrub`). |
+
+## Presence
+
+The usual approach waits for `transitionend` to unmount an exiting element. That event never arrives when the transition is cancelled, when the tab is in the background, or when a parent is `display: none`, so the element leaks. `createPresence` makes the exit a timed motion on the injected clock: `present` is what "keep the element mounted" keys on, and `phase` (`entering | entered | exiting | exited`) tells the renderer which class to apply. Reversal is cheap because the state is one progress number plus a target, not a "current motion" to unwind.
+
+## What actually ships on it
+
+| Consumer | Uses |
+| --- | --- |
+| carousel | `animate` + `createScheduler` for slide movement; reduced motion ends the motion synchronously. |
+| sortable | `animate`/`easeOut` for the translate that moves an item to its slot. |
+| scroll-area, virtual-list, waterfall | `createScheduler` to coalesce scroll work into frames. |
+| core tests | `createManualScheduler` to advance motion frame by frame. |
+
+<ComponentExample name="carousel/autoplay" />
+
+<ComponentExample name="sortable/gap-speed" />
+
+## Honest gaps
+
+- **`presence`, `layout` (FLIP), `orchestration` and `timeline` have no shipping component consumer.** They are finished, tested modules, but nothing on this site demonstrates them yet, so this page shows no live figure for them.
+- **The stylesheet's motion is separate.** `base.css` animates with the `--ui-duration` and `--ui-ease-*` tokens inside CSS transitions; the package is the JavaScript side. A component that needs both must keep them in agreement, and today none does.
+- **No motion-reduced policy object in components.** Components that animate take a `reducedMotion` prop (drawer) or ask for the OS preference themselves (carousel); there is no shared policy input.
+- **No spring-driven component.** Springs are used nowhere in the shipping set yet; the components that animate use easings.
+
+## Where this differs from the reference
+
+The reference animates with CSS transitions and waits for events; this package rejects that for the reasons above and makes time a parameter. The cost is that the finishing work — presence in overlays, FLIP in lists — is still ahead of the components, where the reference already has it.
+
+## Read next
+
+- [Drag and drop](/docs/core/behaviors/drag-and-drop) — the settle animation.
+- [Style a component](/docs/core/kernel/style-a-component) — the CSS half of motion.

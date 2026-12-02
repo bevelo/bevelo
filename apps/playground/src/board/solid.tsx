@@ -8,7 +8,7 @@ import {
   SortableBoardStrictItem,
   SortableBoardStrictRoot,
 } from "../../../../packages/solid/src/sortable-board-strict";
-import { createDragMotion } from "@ui-kit/motion";
+import { createDragMotion } from "@bevelo/motion";
 import { demoFlags } from "./flags";
 
 type Board = readonly { readonly id: string; readonly items: readonly string[] }[];

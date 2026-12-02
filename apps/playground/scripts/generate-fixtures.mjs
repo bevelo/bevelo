@@ -250,14 +250,14 @@ export function hydrate(root: HTMLElement): void {
 
 /**
  * The fixture directory's stylesheet. The look of an example is not the
- * fixture's to define: it comes from @ui-kit/examples/styles, which src/main.ts
+ * fixture's to define: it comes from @bevelo/examples/styles, which src/main.ts
  * imports once for the whole app. This file is the hook for a rule that only a
  * fixture needs (a stage size, a scroll box), and stays empty until one does.
  */
 function stylesFixture(component) {
   return `/* ${component}: the fixture's own styles.
 
-   The example's look is @ui-kit/examples/styles - tokens, base and the
+   The example's look is @bevelo/examples/styles - tokens, base and the
    per-component rules - imported once by src/main.ts, not here: a rule in this
    file is one the component's fixtures need and its example does not (a stage
    size, a scroll wrapper), and the fixtures have none today. The four fixture

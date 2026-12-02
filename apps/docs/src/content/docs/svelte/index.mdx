@@ -1,0 +1,65 @@
+---
+title: Svelte
+description: The Svelte adapter renders each component as a Svelte 5 component, with props as attributes and events as callback props.
+---
+
+`@bevelo/svelte` exposes every component as a Svelte 5 component. Import it, render it, and the adapter mounts the kernel's element inside a container it owns. Callbacks are ordinary props — `onPress` for presses, `onChange` for values. Press callbacks receive `(event, details)`, so `details.source` distinguishes `"mouse"`, `"keyboard"` and `"programmatic"`; value callbacks receive the value itself.
+
+```svelte
+<script lang="ts">
+  import { Button } from "@bevelo/svelte";
+
+  let log = $state("nothing pressed yet");
+
+  function pressed(_event: Event | undefined, details: { source: string }): void {
+    log = "pressed via " + details.source;
+  }
+</script>
+
+<Button label="Save" onPress={pressed} />
+<p>{log}</p>
+```
+
+Svelte runes drive the host side; the component itself is framework-free, so its state never leaves the attributes the kernel writes. The pages in this section cover installation and a first component; the [component pages](/docs/svelte/components) run every variant live in Svelte.
+
+
+Every component also has a live, copyable example on its page under [/docs/svelte/components](/docs/svelte/components).
+
+<Cards>
+<Card title="Installation" href="/docs/svelte/installation">
+The package and what it needs beside it.
+</Card>
+<Card title="First component" href="/docs/svelte/first-component">
+A button in a component, end to end.
+</Card>
+<Card title="State and events" href="/docs/svelte/state-and-events">
+Props, aliases, snippet children and composition parts.
+</Card>
+<Card title="Forms" href="/docs/svelte/forms">
+Submission and carriers — the same DOM contract as React.
+</Card>
+<Card title="Server rendering" href="/docs/svelte/server-rendering">
+Client-only, and why — plus the gate to use.
+</Card>
+<Card title="Popups" href="/docs/svelte/popups">
+The layer root, the data-driven wrapper and composition parts.
+</Card>
+<Card title="Lists and menus" href="/docs/svelte/lists-and-menus">
+Data-driven options, the async state machine, virtual lists.
+</Card>
+<Card title="Styling and animation" href="/docs/svelte/styling-and-animation">
+The data-attribute styling contract and CSS-first motion.
+</Card>
+<Card title="Parts and composition" href="/docs/svelte/parts-and-composition">
+Assemble a component's parts and choose what each renders.
+</Card>
+<Card title="Custom parts" href="/docs/svelte/custom-parts">
+Build your own composition surface.
+</Card>
+<Card title="Controllers" href="/docs/svelte/controllers">
+Imperative access, or why you probably do not need it.
+</Card>
+<Card title="Rendering" href="/docs/svelte/rendering">
+How a component's description becomes DOM.
+</Card>
+</Cards>

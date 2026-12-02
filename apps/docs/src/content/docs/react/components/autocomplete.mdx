@@ -1,0 +1,424 @@
+---
+title: Autocomplete
+description: Suggest text while someone types, without limiting what they can enter.
+---
+
+<ComponentMeta component="autocomplete" />
+
+Use Autocomplete for a text field with helpful suggestions. Choosing one fills in the field, but any text is a valid value. Use [Combobox](./combobox) when the value should be a selected option instead.
+
+<ComponentExample
+  name="autocomplete/demo"
+  caption="Type “man”, press Down Arrow, then Enter to fill in Mango. You can also leave text that is not in the list."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build an `Autocomplete`:
+
+```text
+Autocomplete
+├── AutocompleteLabel
+├── AutocompleteInput
+└── AutocompleteContent
+    ├── AutocompleteEmpty
+    └── AutocompleteList
+        ├── AutocompleteItem
+        └── AutocompleteItem
+```
+
+Name the input, then put suggestions in a list inside the popup. Each suggestion needs a unique value.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteLabel,
+  AutocompleteList,
+} from "@bevelo/react/autocomplete"
+
+function Example() {
+  return (
+    <Autocomplete>
+      <AutocompleteLabel>Fruit</AutocompleteLabel>
+      <AutocompleteInput placeholder="Type a fruit…" />
+      <AutocompleteContent>
+        <AutocompleteList>
+          <AutocompleteItem value="Apple">Apple</AutocompleteItem>
+          <AutocompleteItem value="Banana">Banana</AutocompleteItem>
+        </AutocompleteList>
+      </AutocompleteContent>
+    </Autocomplete>
+  )
+}
+
+export { Example }
+```
+
+## Autocomplete vs Combobox
+
+Both filter a list as you type. They differ in what the value is.
+
+- **Autocomplete**: the value is the text. Suggestions help fill it in, and anything typed is valid. Use it for a search box, an address or a free-form field.
+- **[Combobox](./combobox)**: the value is an option from the list, or several with `multiple`. The text is only a query; closing without choosing restores the selected label, and a form submits the value, not the text. Use it for a country, an assignee or a set of labels.
+
+## Build Your Own
+
+`@bevelo/react/autocomplete` comes with a ready-made Autocomplete. If you'd like to build your own, with your own names, start from the `autocomplete` primitive in `@bevelo/core`:
+
+```ts title="fruit-search.ts"
+"use client"
+
+import { autocomplete } from "@bevelo/core/autocomplete"
+import { createParts } from "@bevelo/react/primitive"
+
+const {
+  Root: FruitSearch,
+  Label: FruitLabel,
+  Input: FruitInput,
+  Content: FruitPopup,
+  List: FruitList,
+  Item: FruitOption,
+  Empty: FruitEmpty,
+} = createParts(autocomplete, {
+  label: "label",
+  input: "input",
+  content: "div",
+  list: "div",
+  item: "div",
+  empty: "div",
+})
+
+export {
+  FruitEmpty,
+  FruitInput,
+  FruitLabel,
+  FruitList,
+  FruitOption,
+  FruitPopup,
+  FruitSearch,
+}
+```
+
+```tsx
+<FruitSearch>
+  <FruitLabel>Fruit</FruitLabel>
+  <FruitInput />
+  <FruitPopup>
+    <FruitEmpty>No fruits found.</FruitEmpty>
+    <FruitList>
+      <FruitOption value="Apple">Apple</FruitOption>
+      <FruitOption value="Mango">Mango</FruitOption>
+    </FruitList>
+  </FruitPopup>
+</FruitSearch>
+```
+
+Each part keeps the behavior, state and data attributes of its ready-made counterpart: typing filters the options, arrow keys move the highlight and the popup opens in the top layer. See [Rendering](../rendering) and [Custom Parts](../custom-parts) for more.
+
+## Disabled
+
+A disabled field cannot be focused or changed and submits nothing. A read-only field stays focusable and submits its value, but does not open or accept changes. Disabled suggestions are skipped by keyboard navigation and cannot fill in the field.
+
+<ComponentExample
+  name="autocomplete/disabled"
+  caption="Try the Disabled and Read-only fields. In Disabled suggestion, type “b”: arrow keys skip Banana and a press cannot choose it."
+/>
+
+## Clear and Trigger
+
+`AutocompleteClear` empties the field and returns focus to it. `AutocompleteTrigger` lets someone open the suggestions without typing. Give the trigger a label that describes what it opens.
+
+<ComponentExample
+  name="autocomplete/clear"
+  caption="Clear Mango, then press Show fruits to open the suggestions. The clear button disappears while the field is empty."
+/>
+
+## Open on Focus
+
+Add `openOnFocus` to offer suggestions as soon as the input receives focus. This works well when there are useful choices before someone types.
+
+<ComponentExample
+  name="autocomplete/open-on-focus"
+  caption="Focus Search docs to see recent searches before typing. Escape closes them; pressing the field opens them again."
+/>
+
+## Auto Highlight
+
+`autoHighlight` highlights the first match while typing, so Enter can choose it immediately. Set `loop` to `false` to stop arrow keys at either end of the list.
+
+<ComponentExample
+  name="autocomplete/auto-highlight"
+  caption="Type “pe” and press Enter to choose the first match. Arrow keys stop at the ends because this example disables looping."
+/>
+
+## Inline Completion
+
+`inlineComplete` fills in the rest of the first suggestion that starts with the typed text, with the added text selected. Arrow keys fill in the suggestion they highlight. End or Right Arrow accepts the completion; Backspace or Escape takes it back out.
+
+<ComponentExample
+  name="autocomplete/inline"
+  caption="Type “bl” to complete blackberry inline. Backspace removes the completion; Down Arrow fills in Blueberry. Press End to accept the text."
+/>
+
+## Highlight Matches
+
+`AutocompleteItemText` marks the matching text, ignoring case and accents using the current locale. Its state exposes the matching segments when you want to render them yourself, as this example does in bold.
+
+<ComponentExample
+  name="autocomplete/highlight"
+  caption="Type “berry”. The matching letters are bold while each suggestion keeps its original spelling."
+/>
+
+## Filter and Keywords
+
+The default filter matches text anywhere in a suggestion. Use `"startsWith"` or `"fuzzy"` for a different match, a function for your own filter, or `false` for results already filtered by a server. `keywords` adds searchable text without changing what goes in the field.
+
+<ComponentExample
+  name="autocomplete/filter"
+  caption="Type “bug” to find fix through its keywords. Type “re” to find labels or keywords that start with those letters."
+/>
+
+## Groups
+
+Use `AutocompleteGroup` and `AutocompleteGroupLabel` to name related suggestions. Filtering hides empty groups and separators.
+
+<ComponentExample
+  name="autocomplete/groups"
+  caption="Type “an”. Banana and Mango remain in Tropical; groups with no matches disappear."
+/>
+
+## Icons
+
+`AutocompleteItemIcon` keeps decorative icons out of accessible names, filtering, and the text put in the field. Add `mirror` for directional icons. An icon-only suggestion still needs an `aria-label`.
+
+<ComponentExample
+  name="autocomplete/icons"
+  caption="Type “rep” and choose Replies. The icon stays out of the text put in the field."
+/>
+
+## Items as Data
+
+Map an array into parts when you want to write the markup yourself. This example maps fruit groups and adds a separator between them.
+
+<ComponentExample
+  name="autocomplete/data"
+  caption="Open the list to see three fruit groups. Type “an” to narrow them to Banana and Mango."
+/>
+
+Pass `items` when the autocomplete needs the whole collection, such as server results or recent searches. It can render bare parts for you. To style changing results, render from the list’s `state.items`. [Lists and Menus](../lists-and-menus) covers the `ListData` format.
+
+Suggestions can change while the list is open. The highlight stays with its suggestion, and the typed text stays unchanged. Removing the highlighted suggestion clears the highlight.
+
+## Controlled
+
+The value is always a string. Control it with `value` and `onValueChange`, or start uncontrolled with `defaultValue`. Suggestions have a separate `open` state and `onOpenChange`. Callbacks receive the proposed value first, then change details. Call `details.cancel()` to reject a text or open change. When a suggestion is chosen, `details.item` holds its `value` and `label`, so suggestions that share a label can still be told apart. [State and Events](../state-and-events) covers controlled state and cancellation.
+
+<ComponentExample
+  name="autocomplete/controlled"
+  caption="Type more than 12 characters and the extra text is refused. The console shows each change and its reason."
+/>
+
+## Controller
+
+Create a `createAutocompleteController()` for one instance and pass it as `controller`. It can `setValue()`, `clear()`, `focus()`, `setOpen()`, or read `getValue()` and `isOpen()`. `open()` returns a promise that resolves when the popup closes, including abort and unmount; `close()` closes it. See [Controllers](../controllers) for lifecycle and change options.
+
+<ComponentExample
+  name="autocomplete/controller"
+  caption="Use the buttons to open the suggestions, type Pea, clear the field or focus it from outside."
+/>
+
+## Positioning
+
+Use `side`, `align`, offsets, or a custom `anchor` to position the suggestions. `container` chooses where they render, and `keepMounted` keeps closed content in the DOM. [Popups](../popups) covers positioning, portals, animation, and modal behavior.
+
+<ComponentExample
+  name="autocomplete/positioning"
+  caption="Open the suggestions. They appear above the card, aligned to its end."
+/>
+
+## Animation
+
+The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the popup stays mounted until the exit finishes:
+
+<StyleTabs>
+
+```css
+[data-slot="autocomplete-content"] {
+  transition:
+    opacity 0.15s,
+    translate 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+```
+
+```tsx
+<AutocompleteContent className="transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:-translate-y-1.5 data-starting-style:opacity-0 data-ending-style:-translate-y-1.5 data-ending-style:opacity-0" />
+```
+
+</StyleTabs>
+
+<ComponentExample
+  name="autocomplete/animation"
+  caption="Type to open the suggestions. They slide and fade in, and fade out before they unmount."
+/>
+
+## Presentation
+
+`presentation="sheet"` opens suggestions in a sheet. `"auto"` chooses a sheet on small touch screens and a popover elsewhere, each time the list opens. The server starts with the popover.
+
+The same input moves into the sheet’s header. Opening by touch leaves the keyboard closed; tapping the input opens it and expands the sheet. Choosing a suggestion or swiping down closes it. Keyboard and mouse opening preserve input focus.
+
+A sheet is modal unless `modal` is `false`. Give it a height, keep suggestions inside `AutocompleteList`, and leave the content’s `translate` alone so dragging can move it. Use `data-presentation` to style both presentations and `--sheet-backdrop` to set the dimmed background.
+
+<ComponentExample
+  name="autocomplete/presentation"
+  caption="Open the field to see a sheet. On touch, tap the field in its header to show the keyboard, or swipe down to close it."
+/>
+
+## Forms
+
+The native input is the form control: `name` gives its submitted key, `required` rejects empty text, and reset restores `defaultValue`. Text does not have to match a suggestion. Use `form` to associate the field with a form elsewhere in the page.
+
+<ComponentExample
+  name="autocomplete/form"
+  caption="Submit Apple, then choose Mango. Choosing it fills the field without submitting. Reset restores Apple."
+/>
+
+## Search
+
+Enter with no suggestion highlighted runs the `onSubmit` callback with the text, then allows the surrounding form to submit. Call `preventDefault()` on `details.event` if your handler already performs the search.
+
+Choosing a suggestion normally only fills in the field. Add `submitOnSelect` to search as soon as someone chooses one.
+
+<ComponentExample
+  name="autocomplete/search"
+  caption="Type “kotlin” and press Enter to search. Choose a suggestion to search for that text instead."
+/>
+
+## Recent Searches
+
+Pair `emptyItems` with `items` to show one collection while the field is empty and search the full collection once someone types. Add `openOnFocus` to show the recent searches on focus.
+
+<ComponentExample
+  name="autocomplete/recent"
+  caption="Focus the empty field to see Recent searches. Type “react” to search all topics, then clear the text to return to recent searches."
+/>
+
+## Async Suggestions
+
+Use [async options](../hooks/async-options) to wait for typing to pause and discard stale results. Pass its `items` and `status`, set `filter` to `false`, and send text changes to its `setQuery()` method.
+
+`AutocompleteStatus` and `AutocompleteEmpty` provide loading, error, and empty messages. Without a status part, `announcement` controls what screen readers hear when typing pauses. `onLoadMore` can request another page when scrolling or highlighting reaches the last suggestion.
+
+<ComponentExample
+  name="autocomplete/async"
+  caption="Type “b” and wait for the city suggestions. Keep typing to replace the search; the status describes the latest results."
+/>
+
+## Custom Rendering
+
+Use `render` to give a suggestion a different element. Here each suggestion is a link, so the autocomplete works as a jump-to menu: Enter or a click follows the highlighted link, and the text after the title is a hint that doesn't affect filtering. [Parts and Composition](../parts-and-composition) covers the render API.
+
+<ComponentExample
+  name="autocomplete/custom-rendering"
+  caption="Type “sty” and press Enter to jump to the Styling section of this page."
+/>
+
+## Styling
+
+Each part has a `data-slot`, such as `autocomplete-content`, and shows its state through the attributes listed under [Data Attributes](#data-attributes).
+
+The popup exposes sizing and animation variables. `--anchor-width` is the input’s width; use `--available-height` on the content to keep a long list in the viewport.
+
+While focus stays in the input, use the content’s `data-modality="keyboard"` with an item’s `data-highlighted` to show a keyboard focus indicator on the highlighted suggestion.
+
+### AutocompleteContent [#styling-autocompletecontent]
+
+
+### Viewport [#styling-viewport]
+
+
+## Data Attributes
+
+### AutocompleteLabel [#data-attributes-autocompletelabel]
+
+<DataAttributesTable component="autocomplete" />
+
+### AutocompleteInput [#data-attributes-autocompleteinput]
+
+<DataAttributesTable component="autocomplete" />
+
+### AutocompleteTrigger [#data-attributes-autocompletetrigger]
+
+<DataAttributesTable component="autocomplete" />
+
+### AutocompleteClear [#data-attributes-autocompleteclear]
+
+<DataAttributesTable component="autocomplete" />
+
+### AutocompleteContent [#data-attributes-autocompletecontent]
+
+<DataAttributesTable component="autocomplete" />
+
+### AutocompleteItem [#data-attributes-autocompleteitem]
+
+<DataAttributesTable component="autocomplete" />
+
+### AutocompleteItemText [#data-attributes-autocompleteitemtext]
+
+<DataAttributesTable component="autocomplete" />
+
+### AutocompleteEmpty [#data-attributes-autocompleteempty]
+
+<DataAttributesTable component="autocomplete" />
+
+### AutocompleteStatus [#data-attributes-autocompletestatus]
+
+<DataAttributesTable component="autocomplete" />
+
+### AutocompleteArrow [#data-attributes-autocompletearrow]
+
+<DataAttributesTable component="autocomplete" />
+
+### AutocompleteItemIcon [#data-attributes-autocompleteitemicon]
+
+<DataAttributesTable component="autocomplete" />
+
+## API Reference
+
+<PropsTable component="autocomplete" />
+
+## Data Attributes
+
+<DataAttributesTable component="autocomplete" />
+
+## Accessibility
+
+The autocomplete follows the [WAI-ARIA combobox pattern with list autocomplete](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/), and [list and inline](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-both/) with `inlineComplete`.
+
+Typing filters the suggestions. Arrow keys move the highlight; Enter fills in the highlighted text and Escape closes the list. Focus usually stays in the input while `aria-activedescendant` identifies the highlighted suggestion. A touch screen-reader trigger can move focus into the list, and a sheet has its own [focus behavior](#presentation).
+
+Every line below is an automated test.
+
+
+Also tested:
+
+
+Screen readers hear the same thing in each tested framework, recorded by a virtual screen reader:

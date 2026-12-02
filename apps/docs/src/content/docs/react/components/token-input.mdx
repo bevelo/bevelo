@@ -1,0 +1,192 @@
+---
+title: Token Input
+description: Mix editable text with tokens for files, people, tags, and other references.
+---
+
+<ComponentMeta component="token-input" />
+
+A token input is a text field that holds tokens alongside the text, like the people mentioned in a message or the files attached to a prompt. Each token moves, deletes and copies as one piece.
+
+<ComponentExample
+  name="token-input/demo"
+  caption="Type @ and choose a person with the arrow keys and Enter. Remove a token with Backspace, or press its remove button."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build a `TokenInput`:
+
+```text
+TokenInput
+├── TokenInputEditor
+└── TriggerMenu
+```
+
+And for each token, inside `renderToken`:
+
+```text
+TokenInputToken
+└── TokenInputTokenRemove
+```
+
+`TokenInput` holds the value, and `TokenInputEditor` is the text people edit. A [Trigger Menu](./trigger-menu) inside it suggests tokens when someone types `@`, `/`, or another trigger. Pass `renderToken` to give each token your own markup.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import {
+  TokenInput,
+  TokenInputEditor,
+  type TokenInputValue,
+} from "@bevelo/react/token-input"
+
+const draft: TokenInputValue = [
+  "Explain ",
+  { type: "file", value: "src/routes.ts", label: "routes.ts" },
+]
+
+function Example() {
+  return (
+    <TokenInput defaultValue={draft}>
+      <TokenInputEditor aria-label="Prompt" />
+    </TokenInput>
+  )
+}
+
+export { Example }
+```
+
+A value is an array of text and tokens. Each token has a type, a value for your app, and a label for the reader. The editor manages its own content, including tokens, selection, and undo, so let it render that content and use `renderToken` for custom token markup.
+
+## Token Input or Trigger Menu
+
+Token Input holds the text and tokens. [Trigger Menu](./trigger-menu) suggests what to insert when someone types a trigger character.
+
+Use Token Input on its own when your code supplies the tokens. Add a Trigger Menu for suggestions, as in the demo above. Trigger Menu also works with ordinary inputs and textareas.
+
+## Prompt Input
+
+Combine file suggestions, skills, and a send action. This example marks files as pending while they load, then uses `updateToken()` to show a skill running. Enter sends; Shift+Enter adds a line. An open suggestion menu or an active input method takes precedence over sending.
+
+<ComponentExample
+  name="token-input/prompt-input"
+  caption="Type @ for files or / at the start for skills. For /search, enter a query and press Enter to insert the command. Press Enter again to send, and the console logs the message."
+/>
+
+## Deleting Tokens
+
+Choose what Backspace does at a token with `tokenDeletion`:
+
+- `whole` removes the token in one press.
+- `select` selects it first, then removes it on the next press.
+- `revert` turns it back into editable text, so the trigger menu opens on it again.
+
+<ComponentExample
+  name="token-input/deletion"
+  caption="Choose a Backspace behavior, click just after routes.ts, and press Backspace. Undo to try another behavior."
+/>
+
+## Codec
+
+A codec converts tokens to text for the clipboard, forms, and saved drafts. The default writes `[@label](type:value)`. Copy that text into another app and paste it back to restore the token.
+
+Use `toText`, `fromText`, and `toLabel` to convert values yourself. Supply a custom codec for another format, as this example does for `<@hollis>`. With `copy="label"`, copying writes what people read, and pasting back into a token input still restores the tokens. The default parser accepts letters, digits, `_`, and `-` in token types; other types need a custom codec.
+
+<ComponentExample
+  name="token-input/codec"
+  caption="Edit the message. The console logs it in the custom format, with each mention as <@id>."
+/>
+
+## Form
+
+Give the input a `name` to submit its serialized text. `required`, `disabled`, and `readOnly` control form behavior. The `form` option associates it with a form elsewhere on the page, as shown here.
+
+<ComponentExample
+  name="token-input/form"
+  caption="Press Submit to log the prompt's serialized value. Try Disabled and Read-only, then Reset."
+/>
+
+## Controlled
+
+Pass `value` and update it in `onValueChange`. The change details include the reason, input type, and removed tokens. The input still manages its editing history.
+
+<ComponentExample
+  name="token-input/controlled"
+  caption="Type, add a file with @, or remove a token. The console logs the value and the reason for each change."
+/>
+
+## Controller
+
+Use `createTokenInputController()` to insert, update, or remove tokens from code. Pass a promise as `resolve` to mark an inserted token as pending until its data is ready. Updating a token doesn't add an undo step.
+
+<ComponentExample
+  name="token-input/controller"
+  caption="Attach a file and watch it load. Show the first token's full path or remove it, then use Undo or Clear."
+/>
+
+## Submit Shortcut
+
+Set `submitShortcut` to `mod+enter` for a multiline message. Enter then inserts a line, and Command or Control+Enter submits.
+
+<ComponentExample
+  name="token-input/submit-shortcut"
+  caption="Write a message. Enter adds a line; Command+Enter on a Mac or Control+Enter elsewhere sends it to the console."
+/>
+
+## Custom Rendering
+
+Pass `renderToken` to render each token's content, usually a `TokenInputToken` with a `TokenInputTokenRemove` inside. It receives the token, so you can choose an icon by its type or show its `data`. Without it, each token shows its label.
+
+Every part also takes `render`. [Parts and Composition](../parts-and-composition#choose-the-element) explains how props merge, and each part's state is listed under [State](#state).
+
+## Styling
+
+Style the editor, the tokens and their remove buttons. The editor shows `data-empty` while it holds nothing; show the placeholder with `content: attr(aria-placeholder)` on its `::before`. Tokens show `data-token-type`, `data-pending`, `data-unresolved` and `data-selected`. Without a custom token renderer, the element that holds each token, `token-input-host`, carries the same attributes, so you can style tokens without `renderToken`.
+
+Each part has a `data-slot`, such as `token-input-token`, and shows its state through the attributes listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### TokenInputEditor [#data-attributes-tokeninputeditor]
+
+<DataAttributesTable component="token-input" />
+
+### TokenInputToken [#data-attributes-tokeninputtoken]
+
+<DataAttributesTable component="token-input" />
+
+### TokenInputTokenRemove [#data-attributes-tokeninputtokenremove]
+
+<DataAttributesTable component="token-input" />
+
+## API Reference
+
+<PropsTable component="token-input" />
+
+## Data Attributes
+
+<DataAttributesTable component="token-input" />
+
+## Accessibility
+
+The editor is a multiline text box: it has the `textbox` role with `aria-multiline`, and a Trigger Menu inside it adds `aria-autocomplete` and `aria-haspopup` for its suggestions. Give it a visible label through a [Field](./field), or an `aria-label`. Each token reads as its label and its kind, like "routes.ts file", and inserting or removing one is announced. Typing keeps the browser's spelling, autocorrect, and input method support.
+
+### Keyboard
+
+| Key                          | Does                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| Backspace, Delete            | Removes the token before or after the caret, as `tokenDeletion` says         |
+| ArrowLeft, ArrowRight        | Moves the caret past a token in one press; the caret never stops inside one  |
+| Enter                        | Submits. While a trigger menu is open, chooses the highlighted suggestion    |
+| Shift+Enter                  | Starts a new line                                                            |
+| Command+Enter, Control+Enter | Submits when `submitShortcut` is `"mod+enter"`; Enter then starts a new line |
+| Command+Z, Control+Z         | Undoes the last step. Typing is grouped; pastes and token changes are steps  |
+| Shift+Command+Z, Control+Y   | Redoes the last undone step                                                  |

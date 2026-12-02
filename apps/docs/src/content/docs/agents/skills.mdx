@@ -1,0 +1,21 @@
+---
+title: The ui-kit skill
+description: The consumer skill that ships inside @bevelo/core — what it covers and how an agent installs it.
+---
+
+`@bevelo/core` ships a skill for the agents that build interfaces with the kit, at `packages/core/skills/ui-kit/` in the repository and `skills/ui-kit/` in the published package. It is written for the consumer side — the agent writing your app's components — not for people working on the kit itself.
+
+## What it covers
+
+The skill's `SKILL.md` routes by task:
+
+- **Compose shipped components** — most interfaces: `references/compose.md`.
+- **Custom surfaces needing a gesture** — swipe rows, colour pads, stepper holds, cell ranges, lassos, free drag: `references/behaviors.md`, covering the interaction factories (`createMove`, `createLasso`, `createRepeat`, `createCellRange`, `createPreview`) and the `{state, api, bind, dispose}` contract.
+- **Agent-operable interfaces** — `references/agent-ready.md`: `snapshot`/`act`/`observe`, `AgentContract`, and what makes a custom component legible to the agent surface.
+- **Testing** — `references/testing.md`: `@bevelo/testing` and the DOM-level checks.
+
+## Installing
+
+The repository's `skills.sh.json` points the skills installer at `./packages/core/skills`, so installing skills from this repository picks the `ui-kit` folder up with the rest.
+
+Inside an installed `@bevelo/core`, the same folder sits at `node_modules/@bevelo/core/skills/ui-kit/` — an agent that finds the package can read `SKILL.md` directly, which is the intended discovery path: the skill describes the version that is actually installed, not the latest docs online.

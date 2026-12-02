@@ -15,7 +15,7 @@
 // children rather than React content, so the chips stay visible and the panel is
 // gone. That is the one structural change.
 
-import { Button, Input, SegmentedControl, ToggleGroup } from "@ui-kit/react";
+import { Button, Input, SegmentedControl, ToggleGroup } from "@bevelo/react";
 import type { Tile } from "./tiles";
 
 /** What the filter is looking for. One object so the page and the grid agree. */

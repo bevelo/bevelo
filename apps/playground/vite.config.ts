@@ -1,3 +1,6 @@
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import react from "@vitejs/plugin-react";
 import vue from "@vitejs/plugin-vue";
@@ -7,10 +10,13 @@ import solid from "vite-plugin-solid";
 
 import { ssrFixtures } from "./ssr-plugin";
 
+const here = path.dirname(fileURLToPath(import.meta.url));
+const docsRequire = createRequire(path.resolve(here, "../docs/package.json"));
+
 // The harness mounts the same examples in four frameworks, so the app compiles
 // four of them. Solid and React both compile .tsx, so each plugin is given the
 // files it owns instead of both claiming every .tsx: a fixture's solid.tsx, the
-// @ui-kit/solid source, and the examples' solid ports.
+// @bevelo/solid source, and the examples' solid ports.
 const solidFiles = [
   "**/fixtures/*/solid.tsx",
   "**/packages/solid/**",
@@ -35,9 +41,13 @@ export default defineConfig({
   resolve: {
     // One copy of each framework runtime, whichever package's node_modules the
     // importer would otherwise resolve from: an example's .vue file lives under
-    // examples/ while @ui-kit/vue's source lives under packages/vue/, and two
+    // examples/ while @bevelo/vue's source lives under packages/vue/, and two
     // copies of Vue - or Svelte, or Solid - break each other's internals.
     dedupe: ["vue", "svelte", "solid-js", "react", "react-dom"],
+    alias: {
+      "lucide-react": path.dirname(docsRequire.resolve("lucide-react/package.json")),
+      "@bevelo/date": path.resolve(here, "../../packages/date/src/index.ts"),
+    },
   },
   // Workspace packages ship TypeScript source; pre-bundling them would freeze a
   // stale copy into the dev server's cache.
@@ -52,12 +62,12 @@ export default defineConfig({
       },
     },
     exclude: [
-      "@ui-kit/core",
-      "@ui-kit/examples",
-      "@ui-kit/react",
-      "@ui-kit/solid",
-      "@ui-kit/svelte",
-      "@ui-kit/vue",
+      "@bevelo/core",
+      "@bevelo/examples",
+      "@bevelo/react",
+      "@bevelo/solid",
+      "@bevelo/svelte",
+      "@bevelo/vue",
     ],
   },
   server: { port: 5320, strictPort: true },

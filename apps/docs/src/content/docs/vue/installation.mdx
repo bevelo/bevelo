@@ -1,0 +1,21 @@
+---
+title: Installation
+description: The Vue adapter and what it needs beside it.
+---
+
+```bash
+pnpm add @bevelo/core @bevelo/vue
+```
+
+Use it with your existing Vue 3 install; the adapter declares no peer range of its own. `@bevelo/core` and the packages the components build on (motion, drag and drop, virtualisation, dates) come with `@bevelo/vue` as dependencies.
+
+The stylesheet is optional, as everywhere in the kit: `@bevelo/styles` ships the design tokens by default, with `base.css` as an optional attribute-keyed look, and a host with its own design system can skip it because components write state to attributes, not class names.
+
+```bash
+pnpm add @bevelo/styles
+```
+
+```ts
+import "@bevelo/styles/index.css";
+import "@bevelo/styles/base.css"; // optional: the kit's component look
+```

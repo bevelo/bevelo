@@ -1,0 +1,293 @@
+---
+title: Toggle
+description: Keep a button pressed, or group toggles with a shared value and arrow-key navigation.
+---
+
+<ComponentMeta component="toggle" />
+
+Use a toggle for a button that stays on until you press it again, like starring a document or turning on Bold. Put several in a toggle group to share one value, as a text editor's formatting buttons or a view switcher do.
+
+<ComponentExample
+  name="toggle/basic"
+  caption="Press the star beside Q3 Roadmap, or focus it and press Enter or Space. It fills in while pressed, and its accessible name stays Star."
+/>
+
+## Installation
+
+```bash
+npm install @bevelo/react @bevelo/core
+```
+
+## Composition
+
+Use the following composition to build a `Toggle`:
+
+```text
+Toggle
+└── ToggleIcon
+```
+
+And a `ToggleGroup`:
+
+```text
+ToggleGroup
+├── Toggle
+│   └── ToggleIcon
+└── Toggle
+    └── ToggleIcon
+```
+
+`Toggle` renders a native button that reports its state with `aria-pressed`. `ToggleIcon` is optional: it holds an icon and hides it from screen readers. In a group, give each toggle a `value`; the group's value lists the pressed ones.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import { Toggle, ToggleIcon } from "@bevelo/react/toggle"
+import { StarIcon } from "lucide-react"
+
+function Example() {
+  return (
+    <Toggle aria-label="Star">
+      <ToggleIcon>
+        <StarIcon />
+      </ToggleIcon>
+    </Toggle>
+  )
+}
+
+export { Example }
+```
+
+Keep the label the same in both states: screen readers announce whether the button is pressed. An icon-only toggle needs an `aria-label`, as above. Set `defaultPressed` to start pressed. The toggle always uses `type="button"`, so pressing it never submits a form.
+
+## Group
+
+Put toggles in a `ToggleGroup`, from the same `@bevelo/react/toggle` entry, to share a value and arrow-key navigation. Give the group an accessible name and each toggle a `value`. Set `multiple` to let several toggles stay pressed.
+
+<ComponentExample
+  name="toggle/group"
+  caption="Press Bold and Italic to keep both pressed. Left and Right move focus without changing either."
+/>
+
+The group owns which toggles are pressed, so a toggle's own `pressed` and `defaultPressed` don't apply inside it. Its value is always an array, in the toggles' document order.
+
+## Single Selection
+
+Without `multiple`, pressing a toggle unpresses the others. Pressing the pressed toggle again clears the selection, unless you set `deselectable` to `false`, as this alignment group does. `deselectable` doesn't choose an initial value for you, so pair it with `defaultValue`. It only limits what people can do: the controller's `setValue([])` still clears the group.
+
+<ComponentExample
+  name="toggle/group-single"
+  caption="Press Align center to replace Align start, then press Align center again. One alignment always stays pressed."
+/>
+
+`mirror` on Align start and Align end flips their icons in right-to-left text. Use [Radio](./radio) instead when the arrow keys should select an option as they move; a toggle group moves focus first and waits for a press.
+
+## Icon and Label
+
+Put an icon beside the label with `ToggleIcon`. The icon is hidden from screen readers, so the text alone names the button.
+
+```tsx
+<Toggle>
+  <ToggleIcon>
+    <PinIcon />
+  </ToggleIcon>
+  Pin
+</Toggle>
+```
+
+## Disabled
+
+Set `disabled` on a toggle or a group to prevent presses. A disabled toggle can still start pressed, and a disabled `<fieldset>` around it disables it too.
+
+```tsx
+<Toggle disabled defaultPressed>
+  Pin
+</Toggle>
+```
+
+A disabled toggle on its own leaves the tab order. In a group, disabled toggles stay reachable with the arrow keys and report `aria-disabled`, but ignore presses.
+
+```tsx
+<ToggleGroup multiple aria-label="Text formatting">
+  <Toggle value="bold">Bold</Toggle>
+  <Toggle value="italic">Italic</Toggle>
+  <Toggle value="underline" disabled>
+    Underline
+  </Toggle>
+</ToggleGroup>
+```
+
+## Focusable When Disabled
+
+Set `focusableWhenDisabled` to keep a disabled toggle focusable. It uses `aria-disabled` and still ignores presses. Use `aria-describedby` to explain why it's unavailable:
+
+```tsx
+<Toggle disabled focusableWhenDisabled aria-describedby="pin-hint">
+  Pin
+</Toggle>
+<p id="pin-hint">Only owners can pin messages.</p>
+```
+
+## Controlled
+
+Pass `pressed` and update it in `onPressedChange`. Call `details.cancel()` in the callback to keep the current state. A [controller](#toggle-controller) from `createToggleController()` presses the toggle from anywhere, such as a keyboard shortcut. Create one controller per mounted toggle.
+
+```tsx
+"use client"
+
+import * as React from "react"
+import {
+  createToggleController,
+  Toggle,
+  ToggleIcon,
+} from "@bevelo/react/toggle"
+import { StarIcon } from "lucide-react"
+
+function StarButton() {
+  const [starred, setStarred] = React.useState(false)
+  const [star] = React.useState(createToggleController)
+
+  return (
+    <>
+      <Toggle
+        aria-label="Star"
+        pressed={starred}
+        onPressedChange={setStarred}
+        controller={star}
+      >
+        <ToggleIcon>
+          <StarIcon />
+        </ToggleIcon>
+      </Toggle>
+      <button type="button" onClick={() => star.toggle()}>
+        Toggle Star
+      </button>
+    </>
+  )
+}
+
+export { StarButton }
+```
+
+The callback receives the new state and `details`, whose `reason` is `"press"` or `"imperative"`.
+
+## Controlled Group
+
+Pass `value` and update it in `onValueChange` to own the group's value, or to show it somewhere else. A toggle's own `onPressedChange` runs before the group's, and calling `details.cancel()` in either cancels the change. A [controller](#togglegroup-controller) from `createToggleGroupController()` changes the value from anywhere: `setValue([])` clears it.
+
+```tsx
+"use client"
+
+import * as React from "react"
+import {
+  createToggleGroupController,
+  Toggle,
+  ToggleGroup,
+} from "@bevelo/react/toggle"
+
+function Formatting() {
+  const [formats, setFormats] = React.useState(["bold"])
+  const [editor] = React.useState(createToggleGroupController)
+
+  return (
+    <>
+      <ToggleGroup
+        multiple
+        aria-label="Text formatting"
+        value={formats}
+        onValueChange={setFormats}
+        controller={editor}
+      >
+        <Toggle value="bold">Bold</Toggle>
+        <Toggle value="italic">Italic</Toggle>
+      </ToggleGroup>
+      <button type="button" onClick={() => editor.setValue([])}>
+        Clear Formatting
+      </button>
+    </>
+  )
+}
+
+export { Formatting }
+```
+
+See [State and Events](../state-and-events) for controlled state, cancellation and debugging.
+
+## Vertical
+
+Set `orientation="vertical"` to move with Up and Down instead of Left and Right. The group and its toggles get `data-orientation`.
+
+```tsx
+<ToggleGroup orientation="vertical" aria-label="Tool">
+  ...
+</ToggleGroup>
+```
+
+## Loop
+
+Arrow keys wrap from the last toggle to the first. Set `loop` to `false` to stop at the ends.
+
+```tsx
+<ToggleGroup multiple loop={false} aria-label="Text formatting">
+  ...
+</ToggleGroup>
+```
+
+## Forms
+
+Toggles don't submit values. Use [Checkbox](./checkbox) for several form choices or [Radio](./radio) for one. If you keep a toggle group in a form, copy its value into hidden inputs yourself.
+
+## Custom Rendering
+
+Every part takes `render`. Pass an element and its props merge with the part's, or a function that receives the props and the part's state. A toggle's state has `pressed`, and a group's has `value`, its pressed values. Keep the part's props on the button, so its `aria-pressed` and keyboard behavior stay connected. See [Parts and Composition](../parts-and-composition) for the rendering contract.
+
+<ComponentExample
+  name="toggle/render"
+  caption="Press Favorite. The heart renders filled or empty from the toggle's pressed state."
+/>
+
+## Styling
+
+Style the pressed state with `data-pressed`, and use `data-disabled` for unavailable toggles. A toggle with a `ToggleIcon` gets `data-has-icon`, and its group gets `data-has-icons` while any toggle has one, which helps align icon and text content. `data-orientation` tells a group's toggles which way it runs.
+
+Each part has a `data-slot`, such as `toggle`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### Toggle [#data-attributes-toggle]
+
+<DataAttributesTable component="toggle" />
+
+### ToggleIcon [#data-attributes-toggleicon]
+
+<DataAttributesTable component="toggle" />
+
+### ToggleGroup [#data-attributes-togglegroup]
+
+<DataAttributesTable component="toggle" />
+
+## API Reference
+
+<PropsTable component="toggle" />
+
+## Data Attributes
+
+<DataAttributesTable component="toggle" />
+
+## Accessibility
+
+A toggle follows the toggle button in the [WAI-ARIA button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/button/): a native button with `aria-pressed`. A group follows the keyboard of the [WAI-ARIA toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/), with one tab stop and arrow keys between toggles. It has the `group` role, not `toolbar`, so it can sit inside a [Toolbar](./toolbar), and not `radiogroup`, since its toggles are buttons.
+
+### Keyboard
+
+A group is one tab stop. Tab first enters on its first enabled pressed toggle, or its first enabled toggle, and later returns to the last focused one.
+
+| Key          | Does                                                    |
+| ------------ | ------------------------------------------------------- |
+| Enter, Space | Presses or unpresses the focused toggle                 |
+| Tab          | Moves into or out of a group                            |
+| Left, Right  | Move focus in a horizontal group, swapped right to left |
+| Up, Down     | Move focus in a vertical group                          |
+| Home, End    | Move focus to the first or last toggle                  |

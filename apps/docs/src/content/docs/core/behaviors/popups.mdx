@@ -1,0 +1,73 @@
+---
+title: Popups
+description: The layer stack and the positioning engine are the two halves; dialog, popover, tooltip, menu and the selection panels are configurations of them.
+---
+
+An overlay has two independent problems, and the kit solves them in two modules:
+
+- **Where it goes** — `@bevelo/core/engines/positioning`: `computePosition` is pure arithmetic over rects, `positionElement` is the one DOM binding (ResizeObserver on the panel, scroll/resize listeners on the window).
+- **How it behaves** — `@bevelo/core/platform`: the layer stack, Escape and outside-press dismissal, focus trapping, inertness, scroll lock and the portal root.
+
+`dialog`/`alert-dialog`/`drawer`, `popover`, `tooltip`, `hover-card`, `menu`/`menubar`/`navigation-menu`, `select`/`combobox`/`autocomplete`/`command`, `color-picker` and `toast` are configurations of those two, plus their own pattern logic.
+
+## Positioning
+
+```ts
+const binding = positionElement(anchor, panel, {
+  placement: "bottom-start", // one of PLACEMENTS
+  offset: 8, // gap from the anchor
+  padding: 8, // minimum distance from the viewport edge
+});
+// later
+binding.destroy();
+```
+
+The rules the engine pins down:
+
+- **Coordinates are viewport coordinates**, because that is what `getBoundingClientRect` reports; the panel is therefore `position: fixed`, and converting to document coordinates would re-add scroll offsets the listener is already reacting to.
+- **Flipping is an order, not a score**: preferred side, then the opposite side, then the two perpendicular sides, then clamping. Choosing "the side with more room" makes the panel jump at the boundary; a fixed order keeps the result a function of the preferred placement. The resulting placement is written as `data-placement` so a stylesheet can hang its transform-origin on it.
+- **Alignment is physical**: `start` is the left/top edge regardless of writing direction, because guessing at direction would require computed styles — the measurement the engine exists to avoid.
+
+<ComponentExample name="popover/placement" />
+
+## Layers and dismissal
+
+Every open overlay pushes a layer. A **modal** layer makes the rest of the page inert and locks page scroll until released; a **non-modal** one only sits on the stack. Escape is one document listener shared by all layers and delivered only to the top one; an outside press is tested against the top layer's subtree, with portalled nodes counted as inside the component that rendered them.
+
+That yields the behaviours worth testing:
+
+- two nested overlays cannot both close on one Escape — the innermost closes first;
+- an outside press on the anchor is not a dismissal for a popover: the press is the host's trigger doing its job, and closing there too would reopen it in the same gesture;
+- a non-dismissible dialog returns `false` from its dismissal handler, so Escape stays unprevented and the page beneath still sees it.
+
+<ComponentExample name="dialog/deferred-dismissal" />
+
+## The panel is a portal
+
+An overlay panel is `portal: true` in its description, so it is appended to the shared layer root rather than to the trigger's parent. That is what lets a menu inside a clipped table cell still paint above it, and it is why a portalled part is found through a `ref` (or by the React primitive layer reading the layer root), never by `root.querySelector`.
+
+A closed overlay keeps its panel element `hidden` rather than removing it, so the element identity an adapter holds stays valid; everything observable (role, label, dismissal, focus) exists only while open.
+
+## Hover intent is a prop
+
+Tooltip, hover-card and menu submenus do not own timers: they accept a `schedule` prop (a `Schedule` function). A host or a test therefore decides what "hovered long enough" means, and the component stays testable on a manual clock.
+
+<ComponentExample name="tooltip/instant" />
+
+<ComponentExample name="menu/submenu" />
+
+## Honest limits
+
+- **One document.** The layer stack and the positioning engine are document-level; an iframe host is not supported.
+- **The layer root is one element per document.** Ordering between open panels is document order inside it; a host that needs a different stacking context uses `setLayerRoot`.
+- **`toast` is the exception**: it is not a layer, it renders its own `role="status"` live regions in a portalled stack, and its dismissal is host-owned.
+- **No collision avoidance beyond flip-and-clamp.** An anchored panel may still overlap its anchor when the viewport is smaller than the panel; there is no resize/shrink strategy.
+
+## Where this differs from the reference
+
+The reference's `createPopup` bundles positioning, dismissal, focus and trigger wiring as one behaviour. Ours keeps positioning and platform separate and makes each overlay component compose them, which is why the same engine serves a dialog, a tooltip and a colour picker's panel — and why there is no one function a host calls to get "a popup".
+
+## Read next
+
+- [Platform](/docs/core/platform) — the layer stack in full.
+- [Focus](/docs/core/behaviors/focus) — trapping and restoring.
