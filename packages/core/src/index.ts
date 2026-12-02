@@ -1515,7 +1515,30 @@ export {
 export {
   defaultCommandFilter,
   filterCommandGroups,
+  commandEntryMatches,
+  commandHighlighted,
+  commandKeyAction,
+  commandRunnable,
+  commandTextSegments,
+  resolveCommandFilter,
+  type CommandEntry,
+  type CommandFilterMode,
+  type CommandKeyAction,
+  type CommandTextSegment,
 } from "./primitives/command-logic";
+
+export {
+  filterTriggerItems,
+  matchTrigger,
+  normalizeTriggerItems,
+  spliceFieldText,
+  triggerInsertText,
+  type TriggerDefinition,
+  type TriggerItemsSource,
+  type TriggerMatch,
+  type TriggerMenuArgument,
+  type TriggerMenuDataItem,
+} from "./primitives/trigger-menu-logic";
 
 export {
   defaultAutocompleteFilter,

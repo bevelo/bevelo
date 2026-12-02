@@ -143,3 +143,135 @@ export interface CommandApi {
   run(id: string): boolean;
 }
 
+// The inline command list: a filtered list the host composes from rows
+// (`<CommandItem>`), with no dialog and no primitive instance. Every adapter
+// keeps the rows, the query, the highlight and the page stack in its own
+// reactive state; the decisions below are shared so the keyboard, the filter
+// and the highlight agree across frameworks.
+
+/**
+ * How an inline command list filters its rows: a predicate, a named mode, or
+ * `false` to keep every row (a host that filters on a server). `true`,
+ * `"fuzzy"` and an absent value use `defaultCommandFilter`.
+ */
+export type CommandFilterMode = CommandFilter | boolean | "fuzzy" | "contains" | "startsWith";
+
+/** The predicate a filter mode stands for. */
+export function resolveCommandFilter(mode: CommandFilterMode | undefined): CommandFilter {
+  if (mode === false) return () => true;
+  if (typeof mode === "function") return mode;
+  if (mode === "contains" || mode === "startsWith") {
+    const test =
+      mode === "contains"
+        ? (piece: string, query: string) => piece.includes(query)
+        : (piece: string, query: string) => piece.startsWith(query);
+    return (item, query) => {
+      const folded = query.trim().toLowerCase();
+      return folded === "" || itemSearchText(item).some((piece) => test(piece.toLowerCase(), folded));
+    };
+  }
+  return defaultCommandFilter;
+}
+
+/** One row a host registered with an inline command list. */
+export interface CommandEntry {
+  /** What `onRun` and `onHighlight` report. */
+  readonly value: string;
+  /** The text the filter matches. */
+  readonly label: string;
+  readonly keywords?: readonly string[] | undefined;
+  /** A disabled row stays rendered but is never highlighted or run by the keyboard. */
+  readonly disabled?: boolean | undefined;
+}
+
+/** Whether a row survives the query; an empty query keeps every row. */
+export function commandEntryMatches(entry: CommandEntry, query: string, filter: CommandFilter): boolean {
+  if (query === "") return true;
+  return filter(
+    { id: entry.value, label: entry.label, ...(entry.keywords === undefined ? {} : { keywords: entry.keywords }) },
+    query,
+  );
+}
+
+/** The rows the highlight can land on: enabled and matching, in the host's order. */
+export function commandRunnable<Entry extends CommandEntry>(
+  entries: readonly Entry[],
+  query: string,
+  filter: CommandFilter,
+): Entry[] {
+  return entries.filter((entry) => entry.disabled !== true && commandEntryMatches(entry, query, filter));
+}
+
+/** The highlighted row: the requested value while it is runnable, else the first runnable row. */
+export function commandHighlighted(
+  runnable: readonly CommandEntry[],
+  requested: string | undefined,
+): string | undefined {
+  if (requested !== undefined && runnable.some((entry) => entry.value === requested)) return requested;
+  return runnable[0]?.value;
+}
+
+/** What a key does in an inline command list. */
+export type CommandKeyAction<Entry extends CommandEntry> =
+  | { readonly kind: "highlight"; readonly entry: Entry; readonly index: number }
+  | { readonly kind: "run"; readonly entry: Entry };
+
+/**
+ * The step a key takes from the highlighted row. ArrowDown and ArrowUp wrap,
+ * Home and End jump, Enter runs the highlighted row (the first when none is).
+ * Any other key, or an empty list, does nothing and the caller lets the event
+ * through.
+ */
+export function commandKeyAction<Entry extends CommandEntry>(
+  runnable: readonly Entry[],
+  highlighted: string | undefined,
+  key: string,
+): CommandKeyAction<Entry> | undefined {
+  if (runnable.length === 0) return undefined;
+  const current = runnable.findIndex((entry) => entry.value === highlighted);
+  const last = runnable.length - 1;
+  const at = (index: number): CommandKeyAction<Entry> | undefined => {
+    const entry = runnable[index];
+    return entry === undefined ? undefined : { kind: "highlight", entry, index };
+  };
+  switch (key) {
+    case "ArrowDown":
+      return at((current + 1) % runnable.length);
+    case "ArrowUp":
+      return at(current <= 0 ? last : current - 1);
+    case "Home":
+      return at(0);
+    case "End":
+      return at(last);
+    case "Enter": {
+      const entry = runnable[current >= 0 ? current : 0];
+      return entry === undefined ? undefined : { kind: "run", entry };
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** A run of a row's label, marked when it is the part the query matched. */
+export interface CommandTextSegment {
+  readonly text: string;
+  readonly match: boolean;
+}
+
+/**
+ * A label split around the first case-insensitive occurrence of the trimmed
+ * query, for a host that bolds what matched. No occurrence, or no query, is
+ * one unmarked segment.
+ */
+export function commandTextSegments(text: string, query: string): readonly CommandTextSegment[] {
+  const needle = query.trim().toLowerCase();
+  const at = needle === "" ? -1 : text.toLowerCase().indexOf(needle);
+  if (at === -1) return [{ text, match: false }];
+  const end = at + needle.length;
+  return [
+    ...(at > 0 ? [{ text: text.slice(0, at), match: false }] : []),
+    { text: text.slice(at, end), match: true },
+    ...(end < text.length ? [{ text: text.slice(end), match: false }] : []),
+  ];
+}
+
