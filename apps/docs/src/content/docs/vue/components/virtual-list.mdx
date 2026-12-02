@@ -9,19 +9,17 @@ VirtualList is a long list rendered as a window — only the visible rows plus o
 
 ## Usage
 
-`count` is the total item count, `itemSize` the row height in px, `height` the viewport height, `overscan` how many extra rows render beyond the edges (default 3). `label` names the list. The component does not know your data — it reports which indexes are visible through its render prop / scoped slot so the host renders only those.
+`count` is the total item count, `itemSize` the row height in px, `height` the viewport height, `overscan` how many extra rows render beyond the edges (default 3). `label` names the list. The component does not know your data: `renderRow` receives a data index and returns that row's content, and only the rows in the window are rendered.
 
 ```vue
-<VirtualList label="Messages" :count="messages.length" :item-size="48" :height="400">
-  <template #item="{ index }">
-    <MessageRow :message="messages[index]" />
-  </template>
-</VirtualList>
+<VirtualList
+  label="Messages"
+  :count="messages.length"
+  :item-size="48"
+  :height="400"
+  :render-row="(index) => h(MessageRow, { message: messages[index] })"
+/>
 ```
-
-<Callout>
-Web components do not ship a virtual-list element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
 
 ## The Window, Not the Data
 
@@ -38,6 +36,28 @@ VirtualList owns the scroll math — which indexes are visible, the spacer heigh
 
 <ComponentExample name="virtual-list/render-row"
   caption={"renderRow is a function of the data index: the adapter converts the content it returns, so the row reads as a formatted invoice with a data-invoice attribute and still no per-row component state. Scroll it and the window line follows."} />
+
+## Jump to a Row
+
+The component exposes `api` through a template ref. `api.scrollToIndex(index, align)` puts a row at the `"start"`, `"center"` or `"end"` of the viewport, and `api.visibleRange()` returns the rendered window as `{ start, end }` with `end` exclusive.
+
+```vue
+<script setup lang="ts">
+  import { ref } from "vue";
+  import { VirtualList } from "@bevelo/vue";
+  import type { VirtualListApi } from "@bevelo/vue";
+
+  const list = ref<{ api: VirtualListApi } | null>(null);
+</script>
+
+<template>
+  <button type="button" @click="list?.api.scrollToIndex(500, 'center')">Row 500</button>
+  <VirtualList ref="list" label="Invoices" :count="1000" :item-size="28" :height="200" />
+</template>
+```
+
+<ComponentExample name="virtual-list/scroll-to-index"
+  caption={"The buttons call api.scrollToIndex with each alignment; the window follows and the log reads data-visible."} />
 
 ## Keyboard
 
