@@ -3,14 +3,15 @@
 // column; `slot="leading"`, `slot="trailing"`, `slot="actions-start"` and
 // `slot="actions-end"` children (or the matching properties) fill those
 // regions. With swipe actions the row slides to reveal them, and a full swipe
-// reports `bevelo-full-swipe` with `[key, side]`.
+// reports `bevelo-full-swipe` with `[key, side]`; `preventDefault()` on it says
+// the action ran and closes the row. The `api` property is the swipe api.
 //
 // @stable — follows semver.
 
 import { itemPrimitive } from "@bevelo/core/primitives/item";
 import { createSwipeActions } from "@bevelo/core/interactions";
+import type { SwipeActions } from "@bevelo/core/interactions";
 import type { Child } from "@bevelo/core";
-import { reportEvent } from "../runtime/index";
 import { asChildren, defineStrictElement } from "../strict/element";
 
 interface SwipeBinding {
@@ -53,10 +54,17 @@ export const UiItemElement = defineStrictElement(itemPrimitive, {
   },
   bind: (host, instance) => {
     const actions = createSwipeActions({
-      onFullSwipe: (key, side) => {
-        reportEvent(host, "bevelo-full-swipe", [key, side]);
-        return false;
-      },
+      // Cancelable, unlike the element's other reports: a listener that ran the
+      // action calls `preventDefault()`, and the row closes instead of staying open.
+      onFullSwipe: (key, side) =>
+        !host.dispatchEvent(
+          new CustomEvent("bevelo-full-swipe", {
+            detail: [key, side],
+            bubbles: false,
+            cancelable: true,
+            composed: true,
+          }),
+        ),
       disabled: () => (instance.options() as { disabled?: boolean }).disabled === true,
     });
     swipes.set(host, { actions });
@@ -68,6 +76,21 @@ export const UiItemElement = defineStrictElement(itemPrimitive, {
     };
   },
 });
+
+/** The element's `api`: the row's swipe verbs (`open`, `close`, `toggle`, `current`). */
+export type ItemApi = SwipeActions["api"];
+
+// The item primitive has no api of its own: the swipe behaviour is the element's,
+// so the strict element's `api` getter answers with it while the row is connected.
+const primitiveApi = Object.getOwnPropertyDescriptor(UiItemElement.prototype, "api")?.get;
+if (primitiveApi !== undefined) {
+  Object.defineProperty(UiItemElement.prototype, "api", {
+    configurable: true,
+    get(this: HTMLElement): ItemApi {
+      return swipes.get(this)?.actions.api ?? (primitiveApi.call(this) as ItemApi);
+    },
+  });
+}
 
 declare global {
   interface HTMLElementTagNameMap {

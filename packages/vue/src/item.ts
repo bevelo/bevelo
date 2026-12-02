@@ -42,7 +42,7 @@ export const Item = defineComponent({
     onFullSwipe: { type: Function as PropType<(key: string, side: SwipeSide, event: Event) => boolean>, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, expose }) {
     const leadingValue = () => {
       const slotted = slots.leading?.();
       return slotted !== undefined && slotted.length > 0 ? slotted : props.leading;
@@ -93,6 +93,7 @@ export const Item = defineComponent({
     onBeforeUnmount(() => {
       swipe.dispose();
     });
+    expose({ api: swipe.api });
 
     const rowEl = shallowRef<HTMLElement | null>(null);
     watchEffect((onCleanup) => {
