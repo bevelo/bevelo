@@ -26,11 +26,13 @@ import {
   onBeforeUnmount,
   provide,
   shallowRef,
+  toRaw,
 } from "vue";
 import type { Component, InjectionKey, PropType, SlotsType, VNodeChild } from "vue";
 import { toastPrimitive, toastStatusGlyph } from "@bevelo/core/primitives/toast";
 import type { PrimitiveToastApi, PrimitiveToastItem } from "@bevelo/core/primitives/toast";
-import type { ToastMessage, ToastPosition, ToastStatus } from "@bevelo/core";
+import { createToaster } from "@bevelo/core";
+import type { ToastInput, ToastMessage, ToastPosition, Toaster, ToasterItem, ToasterOptions, ToasterStatus } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
 import { vueOptions } from "./options";
@@ -80,9 +82,10 @@ export const Toast = defineComponent({
       schema.bind(props, () => ({ messages: props.messages ?? NO_MESSAGES })),
     );
     const api = handle.api;
-    if (props.controller !== undefined) props.controller.api = api;
+    const controller = toRaw(props.controller);
+    if (controller !== undefined) controller.api = api;
     onBeforeUnmount(() => {
-      if (props.controller?.api === api) delete props.controller.api;
+      if (controller?.api === api) delete controller.api;
     });
     expose({ api });
 
@@ -155,175 +158,11 @@ export const Toast = defineComponent({
 /** Props for `Toast`. */
 export type ToastProps = InstanceType<typeof Toast>["$props"];
 
-/** Status a toaster message can carry; `loading` shows as `info` until it settles. */
-export type ToasterStatus = ToastStatus | "loading";
-
 /** One message as a toaster holds it, with what the region's slot renders. */
-export interface ToasterItemState {
-  readonly id: string;
-  readonly title: string;
-  readonly description?: string | undefined;
-  readonly status?: ToasterStatus | undefined;
-  readonly data?: unknown;
-  readonly action?: { readonly label: string; readonly onAction?: () => unknown } | undefined;
-  readonly index: number;
-}
+export type ToasterItemState = ToasterItem;
 
-/** What `toaster(…)` and its status shorthands accept. */
-export interface ToastInput {
-  readonly id?: string | undefined;
-  readonly title: string;
-  readonly description?: string | undefined;
-  readonly status?: ToasterStatus | undefined;
-  /** Auto-dismiss after this many ms; absent or non-positive stays. */
-  readonly duration?: number | undefined;
-  readonly data?: unknown;
-  readonly action?: { readonly label: string; readonly onAction?: () => unknown } | undefined;
-  /** Reported once when the message leaves, with why. */
-  readonly onDismiss?: ((details: { readonly reason: string }) => void) | undefined;
-}
-
-export interface ToasterOptions {
-  /** How many messages show at once; the oldest leaves first. Defaults to 5. */
-  readonly max?: number | undefined;
-  /** The duration a message without its own gets. */
-  readonly duration?: number | undefined;
-}
-
-type Shorthand = (input: string | ToastInput, options?: Omit<ToastInput, "title" | "status">) => string;
-
-/** An imperative message store: call it to show a message, render it with `ToastRegion`. */
-export interface Toaster {
-  (input: string | ToastInput, options?: Omit<ToastInput, "title">): string;
-  subscribe(listener: () => void): () => void;
-  /** The messages in render order, as `Toast` takes them. */
-  messages(): readonly ToastMessage[];
-  /** The same messages with the data and action callbacks a slot renders. */
-  items(): readonly ToasterItemState[];
-  success: Shorthand;
-  info: Shorthand;
-  warning: Shorthand;
-  error: Shorthand;
-  loading: Shorthand;
-  /** A loading message that becomes success or error when the task settles. */
-  promise<T>(
-    task: Promise<T> | (() => Promise<T>),
-    messages: {
-      readonly loading: string | ToastInput;
-      readonly success: string | ToastInput | ((value: T) => string | ToastInput);
-      readonly error: string | ToastInput | ((error: unknown) => string | ToastInput);
-    },
-  ): Promise<T>;
-  update(id: string, input: Partial<ToastInput>): boolean;
-  /** Removes one message, or every message without an id. */
-  dismiss(id?: string, reason?: string): void;
-  /** Runs a message's action callback. */
-  action(id: string): void;
-}
-
-function normalize(input: string | ToastInput, options?: Partial<ToastInput>, status?: ToasterStatus): ToastInput {
-  const base: ToastInput = typeof input === "string" ? { ...options, title: input } : { ...input, ...options };
-  return status === undefined ? base : { ...base, status };
-}
-
-/** Creates a message store for `ToastRegion`. */
-export function createToaster(options: ToasterOptions = {}): Toaster {
-  const max = options.max ?? 5;
-  let seq = 0;
-  let inputs: ToastInput[] = [];
-  let messages: readonly ToastMessage[] = [];
-  let items: readonly ToasterItemState[] = [];
-  const listeners = new Set<() => void>();
-
-  const commit = (): void => {
-    inputs = inputs.slice(-max);
-    messages = inputs.map((input) => {
-      const duration = input.status === "loading" ? undefined : (input.duration ?? options.duration);
-      const status: ToastStatus | undefined = input.status === "loading" ? "info" : input.status;
-      return {
-        id: input.id!,
-        title: input.title,
-        ...(input.description === undefined ? {} : { description: input.description }),
-        ...(status === undefined ? {} : { status }),
-        ...(duration === undefined ? {} : { duration }),
-        ...(input.action === undefined ? {} : { action: { label: input.action.label } }),
-      };
-    });
-    items = inputs.map((input, index) => ({
-      id: input.id!,
-      title: input.title,
-      description: input.description,
-      status: input.status,
-      data: input.data,
-      action: input.action,
-      index,
-    }));
-    for (const listener of [...listeners]) listener();
-  };
-
-  const push = (input: ToastInput): string => {
-    const id = input.id ?? `toast-${++seq}`;
-    inputs = [...inputs.filter((entry) => entry.id !== id), { ...input, id }];
-    commit();
-    return id;
-  };
-
-  const update: Toaster["update"] = (id, patch) => {
-    const index = inputs.findIndex((entry) => entry.id === id);
-    if (index === -1) return false;
-    inputs = inputs.map((entry, at) => (at === index ? { ...entry, ...patch, id } : entry));
-    commit();
-    return true;
-  };
-
-  const dismiss: Toaster["dismiss"] = (id, reason = "dismiss") => {
-    const leaving = id === undefined ? inputs : inputs.filter((entry) => entry.id === id);
-    if (leaving.length === 0) return;
-    inputs = id === undefined ? [] : inputs.filter((entry) => entry.id !== id);
-    commit();
-    for (const entry of leaving) entry.onDismiss?.({ reason });
-  };
-
-  const toaster = ((input: string | ToastInput, extra?: Omit<ToastInput, "title">) =>
-    push(normalize(input, extra))) as Toaster;
-  const shorthand =
-    (status: ToasterStatus): Shorthand =>
-    (input, extra) =>
-      push(normalize(input, extra, status));
-  toaster.subscribe = (listener) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  };
-  toaster.messages = () => messages;
-  toaster.items = () => items;
-  toaster.success = shorthand("success");
-  toaster.info = shorthand("info");
-  toaster.warning = shorthand("warning");
-  toaster.error = shorthand("error");
-  toaster.loading = shorthand("loading");
-  toaster.promise = (task, outcome) => {
-    const id = toaster.loading(outcome.loading);
-    const settle = (next: string | ToastInput, status: ToasterStatus): void => {
-      update(id, { ...(typeof next === "string" ? { title: next } : next), status });
-    };
-    return (typeof task === "function" ? task() : task).then(
-      (value) => {
-        settle(typeof outcome.success === "function" ? outcome.success(value) : outcome.success, "success");
-        return value;
-      },
-      (error: unknown) => {
-        settle(typeof outcome.error === "function" ? outcome.error(error) : outcome.error, "error");
-        throw error;
-      },
-    );
-  };
-  toaster.update = update;
-  toaster.dismiss = dismiss;
-  toaster.action = (id) => {
-    inputs.find((entry) => entry.id === id)?.action?.onAction?.();
-  };
-  return toaster;
-}
+export { createToaster };
+export type { Toaster, ToasterOptions, ToasterStatus, ToastInput };
 
 interface ItemScope {
   readonly item: ToasterItemState;

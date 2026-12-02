@@ -13,6 +13,16 @@ import { providePortalTarget } from "./portal";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
 import { vueOptions } from "./options";
+import type { PrimitiveTooltipApi } from "@bevelo/core/primitives/tooltip";
+import { controllerProp, createOverlayController, useOverlayController } from "./overlay-controller";
+
+/**
+ * A controller shared by one `Tooltip` and any number of
+ * `v-overlay-trigger="{ controller, payload, mode: 'hover' }"` triggers: the
+ * bubble follows the hovered trigger and the default slot receives its
+ * `{ payload }`.
+ */
+export const createTooltipController = createOverlayController;
 
 const schema = vueOptions(tooltipPrimitive, {
   modelValue: ["open", "onOpenChange"],
@@ -44,14 +54,30 @@ export const Tooltip = defineComponent({
     container: { type: [Object, Function], required: false },
     id: { type: String, required: false },
     children: { type: Array, required: false },
+    controller: controllerProp,
   },
   emits: schema.emits,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, expose }) {
     const anchorFn = props.anchor as (() => HTMLElement | null) | undefined;
-    const handle = usePrimitive(tooltipPrimitive, schema.bind(props, () => ({
-      anchor: anchorFn,
+    let api: PrimitiveTooltipApi | undefined;
+    const overlay = useOverlayController(props.controller, {
+      isOpen: () => api?.isOpen() ?? false,
+      request: (open) => {
+        if (open) api?.show();
+        else api?.hide();
+      },
+    });
+    const anchor =
+      props.controller === undefined
+        ? anchorFn
+        : () => (overlay.anchor.value as HTMLElement | null) ?? anchorFn?.() ?? null;
+    const handle = usePrimitive(tooltipPrimitive, overlay.bind(schema.bind(props, () => ({
+      anchor,
       canHover: props.canHover ?? hoverCapability,
-    })));
+    }))));
+    api = handle.api;
+    overlay.connection.attach();
+    expose({ api });
 
     const containerElement =
       typeof props.container === "function" ? (props.container as () => HTMLElement)() : (props.container as HTMLElement | undefined);
@@ -62,7 +88,7 @@ export const Tooltip = defineComponent({
     return () => {
       const given = props.children as readonly Child[] | undefined;
       const description = isDescriptionList(given) ? given : undefined;
-      const slotContent = slots.default?.();
+      const slotContent = slots.default?.(overlay.slotProps());
       const hostContent = description === undefined && slotContent !== undefined && slotContent.length > 0
         ? slotContent
         : undefined;
