@@ -9,17 +9,15 @@ VirtualList is a long list rendered as a window — only the visible rows plus o
 
 ## Usage
 
-`count` is the total item count, `itemSize` the row height in px, `height` the viewport height, `overscan` how many extra rows render beyond the edges (default 3). `label` names the list. The component does not know your data — it reports which indexes are visible through its render prop / scoped slot so the host renders only those.
+`count` is the total item count, `itemSize` the row height in px, `height` the viewport height, `overscan` how many extra rows render beyond the edges (default 3). `label` names the list. The component does not know your data: the `row` snippet (or `renderRow`, a function of the index) renders one row's content, and only the rows in the window are rendered.
 
 ```svelte
-<VirtualList label="Messages" count={messages.length} itemSize={48} height={400} let:index>
-  <MessageRow message={messages[index]} />
+<VirtualList label="Messages" count={messages.length} itemSize={48} height={400}>
+  {#snippet row(index)}
+    <MessageRow message={messages[index]} />
+  {/snippet}
 </VirtualList>
 ```
-
-<Callout>
-Web components do not ship a virtual-list element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
 
 ## The Window, Not the Data
 
@@ -36,6 +34,24 @@ VirtualList owns the scroll math — which indexes are visible, the spacer heigh
 
 <ComponentExample name="virtual-list/render-row"
   caption={"renderRow is a function of the data index: the adapter converts the content it returns, so the row reads as a formatted invoice with a data-invoice attribute and still no per-row component state. Scroll it and the window line follows."} />
+
+## Jump to a Row
+
+Bind the component with `bind:this` and call `api()`. `scrollToIndex(index, align)` puts a row at the `"start"`, `"center"` or `"end"` of the viewport, and `visibleRange()` returns the rendered window as `{ start, end }` with `end` exclusive.
+
+```svelte
+<script lang="ts">
+  import { VirtualList } from "@bevelo/svelte";
+
+  let list: ReturnType<typeof VirtualList> | undefined = $state();
+</script>
+
+<button type="button" onclick={() => list?.api().scrollToIndex(500, "center")}>Row 500</button>
+<VirtualList bind:this={list} label="Invoices" count={1000} itemSize={28} height={200} />
+```
+
+<ComponentExample name="virtual-list/scroll-to-index"
+  caption={"The buttons call api().scrollToIndex with each alignment; the window follows and the log reads data-visible."} />
 
 ## Keyboard
 

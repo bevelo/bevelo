@@ -9,7 +9,7 @@ VirtualList is a long list rendered as a window — only the visible rows plus o
 
 ## Usage
 
-`count` is the total item count, `itemSize` the row height in px, `height` the viewport height, `overscan` how many extra rows render beyond the edges (default 3). `label` names the list. The component does not know your data — it reports which indexes are visible through its render prop / scoped slot so the host renders only those.
+`count` is the total item count, `itemSize` the row height in px, `height` the viewport height, `overscan` how many extra rows render beyond the edges (default 3). `label` names the list. The element does not know your data: set the `renderRow` property to a function from a data index to a description or a node, and only the rows in the window are rendered.
 
 <ComponentExample name="virtual-list/basic"
   caption={"Ten thousand rows of which only the visible ones render, built by renderRow."} />
@@ -17,6 +17,18 @@ VirtualList is a long list rendered as a window — only the visible rows plus o
 ## The Window, Not the Data
 
 VirtualList owns the scroll math — which indexes are visible, the spacer heights above and below — and hands the host a render callback for just those indexes. `itemSize` must be the real row height or the spacers drift; variable-height rows need a measured variant. `overscan` trades a little extra DOM for smoother scrolling at the edges.
+
+## Jump to a Row
+
+The element's `api` property scrolls and reads the window. `api.scrollToIndex(index, align)` puts a row at the `"start"`, `"center"` or `"end"` of the viewport, and `api.visibleRange()` returns the rendered window as `{ start, end }` with `end` exclusive.
+
+```ts
+const list = document.querySelector("bevelo-virtual-list")!;
+list.api.scrollToIndex(500, "center");
+```
+
+<ComponentExample name="virtual-list/scroll-to-index"
+  caption={"The buttons call api.scrollToIndex with each alignment."} />
 
 ## Keyboard
 

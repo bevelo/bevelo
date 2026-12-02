@@ -1458,10 +1458,19 @@ export type {
 
 export {
   flattenTree,
+  toggleTreeId,
+  treeAncestorIds,
+  treeBranchIds,
+  treeFromPaths,
+  treeOpenedIds,
+  treeSelectionIds,
+  treeSelectStep,
 } from "./primitives/tree-logic";
 export type {
   TreeItem,
   TreeRow,
+  TreeSelectionMode,
+  TreeSelectStep,
 } from "./primitives/tree-logic";
 
 
@@ -1536,6 +1545,22 @@ export {
   visibleWaterfallItems,
   waterfallColumns,
   waterfallContentHeight,
+  isWaterfallTrace,
+  toggleWaterfallTraceExpanded,
+  waterfallTraceBarStyle,
+  waterfallTraceBranches,
+  waterfallTraceIndex,
+  waterfallTraceKey,
+  waterfallTraceOffset,
+  waterfallTraceRange,
+  waterfallTraceRows,
+  waterfallTraceTicks,
+} from "./primitives/waterfall-logic";
+export type {
+  WaterfallData,
+  WaterfallDataItem,
+  WaterfallTickData,
+  WaterfallTraceRow,
 } from "./primitives/waterfall-logic";
 
 // A waterfall chart: the spans of one distributed trace on a shared time axis.

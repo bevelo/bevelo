@@ -1,0 +1,43 @@
+{
+  "capabilities": {
+    "trace": {
+      "react": [
+        "range",
+        "WaterfallHeaderRow",
+        "WaterfallColumnHeader",
+        "WaterfallRowHeader",
+        "WaterfallCell",
+        "WaterfallAxis",
+        "WaterfallTick",
+        "WaterfallBar",
+        "WaterfallMark"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "expanded": {
+      "react": ["expanded", "defaultExpanded", "onExpandedChange", "WaterfallIndicator"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "value": {
+      "react": ["value", "defaultValue", "onChange", "WaterfallRow"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {}
+}

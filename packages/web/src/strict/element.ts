@@ -153,10 +153,11 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
   readonly mapReport?: (callback: string, args: readonly unknown[]) => readonly unknown[];
   /**
    * The element's `api`: the primitive's, plus the methods only the element can
-   * answer (focusing its own nodes, say). Built once per connected instance.
+   * answer (focusing its own nodes, say). Built once per connected instance;
+   * `refresh` re-reads the options after the api changes element-owned state.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  readonly extendApi?: (api: any, host: HTMLElement) => object;
+  readonly extendApi?: (api: any, host: HTMLElement, refresh: () => void) => object;
   /**
    * DOM effects that need the rendered tree, run once after the first render:
    * a measurement or gesture binding that patches cannot express. The return is
@@ -175,13 +176,16 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
   /**
    * Derives the options the primitive receives from the ones the host gave:
    * element-level props (a `side` beside `placement`, an `items` list) folded
-   * into the primitive's own. `host` and `instance` are undefined on a server
-   * render and on the first read before the instance exists.
+   * into the primitive's own, and element-owned state a wrapper keeps beside the
+   * primitive. `host` and `instance` are undefined on a server render and on
+   * the first read before the instance exists; `refresh` re-reads the options
+   * after that element-owned state changes.
    */
   readonly mapOptions?: (
     options: Record<string, unknown>,
     host: HTMLElement | undefined,
     instance: StrictElementContext["instance"] | undefined,
+    refresh: () => void,
   ) => Record<string, unknown>;
 }
 
@@ -454,11 +458,20 @@ export function defineStrictElement<
       if (this.inner === undefined) throw new Error(`${definition.tag} is not connected`);
       if (definition.extendApi === undefined) return this.inner.api;
       if (this.extendedApi?.inner !== this.inner) {
-        this.extendedApi = { inner: this.inner, api: definition.extendApi(this.inner.api, this) };
+        this.extendedApi = { inner: this.inner, api: definition.extendApi(this.inner.api, this, this.refreshOptions) };
       }
       return this.extendedApi.api;
     }
     private extendedApi: { readonly inner: Instance; readonly api: object } | undefined;
+
+    /** Re-reads the options into the live instance, for state `mapOptions` holds. */
+    private readonly refreshOptions = (): void => {
+      if (this.inner === undefined) return;
+      this.instance.update(this.readOptions() as never);
+      // The state may live beside the options, so the composition runs even
+      // when the primitive saw nothing change.
+      this.renderNow();
+    };
     private unsubscribe: (() => void) | undefined;
     private readonly renderState: RenderState = { children: [] };
     private readonly portalState: RenderState = { children: [] };
@@ -677,7 +690,7 @@ export function defineStrictElement<
         out.name = undefined;
         if (this.formDisabled) out.disabled = true;
       }
-      return definition.mapOptions === undefined ? out : definition.mapOptions(out, this, this.inner);
+      return definition.mapOptions === undefined ? out : definition.mapOptions(out, this, this.inner, this.refreshOptions);
     }
 
     private partRefFor(name: string, address?: number | PartAddress): (el: HTMLElement | null) => void {
@@ -745,7 +758,30 @@ export function defineStrictElement<
       };
     }
 
+    // A part's ref binds it during `patch`, and a binding may notify the
+    // instance at once; that render waits for the running one to finish,
+    // because a nested `patch` would reconcile against stale children and
+    // append a second tree.
+    private rendering = false;
+    private renderAgain = false;
+
     renderNow(): void {
+      if (this.rendering) {
+        this.renderAgain = true;
+        return;
+      }
+      this.rendering = true;
+      try {
+        do {
+          this.renderAgain = false;
+          this.renderOnce();
+        } while (this.renderAgain);
+      } finally {
+        this.rendering = false;
+      }
+    }
+
+    private renderOnce(): void {
       if (this.inner === undefined) return;
       const tree = definition.compose(this.context());
       const hostChildren: unknown[] = [];
@@ -870,7 +906,7 @@ export function defineStrictElement<
     for (const callback of Object.keys(definition.events)) {
       delete given[callback];
     }
-    const input = definition.mapOptions === undefined ? given : definition.mapOptions(given, undefined, undefined);
+    const input = definition.mapOptions === undefined ? given : definition.mapOptions(given, undefined, undefined, () => {});
     const instance = (primitive as (input?: PrimitiveInput<never>) => Instance)(input as never);
     let inner = "";
     const context: StrictElementContext = {

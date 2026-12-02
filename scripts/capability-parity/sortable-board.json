@@ -1,0 +1,19 @@
+{
+  "capabilities": {
+    "parts": {
+      "react": [
+        "SortableBoardRoot",
+        "SortableBoardInstructions",
+        "SortableBoardAnnouncer",
+        "SortableBoardContainer",
+        "SortableBoardEmpty",
+        "SortableBoardHandle",
+        "SortableBoardItem"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

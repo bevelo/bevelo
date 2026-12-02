@@ -204,16 +204,21 @@ import { Example as TooltipOpenAtMount } from "../../../examples/components/tool
 import { Example as TooltipControlled } from "../../../examples/components/tooltip/solid/controlled";
 import { Example as TooltipInstant } from "../../../examples/components/tooltip/solid/instant";
 import { Example as TreeBasic } from "../../../examples/components/tree/solid/basic";
+import { Example as TreeCheckboxes } from "../../../examples/components/tree/solid/checkboxes";
+import { Example as TreeLazy } from "../../../examples/components/tree/solid/lazy";
 import { Example as TreeGridBasic } from "../../../examples/components/tree-grid/solid/basic";
 import { Example as TriggerMenuBasic } from "../../../examples/components/trigger-menu/solid/basic";
 import { Example as VirtualListBasic } from "../../../examples/components/virtual-list/solid/basic";
 import { Example as VirtualListRenderRow } from "../../../examples/components/virtual-list/solid/render-row";
 import { Example as VirtualListOverscan } from "../../../examples/components/virtual-list/solid/overscan";
 import { Example as VirtualListEmpty } from "../../../examples/components/virtual-list/solid/empty";
+import { Example as VirtualListScrollToIndex } from "../../../examples/components/virtual-list/solid/scroll-to-index";
 import { Example as WaterfallBasic } from "../../../examples/components/waterfall/solid/basic";
 import { Example as WaterfallGap } from "../../../examples/components/waterfall/solid/gap";
 import { Example as WaterfallColumns } from "../../../examples/components/waterfall/solid/columns";
 import { Example as WaterfallVisible } from "../../../examples/components/waterfall/solid/visible";
+import { Example as WaterfallTrace } from "../../../examples/components/waterfall/solid/trace";
+import { Example as WaterfallZoom } from "../../../examples/components/waterfall/solid/zoom";
 
 const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["accordion/basic", AccordionBasic],
@@ -411,16 +416,21 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["tooltip/controlled", TooltipControlled],
   ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
+  ["tree/checkboxes", TreeCheckboxes],
+  ["tree/lazy", TreeLazy],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
   ["virtual-list/render-row", VirtualListRenderRow],
   ["virtual-list/overscan", VirtualListOverscan],
   ["virtual-list/empty", VirtualListEmpty],
+  ["virtual-list/scroll-to-index", VirtualListScrollToIndex],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
   ["waterfall/visible", WaterfallVisible],
+  ["waterfall/trace", WaterfallTrace],
+  ["waterfall/zoom", WaterfallZoom],
 ];
 
 let container: HTMLDivElement | undefined;

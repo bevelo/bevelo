@@ -29,6 +29,10 @@ WaterfallChart is React-only today; the snippet shows the React API.
 
 `selectedId` marks the active span — click or keyboard selects it. `expanded` is the set of open parent ids — expanding reveals children without selecting the parent. Both are controlled lists reported whole through their callbacks. `maxTicks` keeps the axis readable by thinning labels on dense charts.
 
+## Api
+
+Bind the instance with `bind:this` and call `api()`: `toggle(id)` and `select(id)` act exactly as a press would, and `visibleIds()`, `expandedIds()` and `selectedId` read the chart's state.
+
 ## Keyboard
 
 <ComponentTable component="waterfall-chart" />

@@ -20,10 +20,6 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 />
 ```
 
-<Callout>
-Web components do not ship a sortable element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
 ## Drag Is a Proposal
 
 `onReorder` fires with the new id order when a drag completes — the host owns the data and re-renders in the new order. `activationDistance` keeps clicks and text selection working; `animateGaps` makes room for the dragged item as siblings slide aside. Keyboard: Space lifts an item, arrows move it, Space drops — the same reorder without a pointer.
@@ -44,6 +40,48 @@ Web components do not ship a sortable element yet; the snippets cover React, Vue
 
 <ComponentExample name="sortable/gap-speed"
   caption={"gapDurationMs decides how long the other rows take to slide into their new slots, and animateGaps={false} removes the motion entirely — the rows jump. Both keep the order the drop reported."} />
+
+## Compose the List
+
+`SortableStrictRoot` takes the strict options (`items` as an id list, `onSortChange`, `handleOnly`, `label`) and the host places `SortableStrictInstructions`, `SortableStrictAnnouncer`, `SortableStrictItem` and `SortableStrictHandle`. Item and handle take the row's `index`; every part takes `tag`.
+
+```tsx
+<SortableStrictRoot items={ids()} label="Sections" handleOnly tag="ul" onSortChange={setIds}>
+  <SortableStrictInstructions />
+  <SortableStrictAnnouncer />
+  <For each={ids()}>
+    {(id, index) => (
+      <SortableStrictItem index={index()} tag="li">
+        <SortableStrictHandle index={index()}>⠿</SortableStrictHandle>
+        {id}
+      </SortableStrictItem>
+    )}
+  </For>
+</SortableStrictRoot>
+```
+
+## Boards
+
+`SortableBoardStrictRoot` moves rows between containers. The host places `SortableBoardStrictContainer` per column, `SortableBoardStrictItem` and `SortableBoardStrictHandle` per row (by `containerId` and `index`), and `SortableBoardStrictEmpty` for a column with no rows. `onBoardChange` reports the committed containers.
+
+```tsx
+<SortableBoardStrictRoot containers={board()} label="Board" onBoardChange={setBoard}>
+  <SortableBoardStrictInstructions />
+  <SortableBoardStrictAnnouncer />
+  <For each={board()}>
+    {(column) => (
+      <SortableBoardStrictContainer containerId={column.id} tag="ul">
+        <For each={column.items}>
+          {(id, index) => (
+            <SortableBoardStrictItem containerId={column.id} index={index()} tag="li">{id}</SortableBoardStrictItem>
+          )}
+        </For>
+        <SortableBoardStrictEmpty containerId={column.id} tag="li">Drop cards here</SortableBoardStrictEmpty>
+      </SortableBoardStrictContainer>
+    )}
+  </For>
+</SortableBoardStrictRoot>
+```
 
 ## Keyboard
 

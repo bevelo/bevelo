@@ -204,16 +204,21 @@ import TooltipOpenAtMount from "../../../examples/components/tooltip/vue/open-at
 import TooltipControlled from "../../../examples/components/tooltip/vue/controlled.vue";
 import TooltipInstant from "../../../examples/components/tooltip/vue/instant.vue";
 import TreeBasic from "../../../examples/components/tree/vue/basic.vue";
+import TreeCheckboxes from "../../../examples/components/tree/vue/checkboxes.vue";
+import TreeLazy from "../../../examples/components/tree/vue/lazy.vue";
 import TreeGridBasic from "../../../examples/components/tree-grid/vue/basic.vue";
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/vue/basic.vue";
 import VirtualListBasic from "../../../examples/components/virtual-list/vue/basic.vue";
 import VirtualListRenderRow from "../../../examples/components/virtual-list/vue/render-row.vue";
 import VirtualListOverscan from "../../../examples/components/virtual-list/vue/overscan.vue";
 import VirtualListEmpty from "../../../examples/components/virtual-list/vue/empty.vue";
+import VirtualListScrollToIndex from "../../../examples/components/virtual-list/vue/scroll-to-index.vue";
 import WaterfallBasic from "../../../examples/components/waterfall/vue/basic.vue";
 import WaterfallGap from "../../../examples/components/waterfall/vue/gap.vue";
 import WaterfallColumns from "../../../examples/components/waterfall/vue/columns.vue";
 import WaterfallVisible from "../../../examples/components/waterfall/vue/visible.vue";
+import WaterfallTrace from "../../../examples/components/waterfall/vue/trace.vue";
+import WaterfallZoom from "../../../examples/components/waterfall/vue/zoom.vue";
 
 const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["accordion/basic", AccordionBasic],
@@ -411,16 +416,21 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["tooltip/controlled", TooltipControlled],
   ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
+  ["tree/checkboxes", TreeCheckboxes],
+  ["tree/lazy", TreeLazy],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
   ["virtual-list/render-row", VirtualListRenderRow],
   ["virtual-list/overscan", VirtualListOverscan],
   ["virtual-list/empty", VirtualListEmpty],
+  ["virtual-list/scroll-to-index", VirtualListScrollToIndex],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
   ["waterfall/visible", WaterfallVisible],
+  ["waterfall/trace", WaterfallTrace],
+  ["waterfall/zoom", WaterfallZoom],
 ];
 
 afterEach(() => {

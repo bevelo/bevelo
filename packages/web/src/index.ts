@@ -115,11 +115,13 @@ export { UiToolbarElement } from "./elements/toolbar";
 export type { UiToolbarApi } from "./elements/toolbar";
 export { UiTooltipElement } from "./elements/tooltip";
 export { UiTreeElement } from "./elements/tree";
+export type { TreeApi, TreeEventMap, TreeLoadChildren } from "./elements/tree";
 export { UiTreeGridElement } from "./elements/tree-grid";
 export { UiTriggerMenuElement } from "./elements/trigger-menu";
 export { UiVirtualListElement } from "./elements/virtual-list";
 export type { VirtualListRowRenderer } from "./elements/virtual-list";
-export { UiWaterfallElement } from "./elements/waterfall";
+export { UiWaterfallElement, UiWaterfallTraceElement } from "./elements/waterfall";
+export type { WaterfallApi, WaterfallTraceEventMap } from "./elements/waterfall";
 export { UiWaterfallChartElement } from "./elements/waterfall-chart";
 // End of element classes.
 export type { OverlayActionDetail } from "./strict/overlay-parts";

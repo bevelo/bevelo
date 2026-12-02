@@ -203,16 +203,21 @@ import TooltipOpenAtMount from "../../../examples/components/tooltip/svelte/open
 import TooltipControlled from "../../../examples/components/tooltip/svelte/controlled.svelte";
 import TooltipInstant from "../../../examples/components/tooltip/svelte/instant.svelte";
 import TreeBasic from "../../../examples/components/tree/svelte/basic.svelte";
+import TreeCheckboxes from "../../../examples/components/tree/svelte/checkboxes.svelte";
+import TreeLazy from "../../../examples/components/tree/svelte/lazy.svelte";
 import TreeGridBasic from "../../../examples/components/tree-grid/svelte/basic.svelte";
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/svelte/basic.svelte";
 import VirtualListBasic from "../../../examples/components/virtual-list/svelte/basic.svelte";
 import VirtualListRenderRow from "../../../examples/components/virtual-list/svelte/render-row.svelte";
 import VirtualListOverscan from "../../../examples/components/virtual-list/svelte/overscan.svelte";
 import VirtualListEmpty from "../../../examples/components/virtual-list/svelte/empty.svelte";
+import VirtualListScrollToIndex from "../../../examples/components/virtual-list/svelte/scroll-to-index.svelte";
 import WaterfallBasic from "../../../examples/components/waterfall/svelte/basic.svelte";
 import WaterfallGap from "../../../examples/components/waterfall/svelte/gap.svelte";
 import WaterfallColumns from "../../../examples/components/waterfall/svelte/columns.svelte";
 import WaterfallVisible from "../../../examples/components/waterfall/svelte/visible.svelte";
+import WaterfallTrace from "../../../examples/components/waterfall/svelte/trace.svelte";
+import WaterfallZoom from "../../../examples/components/waterfall/svelte/zoom.svelte";
 
 const EXAMPLES = [
   ["accordion/basic", AccordionBasic],
@@ -410,16 +415,21 @@ const EXAMPLES = [
   ["tooltip/controlled", TooltipControlled],
   ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
+  ["tree/checkboxes", TreeCheckboxes],
+  ["tree/lazy", TreeLazy],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
   ["virtual-list/render-row", VirtualListRenderRow],
   ["virtual-list/overscan", VirtualListOverscan],
   ["virtual-list/empty", VirtualListEmpty],
+  ["virtual-list/scroll-to-index", VirtualListScrollToIndex],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
   ["waterfall/visible", WaterfallVisible],
+  ["waterfall/trace", WaterfallTrace],
+  ["waterfall/zoom", WaterfallZoom],
 ] as const;
 
 afterEach(() => {
