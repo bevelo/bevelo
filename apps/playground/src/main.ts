@@ -19,7 +19,7 @@
 // [data-example] - the stage is the scope), then this app's chrome.
 import "@bevelo/styles/tokens.css";
 import "./experiments.css";
-import { renderExperiments, renderOfficial } from "./experiments";
+import { renderExperiments } from "./experiments";
 import { renderBehaviorProbes } from "./behavior-probes";
 import { renderHeadless } from "./headless";
 
@@ -45,14 +45,12 @@ const params = new URLSearchParams(location.search);
 const fixture = params.get("fixture");
 const framework = params.get("framework") ?? "react";
 
-if (!params.has("official")) {
-  await Promise.all([
-    import("@bevelo/examples/styles.css"),
-    import("@bevelo/examples/styles/index.css"),
-    import("./index.css"),
-    import("@bevelo/examples/experiments.css"),
-  ]);
-}
+await Promise.all([
+  import("@bevelo/examples/styles.css"),
+  import("@bevelo/examples/styles/index.css"),
+  import("./index.css"),
+  import("@bevelo/examples/experiments.css"),
+]);
 
 /** The module path a fixture and framework name, when the generator wrote one. */
 function entryFor(name: string, candidate: string): string | undefined {
@@ -130,11 +128,7 @@ async function mountFixture(path: string, name: string, chosen: Framework): Prom
   }
 }
 
-// Official examples run in their own document: upstream styles often target body.
-// ?experiments mounts the gallery around that document, preserving the example verbatim.
-if (params.has("official")) {
-  renderOfficial(root, params.get("official"));
-} else if (params.has("experiments")) {
+if (params.has("experiments")) {
   await renderExperiments(root, params.get("experiment"));
 } else if (params.has("behavior-probes")) {
   renderBehaviorProbes(root);

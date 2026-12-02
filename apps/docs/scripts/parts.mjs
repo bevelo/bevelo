@@ -4,17 +4,10 @@
  * `data-part`, and the names each one uses.
  *
  * A part is the handle a host takes over with `usePart` (packages/react's
- * primitive layer), so the table is a contract, not prose. It was hand-written
- * once in docs/REACT-PARITY.md and went stale the first time a component
- * started naming a new part. This script removes the hand: it reads the
- * markers out of the source, and writes the two places that show the table.
- *
- * What it writes, both from one parse:
- *
- *   1. scripts/parts.generated.ts - the parts half of the attribute contract
- *      scripts/generate-reference.mjs turns into data-attributes.json.
- *   2. docs/REACT-PARITY.md - the table between the parts:begin / parts:end
- *      comments, so the guide and the page cannot disagree.
+ * primitive layer), so the table is a contract, not prose. This script reads
+ * the markers out of the source and writes scripts/parts.generated.ts, the
+ * parts half of the attribute contract scripts/generate-reference.mjs turns
+ * into data-attributes.json.
  *
  * The parse is the TypeScript AST, not a regular expression, because comments
  * in the sources quote names too ([data-part="panel"] is styled in base.css)
@@ -24,8 +17,8 @@
  * omitted: it has no parts, rather than an empty row.
  *
  * Usage:
- *   node scripts/parts.mjs           # write both files (what the build runs)
- *   node scripts/parts.mjs --check   # report a stale file and exit 1, write nothing
+ *   node scripts/parts.mjs           # write the module (what the build runs)
+ *   node scripts/parts.mjs --check   # exit 1 when the module is stale, write nothing
  */
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -38,12 +31,7 @@ const appRoot = resolve(here, "..");
 const repoRoot = resolve(appRoot, "..", "..");
 const componentsDir = join(repoRoot, "packages", "core", "src", "primitives");
 const moduleFile = join(appRoot, "scripts", "parts.generated.ts");
-const docFile = join(repoRoot, "docs", "REACT-PARITY.md");
 const checkOnly = process.argv.includes("--check");
-
-/** The comments the generated table lives between in docs/REACT-PARITY.md. */
-const DOC_BEGIN = "<!-- parts:begin -->";
-const DOC_END = "<!-- parts:end -->";
 
 /** A part name is one lowercase word: it is a value of a data attribute. */
 const NAME_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/u;
@@ -176,9 +164,7 @@ function renderModule(rows) {
     " *",
     " * The parts each component names with data-part, read out of",
     " * packages/core/src/primitives/*.ts by apps/docs/scripts/parts.mjs. The",
-    " * docs' Data attributes page renders this through generate-reference.mjs, and",
-    " * docs/REACT-PARITY.md's part table is written by the same run, so the two",
-    " * cannot disagree.",
+    " * docs' Data attributes page renders this through generate-reference.mjs.",
     " *",
     " * Refresh with:  pnpm --filter @bevelo/docs parts",
     " */",
@@ -204,47 +190,6 @@ function renderModule(rows) {
   return lines.join("\n");
 }
 
-/** The table docs/REACT-PARITY.md shows, between its markers. */
-function renderDocTable(rows) {
-  const lines = [
-    DOC_BEGIN,
-    "<!-- Generated from the data-part markers in packages/core/src/primitives/*.ts by",
-    "     apps/docs/scripts/parts.mjs. Do not edit this table by hand: the build rewrites it.",
-    "     Refresh it with pnpm --filter @bevelo/docs parts. -->",
-    "",
-    "| Component | Parts |",
-    "| --- | --- |",
-    ...rows.map(
-      (row) =>
-        "| `" +
-        row.component +
-        "` | " +
-        row.parts.map((part) => "`" + part + "`").join(", ") +
-        " |",
-    ),
-    DOC_END,
-  ];
-  return lines.join("\n");
-}
-
-/** The doc with its generated block replaced. */
-function withDocTable(doc, rows) {
-  const start = doc.indexOf(DOC_BEGIN);
-  const end = doc.indexOf(DOC_END);
-  if (start === -1 || end === -1 || end < start) {
-    throw new Error(
-      "parts: " +
-        docFile +
-        " has no " +
-        DOC_BEGIN +
-        " / " +
-        DOC_END +
-        " block for the generated table",
-    );
-  }
-  return doc.slice(0, start) + renderDocTable(rows) + doc.slice(end + DOC_END.length);
-}
-
 /** Write one file, or report it as already current. */
 function write(file, content, label) {
   const current = existsSync(file) ? readFileSync(file, "utf8") : undefined;
@@ -263,20 +208,15 @@ console.log(
 );
 
 const moduleContent = renderModule(rows);
-const docContent = withDocTable(readFileSync(docFile, "utf8"), rows);
 
 if (!checkOnly) {
   write(moduleFile, moduleContent, "apps/docs/scripts/parts.generated.ts");
-  write(docFile, docContent, "docs/REACT-PARITY.md");
   process.exit(0);
 }
 
 const stale = [];
 if (!existsSync(moduleFile) || readFileSync(moduleFile, "utf8") !== moduleContent) {
   stale.push("apps/docs/scripts/parts.generated.ts");
-}
-if (readFileSync(docFile, "utf8") !== docContent) {
-  stale.push("docs/REACT-PARITY.md");
 }
 if (stale.length > 0) {
   console.error(

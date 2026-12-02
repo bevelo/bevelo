@@ -33,10 +33,8 @@ import { experiment as layoutScroll } from "./compat-layout-scroll";
 import { experiment as useSpring } from "./compat-use-spring";
 import { experiment as dragSharedLayout } from "./compat-drag-shared-layout";
 import { experiment as dragDirectionLock } from "./compat-drag-direction-lock";
-import { EXPERIMENTS as OFFICIAL } from "./official";
 
 export const EXPERIMENTS: readonly Experiment[] = [
-  ...OFFICIAL,
   framerShape,
   dndkitShape,
   motionValues,

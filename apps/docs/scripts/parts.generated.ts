@@ -3,9 +3,7 @@
  *
  * The parts each component names with data-part, read out of
  * packages/core/src/primitives/*.ts by apps/docs/scripts/parts.mjs. The
- * docs' Data attributes page renders this through generate-reference.mjs, and
- * docs/REACT-PARITY.md's part table is written by the same run, so the two
- * cannot disagree.
+ * docs' Data attributes page renders this through generate-reference.mjs.
  *
  * Refresh with:  pnpm --filter @bevelo/docs parts
  */

@@ -10,8 +10,7 @@
     "build:packages": "node scripts/build-packages.mjs",
     "playground": "vp run --filter @bevelo/playground dev",
     "docs": "vp run --filter @bevelo/docs dev",
-    "capabilities": "node scripts/capabilities.mjs",
-    "verify": "pnpm typecheck && pnpm test && pnpm check:deps && pnpm check:purity && pnpm check:migration && pnpm check:svelte-bindings && pnpm check:svelte-part-names && pnpm check:payload-fallbacks && pnpm check:behavior-matrix && pnpm check:stability && pnpm test:codemod && pnpm capabilities && pnpm check:parts && pnpm check:parity && pnpm check:exports && pnpm check:framework-exports && pnpm check:size && pnpm check:css && pnpm check:ssr && pnpm check:a11y && pnpm build && pnpm build:packages && pnpm check:packed-types && pnpm build:apps && pnpm check:examples && pnpm check:browser && pnpm check:reorder && pnpm coverage",
+    "verify": "pnpm typecheck && pnpm check:hygiene && pnpm test && pnpm check:deps && pnpm check:purity && pnpm check:svelte-bindings && pnpm check:svelte-part-names && pnpm check:payload-fallbacks && pnpm check:stability && pnpm test:codemod && pnpm check:parts && pnpm check:parity && pnpm check:exports && pnpm check:framework-exports && pnpm check:size && pnpm check:css && pnpm check:ssr && pnpm check:a11y && pnpm build && pnpm build:packages && pnpm check:packed-types && pnpm build:apps && pnpm check:examples && pnpm check:browser && pnpm check:reorder && pnpm coverage",
     "build:apps": "pnpm --filter @bevelo/playground build && pnpm --filter @bevelo/docs build",
     "test:e2e": "pnpm build:apps && playwright test -c e2e/playwright.config.ts",
     "verify:e2e": "pnpm test:e2e",
@@ -33,14 +32,12 @@
     "check:parts": "node scripts/generate-parts.mjs --check",
     "parts": "node scripts/generate-parts.mjs",
     "check:reorder": "node scripts/check-reorder.mjs",
-    "check:migration": "node scripts/report-strict-migration.mjs --check",
     "check:svelte-bindings": "node scripts/check-svelte-bindings.mjs",
     "check:svelte-part-names": "node scripts/check-svelte-part-names.mjs",
     "check:payload-fallbacks": "node scripts/check-payload-fallbacks.mjs",
-    "check:behavior-matrix": "node scripts/report-behavior-matrix.mjs --check",
-    "migration:matrix": "node scripts/report-strict-migration.mjs --write",
     "check:framework-exports": "node scripts/check-framework-export-parity.mjs",
-    "check:packed-types": "node scripts/check-packed-types.mjs"
+    "check:packed-types": "node scripts/check-packed-types.mjs",
+    "check:hygiene": "node scripts/check-hygiene.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.0",

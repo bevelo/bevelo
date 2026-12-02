@@ -1,7 +1,0 @@
-{
-  "gaps": [
-    "compat-animate:react",
-    "compat-facades:react",
-    "headless-props:solid"
-  ]
-}

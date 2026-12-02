@@ -943,13 +943,11 @@ export function familyCoverage(family: FamilyId): number {
  * sources.
  *
  * Derived, not written: apps/docs/scripts/parts.mjs parses
- * packages/core/src/components/*.ts for `data-part` markers and writes
- * lib/parts.generated.ts, which this module re-exports. A component that starts
+ * packages/core/src/primitives/*.ts for `data-part` markers and writes
+ * scripts/parts.generated.ts, which this module re-exports. A component that starts
  * naming a part appears here the next time the script runs (the docs build runs
  * it before Vite compiles); a component that names none is omitted, because it
- * has no parts rather than an empty row. docs/REACT-PARITY.md's part table is
- * written by the same run from the same parse, so the page and the guide cannot
- * disagree.
+ * has no parts rather than an empty row.
  */
 export { COMPONENT_PARTS };
 export type { PartRow } from "./parts.generated";

@@ -29,9 +29,5 @@ export interface Experiment {
   readonly uses: readonly string[];
   /** The example. It owns its own state; the page only mounts it. */
   readonly Component: ComponentType;
-  /** Official Motion source metadata, when this is an unmodified upstream example. */
-  readonly official?: boolean;
   readonly category?: string;
-  readonly sourceFile?: string;
-  readonly dependency?: string;
 }
