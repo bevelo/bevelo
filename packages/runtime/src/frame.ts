@@ -38,20 +38,11 @@ const FRAME_MS = 16;
  * The ordering scale for jobs of one kind. Beats are not phases of the frame: they
  * only order jobs *within* a kind, so this is a per-kind rank, not a global index.
  */
-const BEAT_RANK: Readonly<Record<string, number>> = {
-  measure: 0,
-  input: 1,
-  intent: 2,
-  curve: 3,
-  sample: 4,
-  write: 5,
-  commit: 6,
-};
+const BEATS: readonly Beat[] = ["measure", "input", "intent", "curve", "sample", "write", "commit"];
 
-/** The kind order the frame guarantees, as ranks. */
-const READ_RANK = 0;
-const COMPUTE_RANK = 1;
-const WRITE_RANK = 2;
+/** The passes in the order a frame runs them, each with the beat a job gets when it names none. */
+const KINDS: readonly JobKind[] = ["read", "compute", "write"];
+const DEFAULT_BEATS: readonly Beat[] = ["measure", "sample", "write"];
 
 const NOOP = (): void => {};
 
@@ -76,21 +67,14 @@ interface JobRecord {
   readonly beat: number;
 }
 
-/** Where a kind's jobs live, and the beat a job of that kind gets when it names none. */
-interface JobSlot {
-  readonly kind: JobKind;
-  readonly rank: number;
-  readonly list: JobRecord[];
-  readonly defaultBeat: Beat;
-}
-
-function beatRank(beat: Beat): number {
-  const rank = BEAT_RANK[beat];
-  if (rank === undefined) {
-    // Reachable from JavaScript, where a caller's beat is not type-checked. Failing at
-    // registration names the offender; accepting it would silently order the job first.
-    throw new TypeError("frame job has an unknown beat: " + String(beat));
-  }
+/**
+ * The index of `value` in `scale`. A kind or beat is not type-checked from JavaScript, so an
+ * unknown one fails at registration and names the offender; accepting it would silently
+ * order the job first.
+ */
+function rankIn<T>(scale: readonly T[], value: T): number {
+  const rank = scale.indexOf(value);
+  if (rank < 0) throw new TypeError("unknown frame job kind or beat: " + String(value));
   return rank;
 }
 
@@ -116,9 +100,8 @@ interface FrameCore {
 }
 
 function createCore(readNow: () => number): FrameCore {
-  const reads: JobRecord[] = [];
-  const computes: JobRecord[] = [];
-  const writes: JobRecord[] = [];
+  /** One sorted job list per kind, in pass order: read, compute, write. */
+  const lists: JobRecord[][] = [[], [], []];
 
   // Scheduler callbacks due next frame, and the batch the current frame is draining.
   // Two maps, not one, so a callback that asks for another frame cannot also run in
@@ -132,48 +115,23 @@ function createCore(readNow: () => number): FrameCore {
   let inFrame = false;
   let disposed = false;
   let demandListener: () => void = NOOP;
-  /** Rank of the most recent pass run in this frame; only the dev assertion reads it. */
-  let lastRank = -1;
 
   function ask(): void {
     requested = true;
     demandListener();
   }
 
-  function slotFor(kind: JobKind): JobSlot {
-    switch (kind) {
-      case "read":
-        return { kind, rank: READ_RANK, list: reads, defaultBeat: "measure" };
-      case "compute":
-        return { kind, rank: COMPUTE_RANK, list: computes, defaultBeat: "sample" };
-      case "write":
-        return { kind, rank: WRITE_RANK, list: writes, defaultBeat: "write" };
-      default:
-        throw new TypeError("frame job has an unknown kind: " + String(kind));
-    }
-  }
-
-  function insert(list: JobRecord[], record: JobRecord): void {
+  function job(definition: FrameJob): () => void {
+    if (disposed) return NOOP;
+    const kind = rankIn(KINDS, definition.kind);
+    const list = lists[kind]!;
+    const record: JobRecord = { job: definition, beat: rankIn(BEATS, definition.beat ?? DEFAULT_BEATS[kind]!) };
     // Insertion keeps the list sorted, which keeps registration order inside a beat
     // for free. Rejected alternative: sort a copy per frame, which allocates and
     // re-sorts the same list sixty times a second.
     let index = list.length;
-    while (index > 0) {
-      const previous = list[index - 1];
-      if (previous === undefined || previous.beat <= record.beat) break;
-      index -= 1;
-    }
+    while (index > 0 && list[index - 1]!.beat > record.beat) index -= 1;
     list.splice(index, 0, record);
-  }
-
-  function job(definition: FrameJob): () => void {
-    if (disposed) return NOOP;
-    const slot = slotFor(definition.kind);
-    const record: JobRecord = {
-      job: definition,
-      beat: beatRank(definition.beat ?? slot.defaultBeat),
-    };
-    insert(slot.list, record);
     // Registering is itself a request: a job added while the loop sleeps, or from
     // inside a frame, must get one frame to run in. It is *not* a standing demand --
     // that is what keepAlive is for. Rejected alternative: a registered job keeps the
@@ -184,8 +142,8 @@ function createCore(readNow: () => number): FrameCore {
     return () => {
       if (!live) return;
       live = false;
-      const index = slot.list.indexOf(record);
-      if (index >= 0) slot.list.splice(index, 1);
+      const at = list.indexOf(record);
+      if (at >= 0) list.splice(at, 1);
     };
   }
 
@@ -212,38 +170,17 @@ function createCore(readNow: () => number): FrameCore {
     return !disposed && (requested || keepAlives > 0);
   }
 
-  function assertPass(record: JobRecord, kind: JobKind, rank: number): void {
-    if (!DEV) return;
-    if (record.job.kind !== kind) {
-      const name = record.job.name === undefined ? "" : " (job \"" + record.job.name + "\")";
-      throw new Error(
-        "frame ordering violated: a job registered as \"" +
-          record.job.kind +
-          "\" ran in the \"" +
-          kind +
-          "\" pass" +
-          name +
-          ". A job belongs in the pass its kind names: read measures, compute calculates, write mutates.",
-      );
-    }
-    if (rank < lastRank) {
-      throw new Error(
-        "frame ordering violated: the \"" +
-          kind +
-          "\" pass ran after a later pass. The frame runs every read job, then every compute job, " +
-          "then every write job; an interleaved pass would let a write precede a read.",
-      );
-    }
-    lastRank = rank;
-  }
-
-  function runPass(records: readonly JobRecord[], now: number, kind: JobKind, rank: number): void {
+  function runPass(records: readonly JobRecord[], now: number, kind: JobKind): void {
     for (const record of records) {
       // A job may throw: it propagates, because swallowing it would hide a broken
       // animation behind a loop that looks healthy. A job may dispose the loop: the
       // rest of the frame is abandoned rather than half-run.
       if (disposed) return;
-      assertPass(record, kind, rank);
+      // The passes run in a fixed order, so the one thing left to assert is a job that
+      // changed its kind after it was filed.
+      if (DEV && record.job.kind !== kind) {
+        throw new Error("frame job \"" + record.job.name + "\" of kind \"" + record.job.kind + "\" ran in the \"" + kind + "\" pass");
+      }
       record.job.run(now);
     }
   }
@@ -264,20 +201,17 @@ function createCore(readNow: () => number): FrameCore {
     // loop go back to sleep instead of spinning.
     requested = false;
     inFrame = true;
-    lastRank = -1;
     // One snapshot of all three lists at frame start: a job registered mid-frame
     // belongs to the next frame, and a job unsubscribed mid-frame still runs the frame
     // it was registered for -- its owner cannot make another job skip by unsubscribing.
-    const frameReads = reads.slice();
-    const frameComputes = computes.slice();
-    const frameWrites = writes.slice();
+    const [frameReads, frameComputes, frameWrites] = lists.map((list) => list.slice());
     // Callbacks requested before this frame ran are the ones this frame delivers; a
     // request made while the frame runs waits for the next one.
     const batch = pending;
     pending = new Map();
     due = batch;
     try {
-      runPass(frameReads, now, "read", READ_RANK);
+      runPass(frameReads!, now, "read");
       // Scheduler callbacks sit between the reads and the computes. They are code that
       // only knows the clock seam, so they could write; running them after every read
       // means such a write cannot force a reflow inside the pass built to prevent one,
@@ -285,8 +219,8 @@ function createCore(readNow: () => number): FrameCore {
       // Rejected alternative: run them first -- simpler, and it would let a clock
       // callback's DOM write precede every read of the frame.
       runCallbacks(batch, now);
-      runPass(frameComputes, now, "compute", COMPUTE_RANK);
-      runPass(frameWrites, now, "write", WRITE_RANK);
+      runPass(frameComputes!, now, "compute");
+      runPass(frameWrites!, now, "write");
     } finally {
       due = null;
       inFrame = false;
@@ -320,9 +254,7 @@ function createCore(readNow: () => number): FrameCore {
     requested = false;
     keepAlives = 0;
     demandListener = NOOP;
-    reads.length = 0;
-    computes.length = 0;
-    writes.length = 0;
+    for (const list of lists) list.length = 0;
     pending.clear();
     due = null;
   }
@@ -356,10 +288,8 @@ interface FrameView {
   performance?: { now(): number };
 }
 
-/** A frame that is waiting to be delivered, and how to take it back. */
-interface ScheduledFrame {
-  cancel(): void;
-}
+/** Takes back a frame that is waiting to be delivered. */
+type ScheduledFrame = () => void;
 
 function resolveView(doc?: Document): FrameView | null {
   if (doc) return doc.defaultView as FrameView | null;
@@ -378,32 +308,18 @@ function viewNow(view: FrameView | null): number {
   return Date.now();
 }
 
-function timerSource(view: FrameView | null): {
-  set(handler: () => void, milliseconds: number): number;
-  clear(handle: number): void;
-} {
-  if (view?.setTimeout && view.clearTimeout) {
-    return { set: view.setTimeout.bind(view), clear: view.clearTimeout.bind(view) };
-  }
-  return {
-    set: globalThis.setTimeout.bind(globalThis),
-    clear: globalThis.clearTimeout.bind(globalThis),
-  };
-}
-
+/** Schedules one frame and returns how to take it back. */
 function scheduleFrame(view: FrameView | null, callback: (time: number) => void): ScheduledFrame {
-  const requestFrame = view?.requestAnimationFrame;
-  const cancelFrame = view?.cancelAnimationFrame;
-  if (requestFrame && cancelFrame) {
-    const handle = requestFrame.call(view, callback);
-    return { cancel: () => cancelFrame.call(view, handle) };
+  if (view?.requestAnimationFrame && view.cancelAnimationFrame) {
+    const handle = view.requestAnimationFrame(callback);
+    return () => view.cancelAnimationFrame!(handle);
   }
   // No requestAnimationFrame: a 16 ms timer is the same cadence one tick late, which is
   // the best a worker or a test double can promise. The timestamp is read from the view
   // so the job still receives a monotonic clock.
-  const timers = timerSource(view);
-  const handle = timers.set(() => callback(viewNow(view)), FRAME_MS);
-  return { cancel: () => timers.clear(handle) };
+  const timers = (view?.setTimeout && view.clearTimeout ? view : globalThis) as Required<Pick<FrameView, "setTimeout" | "clearTimeout">>;
+  const handle = timers.setTimeout(() => callback(viewNow(view)), FRAME_MS);
+  return () => timers.clearTimeout(handle);
 }
 
 /** Creates the browser frame loop. `doc` decides which window is watched. */
@@ -441,7 +357,7 @@ export function createFrameLoop(doc?: Document): FrameLoop {
     },
     dispose(): void {
       core.dispose();
-      pending?.cancel();
+      pending?.();
       pending = null;
     },
   };
