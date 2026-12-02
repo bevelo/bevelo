@@ -34,8 +34,20 @@ export { Skeleton } from "./skeleton";
 export type { SkeletonProps } from "./skeleton";
 export { Spinner } from "./spinner";
 export type { SpinnerProps } from "./spinner";
-export { Calendar } from "./calendar";
-export type { CalendarProps } from "./calendar";
+export { Calendar, createCalendarController } from "./calendar";
+export type { CalendarController, CalendarControllerApi, CalendarProps } from "./calendar";
+export {
+  CalendarDay,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarMonthSelect,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarWeeks,
+  CalendarYearSelect,
+} from "./calendar-compound";
 export { Card } from "./card";
 export type { CardProps } from "./card";
 export { Carousel } from "./carousel";
