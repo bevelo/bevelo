@@ -133,6 +133,35 @@ describe("compound Combobox, single value", () => {
     expect(view.container.querySelector('[role="listbox"]')).toBeNull();
   });
 
+  it("links the input to the list and the highlighted option", () => {
+    const view = render(<Single />);
+    const field = input(view.container);
+    expect(field.getAttribute("aria-controls")).toBeNull();
+    press(field, "ArrowDown");
+    const listbox = view.container.querySelector<HTMLElement>('[role="listbox"]') as HTMLElement;
+    expect(listbox.id).not.toBe("");
+    expect(field.getAttribute("aria-controls")).toBe(listbox.id);
+    expect(field.hasAttribute("aria-activedescendant")).toBe(false);
+    press(field, "ArrowDown");
+    press(field, "ArrowDown");
+    const ids = options(view.container).map((el) => el.id);
+    expect(new Set(ids).size).toBe(3);
+    expect(ids.every((id) => id !== "")).toBe(true);
+    expect(field.getAttribute("aria-activedescendant")).toBe(option(view.container, "banana").id);
+    press(field, "Escape");
+    expect(field.hasAttribute("aria-activedescendant")).toBe(false);
+  });
+
+  it("reports only real open changes, with input-change for typing", () => {
+    const onOpenChange = vi.fn();
+    const view = render(<Single onOpenChange={onOpenChange} />);
+    type(input(view.container), "a");
+    type(input(view.container), "ap");
+    type(input(view.container), "app");
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: "input-change" }));
+  });
+
   it("filters items as the user types and shows the empty state", () => {
     const onInput = vi.fn();
     const view = render(<Single onInput={onInput} />);
