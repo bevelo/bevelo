@@ -21,7 +21,7 @@
 //
 // @experimental — follows the engine it draws for.
 
-import type { Point, Rect } from "@ui-kit/core";
+import type { Point, Rect } from "@bevelo/core";
 import { arrowTriangles, CONNECTOR_LABEL_FONT_SIZE } from "./connector";
 import type { ConnectorArrow } from "./connector";
 import { polygonBounds, pressureOf, strokeOutline } from "./ink-outline";
@@ -131,7 +131,10 @@ function shadowFactorOf(value: number | undefined): number {
  */
 function bitmapScaleOf(ctx: CanvasRenderingContext2D): { readonly x: number; readonly y: number } {
   const matrix = typeof ctx.getTransform === "function" ? ctx.getTransform() : undefined;
-  return { x: shadowFactorOf(matrix?.a), y: shadowFactorOf(matrix?.d) };
+  if (matrix === undefined) return { x: 1, y: 1 };
+  const x = Math.hypot(matrix.a, matrix.b ?? 0);
+  const y = Math.hypot(matrix.c ?? 0, matrix.d);
+  return { x: shadowFactorOf(x), y: shadowFactorOf(y) };
 }
 
 /** A shadow component that reaches the context must be finite: a broken one is 0, not NaN. Canvas ignores a NaN assignment and keeps the previous element's shadow — the same leak a NaN lineWidth would cause. */
@@ -173,7 +176,10 @@ function applyStyle(ctx: CanvasRenderingContext2D, style: CanvasStyle): void {
   // in this colour", and drawing nothing because `stroke` was absent is the empty shape nobody
   // debugs twice. `drawLine` and `drawStroke` rely on this.
   ctx.strokeStyle = style.stroke ?? style.fill ?? "transparent";
-  ctx.globalAlpha = style.opacity === undefined ? 1 : Math.min(1, Math.max(0, style.opacity));
+  ctx.globalAlpha =
+    style.opacity === undefined || !Number.isFinite(style.opacity)
+      ? 1
+      : Math.min(1, Math.max(0, style.opacity));
   if (style.dash === undefined || style.dash.length === 0) {
     ctx.setLineDash([]);
   } else {
@@ -463,6 +469,27 @@ export interface TextLine {
  * Pure: the measure is the only thing called, so every target that paints a text block (a bitmap, an
  * SVG, a test) breaks the same string into the same lines.
  */
+const CJK_SEGMENT = /[\u3000-\u9fff\uf900-\ufaff\uac00-\ud7af\uff00-\uffef]/;
+
+function splitWordAtoms(word: string): string[] {
+  if (!CJK_SEGMENT.test(word)) return [word];
+  const atoms: string[] = [];
+  let buffer = "";
+  for (const ch of word) {
+    if (CJK_SEGMENT.test(ch)) {
+      if (buffer !== "") {
+        atoms.push(buffer);
+        buffer = "";
+      }
+      atoms.push(ch);
+    } else {
+      buffer += ch;
+    }
+  }
+  if (buffer !== "") atoms.push(buffer);
+  return atoms;
+}
+
 export function layoutText(text: string, width: number, measure: MeasureText, options: TextLayoutOptions = {}): TextLine[] {
   const fontSize = options.fontSize ?? TEXT_FONT_SIZE;
   const lineHeight = options.lineHeight ?? TEXT_LINE_HEIGHT;
@@ -471,12 +498,33 @@ export function layoutText(text: string, width: number, measure: MeasureText, op
   for (const paragraph of text.split("\n")) {
     let line = "";
     for (const word of paragraph.split(" ")) {
+      if (line === "" && !CJK_SEGMENT.test(word)) {
+        line = word;
+        continue;
+      }
       const candidate = line === "" ? word : `${line} ${word}`;
       if (line !== "" && measure(candidate, font) > width) {
         words.push(line);
+        line = "";
+      }
+      if (!CJK_SEGMENT.test(word)) {
+        line = line === "" ? word : `${line} ${word}`;
+        continue;
+      }
+      const prefix = line === "" ? "" : `${line} `;
+      if (line === "" && measure(word, font) <= width) {
         line = word;
-      } else {
-        line = candidate;
+        continue;
+      }
+      line = prefix;
+      for (const atom of splitWordAtoms(word)) {
+        const joined = `${line}${atom}`;
+        if (line !== "" && line !== prefix && measure(joined, font) > width) {
+          words.push(line.trimEnd());
+          line = atom;
+        } else {
+          line = joined;
+        }
       }
     }
     words.push(line);
@@ -1185,15 +1233,20 @@ export function strokeBounds(
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
+  let count = 0;
   for (const point of points) {
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+    count += 1;
     if (point.x < minX) minX = point.x;
     if (point.y < minY) minY = point.y;
     if (point.x > maxX) maxX = point.x;
     if (point.y > maxY) maxY = point.y;
   }
+  if (count === 0) return { x: 0, y: 0, width: 0, height: 0 };
   // Half the width on each side: a round cap extends the stroke by its radius past the
   // last sample, and a square cap by the same.
-  const pad = Math.max(0, strokeWidth) / 2;
+  const safeWidth = Number.isFinite(strokeWidth) ? Math.max(0, strokeWidth) : 0;
+  const pad = safeWidth / 2;
   return {
     x: minX - pad,
     y: minY - pad,

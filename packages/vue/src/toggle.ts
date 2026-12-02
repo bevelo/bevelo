@@ -5,10 +5,10 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { togglePrimitive } from "@ui-kit/core";
+import { togglePrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 
 export const Toggle = defineComponent({
   name: "Toggle",

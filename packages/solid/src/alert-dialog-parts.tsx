@@ -11,8 +11,8 @@
 import { Show, createContext, useContext } from "solid-js";
 import type { JSX } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import type { PrimitiveOptions } from "@ui-kit/core";
-import { alertDialogPrimitive } from "@ui-kit/core/primitives/dialog";
+import type { PrimitiveOptions } from "@bevelo/core";
+import { alertDialogPrimitive } from "@bevelo/core/primitives/dialog";
 import { DialogSurfaceView, dialogSurfaceOptionsFromRecord } from "./dialog-view";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, HeadlessRootPropsOf } from "./headless";

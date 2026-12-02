@@ -8,7 +8,7 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import type { FrameLoop, Rect } from "@ui-kit/runtime";
+import type { FrameLoop, Rect } from "@bevelo/runtime";
 import type { KeyframesPolicy, Policy, PropertyRole, ResolvedPolicy, TimingOverrides } from "../pure/types";
 import type { ValueTrack, ValueTrackSpec } from "./bundle";
 

@@ -42,12 +42,12 @@ import type {
   CommandItem,
   CommandMatch,
   ShortcutRegistrar,
-} from "@ui-kit/core";
-import { commandPrimitive } from "@ui-kit/core/primitives/command";
+} from "@bevelo/core";
+import { commandPrimitive } from "@bevelo/core/primitives/command";
 import type {
   PrimitiveCommandApi,
   PrimitiveCommandOptions,
-} from "@ui-kit/core/primitives/command";
+} from "@bevelo/core/primitives/command";
 import { descriptionNodes } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";

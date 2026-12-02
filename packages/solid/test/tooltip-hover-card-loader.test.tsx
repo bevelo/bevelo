@@ -19,8 +19,8 @@ import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import type { JSX } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PRESENCE_TIMEOUT } from "@ui-kit/core";
-import type { PrimitiveHoverCardApi, PrimitiveTooltipApi, Schedule } from "@ui-kit/core";
+import { PRESENCE_TIMEOUT } from "@bevelo/core";
+import type { PrimitiveHoverCardApi, PrimitiveTooltipApi, Schedule } from "@bevelo/core";
 import { HoverCard } from "../src/hover-card";
 import { Loader } from "../src/loader";
 import { Tooltip } from "../src/tooltip";
@@ -251,7 +251,7 @@ describe("Solid Tooltip", () => {
 
   it("portals nothing: the bubble stays where the host wrote it", () => {
     const view = renderView(() => <Tooltip label="Help" />);
-    expect(element('[role="tooltip"]').closest("[data-example]")).toBeNull();
+    expect(element('[role="tooltip"]').closest("[data-ui-layer-root]")).toBeNull();
     expect(view.contains(element('[role="tooltip"]'))).toBe(true);
   });
 

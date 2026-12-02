@@ -4,7 +4,7 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { defineComponent, h, nextTick } from "vue";
-import { createAttributePreference } from "@ui-kit/core";
+import { createAttributePreference } from "@bevelo/core";
 import { AlertClose, AlertRoot, AlertTitle } from "../src/alert-parts";
 import { AspectRatioFrame, AspectRatioRoot } from "../src/aspect-ratio-parts";
 import { Avatar } from "../src/avatar";

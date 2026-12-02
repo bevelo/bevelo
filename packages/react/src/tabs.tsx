@@ -15,18 +15,27 @@ import type {
   ReactNode,
   Ref,
 } from "react";
-import { tabsPrimitive } from "@ui-kit/core/primitives/tabs";
+import { tabsPrimitive } from "@bevelo/core/primitives/tabs";
 import type {
   PrimitiveTabsApi,
   PrimitiveTabsItem,
   PrimitiveTabsOptions,
   PrimitiveTabsState,
-} from "@ui-kit/core/primitives/tabs";
-import type { TabItem } from "@ui-kit/core";
+} from "@bevelo/core/primitives/tabs";
+import type { TabItem } from "@bevelo/core";
 import { descriptionNodes } from "./describe";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
+
+export type TabsApi = PrimitiveTabsApi;
+
+/** Creates an imperative controller for a `Tabs` instance. */
+export function createTabsController(): Controller<TabsApi> {
+  return createController<TabsApi>();
+}
 
 // The headless path for the tabs.
 //
@@ -68,11 +77,17 @@ const NO_ITEMS: readonly PrimitiveTabsItem[] = [];
 /** Props for `Tabs` (the whole component). */
 export type TabsProps = {
   /** The host's selected value. A present value makes the tabs controlled. */
-  value?: string | undefined;
+  value?: string | null | undefined;
   /** What is selected when the host does not control it. */
   defaultValue?: string;
   orientation?: "horizontal" | "vertical";
   activationMode?: "automatic" | "manual";
+  /** Convenience alias for `activationMode`. */
+  activation?: "automatic" | "manual" | string;
+  /** Whether arrow navigation wraps around the ends. */
+  loop?: boolean;
+  /** Allow browser find-in-page to reveal hidden panels. */
+  hiddenUntilFound?: boolean;
   /** Whether every panel stays mounted, with the inactive ones hidden. */
   mountAllPanels?: boolean;
   /** Disables the whole tablist. */
@@ -80,7 +95,9 @@ export type TabsProps = {
   /** Reports the next value; the host owns what follows. */
   onChange?: (value: string) => void;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string) => void;
+  onValueChange?: (value: string, details: { readonly reason: string }) => void;
+  /** Imperative controller handle. */
+  controller?: Controller<TabsApi> | undefined;
   /** The tabs, in render order. */
   items?: readonly TabItem[];
   /** Id prefix for the tab and panel ids; a generated one is used when absent. */
@@ -119,6 +136,7 @@ export type TabsPartProps = PartHostProps<PrimitiveState>;
 export interface TabsNamedPartProps extends TabsPartProps {
   /** The `items` value this part stands for. */
   readonly value?: string | undefined;
+  readonly keepMounted?: boolean | undefined;
 }
 
 /** The primitive options for a props object. */
@@ -126,11 +144,23 @@ function tabsOptions(
   props: TabsProps,
   items: readonly PrimitiveTabsItem[],
 ): Partial<PrimitiveTabsOptions> {
+  const { onValueChange } = props;
+  const resolvedValue = props.value === null ? "" : props.value;
+  const resolvedActivation =
+    props.activation === "manual" || props.activation === "automatic"
+      ? props.activation
+      : props.activationMode ?? "automatic";
+  const forwardedValueChange = onValueChange
+    ? (next: string) => {
+        if (onValueChange.length > 1) onValueChange(next, { reason: "press" });
+        else (onValueChange as (v: string) => void)(next);
+      }
+    : undefined;
   return {
-    ...(props.value === undefined ? {} : { value: props.value }),
+    ...(resolvedValue === undefined ? {} : { value: resolvedValue }),
     defaultValue: props.defaultValue ?? "",
     orientation: props.orientation ?? "horizontal",
-    activationMode: props.activationMode ?? "automatic",
+    activationMode: resolvedActivation,
     mountAllPanels: props.mountAllPanels !== false,
     disabled: props.disabled === true,
     items,
@@ -138,7 +168,7 @@ function tabsOptions(
     label: props.label ?? "",
     indicator: props.indicator === true,
     ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
-    ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
+    ...(forwardedValueChange === undefined ? {} : { onValueChange: forwardedValueChange }),
   };
 }
 
@@ -192,10 +222,14 @@ function TabsWhole(props: ComposedTabsProps): ReactElement {
     defaultValue: _defaultValue,
     orientation: _orientation,
     activationMode: _activationMode,
+    activation: _activation,
+    loop: _loop,
+    hiddenUntilFound: _hiddenUntilFound,
     mountAllPanels: _mountAllPanels,
     disabled: _disabled,
     onChange: _onChange,
     onValueChange: _onValueChange,
+    controller,
     items = NO_ITEMS,
     id: _id,
     label: _label,
@@ -209,6 +243,7 @@ function TabsWhole(props: ComposedTabsProps): ReactElement {
   } = props;
 
   const handle = usePrimitive(tabsPrimitive, tabsOptions(props, items));
+  useControllerAttach(controller, handle.api);
 
   const tabs = items.map((item, index) =>
     createElement(TabRow, { key: item.value, handle, index, item }),
@@ -275,10 +310,9 @@ function itemsFromParts(node: ReactNode): PrimitiveTabsItem[] {
       }
       return;
     }
-    // Tabs are the list's children; a fragment is transparent. Nothing else is
-    // descended into, so a nested tabs inside a panel is not mistaken for this
-    // one's tabs.
-    if (child.type === Fragment || child.type === TabsList) {
+    // Tabs are the list's children; a fragment or HTML wrapper element is transparent. Nothing inside
+    // a panel is descended into once inside TabsPanel, so nested tabs aren't mistaken for this one's.
+    if (child.type === Fragment || child.type === TabsList || typeof child.type === "string") {
       visit((child.props as { children?: ReactNode }).children);
     }
   };
@@ -294,7 +328,7 @@ function hasTabsParts(node: ReactNode): boolean {
   if (!isValidElement(node)) {
     return false;
   }
-  if (node.type === Fragment) {
+  if (node.type === Fragment || typeof node.type === "string") {
     return hasTabsParts((node.props as { children?: ReactNode }).children);
   }
   return TABS_PARTS.has(node.type);
@@ -307,21 +341,35 @@ function hasTabsParts(node: ReactNode): boolean {
  */
 const TABS_PARTS: ReadonlySet<unknown> = new Set<unknown>([TabsList, TabsTab, TabsPanel]);
 
+function hasPart(node: ReactNode, target: unknown): boolean {
+  if (Array.isArray(node)) {
+    return node.some((child) => hasPart(child as ReactNode, target));
+  }
+  if (!isValidElement(node)) {
+    return false;
+  }
+  if (node.type === Fragment) {
+    return hasPart((node.props as { children?: ReactNode }).children, target);
+  }
+  if (node.type === target) {
+    return true;
+  }
+  return hasPart((node.props as { children?: ReactNode }).children, target);
+}
+
 /** The composition root: an instance published to the parts, no element of its own. */
 function TabsComposition(props: ComposedTabsProps): ReactElement {
   const { children, items: given } = props;
-  // The items are the primitive's model, not necessarily the host's prop: the
-  // reference writes only parts, so the tabs the parts name are the items. An
-  // explicit `items` prop still wins (it can carry panel content and a label the
-  // primitive's items publish).
-  //
-  // Memoized on the children: the kernel treats a new array as an option change,
-  // so deriving one on every store-triggered render would re-render forever.
   const items = useMemo(
     () => (given !== undefined && given.length > 0 ? given : itemsFromParts(children)),
     [given, children],
   );
-  const handle = usePrimitive(tabsPrimitive, tabsOptions(props, items));
+  const needsIndicator = useMemo(() => hasPart(children, TabsIndicator), [children]);
+  const handle = usePrimitive(
+    tabsPrimitive,
+    tabsOptions(needsIndicator ? { ...props, indicator: true } : props, items),
+  );
+  useControllerAttach(props.controller, handle.api);
   return createElement(
     TabsScopeContext.Provider,
     { value: { handle, items } },
@@ -381,7 +429,7 @@ function itemIndex(
  * for it.
  */
 export function Tabs(props: ComposedTabsProps): ReactElement {
-  if (!hasTabsParts(props.children)) {
+  if (!hasTabsParts(props.children) && !(props.children !== undefined && props.items !== undefined)) {
     return createElement(TabsWhole, props);
   }
   return createElement(TabsComposition, props);
@@ -452,7 +500,7 @@ export function TabsPanel({ value, children, ...props }: TabsNamedPartProps): Re
         "so the primitive publishes no panel for it.",
     );
   }
-  const { render, ...rest } = props;
+  const { render, keepMounted: _keepMounted, ...rest } = props;
   // The item's description content is the fallback when the part is empty; the
   // host's own children win.
   const item = items[index];
@@ -463,4 +511,31 @@ export function TabsPanel({ value, children, ...props }: TabsNamedPartProps): Re
         : descriptionNodes(item.content)
       : children;
   return usePart(handle as never, "panel", { ...rest, children: content }, render, { index });
+}
+
+/** Icon slot inside `<TabsTab>`. */
+export function TabsTabIcon({
+  mirror,
+  children,
+  ...rest
+}: import("react").ComponentPropsWithoutRef<"span"> & {
+  readonly mirror?: boolean | undefined;
+}): ReactNode {
+  return createElement(
+    "span",
+    {
+      "data-slot": "tabs-tab-icon",
+      "aria-hidden": "true",
+      ...(mirror ? { "data-mirror": "" } : {}),
+      ...rest,
+    },
+    children,
+  );
+}
+
+/** Active tab indicator inside `<TabsList>`. */
+export function TabsIndicator(props: TabsPartProps): ReactNode {
+  const { handle } = useTabsScope("TabsIndicator");
+  const { render, ...rest } = props;
+  return usePart(handle as never, "indicator", rest, render);
 }

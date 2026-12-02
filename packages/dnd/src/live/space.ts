@@ -13,8 +13,8 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import { createRectCache } from "@ui-kit/runtime";
-import type { Rect, RectCache } from "@ui-kit/runtime";
+import { createRectCache } from "@bevelo/runtime";
+import type { Rect, RectCache } from "@bevelo/runtime";
 import type { DragSpace, DraggableNode, DroppableNode } from "./types";
 
 /**
@@ -51,8 +51,10 @@ export function createDragSpace(document?: Document): DragSpace {
    */
   const rects = new Map<string, { rect: Rect; version: number }>();
   let registryVersion = 0;
+  let orderDirty = false;
   let draggableList: readonly DraggableNode[] = [];
   let droppableList: readonly DroppableNode[] = [];
+  const trackedParents = new Set<Node>();
   let cache: RectCache | null = null;
   let unsubscribeCache: (() => void) | null = null;
   let stopObservingDom: (() => void) | null = null;
@@ -62,43 +64,89 @@ export function createDragSpace(document?: Document): DragSpace {
     if (disposed) throw new Error("drag space: cannot " + operation + " after dispose");
   };
 
-  const rebuild = (): void => {
+  const dom: Document | undefined =
+    documentRef ?? (globalThis.document as Document | undefined);
+
+  const byDocumentOrder = (
+    a: { readonly element: Element },
+    b: { readonly element: Element },
+  ): number => {
+    const position = a.element.compareDocumentPosition(b.element);
+    if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+    if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+    return 0;
+  };
+
+  const markOrderDirty = (): void => {
+    orderDirty = true;
+    registryVersion += 1;
+  };
+
+  const ensureOrder = (): void => {
+    if (!orderDirty) return;
+    orderDirty = false;
     const draggables: DraggableNode[] = [];
     const droppables: DroppableNode[] = [];
+    trackedParents.clear();
     for (const slot of slots.values()) {
       if (slot.draggable !== undefined) draggables.push(slot.draggable);
       if (slot.droppable !== undefined) droppables.push(slot.droppable);
+      if (slot.element.parentNode !== null) {
+        trackedParents.add(slot.element.parentNode);
+      }
     }
-    // Document order, not claim order: a host that reorders its list moves the
-    // elements without unregistering them (React keeps the fibers, keys intact),
-    // so the slot map's insertion order silently becomes last render's order —
-    // and applySort would then permute a list that no longer exists. Sorting by
-    // compareDocumentPosition asks the DOM, the one place the current order is
-    // still written down. Disconnected elements report neither order bit and
-    // keep their claim order, which is the only order knowable for them.
-    const byDocumentOrder = (a: { readonly element: Element }, b: { readonly element: Element }): number => {
-      const position = a.element.compareDocumentPosition(b.element);
-      if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
-      if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
-      return 0;
-    };
     draggableList = draggables.sort(byDocumentOrder);
     droppableList = droppables.sort(byDocumentOrder);
-    registryVersion += 1;
+  };
+
+  const recordTouchesRegisteredTree = (record: MutationRecord): boolean => {
+    if (trackedParents.has(record.target)) return true;
+    for (const slot of slots.values()) {
+      if (record.target.contains(slot.element)) return true;
+    }
+    return false;
+  };
+
+  const startObservingDom = (): void => {
+    if (stopObservingDom !== null || disposed || dom === undefined) return;
+    const Observer = dom.defaultView?.MutationObserver;
+    if (Observer === undefined) return;
+    const observer = new Observer((records: MutationRecord[]) => {
+      if (slots.size === 0) return;
+      if (rects.size > 0) {
+        rects.clear();
+        cache?.invalidate();
+      }
+      if (!orderDirty) {
+        for (const record of records) {
+          if (recordTouchesRegisteredTree(record)) {
+            markOrderDirty();
+            break;
+          }
+        }
+      }
+    });
+    observer.observe(dom.documentElement, { childList: true, subtree: true });
+    stopObservingDom = () => observer.disconnect();
+  };
+
+  const stopObservingDomIfIdle = (): void => {
+    if (slots.size > 0 || stopObservingDom === null) return;
+    const stopDom = stopObservingDom;
+    stopObservingDom = null;
+    trackedParents.clear();
+    stopDom();
   };
 
   /**
    * The cache and its one subscription, both created on first use: a space can be built
    * for a list that never renders, and installing scroll listeners for it would outlive
-   * the reason they exist. Rejected alternative: one listener per read, which multiplies
-   * with the number of nodes.
+   * the reason they exist.
    */
   const ensureCache = (): RectCache => {
     if (cache !== null) return cache;
     const created = createRectCache(documentRef);
     cache = created;
-    // The cache clears itself; the table above does not, so this is what keeps a drag from
-    // planning against rects measured before a scroll.
     unsubscribeCache = created.onChange(() => {
       rects.clear();
     });
@@ -125,47 +173,25 @@ export function createDragSpace(document?: Document): DragSpace {
     return existing;
   };
 
-  // A reorder is a childList mutation and nothing else: the host moves the
-  // elements, no scroll fires, no registration changes, and every cached rect
-  // and list order silently becomes last layout's. Observing the document's
-  // child list is the only signal that arrives without the host asking for it —
-  // attribute writes (the transforms a drag itself produces) are deliberately
-  // not observed, or every frame of a drag would invalidate the measurements it
-  // is dragging against. Installed eagerly rather than with the cache: a reorder
-  // before the first measurement is exactly the case the order sort exists for.
-  // The callback only clears and re-sorts; the next read measures lazily, so a
-  // mutation burst costs one invalidation, not one layout read per node.
-  // `document` here is the parameter, which shadows the global: the fallback has to
-  // name globalThis explicitly or it reads the parameter's undefined and never installs.
-  const dom: Document | undefined =
-    documentRef ?? (globalThis.document as Document | undefined);
-  const Observer = dom?.defaultView?.MutationObserver;
-  if (dom !== undefined && Observer !== undefined) {
-    const observer = new Observer(() => {
-      rects.clear();
-      cache?.invalidate();
-      rebuild();
-    });
-    observer.observe(dom.documentElement, { childList: true, subtree: true });
-    stopObservingDom = () => observer.disconnect();
-  }
-
   return {
     registerDraggable(node: DraggableNode): () => void {
       assertLive("register a draggable");
       slotFor(node.id, node.element).draggable = node;
-      rebuild();
+      startObservingDom();
+      markOrderDirty();
       return () => unregister(node.id, node, "draggable");
     },
 
     registerDroppable(node: DroppableNode): () => void {
       assertLive("register a droppable");
       slotFor(node.id, node.element).droppable = node;
-      rebuild();
+      startObservingDom();
+      markOrderDirty();
       return () => unregister(node.id, node, "droppable");
     },
 
     draggables(): readonly DraggableNode[] {
+      ensureOrder();
       return draggableList;
     },
 
@@ -174,6 +200,7 @@ export function createDragSpace(document?: Document): DragSpace {
     },
 
     droppables(): readonly DroppableNode[] {
+      ensureOrder();
       return droppableList;
     },
 
@@ -231,8 +258,10 @@ export function createDragSpace(document?: Document): DragSpace {
       disposed = true;
       slots.clear();
       rects.clear();
+      trackedParents.clear();
       draggableList = [];
       droppableList = [];
+      orderDirty = false;
       const stop = unsubscribeCache;
       unsubscribeCache = null;
       // Unsubscribe before disposing the cache. The cache drops its listeners too, but
@@ -272,8 +301,9 @@ export function createDragSpace(document?: Document): DragSpace {
       // The cache keys by element: dropping the measurement here is what keeps an
       // unregistered element from staying measured (and retained) until the next scroll.
       cache?.invalidate(slot.element);
+      stopObservingDomIfIdle();
     }
-    rebuild();
+    markOrderDirty();
   }
 }
 

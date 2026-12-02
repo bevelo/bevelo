@@ -21,8 +21,8 @@
 
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { textareaPrimitive } from "@ui-kit/core";
-import type { TextareaPartState, TextareaResize } from "@ui-kit/core";
+import { textareaPrimitive } from "@bevelo/core";
+import type { TextareaPartState, TextareaResize } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 

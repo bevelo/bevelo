@@ -15,7 +15,7 @@
 
 import { Index, Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { skeletonPrimitive } from "@ui-kit/core";
+import { skeletonPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 export type SkeletonProps = {

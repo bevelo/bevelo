@@ -1,8 +1,8 @@
 // The APG prescriptions against real strict elements: the standard library has
 // to fit the kit's own components, not only fabricated widgets.
 
-import { flush } from "@ui-kit/core";
-import { checkPattern, tabsSteps } from "@ui-kit/testing";
+import { flush } from "@bevelo/core";
+import { checkPattern, tabsSteps } from "@bevelo/testing";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { UiTabsElement } from "../src/elements/tabs";
 

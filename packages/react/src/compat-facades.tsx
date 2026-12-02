@@ -9,8 +9,8 @@
 // @stable — follows semver.
 
 import { useCallback, useRef, useState } from "react";
-import { DEFAULT_TWEEN_MS, animate, easeOutCubic } from "@ui-kit/motion";
-import type { Easing } from "@ui-kit/motion";
+import { DEFAULT_TWEEN_MS, animate, easeOutCubic } from "@bevelo/motion";
+import type { Easing } from "@bevelo/motion";
 import { useIsomorphicLayoutEffect } from "./primitive";
 import { createBrowserDriver, refuse } from "./compat-internal";
 import type { AnimatePlayback } from "./compat";

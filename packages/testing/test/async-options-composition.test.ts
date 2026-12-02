@@ -3,9 +3,9 @@
 // request generations and abortion; roving owns the keys after the host renders;
 // the host owns markup and rendering.
 
-import { createAsyncOptions, createRovingFocus } from "@ui-kit/core";
-import type { AsyncOptionsBinding, AsyncOptionsBehaviorOptions } from "@ui-kit/core";
-import type { AsyncOptionsInit, AsyncOptionsRequest, AsyncOptionsState } from "@ui-kit/core";
+import { createAsyncOptions, createRovingFocus } from "@bevelo/core";
+import type { AsyncOptionsBinding, AsyncOptionsBehaviorOptions } from "@bevelo/core";
+import type { AsyncOptionsInit, AsyncOptionsRequest, AsyncOptionsState } from "@bevelo/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 interface Deferred<T> {

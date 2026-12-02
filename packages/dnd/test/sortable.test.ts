@@ -224,4 +224,10 @@ describe("sortingStrategy", () => {
     expect(sortingStrategy("horizontal")).toBe(horizontalSortingStrategy);
     expect(sortingStrategy("grid")).toBe(rectSortingStrategy);
   });
+
+  it("returns finite unit scale when oldRect is zero-sized in rectSortingStrategy", () => {
+    const rects = [rect(0, 0, 100, 40), rect(200, 0, 0, 0)];
+    const transform = rectSortingStrategy(sortInput(0, 1, 1, rects));
+    expect(transform).toEqual({ x: -200, y: 0, scaleX: 1, scaleY: 1 });
+  });
 });

@@ -3,7 +3,7 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { progressPrimitive } from "@ui-kit/core/primitives/progress";
+import { progressPrimitive } from "@bevelo/core/primitives/progress";
 import { defineStrictElement } from "../strict/element";
 
 export const UiProgressElement = defineStrictElement(progressPrimitive, {

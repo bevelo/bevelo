@@ -15,7 +15,7 @@ import Rating from "../src/rating.svelte";
 import Select from "../src/select.svelte";
 import TimeInput from "../src/time-input.svelte";
 import Toast from "../src/toast.svelte";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 import Badge from "../src/badge.svelte";
 import Kbd from "../src/kbd.svelte";
 import Skeleton from "../src/skeleton.svelte";

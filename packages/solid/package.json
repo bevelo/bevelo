@@ -1,10 +1,10 @@
 {
-  "name": "@ui-kit/solid",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@bevelo/solid",
+  "version": "0.1.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./agent": "./src/agent.ts",
     "./accordion": "./src/accordion.tsx",
     "./alert-dialog": "./src/alert-dialog.tsx",
     "./autocomplete": "./src/autocomplete.tsx",
@@ -103,11 +103,393 @@
     "vite-plugin-solid": "^2.11.16"
   },
   "dependencies": {
-    "@ui-kit/core": "workspace:*",
-    "@ui-kit/dom": "workspace:*",
-    "@ui-kit/dnd": "workspace:*",
-    "@ui-kit/icons": "workspace:*",
-    "@ui-kit/motion": "workspace:*",
-    "@ui-kit/virtual": "workspace:*"
+    "@bevelo/core": "workspace:*",
+    "@bevelo/dom": "workspace:*",
+    "@bevelo/dnd": "workspace:*",
+    "@bevelo/icons": "workspace:*",
+    "@bevelo/motion": "workspace:*",
+    "@bevelo/virtual": "workspace:*"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "peerDependencies": {
+    "solid-js": ">=1.9"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/solid"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./agent": {
+        "types": "./dist/agent.d.ts",
+        "import": "./dist/agent.js"
+      },
+      "./accordion": {
+        "types": "./dist/accordion.d.ts",
+        "import": "./dist/accordion.js"
+      },
+      "./alert-dialog": {
+        "types": "./dist/alert-dialog.d.ts",
+        "import": "./dist/alert-dialog.js"
+      },
+      "./autocomplete": {
+        "types": "./dist/autocomplete.d.ts",
+        "import": "./dist/autocomplete.js"
+      },
+      "./avatar": {
+        "types": "./dist/avatar.d.ts",
+        "import": "./dist/avatar.js"
+      },
+      "./button": {
+        "types": "./dist/button.d.ts",
+        "import": "./dist/button.js"
+      },
+      "./calendar": {
+        "types": "./dist/calendar.d.ts",
+        "import": "./dist/calendar.js"
+      },
+      "./carousel": {
+        "types": "./dist/carousel.d.ts",
+        "import": "./dist/carousel.js"
+      },
+      "./checkbox-group": {
+        "types": "./dist/checkbox-group.d.ts",
+        "import": "./dist/checkbox-group.js"
+      },
+      "./checkbox": {
+        "types": "./dist/checkbox.d.ts",
+        "import": "./dist/checkbox.js"
+      },
+      "./collapsible": {
+        "types": "./dist/collapsible.d.ts",
+        "import": "./dist/collapsible.js"
+      },
+      "./color-picker": {
+        "types": "./dist/color-picker.d.ts",
+        "import": "./dist/color-picker.js"
+      },
+      "./combobox": {
+        "types": "./dist/combobox.d.ts",
+        "import": "./dist/combobox.js"
+      },
+      "./command": {
+        "types": "./dist/command.d.ts",
+        "import": "./dist/command.js"
+      },
+      "./date-input": {
+        "types": "./dist/date-input.d.ts",
+        "import": "./dist/date-input.js"
+      },
+      "./date-picker": {
+        "types": "./dist/date-picker.d.ts",
+        "import": "./dist/date-picker.js"
+      },
+      "./dialog": {
+        "types": "./dist/dialog.d.ts",
+        "import": "./dist/dialog.js"
+      },
+      "./drawer": {
+        "types": "./dist/drawer.d.ts",
+        "import": "./dist/drawer.js"
+      },
+      "./field": {
+        "types": "./dist/field.d.ts",
+        "import": "./dist/field.js"
+      },
+      "./file-input": {
+        "types": "./dist/file-input.d.ts",
+        "import": "./dist/file-input.js"
+      },
+      "./headless": {
+        "types": "./dist/headless.d.ts",
+        "import": "./dist/headless.js"
+      },
+      "./hover-card": {
+        "types": "./dist/hover-card.d.ts",
+        "import": "./dist/hover-card.js"
+      },
+      "./image-cropper": {
+        "types": "./dist/image-cropper.d.ts",
+        "import": "./dist/image-cropper.js"
+      },
+      "./input": {
+        "types": "./dist/input.d.ts",
+        "import": "./dist/input.js"
+      },
+      "./label": {
+        "types": "./dist/label.d.ts",
+        "import": "./dist/label.js"
+      },
+      "./listbox": {
+        "types": "./dist/listbox.d.ts",
+        "import": "./dist/listbox.js"
+      },
+      "./mention-menu": {
+        "types": "./dist/mention-menu.d.ts",
+        "import": "./dist/mention-menu.js"
+      },
+      "./menu": {
+        "types": "./dist/menu.d.ts",
+        "import": "./dist/menu.js"
+      },
+      "./menubar": {
+        "types": "./dist/menubar.d.ts",
+        "import": "./dist/menubar.js"
+      },
+      "./meter": {
+        "types": "./dist/meter.d.ts",
+        "import": "./dist/meter.js"
+      },
+      "./navigation-menu": {
+        "types": "./dist/navigation-menu.d.ts",
+        "import": "./dist/navigation-menu.js"
+      },
+      "./number-input": {
+        "types": "./dist/number-input.d.ts",
+        "import": "./dist/number-input.js"
+      },
+      "./otp-input": {
+        "types": "./dist/otp-input.d.ts",
+        "import": "./dist/otp-input.js"
+      },
+      "./pagination": {
+        "types": "./dist/pagination.d.ts",
+        "import": "./dist/pagination.js"
+      },
+      "./password-input": {
+        "types": "./dist/password-input.d.ts",
+        "import": "./dist/password-input.js"
+      },
+      "./preferences": {
+        "types": "./dist/preferences.d.ts",
+        "import": "./dist/preferences.js"
+      },
+      "./popover": {
+        "types": "./dist/popover.d.ts",
+        "import": "./dist/popover.js"
+      },
+      "./progress": {
+        "types": "./dist/progress.d.ts",
+        "import": "./dist/progress.js"
+      },
+      "./radio": {
+        "types": "./dist/radio.d.ts",
+        "import": "./dist/radio.js"
+      },
+      "./rating": {
+        "types": "./dist/rating.d.ts",
+        "import": "./dist/rating.js"
+      },
+      "./resizable": {
+        "types": "./dist/resizable.d.ts",
+        "import": "./dist/resizable.js"
+      },
+      "./scroll-area": {
+        "types": "./dist/scroll-area.d.ts",
+        "import": "./dist/scroll-area.js"
+      },
+      "./segmented-control": {
+        "types": "./dist/segmented-control.d.ts",
+        "import": "./dist/segmented-control.js"
+      },
+      "./select": {
+        "types": "./dist/select.d.ts",
+        "import": "./dist/select.js"
+      },
+      "./separator": {
+        "types": "./dist/separator.d.ts",
+        "import": "./dist/separator.js"
+      },
+      "./slider": {
+        "types": "./dist/slider.d.ts",
+        "import": "./dist/slider.js"
+      },
+      "./sortable": {
+        "types": "./dist/sortable.d.ts",
+        "import": "./dist/sortable.js"
+      },
+      "./sortable-engine": {
+        "types": "./dist/sortable-engine.d.ts",
+        "import": "./dist/sortable-engine.js"
+      },
+      "./sortable-strict": {
+        "types": "./dist/sortable-strict.d.ts",
+        "import": "./dist/sortable-strict.js"
+      },
+      "./sortable-board-strict": {
+        "types": "./dist/sortable-board-strict.d.ts",
+        "import": "./dist/sortable-board-strict.js"
+      },
+      "./switch": {
+        "types": "./dist/switch.d.ts",
+        "import": "./dist/switch.js"
+      },
+      "./table": {
+        "types": "./dist/table.d.ts",
+        "import": "./dist/table.js"
+      },
+      "./tabs": {
+        "types": "./dist/tabs.d.ts",
+        "import": "./dist/tabs.js"
+      },
+      "./textarea": {
+        "types": "./dist/textarea.d.ts",
+        "import": "./dist/textarea.js"
+      },
+      "./time-input": {
+        "types": "./dist/time-input.d.ts",
+        "import": "./dist/time-input.js"
+      },
+      "./timeline": {
+        "types": "./dist/timeline.d.ts",
+        "import": "./dist/timeline.js"
+      },
+      "./toast": {
+        "types": "./dist/toast.d.ts",
+        "import": "./dist/toast.js"
+      },
+      "./toggle-group": {
+        "types": "./dist/toggle-group.d.ts",
+        "import": "./dist/toggle-group.js"
+      },
+      "./toggle": {
+        "types": "./dist/toggle.d.ts",
+        "import": "./dist/toggle.js"
+      },
+      "./token-input": {
+        "types": "./dist/token-input.d.ts",
+        "import": "./dist/token-input.js"
+      },
+      "./toolbar": {
+        "types": "./dist/toolbar.d.ts",
+        "import": "./dist/toolbar.js"
+      },
+      "./tooltip": {
+        "types": "./dist/tooltip.d.ts",
+        "import": "./dist/tooltip.js"
+      },
+      "./tree-grid": {
+        "types": "./dist/tree-grid.d.ts",
+        "import": "./dist/tree-grid.js"
+      },
+      "./tree": {
+        "types": "./dist/tree.d.ts",
+        "import": "./dist/tree.js"
+      },
+      "./trigger-menu": {
+        "types": "./dist/trigger-menu.d.ts",
+        "import": "./dist/trigger-menu.js"
+      },
+      "./virtual-list": {
+        "types": "./dist/virtual-list.d.ts",
+        "import": "./dist/virtual-list.js"
+      },
+      "./waterfall-chart": {
+        "types": "./dist/waterfall-chart.d.ts",
+        "import": "./dist/waterfall-chart.js"
+      },
+      "./waterfall": {
+        "types": "./dist/waterfall.d.ts",
+        "import": "./dist/waterfall.js"
+      },
+      "./alert": {
+        "types": "./dist/alert.d.ts",
+        "import": "./dist/alert.js"
+      },
+      "./aspect-ratio": {
+        "types": "./dist/aspect-ratio.d.ts",
+        "import": "./dist/aspect-ratio.js"
+      },
+      "./badge": {
+        "types": "./dist/badge.d.ts",
+        "import": "./dist/badge.js"
+      },
+      "./breadcrumb": {
+        "types": "./dist/breadcrumb.d.ts",
+        "import": "./dist/breadcrumb.js"
+      },
+      "./card": {
+        "types": "./dist/card.d.ts",
+        "import": "./dist/card.js"
+      },
+      "./context-menu": {
+        "types": "./dist/context-menu.d.ts",
+        "import": "./dist/context-menu.js"
+      },
+      "./direction": {
+        "types": "./dist/direction.d.ts",
+        "import": "./dist/direction.js"
+      },
+      "./empty-state": {
+        "types": "./dist/empty-state.d.ts",
+        "import": "./dist/empty-state.js"
+      },
+      "./error-state": {
+        "types": "./dist/error-state.d.ts",
+        "import": "./dist/error-state.js"
+      },
+      "./icon-button": {
+        "types": "./dist/icon-button.d.ts",
+        "import": "./dist/icon-button.js"
+      },
+      "./image": {
+        "types": "./dist/image.d.ts",
+        "import": "./dist/image.js"
+      },
+      "./input-group": {
+        "types": "./dist/input-group.d.ts",
+        "import": "./dist/input-group.js"
+      },
+      "./item": {
+        "types": "./dist/item.d.ts",
+        "import": "./dist/item.js"
+      },
+      "./kbd": {
+        "types": "./dist/kbd.d.ts",
+        "import": "./dist/kbd.js"
+      },
+      "./loader": {
+        "types": "./dist/loader.d.ts",
+        "import": "./dist/loader.js"
+      },
+      "./native-select": {
+        "types": "./dist/native-select.d.ts",
+        "import": "./dist/native-select.js"
+      },
+      "./sheet": {
+        "types": "./dist/sheet.d.ts",
+        "import": "./dist/sheet.js"
+      },
+      "./sidebar": {
+        "types": "./dist/sidebar.d.ts",
+        "import": "./dist/sidebar.js"
+      },
+      "./skeleton": {
+        "types": "./dist/skeleton.d.ts",
+        "import": "./dist/skeleton.js"
+      },
+      "./spinner": {
+        "types": "./dist/spinner.d.ts",
+        "import": "./dist/spinner.js"
+      },
+      "./steps": {
+        "types": "./dist/steps.d.ts",
+        "import": "./dist/steps.js"
+      }
+    }
   }
 }

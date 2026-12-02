@@ -6,11 +6,11 @@
 // @stable — follows semver.
 
 import { defineComponent, h } from "vue";
-import { popoverPrimitive } from "@ui-kit/core";
+import { popoverPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes, isDescriptionList } from "./describe";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 
 const BASE_STYLE = { position: "fixed", left: "0", top: "0", margin: "0" } as const;
 

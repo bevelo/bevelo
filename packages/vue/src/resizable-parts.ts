@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { resizablePrimitive } from "@ui-kit/core/primitives/resizable";
+import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

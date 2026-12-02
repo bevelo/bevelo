@@ -8,8 +8,8 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@ui-kit/core/primitives/image-cropper";
-import type { PrimitiveImageCropperOptions } from "@ui-kit/core/primitives/image-cropper";
+import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@bevelo/core/primitives/image-cropper";
+import type { PrimitiveImageCropperOptions } from "@bevelo/core/primitives/image-cropper";
 import { usePrimitive, renderPart } from "./headless";
 
 export const ImageCropper = defineComponent({

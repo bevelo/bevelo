@@ -112,6 +112,7 @@ function controlAttributes(
     // that becomes disabled under the pointer does not throw focus away.
     tabindex: state.disabled ? -1 : 0,
     "data-state": state.checked ? "on" : "off",
+    "data-checked": state.checked ? "" : undefined,
     "data-disabled": state.disabled ? "" : undefined,
     "data-readonly": state.readOnly ? "" : undefined,
     "data-invalid": state.invalid ? "" : undefined,
@@ -250,6 +251,7 @@ export const switchPrimitive = definePrimitive<
         attrs: (current: PrimitiveSwitchState) => ({
           "data-slot": "label",
           "data-state": current.checked ? "on" : "off",
+          "data-checked": current.checked ? "" : undefined,
           "data-disabled": current.disabled ? "" : undefined,
           "data-readonly": current.readOnly ? "" : undefined,
           "data-invalid": current.invalid ? "" : undefined,
@@ -279,6 +281,7 @@ export const switchPrimitive = definePrimitive<
           "data-part": "thumb",
           "data-slot": "switch-thumb",
           "data-state": current.checked ? "on" : "off",
+          "data-checked": current.checked ? "" : undefined,
         }),
       },
       input: {
@@ -309,5 +312,8 @@ export const switchPrimitive = definePrimitive<
         },
       },
     };
+  },
+  agent: {
+    actions: ["toggle", "setChecked"],
   },
 });

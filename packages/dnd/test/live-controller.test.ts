@@ -1,8 +1,9 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { ManualFrameLoop, RectCache, Size } from "@ui-kit/runtime";
-import { createManualFrameLoop } from "@ui-kit/runtime";
+import type { ManualFrameLoop, RectCache, Size } from "@bevelo/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
 import { axisLock } from "../src/modifiers";
+import { pointerWithin } from "../src/collision";
 import type { Modifier, ModifierState } from "../src/modifiers";
 import type { Point, Rect } from "../src/geometry";
 import { createDragController } from "../src/live/controller";
@@ -1038,5 +1039,85 @@ describe("attach on a space the controller did not build", () => {
     // And detaching did not unregister the host's own entry either.
     expect(space.draggables()).toHaveLength(1);
     unregister();
+  });
+});
+
+describe("controller Phase 2A hardening", () => {
+  it("ignores disabled droppables and supports pointerWithin directly", () => {
+    const space = createFakeSpace();
+    const cache = createFakeCache();
+    const loop = createManualFrameLoop();
+    loops.push(loop);
+
+    const elA = mount();
+    const elDisabled = mount();
+    const elEnabled = mount();
+
+    space.registerDraggable({ id: "a", element: elA });
+    space.registerDroppable({ id: "zone-disabled", element: elDisabled, disabled: true });
+    space.registerDroppable({ id: "zone-enabled", element: elEnabled, containerId: "col-1" });
+    space.place("a", { x: 0, y: 0, width: 50, height: 50 });
+    space.place("zone-disabled", { x: 40, y: 40, width: 40, height: 40 });
+    space.place("zone-enabled", { x: 0, y: 0, width: 200, height: 200 });
+
+    const controller = createDragController({
+      space,
+      cache,
+      frame: loop,
+      document,
+      collision: pointerWithin,
+    });
+    controllers.push(controller);
+    controller.attach({ id: "a", element: elA });
+
+    elA.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10 }));
+    document.dispatchEvent(pointerEvent("pointermove", { clientX: 55, clientY: 55, timeStamp: 1010 }));
+    document.dispatchEvent(pointerEvent("pointermove", { clientX: 60, clientY: 60, timeStamp: 1020 }));
+
+    // Pointer (60, 60) is inside the smaller zone-disabled box, but disabled: true skips it
+    // so the enabled outer zone wins and resolves its containerId.
+    expect(controller.snapshot.overId).toBe("zone-enabled");
+    expect(controller.snapshot.overContainerId).toBe("col-1");
+  });
+
+  it("skips overflow: hidden ancestors during autoscroll", () => {
+    const loop = createManualFrameLoop();
+    loops.push(loop);
+    const space = createFakeSpace();
+    const cache = createFakeCache();
+
+    const clipped = document.createElement("div");
+    Object.defineProperty(clipped, "clientHeight", { configurable: true, value: 100 });
+    Object.defineProperty(clipped, "scrollHeight", { configurable: true, value: 500 });
+    clipped.style.overflowY = "hidden";
+    clipped.scrollTop = 50;
+    document.body.appendChild(clipped);
+    mounted.push(clipped);
+
+    const item = document.createElement("div");
+    clipped.appendChild(item);
+    mounted.push(item);
+
+    clipped.getBoundingClientRect = () =>
+      ({ x: 0, y: 0, width: 200, height: 100, top: 0, left: 0, right: 200, bottom: 100, toJSON: () => ({}) }) as DOMRect;
+    space.registerDraggable({ id: "item", element: item });
+    space.place("item", { x: 0, y: 0, width: 100, height: 40 });
+
+    const controller = createDragController({
+      space,
+      cache,
+      frame: loop,
+      document,
+      autoScroll: { threshold: 30, maxSpeed: 600 },
+    });
+    controllers.push(controller);
+    controller.attach({ id: "item", element: item });
+
+    item.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 20 }));
+    document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 95, timeStamp: 1010 }));
+    loop.advance(16);
+    loop.advance(32);
+
+    expect(clipped.scrollTop).toBe(50);
   });
 });

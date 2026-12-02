@@ -5,7 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { timeInputPrimitive } from "@ui-kit/core";
+import { timeInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const TimeInput = defineComponent({

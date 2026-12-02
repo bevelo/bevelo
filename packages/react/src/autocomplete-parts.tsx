@@ -11,7 +11,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { autocompletePrimitive } from "@ui-kit/core/primitives/autocomplete";
+import { autocompletePrimitive } from "@bevelo/core/primitives/autocomplete";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

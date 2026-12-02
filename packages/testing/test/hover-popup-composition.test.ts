@@ -2,8 +2,8 @@
 // behavior owns hover/focus intent, delay cancellation, controlled open state
 // and description wiring; the host owns what the popup says and how it looks.
 
-import { bindDismissals, createHoverPopup, positionElement } from "@ui-kit/core";
-import type { HoverPopupBinding, HoverPopupOptions } from "@ui-kit/core";
+import { bindDismissals, createHoverPopup, positionElement } from "@bevelo/core";
+import type { HoverPopupBinding, HoverPopupOptions } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 if (typeof globalThis.PointerEvent === "undefined") {

@@ -1,7 +1,6 @@
 {
-  "name": "@ui-kit/dnd",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@bevelo/dnd",
+  "version": "0.1.0",
   "type": "module",
   "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
   "exports": {
@@ -21,6 +20,65 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@ui-kit/runtime": "workspace:*"
+    "@bevelo/runtime": "workspace:*"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/dnd"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./reorder": {
+        "types": "./dist/reorder.d.ts",
+        "import": "./dist/reorder.js"
+      },
+      "./spatial": {
+        "types": "./dist/spatial.d.ts",
+        "import": "./dist/spatial.js"
+      },
+      "./collision": {
+        "types": "./dist/collision.d.ts",
+        "import": "./dist/collision.js"
+      },
+      "./geometry": {
+        "types": "./dist/geometry.d.ts",
+        "import": "./dist/geometry.js"
+      },
+      "./modifiers": {
+        "types": "./dist/modifiers.d.ts",
+        "import": "./dist/modifiers.js"
+      },
+      "./multi-container": {
+        "types": "./dist/multi-container.d.ts",
+        "import": "./dist/multi-container.js"
+      },
+      "./sensors": {
+        "types": "./dist/sensors.d.ts",
+        "import": "./dist/sensors.js"
+      },
+      "./session": {
+        "types": "./dist/session.d.ts",
+        "import": "./dist/session.js"
+      },
+      "./sortable": {
+        "types": "./dist/sortable.d.ts",
+        "import": "./dist/sortable.js"
+      }
+    }
   }
 }

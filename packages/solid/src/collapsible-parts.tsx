@@ -12,7 +12,7 @@
 // @stable when the component does.
 
 import type { JSX } from "solid-js";
-import { collapsiblePrimitive } from "@ui-kit/core";
+import { collapsiblePrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 
 const parts = createParts(collapsiblePrimitive, {

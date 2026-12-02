@@ -1,6 +1,6 @@
 // An alert: a message in a bordered surface, which can be dismissed.
 //
-// The Solid headless path: `@ui-kit/core`'s alertPrimitive owns the role, the
+// The Solid headless path: `@bevelo/core`'s alertPrimitive owns the role, the
 // live region, the dismissal and every part's attributes; Solid owns every
 // element, so `class`, `style` and `data-*` land on the alert's root and the
 // close button is a real button the host can style.
@@ -21,8 +21,8 @@
 
 import { Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { alertPrimitive } from "@ui-kit/core";
-import type { AlertVariant } from "@ui-kit/core";
+import { alertPrimitive } from "@bevelo/core";
+import type { AlertVariant } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 /** The host's own channels: its class spellings, style and data-/aria- attributes. */

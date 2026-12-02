@@ -23,8 +23,8 @@
 //
 // @experimental — part of the session's write path; may change in any minor release.
 
-import { intersectRects } from "@ui-kit/core";
-import type { Rect } from "@ui-kit/core";
+import { intersectRects } from "@bevelo/core";
+import type { Rect } from "@bevelo/core";
 import { readField, withField } from "./fields";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 
@@ -67,7 +67,7 @@ export function createDraftDocument<T extends CanvasElement>(options: DraftDocum
 
   const emit = (change: CanvasChange): void => {
     if (change.ids.length === 0) return;
-    for (const listener of listeners) listener(change);
+    for (const listener of [...listeners]) listener(change);
   };
 
   const notifyPending = (): void => {
@@ -110,13 +110,18 @@ export function createDraftDocument<T extends CanvasElement>(options: DraftDocum
       // An element the gesture moved into `rect` is not in the host's answer, which is by the
       // host's own box. It is added here; one moved out may stay, because a superset is allowed.
       const seen = new Set(found.map((element) => element.id));
+      let added = false;
       for (const id of recorded.keys()) {
         if (seen.has(id)) continue;
         const element = base.get(id);
         if (element === undefined) continue;
         const next = patched(element);
-        if (intersectRects(next.bounds, rect) !== undefined) found.push(next);
+        if (intersectRects(next.bounds, rect) !== undefined) {
+          found.push(next);
+          added = true;
+        }
       }
+      if (!added) return found;
       return found.sort((left, right) => (left.order < right.order ? -1 : left.order > right.order ? 1 : 0));
     },
     get(id: string): T | undefined {

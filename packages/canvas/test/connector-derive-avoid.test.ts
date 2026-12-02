@@ -2,7 +2,7 @@
 // element in its region changes, and a label grows the derived bounds.
 
 import { describe, expect, it } from "vite-plus/test";
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 import { connectorGeometry, connectorLabelBox, elbowAvoidRoute, elbowRoute, type CanvasConnectorFields } from "../src/connector";
 import type { ConnectorPredicate } from "../src/connector";
 import { polylineCrosses } from "../src/connector-avoid";

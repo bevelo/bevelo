@@ -17,14 +17,14 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { ToolbarItem } from "@ui-kit/core";
-import { toolbarPrimitive } from "@ui-kit/core/primitives/toolbar";
+import type { ToolbarItem } from "@bevelo/core";
+import { toolbarPrimitive } from "@bevelo/core/primitives/toolbar";
 import { descriptionNodes } from "./description-content";
 import type {
   PrimitiveToolbarApi,
   PrimitiveToolbarOptions,
   PrimitiveToolbarState,
-} from "@ui-kit/core/primitives/toolbar";
+} from "@bevelo/core/primitives/toolbar";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";

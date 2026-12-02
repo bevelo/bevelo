@@ -3,9 +3,9 @@
 // geometry; bindSelection owns what a press means; the host owns the rows and
 // re-syncs selection after each window render.
 
-import { bindSelection } from "@ui-kit/core";
-import { createVirtualizer } from "@ui-kit/virtual";
-import type { Range, Scheduler, Virtualizer } from "@ui-kit/virtual";
+import { bindSelection } from "@bevelo/core";
+import { createVirtualizer } from "@bevelo/virtual";
+import type { Range, Scheduler, Virtualizer } from "@bevelo/virtual";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 interface TestScheduler extends Scheduler {

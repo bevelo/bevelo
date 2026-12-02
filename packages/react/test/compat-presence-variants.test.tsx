@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
-import { createManualFrameLoop } from "@ui-kit/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
 import { AnimatePresence, motion } from "../src/compat";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

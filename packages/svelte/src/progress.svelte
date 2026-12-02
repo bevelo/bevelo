@@ -3,7 +3,7 @@
   // the range, the clamp and the ARIA; Svelte owns the elements. The composition
   // is the React one's: label, then track with the bar inside it, then the
   // readout.
-  import { progressPrimitive } from "@ui-kit/core";
+  import { progressPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -26,9 +26,10 @@
     [key: string]: unknown;
   } = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(progressPrimitive, () => ({
     value, min, max, label, valueText, showValue, showLabel,
-  }));
+  }), _uid);
 
   const root = $derived(handle.part("root"));
   const labelPart = $derived(handle.part("label"));

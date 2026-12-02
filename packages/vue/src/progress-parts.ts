@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { progressPrimitive } from "@ui-kit/core/primitives/progress";
+import { progressPrimitive } from "@bevelo/core/primitives/progress";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

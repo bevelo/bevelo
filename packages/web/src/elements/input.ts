@@ -5,7 +5,7 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { inputPrimitive } from "@ui-kit/core/primitives/input";
+import { inputPrimitive } from "@bevelo/core/primitives/input";
 import { defineStrictElement } from "../strict/element";
 
 export const UiInputElement = defineStrictElement(inputPrimitive, {

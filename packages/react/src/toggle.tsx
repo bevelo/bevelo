@@ -1,15 +1,27 @@
 /**
  * @stable
  */
-import type { ReactNode, Ref } from "react";
-import { isDescriptionChild, togglePrimitive } from "@ui-kit/core";
+import {
+  createContext,
+  createElement,
+  useContext,
+  type ComponentPropsWithoutRef,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { isDescriptionChild, togglePrimitive } from "@bevelo/core";
 import type {
   Child,
   PrimitiveToggleOptions,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
+import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
+import { ToggleGroupScopeContext } from "./compound/_helpers";
+import type { ToggleGroupScope } from "./compound/_helpers";
+import { ToggleIcon as TogglePartsIcon } from "./toggle-parts";
 
 /**
  * The props a toggle takes.
@@ -40,10 +52,53 @@ export type ToggleProps = {
   onChange?: (pressed: boolean) => void;
   /** Older name for `onChange`; core folds the pair. */
   onPressedChange?: (pressed: boolean) => void;
+  /** Optional item value when used inside a toggle group. */
+  value?: string;
+  id?: string;
+  className?: string;
+  style?: CSSProperties;
   render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
+  children?: ReactNode;
   /** The button element. */
   ref?: Ref<HTMLElement>;
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
+  readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
+
+type ToggleHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
+const ToggleCompoundContext = createContext<ToggleHandle | null>(null);
+const ToggleGroupItemContext = createContext<{ readonly handle: ToggleHandle; readonly index: number } | null>(null);
+
+type ToggleIconProps = ComponentPropsWithoutRef<"span"> & {
+  readonly mirror?: boolean | undefined;
+  readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
+};
+
+/** The toggle icon part, working inside both `Toggle` and `ToggleRoot`. */
+export function ToggleIcon(props: ToggleIconProps): ReactNode {
+  const groupItem = useContext(ToggleGroupItemContext);
+  const handle = useContext(ToggleCompoundContext);
+  const { mirror: _mirror, render, children, ...rest } = props;
+  if (groupItem !== null) {
+    return usePart(
+      groupItem.handle as never,
+      "icon",
+      children === undefined ? rest : { ...rest, children },
+      render as never,
+      { index: groupItem.index },
+    );
+  }
+  if (handle === null) {
+    return createElement(TogglePartsIcon, { ...rest, children } as never);
+  }
+  return usePart(
+    handle as never,
+    "icon",
+    children === undefined ? rest : { ...rest, children },
+    render as never,
+  );
+}
 
 /** Whether a value is a description child rather than React content. */
 /** Whether the toggle was given an icon at all. */
@@ -69,6 +124,28 @@ function iconContent(icon: ToggleProps["icon"]): ReactNode {
   return descriptionNodes(list as readonly Child[]);
 }
 
+function ToggleInGroup(props: {
+  readonly scope: ToggleGroupScope;
+  readonly toggleProps: ToggleProps;
+}): ReactNode {
+  const { scope, toggleProps } = props;
+  const { value = "", ariaLabel, render, children, ref, ...element } = toggleProps;
+  const index = scope.indexByValue.get(value) ?? 0;
+  const resolvedAriaLabel =
+    ariaLabel ?? (typeof element["aria-label"] === "string" ? element["aria-label"] : undefined);
+  const partProps = {
+    ...(resolvedAriaLabel === undefined ? {} : { "aria-label": resolvedAriaLabel }),
+    ...(ref === undefined ? {} : { ref }),
+    ...(children === undefined ? {} : { children }),
+  };
+  const node = usePart(scope.handle as never, "toggle", partProps, render as never, { index });
+  return createElement(
+    ToggleGroupItemContext.Provider,
+    { value: { handle: scope.handle, index } },
+    node,
+  );
+}
+
 /**
  * A button that stays pressed, for a formatting or view mode that applies
  * immediately. It is a native button with `aria-pressed`, so it needs no key
@@ -78,6 +155,10 @@ function iconContent(icon: ToggleProps["icon"]): ReactNode {
  * the name when none does.
  */
 export function Toggle(props: ToggleProps): ReactNode {
+  const groupScope = useContext(ToggleGroupScopeContext);
+  if (groupScope !== null && props.value !== undefined) {
+    return createElement(ToggleInGroup, { scope: groupScope, toggleProps: props });
+  }
   const {
     icon,
     label,
@@ -88,15 +169,20 @@ export function Toggle(props: ToggleProps): ReactNode {
     labelledBy,
     onChange,
     onPressedChange,
+    value: _value,
     render,
+    children,
     ref,
+    ...element
   } = props;
+  const resolvedAriaLabel =
+    ariaLabel ?? (typeof element["aria-label"] === "string" ? element["aria-label"] : "");
   const options: PrimitiveToggleOptions = {
     ...(pressed === undefined ? {} : { pressed }),
     ...(defaultPressed === undefined ? {} : { defaultPressed }),
     disabled: disabled === true,
     label: label ?? "",
-    ariaLabel: ariaLabel ?? "",
+    ariaLabel: resolvedAriaLabel,
     labelledBy: labelledBy ?? "",
     ...(onChange === undefined ? {} : { onChange }),
     ...(onPressedChange === undefined ? {} : { onPressedChange }),
@@ -106,16 +192,23 @@ export function Toggle(props: ToggleProps): ReactNode {
   const content: ReactNode = (
     <>
       {hasIcon(icon) ? iconPart : null}
-      {label ?? ""}
+      {children !== undefined ? children : label ?? ""}
     </>
   );
-  return usePart(
+  const root = usePart(
     handle as never,
     "root",
     { ref, children: content },
     render as never,
   );
+  return createElement(
+    ToggleCompoundContext.Provider,
+    { value: handle as unknown as ToggleHandle },
+    root,
+  );
 }
+Toggle.displayName = "toggle";
 
-export { ToggleRoot, ToggleSurface, ToggleIcon } from "./toggle-parts";
+export { ToggleRoot, ToggleSurface } from "./toggle-parts";
+export { ToggleGroup, type ToggleGroupProps } from "./toggle-group";
 export type { ToggleRootProps } from "./toggle-parts";

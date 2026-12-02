@@ -11,7 +11,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { fileInputPrimitive } from "@ui-kit/core/primitives/file-input";
+import { fileInputPrimitive } from "@bevelo/core/primitives/file-input";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

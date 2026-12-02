@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Svelte adapter for `Kbd` on the headless path: the primitive owns the
   // chord split; Svelte owns the elements — key, separator, key, in order.
-  import { kbdPrimitive } from "@ui-kit/core";
+  import { kbdPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -9,7 +9,8 @@
     children = undefined, ...rest
   }: Record<string, unknown> = $props();
 
-  const handle = usePrimitive(kbdPrimitive, () => ({ label, keys, separator, size } as never));
+  const _uid = $props.id();
+  const handle = usePrimitive(kbdPrimitive, () => ({ label, keys, separator, size } as never), _uid);
   const root = $derived(handle.part("root"));
   const state = $derived(handle.state as {
     label?: string;

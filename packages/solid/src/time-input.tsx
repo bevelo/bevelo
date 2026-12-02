@@ -9,8 +9,8 @@
 
 import { Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { timeInputPrimitive } from "@ui-kit/core";
-import type { TimeValue } from "@ui-kit/core";
+import { timeInputPrimitive } from "@bevelo/core";
+import type { TimeValue } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 

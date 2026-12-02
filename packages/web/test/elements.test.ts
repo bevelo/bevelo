@@ -9,7 +9,7 @@
 // `data<number>`, a `data<boolean>`, a number, a list, and a report with two
 // arguments.
 
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   UiAccordionElement,

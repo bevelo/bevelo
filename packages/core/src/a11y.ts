@@ -4,7 +4,7 @@
 // They live in core rather than in the test toolkit because they are not a test
 // concern: the agent layer needs them to describe what is on screen, and a checker
 // that disagreed with the thing it checks would be worse than no checker.
-// `@ui-kit/testing` re-exports both, so a component test keeps writing
+// `@bevelo/testing` re-exports both, so a component test keeps writing
 // `accessibleName(element)`.
 //
 // The name computation itself is foundation/text-name's, a function of a described

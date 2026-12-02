@@ -2,7 +2,7 @@
 // data, expansion and rows; createRovingFocus owns the arrows; bindTreeChecked
 // owns checking. Neither behavior shares state with the other.
 
-import { bindTreeChecked, createRovingFocus, treeCollection, treeRows } from "@ui-kit/core";
+import { bindTreeChecked, createRovingFocus, treeCollection, treeRows } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 interface FileNode {

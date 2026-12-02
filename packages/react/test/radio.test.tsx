@@ -5,7 +5,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Radio } from "../src/radio";
+import { Radio, RadioGroup, RadioIndicator } from "../src/radio";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -201,6 +201,41 @@ describe("Radio", () => {
   it("renders no carrier when the field is unnamed", () => {
     const view = render(<Radio label="Size" items={ITEMS} />);
     expect(view.container.querySelectorAll("input").length).toBe(0);
+    view.unmount();
+  });
+
+  it("supports compound Radio items inside wrapper components and parent labels", () => {
+    const onValueChange = vi.fn();
+    function StackCard({ value, label }: { value: string; label: string }) {
+      return (
+        <label data-testid={`card-${value}`}>
+          <span>{label}</span>
+          <Radio value={value} className="dot">
+            <RadioIndicator>
+              <i data-testid={`check-${value}`} />
+            </RadioIndicator>
+          </Radio>
+        </label>
+      );
+    }
+    const view = render(
+      <RadioGroup defaultValue="react" onValueChange={onValueChange}>
+        <StackCard value="react" label="React" />
+        <StackCard value="vue" label="Vue" />
+      </RadioGroup>,
+    );
+    expect(view.container.querySelectorAll('[data-slot="radio"]').length).toBe(2);
+    expect(view.container.querySelector('[data-testid="check-react"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-testid="check-vue"]')).toBeNull();
+
+    const vueLabel = view.container.querySelector<HTMLLabelElement>('[data-testid="card-vue"]')!;
+    act(() => {
+      vueLabel.click();
+    });
+    expect(onValueChange).toHaveBeenCalledWith("vue");
+    expect(view.container.querySelector('[data-testid="check-vue"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-testid="check-react"]')).toBeNull();
+    expect(radios(view.container)[1]?.hasAttribute("data-checked")).toBe(true);
     view.unmount();
   });
 });

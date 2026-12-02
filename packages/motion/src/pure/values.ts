@@ -170,6 +170,7 @@ function parseFunctionalColor(spec: string, body: string): ParsedValue | undefin
 
 /** Parses one colour token, returning undefined when it is not one. */
 function parseColor(input: string): ParsedValue | undefined {
+  if (input.toLowerCase() === "transparent") return { kind: "color", r: 0, g: 0, b: 0, a: 0 };
   const hex = HEX.exec(input);
   if (hex !== null && hex[1] !== undefined) return parseHex(hex[1]);
 

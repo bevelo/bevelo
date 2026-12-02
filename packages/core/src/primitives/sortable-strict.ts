@@ -11,18 +11,18 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { closestCenter, withHysteresis } from "@ui-kit/dnd/collision";
-import type { Point, Rect, Size } from "@ui-kit/dnd/geometry";
-import { withModifiers } from "@ui-kit/dnd/modifiers";
-import type { Modifier } from "@ui-kit/dnd/modifiers";
-import { createDragSession } from "@ui-kit/dnd/session";
-import { createDragInputSensor } from "@ui-kit/dnd/sensors";
+import { closestCenter, withHysteresis } from "@bevelo/dnd/collision";
+import type { Point, Rect, Size } from "@bevelo/dnd/geometry";
+import { withModifiers } from "@bevelo/dnd/modifiers";
+import type { Modifier } from "@bevelo/dnd/modifiers";
+import { createDragSession } from "@bevelo/dnd/session";
+import { createDragInputSensor } from "@bevelo/dnd/sensors";
 import type {
   DragInputSensorEvent,
   PointerSensorEvent,
-} from "@ui-kit/dnd/sensors";
-import { applyMultiSort, sortingStrategy } from "@ui-kit/dnd/sortable";
-import type { DragItem } from "@ui-kit/dnd/sortable";
+} from "@bevelo/dnd/sensors";
+import { applyMultiSort, sortingStrategy } from "@bevelo/dnd/sortable";
+import type { DragItem } from "@bevelo/dnd/sortable";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { createIdSequence, createInstanceId } from "../id";
@@ -1066,5 +1066,12 @@ export const sortableStrictPrimitive = definePrimitive<
         },
       },
     };
+  },
+  agent: {
+    actions: ["order", "cancel", "focusIn", "keyDown"],
+    contract: ({ api }) => ({
+      state: () => JSON.stringify(api.order()),
+      restore: () => false,
+    }),
   },
 });

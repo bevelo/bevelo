@@ -22,8 +22,8 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { alertPrimitive } from "@ui-kit/core";
-import type { PrimitiveAlertOptions } from "@ui-kit/core";
+import { alertPrimitive } from "@bevelo/core";
+import type { PrimitiveAlertOptions } from "@bevelo/core";
 import type { ReactNode } from "react";
 import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";

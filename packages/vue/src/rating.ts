@@ -6,7 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { ratingPrimitive } from "@ui-kit/core/primitives/rating";
+import { ratingPrimitive } from "@bevelo/core/primitives/rating";
 import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
 

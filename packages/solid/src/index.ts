@@ -1,10 +1,10 @@
 // Every component, wrapped for Solid. The wrapper only places the instance's
-// element and forwards props; behaviour lives in @ui-kit/core.
+// element and forwards props; behaviour lives in @bevelo/core.
 //
 // Each component also exports its props type (`ButtonProps`, ...), so a host can
 // name a props object without reaching for a subpath:
 //
-//   import type { ButtonProps } from "@ui-kit/solid";
+//   import type { ButtonProps } from "@bevelo/solid";
 //   const props: ButtonProps = { label: "Save", onClick };
 //
 // A props type is the component's schema, including the alias props the schema
@@ -292,3 +292,40 @@ export type { SpinnerProps } from "./spinner";
 export { Steps } from "./steps";
 export type { StepsProps } from "./steps";
 export type { HeadlessRootPropsOf } from "./headless";
+
+export {
+  act,
+  agentToolSurface,
+  agentTools,
+  createAgent,
+  createHistory,
+  observe,
+  query,
+  registerAgentComponent,
+  registerAgentTools,
+  registerTools,
+  resetAgentRefs,
+  snapshot,
+  unregisterAgentComponent,
+} from "./agent";
+export type {
+  AgentAction,
+  AgentAllow,
+  AgentChange,
+  AgentComponentInfo,
+  AgentContract,
+  AgentGuardStep,
+  AgentHistory,
+  AgentHistoryEntry,
+  AgentInstance,
+  AgentNode,
+  AgentQuery,
+  AgentResult,
+  AgentSnapshot,
+  AgentStates,
+  AgentToolSpec,
+  AgentUndoReport,
+  CreateAgentOptions,
+  ObserveMeta,
+  ObserveSource,
+} from "./agent";

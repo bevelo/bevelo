@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { datePickerPrimitive } from "@ui-kit/core/primitives/date-picker";
+import { datePickerPrimitive } from "@bevelo/core/primitives/date-picker";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**
@@ -21,6 +21,9 @@ export const DatePickerClear = createVuePart(datePickerPrimitive, "clear");
 
 /** The `hint` part. */
 export const DatePickerHint = createVuePart(datePickerPrimitive, "hint");
+
+/** The `heading` part. */
+export const DatePickerHeading = createVuePart(datePickerPrimitive, "heading");
 
 /** The `preset` part. */
 export const DatePickerPreset = createVuePart(datePickerPrimitive, "preset");

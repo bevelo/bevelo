@@ -11,16 +11,16 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { flush } from "@ui-kit/core";
-import { buttonPrimitive } from "@ui-kit/core/primitives/button";
+import { flush } from "@bevelo/core";
+import { buttonPrimitive } from "@bevelo/core/primitives/button";
 import { Button } from "../src/button";
 import { Switch } from "../src/switch";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../src/compound/menu";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../src/compound/dialog";
 import { mergeProps } from "../src/primitive";
 import { usePart, usePrimitive } from "../src/headless";
-import { accessibleName, accessibleRole, checkAria } from "@ui-kit/testing";
-import { UiButtonElement, UiSwitchElement } from "@ui-kit/web";
+import { accessibleName, accessibleRole, checkAria } from "@bevelo/testing";
+import { UiButtonElement, UiSwitchElement } from "@bevelo/web";
 import { settingsRow } from "../../../examples/src/compat/settings-row";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -98,7 +98,7 @@ async function pressKey(element: Element, key: string): Promise<KeyboardEvent> {
 
 /** The kit's portal root outlives body.innerHTML; empty it between tests. */
 afterEach(() => {
-  for (const root of document.querySelectorAll<HTMLElement>("[data-example]")) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-ui-layer-root]")) {
     root.replaceChildren();
     root.remove();
   }
@@ -543,7 +543,7 @@ const CompatButton = UiButtonElement;
 const CompatSwitch = UiSwitchElement;
 
 /**
- * The accessible tree as role + name + state, read with @ui-kit/testing's
+ * The accessible tree as role + name + state, read with @bevelo/testing's
  * reader (which re-exports core's accessibleRole/accessibleName), so the check
  * is against the same derivation the component tests use.
  */

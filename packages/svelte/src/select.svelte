@@ -2,8 +2,8 @@
   // The Svelte adapter for `Select` on the headless path: the primitive owns
   // the selection machine, the typeahead, positioning/dismissal bindings, and
   // focus orchestration; Svelte owns the elements.
-  import { selectPrimitive, resolvePlacement } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { selectPrimitive, resolvePlacement } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -46,6 +46,7 @@
     }),
   );
 
+  const _uid = $props.id();
   const handle = usePrimitive(selectPrimitive, () => ({
     value, defaultValue, multiple, disabled, readOnly, invalid, label, options,
     placeholder, clearable, searchable, selectAll, status, indicator, valueIcon,
@@ -63,7 +64,7 @@
     onOpenChange: onOpenChange ?? onopenchange,
     onClear: onClear ?? onclear,
     id,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as {
     sections(): readonly {

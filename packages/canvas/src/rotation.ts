@@ -16,7 +16,7 @@
 //
 // @experimental — first cut of rotation; may change in any minor release.
 
-import type { Point, Rect } from "@ui-kit/core";
+import type { Point, Rect } from "@bevelo/core";
 import type { CanvasElement } from "./types";
 import type { TurnedFrame } from "./resize";
 

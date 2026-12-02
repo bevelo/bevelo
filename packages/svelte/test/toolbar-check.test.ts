@@ -4,7 +4,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Toolbar from "../src/toolbar.svelte";
-import type { ToolbarItem } from "@ui-kit/core";
+import type { ToolbarItem } from "@bevelo/core";
 
 const apps: Array<Record<string, never>> = [];
 

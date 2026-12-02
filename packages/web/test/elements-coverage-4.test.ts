@@ -2,7 +2,7 @@
 // property accessors, disconnected api, portals) and the small composition
 // branches (labelled/unlabelled, asButton, required, defaults).
 
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { UiCheckboxElement } from "../src/elements/checkbox";
 import { UiSwitchElement } from "../src/elements/switch";

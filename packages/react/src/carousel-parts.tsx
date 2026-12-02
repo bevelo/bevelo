@@ -16,8 +16,8 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { carouselPrimitive } from "@ui-kit/core/primitives/carousel";
-import type { PrimitiveCarouselOptions } from "@ui-kit/core/primitives/carousel";
+import { carouselPrimitive } from "@bevelo/core/primitives/carousel";
+import type { PrimitiveCarouselOptions } from "@bevelo/core/primitives/carousel";
 import type { ReactNode } from "react";
 import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";

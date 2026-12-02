@@ -1,8 +1,8 @@
 /**
  * @experimental
  */
-import { animate, createScheduler, linear, segmentCssEasing, springFromDuration, springSegment } from "@ui-kit/motion";
-import type { Animation } from "@ui-kit/motion";
+import { animate, createScheduler, linear, segmentCssEasing, springFromDuration, springSegment } from "@bevelo/motion";
+import type { Animation } from "@bevelo/motion";
 import { createBrowserDriver } from "./compat-internal";
 
 export interface ArcOptions {

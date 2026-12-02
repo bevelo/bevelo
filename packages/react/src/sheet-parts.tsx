@@ -23,7 +23,7 @@
 // @stable when the component does.
 
 import type { ReactNode } from "react";
-import { sheetPrimitive } from "@ui-kit/core/primitives/sheet";
+import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

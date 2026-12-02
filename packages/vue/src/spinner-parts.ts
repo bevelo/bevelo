@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { spinnerPrimitive } from "@ui-kit/core/primitives/spinner";
+import { spinnerPrimitive } from "@bevelo/core/primitives/spinner";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

@@ -694,6 +694,9 @@ export const fileInputPrimitive = definePrimitive<
       }),
     },
   }),
+  agent: {
+    actions: ["clear", "reset", "open", "remove"],
+  },
 });
 
 export { formatFileSize, validateFiles };

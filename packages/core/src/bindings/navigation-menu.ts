@@ -7,7 +7,7 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { focusFirst } from "@ui-kit/dom";
+import { focusFirst } from "@bevelo/dom";
 import type { PrimitiveNavigationMenuApi, PrimitiveNavigationMenuState } from "../primitives/navigation-menu";
 import type { PositionElementOptions } from "../engines/positioning";
 import { createAnchoredPanel } from "./anchored-panel";

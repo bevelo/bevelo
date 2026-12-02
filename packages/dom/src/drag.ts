@@ -9,7 +9,7 @@ import type { Point, Rect } from "./foundation/platform/viewport";
 
 /**
  * An animator a board hands its drag copy to, so motion is pluggable without dnd
- * depending on a motion engine. `createDragMotion` from `@ui-kit/motion` is one.
+ * depending on a motion engine. `createDragMotion` from `@bevelo/motion` is one.
  */
 export interface DragOverlayMotion {
   /** A CSS easing for rows that move aside. */

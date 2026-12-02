@@ -3,9 +3,9 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { tooltipPrimitive } from "@ui-kit/core/primitives/tooltip";
-import { hoverCapability } from "@ui-kit/dom";
-import type { Child } from "@ui-kit/core";
+import { tooltipPrimitive } from "@bevelo/core/primitives/tooltip";
+import { hoverCapability } from "@bevelo/dom";
+import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 function portalled(child: Child): Child {

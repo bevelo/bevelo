@@ -5,7 +5,7 @@
 //
 // @experimental — internal DOM binding helpers for the dialog family.
 
-import { prefersReducedMotion, resolveSource } from "@ui-kit/dom";
+import { prefersReducedMotion, resolveSource } from "@bevelo/dom";
 import type { ChangeSource } from "../kernel/details";
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";

@@ -1,12 +1,12 @@
 // The Vue adapter for `ColorPicker` on the headless path (whole mode): the
 // primitive owns the color math and the pad sessions (its drag probes injected
-// from @ui-kit/dom); the anchored panel owns positioning, dismissal and focus;
+// from @bevelo/dom); the anchored panel owns positioning, dismissal and focus;
 // Vue owns the trigger/panel arrangement and the preset swatches.
 //
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { colorPickerPrimitive } from "@ui-kit/core";
+import { colorPickerPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import type { VNodeChild } from "vue";
 

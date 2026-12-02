@@ -50,8 +50,8 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import type { Environment, FrameLoop, Rect } from "@ui-kit/runtime";
-import { createEnvironment, getClientRect } from "@ui-kit/runtime";
+import type { FrameLoop, Rect } from "@bevelo/runtime";
+import { getClientRect, getDocumentRuntime } from "@bevelo/runtime";
 import { createLanes } from "./lane";
 import { createTrack, type TrackDeps } from "./track";
 import { createValueTrack } from "./bundle";
@@ -581,11 +581,9 @@ function measurePathLength(element: Element, fallback: number | undefined): numb
  * page mixes stage kinds and the host omitted the option. Defaulting to "no preference" would have
  * been cheaper and would have made reduced motion a promise a host could forget.
  */
-let processEnvironment: Environment | null = null;
-
-function inheritedReducedMotion(): boolean {
-  const environment = processEnvironment ?? (processEnvironment = createEnvironment());
-  return environment.reducedMotion();
+function inheritedReducedMotionFor(element: Element): () => boolean {
+  const env = getDocumentRuntime(element.ownerDocument ?? undefined).env;
+  return () => env.reducedMotion();
 }
 
 /**
@@ -619,7 +617,7 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
   const writer = createSvgWriter(element, { length: () => (drawable ? measured : undefined) });
   // One resolver per stage, shared by every track: an environment read per track per frame is the
   // allocation stage.ts already refused.
-  const reducedMotion = options.reducedMotion ?? inheritedReducedMotion;
+  const reducedMotion = options.reducedMotion ?? inheritedReducedMotionFor(element);
   const tracks: TrackEntry[] = [];
   const valueTracks: ValueTrackEntry[] = [];
   const derived: DerivedEntry[] = [];
@@ -800,7 +798,7 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
 
     track(spec: TrackSpec): Track {
       assertLive("register a track");
-      if (trackByName.has(spec.name) || derivedByName.has(spec.name)) {
+      if (trackByName.has(spec.name) || valueTrackByName.has(spec.name) || derivedByName.has(spec.name)) {
         throw new Error(
           label + ': "' + spec.name + '" is already registered; track and derived names share one namespace',
         );
@@ -821,6 +819,9 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       // undefined does not, so the key is only added when there is something to inherit.
       const deps: TrackDeps = {
         reducedMotion,
+        request: () => {
+          if (!disposed) frame.request();
+        },
         ...(options.policy === undefined ? {} : { policy: options.policy }),
         ...(options.policies === undefined ? {} : { policies: options.policies }),
         ...(options.timing === undefined ? {} : { timing: options.timing }),
@@ -869,7 +870,7 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       compute: (values: Readonly<Record<string, number>>) => number | string,
     ): DerivedTrack {
       assertLive("register a derived value");
-      if (trackByName.has(name) || derivedByName.has(name)) {
+      if (trackByName.has(name) || valueTrackByName.has(name) || derivedByName.has(name)) {
         throw new Error(
           label + ': "' + name + '" is already registered; track and derived names share one namespace',
         );

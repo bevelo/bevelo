@@ -430,4 +430,8 @@ export const passwordInputPrimitive = definePrimitive<
       },
     },
   }),
+  agent: {
+    secret: true,
+    actions: ["setValue", "reveal", "hide", "toggleReveal"],
+  },
 });

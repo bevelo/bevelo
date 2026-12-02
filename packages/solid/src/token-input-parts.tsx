@@ -6,7 +6,7 @@
 // @stable when the component does.
 
 import type { JSX } from "solid-js";
-import { tokenInputPrimitive } from "@ui-kit/core/primitives/token-input";
+import { tokenInputPrimitive } from "@bevelo/core/primitives/token-input";
 import { createParts } from "./headless";
 
 const parts = createParts(tokenInputPrimitive, {

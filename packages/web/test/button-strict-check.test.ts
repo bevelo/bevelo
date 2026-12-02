@@ -1,4 +1,4 @@
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { UiButtonElement } from "../src/elements/button";
 

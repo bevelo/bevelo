@@ -1,4 +1,4 @@
-// Public surface of @ui-kit/date.
+// Public surface of @bevelo/date.
 //
 // Five modules: civil (integers and Date conversion), arithmetic (relative
 // days/months/years), calendar (grids and ISO weeks), range (inclusive spans)

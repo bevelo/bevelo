@@ -8,7 +8,7 @@ import { clampIndex, isSize, normalizeCount, normalizeLength, sanitizeSize } fro
 import { observeViewport } from "./viewport";
 
 /**
- * Frame driver, structurally identical to `@ui-kit/motion`'s `Scheduler`.
+ * Frame driver, structurally identical to `@bevelo/motion`'s `Scheduler`.
  *
  * It is declared here rather than imported because packages in this workspace
  * have no runtime dependencies and no deep imports; the shapes are compatible,
@@ -139,6 +139,12 @@ export interface VirtualizerOptions {
    * height here.
    */
   readonly scrollEndThreshold?: number;
+  /**
+   * When true, size changes for measured items strictly above the visible viewport
+   * adjust scroll offset by the pixel delta to prevent visible content jumps.
+   * Defaults to false.
+   */
+  readonly maintainScrollPosition?: boolean;
   /** Called with a new range only when it differs from the previous one. */
   readonly onRange: (range: Range) => void;
   /** Injected frame driver for scroll batching. */
@@ -241,9 +247,10 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
 
   let destroyed = false;
   let lastRange: Range | undefined;
+  let pendingEndFrame: number | undefined;
   // End-anchor bookkeeping: what the previous update saw, so this one can tell an
   // append (count grew) from a resize (total grew). "Was the viewport at the end"
-  // is deliberately *not* stored — it is recomputed from the live scroll offset
+  // is deliberately not stored: it is recomputed from the live scroll offset
   // against the previous total inside `followEndIfPinned`, so an explicit
   // `scrollToIndex` in the same frame as an append wins over the follow instead of
   // being overridden by a stale pin.
@@ -252,6 +259,7 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
   // Measured sizes live here, not in the caller: a host that passes no `measured` reader
   // still gets dynamic heights, which is the whole point of measuring elements.
   const sizes = new Map<string | number, number>();
+  const keyToPosition = new Map<string | number, number>();
   // Which key each index currently names, and the reverse, filled by `sizeAt` as the range
   // walks. Rebuilding both per call is what keeps them honest after a reorder, and it is
   // O(visible) rather than O(count): only the window's items are ever asked about.
@@ -259,57 +267,87 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     const getKey = options.getItemKey;
     return getKey === undefined ? index : getKey(index);
   };
-  // One observer per measured element, keyed by the element so a re-render reuses it.
-  const observers = new Map<Element, { readonly stop: () => void; key: string | number }>();
+  // Single shared ResizeObserver for all measured rows, keyed by element so a re-render
+  // or recycled DOM node reuses or rebinds without leaking observers.
+  interface ObservedEntry {
+    key: string | number;
+    position: number;
+    wasConnected: boolean;
+  }
+  const observed = new Map<Element, ObservedEntry>();
+  let sharedObserver: ResizeObserver | null = null;
 
   const sizeAt = (index: number): number => {
     const size = measured?.(index);
     if (isSize(size)) return size;
-    const observed = sizes.get(keyAt(index));
-    if (observed !== undefined) return observed;
+    const observedSize = sizes.get(keyAt(index));
+    if (observedSize !== undefined) return observedSize;
     return sanitizeSize(estimate(index));
   };
 
   // A prefix-sum index over the same items, rebuilt only when the data's shape changes.
   //
   // The scan in computeRange is O(n) per call, and a measurement calls it: a screenful of
-  // rows then costs O(n²). Measured on this build, 1,000 rows were 0.057ms each at 1,000 items
-  // and 1.033ms each at 20,000 — 18× for identical work. The index makes a measurement
+  // rows then costs O(n^2). Measured on this build, 1,000 rows were 0.057ms each at 1,000 items
+  // and 1.033ms each at 20,000: 18x for identical work. The index makes a measurement
   // O(log n), which is what makes "a list that keeps arriving" affordable.
   //
-  // With `lanes` the index is built over *rows*, not items: `offsetOf` is documented as "the
+  // With `lanes` the index is built over rows, not items: `offsetOf` is documented as "the
   // pixel offset of this index", and in a three-lane grid item 3 is at the top of row 1, which
   // is the same pixel as item 2's row. An item-indexed Fenwick reports 3 rows' worth of
   // height for item 3 and every lane below the first row lands a row too low.
   const lanesForIndex = normalizeLanesOption(options.lanes);
   let index: SizeIndex | null = null;
   let indexCount = -1;
+  const headKeys: (string | number)[] = [];
+  let windowKeyStart = 0;
+  const windowKeys: (string | number)[] = [];
+
+  const syncWindowKeys = (count: number, range: Range | undefined): void => {
+    const getKey = options.getItemKey;
+    if (getKey === undefined || count === 0) {
+      windowKeyStart = 0;
+      windowKeys.length = 0;
+      return;
+    }
+    const start = range === undefined ? 0 : Math.min(Math.max(0, range.start - 4), count);
+    const end =
+      range === undefined
+        ? Math.min(count, 64)
+        : Math.min(count, Math.max(start, Math.min(range.end + 8, start + 64)));
+    windowKeyStart = start;
+    windowKeys.length = end - start;
+    for (let i = start; i < end; i += 1) {
+      windowKeys[i - start] = getKey(i);
+    }
+  };
+
   /**
    * Whether the index still describes the data.
    *
-   * A key reader is O(1) per call but the comparison is not free at 60 frames a second, so
-   * the check runs over a small fixed window rather than the whole list: a key that changed
-   * inside the rendered window moves the rows around it, and one that changed far below the
-   * viewport is caught by the scroll that reaches it. `getItemKey === undefined` is the
-   * common case and costs nothing — the count is the whole signature.
+   * Checks both the leading slice and the active window keys so reorders anywhere
+   * in a large list invalidate the position-indexed Fenwick tree instead of leaving
+   * stale offsets past index 32.
    */
   const indexStillFits = (count: number): boolean => {
     if (index === null || indexCount !== count) return false;
     const getKey = options.getItemKey;
     if (getKey === undefined) return true;
-    for (let i = 0; i < Math.min(count, 32); i += 1) {
-      if (indexKeyAt[i] !== getKey(i)) return false;
+    for (let i = 0; i < headKeys.length && i < count; i += 1) {
+      if (headKeys[i] !== getKey(i)) return false;
+    }
+    for (let offset = 0; offset < windowKeys.length && windowKeyStart + offset < count; offset += 1) {
+      if (windowKeys[offset] !== getKey(windowKeyStart + offset)) return false;
     }
     return true;
   };
-  const indexKeyAt: (string | number)[] = [];
 
   const ensureIndex = (count: number): SizeIndex => {
     if (indexStillFits(count)) {
       return index as SizeIndex;
     }
     // Rows, not items, when items share rows: the index answers pixels, and every item in a
-    // row sits at the same pixel. See the note above `lanesForIndex`.
+    // row sits at the same pixel.
     const entries = lanesForIndex === 1 ? count : Math.ceil(count / lanesForIndex);
     const built = createSizeIndex({
       count: entries,
@@ -318,10 +356,16 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     index = built;
     indexCount = count;
     const getKey = options.getItemKey;
+    headKeys.length = 0;
     if (getKey !== undefined) {
-      for (let i = 0; i < Math.min(count, 32); i += 1) {
-        indexKeyAt[i] = getKey(i);
+      const headLimit = Math.min(count, 16);
+      for (let i = 0; i < headLimit; i += 1) {
+        headKeys.push(getKey(i));
       }
+      syncWindowKeys(count, lastRange);
+    } else {
+      windowKeyStart = 0;
+      windowKeys.length = 0;
     }
     return built;
   };
@@ -342,11 +386,12 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
    * The row index a pixel offset falls in, and that row's top edge.
    *
    * `indexAt` answers a row, so `offsetOfItem` has to translate an item index into its row
-   * before asking — and for an index that is mid-row, the answer must be the row's *start*,
+   * before asking, and for an index that is mid-row, the answer must be the row's start,
    * not the offset the row-index would give for the item itself. That is why the two
    * functions both floor: one to name the row, one to place it.
    */
-  const rowOfItem = (index: number): number => (lanesForIndex === 1 ? index : Math.floor(index / lanesForIndex));
+  const rowOfItem = (itemIndex: number): number =>
+    lanesForIndex === 1 ? itemIndex : Math.floor(itemIndex / lanesForIndex);
 
   const buildRange = (): Range => {
     const count = normalizeCount(countOf());
@@ -359,12 +404,6 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
       estimate,
       ...(margin === 0 ? {} : { scrollMargin: margin }),
     };
-    // The index answers in O(log n), whether or not anything has been measured — an index
-    // built entirely from estimates is still the right answer for a list nobody has scrolled
-    // yet, and building it once beats scanning 20,000 rows on every frame. A caller-supplied
-    // `measured` reader forces the scan, because the index cannot mirror a reader it does not
-    // own without copying it on every call.
-    const built = ensureIndex(count);
     if (measured !== undefined) {
       return computeRange({
         ...common,
@@ -372,9 +411,10 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
         measured: (position: number) => measured(position),
       });
     }
+    const built = ensureIndex(count);
     // The index counts rows when items share rows, so the range has to be told which unit
-    // its `start`/`end` come back in. Converting here — rather than teaching the range about
-    // lanes twice — keeps one place that knows `offsetOf` is a row's offset.
+    // its `start`/`end` come back in. Converting here keeps one place that knows `offsetOf`
+    // is a row's offset.
     const adapter: RangeIndex = {
       get count() {
         return built.count;
@@ -384,6 +424,7 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
       },
       offsetOf: (entry: number) => built.offsetOf(entry),
       indexAt: (offset: number) => built.indexAt(offset),
+      lowerBound: (offset: number) => built.lowerBound(offset),
     };
     const rowRange = computeRange({ ...common, index: adapter });
     if (lanesForIndex === 1) return rowRange;
@@ -396,18 +437,24 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     };
   };
 
+  const currentTotal = (count: number): number => {
+    if (measured !== undefined) {
+      if (lastRange !== undefined && lastCount === count) return lastRange.total;
+      return buildRange().total;
+    }
+    return ensureIndex(count).total();
+  };
+
   /**
    * Pixels between the viewport's bottom edge and the end of the list's content.
    *
    * The scrollable maximum is `margin + total - viewport`: the margin is content
    * before the list inside the same scroller, the total is the list's own height,
-   * and the viewport is what is visible. Negative means overscroll. The formula
-   * assumes the list is the last content in its scroller — trailing siblings are
-   * not modelled, the same limitation every element virtualiser has.
+   * and the viewport is what is visible. Negative means overscroll.
    */
   const distanceFromEnd = (): number => {
     const count = normalizeCount(countOf());
-    const total = ensureIndex(count).total();
+    const total = currentTotal(count);
     const margin = readMargin(options.scrollMargin);
     return margin + total - axis.viewport() - axis.scroll();
   };
@@ -415,17 +462,14 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
   /**
    * Scrolls so the list's end meets the viewport's bottom edge.
    *
-   * The assignment can land short: the host's geometry — a spacer whose height
-   * comes from the range this update is about to report, trailing siblings — may
-   * still describe the previous content when the write runs, and the browser
-   * clamps to that stale maximum. One frame later the commit has landed, so an
-   * instant scroll re-asserts its target — but only while the scroll offset is
-   * still exactly where the clamp left it. Any other value means the reader (or
-   * a newer pin) moved it, and the stale target is dropped rather than fought.
+   * The assignment can land short: the host's geometry may still describe the previous
+   * content when the write runs, and the browser clamps to that stale maximum. One frame
+   * later the commit has landed, so an instant scroll re-asserts its target only while the
+   * scroll offset is still exactly where the clamp left it.
    */
   const scrollToEndPosition = (smooth: boolean): void => {
     const count = normalizeCount(countOf());
-    const total = ensureIndex(count).total();
+    const total = currentTotal(count);
     const margin = readMargin(options.scrollMargin);
     const target = Math.max(
       0,
@@ -435,21 +479,19 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     if (smooth || destroyed) return;
     const landed = axis.scroll();
     if (landed === target) return;
-    scheduler.request(() => {
+    if (pendingEndFrame !== undefined) {
+      scheduler.cancel(pendingEndFrame);
+      pendingEndFrame = undefined;
+    }
+    pendingEndFrame = scheduler.request(() => {
+      pendingEndFrame = undefined;
       if (destroyed || axis.scroll() !== landed) return;
       axis.setScroll(target);
     });
   };
 
   /**
-   * Whether the viewport was at the end as of the *previous* update's content.
-   *
-   * The live scroll offset is read against `lastTotal`, not the total about to be
-   * computed: after an append the scroll has not moved but the total has, so asking
-   * "am I at the end of the new content" would always answer no. Asking "was I at
-   * the end of the old content" is the question the follow actually needs — and
-   * reading the live offset (rather than a flag refreshed by the last update) means
-   * a `scrollToIndex` earlier in the same frame already counts as "the reader left".
+   * Whether the viewport was at the end as of the previous update's content.
    */
   const wasAtEndBefore = (): boolean => {
     if (lastCount < 0 || lastTotal < 0) return false;
@@ -459,16 +501,6 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
 
   /**
    * Applies the end-anchor rules ahead of a range rebuild.
-   *
-   * Two independent triggers, matching the reference's split between `anchorTo` and
-   * `followOnAppend`:
-   *
-   * - count grew and `followOnAppend` is set: scroll to the new end, because the
-   *   viewport was pinned before the append.
-   * - `anchorTo: "end"` and the total grew at the same count — a streaming last row
-   *   reporting a taller measurement, a font swap, a `forget` — and the viewport was
-   *   pinned: keep it pinned. Instant always; animating a per-frame resize pin
-   *   would lag the content it is chasing.
    */
   const followEndIfPinned = (): void => {
     if (!wasAtEndBefore()) return;
@@ -479,7 +511,7 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
       return;
     }
     if (options.anchorTo === "end" && count === lastCount) {
-      const total = ensureIndex(count).total();
+      const total = currentTotal(count);
       if (total > lastTotal) {
         scrollToEndPosition(false);
       }
@@ -488,17 +520,33 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
 
   const endThreshold = (): number => normalizeEndThreshold(options.scrollEndThreshold);
 
+  const pruneDisconnectedObserved = (): void => {
+    if (observed.size === 0) return;
+    for (const [el, meta] of observed) {
+      if (el.isConnected) {
+        meta.wasConnected = true;
+      } else if (meta.wasConnected) {
+        sharedObserver?.unobserve?.(el);
+        observed.delete(el);
+      }
+    }
+  };
+
   const update = (): void => {
     if (destroyed) return;
+    pruneDisconnectedObserved();
     followEndIfPinned();
     const next = buildRange();
+    const count = normalizeCount(countOf());
+    lastCount = count;
+    lastTotal = next.total;
+    if (index !== null && indexCount === count && options.getItemKey !== undefined) {
+      syncWindowKeys(count, next);
+    }
     if (lastRange === undefined || !sameRange(lastRange, next)) {
       lastRange = next;
       options.onRange(next);
     }
-    const count = normalizeCount(countOf());
-    lastCount = count;
-    lastTotal = ensureIndex(count).total();
   };
 
   const stopObserving = observeViewport(element, {
@@ -508,16 +556,9 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
 
   /**
    * The scroll offset that puts an item where `align` asks.
-   *
-   * Split out from the setter so it is testable as arithmetic and so `offsetOf` can answer
-   * the same geometry the scroll uses. The padding is applied on the inside of the viewport:
-   * `scrollPaddingStart` is the right answer for a row that must clear a sticky header, and
-   * clamping to the scrollable maximum is the wrong one — a browser clamps for us, and doing
-   * it here would make "scroll the first row below the header" impossible when the list is
-   * short enough to fit.
    */
   const offsetForAlign = (target: number, align: VirtualizerAlign): number => {
-    const total = ensureIndex(normalizeCount(countOf())).total();
+    const total = currentTotal(normalizeCount(countOf()));
     const viewport = axis.viewport();
     const start = normalizePadding(options.scrollPaddingStart);
     const end = normalizePadding(options.scrollPaddingEnd);
@@ -539,11 +580,11 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     return Math.min(Math.max(0, position), maxScroll);
   };
 
-  const scrollToIndex = (index: number, align: VirtualizerAlign = "start"): void => {
+  const scrollToIndex = (targetIndex: number, align: VirtualizerAlign = "start"): void => {
     if (destroyed) return;
     const count = normalizeCount(countOf());
     if (count === 0) return;
-    const target = clampIndex(index, count);
+    const target = clampIndex(targetIndex, count);
     axis.setScroll(offsetForAlign(target, align) + readMargin(options.scrollMargin));
     // jsdom and a browser that is already at the new offset both fail to fire a
     // scroll event for this assignment; reporting the range here keeps the
@@ -551,40 +592,21 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     update();
   };
 
-  /**
-   * Scrolls to a pixel offset inside the list.
-   *
-   * The margin is added back: the option subtracts it from what the scroller reports, so a
-   * caller holding one of this virtualizer's own offsets must have it added when the value
-   * leaves the virtualizer. Getting this backwards is the classic "scrolls 200px short" bug
-   * in a list under a header, which is why the two live next to each other in one function.
-   */
   const scrollToOffset = (offset: number): void => {
     if (destroyed) return;
     axis.setScroll(Math.max(0, normalizeLengthish(offset)) + readMargin(options.scrollMargin));
     update();
   };
 
-  /**
-   * Pixel offset of one item from the list's start.
-   *
-   * With lanes this is the item's **row** start: three items share a row's top edge, and
-   * reporting "item 3 is two rows lower than it is" is the bug a per-item index has. The
-   * pair with {@link indexAtOffset} still round-trips — `indexAt` answers the first item of
-   * the row at that offset — which is the contract a scroll indicator needs.
-   */
-  const offsetOfIndex = (index: number): number => {
+  const offsetOfIndex = (targetIndex: number): number => {
     const count = normalizeCount(countOf());
     if (count === 0) return 0;
-    return ensureIndex(count).offsetOf(rowOfItem(clampIndex(index, count)));
+    return ensureIndex(count).offsetOf(rowOfItem(clampIndex(targetIndex, count)));
   };
 
-  /** The first item of the row at a pixel offset from the list's start. */
   const indexAtOffset = (offset: number): number => {
     const count = normalizeCount(countOf());
     if (count === 0) return 0;
-    // No margin added here: `offsetOf` answers in list-relative pixels, so its inverse must
-    // take the same space or the pair would not round-trip.
     const row = ensureIndex(count).indexAt(normalizeLength(offset));
     if (lanesForIndex === 1) return row;
     return Math.min(clampIndex(row * lanesForIndex, count), count - 1);
@@ -594,94 +616,197 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     if (destroyed) return;
     destroyed = true;
     stopObserving();
-    // Every row observer this virtualizer installed goes with it; a host that keeps a
-    // measured element mounted after the list is torn down must not keep paying for it.
-    for (const entry of observers.values()) entry.stop();
-    observers.clear();
+    if (pendingEndFrame !== undefined) {
+      scheduler.cancel(pendingEndFrame);
+      pendingEndFrame = undefined;
+    }
+    sharedObserver?.disconnect();
+    sharedObserver = null;
+    observed.clear();
+    keyToPosition.clear();
     sizes.clear();
   };
 
-  /**
-   * Observes one element's box, once.
-   *
-   * A row that re-renders keeps its observer: the map is keyed by the element, and a size
-   * that has not changed asks for nothing, so a scroll frame costs one comparison per
-   * visible row rather than a new observer per commit.
-   */
-  const measureElement = (element: Element | null): void => {
-    if (destroyed || element === null || !(element instanceof HTMLElement)) return;
-    if (observers.has(element)) return;
-    // `data-key` wins over `data-index`: a row that was reordered keeps its measurement
-    // because the key names the item, not the slot. A host that writes only `data-index`
-    // gets index-keyed behaviour, which is what it asked for.
-    const rawKey = element.dataset["key"];
-    const position = element.dataset["index"] === undefined ? Number.NaN : Number(element.dataset["index"]);
+  const readIdentity = (el: HTMLElement): { key: string | number; position: number } | undefined => {
+    const rawKey = el.dataset["key"];
+    const position = el.dataset["index"] === undefined ? Number.NaN : Number(el.dataset["index"]);
     const key: string | number = rawKey !== undefined ? rawKey : position;
-    if (rawKey === undefined && !Number.isFinite(position)) return;
-    const write = (size: number): void => {
-      if (!isSize(size)) return;
-      if (sizes.get(key) === size) return;
-      sizes.set(key, size);
-      // The index is keyed by position, so a measurement records its owner's current one.
-      // A row reports its own index from `data-index`, which the host wrote for the frame it
-      // measured; a reorder in between is caught by the signature check on the next range.
-      if (index !== null && Number.isFinite(position)) {
-        if (lanesForIndex === 1) {
-          index.set(position, size);
-        } else {
-          // The index counts rows, and a measured element is one *item* in one. Writing the
-          // item's height against the row would under-report a row whose tallest member is a
-          // different lane, so the row's entry is recomputed from every member instead.
-          const row = Math.floor(position / lanesForIndex);
-          index.set(row, rowSizeOf(row, normalizeCount(countOf())));
+    if (rawKey === undefined && !Number.isFinite(position)) return undefined;
+    return { key, position };
+  };
+
+  const recordMeasurement = (
+    key: string | number,
+    position: number,
+    size: number,
+  ): { readonly changed: boolean; readonly scrollDelta: number } => {
+    if (!isSize(size)) return { changed: false, scrollDelta: 0 };
+    const previousMeasured = sizes.get(key);
+    if (previousMeasured === size) return { changed: false, scrollDelta: 0 };
+
+    const count = normalizeCount(countOf());
+    const hasPos = Number.isFinite(position) && position >= 0 && position < count;
+    const maintain = options.maintainScrollPosition === true;
+    const margin = maintain ? readMargin(options.scrollMargin) : 0;
+    const currentScroll = maintain ? axis.scroll() : 0;
+    const trackAnchor = maintain && hasPos && currentScroll > margin;
+
+    let scrollDelta = 0;
+    if (lanesForIndex === 1) {
+      const previousEffective =
+        previousMeasured ?? (hasPos ? sanitizeSize(estimate(position)) : size);
+      if (trackAnchor) {
+        const activeIndex = index ?? ensureIndex(count);
+        const itemEnd = activeIndex.offsetOf(position) + previousEffective;
+        if (itemEnd <= currentScroll - margin) {
+          scrollDelta = size - previousEffective;
         }
       }
-      update();
-    };
-    // The first measurement is synchronous: a row already on screen with its real height
-    // should not wait a frame to be counted, or the list jumps once after paint.
-    write(element.getBoundingClientRect().height);
-    // Read off the global at call time, not the bare identifier: a host (or a test) can
-    // install or remove the constructor between calls, and a captured binding would pin
-    // whichever one existed when this module was first evaluated.
-    const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
-    if (Observer === undefined) {
-      observers.set(element, { key, stop: () => undefined });
-      return;
+      sizes.set(key, size);
+      if (hasPos) {
+        keyToPosition.set(key, position);
+        if (indexStillFits(count) && index !== null) {
+          index.set(position, size);
+        } else if (index !== null) {
+          index = null;
+          indexCount = -1;
+        }
+      }
+      return { changed: true, scrollDelta };
     }
-    const observer = new Observer(() => {
-      write(element.getBoundingClientRect().height);
+
+    const row = hasPos ? Math.floor(position / lanesForIndex) : -1;
+    const previousRowSize = hasPos && trackAnchor ? rowSizeOf(row, count) : 0;
+    sizes.set(key, size);
+    if (hasPos) {
+      keyToPosition.set(key, position);
+      const nextRowSize = rowSizeOf(row, count);
+      if (trackAnchor) {
+        const activeIndex = index ?? ensureIndex(count);
+        const rowEnd = activeIndex.offsetOf(row) + previousRowSize;
+        if (rowEnd <= currentScroll - margin) {
+          scrollDelta = nextRowSize - previousRowSize;
+        }
+      }
+      if (indexStillFits(count) && index !== null) {
+        index.set(row, nextRowSize);
+      } else if (index !== null) {
+        index = null;
+        indexCount = -1;
+      }
+    }
+    return { changed: true, scrollDelta };
+  };
+
+  const applyAnchorScroll = (scrollDelta: number): void => {
+    if (scrollDelta === 0 || options.maintainScrollPosition !== true) return;
+    axis.setScroll(Math.max(0, axis.scroll() + scrollDelta));
+  };
+
+  const ensureObserver = (): ResizeObserver | null => {
+    if (sharedObserver !== null) return sharedObserver;
+    const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+    if (Observer === undefined) return null;
+    sharedObserver = new Observer((entries?: readonly ResizeObserverEntry[]) => {
+      if (destroyed) return;
+      const targets =
+        Array.isArray(entries) && entries.length > 0
+          ? entries.map((entry) => entry.target)
+          : [...observed.keys()];
+      let anyChanged = false;
+      let totalScrollDelta = 0;
+      for (const target of targets) {
+        const meta = observed.get(target);
+        if (meta === undefined) continue;
+        if (target.isConnected) {
+          meta.wasConnected = true;
+        } else if (meta.wasConnected) {
+          sharedObserver?.unobserve?.(target);
+          observed.delete(target);
+          continue;
+        }
+        if (!(target instanceof HTMLElement)) continue;
+        const freshId = readIdentity(target);
+        if (freshId !== undefined) {
+          meta.key = freshId.key;
+          meta.position = freshId.position;
+        }
+        const recorded = recordMeasurement(meta.key, meta.position, axis.measure(target));
+        if (recorded.changed) {
+          anyChanged = true;
+          totalScrollDelta += recorded.scrollDelta;
+        }
+      }
+      applyAnchorScroll(totalScrollDelta);
+      if (anyChanged) update();
     });
-    observer.observe(element);
-    observers.set(element, {
-      key,
-      stop: () => {
-        observer.disconnect();
-      },
-    });
+    return sharedObserver;
   };
 
   /**
-   * The measured size of one index, or undefined while it is still the estimate.
+   * Observes one element's box, once, through a single shared ResizeObserver.
    *
-   * Both identities are tried: a host that writes `data-key` on its rows measures by key,
-   * and one that does not measures by index. Asking for an index should answer for whichever
-   * of the two that item was measured under, rather than silently reporting "not measured"
-   * because the host's markup and its `getItemKey` disagree.
+   * Re-measures if the DOM node was recycled for another key or index, and skips redundant
+   * work when re-called for the exact same mounted element and identity.
    */
-  const sizeOf = (index: number): number | undefined => sizes.get(keyAt(index)) ?? sizes.get(index);
+  const measureElement = (el: Element | null): void => {
+    if (destroyed || el === null || !(el instanceof HTMLElement)) return;
+    const identity = readIdentity(el);
+    if (identity === undefined) return;
+    const existing = observed.get(el);
+    if (
+      existing !== undefined &&
+      existing.key === identity.key &&
+      existing.position === identity.position
+    ) {
+      return;
+    }
+    if (existing !== undefined) {
+      existing.key = identity.key;
+      existing.position = identity.position;
+      if (el.isConnected) existing.wasConnected = true;
+    } else {
+      observed.set(el, {
+        key: identity.key,
+        position: identity.position,
+        wasConnected: el.isConnected,
+      });
+      ensureObserver()?.observe(el);
+    }
+    const recorded = recordMeasurement(identity.key, identity.position, axis.measure(el));
+    if (recorded.changed) {
+      applyAnchorScroll(recorded.scrollDelta);
+      update();
+    }
+  };
+
+  const sizeOf = (targetIndex: number): number | undefined =>
+    sizes.get(keyAt(targetIndex)) ?? sizes.get(targetIndex);
 
   /**
-   * Forgets one item's measurement, for a host that changed an item in place.
-   *
-   * The index is rebuilt rather than patched: a forgotten item's position is known only
-   * through the key, and the index is keyed by position, so finding the slot would be a scan
-   * of the same length as the rebuild. A change-in-place is a user action, not a frame.
+   * Forgets one item's measurement, resetting the prefix-sum slot in O(log n) when possible.
    */
   const forget = (key: string | number): void => {
     sizes.delete(key);
-    index = null;
-    indexCount = -1;
+    const pos = keyToPosition.get(key);
+    keyToPosition.delete(key);
+    if (
+      index !== null &&
+      pos !== undefined &&
+      pos >= 0 &&
+      pos < indexCount &&
+      indexStillFits(indexCount)
+    ) {
+      if (lanesForIndex === 1) {
+        index.reset(pos);
+      } else {
+        const row = Math.floor(pos / lanesForIndex);
+        index.set(row, rowSizeOf(row, indexCount));
+      }
+    } else {
+      index = null;
+      indexCount = -1;
+    }
     update();
   };
 
@@ -694,7 +819,7 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     sizeOf,
     offsetOf: offsetOfIndex,
     indexAt: indexAtOffset,
-    getTotalSize: () => ensureIndex(normalizeCount(countOf())).total(),
+    getTotalSize: () => currentTotal(normalizeCount(countOf())),
     getDistanceFromEnd: distanceFromEnd,
     isAtEnd: (threshold?: number) =>
       distanceFromEnd() <= normalizeEndThreshold(threshold ?? options.scrollEndThreshold),
@@ -709,21 +834,12 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
 
 /**
  * The axis a virtualizer reads and writes.
- *
- * One object, so every place that touches the scroller goes through the same pair of
- * property names. The alternative — `options.horizontal ? element.scrollLeft : element.scrollTop`
- * repeated at each call site — is how a horizontal list ends up scrolling on one axis and
- * windowing on the other, which looks like a layout bug and is not.
  */
 interface Axis {
   scroll(): number;
-  /**
-   * `"smooth"` asks the element for an animated scroll where the platform offers
-   * one (`Element.scrollTo` with a behavior) and falls back to the instant
-   * assignment everywhere else — jsdom, older embedders, or a scrollTo that throws.
-   */
   setScroll(value: number, behavior?: "smooth"): void;
   viewport(): number;
+  measure(element: Element): number;
 }
 
 function createAxis(element: HTMLElement, horizontal: boolean): Axis {
@@ -747,6 +863,7 @@ function createAxis(element: HTMLElement, horizontal: boolean): Axis {
         element.scrollLeft = value;
       },
       viewport: () => element.clientWidth,
+      measure: (target) => target.getBoundingClientRect().width,
     };
   }
   return {
@@ -756,6 +873,7 @@ function createAxis(element: HTMLElement, horizontal: boolean): Axis {
       element.scrollTop = value;
     },
     viewport: () => element.clientHeight,
+    measure: (target) => target.getBoundingClientRect().height,
   };
 }
 

@@ -9,9 +9,9 @@
 // manual frame loop, in jsdom.
 
 import { describe, expect, it } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
-import { createDragController, createDragSpace, sortablePlan } from "@ui-kit/dnd";
-import { createStage } from "@ui-kit/motion";
+import { createManualFrameLoop } from "@bevelo/runtime";
+import { createDragController, createDragSpace, sortablePlan } from "@bevelo/dnd";
+import { createStage } from "@bevelo/motion";
 
 const ROW_HEIGHT = 100;
 

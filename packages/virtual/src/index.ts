@@ -1,4 +1,4 @@
-// Public surface of @ui-kit/virtual.
+// Public surface of @bevelo/virtual.
 //
 // Consumers import from here only; `sizes.ts` is an internal helper and is not
 // exported. The modules stay separate on disk so the pure ones can be tested
@@ -54,6 +54,7 @@ export {
   groupedHeaders,
   headerBand,
   stickyColumnOffsets,
+  stickyTrailingColumnOffsets,
 } from "./headers";
 export type {
   ColumnWindow,
@@ -64,5 +65,6 @@ export type {
   HeaderRow,
   ResolvedHeaderGroup,
   StickyColumnOffset,
+  StickyColumnWidths,
 } from "./headers";
 

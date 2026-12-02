@@ -6,12 +6,12 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment, computed } from "vue";
-import { navigationMenuPrimitive, resolvePlacement } from "@ui-kit/core";
-import type { NavigationMenuItem } from "@ui-kit/core";
+import { navigationMenuPrimitive, resolvePlacement } from "@bevelo/core";
+import type { NavigationMenuItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 
 const EMPTY_ITEMS: readonly NavigationMenuItem[] = [];
 

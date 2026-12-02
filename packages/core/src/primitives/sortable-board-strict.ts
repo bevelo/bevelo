@@ -9,18 +9,18 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import type { Point, Rect, Size } from "@ui-kit/dnd/geometry";
-import { createDragInputSensor } from "@ui-kit/dnd/sensors";
+import type { Point, Rect, Size } from "@bevelo/dnd/geometry";
+import { createDragInputSensor } from "@bevelo/dnd/sensors";
 import type {
   DragInputSensorEvent,
   KeyboardSensorEvent,
   PointerSensorEvent,
-} from "@ui-kit/dnd/sensors";
-import { createDragSession } from "@ui-kit/dnd/session";
-import { withModifiers } from "@ui-kit/dnd/modifiers";
-import type { Modifier } from "@ui-kit/dnd/modifiers";
-import { axisOf, containerAt, insertionFor } from "@ui-kit/dnd/multi-container";
-import type { DragItem } from "@ui-kit/dnd/sortable";
+} from "@bevelo/dnd/sensors";
+import { createDragSession } from "@bevelo/dnd/session";
+import { withModifiers } from "@bevelo/dnd/modifiers";
+import type { Modifier } from "@bevelo/dnd/modifiers";
+import { axisOf, containerAt, insertionFor } from "@bevelo/dnd/multi-container";
+import type { DragItem } from "@bevelo/dnd/sortable";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { createIdSequence, createInstanceId } from "../id";
@@ -89,7 +89,7 @@ export type PrimitiveSortableBoardOptions = {
   reducedMotion?: boolean;
   /** Edge scrolling while a pointer drag is active; the root binding performs it. */
   autoScroll?: boolean | { readonly threshold?: number; readonly maxSpeed?: number };
-  /** Motion for the drag copy, such as `createDragMotion()` from `@ui-kit/motion`; the root binding performs it. */
+  /** Motion for the drag copy, such as `createDragMotion()` from `@bevelo/motion`; the root binding performs it. */
   motion?: unknown;
   /** Scrolls a keyboard-moved row's slot into view when the rows around it are not rendered. */
   onRevealItem?: (target: { readonly containerId: string; readonly index: number; readonly id: string }) => void;

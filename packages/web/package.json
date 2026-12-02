@@ -1,14 +1,15 @@
 {
-  "name": "@ui-kit/web",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@bevelo/web",
+  "version": "0.1.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./agent": "./src/agent.ts",
     "./elements": "./src/elements.ts",
     "./virtual-list-strict": "./src/virtual-list-strict.ts",
     "./sortable-board-strict": "./src/sortable-board-strict.ts",
     "./elements/accordion": "./src/elements/accordion.ts",
+    "./elements/alert-dialog": "./src/elements/alert-dialog.ts",
     "./elements/avatar": "./src/elements/avatar.ts",
     "./elements/button": "./src/elements/button.ts",
     "./elements/checkbox": "./src/elements/checkbox.ts",
@@ -39,10 +40,154 @@
     "generate:check": "node scripts/generate-elements.mjs --check"
   },
   "dependencies": {
-    "@ui-kit/core": "workspace:*",
-    "@ui-kit/dom": "workspace:*"
+    "@bevelo/core": "workspace:*",
+    "@bevelo/dom": "workspace:*"
   },
   "devDependencies": {
-    "@ui-kit/testing": "workspace:*"
+    "@bevelo/testing": "workspace:*"
+  },
+  "sideEffects": [
+    "./src/elements.ts",
+    "./src/elements/*.ts",
+    "./src/virtual-list-strict.ts",
+    "./src/sortable-board-strict.ts",
+    "./dist/elements.js",
+    "./dist/elements/*.js",
+    "./dist/virtual-list-strict.js",
+    "./dist/sortable-board-strict.js"
+  ],
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/web"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./agent": {
+        "types": "./dist/agent.d.ts",
+        "import": "./dist/agent.js"
+      },
+      "./elements": {
+        "types": "./dist/elements.d.ts",
+        "import": "./dist/elements.js"
+      },
+      "./virtual-list-strict": {
+        "types": "./dist/virtual-list-strict.d.ts",
+        "import": "./dist/virtual-list-strict.js"
+      },
+      "./sortable-board-strict": {
+        "types": "./dist/sortable-board-strict.d.ts",
+        "import": "./dist/sortable-board-strict.js"
+      },
+      "./elements/accordion": {
+        "types": "./dist/elements/accordion.d.ts",
+        "import": "./dist/elements/accordion.js"
+      },
+      "./elements/alert-dialog": {
+        "types": "./dist/elements/alert-dialog.d.ts",
+        "import": "./dist/elements/alert-dialog.js"
+      },
+      "./elements/avatar": {
+        "types": "./dist/elements/avatar.d.ts",
+        "import": "./dist/elements/avatar.js"
+      },
+      "./elements/button": {
+        "types": "./dist/elements/button.d.ts",
+        "import": "./dist/elements/button.js"
+      },
+      "./elements/checkbox": {
+        "types": "./dist/elements/checkbox.d.ts",
+        "import": "./dist/elements/checkbox.js"
+      },
+      "./elements/dialog": {
+        "types": "./dist/elements/dialog.d.ts",
+        "import": "./dist/elements/dialog.js"
+      },
+      "./elements/field": {
+        "types": "./dist/elements/field.d.ts",
+        "import": "./dist/elements/field.js"
+      },
+      "./elements/input": {
+        "types": "./dist/elements/input.d.ts",
+        "import": "./dist/elements/input.js"
+      },
+      "./elements/menu": {
+        "types": "./dist/elements/menu.d.ts",
+        "import": "./dist/elements/menu.js"
+      },
+      "./elements/meter": {
+        "types": "./dist/elements/meter.d.ts",
+        "import": "./dist/elements/meter.js"
+      },
+      "./elements/popover": {
+        "types": "./dist/elements/popover.d.ts",
+        "import": "./dist/elements/popover.js"
+      },
+      "./elements/progress": {
+        "types": "./dist/elements/progress.d.ts",
+        "import": "./dist/elements/progress.js"
+      },
+      "./elements/select": {
+        "types": "./dist/elements/select.d.ts",
+        "import": "./dist/elements/select.js"
+      },
+      "./elements/separator": {
+        "types": "./dist/elements/separator.d.ts",
+        "import": "./dist/elements/separator.js"
+      },
+      "./elements/sheet": {
+        "types": "./dist/elements/sheet.d.ts",
+        "import": "./dist/elements/sheet.js"
+      },
+      "./elements/slider": {
+        "types": "./dist/elements/slider.d.ts",
+        "import": "./dist/elements/slider.js"
+      },
+      "./elements/switch": {
+        "types": "./dist/elements/switch.d.ts",
+        "import": "./dist/elements/switch.js"
+      },
+      "./elements/tabs": {
+        "types": "./dist/elements/tabs.d.ts",
+        "import": "./dist/elements/tabs.js"
+      },
+      "./elements/textarea": {
+        "types": "./dist/elements/textarea.d.ts",
+        "import": "./dist/elements/textarea.js"
+      },
+      "./elements/toast": {
+        "types": "./dist/elements/toast.d.ts",
+        "import": "./dist/elements/toast.js"
+      },
+      "./elements/toggle": {
+        "types": "./dist/elements/toggle.d.ts",
+        "import": "./dist/elements/toggle.js"
+      },
+      "./elements/tooltip": {
+        "types": "./dist/elements/tooltip.d.ts",
+        "import": "./dist/elements/tooltip.js"
+      },
+      "./preferences": {
+        "types": "./dist/preferences.d.ts",
+        "import": "./dist/preferences.js"
+      },
+      "./runtime": {
+        "types": "./dist/runtime/index.d.ts",
+        "import": "./dist/runtime/index.js"
+      }
+    }
   }
 }

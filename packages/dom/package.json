@@ -1,7 +1,6 @@
 {
-  "name": "@ui-kit/dom",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@bevelo/dom",
+  "version": "0.1.0",
   "sideEffects": false,
   "type": "module",
   "description": "Framework-neutral DOM bindings for primitives: layers, dismissal, focus, presence, portals and scroll effects.",
@@ -9,10 +8,32 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@ui-kit/runtime": "workspace:*"
+    "@bevelo/runtime": "workspace:*"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run"
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/dom"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
   }
 }

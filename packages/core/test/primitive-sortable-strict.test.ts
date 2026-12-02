@@ -4,7 +4,7 @@
 // declarative transform attribute rather than a DOM write.
 
 import { describe, expect, it, vi } from "vite-plus/test";
-import { axisLock, snapToGrid } from "@ui-kit/dnd/modifiers";
+import { axisLock, snapToGrid } from "@bevelo/dnd/modifiers";
 import { sortableStrictPrimitive } from "../src/primitives/sortable-strict";
 import type { PrimitiveSortableStrictMeasurement } from "../src/primitives/sortable-strict";
 

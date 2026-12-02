@@ -5,8 +5,8 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { accordionPrimitive } from "@ui-kit/core/primitives/accordion";
-import type { Child } from "@ui-kit/core";
+import { accordionPrimitive } from "@bevelo/core/primitives/accordion";
+import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 export const UiAccordionElement = defineStrictElement(accordionPrimitive, {

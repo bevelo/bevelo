@@ -8,7 +8,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { tokenInputPrimitive } from "@ui-kit/core/primitives/token-input";
+import { tokenInputPrimitive } from "@bevelo/core/primitives/token-input";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

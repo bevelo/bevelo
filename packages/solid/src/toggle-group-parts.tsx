@@ -6,7 +6,7 @@
 // @stable when the component does.
 
 import type { JSX } from "solid-js";
-import { toggleGroupPrimitive } from "@ui-kit/core/primitives/toggle-group";
+import { toggleGroupPrimitive } from "@bevelo/core/primitives/toggle-group";
 import { createParts } from "./headless";
 
 const parts = createParts(toggleGroupPrimitive, {

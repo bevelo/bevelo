@@ -1,7 +1,6 @@
 {
-  "name": "@ui-kit/date",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@bevelo/date",
+  "version": "0.1.0",
   "type": "module",
   "description": "Dates: civil date arithmetic, calendars, ranges, formatting.",
   "exports": {
@@ -12,5 +11,36 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/date"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./pattern": {
+        "types": "./dist/pattern.d.ts",
+        "import": "./dist/pattern.js"
+      },
+      "./timezone": {
+        "types": "./dist/timezone.d.ts",
+        "import": "./dist/timezone.js"
+      }
+    }
   }
 }

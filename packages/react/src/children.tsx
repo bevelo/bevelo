@@ -45,7 +45,7 @@
 
 import { Fragment, isValidElement } from "react";
 import type { ReactElement, ReactNode } from "react";
-import type { AttrValue, Child, Description } from "@ui-kit/core";
+import type { AttrValue, Child, Description } from "@bevelo/core";
 
 type UnknownRecord = Record<string, unknown>;
 

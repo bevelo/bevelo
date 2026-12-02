@@ -57,7 +57,7 @@ describe("layoutId", () => {
 
 describe("layoutId transform continuity", () => {
   // matrix(1, 0, tan(20°), 1, 0, 0) is a pure skewX(20°); the RQ decomposition
-  // in @ui-kit/core reads it back as skewX ≈ 20, rotate 0.
+  // in @bevelo/core reads it back as skewX ≈ 20, rotate 0.
   const SHEAR = "matrix(1, 0, 0.364, 1, 0, 0)";
   // rotate(30°)
   const TILTED = "matrix(0.866, 0.5, -0.5, 0.866, 0, 0)";

@@ -2,8 +2,8 @@
   // The Svelte adapter for `Collapsible` on the headless path: the primitive
   // owns the open machine and the trigger's keyboard contract; Svelte owns the
   // elements and the panel's content.
-  import { collapsiblePrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { collapsiblePrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -14,10 +14,11 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(collapsiblePrimitive, () => ({
     open, defaultOpen, disabled, variant, label, id,
     onOpenChange: onOpenChange ?? onopenchange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const trigger = $derived(handle.part("trigger"));

@@ -60,6 +60,7 @@ export {
   act,
   agentToolSurface,
   agentTools,
+  createAgent,
   createHistory,
   notifyAgentCommit,
   observe,
@@ -67,6 +68,7 @@ export {
   registerAgentComponent,
   registerAgentElement,
   registerAgentTools,
+  registerTools,
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,
@@ -74,11 +76,14 @@ export {
 } from "./agent";
 export type {
   AgentAction,
+  AgentAllow,
   AgentChange,
   AgentComponentInfo,
   AgentContract,
+  AgentGuardStep,
   AgentHistory,
   AgentHistoryEntry,
+  AgentInstance,
   AgentNode,
   AgentQuery,
   AgentResult,
@@ -86,6 +91,7 @@ export type {
   AgentStates,
   AgentToolSpec,
   AgentUndoReport,
+  CreateAgentOptions,
   ObserveMeta,
   ObserveSource,
 } from "./agent";
@@ -136,7 +142,7 @@ export {
   STARTING_STYLE_ATTRIBUTE,
   trapFocus,
   whenSettled,
-} from "./platform";
+} from "@bevelo/dom";
 export type {
   AnnouncePriority,
   Announcer,
@@ -149,15 +155,15 @@ export type {
   LayerPresence,
   LayerPresenceOptions,
   SettleOptions,
-} from "./platform";
+} from "@bevelo/dom";
 export {
   createRovingFocus,
-} from "./engines/roving";
+} from "@bevelo/dom";
 export type {
   RovingFocus,
   RovingFocusOptions,
   RovingOrientation,
-} from "./engines/roving";
+} from "@bevelo/dom";
 export {
   createGridFocus,
 } from "./engines/grid";
@@ -1023,7 +1029,7 @@ export {
   readPlatform,
   readViewportMetrics,
   trackPointer,
-} from "@ui-kit/dom";
+} from "@bevelo/dom";
 export type {
   KeyboardPlatform,
   PlatformProbe,
@@ -1079,7 +1085,7 @@ export type {
   ObservationReport,
   PointerTracker,
   PointerTrackerOptions,
-} from "@ui-kit/dom";
+} from "@bevelo/dom";
 export {
   DETENT_MERGE_DISTANCE,
   resolveDetents,
@@ -1130,6 +1136,7 @@ export {
   removesInvalid,
   createPreferenceStore,
   createAttributePreference,
+  createPreference,
   preferencesScript,
   decidePointer,
   COLOR_SCHEME_VALUES,
@@ -1138,11 +1145,14 @@ export {
   systemColorScheme,
 } from "./foundation/preferences/index";
 export type {
+  Preference,
   PreferenceCodec,
   PreferenceDefinition,
   PreferenceDefinitionInput,
+  PreferenceOptions,
   PreferencePersistence,
   PreferenceResolution,
+  PreferenceStorageAdapter,
   StoredState,
   PreferencePolicy,
   PreferencePolicyOptions,

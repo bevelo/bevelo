@@ -7,8 +7,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import type { SortableItem } from "@ui-kit/core";
-import { sortableStrictPrimitive } from "@ui-kit/core/primitives/sortable-strict";
+import type { SortableItem } from "@bevelo/core";
+import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Sortable = defineComponent({

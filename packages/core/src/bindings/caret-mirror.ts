@@ -10,7 +10,7 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { layerRoot } from "@ui-kit/dom";
+import { layerRoot } from "@bevelo/dom";
 import { createAnchoredPanel } from "./anchored-panel";
 
 /** How far below the caret's line the panel starts, in pixels. */

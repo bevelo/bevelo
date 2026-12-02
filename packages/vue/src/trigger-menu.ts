@@ -7,8 +7,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment, ref } from "vue";
-import { triggerMenuPrimitive } from "@ui-kit/core";
-import type { PrimitiveMenuApi } from "@ui-kit/core";
+import { triggerMenuPrimitive } from "@bevelo/core";
+import type { PrimitiveMenuApi } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { Menu } from "./menu";
 

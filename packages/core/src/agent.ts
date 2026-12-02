@@ -31,72 +31,38 @@
 import { accessibleName, accessibleRole } from "./a11y";
 import { trackInputModality } from "./foundation/focus";
 import type { InputModality, InputModalityTracker } from "./foundation/focus";
+import {
+  attachAgentRuntime,
+  getRegisteredAgentComponent,
+  isRegisteredAgentElement,
+  notifyAgentCommit,
+  registerAgentComponent,
+  registerAgentElement,
+  unregisterAgentComponent,
+  unregisterAgentElement,
+  type AgentComponentInfo,
+  type AgentContract,
+} from "./kernel/agent-hooks";
 import { flush, type Cleanup } from "./signal";
 
-/**
- * What a live kit component tells the agent about itself: which component it is
- * and which api methods it offers right now.
- *
- * The element is the key because the DOM is what the snapshot walks — a registry
- * keyed by instance would need a second lookup, and the two would have to agree
- * about which element belongs to which instance. A `WeakMap` because an element
- * that leaves the document should not keep its metadata alive.
- */
-export interface AgentComponentInfo {
-  /** The component's definition name, like "button". */
-  readonly component: string;
-  /** Its imperative api; the function-valued keys become `actions`. */
-  readonly api: Record<string, unknown>;
-  /** Semantic undo for the component's value, when it offers one. */
-  readonly agent?: AgentContract;
-}
+export type { AgentComponentInfo, AgentContract };
+export {
+  notifyAgentCommit,
+  registerAgentComponent,
+  registerAgentElement,
+  unregisterAgentComponent,
+  unregisterAgentElement,
+};
 
-/**
- * What a component offers the agent's undo beyond gesture symmetry.
- *
- * `state` reports the value the way the snapshot does — the same string a
- * `value` change's `from`/`to` carry — so the journal's drift check compares
- * like with like. `restore` writes a previous value back through the
- * component's own change path: the same route a user's gesture takes,
- * including `onChange` for a controlled host. It answers whether the write
- * was accepted; a controlled host that ignores `onChange` ignores undo the
- * same way it ignores a person, which is honest rather than faked.
- */
-export interface AgentContract {
-  /** The component's current value, or undefined when it has none to report. */
-  state(): string | undefined;
-  /** Writes a previous value back. False means the component refused it. */
-  restore(value: string): boolean;
-}
-
-const components = new WeakMap<Element, AgentComponentInfo>();
-const kitElements = new WeakSet<Element>();
 const commitListeners = new Set<(root: Element) => void>();
 
-/** Marks an element as owned by a primitive slot so agent edits treat its value as state-backed. */
-export function registerAgentElement(element: Element): void {
-  kitElements.add(element);
-}
-
-/** Removes a primitive slot element marker on dispose. */
-export function unregisterAgentElement(element: Element): void {
-  kitElements.delete(element);
-}
-
-/** Notifies active `observe()` subscribers when a primitive instance commits DOM updates. */
-export function notifyAgentCommit(root: Element): void {
+function dispatchCommitListeners(root: Element): void {
   if (commitListeners.size === 0) {
     return;
   }
   for (const listener of commitListeners) {
     listener(root);
   }
-}
-
-/** Called by the runtime when an instance is created. */
-export function registerAgentComponent(element: Element, info: AgentComponentInfo): void {
-  components.set(element, info);
-  kitElements.add(element);
 }
 
 /** One component that left the page, as it was when it did. */
@@ -119,19 +85,8 @@ let offPageSequence = 0;
  * never uses the agent should not pay for it. */
 let agentUsed = false;
 
-/**
- * Called by the runtime when an instance is disposed.
- *
- * A disposed component is gone from the DOM, but a person can still ask "what was
- * the field in that closed tab set to?" — so a described, named component leaves a
- * record behind: what it was, what it held, and the state it had. Acting on one is
- * refused with `off-page`; it is memory, not a handle.
- */
-export function unregisterAgentComponent(element: Element): void {
-  const info = components.get(element);
-  components.delete(element);
-  kitElements.delete(element);
-  if (info === undefined || !agentUsed) {
+function recordOffPageComponent(element: Element, info: AgentComponentInfo): void {
+  if (!agentUsed) {
     return;
   }
   // A component's root is often a wrapper with no role (an input's box, a
@@ -147,8 +102,8 @@ export function unregisterAgentComponent(element: Element): void {
     return;
   }
   const states = statesOf(described);
-  const secret = policyFor(described, "data-agent-secret") !== undefined;
-  const rawValue = valueOf(described, role, states);
+  const secret = policyFor(described, "data-agent-secret") !== undefined || info.secret === true;
+  const rawValue = valueOf(described, role, states, info);
   offPageSequence += 1;
   offPageRecords.push({
     sequence: offPageSequence,
@@ -162,6 +117,11 @@ export function unregisterAgentComponent(element: Element): void {
     offPageRecords.shift();
   }
 }
+
+attachAgentRuntime({
+  onUnregisterComponent: recordOffPageComponent,
+  onCommit: dispatchCommitListeners,
+});
 
 /** The element of a component that a snapshot would describe: itself when it has a
  * described role, else the first descendant that does. */
@@ -391,6 +351,8 @@ const DESCRIBED_ROLES = new Set([
   "tablist",
   "tabpanel",
   "textbox",
+  "toolbar",
+  "tooltip",
   "tree",
   "treegrid",
   "treeitem",
@@ -445,11 +407,10 @@ function refFor(element: Element): string {
   return ref;
 }
 
-/** Drops refs to nodes that left the document, and refs inside a scope that was
- * replaced. Called once per snapshot, not per node. */
-function prune(scope: ParentNode): void {
+/** Drops refs to nodes that left the document. Called once per snapshot, not per node. */
+function prune(_scope: ParentNode): void {
   for (const [ref, element] of registry) {
-    if (!element.isConnected || !scope.contains(element)) {
+    if (!element.isConnected) {
       registry.delete(ref);
       refs.delete(element);
     }
@@ -489,7 +450,7 @@ function policyFor(element: Element, attribute: string): { element: Element; val
 function componentInfoFor(element: Element): AgentComponentInfo | undefined {
   let current: Element | null = element;
   while (current !== null) {
-    const info = components.get(current);
+    const info = getRegisteredAgentComponent(current);
     if (info !== undefined) {
       return info;
     }
@@ -499,7 +460,7 @@ function componentInfoFor(element: Element): AgentComponentInfo | undefined {
 }
 
 function isOffLimitsForAgent(element: Element): boolean {
-  return element.closest("[data-agent-ignore]") !== null;
+  return element.closest("[data-agent-ignore], [data-agent-hidden]") !== null;
 }
 
 function asBoolean(value: string | null): boolean | undefined {
@@ -599,8 +560,17 @@ function headingLevel(element: Element): number | undefined {
 /** A form field's value: the DOM property when there is one, the ARIA value
  * otherwise. A password is never described — an agent does not need it, and
  * printing it into a transcript is how a credential leaks. */
-function valueOf(element: Element, role: string, states: AgentStates | undefined): string | undefined {
+function valueOf(
+  element: Element,
+  role: string,
+  states: AgentStates | undefined,
+  info?: AgentComponentInfo,
+): string | undefined {
   const type = (element.getAttribute("type") ?? "").toLowerCase();
+  const contractValue = type === "password" ? undefined : info?.agent?.state();
+  if (contractValue !== undefined) {
+    return contractValue;
+  }
   const readable = element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
   if (readable && role !== "checkbox" && role !== "radio" && type !== "password") {
     return (element as HTMLInputElement | HTMLTextAreaElement).value;
@@ -611,7 +581,10 @@ function valueOf(element: Element, role: string, states: AgentStates | undefined
   if (states?.valueText !== undefined) {
     return states.valueText;
   }
-  return states?.valueNow === undefined ? undefined : String(states.valueNow);
+  if (states?.valueNow !== undefined) {
+    return String(states.valueNow);
+  }
+  return undefined;
 }
 
 
@@ -740,10 +713,10 @@ function describeElement(element: Element, rowText?: string): Described | null {
   }
   const name = accessibleName(element);
   const states = statesOf(element);
-  const secret = policyFor(element, "data-agent-secret");
-  const rawValue = valueOf(element, role, states);
-  const value = rawValue === undefined ? undefined : secret === undefined ? rawValue : "[redacted]";
   const info = componentInfoFor(element);
+  const secret = policyFor(element, "data-agent-secret") !== undefined || info?.secret === true;
+  const rawValue = valueOf(element, role, states, info);
+  const value = rawValue === undefined ? undefined : secret ? "[redacted]" : rawValue;
   const actions = info === undefined
     ? undefined
     : Object.keys(info.api).filter((key) => typeof info.api[key] === "function").sort();
@@ -1317,26 +1290,30 @@ export const agentTools = [
   {
     name: "act",
     description:
-      "Does one thing, or a list of them in order. A step names its node by `ref` from a snapshot or by `target` (its name or component), and asks for `click`, `focus`, `press` with a `key`, or `type` with `text`. Stops at the first refusal and says why; a step on a node with `confirm` needs `confirmed: true`, which means a person approved it.",
+      "Does one thing, or a list of them in order. A step names its node by `ref` from a snapshot or by `target` (its name or component), and asks for `click`, `focus`, `press` with a `key`, `type` with `text`, or `invoke` with an `action` name (and optional `args`) published on the component. Stops at the first refusal and says why; a step on a node with `confirm` needs `confirmed: true`, which means a person approved it.",
     inputSchema: {
       type: "object",
       properties: {
-        kind: { type: "string", enum: ["click", "focus", "press", "type"] },
+        kind: { type: "string", enum: ["click", "focus", "press", "type", "invoke"] },
         ref: { type: "string" },
         target: { type: "string" },
         key: { type: "string" },
         text: { type: "string" },
+        action: { type: "string" },
+        args: { type: "array" },
         confirmed: { type: "boolean" },
         steps: {
           type: "array",
           items: {
             type: "object",
             properties: {
-              kind: { type: "string", enum: ["click", "focus", "press", "type"] },
+              kind: { type: "string", enum: ["click", "focus", "press", "type", "invoke"] },
               ref: { type: "string" },
               target: { type: "string" },
               key: { type: "string" },
               text: { type: "string" },
+              action: { type: "string" },
+              args: { type: "array" },
               confirmed: { type: "boolean" },
             },
             required: ["kind"],
@@ -1517,7 +1494,7 @@ function isHostEditable(
     (element instanceof HTMLInputElement ||
       element instanceof HTMLTextAreaElement ||
       element instanceof HTMLSelectElement) &&
-    !kitElements.has(element)
+    !isRegisteredAgentElement(element)
   );
 }
 
@@ -1744,6 +1721,154 @@ export interface AgentToolSpec {
   readonly name: string;
   readonly description: string;
   readonly inputSchema: Record<string, unknown>;
+  readonly annotations?: Record<string, boolean>;
+  readonly execute?: (
+    input: Record<string, unknown>,
+    context?: { readonly signal?: AbortSignal },
+  ) => unknown;
+}
+
+export interface AgentGuardStep {
+  readonly action: AgentAction;
+  readonly confirm?: string;
+  readonly ref?: string;
+  readonly component?: string;
+  readonly signal?: AbortSignal;
+}
+
+export type AgentAllow = (step: AgentGuardStep) => boolean | Promise<boolean>;
+
+export interface CreateAgentOptions {
+  /** Guard evaluated before running a step (and required for async confirmation prompts). */
+  readonly allow?: AgentAllow;
+  /** Maximum milliseconds to wait for `allow` before aborting and refusing (default 300_000). */
+  readonly timeout?: number;
+  /** Default DOM scope used by `snapshot()` when no scope argument is passed. */
+  readonly scope?: Element | Document;
+}
+
+export interface AgentInstance {
+  snapshot(scope?: Element | Document): AgentSnapshot;
+  query(options?: AgentQuery): AgentNode[];
+  act(action: AgentAction): Promise<AgentResult>;
+  act(steps: readonly AgentAction[]): Promise<AgentResult[]>;
+  observe: typeof observe;
+  createHistory: typeof createHistory;
+  readonly tools: readonly AgentToolSpec[];
+  registerTools(tools: readonly AgentToolSpec[]): Cleanup;
+}
+
+const DEFAULT_ALLOW_TIMEOUT_MS = 300_000;
+
+async function authorizeStep(
+  step: AgentAction,
+  allow: AgentAllow | undefined,
+  timeoutMs: number,
+): Promise<
+  | { readonly ok: true; readonly step: AgentAction }
+  | { readonly ok: false; readonly result: AgentResult }
+> {
+  if (allow === undefined) {
+    return { ok: true, step };
+  }
+  const resolved =
+    step.kind === "press" && step.ref === undefined && step.target === undefined
+      ? undefined
+      : resolveActionTarget(step);
+  const element = resolved !== undefined && "element" in resolved ? resolved.element : undefined;
+  const ref = element === undefined ? step.ref : refs.get(element) ?? step.ref;
+  const confirm = element === undefined ? undefined : policyFor(element, "data-agent-confirm")?.value;
+  const component = element === undefined ? undefined : componentInfoFor(element)?.component;
+  const controller = typeof AbortController === "function" ? new AbortController() : undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const decision = await Promise.race<boolean>([
+      Promise.resolve(
+        allow({
+          action: step,
+          ...(confirm !== undefined && confirm !== "" ? { confirm } : {}),
+          ...(ref !== undefined ? { ref } : {}),
+          ...(component !== undefined ? { component } : {}),
+          ...(controller === undefined ? {} : { signal: controller.signal }),
+        }),
+      ),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => {
+          controller?.abort();
+          resolve(false);
+        }, timeoutMs);
+      }),
+    ]);
+    if (!decision) {
+      return {
+        ok: false,
+        result: {
+          ok: false,
+          reason: "refused",
+          ...(confirm !== undefined && confirm !== "" ? { confirm } : {}),
+          ...(ref !== undefined ? { ref } : {}),
+        },
+      };
+    }
+    return {
+      ok: true,
+      step: confirm !== undefined && confirm !== "" ? { ...step, confirmed: true } : step,
+    };
+  } catch {
+    return {
+      ok: false,
+      result: {
+        ok: false,
+        reason: "refused",
+        ...(confirm !== undefined && confirm !== "" ? { confirm } : {}),
+        ...(ref !== undefined ? { ref } : {}),
+      },
+    };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    controller?.abort();
+  }
+}
+
+/**
+ * High-level page agent handle with optional async `allow` confirmation guard,
+ * matching the `snapshot` / `query` / `act` / `observe` / `registerTools` workflow.
+ */
+export function createAgent(options: CreateAgentOptions = {}): AgentInstance {
+  const timeoutMs = options.timeout ?? DEFAULT_ALLOW_TIMEOUT_MS;
+  async function runSingle(step: AgentAction): Promise<AgentResult> {
+    const auth = await authorizeStep(step, options.allow, timeoutMs);
+    if (!auth.ok) return auth.result;
+    return actOne(auth.step);
+  }
+  function runAct(action: AgentAction): Promise<AgentResult>;
+  function runAct(steps: readonly AgentAction[]): Promise<AgentResult[]>;
+  async function runAct(
+    action: AgentAction | readonly AgentAction[],
+  ): Promise<AgentResult | AgentResult[]> {
+    if (Array.isArray(action)) {
+      const results: AgentResult[] = [];
+      for (const step of action) {
+        const result = await runSingle(step);
+        results.push(result);
+        if (!result.ok) return results;
+      }
+      return results;
+    }
+    return runSingle(action as AgentAction);
+  }
+  const instance: AgentInstance = {
+    snapshot: (scope = options.scope) => snapshot(scope),
+    query: (q) => query(q),
+    act: runAct,
+    observe,
+    createHistory,
+    get tools() {
+      return agentToolSurface();
+    },
+    registerTools: (tools) => registerAgentToolsWith(tools, instance),
+  };
+  return instance;
 }
 
 const hostAgentTools: AgentToolSpec[] = [];
@@ -1753,33 +1878,107 @@ export function agentToolSurface(): readonly AgentToolSpec[] {
   return hostAgentTools.length === 0 ? agentTools : [...agentTools, ...hostAgentTools];
 }
 
-/**
- * Merges host-provided tool schemas into the agent surface and registers them
- * with WebMCP (`navigator.modelContext`) where the browser offers it. Passing
- * `agentTools` itself exposes the kit's three tools the same way without
- * duplicating them in `agentToolSurface()`. The registration is
- * feature-detected and best-effort: a host that cannot take the schema still
- * gets the tools in `agentToolSurface()`.
- */
-export function registerAgentTools(tools: readonly AgentToolSpec[]): void {
+function defaultAnnotationsFor(name: string): Record<string, boolean> {
+  return {
+    readOnlyHint: name === "snapshot" || name === "query",
+    untrustedContentHint: true,
+    consequentialHint: name === "act",
+  };
+}
+
+interface AgentToolRunner {
+  snapshot(): AgentSnapshot;
+  query(options?: AgentQuery): AgentNode[];
+  act(action: AgentAction): AgentResult | Promise<AgentResult>;
+  act(steps: readonly AgentAction[]): AgentResult[] | Promise<AgentResult[]>;
+}
+
+function withDefaultExecutor(tool: AgentToolSpec, runner: AgentToolRunner): AgentToolSpec {
+  if (tool.execute !== undefined) {
+    return tool.annotations === undefined
+      ? { ...tool, annotations: defaultAnnotationsFor(tool.name) }
+      : tool;
+  }
+  const annotations = tool.annotations ?? defaultAnnotationsFor(tool.name);
+  if (tool.name === "snapshot") {
+    return { ...tool, annotations, execute: () => runner.snapshot() };
+  }
+  if (tool.name === "query") {
+    return { ...tool, annotations, execute: (input) => runner.query(input as AgentQuery) };
+  }
+  if (tool.name === "act") {
+    return {
+      ...tool,
+      annotations,
+      execute: (input) =>
+        Array.isArray((input as { steps?: unknown }).steps)
+          ? runner.act((input as { steps: readonly AgentAction[] }).steps)
+          : runner.act(input as unknown as AgentAction),
+    };
+  }
+  return tool;
+}
+
+function registerAgentToolsWith(
+  tools: readonly AgentToolSpec[],
+  runner: AgentToolRunner,
+): Cleanup {
   const kitNames: ReadonlySet<string> = new Set(agentTools.map((tool) => tool.name));
-  for (const tool of tools) {
-    if (!kitNames.has(tool.name)) {
-      hostAgentTools.push(tool);
-    }
-    const nav =
-      typeof navigator === "undefined"
-        ? undefined
-        : (navigator as {
-            modelContext?: { registerTool?: (tool: AgentToolSpec) => unknown };
-          });
+  const addedHost: AgentToolSpec[] = [];
+  const controller = typeof AbortController === "function" ? new AbortController() : undefined;
+  const regOptions = controller === undefined ? undefined : { signal: controller.signal };
+  const register = (
+    host:
+      | { modelContext?: { registerTool?: (tool: AgentToolSpec, options?: unknown) => unknown } }
+      | undefined,
+    payload: AgentToolSpec,
+  ): void => {
     try {
-      nav?.modelContext?.registerTool?.(tool);
+      host?.modelContext?.registerTool?.(payload, regOptions);
     } catch {
       // A rejecting WebMCP host must not break the surface the tools joined.
     }
+  };
+  for (const tool of tools) {
+    if (!kitNames.has(tool.name)) {
+      hostAgentTools.push(tool);
+      addedHost.push(tool);
+    }
+    const payload = withDefaultExecutor(tool, runner);
+    const nav =
+      typeof navigator === "undefined"
+        ? undefined
+        : (navigator as { modelContext?: { registerTool?: (tool: AgentToolSpec, options?: unknown) => unknown } });
+    const doc =
+      typeof document === "undefined"
+        ? undefined
+        : (document as unknown as {
+            modelContext?: { registerTool?: (tool: AgentToolSpec, options?: unknown) => unknown };
+          });
+    register(nav, payload);
+    register(doc, payload);
   }
+  return () => {
+    controller?.abort();
+    for (const tool of addedHost) {
+      const idx = hostAgentTools.indexOf(tool);
+      if (idx >= 0) hostAgentTools.splice(idx, 1);
+    }
+  };
 }
+
+/**
+ * Merges host-provided tool schemas into the agent surface and registers them
+ * with WebMCP (`navigator.modelContext` / `document.modelContext`) where offered.
+ * Passing `agentTools` itself exposes the kit's three tools the same way without
+ * duplicating them in `agentToolSurface()`.
+ */
+export function registerAgentTools(tools: readonly AgentToolSpec[]): Cleanup {
+  return registerAgentToolsWith(tools, { snapshot, query, act });
+}
+
+/** Alias of {@link registerAgentTools} matching `@ui-sdk`'s `registerTools` naming. */
+export const registerTools = registerAgentTools;
 
 /** Forgets every ref and the memory of components that left the page. A host calls
  * this when it tears a page down; refs are also pruned on each snapshot, so this is

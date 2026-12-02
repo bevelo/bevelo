@@ -2,7 +2,7 @@
   // The Svelte adapter for `Waterfall` on the headless path: the primitive owns
   // the placement machine; the channel probe measures the container; Svelte
   // owns the items. Item content is the host's own composition.
-  import { waterfallPrimitive } from "@ui-kit/core";
+  import { waterfallPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
 
   const NO_ITEMS: readonly never[] = [];
@@ -13,10 +13,11 @@
     onvisiblechange = undefined, onVisibleChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(waterfallPrimitive, () => ({
     items, columns, gap, height, label, scheduler,
     onVisibleChange: onVisibleChange ?? onvisiblechange,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as {
     placements(): readonly { id: string }[];

@@ -1,9 +1,8 @@
 {
-  "name": "@ui-kit/date-fns",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@bevelo/date-fns",
+  "version": "0.1.0",
   "type": "module",
-  "description": "date-fns adapter: the token format/parse engine behind the @ui-kit/date contract.",
+  "description": "date-fns adapter: the token format/parse engine behind the @bevelo/date contract.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -12,7 +11,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@ui-kit/date": "workspace:*"
+    "@bevelo/date": "workspace:*"
   },
   "peerDependencies": {
     "date-fns": ">=4"
@@ -20,6 +19,29 @@
   "peerDependenciesMeta": {
     "date-fns": {
       "optional": true
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/date-fns"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
     }
   }
 }

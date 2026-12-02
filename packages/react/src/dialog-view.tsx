@@ -3,8 +3,8 @@
  */
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import type { Child, DialogInitialFocus } from "@ui-kit/core";
-import { alertDialogPrimitive, dialogPrimitive } from "@ui-kit/core/primitives/dialog";
+import type { Child, DialogInitialFocus } from "@bevelo/core";
+import { alertDialogPrimitive, dialogPrimitive } from "@bevelo/core/primitives/dialog";
 import type {
   PrimitiveDialogApi,
   PrimitiveDialogChangeDetails,
@@ -12,7 +12,7 @@ import type {
   PrimitiveDialogOptions,
   PrimitiveDialogPartState,
   PrimitiveDialogState,
-} from "@ui-kit/core/primitives/dialog";
+} from "@bevelo/core/primitives/dialog";
 import { toChildren } from "./children";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -46,6 +46,9 @@ export interface DialogSurfaceProps {
   readonly element?: Record<string, unknown> | undefined;
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
+  readonly backdropClassName?: string | undefined;
+  readonly backdropStyle?: CSSProperties | undefined;
+  readonly backdropElement?: Record<string, unknown> | undefined;
   readonly render?: RenderProp<PartElementProps<DialogRenderState>, DialogRenderState> | undefined;
   readonly ref?: Ref<HTMLElement> | undefined;
 }
@@ -120,7 +123,20 @@ export function DialogSurface(props: DialogSurfaceProps): ReactNode {
 }
 
 export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
-  const { alert, options, children, element = {}, className, style, render, ref, composed = false } = props;
+  const {
+    alert,
+    options,
+    children,
+    element = {},
+    className,
+    style,
+    backdropClassName,
+    backdropStyle,
+    backdropElement = {},
+    render,
+    ref,
+    composed = false,
+  } = props;
   const handle = props.handle;
 
   const descriptionList = isDescriptionContent(children) ? toChildren(children) : undefined;
@@ -145,7 +161,17 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
   const actions = usePart(handle as never, "actions", {
     children: createElement(Fragment, null, cancel, confirm),
   });
-  const backdrop = usePart(handle as never, "backdrop", {}, undefined, { portal: true });
+  const backdrop = usePart(
+    handle as never,
+    "backdrop",
+    {
+      ...backdropElement,
+      ...(backdropClassName === undefined ? {} : { className: backdropClassName }),
+      ...(backdropStyle === undefined ? {} : { style: backdropStyle }),
+    },
+    undefined,
+    { portal: true },
+  );
 
   const body = composed
     ? createElement(Fragment, null, content, panel, descriptionContent)

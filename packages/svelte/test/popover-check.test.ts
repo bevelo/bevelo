@@ -5,7 +5,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Popover } from "../src/index";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 
 const apps: Array<Record<string, never>> = [];
 

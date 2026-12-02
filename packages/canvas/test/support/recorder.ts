@@ -9,7 +9,7 @@
 // Only the members the code under test touches exist. A member used without being recorded here
 // fails loudly instead of drawing nothing.
 
-import type { Camera, Rect } from "@ui-kit/core";
+import type { Camera, Rect } from "@bevelo/core";
 import { createCanvasSession } from "../../src/session";
 import type { CanvasSession, CanvasSessionOptions, PointerLike, SurfaceBox, ToolRegistration } from "../../src/session";
 import { memoryDocument } from "../../src/memory";

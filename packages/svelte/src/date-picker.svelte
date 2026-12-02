@@ -4,9 +4,9 @@
   // anchors the panel to the field; Svelte owns the elements and the nested
   // calendar. Choosing a date hands focus back to the opener the machine
   // names.
-  import { datePickerPrimitive, resolvePlacement } from "@ui-kit/core";
-  import { positionElement } from "@ui-kit/core";
-  import type { CivilDate } from "@ui-kit/date";
+  import { datePickerPrimitive, resolvePlacement } from "@bevelo/core";
+  import { positionElement } from "@bevelo/core";
+  import type { CivilDate } from "@bevelo/date";
   import { onDestroy, type Snippet } from "svelte";
   import { usePrimitive, partProps, portal, bindPartAction } from "./headless.svelte";
   import Calendar from "./calendar.svelte";
@@ -44,13 +44,14 @@
     }),
   );
 
+  const _uid = $props.id();
   const handle = usePrimitive(datePickerPrimitive, () => ({
     value, defaultValue, min, max, today, isDateDisabled, open, disabled, readOnly,
     name, required, label, locale, weekStartsOn, hint, clearable, presets, defaultOpen,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
     onOpenChange: onOpenChange ?? onopenchange,
-  } as never));
+  } as never), _uid);
 
   const kernel = handle.api as {
     openedFrom(): string | undefined;

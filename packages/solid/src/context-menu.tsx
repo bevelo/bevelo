@@ -16,13 +16,13 @@
 
 import { createEffect, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Placement, Schedule } from "@ui-kit/core";
-import { contextMenuPrimitive } from "@ui-kit/core/primitives/context-menu";
+import type { Placement, Schedule } from "@bevelo/core";
+import { contextMenuPrimitive } from "@bevelo/core/primitives/context-menu";
 import type {
   PrimitiveContextMenuApi,
   PrimitiveContextMenuOptions,
-} from "@ui-kit/core/primitives/context-menu";
-import type { PrimitiveMenuItem, PrimitiveMenuOpenReason } from "@ui-kit/core/primitives/menu";
+} from "@bevelo/core/primitives/context-menu";
+import type { PrimitiveMenuItem, PrimitiveMenuOpenReason } from "@bevelo/core/primitives/menu";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { Menu } from "./menu";

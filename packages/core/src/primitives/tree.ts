@@ -536,4 +536,7 @@ export const treePrimitive = definePrimitive<
       },
     },
   }),
+  agent: {
+    actions: ["toggle", "focus"],
+  },
 });

@@ -9,7 +9,7 @@
 
 import { inject, provide } from "vue";
 import type { InjectionKey } from "vue";
-import { layerRoot } from "@ui-kit/dom";
+import { layerRoot } from "@bevelo/dom";
 
 const key: InjectionKey<HTMLElement | DocumentFragment | undefined> = Symbol("ui-kit-portal-target");
 

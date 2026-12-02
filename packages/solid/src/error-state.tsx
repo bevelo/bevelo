@@ -1,7 +1,7 @@
 // An error state: what the user sees when a read failed, and the one control that
 // can help.
 //
-// The Solid headless path: `@ui-kit/core`'s errorStatePrimitive owns the shared
+// The Solid headless path: `@bevelo/core`'s errorStatePrimitive owns the shared
 // status layout, the assertive live region and the retry button's contract.
 // Solid owns the elements, so `class`, `style` and `data-*` reach the outer
 // element and the host's icon and actions can be real kit components.
@@ -16,7 +16,7 @@
 
 import { Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { errorStatePrimitive } from "@ui-kit/core";
+import { errorStatePrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 /** The host's own channels: its class spellings, style and data-/aria- attributes. */

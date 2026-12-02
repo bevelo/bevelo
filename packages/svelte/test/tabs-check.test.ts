@@ -4,7 +4,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import Tabs from "../src/tabs.svelte";
-import type { PrimitiveTabsItem } from "@ui-kit/core/primitives/tabs";
+import type { PrimitiveTabsItem } from "@bevelo/core/primitives/tabs";
 
 const apps: Array<Record<string, never>> = [];
 

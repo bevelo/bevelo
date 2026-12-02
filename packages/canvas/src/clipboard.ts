@@ -18,7 +18,7 @@
 //
 // @experimental — first cut of the clipboard; may change in any minor release.
 
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 import { withField } from "./fields";
 import type { CanvasElement } from "./types";
 

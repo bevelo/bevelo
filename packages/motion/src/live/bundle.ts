@@ -19,6 +19,7 @@ import type { KeyframesPolicy, ParsedValue, Policy, PropertyRole, ResolvedPolicy
 import { createTrack } from "./track";
 import type { TrackDeps } from "./track";
 import type { Track, TrackSpec } from "./types";
+import { isTransformChannel } from "./writer";
 
 /** What a value track needs from its stage — TrackDeps minus the numeric intent. */
 export interface ValueTrackDeps extends TrackDeps {
@@ -114,6 +115,8 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
           ...(deps.request === undefined ? {} : { request: deps.request }),
         };
 
+  const inferredRole = spec.role ?? (isTransformChannel(spec.name) ? "transform" : undefined);
+
   /** (Re)creates lane tracks to match a plan's count, keeping existing lanes. */
   const syncLanes = (count: number): void => {
     while (lanes.length < count) {
@@ -124,7 +127,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
             name: `${spec.name}.${i}`,
             intent: () => laneTargets[i] ?? 0,
             ...(spec.policy === undefined ? {} : { policy: spec.policy }),
-            ...(spec.role === undefined ? {} : { role: spec.role }),
+            ...(inferredRole === undefined ? {} : { role: inferredRole }),
           },
           laneDeps,
         ),
@@ -158,7 +161,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
         name: spec.name + ".keyframes",
         intent: () => Math.max(0, values.length - 1),
         keyframes: () => progressPolicy,
-        ...(spec.role === undefined ? {} : { role: spec.role }),
+        ...(inferredRole === undefined ? {} : { role: inferredRole }),
       }, laneDeps),
       pairs,
       value: values[0] ?? spec.intent(),
@@ -188,8 +191,10 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
   };
 
   /** Decompose current→target and push the per-lane targets. Returns the plan. */
-  const replan = (targetText: string): LanePlan | undefined => {
-    const fromText = jumpText ?? formatCurrent();
+  const replan = (targetText: string, overrideFrom?: string): LanePlan | undefined => {
+    const hadJump = overrideFrom !== undefined || jumpText !== undefined || plan === undefined;
+    const prevCount = plan?.count;
+    const fromText = overrideFrom ?? jumpText ?? formatCurrent();
     const pair = decompose(fromText, targetText);
     if (pair.kind === "jump") {
       // No shared shape: the value becomes the target text and every lane freezes
@@ -207,12 +212,15 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
     laneTargets = pair.to;
     syncLanes(pair.count);
     plan = { count: pair.count, format: pair.format, to: pair.to };
-    // Land the lanes on the decomposition's `from` side first: after a jump the
-    // lane values are stale, and without this the first segment would start from
-    // wherever the last plan left them rather than from the value on screen.
+    // Re-sync lane starting values after jumps/shape switches or significant deviation,
+    // without calling jump() for small color integer/alpha rounding noise so velocity stays intact.
+    const shapeChanged = hadJump || prevCount !== pair.count;
     pair.from.forEach((from, index) => {
       const lane = lanes[index];
-      if (lane !== undefined && lane.value() !== from) lane.jump(from);
+      if (lane === undefined) return;
+      if (shapeChanged ? lane.value() !== from : Math.abs(lane.value() - from) > 0.5) {
+        lane.jump(from);
+      }
     });
     return plan;
   };
@@ -272,17 +280,18 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
         startSequence(frames);
       } else if (signature === undefined && intent !== lastIntent) {
         lastIntent = intent;
+        const currentFrom = sequence !== undefined ? sequence.value : undefined;
         sequence = undefined;
         playedSequence = undefined;
-        replan(intent);
+        replan(intent, currentFrom);
       }
       if (sequence !== undefined) {
         const running = sampleSequence(now);
-        for (const listener of listeners) listener(sequence.value);
+        for (const listener of [...listeners]) listener(sequence.value);
         return running;
       }
       if (jumpText !== undefined) {
-        for (const listener of listeners) listener(jumpText);
+        for (const listener of [...listeners]) listener(jumpText);
         return false;
       }
       let running = false;
@@ -291,7 +300,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
       }
       if (!running) retargeting = false;
       const value = formatCurrent();
-      for (const listener of listeners) listener(value);
+      for (const listener of [...listeners]) listener(value);
       return running;
     },
 
@@ -315,7 +324,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
       }
       lastIntent = spec.intent();
       const value = formatCurrent();
-      for (const listener of listeners) listener(value);
+      for (const listener of [...listeners]) listener(value);
     },
 
     launch(input?: ValueLaunchInput): void {

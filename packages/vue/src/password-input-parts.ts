@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { passwordInputPrimitive } from "@ui-kit/core/primitives/password-input";
+import { passwordInputPrimitive } from "@bevelo/core/primitives/password-input";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

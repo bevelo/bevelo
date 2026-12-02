@@ -8,9 +8,9 @@
 import {
   bindSortableBoard,
   syncSortableBoardParts,
-} from "@ui-kit/core/bindings/sortable-board";
-import { sortableBoardStrictPrimitive } from "@ui-kit/core/primitives/sortable-board-strict";
-import type { PrimitiveSortableBoardContainerInput } from "@ui-kit/core/primitives/sortable-board-strict";
+} from "@bevelo/core/bindings/sortable-board";
+import { sortableBoardStrictPrimitive } from "@bevelo/core/primitives/sortable-board-strict";
+import type { PrimitiveSortableBoardContainerInput } from "@bevelo/core/primitives/sortable-board-strict";
 import { elementBase, hasElementRegistry, registerElement } from "./runtime/index";
 
 type Instance = ReturnType<typeof sortableBoardStrictPrimitive>;

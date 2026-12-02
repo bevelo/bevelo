@@ -5,7 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent, ref } from "vue";
-import { dateInputPrimitive } from "@ui-kit/core";
+import { dateInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const DateInput = defineComponent({

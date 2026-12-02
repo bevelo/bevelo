@@ -1,6 +1,6 @@
 // Recall through the values a field has held, as a hook.
 //
-// The state machine is `createInputHistory` in @ui-kit/core; this file is the part a React
+// The state machine is `createInputHistory` in @bevelo/core; this file is the part a React
 // field needs and the foundation deliberately does not own: a stable instance across renders,
 // and a re-render when the position changes so a counter or an edited recalled value is drawn.
 //
@@ -19,8 +19,8 @@
 // @experimental — the foundation it wraps is @experimental; both become @stable together.
 
 import { useCallback, useRef, useState } from "react";
-import { createInputHistory } from "@ui-kit/core";
-import type { HistoryStep, InputHistory } from "@ui-kit/core";
+import { createInputHistory } from "@bevelo/core";
+import type { HistoryStep, InputHistory } from "@bevelo/core";
 
 /** What {@link useInputHistory} takes. */
 export interface UseInputHistoryOptions<T> {

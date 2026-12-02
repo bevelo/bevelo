@@ -33,7 +33,7 @@ import {
   markDirty,
   markEverythingDirty,
   screenToWorld,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import type {
   Camera,
   DirtyBatch,
@@ -41,7 +41,7 @@ import type {
   Point,
   Rect,
   Size,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import type { CanvasChange, CanvasDocument, CanvasElement, CanvasRenderer } from "./types";
 
 /** What {@link createCanvasEngine} takes. */
@@ -191,7 +191,9 @@ export function createCanvasEngine<T extends CanvasElement>(
    * nothing on the frame after a camera move — a canvas that goes blank when you pan.
    */
   const rewindows = (): void => {
-    visible = cullRect(camera, surface());
+    visible = Number.isFinite(camera.scale) && camera.scale > 0
+      ? cullRect(camera, surface())
+      : { x: 0, y: 0, width: 0, height: 0 };
     batch = dirtyBatch(visible, options.maxDirtyRects === undefined ? {} : { maxRects: options.maxDirtyRects });
     batch = markEverythingDirty(batch);
     // The cache is what erases where an element used to be. After a re-window the whole
@@ -244,10 +246,11 @@ export function createCanvasEngine<T extends CanvasElement>(
 
   // Two frames between the surface size and the backing store is the host's job; what
   // the engine needs on a resize is the new window, which `rewindows` recomputes.
+  const ResizeObserverCtor = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
   const observer =
-    typeof ResizeObserver === "undefined"
+    typeof ResizeObserverCtor !== "function"
       ? undefined
-      : new ResizeObserver(() => {
+      : new ResizeObserverCtor(() => {
           if (!destroyed) rewindows();
         });
   observer?.observe(canvas);
@@ -257,6 +260,46 @@ export function createCanvasEngine<T extends CanvasElement>(
   const toTargets = (elements: readonly T[]): readonly HitTarget[] =>
     elements.map((element) => ({ key: element.id, bounds: element.bounds }));
 
+  const containsWorldPoint = (box: Rect, point: Point): boolean =>
+    point.x >= box.x &&
+    point.x < box.x + box.width &&
+    point.y >= box.y &&
+    point.y < box.y + box.height;
+
+  const containsRect = (outer: Rect, inner: Rect): boolean =>
+    outer.x <= inner.x &&
+    outer.y <= inner.y &&
+    outer.x + outer.width >= inner.x + inner.width &&
+    outer.y + outer.height >= inner.y + inner.height;
+
+  const alignDirtyRect = (
+    rect: Rect,
+    cam: Camera,
+    ratio: { readonly x: number; readonly y: number },
+  ): Rect => {
+    if (
+      !(cam.scale > 0) ||
+      !Number.isFinite(cam.scale) ||
+      !(ratio.x > 0) ||
+      !(ratio.y > 0)
+    ) {
+      return rect;
+    }
+    const sx = cam.scale * ratio.x;
+    const sy = cam.scale * ratio.y;
+    const ox = cam.offset.x * ratio.x;
+    const oy = cam.offset.y * ratio.y;
+    const leftPx = Math.floor(rect.x * sx + ox);
+    const topPx = Math.floor(rect.y * sy + oy);
+    const rightPx = Math.ceil((rect.x + rect.width) * sx + ox);
+    const bottomPx = Math.ceil((rect.y + rect.height) * sy + oy);
+    const x = (leftPx - ox) / sx;
+    const y = (topPx - oy) / sy;
+    const right = (rightPx - ox) / sx;
+    const bottom = (bottomPx - oy) / sy;
+    return { x, y, width: right - x, height: bottom - y };
+  };
+
   // The elements a point may hit, in paint order. A 1×1 world rect at the point: `list` is the only
   // thing that knows what is near it, and asking for a point is asking for the smallest rect that
   // contains one. The host's `hits` then removes the ones whose box holds the point but whose
@@ -264,7 +307,8 @@ export function createCanvasEngine<T extends CanvasElement>(
   const hitCandidates = (world: Point): readonly T[] => {
     const near = document.list({ x: world.x, y: world.y, width: 1, height: 1 });
     const hits = options.hits;
-    return hits === undefined ? near : near.filter((element) => hits(element, world));
+    if (hits === undefined) return near;
+    return near.filter((element) => containsWorldPoint(element.bounds, world) && hits(element, world));
   };
 
   const hitAt = (screenPoint: Point): string | undefined => {
@@ -314,20 +358,24 @@ export function createCanvasEngine<T extends CanvasElement>(
       ctx.scale(camera.scale, camera.scale);
 
       for (const rect of toPaint) {
+        const aligned = alignDirtyRect(rect, camera, ratio);
         ctx.save();
         try {
-          // Clip in world units, then clear the *same* rect: a dirty rect is a world rect,
-          // and `clearRect` under the camera transform clears exactly those pixels.
+          // Clip and clear aligned to device pixels so fractional camera scale or DPR never leaves seams.
           ctx.beginPath();
-          ctx.rect(rect.x, rect.y, rect.width, rect.height);
+          ctx.rect(aligned.x, aligned.y, aligned.width, aligned.height);
           ctx.clip();
-          ctx.clearRect(rect.x, rect.y, rect.width, rect.height);
-          for (const element of document.list(rect)) {
+          ctx.clearRect(aligned.x, aligned.y, aligned.width, aligned.height);
+          for (const element of document.list(aligned)) {
             candidates += 1;
-            // An element crossing two dirty rects is drawn once per rect. Each draw is
-            // clipped to its own rect, so the pixels agree; deduplicating would cost more
-            // than the overdraw for at most a handful of rects.
-            renderer.draw(ctx, element, camera);
+            if (intersectRects(element.bounds, aligned) === undefined) continue;
+            // Isolate canvas state per element so styles or transforms cannot leak across elements.
+            ctx.save();
+            try {
+              renderer.draw(ctx, element, camera);
+            } finally {
+              ctx.restore();
+            }
             drawn += 1;
           }
         } finally {
@@ -349,17 +397,28 @@ export function createCanvasEngine<T extends CanvasElement>(
         // window was already cleared and every visible element redrawn in the per-rect pass.
         const area = intersectRects(claimed ?? visible, visible);
         if (area !== undefined) {
+          const alignedArea = alignDirtyRect(area, camera, ratio);
+          const alreadyPainted = !whole && toPaint.some((rect) => containsRect(rect, area));
           ctx.save();
           try {
             ctx.beginPath();
-            ctx.rect(area.x, area.y, area.width, area.height);
+            ctx.rect(alignedArea.x, alignedArea.y, alignedArea.width, alignedArea.height);
             ctx.clip();
-            ctx.clearRect(area.x, area.y, area.width, area.height);
-            // Everything under the overlay inside this area has to be redrawn: the clear took
-            // the elements with it, and the dirty-rect pass above only covered its own rects.
-            for (const element of document.list(area)) {
-              renderer.draw(ctx, element, camera);
-              drawn += 1;
+            if (!alreadyPainted) {
+              ctx.clearRect(alignedArea.x, alignedArea.y, alignedArea.width, alignedArea.height);
+              // Everything under the overlay inside this area has to be redrawn: the clear took
+              // the elements with it, and the dirty-rect pass above covered other rects.
+              for (const element of document.list(alignedArea)) {
+                candidates += 1;
+                if (intersectRects(element.bounds, alignedArea) === undefined) continue;
+                ctx.save();
+                try {
+                  renderer.draw(ctx, element, camera);
+                } finally {
+                  ctx.restore();
+                }
+                drawn += 1;
+              }
             }
             renderer.drawOverlay?.(ctx, camera);
           } finally {
@@ -379,6 +438,13 @@ export function createCanvasEngine<T extends CanvasElement>(
 
     setCamera(next: Camera): void {
       if (destroyed) return;
+      if (
+        next.scale === camera.scale &&
+        next.offset.x === camera.offset.x &&
+        next.offset.y === camera.offset.y
+      ) {
+        return;
+      }
       camera = next;
       rewindows();
     },

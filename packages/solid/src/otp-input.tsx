@@ -15,8 +15,8 @@
 
 import { For, Show, createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { otpInputPrimitive } from "@ui-kit/core";
-import type { OtpType } from "@ui-kit/core";
+import { otpInputPrimitive } from "@bevelo/core";
+import type { OtpType } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 

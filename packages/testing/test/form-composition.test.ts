@@ -2,8 +2,8 @@
 // owns its own validation lifecycle; bindForm owns submit ordering, invalid
 // prevention, first-invalid focus and native-reset timing.
 
-import { bindForm, bindTextField } from "@ui-kit/core";
-import type { TextFieldBinding } from "@ui-kit/core";
+import { bindForm, bindTextField } from "@bevelo/core";
+import type { TextFieldBinding } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 function inputEvent(target: Element): void {

@@ -6,12 +6,12 @@
 
 import { createContext, useContext, useMemo } from "react";
 import type { ReactNode, Ref } from "react";
-import { sortableStrictPrimitive } from "@ui-kit/core/primitives/sortable-strict";
+import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
 import type {
   PrimitiveSortableStrictApi,
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictState,
-} from "@ui-kit/core/primitives/sortable-strict";
+} from "@bevelo/core/primitives/sortable-strict";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";

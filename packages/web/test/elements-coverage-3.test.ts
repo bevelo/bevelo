@@ -2,7 +2,7 @@
 // shortcut, icon), submenu opening, and the strict runtime's attribute
 // reflection and disconnection paths.
 
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { UiMenuElement } from "../src/elements/menu";
 import { UiSwitchElement } from "../src/elements/switch";

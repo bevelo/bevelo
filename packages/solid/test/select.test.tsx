@@ -7,7 +7,7 @@ import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JSX } from "solid-js";
 import { Select } from "../src/select";
-import type { ListboxOption } from "@ui-kit/core";
+import type { ListboxOption } from "@bevelo/core";
 
 let container: HTMLDivElement | undefined;
 let dispose: (() => void) | undefined;

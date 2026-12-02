@@ -1,6 +1,6 @@
 // An aspect-ratio box: a frame that keeps its shape while its width changes.
 //
-// The Solid headless path: `@ui-kit/core`'s aspectRatioPrimitive owns the
+// The Solid headless path: `@bevelo/core`'s aspectRatioPrimitive owns the
 // frame's attributes and its `aspect-ratio` declaration; Solid owns the element,
 // so `class`, `style` and `data-*` reach the same frame. The host's nodes go
 // into the content part.
@@ -13,7 +13,7 @@
 // release.
 
 import type { JSX } from "solid-js";
-import { aspectRatioPrimitive } from "@ui-kit/core";
+import { aspectRatioPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 /** The host's own channels: its class spellings, style and data-/aria- attributes. */

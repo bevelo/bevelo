@@ -18,8 +18,8 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { errorStatePrimitive } from "@ui-kit/core";
-import type { PrimitiveErrorStateOptions } from "@ui-kit/core";
+import { errorStatePrimitive } from "@bevelo/core";
+import type { PrimitiveErrorStateOptions } from "@bevelo/core";
 import type { JSX } from "solid-js";
 import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";

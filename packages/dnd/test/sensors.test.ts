@@ -87,8 +87,12 @@ describe("pointer sensor", () => {
     harness.move({ x: 10, y: 0 });
     // The first move after activation reports the whole travel since the press —
     // the activating sample's 10px belongs to the drag, not to a dead zone.
-    expect(harness.move({ x: 15, y: 20 })).toEqual([{ type: "move", by: { x: 15, y: 20 } }]);
-    expect(harness.move({ x: 15, y: 25 })).toEqual([{ type: "move", by: { x: 0, y: 5 } }]);
+    expect(harness.move({ x: 15, y: 20 })).toEqual([
+      { type: "move", by: { x: 15, y: 20 }, pointer: { x: 15, y: 20 } },
+    ]);
+    expect(harness.move({ x: 15, y: 25 })).toEqual([
+      { type: "move", by: { x: 0, y: 5 }, pointer: { x: 15, y: 25 } },
+    ]);
   });
 
   it("emits drop and returns to idle on release", () => {

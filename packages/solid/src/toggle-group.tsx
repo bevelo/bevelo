@@ -18,13 +18,13 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { toggleGroupPrimitive } from "@ui-kit/core/primitives/toggle-group";
+import { toggleGroupPrimitive } from "@bevelo/core/primitives/toggle-group";
 import type {
   PrimitiveToggleGroupApi,
   PrimitiveToggleGroupItem,
   PrimitiveToggleGroupOptions,
   PrimitiveToggleGroupState,
-} from "@ui-kit/core/primitives/toggle-group";
+} from "@bevelo/core/primitives/toggle-group";
 import { renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";

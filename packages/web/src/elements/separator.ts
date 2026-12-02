@@ -3,7 +3,7 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { separatorPrimitive } from "@ui-kit/core/primitives/separator";
+import { separatorPrimitive } from "@bevelo/core/primitives/separator";
 import { defineStrictElement } from "../strict/element";
 
 export const UiSeparatorElement = defineStrictElement(separatorPrimitive, {

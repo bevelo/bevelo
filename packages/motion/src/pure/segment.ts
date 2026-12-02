@@ -177,7 +177,9 @@ function settleSeconds(
     if (velocity !== undefined && Math.abs(solution.velocityAt(seconds)) > velocity) return false;
     return true;
   };
-  if (settled(0)) return 0;
+  const canSettleAtZero =
+    distance === undefined || velocity !== undefined || Math.abs(solution.velocityAt(0)) <= 1e-6;
+  if (canSettleAtZero && settled(0)) return 0;
 
   // Same search shape as solveSpring.duration: bound the horizon by doubling, then
   // find the first sampled crossing and bisect it.
@@ -229,7 +231,11 @@ export function springSegment(policy: SpringPolicy, input: SegmentInput): Segmen
     from: number;
     to: number;
     velocity: number;
-  } = { from: input.from, to: input.to, velocity: input.velocity };
+  } = {
+    from: input.from,
+    to: input.to,
+    velocity: input.velocity !== 0 ? input.velocity : (policy.velocity ?? 0),
+  };
   // Assigned conditionally rather than with `stiffness: policy.stiffness`:
   // exactOptionalPropertyTypes treats an explicit `undefined` as a different thing
   // from an absent key, and the solver's own defaults are the absent-key path.
@@ -252,7 +258,8 @@ export function springSegment(policy: SpringPolicy, input: SegmentInput): Segmen
 
 /** A tween segment: an ease over a duration, both with defaults. */
 export function tweenSegment(policy: TweenPolicy, input: SegmentInput): Segment {
-  const durationMs = Math.max(0, policy.durationMs ?? DEFAULT_TWEEN_MS);
+  const rawDuration = policy.durationMs ?? DEFAULT_TWEEN_MS;
+  const durationMs = Number.isFinite(rawDuration) ? Math.max(0, rawDuration) : 0;
   const ease = resolveEase(policy.ease);
   const { from, to } = input;
   if (durationMs === 0) return instantSegment(input);
@@ -261,9 +268,11 @@ export function tweenSegment(policy: TweenPolicy, input: SegmentInput): Segment 
   // function and takes the numeric path. Comparing sampled outputs would be guesswork
   // (a curve can pass through two points and still bend between them).
   const isLinear = ease === linear;
+  const stepMs = Math.min(1, durationMs * 0.25);
 
   const sampleAt = (elapsedMs: number): Evaluated => {
-    const progress = clampProgress(elapsedMs / durationMs);
+    const clamped = clampElapsed(elapsedMs, durationMs);
+    const progress = clampProgress(clamped / durationMs);
     const value = from + (to - from) * ease(progress);
     if (isLinear) {
       // Analytic, and exact at every progress: the slope of a straight line is the
@@ -271,14 +280,13 @@ export function tweenSegment(policy: TweenPolicy, input: SegmentInput): Segment 
       // would read half a slope because one of its samples is clamped.
       return { value, velocity: (to - from) / durationSeconds };
     }
-    // Velocity is only read when the segment is interrupted, so a central
-    // difference is enough and it costs one extra easing evaluation. An analytic
-    // derivative would need every easing to expose one, which is a bigger surface
-    // than the one place that consumes it.
-    const stepMs = 1;
-    const before = ease(clampProgress((elapsedMs - stepMs) / durationMs));
-    const after = ease(clampProgress((elapsedMs + stepMs) / durationMs));
-    return { value, velocity: ((after - before) * (to - from)) / ((2 * stepMs) / 1000) };
+    const left = Math.max(0, clamped - stepMs);
+    const right = Math.min(durationMs, clamped + stepMs);
+    const spanSeconds = (right - left) / 1000;
+    if (spanSeconds <= 0) return { value, velocity: 0 };
+    const before = ease(clampProgress(left / durationMs));
+    const after = ease(clampProgress(right / durationMs));
+    return { value, velocity: ((after - before) * (to - from)) / spanSeconds };
   };
   return {
     durationMs,
@@ -382,7 +390,8 @@ export function keyframesSegment(policy: KeyframesPolicy, input: SegmentInput): 
     return instantSegment({ from: first, to: first, velocity: 0 });
   }
 
-  const durationMs = Math.max(0, policy.durationMs ?? DEFAULT_TWEEN_MS);
+  const rawDuration = policy.durationMs ?? DEFAULT_TWEEN_MS;
+  const durationMs = Number.isFinite(rawDuration) ? Math.max(0, rawDuration) : 0;
   if (durationMs === 0) return instantSegment({ from: first, to: last, velocity: 0 });
 
   const times = resolveTimes(policy.times, values.length);
@@ -396,11 +405,13 @@ export function keyframesSegment(policy: KeyframesPolicy, input: SegmentInput): 
     return easing === undefined ? { at, value } : { at, value, easing };
   });
   const durationSeconds = durationMs / 1000;
+  const stepMs = Math.min(1, durationMs * 0.25);
 
   const valueAt = (elapsedMs: number): number => sampleFrames(frames, clampProgress(elapsedMs / durationMs));
 
   const sampleAt = (elapsedMs: number): Evaluated => {
-    const progress = clampProgress(elapsedMs / durationMs);
+    const clamped = clampElapsed(elapsedMs, durationMs);
+    const progress = clampProgress(clamped / durationMs);
     const value = sampleFrames(frames, progress);
     const index = activeSegment(times, progress);
     if (index < 0) return { value, velocity: 0 };
@@ -414,10 +425,13 @@ export function keyframesSegment(policy: KeyframesPolicy, input: SegmentInput): 
       const endValue = entryAt(values, index + 1);
       return { value, velocity: (endValue - startValue) / ((end - start) * durationSeconds) };
     }
-    const stepMs = 1;
-    const before = valueAt(elapsedMs - stepMs);
-    const after = valueAt(elapsedMs + stepMs);
-    return { value, velocity: (after - before) / ((2 * stepMs) / 1000) };
+    const left = Math.max(0, clamped - stepMs);
+    const right = Math.min(durationMs, clamped + stepMs);
+    const spanSeconds = (right - left) / 1000;
+    if (spanSeconds <= 0) return { value, velocity: 0 };
+    const before = valueAt(left);
+    const after = valueAt(right);
+    return { value, velocity: (after - before) / spanSeconds };
   };
   return { durationMs, at: sampleAt, done: (elapsedMs) => elapsedMs >= durationMs };
 }
@@ -524,8 +538,7 @@ export function inertiaSegment(policy: InertiaPolicy, input: SegmentInput): Segm
     }
   }
 
-  const bounceSeconds = bounce === undefined ? 0 : impactSeconds + bounce.duration();
-  const durationMs = Math.max(restSeconds, bounceSeconds) * 1000;
+  const durationMs = (bounce !== undefined ? impactSeconds + bounce.duration() : restSeconds) * 1000;
 
   const sampleAt = (elapsedMs: number): Evaluated => {
     const seconds = clampElapsed(elapsedMs, durationMs) / 1000;

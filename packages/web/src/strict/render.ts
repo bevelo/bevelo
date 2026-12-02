@@ -13,7 +13,7 @@
 
 // @experimental — the strict adapter surface follows the primitives; it becomes @stable when they do.
 
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 
 export interface Rendered {
   readonly node: HTMLElement | Text;

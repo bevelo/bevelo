@@ -14,8 +14,8 @@ import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import type { Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
-import type { ManualFrameLoop } from "@ui-kit/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
+import type { ManualFrameLoop } from "@bevelo/runtime";
 import type {
   DropAnimationContext,
   MotionProps,

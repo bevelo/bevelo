@@ -24,8 +24,8 @@
 
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { inputPrimitive } from "@ui-kit/core";
-import type { InputPartState, InputType } from "@ui-kit/core";
+import { inputPrimitive } from "@bevelo/core";
+import type { InputPartState, InputType } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 

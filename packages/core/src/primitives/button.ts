@@ -94,7 +94,7 @@ export const buttonPrimitive = definePrimitive<
 //
 // An icon button, an input group and a button group are the same family and are
 // defined in their own modules. They are re-exported here because
-// `@ui-kit/core/primitives/button` is the one primitive subpath the package
+// `@bevelo/core/primitives/button` is the one primitive subpath the package
 // export map declares today; the wrapper packages import from it rather than
 // from a deep path. Adding `./primitives/icon-button`, `./primitives/input-group`
 // and `./primitives/button-group` to packages/core/package.json (and the names

@@ -7,7 +7,7 @@
 // use a fixed seed, so a failure reproduces.
 
 import { describe, expect, it } from "vite-plus/test";
-import type { Point, Rect } from "@ui-kit/core";
+import type { Point, Rect } from "@bevelo/core";
 import {
   ARROW_HALF_WIDTH_FACTOR,
   ARROW_LENGTH_FACTOR,

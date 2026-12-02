@@ -1,4 +1,4 @@
-// @ui-kit/icons — iconography as data, not a dependency.
+// @bevelo/icons — iconography as data, not a dependency.
 //
 // Every component that takes an `icon` prop takes a render description (core's
 // `Child`). This package produces that description from a name: `icon("check")`
@@ -11,7 +11,7 @@
 //    React adapter consume the same call, and neither is imported here.
 // 2. No dependency at all. The description type is declared locally and is
 //    structurally core's `Child`, so a consumer typed against core accepts it. A
-//    `import type { Child } from "@ui-kit/core"` would have cost nothing at
+//    `import type { Child } from "@bevelo/core"` would have cost nothing at
 //    runtime but would have made core and this package depend on each other as
 //    soon as a component ships a default icon; keeping the package leaf-shaped is
 //    what lets core, react and web each depend on it in one direction.

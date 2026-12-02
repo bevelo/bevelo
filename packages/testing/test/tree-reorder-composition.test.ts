@@ -2,8 +2,8 @@
 // projection/focus/expansion; bindTreeReorder owns pointer drag and structural
 // drop intent; moveTreeNode is the pure write the host chooses to accept.
 
-import { bindTree, bindTreeReorder, moveTreeNode, validateTreeMove, treeCollection } from "@ui-kit/core";
-import type { TreeMoveRequest } from "@ui-kit/core";
+import { bindTree, bindTreeReorder, moveTreeNode, validateTreeMove, treeCollection } from "@bevelo/core";
+import type { TreeMoveRequest } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 if (typeof globalThis.PointerEvent === "undefined") {

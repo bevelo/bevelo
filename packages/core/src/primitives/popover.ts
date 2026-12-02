@@ -38,8 +38,8 @@ import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import type { Placement } from "../engines/positioning";
 import { bindPopoverRoot } from "../bindings/popup-behavior";
-import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@ui-kit/runtime";
-import type { LayerPhase } from "@ui-kit/runtime";
+import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
+import type { LayerPhase } from "@bevelo/runtime";
 
 export type PrimitivePopoverOptions = {
   /** The host's value. A present value makes the panel controlled. */
@@ -285,6 +285,7 @@ export const popoverPrimitive = definePrimitive<
           "aria-modal": open && options.modal === true ? "true" : undefined,
           "data-slot": "popover-content",
           "data-state": open ? "open" : "closed",
+          "data-open": open ? "" : undefined,
           "data-disabled": disabled ? "" : undefined,
           // The exit attributes the ported stylesheets select; `inert` keeps the
           // fading panel out of the keyboard order and the a11y tree.
@@ -301,5 +302,9 @@ export const popoverPrimitive = definePrimitive<
         bind: bindPopoverRoot,
       },
     };
+  },
+  agent: {
+    slot: ["root", "trigger"],
+    actions: ["open", "close", "toggle"],
   },
 });

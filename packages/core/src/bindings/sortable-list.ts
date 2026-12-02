@@ -10,7 +10,7 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { announceDrag, measureLayoutRects, startAutoscroll } from "@ui-kit/dnd";
+import { announceDrag, measureLayoutRects, startAutoscroll } from "@bevelo/dnd";
 import type { PrimitiveBoundContext } from "../primitive";
 import type {
   PrimitiveSortableStrictApi,

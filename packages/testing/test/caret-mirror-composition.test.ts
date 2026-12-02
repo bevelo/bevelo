@@ -2,7 +2,7 @@
 // prove the lifecycle and safety contract: measurement cannot throw, anchors are
 // owned and removed, and dismissal treats the field as part of the caret region.
 
-import { caretBoxAt, createCaretAnchor, createCaretPanel, mirrorCaret, placeCaretAnchor } from "@ui-kit/core";
+import { caretBoxAt, createCaretAnchor, createCaretPanel, mirrorCaret, placeCaretAnchor } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 function field(value = "hello @ada"): HTMLTextAreaElement {

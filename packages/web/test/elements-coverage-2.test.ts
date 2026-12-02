@@ -1,7 +1,7 @@
 // Second coverage pass: tabs keyboard and indicator, menu submenus, select
 // search branches, toast dismissal channels.
 
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { UiTabsElement } from "../src/elements/tabs";
 import { UiMenuElement } from "../src/elements/menu";

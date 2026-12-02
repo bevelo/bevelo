@@ -5,8 +5,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
-import { treeGridCellValue, treeGridColumns, treeGridPrimitive } from "@ui-kit/core/primitives/tree-grid";
+import type { TreeGridColumn, TreeItem } from "@bevelo/core";
+import { treeGridCellValue, treeGridColumns, treeGridPrimitive } from "@bevelo/core/primitives/tree-grid";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
 

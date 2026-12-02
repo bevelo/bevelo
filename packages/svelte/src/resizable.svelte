@@ -2,7 +2,7 @@
   // The Svelte adapter for `Resizable` on the headless path: the primitive owns
   // the layout machine; the dom probes measure and settle drags; Svelte owns
   // the panels. Panel content is the host's snippet, dealt by index.
-  import { resizablePrimitive } from "@ui-kit/core";
+  import { resizablePrimitive } from "@bevelo/core";
   import type { Snippet } from "svelte";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
@@ -14,10 +14,11 @@
     onresize = undefined, onResize = undefined, ...rest
   }: Record<string, unknown> & { children?: Snippet | readonly Snippet[] } = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(resizablePrimitive, () => ({
     direction, panels, disabled, label,
     onResize: onResize ?? onresize,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const panelList = $derived(panels as readonly { id: string }[]);

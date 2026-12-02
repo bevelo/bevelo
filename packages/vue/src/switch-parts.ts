@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { switchPrimitive } from "@ui-kit/core/primitives/switch";
+import { switchPrimitive } from "@bevelo/core/primitives/switch";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

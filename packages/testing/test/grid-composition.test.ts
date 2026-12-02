@@ -2,7 +2,7 @@
 // engine (engines/grid) was public but had no DOM wiring at all — bindGridFocus
 // is the slice that turns it into a composable behavior.
 
-import { bindGridFocus, bindTypeahead } from "@ui-kit/core";
+import { bindGridFocus, bindTypeahead } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 function press(target: Element, key: string, init: KeyboardEventInit = {}): void {

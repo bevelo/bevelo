@@ -202,10 +202,14 @@ describe("withModifiers", () => {
     expect(drag.press({ x: 0, y: 0 })).toEqual([{ type: "start", id: "card", atTime: 0 }]);
     expect(drag.move({ x: 5, y: 0 })).toEqual([{ type: "activate" }]);
     // The pointer moved (30, 20); the item may only move on y.
-    expect(drag.move({ x: 35, y: 20 })).toEqual([{ type: "move", by: { x: 0, y: 20 } }]);
+    expect(drag.move({ x: 35, y: 20 })).toEqual([
+      { type: "move", by: { x: 0, y: 20 }, pointer: { x: 35, y: 20 } },
+    ]);
     // The next raw move is still (0, 20) but the emitted delta is relative to the
     // position the chain already produced, so the session accumulates the right total.
-    expect(drag.move({ x: 35, y: 40 })).toEqual([{ type: "move", by: { x: 0, y: 20 } }]);
+    expect(drag.move({ x: 35, y: 40 })).toEqual([
+      { type: "move", by: { x: 0, y: 20 }, pointer: { x: 35, y: 40 } },
+    ]);
   });
 
   it("runs the chain before the drop target is resolved", () => {
@@ -257,15 +261,21 @@ describe("withModifiers", () => {
     drag.press({ x: 0, y: 0 });
     drag.move({ x: 5, y: 0 });
     // 30 snaps back to 0; 60 snaps forward to 100.
-    expect(drag.move({ x: 35, y: 0 })).toEqual([{ type: "move", by: { x: 0, y: 0 } }]);
-    expect(drag.move({ x: 65, y: 0 })).toEqual([{ type: "move", by: { x: 100, y: 0 } }]);
+    expect(drag.move({ x: 35, y: 0 })).toEqual([
+      { type: "move", by: { x: 0, y: 0 }, pointer: { x: 35, y: 0 } },
+    ]);
+    expect(drag.move({ x: 65, y: 0 })).toEqual([
+      { type: "move", by: { x: 100, y: 0 }, pointer: { x: 65, y: 0 } },
+    ]);
     expect(drag.release({ x: 65, y: 0 })).toEqual([{ type: "drop" }]);
 
     drag.press({ x: 0, y: 0 });
     drag.move({ x: 5, y: 0 });
     // A fresh drag starts at its own origin: this is 30 from zero, not 90 with the
     // first drag's translation still accumulated, and must snap back to 0.
-    expect(drag.move({ x: 35, y: 0 })).toEqual([{ type: "move", by: { x: 0, y: 0 } }]);
+    expect(drag.move({ x: 35, y: 0 })).toEqual([
+      { type: "move", by: { x: 0, y: 0 }, pointer: { x: 35, y: 0 } },
+    ]);
   });
 
   it("reads the drag's origin rect once, so a re-measure cannot double count", () => {
@@ -279,9 +289,13 @@ describe("withModifiers", () => {
     drag.press({ x: 0, y: 0 });
     drag.move({ x: 5, y: 0 });
     // The first move after activation reports the whole travel since the press.
-    expect(drag.move({ x: 15, y: 5 })).toEqual([{ type: "move", by: { x: 15, y: 5 } }]);
+    expect(drag.move({ x: 15, y: 5 })).toEqual([
+      { type: "move", by: { x: 15, y: 5 }, pointer: { x: 15, y: 5 } },
+    ]);
     // The second measurement reports the item 500px away; the drag must not jump.
-    expect(drag.move({ x: 25, y: 10 })).toEqual([{ type: "move", by: { x: 10, y: 5 } }]);
+    expect(drag.move({ x: 25, y: 10 })).toEqual([
+      { type: "move", by: { x: 10, y: 5 }, pointer: { x: 25, y: 10 } },
+    ]);
   });
 
   it("re-reads the viewport on every move, so a resize re-clamps the drag", () => {
@@ -292,9 +306,13 @@ describe("withModifiers", () => {
     }));
     drag.press({ x: 0, y: 0 });
     drag.move({ x: 5, y: 0 });
-    expect(drag.move({ x: 705, y: 0 })).toEqual([{ type: "move", by: { x: 700, y: 0 } }]);
+    expect(drag.move({ x: 705, y: 0 })).toEqual([
+      { type: "move", by: { x: 700, y: 0 }, pointer: { x: 705, y: 0 } },
+    ]);
     width = 500;
     // Same pointer position, narrower window: the item is pulled back to the new edge.
-    expect(drag.move({ x: 705, y: 0 })).toEqual([{ type: "move", by: { x: -300, y: 0 } }]);
+    expect(drag.move({ x: 705, y: 0 })).toEqual([
+      { type: "move", by: { x: -300, y: 0 }, pointer: { x: 705, y: 0 } },
+    ]);
   });
 });

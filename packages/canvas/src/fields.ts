@@ -11,7 +11,7 @@
 //
 // @experimental — follows the element shape; may change in any minor release.
 
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 import type { CanvasElement } from "./types";
 
 /** The four field names that write one component of `bounds`. */
@@ -37,9 +37,11 @@ export function readField<T extends CanvasElement>(element: T, field: string): u
  * is already stored, so a caller can tell a no-op from a change by identity.
  */
 export function withField<T extends CanvasElement>(element: T, field: string, value: unknown): T {
+  if (field === "id") return element;
   if (Object.is(readField(element, field), value)) return element;
   if (isGeometryField(field)) {
-    const bounds: Rect = { ...element.bounds, [field]: value as number };
+    if (typeof value !== "number" || !Number.isFinite(value)) return element;
+    const bounds: Rect = { ...element.bounds, [field]: value };
     return { ...element, bounds } as T;
   }
   // The cast is the port's arithmetic: a caller may write any field name, and `T` cannot say which.

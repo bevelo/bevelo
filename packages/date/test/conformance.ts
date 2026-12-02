@@ -1,4 +1,4 @@
-// Conformance suite for @ui-kit/date.
+// Conformance suite for @bevelo/date.
 //
 // docs/LIBRARY-PARITY.md §3.2: one function per domain that any implementation —
 // this package, or an adapter over date-fns — must pass, so "can we swap it?" is

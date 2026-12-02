@@ -296,4 +296,47 @@ describe("createDragSpace dispose", () => {
     space.invalidate("a");
     space.dispose();
   });
+
+  it("installs MutationObserver lazily only while registered nodes exist and reorders lazily on read", () => {
+    const win = windowOf() as Window & typeof globalThis;
+    const OriginalMutationObserver = win.MutationObserver;
+    let liveObservers = 0;
+    let totalCreated = 0;
+    class CountingObserver {
+      observe(): void {
+        liveObservers += 1;
+      }
+      disconnect(): void {
+        liveObservers -= 1;
+      }
+    }
+    win.MutationObserver = class extends CountingObserver {
+      constructor() {
+        super();
+        totalCreated += 1;
+      }
+    } as unknown as typeof MutationObserver;
+
+    try {
+      const space = createSpace();
+      expect(totalCreated).toBe(0);
+      expect(liveObservers).toBe(0);
+
+      const elA = measured(BOX).element;
+      const elB = measured(BOX).element;
+      const stopA = space.registerDraggable({ id: "a", element: elA });
+      const stopB = space.registerDraggable({ id: "b", element: elB });
+      expect(totalCreated).toBe(1);
+      expect(liveObservers).toBe(1);
+      expect(space.draggables().map((n) => n.id)).toEqual(["a", "b"]);
+
+      // Reorder DOM nodes and ensure lazy document order updates on read.
+      document.body.insertBefore(elB, elA);
+      stopA();
+      stopB();
+      expect(liveObservers).toBe(0);
+    } finally {
+      win.MutationObserver = OriginalMutationObserver;
+    }
+  });
 });

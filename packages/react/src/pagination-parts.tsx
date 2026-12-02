@@ -11,7 +11,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { paginationPrimitive } from "@ui-kit/core/primitives/pagination";
+import { paginationPrimitive } from "@bevelo/core/primitives/pagination";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

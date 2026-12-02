@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { itemPrimitive } from "@ui-kit/core/primitives/item";
+  import { itemPrimitive } from "@bevelo/core/primitives/item";
   import PartsRoot from "../src/parts-root.svelte";
   import PartsPart from "../src/parts-part.svelte";
 

@@ -3,8 +3,8 @@
  */
 import { createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { accordionPrimitive } from "@ui-kit/core";
-import type { AccordionItem } from "@ui-kit/core";
+import { accordionPrimitive } from "@bevelo/core";
+import type { AccordionItem } from "@bevelo/core";
 import { renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";

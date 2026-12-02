@@ -7,7 +7,7 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import type { ActivationConstraints, FrameLoop, Rect, RectCache } from "@ui-kit/runtime";
+import type { ActivationConstraints, FrameLoop, Rect, RectCache } from "@bevelo/runtime";
 import type { Strategy } from "../collision";
 import type { Point } from "../geometry";
 import type { Modifier } from "../modifiers";

@@ -2,9 +2,9 @@
  * @experimental
  */
 import { useRef } from "react";
-import { createPinchGesture } from "@ui-kit/motion";
-import type { PinchSnapshot, Stage } from "@ui-kit/motion";
-import type { FrameLoop } from "@ui-kit/runtime";
+import { createPinchGesture } from "@bevelo/motion";
+import type { PinchSnapshot, Stage } from "@bevelo/motion";
+import type { FrameLoop } from "@bevelo/runtime";
 import { compatFrame, refuse } from "./compat-internal";
 import { useIsomorphicLayoutEffect } from "./primitive";
 

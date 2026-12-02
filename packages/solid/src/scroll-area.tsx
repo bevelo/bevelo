@@ -12,12 +12,12 @@
 // @stable — follows semver.
 
 import type { JSX } from "solid-js";
-import type { Child } from "@ui-kit/core";
-import { scrollAreaPrimitive } from "@ui-kit/core/primitives/scroll-area";
+import type { Child } from "@bevelo/core";
+import { scrollAreaPrimitive } from "@bevelo/core/primitives/scroll-area";
 import type {
   ScrollAreaOrientation,
   ScrollPosition,
-} from "@ui-kit/core/primitives/scroll-area";
+} from "@bevelo/core/primitives/scroll-area";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 import { descriptionNodes } from "./headless-props";

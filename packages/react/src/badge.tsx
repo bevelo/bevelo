@@ -15,8 +15,8 @@
 
 import { createElement, Fragment } from "react";
 import type { ReactNode, Ref } from "react";
-import { badgePrimitive } from "@ui-kit/core";
-import type { BadgeVariant, Child } from "@ui-kit/core";
+import { badgePrimitive } from "@bevelo/core";
+import type { BadgeVariant, Child } from "@bevelo/core";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import { contentOf } from "./slot-content";

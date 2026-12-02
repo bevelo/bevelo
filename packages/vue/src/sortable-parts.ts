@@ -10,7 +10,7 @@
 // @experimental — the composition surface follows the primitive; it becomes
 // @stable when the primitive does.
 
-import { sortableStrictPrimitive } from "@ui-kit/core/primitives/sortable-strict";
+import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

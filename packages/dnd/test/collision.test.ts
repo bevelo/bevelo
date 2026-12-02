@@ -4,6 +4,7 @@ import {
   closestCorners,
   closestEdge,
   composeStrategies,
+  createSpatialIndex,
   nearestEdge,
   pointerWithin,
   rectIntersection,
@@ -226,5 +227,72 @@ describe("withHysteresis", () => {
     answering = true;
     // The pass broke the streak, so this is a fresh argmin, not a held answer.
     expect(gated(at("a", 155))?.id).toBe("rival");
+  });
+
+  it("applies deadband magnitude properly for signed closestEdge strategies", () => {
+    const strategy = withHysteresis(closestEdge(), () => 12);
+    // Home: top edge at y=75, bottom at y=125. Rival: top at y=175, bottom at y=225.
+    // Active rect centre at y=130 -> distance to home bottom is 5 (score +5), to rival top is 45 (score -45).
+    expect(strategy(at("a", 130))?.id).toBe("home");
+    // Centre at y=155 -> distance to home bottom is 30, to rival top is 20 -> lead is 10 <= band 12 -> holds home.
+    expect(strategy(at("a", 155))?.id).toBe("home");
+    // Centre at y=160 -> distance to home bottom is 35, to rival top is 15 -> lead is 20 > 12 -> switches to rival.
+    expect(strategy(at("a", 160))?.id).toBe("rival");
+  });
+});
+
+describe("spatial index and dual-mode pointerWithin", () => {
+  it("matches linear rectIntersection and pointerWithin across 200+ candidates", () => {
+    const many: CollisionCandidate[] = [];
+    for (let row = 0; row < 20; row += 1) {
+      for (let col = 0; col < 12; col += 1) {
+        const id = `cell-${row}-${col}`;
+        many.push(candidate(id, rect(col * 80, row * 60, 70, 50)));
+      }
+    }
+    const broken = candidate("broken", rect(Number.NaN, 0, 50, 50));
+    const all = [broken, ...many];
+    const spatialIndex = createSpatialIndex(all);
+    expect(spatialIndex.size).toBe(all.length);
+
+    const probes: readonly Rect[] = [
+      rect(100, 100, 90, 70),
+      rect(620, 480, 60, 45),
+      rect(2000, 2000, 40, 40),
+    ];
+    for (const active of probes) {
+      const linear = rectIntersection({ active: { id: "active", rect: active }, candidates: all });
+      const indexed = rectIntersection({
+        active: { id: "active", rect: active },
+        candidates: all,
+        spatialIndex,
+      });
+      expect(indexed).toEqual(linear);
+    }
+
+    const pt = { x: 185, y: 145 };
+    expect(pointerWithin(pt)({ active: { id: "active", rect: rect(0, 0, 10, 10) }, candidates: all, spatialIndex })).toEqual(
+      pointerWithin(pt)({ active: { id: "active", rect: rect(0, 0, 10, 10) }, candidates: all }),
+    );
+  });
+
+  it("supports direct CollisionInput calls using input.pointer or active center fallback", () => {
+    const targets = [
+      candidate("outer", rect(0, 0, 200, 200)),
+      candidate("inner", rect(50, 50, 40, 40)),
+    ];
+    expect(
+      pointerWithin({
+        active: { id: "drag", rect: rect(0, 0, 20, 20) },
+        candidates: targets,
+        pointer: { x: 60, y: 60 },
+      })?.id,
+    ).toBe("inner");
+    expect(
+      pointerWithin({
+        active: { id: "drag", rect: rect(60, 60, 20, 20) },
+        candidates: targets,
+      })?.id,
+    ).toBe("inner");
   });
 });

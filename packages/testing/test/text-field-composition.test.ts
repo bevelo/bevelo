@@ -2,8 +2,8 @@
 // binding owns ids, hints, validation lifecycle and error reachability; the
 // host owns the field markup and the input's value.
 
-import { bindTextField } from "@ui-kit/core";
-import type { TextFieldBinding, TextFieldBindingOptions } from "@ui-kit/core";
+import { bindTextField } from "@bevelo/core";
+import type { TextFieldBinding, TextFieldBindingOptions } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 function inputEvent(target: Element): void {

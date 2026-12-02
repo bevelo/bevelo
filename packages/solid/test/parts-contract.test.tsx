@@ -20,7 +20,7 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { createComponent, type JSX } from "solid-js";
 import { render } from "solid-js/web";
-import * as core from "@ui-kit/core";
+import * as core from "@bevelo/core";
 
 import * as accordionParts from "../src/accordion-parts";
 import * as alertParts from "../src/alert-parts";
@@ -205,7 +205,7 @@ describe("hand-written solid composition surfaces", () => {
     it(name + " renders every part with the primitive's tag and attributes", () => {
       const factory = (core as unknown as Record<string, PrimitiveFactory>)[surface.primitive];
       if (factory === undefined) {
-        throw new Error("@ui-kit/core exports no " + surface.primitive);
+        throw new Error("@bevelo/core exports no " + surface.primitive);
       }
       const props = PROPS[name] ?? {};
       // Pinned ids: the contract is the seed, not the generated id, so the instance in this

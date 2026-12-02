@@ -26,8 +26,8 @@
 // @experimental — the shape may change in any minor release; it becomes stable
 // when a component ships on it (docs/FOUNDATION-PLAN.md).
 
-import { dayOfWeek, toEpochDay } from "@ui-kit/date";
-import type { Weekday } from "@ui-kit/date";
+import { dayOfWeek, toEpochDay } from "@bevelo/date";
+import type { Weekday } from "@bevelo/date";
 import { compareDays, isDayKey, shiftDays } from "./day";
 import type { DayKey, DayWindow } from "./day";
 

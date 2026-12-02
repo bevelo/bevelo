@@ -64,7 +64,7 @@ function Counter() {
 afterEach(() => {
   // The kit's layer root outlives body.innerHTML: empty it so each test sees
   // only its own portalled panel.
-  for (const root of document.querySelectorAll<HTMLElement>("[data-example]")) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-ui-layer-root]")) {
     root.replaceChildren();
     root.remove();
   }

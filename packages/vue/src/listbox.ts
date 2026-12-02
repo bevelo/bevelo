@@ -5,8 +5,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { listboxPrimitive } from "@ui-kit/core";
-import type { OptionSection } from "@ui-kit/core";
+import { listboxPrimitive } from "@bevelo/core";
+import type { OptionSection } from "@bevelo/core";
 
 type OptionEntry = OptionSection["options"][number];
 import { usePrimitive, renderPart } from "./headless";

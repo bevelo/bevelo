@@ -9,7 +9,7 @@
 
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { meterPrimitive } from "@ui-kit/core";
+import { meterPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 export type MeterProps = {

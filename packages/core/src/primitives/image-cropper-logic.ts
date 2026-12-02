@@ -5,7 +5,7 @@
 
 import type {
   CancelReason,
-} from "@ui-kit/dnd";
+} from "@bevelo/dnd";
 import type { CropRect, Size } from "../foundation/image";
 
 // An image cropper: a viewport showing part of an image, a draggable image
@@ -17,7 +17,7 @@ import type { CropRect, Size } from "../foundation/image";
 //               the image covering the viewport (no DOM, no state)
 //   the machine idle | pending | dragging, with zoom and offsets in its context
 //
-// The gesture comes from @ui-kit/dnd's pointer sensor: a press is pending until
+// The gesture comes from @bevelo/dnd's pointer sensor: a press is pending until
 // the pointer travels, and only then does it become a drag. That is what lets a
 // click on the viewport still be a click, and it is the same sensor the sortable
 // list uses, so one gesture contract serves both.

@@ -73,6 +73,24 @@ describe("horizontal", () => {
     expect(element.scrollTop).toBe(0);
     virtualizer.destroy();
   });
+
+  it("measures element width along the horizontal axis", () => {
+    const element = surface({ width: 200, height: 80 });
+    const ranges: Range[] = [];
+    const virtualizer = make(element, { horizontal: true, count: 10, itemSize: 50 }, ranges);
+    virtualizer.update();
+
+    const col = document.createElement("div");
+    col.dataset["index"] = "0";
+    Object.defineProperty(col, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({ x: 0, y: 0, width: 120, height: 40, top: 0, left: 0, right: 120, bottom: 40 }),
+    });
+    virtualizer.measureElement(col);
+    expect(virtualizer.sizeOf(0)).toBe(120);
+    expect(virtualizer.offsetOf(1)).toBe(120);
+    virtualizer.destroy();
+  });
 });
 
 describe("scrollMargin", () => {

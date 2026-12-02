@@ -9,9 +9,9 @@
  * @experimental
  */
 
-import { formatISODate } from "@ui-kit/date";
-import type { CivilDate } from "@ui-kit/date";
-import { tablePressBelongsToRow, treeGridPressBelongsToRow } from "@ui-kit/dom";
+import { formatISODate } from "@bevelo/date";
+import type { CivilDate } from "@bevelo/date";
+import { tablePressBelongsToRow, treeGridPressBelongsToRow } from "@bevelo/dom";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 
 const roots = new WeakMap<object, HTMLElement>();

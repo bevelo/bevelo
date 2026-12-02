@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { carouselPrimitive } from "@ui-kit/core/primitives/carousel";
+import { carouselPrimitive } from "@bevelo/core/primitives/carousel";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

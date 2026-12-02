@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { toastPrimitive } from "@ui-kit/core/primitives/toast";
+import { toastPrimitive } from "@bevelo/core/primitives/toast";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

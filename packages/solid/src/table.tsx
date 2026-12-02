@@ -32,16 +32,16 @@ import type {
   TableRow,
   TableSelectionMode,
   TableSort,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import {
   tableCellValue,
   tablePrimitive,
-} from "@ui-kit/core/primitives/table";
+} from "@bevelo/core/primitives/table";
 import type {
   PrimitiveTableApi,
   PrimitiveTableOptions,
   PrimitiveTableState,
-} from "@ui-kit/core/primitives/table";
+} from "@bevelo/core/primitives/table";
 import { childNodes } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";

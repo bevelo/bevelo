@@ -11,9 +11,9 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { prefersReducedMotion } from "@ui-kit/dom";
-import { animate, createScheduler, springFromDuration } from "@ui-kit/motion";
-import type { Animation, Scheduler } from "@ui-kit/motion";
+import { prefersReducedMotion } from "@bevelo/dom";
+import { animate, createScheduler, springFromDuration } from "@bevelo/motion";
+import type { Animation, Scheduler } from "@bevelo/motion";
 import {
   DEFAULT_SETTLE,
   pickerIndex,

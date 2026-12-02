@@ -13,7 +13,7 @@
 //
 // @stable — follows semver.
 
-import type { Child, AttrValue } from "@ui-kit/core";
+import type { Child, AttrValue } from "@bevelo/core";
 
 const SKIPPED = new Set(["script", "style"]);
 const SKIPPED_ATTRIBUTES = new Set(["contenteditable", "style"]);

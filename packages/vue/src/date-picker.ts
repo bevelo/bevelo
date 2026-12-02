@@ -6,10 +6,10 @@
 // @stable — follows semver.
 
 import { defineComponent, ref, h, Fragment, watchPostEffect, onBeforeUnmount, computed } from "vue";
-import { datePickerPrimitive, resolvePlacement } from "@ui-kit/core";
-import type { CivilDate } from "@ui-kit/date";
-import { positionElement } from "@ui-kit/core";
-import type { PositionBinding, PositionElementOptions } from "@ui-kit/core";
+import { datePickerPrimitive, resolvePlacement } from "@bevelo/core";
+import type { CivilDate } from "@bevelo/date";
+import { positionElement } from "@bevelo/core";
+import type { PositionBinding, PositionElementOptions } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { Calendar } from "./calendar";

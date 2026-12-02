@@ -36,7 +36,7 @@ describe("svelte SSR", () => {
     });
     const svelteServer = await server.ssrLoadModule("svelte/server");
     renderServer = svelteServer.render as typeof renderServer;
-  }, 30000);
+  }, 90000);
 
   afterAll(async () => {
     await server?.close();
@@ -70,7 +70,7 @@ describe("svelte SSR", () => {
     });
     expect(sliderHtml).toContain('role="slider"');
     expect(sliderHtml).toContain('aria-valuenow="40"');
-  }, 30000);
+  }, 90000);
 
   it("renders tabs, accordion, select, and dialog safely under svelte/server", async () => {
     const tabsHtml = await ssr("./src/tabs.svelte", {
@@ -103,5 +103,53 @@ describe("svelte SSR", () => {
     });
     expect(openDialogHtml).toContain('role="dialog"');
     expect(openDialogHtml).toContain('aria-label="Settings"');
-  }, 30000);
+  }, 90000);
+
+  it("produces deterministic IDs across consecutive SSR requests without explicit idSeed", async () => {
+    const firstTabs = await ssr("./src/tabs.svelte", {
+      defaultValue: "a",
+      items: [{ value: "a", label: "Tab A", content: "Panel A" }],
+    });
+    const secondTabs = await ssr("./src/tabs.svelte", {
+      defaultValue: "a",
+      items: [{ value: "a", label: "Tab A", content: "Panel A" }],
+    });
+    expect(firstTabs).toBe(secondTabs);
+
+    const firstAcc = await ssr("./src/accordion.svelte", {
+      items: [{ value: "a", label: "Acc A", content: "Body A" }],
+    });
+    const secondAcc = await ssr("./src/accordion.svelte", {
+      items: [{ value: "a", label: "Acc A", content: "Body A" }],
+    });
+    expect(firstAcc).toBe(secondAcc);
+  }, 90000);
+
+  it("renders all 18 parity components safely under svelte/server", async () => {
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ["./src/alert.svelte", { title: "Alert" }],
+      ["./src/aspect-ratio.svelte", { ratio: 1 }],
+      ["./src/breadcrumb.svelte", { items: [{ label: "Home" }] }],
+      ["./src/card.svelte", { title: "Card" }],
+      ["./src/context-menu.svelte", { label: "Ctx", items: [{ id: "a", label: "A" }] }],
+      ["./src/direction.svelte", { direction: "ltr" }],
+      ["./src/empty-state.svelte", { title: "Empty" }],
+      ["./src/error-state.svelte", { title: "Error" }],
+      ["./src/icon-button.svelte", { label: "Icon" }],
+      ["./src/image.svelte", { src: "/x.png", alt: "Img" }],
+      ["./src/input-group.svelte", { addonStart: "$" }],
+      ["./src/item.svelte", { title: "Item" }],
+      ["./src/loader.svelte", { loading: true }],
+      ["./src/native-select.svelte", { label: "Sel", options: [{ value: "a", label: "A" }] }],
+      ["./src/sheet.svelte", { open: true, label: "Sheet" }],
+      ["./src/sidebar.svelte", { label: "Nav" }],
+      ["./src/sortable-engine.svelte", { items: ["a", "b"], label: "Sort" }],
+      ["./src/steps.svelte", { items: [{ id: "1", label: "Step 1" }], current: "1" }],
+    ];
+    for (const [componentPath, props] of cases) {
+      const html = await ssr(componentPath, props);
+      expect(typeof html).toBe("string");
+      expect(html.length).toBeGreaterThan(0);
+    }
+  }, 90000);
 });

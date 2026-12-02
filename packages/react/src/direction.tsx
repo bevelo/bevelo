@@ -1,6 +1,6 @@
 // A writing-direction provider.
 //
-// The headless path: `@ui-kit/core`'s directionPrimitive owns the `dir`
+// The headless path: `@bevelo/core`'s directionPrimitive owns the `dir`
 // attribute and nothing else. The DOM's inherited direction is the context — a
 // portalled panel asks its own ancestor rather than a kit context that the
 // portal would leave behind — so the provider's whole job is to put the
@@ -13,8 +13,8 @@
 // @experimental — the core primitive is new; the shape may change in any minor
 // release.
 
-import { directionPrimitive } from "@ui-kit/core";
-import type { Direction as DirectionValue } from "@ui-kit/core";
+import { directionPrimitive } from "@bevelo/core";
+import type { Direction as DirectionValue } from "@bevelo/core";
 import type { ReactNode } from "react";
 import { hostChannelProps } from "./host-channels";
 import type { HostChannels, RenderableProps } from "./host-channels";

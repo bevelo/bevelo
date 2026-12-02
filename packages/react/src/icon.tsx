@@ -1,8 +1,8 @@
 /**
  * @stable
  */
-import { icon } from "@ui-kit/icons";
-import type { IconName, IconOptions } from "@ui-kit/icons";
+import { icon } from "@bevelo/icons";
+import type { IconName, IconOptions } from "@bevelo/icons";
 import { createElement } from "react";
 
 /**

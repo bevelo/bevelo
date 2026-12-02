@@ -2,26 +2,27 @@
 // and what it exports is the kit that already exists rather than a second copy.
 //
 // Two rules make this a parity test and not a smoke test. The subpaths are
-// imported by package name ("@ui-kit/react/color"), so a missing or mis-pointed
+// imported by package name ("@bevelo/react/color"), so a missing or mis-pointed
 // entry in package.json fails here rather than in a host; and every name a
 // subpath exports is also asserted against the root barrel, which is the runtime
 // half of scripts/check-public-exports.mjs.
 
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
-import * as barrel from "@ui-kit/react";
-import * as agent from "@ui-kit/react/agent";
-import * as asyncOptions from "@ui-kit/react/async-options";
-import * as color from "@ui-kit/react/color";
-import * as date from "@ui-kit/react/date";
-import * as gesture from "@ui-kit/react/gesture";
-import * as image from "@ui-kit/react/image";
-import * as number from "@ui-kit/react/number";
-import * as observe from "@ui-kit/react/observe";
-import * as overlays from "@ui-kit/react/overlays";
-import * as preferences from "@ui-kit/react/preferences";
-import * as shortcuts from "@ui-kit/react/shortcuts";
-import * as textMatch from "@ui-kit/react/text-match";
+import * as barrel from "@bevelo/react";
+import * as agent from "@bevelo/react/agent";
+import * as asyncOptions from "@bevelo/react/async-options";
+import * as color from "@bevelo/react/color";
+import * as date from "@bevelo/react/date";
+import * as gesture from "@bevelo/react/gesture";
+import * as history from "@bevelo/react/history";
+import * as image from "@bevelo/react/image";
+import * as number from "@bevelo/react/number";
+import * as observe from "@bevelo/react/observe";
+import * as overlays from "@bevelo/react/overlays";
+import * as preferences from "@bevelo/react/preferences";
+import * as shortcuts from "@bevelo/react/shortcuts";
+import * as textMatch from "@bevelo/react/text-match";
 
 /** Every subpath this package publishes for parity, with the module it maps to. */
 const SUBPATHS = {
@@ -30,6 +31,7 @@ const SUBPATHS = {
   "./color": color,
   "./date": date,
   "./gesture": gesture,
+  "./history": history,
   "./image": image,
   "./number": number,
   "./observe": observe,

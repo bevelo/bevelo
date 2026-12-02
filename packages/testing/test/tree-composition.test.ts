@@ -2,8 +2,8 @@
 // selection and row markup; bindTree owns expansion/focus/keyboard DOM facts;
 // bindTreeChecked remains an independent checking layer on the same rows.
 
-import { bindTree, bindTreeChecked, treeCollection } from "@ui-kit/core";
-import type { TreeBinding } from "@ui-kit/core";
+import { bindTree, bindTreeChecked, treeCollection } from "@bevelo/core";
+import type { TreeBinding } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 interface FileNode {

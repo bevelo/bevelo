@@ -6,7 +6,7 @@
 // The widget is a channel rail: a vertical column of channels the arrows walk.
 // It is not a kit component; the point is that it does not need to be.
 
-import { createRovingFocus } from "@ui-kit/core";
+import { createRovingFocus } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { checkPattern } from "../src/pattern";
 import { rovingSteps } from "../src/patterns";

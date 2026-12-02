@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { calendarPrimitive } from "@ui-kit/core/primitives/calendar";
+import { calendarPrimitive } from "@bevelo/core/primitives/calendar";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**
@@ -18,6 +18,12 @@ export const CalendarRoot = createVuePartsRoot(calendarPrimitive);
 
 /** The `grid` part. */
 export const CalendarGrid = createVuePart(calendarPrimitive, "grid");
+
+/** The `previous` part. */
+export const CalendarPrevious = createVuePart(calendarPrimitive, "previous");
+
+/** The `next` part. */
+export const CalendarNext = createVuePart(calendarPrimitive, "next");
 
 /** The `heading` part. */
 export const CalendarHeading = createVuePart(calendarPrimitive, "heading");

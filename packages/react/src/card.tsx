@@ -15,8 +15,8 @@
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { cardPrimitive } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { cardPrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import { contentOf } from "./slot-content";

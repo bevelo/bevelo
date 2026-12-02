@@ -3,8 +3,8 @@
   // owns the windowing machine; core's binding reports plain scroll facts;
   // Svelte owns the rows. Row content is the host's `renderRow`, rendered
   // through the description channel when it describes elements.
-  import { virtualListPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { virtualListPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { onDestroy } from "svelte";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
@@ -17,10 +17,11 @@
     renderRow?: (index: number) => unknown;
   } = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(virtualListPrimitive, () => ({
     count, estimateSize, overscan, horizontal, label,
     onScroll: onScroll ?? onscroll,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const spacer = $derived(handle.part("spacer"));

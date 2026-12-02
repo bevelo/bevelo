@@ -2,7 +2,7 @@
 //
 // The reference kit's React menu is compound. This file is that surface and
 // only that surface: the panel, its roving focus, submenu hovers, checkable
-// items and dismissal all belong to @ui-kit/core's `menu`, which the root
+// items and dismissal all belong to @bevelo/core's `menu`, which the root
 // mounts through the ordinary React adapter. What is new is the *shape* of the
 // host's code, so the interesting decisions are all about the shape:
 //
@@ -62,15 +62,19 @@
 
 import {
   Fragment,
+  cloneElement,
   createContext,
+  createElement,
   isValidElement,
   useContext,
+  useEffect,
   useId,
   useRef,
   useState,
 } from "react";
 import type {
   ComponentPropsWithoutRef,
+  CSSProperties,
   ReactElement,
   ReactNode,
   Ref,
@@ -80,13 +84,41 @@ import type {
   MenuItem as MenuItemData,
   MenuItemKind,
   Placement,
+  PopupPlacementProps,
   Schedule,
-} from "@ui-kit/core";
+} from "@bevelo/core";
+import type { PrimitiveMenuApi } from "@bevelo/core/primitives/menu";
+import type { Controller } from "../controller";
 import { Menu as MenuSurface } from "../menu";
+import { MenuCustomIconProvider } from "../menu-custom-icons";
 import { toChildren } from "../children";
 import { reactAttributes } from "../describe";
 import { renderElement } from "../primitive";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "../primitive";
+import {
+  asHTMLElement,
+  createOverlayController,
+  pickDOMAttrs,
+  type OverlayController,
+} from "./_helpers";
+
+export type MenuController<TPayload = unknown, TReturn = unknown> = OverlayController<
+  TPayload,
+  TReturn
+> & {
+  getPayload(): TPayload | undefined;
+};
+
+export function createMenuController<TPayload = unknown, TReturn = unknown>(): MenuController<
+  TPayload,
+  TReturn
+> {
+  const ctrl = createOverlayController<TPayload, TReturn>();
+  return {
+    ...ctrl,
+    getPayload: () => ctrl._getState().payload,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Types
@@ -95,6 +127,9 @@ import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from
 /** What identifies a part while children are being walked. */
 type PartType =
   | typeof MenuItem
+  | typeof MenuCheckboxItem
+  | typeof MenuRadioItem
+  | typeof MenuRadioGroup
   | typeof MenuItemGroup
   | typeof MenuSeparator
   | typeof MenuGroup
@@ -103,10 +138,12 @@ type PartType =
   | typeof MenuSub
   | typeof MenuSubTrigger
   | typeof MenuSubContent
+  | typeof MenuItemIcon
+  | typeof MenuItemIndicator
   | typeof MenuTrigger;
 
 /** The root's props. */
-export interface MenuProps {
+export interface MenuProps extends PopupPlacementProps {
   /** The trigger and the panel's parts; only the parts are read. */
   readonly children?: ReactNode;
   /** Reports an activated command by its value. */
@@ -117,6 +154,16 @@ export interface MenuProps {
   readonly defaultOpen?: boolean | undefined;
   /** Reported whenever the open value changes, whoever changed it. */
   readonly onOpenChange?: ((open: boolean) => void) | undefined;
+  /** Fires after open or close transitions settle. */
+  readonly onOpenChangeComplete?: ((open: boolean) => void) | undefined;
+  /** Fires when any MenuCheckboxItem inside this menu toggles. */
+  readonly onCheckedChange?:
+    | ((checked: boolean, details: { readonly value: string }) => void)
+    | undefined;
+  /** Fires when a nested MenuRadioGroup selection changes. */
+  readonly onValueChange?: ((value: string) => void) | undefined;
+  /** Presentation hint accepted from cross-surface demos. */
+  readonly presentation?: string | undefined;
   /** Accessible name of the panel. */
   readonly label?: string | undefined;
   /** Preferred side for the panel; flips when there is no room. */
@@ -127,56 +174,76 @@ export interface MenuProps {
   readonly hoverDelay?: number | undefined;
   /** The clock hover intent and typeahead run on. Defaults to setTimeout. */
   readonly schedule?: Schedule | undefined;
+  /** Optional menu primitive or overlay controller. */
+  readonly controller?:
+    | MenuController<any, any>
+    | Controller<PrimitiveMenuApi>
+    | undefined;
 }
 
-/** Props of the trigger button: the button's own props, with the parts' content. */
+/** Props of the trigger button. */
 export interface MenuTriggerProps extends Omit<ComponentPropsWithoutRef<"button">, "type"> {
   readonly children?: ReactNode;
   readonly ref?: Ref<HTMLButtonElement> | undefined;
-  /**
-   * Replaces the trigger button with the host's own element.
-   *
-   * It receives the primitive layer's part props - the kit's ARIA
-   * (`aria-haspopup`, `aria-expanded`, `aria-disabled`), `data-state`,
-   * `type="button"`, the ref that registers the menu's anchor and the click that
-   * toggles the panel - plus the trigger's children, and decides the tag. The
-   * state is the primitive layer's snapshot, so `open`/`expanded`/`state` read
-   * the same value the panel is driven by.
-   *
-   * What the host takes on by replacing the button is the keyboard: Enter and
-   * Space reach a click because the element is a native button, so a host that
-   * renders an `<a>` or a `<div>` has to make it focusable and activate it.
-   * The kit keeps everything it owns - ARIA, the toggle and the anchor.
-   */
+  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  readonly controller?: MenuController<any, any> | Controller<PrimitiveMenuApi> | undefined;
+  readonly payload?: unknown;
+}
+
+/** Props of a context-menu target area. */
+export interface MenuContextTriggerProps extends ComponentPropsWithoutRef<"div"> {
+  readonly children?: ReactNode;
   readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
 }
 
-/**
- * Props of the panel content marker. The root reads its children.
- *
- * No `render`: the panel is core's DOM. Core creates the `role="menu"` element,
- * keeps it in the layer root and patches it as the model changes, so there is no
- * element here for a host to replace. Changing the panel's element is a core
- * change, not a compound-layer one.
- */
-export interface MenuContentProps {
-  readonly children?: ReactNode;
+/** Props of the panel content marker. */
+export interface MenuContentProps<TPayload = unknown> extends PopupPlacementProps {
+  readonly children?: ReactNode | ((state: { readonly payload: TPayload | undefined }) => ReactNode);
+  readonly keepMounted?: boolean | undefined;
+  readonly className?: string | undefined;
+  readonly style?: CSSProperties | undefined;
+  readonly placement?: Placement | undefined;
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
 
 /** Props of one command. */
 export interface MenuItemProps {
   /** What onAction reports; also the item's data model id. */
-  readonly value: string;
+  readonly value?: string | undefined;
   readonly children?: ReactNode;
   /** Defaults to "item". Checkbox and radio items report their state. */
   readonly kind?: "item" | "checkbox" | "radio" | undefined;
   /** The checked state of a checkbox or radio item. */
   readonly checked?: boolean | undefined;
   readonly disabled?: boolean | undefined;
+  /** Marks a destructive command for styling. */
+  readonly destructive?: boolean | undefined;
   /** Shortcut hint rendered after the label. */
   readonly shortcut?: string | undefined;
   /** Content rendered before the label, converted with toChildren. */
   readonly icon?: ReactNode;
+  readonly onSelect?: (() => void) | undefined;
+}
+
+/** Props of a checkbox item. */
+export interface MenuCheckboxItemProps extends Omit<MenuItemProps, "kind"> {
+  readonly defaultChecked?: boolean | undefined;
+  readonly onCheckedChange?: ((checked: boolean) => void) | undefined;
+}
+
+/** Props of a radio group inside a menu. */
+export interface MenuRadioGroupProps {
+  readonly label?: string | undefined;
+  readonly name?: string | undefined;
+  readonly value?: string | undefined;
+  readonly defaultValue?: string | undefined;
+  readonly onValueChange?: ((value: string) => void) | undefined;
+  readonly children?: ReactNode;
+}
+
+/** Props of a radio item inside a MenuRadioGroup. */
+export interface MenuRadioItemProps extends Omit<MenuItemProps, "kind" | "checked"> {
+  readonly value: string;
 }
 
 /** Props of a group of related commands. */
@@ -191,6 +258,12 @@ export interface MenuGroupLabelProps {
   readonly children?: ReactNode;
 }
 
+export interface MenuItemSlotProps {
+  readonly children?: ReactNode;
+  readonly mirror?: boolean | undefined;
+  readonly keepMounted?: boolean | undefined;
+}
+
 /** Props of a separator marker. */
 export type MenuSeparatorProps = Record<string, never>;
 
@@ -199,28 +272,13 @@ export interface MenuSubProps {
   readonly children?: ReactNode;
 }
 
-/**
- * Props of the command that opens a submenu.
- *
- * No `render`: this part is a model entry, not an element. Core builds the
- * submenu's row inside its own panel from the data this part describes (label,
- * icon, disabled) along with the item's own markup, so there is no host-visible
- * element in this layer to replace - a `render` here would be a function nothing
- * calls. A host that needs different submenu-trigger markup needs it in core.
- */
 export interface MenuSubTriggerProps {
-  /** What onAction would report for the submenu (the core model's id). */
-  readonly value: string;
+  readonly value?: string | undefined;
+  readonly disabled?: boolean | undefined;
   readonly children?: ReactNode;
   readonly icon?: ReactNode;
 }
 
-/**
- * Props of a submenu's content marker.
- *
- * No `render`, for the same reason as MenuContent: the submenu panel is core's
- * DOM, built when the submenu opens.
- */
 export interface MenuSubContentProps {
   readonly children?: ReactNode;
 }
@@ -234,6 +292,7 @@ interface MenuRoot {
   readonly triggerId: string;
   readonly toggle: () => void;
   readonly registerTrigger: (element: HTMLButtonElement | null) => void;
+  readonly registerContextTrigger: (element: HTMLElement | null) => void;
 }
 
 const MenuContext = createContext<MenuRoot | null>(null);
@@ -253,17 +312,18 @@ function useMenuRoot(part: string): MenuRoot {
 /** One item read out of the tree, with the id counter for generated entries. */
 interface Walk {
   readonly next: () => string;
+  readonly selectMap: Map<string, () => void>;
+  readonly iconMap: Map<string, ReactNode>;
+  readonly checkboxState: Map<string, boolean>;
+  readonly onMenuCheckedChange?:
+    | ((checked: boolean, details: { readonly value: string }) => void)
+    | undefined;
+  readonly radioState: Map<string, string>;
+  readonly onMenuRadioChange?: ((value: string) => void) | undefined;
+  readonly payload: unknown;
 }
 
-/**
- * Flattens a ReactNode label to its text.
- *
- * The core model's labels are text — the accessible name and the typeahead
- * haystack are that string — so markup inside a label contributes only its
- * text content. A non-text child (an element with no children) contributes
- * nothing; it is not an error, because "label" is not a slot the kit renders as
- * children.
- */
+/** Flattens a ReactNode label to its text, ignoring icon/indicator slots. */
 function textOf(node: ReactNode): string {
   if (node === null || node === undefined || typeof node === "boolean") {
     return "";
@@ -275,12 +335,14 @@ function textOf(node: ReactNode): string {
     return node.map((child) => textOf(child as ReactNode)).join("");
   }
   if (isValidElement(node)) {
+    if (node.type === MenuItemIcon || node.type === MenuItemIndicator) {
+      return "";
+    }
     return textOf((node.props as { children?: ReactNode }).children);
   }
   return "";
 }
 
-/** The core model's kind for a MenuItem's `kind` prop. */
 function itemKind(kind: MenuItemProps["kind"]): MenuItemKind {
   if (kind === "checkbox" || kind === "radio") {
     return kind;
@@ -288,16 +350,18 @@ function itemKind(kind: MenuItemProps["kind"]): MenuItemKind {
   return "item";
 }
 
-/** Converts an icon slot to the description children the model takes. */
-function iconChildren(icon: ReactNode): readonly import("@ui-kit/core").Child[] | undefined {
+function iconChildren(icon: ReactNode): readonly import("@bevelo/core").Child[] | undefined {
   if (icon === null || icon === undefined || icon === false) {
     return undefined;
   }
-  const converted = toChildren(icon);
-  return converted.length === 0 ? undefined : converted;
+  try {
+    const converted = toChildren(icon);
+    return converted.length === 0 ? undefined : converted;
+  } catch {
+    return undefined;
+  }
 }
 
-/** The element with the given part type, through fragments and arrays. */
 function findPart<T extends PartType>(
   node: ReactNode,
   type: T,
@@ -327,25 +391,96 @@ function findPart<T extends PartType>(
   return undefined;
 }
 
-/** Appends one MenuItem's model entry, or nothing when it has no usable value. */
-function readItem(props: Record<string, unknown>): MenuItemData | undefined {
-  const value = props["value"];
-  if (typeof value !== "string" || value === "") {
+function readItem(
+  props: Record<string, unknown>,
+  walk: Walk,
+  forcedKind?: MenuItemKind,
+  forcedChecked?: boolean,
+  forcedSelect?: () => void,
+): MenuItemData | undefined {
+  const rawValue = props["value"];
+  const label = textOf(props["children"] as ReactNode);
+  const value = typeof rawValue === "string" && rawValue !== "" ? rawValue : label;
+  if (value === "") {
     return undefined;
   }
-  const kind = itemKind(props["kind"] as MenuItemProps["kind"]);
-  const icon = iconChildren(props["icon"] as ReactNode);
-  const checked = props["checked"];
+  const kind = forcedKind ?? itemKind(props["kind"] as MenuItemProps["kind"]);
+  const iconSlot = findPart(props["children"] as ReactNode, MenuItemIcon);
+  const rawIcon = (props["icon"] as ReactNode) ?? (iconSlot?.props["children"] as ReactNode);
+  const mirror = iconSlot?.props["mirror"] === true;
+  const icon = iconChildren(rawIcon);
+  if (icon === undefined && rawIcon !== undefined && rawIcon !== null && rawIcon !== false) {
+    walk.iconMap.set(
+      value,
+      mirror
+        ? createElement(
+            "span",
+            { "data-mirror": "", style: { transform: "scaleX(-1)", display: "inline-flex" } },
+            rawIcon,
+          )
+        : rawIcon,
+    );
+  }
+  const checked = forcedChecked ?? props["checked"];
   const shortcut = props["shortcut"];
+  const onSelect = props["onSelect"] as (() => void) | undefined;
+  if (onSelect || forcedSelect) {
+    walk.selectMap.set(value, () => {
+      forcedSelect?.();
+      onSelect?.();
+    });
+  }
   return {
     id: value,
-    label: textOf(props["children"] as ReactNode),
+    label,
     kind,
     ...(props["disabled"] === true ? { disabled: true } : {}),
     ...(typeof shortcut === "string" && shortcut !== "" ? { shortcut } : {}),
     ...(icon ? { icon } : {}),
     ...(kind !== "item" && checked !== undefined ? { checked: checked === true } : {}),
   };
+}
+
+function readRadioGroup(props: Record<string, unknown>, walk: Walk, groupKey: string): MenuItemData {
+  const label = typeof props["label"] === "string" ? props["label"] : "";
+  const controlledValue = typeof props["value"] === "string" ? props["value"] : undefined;
+  const defaultValue = typeof props["defaultValue"] === "string" ? props["defaultValue"] : undefined;
+  const activeValue = controlledValue ?? walk.radioState.get(groupKey) ?? defaultValue;
+  const onValueChange = props["onValueChange"] as ((val: string) => void) | undefined;
+  const children: MenuItemData[] = [];
+  const walkRadio = (node: ReactNode): void => {
+    if (node === null || node === undefined || typeof node === "boolean") return;
+    if (Array.isArray(node)) {
+      for (const c of node) walkRadio(c as ReactNode);
+      return;
+    }
+    if (!isValidElement(node)) return;
+    const el = node as ReactElement<Record<string, unknown>>;
+    if (el.type === Fragment) {
+      walkRadio(el.props["children"] as ReactNode);
+      return;
+    }
+    if (el.type === MenuRadioItem || el.type === MenuItem) {
+      const val = el.props["value"];
+      const checked = typeof val === "string" && val === activeValue;
+      const item = readItem(
+        el.props,
+        walk,
+        "radio",
+        checked,
+        typeof val === "string"
+          ? () => {
+              walk.radioState.set(groupKey, val);
+              onValueChange?.(val);
+              walk.onMenuRadioChange?.(val);
+            }
+          : undefined,
+      );
+      if (item) children.push(item);
+    }
+  };
+  walkRadio(props["children"] as ReactNode);
+  return { id: walk.next(), label, kind: "group", children };
 }
 
 /** Appends one group's model entry; its label is a prop or a MenuGroupLabel. */
@@ -382,19 +517,22 @@ function readSubmenu(
   if (!trigger) {
     return undefined;
   }
-  const value = trigger.props["value"];
-  if (typeof value !== "string" || value === "") {
-    return undefined;
-  }
+  const rawValue = trigger.props["value"];
+  const subLabel = textOf(trigger.props["children"] as ReactNode);
+  const value =
+    typeof rawValue === "string" && rawValue !== ""
+      ? rawValue
+      : subLabel || walk.next();
   const panel = findPart(content, MenuSubContent);
   const children: MenuItemData[] = [];
   if (panel) {
     appendParts(panel.props["children"] as ReactNode, children, walk);
   }
   const icon = iconChildren(trigger.props["icon"] as ReactNode);
+  const labelText = subLabel;
   return {
     id: value,
-    label: textOf(trigger.props["children"] as ReactNode),
+    label: labelText,
     kind: "submenu",
     ...(icon ? { icon } : {}),
     ...(trigger.props["disabled"] === true ? { disabled: true } : {}),
@@ -433,11 +571,61 @@ function appendParts(node: ReactNode, into: MenuItemData[], walk: Walk): void {
     return;
   }
   if (type === MenuContent) {
-    appendParts(element.props["children"] as ReactNode, into, walk);
+    const raw = element.props["children"];
+    const resolved =
+      typeof raw === "function"
+        ? (raw as (state: { readonly payload: unknown }) => ReactNode)({ payload: walk.payload })
+        : raw;
+    appendParts(resolved as ReactNode, into, walk);
     return;
   }
   if (type === MenuItem) {
-    const item = readItem(element.props);
+    const item = readItem(element.props, walk);
+    if (item) {
+      into.push(item);
+    }
+    return;
+  }
+  if (type === MenuCheckboxItem) {
+    const controlled = element.props["checked"];
+    const rawVal = element.props["value"];
+    const fallbackLabel = textOf(element.props["children"] as ReactNode);
+    const valKey =
+      typeof rawVal === "string" && rawVal !== "" ? rawVal : fallbackLabel || walk.next();
+    const checked =
+      controlled !== undefined
+        ? controlled === true
+        : walk.checkboxState.has(valKey)
+          ? walk.checkboxState.get(valKey) === true
+          : element.props["defaultChecked"] === true;
+    const onCheckedChange = element.props["onCheckedChange"] as ((next: boolean) => void) | undefined;
+    const item = readItem(
+      { ...element.props, value: valKey },
+      walk,
+      "checkbox",
+      checked,
+      () => {
+        const nextChecked = !checked;
+        if (controlled === undefined) {
+          walk.checkboxState.set(valKey, nextChecked);
+        }
+        onCheckedChange?.(nextChecked);
+        walk.onMenuCheckedChange?.(nextChecked, { value: valKey });
+      },
+    );
+    if (item) {
+      into.push(item);
+    }
+    return;
+  }
+  if (type === MenuRadioGroup) {
+    const groupKey =
+      (typeof element.props["name"] === "string" && element.props["name"]) || walk.next();
+    into.push(readRadioGroup(element.props, walk, groupKey));
+    return;
+  }
+  if (type === MenuRadioItem) {
+    const item = readItem(element.props, walk, "radio", element.props["checked"] === true);
     if (item) {
       into.push(item);
     }
@@ -463,17 +651,41 @@ function appendParts(node: ReactNode, into: MenuItemData[], walk: Walk): void {
 }
 
 /** The model items for a Menu's children, built once per render. */
-function readItems(children: ReactNode): MenuItemData[] {
+function readItems(
+  children: ReactNode,
+  opts: {
+    readonly checkboxState: Map<string, boolean>;
+    readonly radioState: Map<string, string>;
+    readonly onMenuCheckedChange?:
+      | ((checked: boolean, details: { readonly value: string }) => void)
+      | undefined;
+    readonly onMenuRadioChange?: ((value: string) => void) | undefined;
+    readonly payload: unknown;
+  },
+): {
+  items: MenuItemData[];
+  selectMap: Map<string, () => void>;
+  iconMap: Map<string, ReactNode>;
+} {
   let generated = 0;
+  const selectMap = new Map<string, () => void>();
+  const iconMap = new Map<string, ReactNode>();
   const walk: Walk = {
     next: () => {
       generated += 1;
       return "menu-part-" + String(generated);
     },
+    selectMap,
+    iconMap,
+    checkboxState: opts.checkboxState,
+    radioState: opts.radioState,
+    onMenuCheckedChange: opts.onMenuCheckedChange,
+    onMenuRadioChange: opts.onMenuRadioChange,
+    payload: opts.payload,
   };
   const items: MenuItemData[] = [];
   appendParts(children, items, walk);
-  return items;
+  return { items, selectMap, iconMap };
 }
 
 // ---------------------------------------------------------------------------
@@ -485,6 +697,31 @@ export function MenuItem(_props: MenuItemProps): ReactNode {
   return null;
 }
 MenuItem.displayName = "MenuItem";
+
+export function MenuCheckboxItem(_props: MenuCheckboxItemProps): ReactNode {
+  return null;
+}
+MenuCheckboxItem.displayName = "MenuCheckboxItem";
+
+export function MenuRadioGroup(_props: MenuRadioGroupProps): ReactNode {
+  return null;
+}
+MenuRadioGroup.displayName = "MenuRadioGroup";
+
+export function MenuRadioItem(_props: MenuRadioItemProps): ReactNode {
+  return null;
+}
+MenuRadioItem.displayName = "MenuRadioItem";
+
+export function MenuItemIcon(_props: MenuItemSlotProps): ReactNode {
+  return null;
+}
+MenuItemIcon.displayName = "MenuItemIcon";
+
+export function MenuItemIndicator(_props: MenuItemSlotProps): ReactNode {
+  return null;
+}
+MenuItemIndicator.displayName = "MenuItemIndicator";
 
 /** A separator. Renders nothing; the root reads it into the model. */
 export function MenuSeparator(_props: MenuSeparatorProps): ReactNode {
@@ -508,7 +745,7 @@ MenuGroupLabel.displayName = "MenuGroupLabel";
 export const MenuItemGroup = MenuGroup;
 
 /** The panel content marker. Renders nothing; the root reads through it. */
-export function MenuContent(_props: MenuContentProps): ReactNode {
+export function MenuContent<TPayload = unknown>(_props: MenuContentProps<TPayload>): ReactNode {
   return null;
 }
 MenuContent.displayName = "MenuContent";
@@ -590,27 +827,48 @@ function triggerState(open: boolean, disabled: boolean): PrimitiveState {
  * the generated wrappers' render path uses).
  */
 export function MenuTrigger(props: MenuTriggerProps): ReactElement {
-  const root = useMenuRoot("MenuTrigger");
-  const { ref: forwardedRef, id, disabled, children, onClick, render, ...rest } = props;
+  const root = useContext(MenuContext);
+  const {
+    ref: forwardedRef,
+    id,
+    disabled,
+    children,
+    onClick,
+    render,
+    controller,
+    payload,
+    ...rest
+  } = props;
+  if (root === null && controller === undefined) {
+    throw new Error("<MenuTrigger> must be rendered inside <Menu>.");
+  }
   const setRef = (element: HTMLButtonElement | null): void => {
-    root.registerTrigger(element);
+    root?.registerTrigger(element);
     assignRef(forwardedRef, element);
   };
+  const open = root?.open ?? false;
   // The kit's own attributes, spelled the way the description channel spells
   // them: reactAttributes turns them into React props, so a render function
   // receives the names React writes (and the server path spells them the same
   // way) rather than a second, hand-maintained list.
   const attrs: Record<string, AttrValue> = {
     type: "button",
-    id: id ?? root.triggerId,
+    ...(id ?? root?.triggerId ? { id: id ?? root?.triggerId } : {}),
     "aria-haspopup": "menu",
-    "aria-expanded": root.open ? "true" : "false",
+    "aria-expanded": open ? "true" : "false",
     ...(disabled === true ? { "aria-disabled": "true", "data-disabled": "" } : {}),
-    "data-state": root.open ? "open" : "closed",
+    "data-state": open ? "open" : "closed",
   };
   const handleClick: TriggerClick = (event) => {
     if (!disabled) {
-      root.toggle();
+      if (root !== null) {
+        root.toggle();
+      } else if (controller !== undefined) {
+        (controller as unknown as { open?: (opts?: unknown) => unknown }).open?.({
+          payload,
+          anchor: event.currentTarget,
+        });
+      }
     }
     onClick?.(event);
   };
@@ -628,7 +886,7 @@ export function MenuTrigger(props: MenuTriggerProps): ReactElement {
     "button",
     part,
     render,
-    triggerState(root.open, disabled === true),
+    triggerState(open, disabled === true),
   ) as ReactElement;
 }
 MenuTrigger.displayName = "MenuTrigger";
@@ -645,6 +903,37 @@ MenuTrigger.displayName = "MenuTrigger";
  * component with the trigger as its anchor. It renders a fragment plus that
  * mounted component only: the compound parts contribute no wrapping element.
  */
+export function MenuContextTrigger(props: MenuContextTriggerProps): ReactElement {
+  const root = useMenuRoot("MenuContextTrigger");
+  const { children, render, ...rest } = props;
+  if (render !== undefined) {
+    return renderElement(
+      "div",
+      {
+        ...reactAttributes("div", { "data-slot": "menu-context-trigger" }),
+        ref: (el: unknown) => root.registerContextTrigger(el instanceof HTMLElement ? el : null),
+      },
+      render as never,
+      triggerState(root.open, false),
+    ) as ReactElement;
+  }
+  if (isValidElement(children) && children.type !== Fragment) {
+    return cloneElement(children as ReactElement<Record<string, unknown>>, {
+      ref: (el: unknown) => root.registerContextTrigger(el instanceof HTMLElement ? el : null),
+    });
+  }
+  return (
+    <div
+      data-slot="menu-context-trigger"
+      {...rest}
+      ref={(el) => root.registerContextTrigger(el)}
+    >
+      {children}
+    </div>
+  );
+}
+MenuContextTrigger.displayName = "MenuContextTrigger";
+
 export function Menu(props: MenuProps): ReactElement {
   const {
     children,
@@ -652,54 +941,147 @@ export function Menu(props: MenuProps): ReactElement {
     open: controlledOpen,
     defaultOpen = false,
     onOpenChange,
+    onOpenChangeComplete: _onOpenChangeComplete,
+    onCheckedChange,
+    onValueChange,
+    presentation: _presentation,
     label,
     placement,
+    side,
+    align,
+    sideOffset,
+    alignOffset,
     closeOnSelect,
     hoverDelay,
     schedule,
+    controller,
   } = props;
+  const isOverlayController =
+    controller !== undefined && typeof (controller as MenuController)._attach === "function";
+  const overlayCtrl = isOverlayController ? (controller as MenuController) : undefined;
+  const primitiveCtrl = !isOverlayController
+    ? (controller as Controller<PrimitiveMenuApi> | undefined)
+    : undefined;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = controlledOpen ?? uncontrolledOpen;
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const [ctrlAnchor, setCtrlAnchor] = useState<HTMLElement | null>(() =>
+    asHTMLElement(overlayCtrl?._getState().anchor),
+  );
+  const [payload, setPayload] = useState<unknown>(() => overlayCtrl?._getState().payload);
+  const [ctxTriggerEl, setCtxTriggerEl] = useState<HTMLElement | null>(null);
   const triggerId = useId();
-  const items = readItems(children);
+  const checkboxStateRef = useRef<Map<string, boolean>>(new Map());
+  const radioStateRef = useRef<Map<string, string>>(new Map());
+  const { items, selectMap, iconMap } = readItems(children, {
+    checkboxState: checkboxStateRef.current,
+    radioState: radioStateRef.current,
+    onMenuCheckedChange: onCheckedChange,
+    onMenuRadioChange: onValueChange,
+    payload,
+  });
+  const contentPart = findPart(children, MenuContent);
+  const cProps = contentPart?.props;
+  const contentClass = typeof cProps?.["className"] === "string" ? cProps["className"] : undefined;
+  const contentStyle =
+    cProps?.["style"] && typeof cProps["style"] === "object"
+      ? (cProps["style"] as CSSProperties)
+      : undefined;
+  const contentAttrs = pickDOMAttrs(cProps);
 
   const registerTrigger = (element: HTMLButtonElement | null): void => {
     trigger.current = element;
   };
-  const toggle = (): void => {
-    const next = !open;
-    if (controlledOpen === undefined) {
-      setUncontrolledOpen(next);
-    }
-    onOpenChange?.(next);
+  const registerContextTrigger = (element: HTMLElement | null): void => {
+    setCtxTriggerEl((prev) => (prev === element ? prev : element));
   };
-  // The menu's own closes (select, Escape, outside press, Tab) land here too,
-  // so one handler keeps the trigger's aria-expanded and the panel in step.
-  const handleOpenChange = (next: boolean): void => {
+  const effectiveAnchor = ctrlAnchor ?? trigger.current;
+  const setOpenState = (next: boolean, reason = "dismiss"): void => {
     if (controlledOpen === undefined) {
       setUncontrolledOpen(next);
     }
     onOpenChange?.(next);
+    overlayCtrl?._setState({ open: next, payload, anchor: asHTMLElement(effectiveAnchor) });
+    if (!next) {
+      overlayCtrl?._resolve(reason);
+    }
+  };
+  const toggle = (): void => {
+    setOpenState(!open, "imperative");
+  };
+  const handleOpenChange = (next: boolean): void => {
+    setOpenState(next, next ? "trigger" : "dismiss");
   };
 
+  const latestRef = useRef({ open, payload, effectiveAnchor, setOpenState });
+  latestRef.current = { open, payload, effectiveAnchor, setOpenState };
+  useEffect(() => {
+    if (!overlayCtrl) return;
+    return overlayCtrl._attach({
+      open: (options) => {
+        const optionAnchor = asHTMLElement(options?.anchor);
+        if (optionAnchor) setCtrlAnchor(optionAnchor);
+        const nextPayload =
+          options && "payload" in options ? options.payload : latestRef.current.payload;
+        if (options && "payload" in options) setPayload(nextPayload);
+        const nextAnchor = optionAnchor ?? asHTMLElement(latestRef.current.effectiveAnchor);
+        overlayCtrl._setState({ open: true, payload: nextPayload, anchor: nextAnchor });
+        latestRef.current.setOpenState(true, "imperative");
+      },
+      close: (_ret, reason = "imperative") => {
+        latestRef.current.setOpenState(false, reason);
+      },
+      toggle: (options) => {
+        const willOpen = !latestRef.current.open;
+        const optionAnchor = asHTMLElement(options?.anchor);
+        if (optionAnchor) setCtrlAnchor(optionAnchor);
+        const nextPayload =
+          options && "payload" in options ? options.payload : latestRef.current.payload;
+        if (options && "payload" in options) setPayload(nextPayload);
+        const nextAnchor = optionAnchor ?? asHTMLElement(latestRef.current.effectiveAnchor);
+        overlayCtrl._setState({ open: willOpen, payload: nextPayload, anchor: nextAnchor });
+        latestRef.current.setOpenState(willOpen, "imperative");
+      },
+    });
+  }, [overlayCtrl]);
+
+  const resolvedPlacement = (cProps?.["placement"] as Placement | undefined) ?? placement ?? "bottom-start";
+  const resolvedSide = (cProps?.["side"] as MenuProps["side"]) ?? side;
+  const resolvedAlign = (cProps?.["align"] as MenuProps["align"]) ?? align;
+  const resolvedSideOffset = (cProps?.["sideOffset"] as number | undefined) ?? sideOffset;
+  const resolvedAlignOffset = (cProps?.["alignOffset"] as number | undefined) ?? alignOffset;
+
   return (
-    <MenuContext.Provider value={{ open, triggerId, toggle, registerTrigger }}>
+    <MenuContext.Provider
+      value={{ open, triggerId, toggle, registerTrigger, registerContextTrigger }}
+    >
       {children}
-      <MenuSurface
-        anchor={() => trigger.current ?? undefined}
-        items={items}
-        open={open}
-        onOpenChange={handleOpenChange}
-        onSelect={(value) => {
-          onAction?.(value);
-        }}
-        label={label ?? ""}
-        placement={placement ?? "bottom-start"}
-        closeOnSelect={closeOnSelect ?? true}
-        hoverDelay={hoverDelay ?? 120}
-        {...(schedule ? { schedule } : {})}
-      />
+      <MenuCustomIconProvider icons={iconMap}>
+        <MenuSurface
+          anchor={() => ctrlAnchor ?? trigger.current ?? undefined}
+          {...(ctxTriggerEl ? { contextTrigger: () => ctxTriggerEl } : {})}
+          items={items}
+          open={open}
+          onOpenChange={handleOpenChange}
+          onSelect={(value) => {
+            selectMap.get(value)?.();
+            onAction?.(value);
+          }}
+          label={label ?? ""}
+          placement={resolvedPlacement}
+          {...(resolvedSide !== undefined ? { side: resolvedSide } : {})}
+          {...(resolvedAlign !== undefined ? { align: resolvedAlign } : {})}
+          {...(resolvedSideOffset !== undefined ? { sideOffset: resolvedSideOffset } : {})}
+          {...(resolvedAlignOffset !== undefined ? { alignOffset: resolvedAlignOffset } : {})}
+          className={contentClass}
+          style={contentStyle}
+          {...contentAttrs}
+          closeOnSelect={closeOnSelect ?? true}
+          hoverDelay={hoverDelay ?? 120}
+          {...(primitiveCtrl ? { controller: primitiveCtrl } : {})}
+          {...(schedule ? { schedule } : {})}
+        />
+      </MenuCustomIconProvider>
     </MenuContext.Provider>
   );
 }

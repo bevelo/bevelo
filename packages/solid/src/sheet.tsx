@@ -38,13 +38,13 @@ import {
   splitProps,
 } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child, LayerPhase } from "@ui-kit/core";
-import type { SheetDetent, SheetDirection } from "@ui-kit/core/foundation/popups";
-import { sheetPrimitive } from "@ui-kit/core/primitives/sheet";
+import type { Child, LayerPhase } from "@bevelo/core";
+import type { SheetDetent, SheetDirection } from "@bevelo/core/foundation/popups";
+import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
 import type {
   PrimitiveSheetApi,
   PrimitiveSheetDismissReason,
-} from "@ui-kit/core/primitives/sheet";
+} from "@bevelo/core/primitives/sheet";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes, hostProps } from "./headless-props";

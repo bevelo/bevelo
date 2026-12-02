@@ -7,7 +7,7 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { hoverCapability } from "@ui-kit/dom";
+import { hoverCapability } from "@bevelo/dom";
 import { resolveSchedule } from "../primitives/tooltip";
 import type { Schedule, ScheduleHandle } from "../primitives/tooltip";
 import { createInstanceId } from "../id";

@@ -10,7 +10,7 @@
 //   written inline; 0 leaves the dimension to the stylesheet.
 // - the swipe. A pointer drag toward the drawer's own edge moves the panel with
 //   the pointer and, on release, dismisses it. The gesture is recognised by
-//   @ui-kit/dnd's recogniser, which owns "how far is far enough" for a swipe and
+//   @bevelo/dnd's recogniser, which owns "how far is far enough" for a swipe and
 //   how a release's velocity is measured; this file feeds it pointer samples
 //   taken from `event.timeStamp`, so no clock is read here and a replay decides
 //   the same way.
@@ -41,8 +41,8 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when the component ships on it.
 
-import { createGestureRecognizer } from "@ui-kit/dnd";
-import type { GestureRecognizer } from "@ui-kit/dnd";
+import { createGestureRecognizer } from "@bevelo/dnd";
+import type { GestureRecognizer } from "@bevelo/dnd";
 import { axisOf } from "../foundation/popups";
 import { inputPointer } from "../kernel/input";
 import type { InputPointer } from "../kernel/input";

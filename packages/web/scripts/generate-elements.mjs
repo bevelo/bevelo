@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Generate the custom elements from the components' own schemas.
 //
-// This is the deliverable @ui-kit/web was missing: the reference ships 121
+// This is the deliverable @bevelo/web was missing: the reference ships 121
 // hand-written element files, and the capability list behind them (attribute
 // reflection, coercion, events, slots, lifecycle) is the same for every
 // component. Hand-writing that per component is how the reference's element files
@@ -615,7 +615,7 @@ function renderElement(described) {
     "// @experimental — the generated distribution's shape may change in any minor\n" +
     "// release.\n" +
     "\n" +
-    "import { " + described.factory + " as component } from \"@ui-kit/core/" + described.file + "\";\n" +
+    "import { " + described.factory + " as component } from \"@bevelo/core/" + described.file + "\";\n" +
     "import { defineElement } from \"../runtime\";\n" +
     "\n" +
     "/** \`<" + described.tag + ">\`: the \`" + described.component + "\` component, bound to attributes and events. */\n" +

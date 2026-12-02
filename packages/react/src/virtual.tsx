@@ -1,6 +1,6 @@
 // A virtualizer for React, in the shape a host already writes.
 //
-// The engine is `@ui-kit/virtual`: `createVirtualizer` binds the pure range maths to a
+// The engine is `@bevelo/virtual`: `createVirtualizer` binds the pure range maths to a
 // scroller, coalesces scroll into one frame, and measures the rows a host hands it. What this
 // hook adds is lifetime and React's render loop — one virtualizer per component, disposed with
 // it, and a state update on every range change.
@@ -37,15 +37,15 @@
 // @stable — follows semver.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createVirtualizer } from "@ui-kit/virtual";
+import { createVirtualizer } from "@bevelo/virtual";
 import type {
   Range,
   RangeExtractor,
   Virtualizer,
   VirtualizerAlign,
   VirtualizerFollowOnAppend,
-} from "@ui-kit/virtual";
-import { createScheduler } from "@ui-kit/motion";
+} from "@bevelo/virtual";
+import { createScheduler } from "@bevelo/motion";
 
 /** What one rendered item is, as the host reads it. */
 export interface VirtualItem {
@@ -103,10 +103,12 @@ export interface UseVirtualizerOptions {
   readonly followOnAppend?: VirtualizerFollowOnAppend;
   /** Pixel distance from the end that counts as "at the end". Defaults to 1. */
   readonly scrollEndThreshold?: number;
+  /** Adjusts scroll when measured items above the viewport resize. Defaults to false. */
+  readonly maintainScrollPosition?: boolean;
   /**
    * Which indices to render. The default is the window itself.
    *
-   * `withStickyIndices([0])` from `@ui-kit/virtual` is the pinned-header policy; a host with
+   * `withStickyIndices([0])` from `@bevelo/virtual` is the pinned-header policy; a host with
    * a focused row passes its own. The answer is sorted and de-duplicated by the hook, so an
    * extractor may union its extras with `range` without caring.
    */
@@ -172,10 +174,16 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
   const measureElement = useCallback((element: Element | null) => {
     const virtualizer = virtualizerRef.current;
     if (virtualizer === null || element === null) return;
+    const beforeTotal = virtualizer.getTotalSize();
+    const rawIndex = element instanceof HTMLElement ? element.dataset["index"] : undefined;
+    const parsedIndex = rawIndex === undefined ? Number.NaN : Number(rawIndex);
+    const beforeSize = Number.isFinite(parsedIndex) ? virtualizer.sizeOf(parsedIndex) : undefined;
     virtualizer.measureElement(element);
-    // A measurement changes the total and possibly the window; the store's own update()
-    // moves the range, and this is what re-renders so the new offsets reach the DOM.
-    bump((value) => value + 1);
+    const afterTotal = virtualizer.getTotalSize();
+    const afterSize = Number.isFinite(parsedIndex) ? virtualizer.sizeOf(parsedIndex) : undefined;
+    if (afterTotal !== beforeTotal || afterSize !== beforeSize) {
+      bump((value) => value + 1);
+    }
   }, []);
 
   // Bound once, on mount. The getter is read through `latest`, not as a dependency: a host
@@ -223,6 +231,9 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
       ...(latest.current.scrollEndThreshold === undefined
         ? {}
         : { scrollEndThreshold: latest.current.scrollEndThreshold }),
+      ...(latest.current.maintainScrollPosition === undefined
+        ? {}
+        : { maintainScrollPosition: latest.current.maintainScrollPosition }),
     });
     virtualizerRef.current = virtualizer;
     // The first window is the caller's decision, per the engine's contract.
@@ -351,7 +362,7 @@ function resolveIndices(range: Range, count: number, extractor: RangeExtractor |
   return normalise(extractor({ range, count }), count);
 }
 
-/** In-range integers, ascending, de-duplicated. Mirrors `@ui-kit/virtual`'s contract. */
+/** In-range integers, ascending, de-duplicated. Mirrors `@bevelo/virtual`'s contract. */
 function normalise(indices: readonly number[], count: number): readonly number[] {
   const limit = Math.max(0, Math.floor(count));
   const seen = new Set<number>();

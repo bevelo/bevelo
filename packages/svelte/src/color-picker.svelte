@@ -3,7 +3,7 @@
   // owns the color machine and the pad math (through `startPadSession`); the
   // anchored-panel binding owns positioning and dismissal; Svelte owns the
   // elements. A press on the trigger is not an outside press.
-  import { colorPickerPrimitive } from "@ui-kit/core";
+  import { colorPickerPrimitive } from "@bevelo/core";
   import type { Snippet } from "svelte";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
 
@@ -15,11 +15,12 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(colorPickerPrimitive, () => ({
     value, defaultValue, format, disabled, label, presets,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const row = $derived(handle.part("row"));

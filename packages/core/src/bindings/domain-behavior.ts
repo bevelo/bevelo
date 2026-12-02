@@ -1,7 +1,7 @@
 /**
  * Shared DOM bindings for domain widgets (`carousel`, `waterfall`, `waterfall-chart`).
  *
- * Moves adapter-duplicated `@ui-kit/dom` probes, scroll viewport channels,
+ * Moves adapter-duplicated `@bevelo/dom` probes, scroll viewport channels,
  * roving tabindex coordination, and post-commit DOM scans behind slot `bind()`
  * hooks while keeping Core primitives DOM-free and SSR-safe.
  *
@@ -16,7 +16,7 @@ import {
   createWaterfallChartRoving,
   inputMovementStaysWithin,
   inputTargetWithin,
-} from "@ui-kit/dom";
+} from "@bevelo/dom";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import type { PrimitiveCarouselOptions } from "../primitives/carousel";
 import type { PrimitiveWaterfallApi, PrimitiveWaterfallState } from "../primitives/waterfall";
@@ -31,7 +31,7 @@ import type {
 // Carousel probes
 // ---------------------------------------------------------------------------
 
-/** Measures one slide's extent in the viewport using override or `@ui-kit/dom`. */
+/** Measures one slide's extent in the viewport using override or `@bevelo/dom`. */
 export function carouselViewportProbe(
   options: PrimitiveCarouselOptions,
   input: unknown,
@@ -40,7 +40,7 @@ export function carouselViewportProbe(
   return (options.measureViewport ?? carouselViewportExtent)(input, vertical);
 }
 
-/** Captures the pointer on the carousel region via override or `@ui-kit/dom`. */
+/** Captures the pointer on the carousel region via override or `@bevelo/dom`. */
 export function carouselCaptureProbe(
   options: PrimitiveCarouselOptions,
   input: unknown,
@@ -48,7 +48,7 @@ export function carouselCaptureProbe(
   (options.captureRegion ?? carouselCaptureRegion)(input);
 }
 
-/** Releases pointer capture on the carousel region via override or `@ui-kit/dom`. */
+/** Releases pointer capture on the carousel region via override or `@bevelo/dom`. */
 export function carouselReleaseProbe(
   options: PrimitiveCarouselOptions,
   input: unknown,

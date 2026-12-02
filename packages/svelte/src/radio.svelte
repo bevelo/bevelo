@@ -3,8 +3,8 @@
   // selection machine and the roving tab stop; Svelte owns the rows and the
   // per-item carriers. Focus follows clicks and keys through the DOM probe —
   // the machine moves the tab stop, the probe puts the focus ring on it.
-  import { radioPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { radioPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
   import HiddenInput from "./hidden-input.svelte";
@@ -17,13 +17,14 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(radioPrimitive, () => ({
     value, defaultValue, disabled, readOnly, invalid, orientation, loop, label,
     indicator: Array.isArray(indicator) && indicator.length > 0,
     items, name,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const rows = $derived(items as readonly {

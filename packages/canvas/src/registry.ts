@@ -34,6 +34,8 @@ export interface CanvasToolRegistry<T extends CanvasElement = CanvasElement> {
 export interface ToolRegistryOptions<T extends CanvasElement> {
   /** A fresh context, built for the moment a lifecycle call happens. */
   readonly context: () => ToolContext<T>;
+  /** Runs when the active tool cancels during a switch or unregister, before the next tool activates. */
+  readonly onSwitch?: () => void;
   /** Runs after the active tool changes, so the session can invalidate the overlay that belonged to the old one. */
   readonly changed: () => void;
 }
@@ -70,6 +72,7 @@ export function createToolRegistry<T extends CanvasElement>(options: ToolRegistr
     const previous = tools.get(active);
     if (previous !== undefined) {
       previous.tool.cancel?.(options.context());
+      options.onSwitch?.();
       previous.tool.deactivate?.(options.context());
     }
     active = id;
@@ -101,6 +104,7 @@ export function createToolRegistry<T extends CanvasElement>(options: ToolRegistr
         // The removed tool gets the same lifecycle a switch would give it, so an uncommitted
         // gesture is dropped before the fallback takes over.
         entry.tool.cancel?.(options.context());
+        options.onSwitch?.();
         entry.tool.deactivate?.(options.context());
         active = SELECT_TOOL_ID;
         entryOf(SELECT_TOOL_ID).tool.activate?.(options.context());

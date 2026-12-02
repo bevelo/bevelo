@@ -6,7 +6,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { sortableStrictPrimitive } from "@ui-kit/core/primitives/sortable-strict";
+import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
 import type { HeadlessRootPropsOf } from "./headless";
 import {
   SortableStrictRoot,

@@ -1,7 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { defineComponent } from "vue";
-import { definePrimitive } from "@ui-kit/core";
+import { definePrimitive } from "@bevelo/core";
 import { renderPart, usePrimitive } from "../src/headless";
 
 afterEach(() => {
@@ -63,7 +63,7 @@ describe("vue headless kernel contract", () => {
 
     const wrapper = mount(Host, { props: { veto: true } });
     const el = wrapper.element as HTMLElement;
-    expect(lifecycle).toEqual(["kept", "bound"]);
+    expect(lifecycle).toEqual(["bound", "kept"]);
     expect(el.getAttribute("data-highlighted")).toBe("0");
 
     const rendersBefore = renders;
@@ -82,7 +82,7 @@ describe("vue headless kernel contract", () => {
     expect(el.getAttribute("data-count")).toBe("1");
 
     wrapper.unmount();
-    expect(lifecycle).toEqual(["kept", "bound", "unbound", "released"]);
+    expect(lifecycle).toEqual(["bound", "kept", "unbound", "released"]);
   });
 
   it("isolates per-slot renders via selects across sibling items and live highlights", async () => {

@@ -3,7 +3,7 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { textareaPrimitive } from "@ui-kit/core/primitives/textarea";
+import { textareaPrimitive } from "@bevelo/core/primitives/textarea";
 import { defineStrictElement } from "../strict/element";
 
 export const UiTextareaElement = defineStrictElement(textareaPrimitive, {

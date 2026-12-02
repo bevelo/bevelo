@@ -15,7 +15,7 @@ import type { CanvasTextEditor } from "../src/text-edit";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
 import { TEXT_BOX } from "../src/tools/text";
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 import type { CanvasCamera } from "../src/types";
 
 /** Pixels per line in the emulated layout. */

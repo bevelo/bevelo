@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Svelte adapter for `Separator` on the headless path: the primitive owns
   // the role, orientation and name; Svelte owns the one element.
-  import { separatorPrimitive } from "@ui-kit/core";
+  import { separatorPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -16,7 +16,8 @@
     [key: string]: unknown;
   } = $props();
 
-  const handle = usePrimitive(separatorPrimitive, () => ({ orientation, decorative, label }));
+  const _uid = $props.id();
+  const handle = usePrimitive(separatorPrimitive, () => ({ orientation, decorative, label }), _uid);
   const root = $derived(handle.part("root"));
 </script>
 

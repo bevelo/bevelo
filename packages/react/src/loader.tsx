@@ -22,8 +22,8 @@
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { loaderPrimitive } from "@ui-kit/core";
-import type { PrimitiveLoaderSize, Schedule } from "@ui-kit/core";
+import { loaderPrimitive } from "@bevelo/core";
+import type { PrimitiveLoaderSize, Schedule } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 export type LoaderProps = {

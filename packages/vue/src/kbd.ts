@@ -4,7 +4,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { kbdPrimitive } from "@ui-kit/core";
+import { kbdPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import type { VNodeChild } from "vue";
 

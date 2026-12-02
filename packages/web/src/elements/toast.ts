@@ -5,8 +5,8 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { toastPrimitive, toastStatusGlyph } from "@ui-kit/core/primitives/toast";
-import type { Child } from "@ui-kit/core";
+import { toastPrimitive, toastStatusGlyph } from "@bevelo/core/primitives/toast";
+import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 function portalled(child: Child): Child {

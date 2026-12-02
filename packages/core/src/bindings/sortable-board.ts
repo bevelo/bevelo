@@ -19,9 +19,9 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { announceDrag, measureLayoutRects, startAutoscroll } from "@ui-kit/dnd";
-import { createDragGroupOverlay, createDragOverlay } from "@ui-kit/dom";
-import type { DragOverlay, DragOverlayAnimator, DragOverlayMotion } from "@ui-kit/dom";
+import { announceDrag, measureLayoutRects, startAutoscroll } from "@bevelo/dnd";
+import { createDragGroupOverlay, createDragOverlay } from "@bevelo/dom";
+import type { DragOverlay, DragOverlayAnimator, DragOverlayMotion } from "@bevelo/dom";
 import type { PrimitiveInstance } from "../primitive";
 import {
   beginPointerGesture,
@@ -52,7 +52,7 @@ export type SortableBoardInstance = PrimitiveInstance<
 export interface SortableBoardBindingProps {
   /** Edge scrolling while a pointer drag is active. */
   readonly autoScroll?: boolean | { readonly threshold?: number; readonly maxSpeed?: number };
-  /** Motion for the drag copy, such as `createDragMotion()` from `@ui-kit/motion`. */
+  /** Motion for the drag copy, such as `createDragMotion()` from `@bevelo/motion`. */
   readonly motion?: DragOverlayMotion;
   /** Scrolls a keyboard-moved row's slot into view when the rows around it are not rendered. */
   readonly onRevealItem?: (target: { readonly containerId: string; readonly index: number; readonly id: string }) => void;

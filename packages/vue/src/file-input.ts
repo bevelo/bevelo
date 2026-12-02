@@ -5,7 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { fileInputPrimitive, formatFileSize } from "@ui-kit/core";
+import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const FileInput = defineComponent({

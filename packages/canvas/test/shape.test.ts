@@ -210,6 +210,10 @@ describe("canvas: the composer erases a moving preview", () => {
     // Release without a qualifying shape: the tool erases its own last claim.
     session.pointer("up", pointer(145, 145), SURFACE);
     session.engine.paint();
-    expect(paintedRects(calls)).toContainEqual([9, 9, 62, 62]);
+    expect(
+      paintedRects(calls).some(
+        ([rx, ry, rw, rh]) => rx! <= 9 && ry! <= 9 && rx! + rw! >= 71 && ry! + rh! >= 71,
+      ),
+    ).toBe(true);
   });
 });

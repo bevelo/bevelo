@@ -21,7 +21,7 @@ import { StrictMode, act, createElement, createRef, type ReactNode } from "react
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { buttonPrimitive, definePrimitive, switchPrimitive } from "@ui-kit/core";
+import { buttonPrimitive, definePrimitive, switchPrimitive } from "@bevelo/core";
 import { createParts, usePart, usePrimitive } from "../src/headless";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -604,14 +604,14 @@ describe("portals", () => {
     );
     const thumb = document.querySelector<HTMLElement>('[data-part="thumb"]');
     expect(thumb).not.toBeNull();
-    const layer = document.querySelector("[data-example]");
+    const layer = document.querySelector("[data-ui-layer-root]");
     expect(layer).not.toBeNull();
     expect(layer?.contains(thumb as Node)).toBe(true);
     // It is not also inside the host's tree.
     expect(view.container.querySelector('[data-part="thumb"]')).toBeNull();
 
     view.unmount();
-    expect(document.querySelector('[data-example] [data-part="thumb"]')).toBeNull();
+    expect(document.querySelector('[data-ui-layer-root] [data-part="thumb"]')).toBeNull();
   });
 
   it("portals through usePart options and through a part prop", () => {
@@ -622,7 +622,7 @@ describe("portals", () => {
       });
     }
     const view = mount(<Direct />);
-    expect(document.querySelector('[data-example] [data-part="thumb"]')).not.toBeNull();
+    expect(document.querySelector('[data-ui-layer-root] [data-part="thumb"]')).not.toBeNull();
     view.unmount();
 
     const propView = mount(
@@ -630,7 +630,7 @@ describe("portals", () => {
         <Switch.Thumb portal />
       </Switch.Root>,
     );
-    expect(document.querySelector('[data-example] [data-part="thumb"]')).not.toBeNull();
+    expect(document.querySelector('[data-ui-layer-root] [data-part="thumb"]')).not.toBeNull();
     propView.unmount();
   });
 
@@ -642,7 +642,7 @@ describe("portals", () => {
     );
     expect(html).toContain('data-part="thumb"');
     expect(html).toContain("<button");
-    expect(html).not.toContain("data-example");
+    expect(html).not.toContain("data-ui-layer-root");
   });
 
   it("hydrates the server markup and then moves the part to the layer root", async () => {
@@ -669,7 +669,7 @@ describe("portals", () => {
       spy.mockRestore();
     }
     expect(errors).toEqual([]);
-    expect(document.querySelector('[data-example] [data-part="thumb"]')).not.toBeNull();
+    expect(document.querySelector('[data-ui-layer-root] [data-part="thumb"]')).not.toBeNull();
 
     await act(async () => root?.unmount());
     host.remove();
@@ -735,10 +735,10 @@ describe("controlled options", () => {
     view.rerender(<FieldHarness size="lg" />);
     expect(root()?.getAttribute("data-size")).toBe("lg");
 
-    // Supplied once and then removed: resent as undefined, so the removal
-    // reaches the primitive instead of leaving the old value behind.
+    // Supplied once and then removed: resent as undefined, so the primitive
+    // restores its declared default ("md") instead of leaving "lg" behind.
     view.rerender(<FieldHarness />);
-    expect(root()?.hasAttribute("data-size")).toBe(false);
+    expect(root()?.getAttribute("data-size")).toBe("md");
     view.unmount();
   });
 
@@ -883,26 +883,40 @@ describe("server render and lifetime", () => {
     host.remove();
   });
 
-  it("disposes the instance on unmount, and not on StrictMode's simulated remount", async () => {
+  it("releases browser hooks on unmount and preserves primitive state across release/keep cycles without disposing", async () => {
+    let kept = 0;
+    let released = 0;
     let disposed = 0;
     const spied = ((options?: Record<string, unknown>) => {
-      const instance = fieldPrimitive(options as never);
+      const instance = switchPrimitive(options as never);
+      const keep = instance.keep.bind(instance);
+      const release = instance.release.bind(instance);
       const dispose = instance.dispose.bind(instance);
+      instance.keep = () => {
+        kept += 1;
+        keep();
+      };
+      instance.release = () => {
+        released += 1;
+        release();
+      };
       instance.dispose = () => {
         disposed += 1;
         dispose();
       };
       return instance;
-    }) as unknown as typeof fieldPrimitive;
-    Object.defineProperty(spied, "name", { value: fieldPrimitive.name });
+    }) as unknown as typeof switchPrimitive;
+    Object.defineProperty(spied, "name", { value: switchPrimitive.name });
     Object.assign(spied, {
-      defaults: fieldPrimitive.defaults,
-      optionNames: fieldPrimitive.optionNames,
+      defaults: switchPrimitive.defaults,
+      optionNames: switchPrimitive.optionNames,
     });
 
+    let latestApi: { toggle(): void } | undefined;
     function SpiedHarness(): ReactNode {
-      const handle = usePrimitive(spied, {});
-      return usePart(handle as never, "root", { children: "x" });
+      const handle = usePrimitive(spied, { defaultChecked: false });
+      latestApi = handle.api as { toggle(): void };
+      return usePart(handle as never, "root", { children: String(handle.state.checked) });
     }
 
     const host = document.createElement("div");
@@ -911,8 +925,15 @@ describe("server render and lifetime", () => {
     act(() => {
       root.render(createElement(StrictMode, null, createElement(SpiedHarness)));
     });
-    expect(host.querySelector("div")?.textContent).toBe("x");
+    expect(host.querySelector("button")?.textContent).toBe("false");
+    expect(kept).toBeGreaterThanOrEqual(2);
+    expect(released).toBeGreaterThanOrEqual(1);
     expect(disposed).toBe(0);
+
+    act(() => {
+      latestApi?.toggle();
+    });
+    expect(host.querySelector("button")?.textContent).toBe("true");
 
     await act(async () => {
       root.unmount();
@@ -920,8 +941,22 @@ describe("server render and lifetime", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(disposed).toBe(1);
+    // Release runs without destroying state (required for React <Activity mode="hidden">).
+    expect(released).toBeGreaterThanOrEqual(2);
+    expect(disposed).toBe(0);
     host.remove();
+  });
+
+  it("preserves uncontrolled primitive state across release() and keep() (<Activity> simulation)", () => {
+    const instance = switchPrimitive({ defaultChecked: false });
+    instance.keep();
+    instance.api.toggle();
+    expect(instance.get().checked).toBe(true);
+    instance.release();
+    expect(instance.get().checked).toBe(true);
+    instance.keep();
+    expect(instance.get().checked).toBe(true);
+    instance.dispose();
   });
 
   it("keeps the instance and its native listener alive across StrictMode's remount", () => {

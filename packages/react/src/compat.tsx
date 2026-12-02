@@ -88,7 +88,7 @@
 // ===========================================================================
 //
 //  0. FRAME. Without a frame prop the compat surface owns ONE loop (compatFrame),
-//     because the engine's process loop is private to @ui-kit/motion's barrel and this
+//     because the engine's process loop is private to @bevelo/motion's barrel and this
 //     file may not reach it. A page that mixes compat components with native
 //     <Stage>/useStage and passes no frame runs two requestAnimationFrame chains, so
 //     the read-before-write guarantee stops being one guarantee. Pass the same frame
@@ -271,7 +271,7 @@
 //     applies), and the function's `null` answer is the target-based refusal
 //     the sensor list cannot express: event.target says WHERE the press landed.
 //
-// 15. collisionDetection/modifiers MUST BE THE ENGINE'S OWN (@ui-kit/dnd), not
+// 15. collisionDetection/modifiers MUST BE THE ENGINE'S OWN (@bevelo/dnd), not
 //     dnd-kit's: a foreign strategy would be called with a different argument shape
 //     and answer nonsense. Three strategy names are accepted and resolved here;
 //     pointerWithin is refused by name because the engine's is a factory that needs the
@@ -445,10 +445,10 @@ import type {
   ReactNode,
   Ref,
 } from "react";
-import type { FrameLoop } from "@ui-kit/runtime";
-import { composeOrigin, composeTransform, createGestureState, createInView, createScrollSource, cubicBezier, isOriginChannel, isTransformChannel, resolvePolicy, springFromDuration } from "@ui-kit/motion";
-import type { GestureEvent, GesturePoint, PanGestureInfo } from "@ui-kit/motion";
-import type { Easing } from "@ui-kit/motion";
+import type { FrameLoop } from "@bevelo/runtime";
+import { composeOrigin, composeTransform, createGestureState, createInView, createScrollSource, cubicBezier, isOriginChannel, isTransformChannel, resolvePolicy, springFromDuration } from "@bevelo/motion";
+import type { GestureEvent, GesturePoint, PanGestureInfo } from "@bevelo/motion";
+import type { Easing } from "@bevelo/motion";
 import type {
   Ease,
   EaseName,
@@ -458,7 +458,7 @@ import type {
   PresenceEntryPhase,
   Stage,
   StageIntent,
-} from "@ui-kit/motion";
+} from "@bevelo/motion";
 import { mergeRefs } from "./primitive";
 import { keyframeTiming, MOTION_PATH_PROGRESS, roleOf, useStage } from "./stage-hooks";
 import type { StageEngineOptions } from "./stage-hooks";
@@ -490,7 +490,7 @@ export * from "./compat-dnd";
 
 // The layout surface lives in compat-layout.tsx and the MotionValue facades in
 // compat-facades.tsx; both are re-exported here so the package's public path
-// (@ui-kit/react/compat consumers via index.ts) is unchanged by the split.
+// (@bevelo/react/compat consumers via index.ts) is unchanged by the split.
 export { LayoutGroup, addLayoutCorrector, addLayoutCorrector as addScaleCorrector } from "./compat-layout";
 export { arc, spring, frame, frameData, domAnimation, domMax, pinchFeatures, transformViewBoxPoint } from "./compat-motion-utils";
 export type { CSSProperties } from "react";

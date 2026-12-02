@@ -1,5 +1,5 @@
 // The day key is the calendar's unit: a year, a month and a day with no time
-// and no zone. It is @ui-kit/date's CivilDate under the name a calendar uses,
+// and no zone. It is @bevelo/date's CivilDate under the name a calendar uses,
 // not a second type with the same fields — a structural twin would need a
 // converter at every boundary and would give two answers to "are these the same
 // day", and the bug it ships is an equality that holds for the package's dates
@@ -21,8 +21,8 @@
 // @experimental — the shape may change in any minor release; it becomes stable
 // when a component ships on it (docs/FOUNDATION-PLAN.md).
 
-import { addDays, addMonths, compare, formatISODate, isValidDate } from "@ui-kit/date";
-import type { CivilDate } from "@ui-kit/date";
+import { addDays, addMonths, compare, formatISODate, isValidDate } from "@bevelo/date";
+import type { CivilDate } from "@bevelo/date";
 
 /**
  * A local calendar date: the day a calendar cell, a selection and a range are

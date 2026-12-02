@@ -4,7 +4,7 @@
 //
 // @experimental — internal DOM binding helpers for roving primitives.
 
-import { directionOfKeyEvent } from "@ui-kit/dom";
+import { directionOfKeyEvent } from "@bevelo/dom";
 import type { Direction } from "../primitives/direction-logic";
 import type { ReadingDirectionProbe } from "../kernel/input";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";

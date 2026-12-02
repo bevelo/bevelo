@@ -14,8 +14,8 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { bindDismissals, bindLayerPresence, focusFirst, lockScroll, rememberFocus, setInertOuter, trackFocusHeld, trapFocus } from "@ui-kit/dom";
-import type { DismissReason, LayerPhase, LayerPresence } from "@ui-kit/dom";
+import { bindDismissals, bindLayerPresence, focusFirst, lockScroll, promoteTopLayer, rememberFocus, setInertOuter, trackFocusHeld, trapFocus } from "@bevelo/dom";
+import type { DismissReason, LayerPhase, LayerPresence } from "@bevelo/dom";
 import { positionElement } from "../engines/positioning";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import type { Placement, PositionBinding, PositionElementOptions } from "../engines/positioning";
@@ -54,6 +54,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   let releaseTrap: (() => void) | undefined;
   let releaseInert: (() => void) | undefined;
   let releaseScroll: (() => void) | undefined;
+  let releaseTopLayer: (() => void) | undefined;
   let releaseFocus: ReturnType<typeof rememberFocus> | undefined;
   // Kept from focus events: the close render may empty the panel before the
   // release runs, and the document cannot say where focus was then.
@@ -75,6 +76,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
 
   const activate = (panel: HTMLElement, options: AnchoredPanelOptions): void => {
     active = true;
+    releaseTopLayer = promoteTopLayer(panel);
     const dismiss = api.dismiss;
     if (dismiss !== undefined) {
       releaseDismissals = bindDismissals(panel, (reason, event) => dismiss.call(api, reason, event));
@@ -91,6 +93,8 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
 
   const deactivate = (): void => {
     active = false;
+    releaseTopLayer?.();
+    releaseTopLayer = undefined;
     releaseDismissals?.();
     releaseDismissals = undefined;
     releaseTrap?.();

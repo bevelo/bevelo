@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
 import type { Segment, SegmentInput, ResolvedPolicy } from "../src/pure/types";
 import { instantSegment } from "../src/pure/segment";
 import { resetProcessFrameLoop } from "../src/live/frame";

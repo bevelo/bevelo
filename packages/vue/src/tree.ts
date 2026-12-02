@@ -5,8 +5,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { treePrimitive } from "@ui-kit/core/primitives/tree";
-import type { TreeItem } from "@ui-kit/core";
+import { treePrimitive } from "@bevelo/core/primitives/tree";
+import type { TreeItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 const INDICATOR = "▸";

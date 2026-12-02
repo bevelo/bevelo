@@ -19,16 +19,12 @@
 import { For, createMemo, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
 import { isServer } from "solid-js/web";
-// A deep import, not `@ui-kit/motion`: packages/solid does not declare the
-// motion package today (the core component used to import it inside the
-// instance). Adding the dependency is a shared package.json change, recorded as
-// an export need; until then the source path is the one that typechecks.
-import { animate, createScheduler, easeOutCubic } from "../../motion/src/index";
-import type { Animation, Driver, Scheduler } from "../../motion/src/index";
-import { isDescriptionList, scheduleWithTimeout } from "@ui-kit/core";
-import type { Child, PrimitiveOptions, Schedule } from "@ui-kit/core";
-import { carouselPrimitive } from "@ui-kit/core/primitives/carousel";
-import type { PrimitiveCarouselOptions } from "@ui-kit/core/primitives/carousel";
+import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
+import type { Animation, Driver, Scheduler } from "@bevelo/motion";
+import { isDescriptionList, scheduleWithTimeout } from "@bevelo/core";
+import type { Child, PrimitiveOptions, Schedule } from "@bevelo/core";
+import { carouselPrimitive } from "@bevelo/core/primitives/carousel";
+import type { PrimitiveCarouselOptions } from "@bevelo/core/primitives/carousel";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";

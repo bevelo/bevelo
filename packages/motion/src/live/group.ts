@@ -27,7 +27,7 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import type { FrameLoop } from "@ui-kit/runtime";
+import type { FrameLoop } from "@bevelo/runtime";
 import type { Stage } from "./types";
 
 /** Where a stagger starts: the first child, the last, or the middle and outwards. */
@@ -337,6 +337,8 @@ export function createGroup(options: GroupOptions): Group {
 
     play(target: GroupTarget, playOptions: GroupPlayOptions = {}): Promise<void> {
       assertLive("play");
+      // Drop retired gates from previous plays so removed children do not accumulate forever.
+      retired.clear();
       const stagger = requireWait("stagger", playOptions.stagger ?? 0);
       const delay = requireWait("delay", playOptions.delay ?? 0);
       const direction = requireDirection(playOptions.direction ?? "forward");

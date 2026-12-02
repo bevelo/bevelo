@@ -6,7 +6,7 @@
 // @experimental — the shape may change in any minor release.
 
 import { createRovingFocus } from "../engines/roving";
-import type { RovingFocus } from "@ui-kit/dom";
+import type { RovingFocus } from "@bevelo/dom";
 
 /** Options for {@link bindToolbar}. */
 export interface ToolbarBindingOptions {

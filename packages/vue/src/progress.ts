@@ -5,7 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { progressPrimitive } from "@ui-kit/core";
+import { progressPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Progress = defineComponent({

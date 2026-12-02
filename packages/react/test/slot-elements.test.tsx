@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 import { Alert } from "../src/alert";
 import { Button } from "../src/button";
 import { Card } from "../src/card";
@@ -58,7 +58,7 @@ function find(selector: string): HTMLElement {
 }
 
 afterEach(() => {
-  for (const root of document.querySelectorAll<HTMLElement>("[data-example]")) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-ui-layer-root]")) {
     root.replaceChildren();
     root.remove();
   }

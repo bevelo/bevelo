@@ -40,13 +40,14 @@ import { createGridFocus } from "../engines/grid";
 import type { GridFocus } from "../engines/grid";
 import {
   addDays,
+  addMonths,
   compare,
   formatISODate,
   startOfMonth,
   startOfWeek,
   weekdayNames,
-} from "@ui-kit/date";
-import type { CivilDate, Weekday } from "@ui-kit/date";
+} from "@bevelo/date";
+import type { CivilDate, Weekday } from "@bevelo/date";
 import {
   calendarGrid,
   DEFAULT_TODAY,
@@ -560,6 +561,20 @@ export const calendarPrimitive = definePrimitive<
     const dayIndex = (address: { index?: number }): number =>
       typeof address.index === "number" ? address.index : 0;
 
+    const canStepMonth = (delta: -1 | 1): boolean => {
+      if (options.disabled === true) {
+        return false;
+      }
+      const next = addMonths(shownMonth(options, state), delta);
+      if (delta < 0 && options.min !== undefined) {
+        return compare(next, startOfMonth(options.min)) >= 0;
+      }
+      if (delta > 0 && options.max !== undefined) {
+        return compare(next, startOfMonth(options.max)) <= 0;
+      }
+      return true;
+    };
+
     return {
       // Without a header the grid is the component's element; with one it is the
       // grid inside the frame. The tag is the same either way, so the adapter can
@@ -611,6 +626,58 @@ export const calendarPrimitive = definePrimitive<
         tag: "div",
         when: () => headerOn,
         attrs: (): Record<string, AttrValue> => ({ "data-calendar-header": "" }),
+      },
+      previous: {
+        tag: "button",
+        when: () => headerOn,
+        selects: (current, currentOptions) => [
+          shownMonth(currentOptions, current),
+          currentOptions.disabled,
+          currentOptions.min,
+          currentOptions.max,
+        ],
+        state: () => ({ disabled: !canStepMonth(-1) }),
+        attrs: (): Record<string, AttrValue> => ({
+          type: "button",
+          "aria-label": "Previous month",
+          "data-part": "previous",
+          "data-slot": "calendar-previous",
+          disabled: !canStepMonth(-1) ? true : undefined,
+        }),
+        on: (_current, _options, ctx) => ({
+          click: () => {
+            if (!canStepMonth(-1)) {
+              return;
+            }
+            ctx.api.pickMonth(addMonths(ctx.api.month(), -1));
+          },
+        }),
+      },
+      next: {
+        tag: "button",
+        when: () => headerOn,
+        selects: (current, currentOptions) => [
+          shownMonth(currentOptions, current),
+          currentOptions.disabled,
+          currentOptions.min,
+          currentOptions.max,
+        ],
+        state: () => ({ disabled: !canStepMonth(1) }),
+        attrs: (): Record<string, AttrValue> => ({
+          type: "button",
+          "aria-label": "Next month",
+          "data-part": "next",
+          "data-slot": "calendar-next",
+          disabled: !canStepMonth(1) ? true : undefined,
+        }),
+        on: (_current, _options, ctx) => ({
+          click: () => {
+            if (!canStepMonth(1)) {
+              return;
+            }
+            ctx.api.pickMonth(addMonths(ctx.api.month(), 1));
+          },
+        }),
       },
       heading: {
         tag: "h2",
@@ -790,5 +857,8 @@ export const calendarPrimitive = definePrimitive<
         }),
       },
     };
+  },
+  agent: {
+    actions: ["select", "moveTo", "pickMonth"],
   },
 });

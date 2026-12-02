@@ -8,8 +8,8 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { layerRoot } from "@ui-kit/core";
-import type { CommandGroup, ShortcutRegistrar } from "@ui-kit/core";
+import { layerRoot } from "@bevelo/core";
+import type { CommandGroup, ShortcutRegistrar } from "@bevelo/core";
 import { Command, createCommandController } from "../src/command";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

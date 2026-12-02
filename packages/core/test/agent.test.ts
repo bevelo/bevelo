@@ -6,16 +6,20 @@ import {
   act,
   agentTools,
   agentToolSurface,
+  createAgent,
   createHistory,
   observe,
   query,
   registerAgentComponent,
   registerAgentTools,
+  registerTools,
   snapshot,
   unregisterAgentComponent,
 } from "../src/agent";
 import { bindPart } from "../src/kernel/bind";
 import { definePrimitive } from "../src/primitive";
+import { ratingPrimitive } from "../src/primitives/rating";
+import { selectPrimitive } from "../src/primitives/select";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -413,5 +417,183 @@ describe("agentTools", () => {
     expect(agentTools.length).toBeGreaterThan(0);
     const json = JSON.stringify(agentTools);
     expect(json).toContain("snapshot");
+  });
+});
+
+describe("createAgent and document.modelContext", () => {
+  it("approves or refuses guarded steps via async allow(step) with abort signal", async () => {
+    let clicked = 0;
+    mount(`<button data-agent-confirm="Delete workspace">Delete</button>`);
+    document.querySelector("button")!.addEventListener("click", () => {
+      clicked += 1;
+    });
+
+    const denied = createAgent({ allow: () => false });
+    const refused = await denied.act({ kind: "click", target: "Delete" });
+    expect(refused.ok).toBe(false);
+    expect(refused.reason).toBe("refused");
+    expect(refused.confirm).toBe("Delete workspace");
+    expect(clicked).toBe(0);
+
+    let receivedSignal: AbortSignal | undefined;
+    const approved = createAgent({
+      allow: async (step) => {
+        receivedSignal = step.signal;
+        return step.confirm === "Delete workspace";
+      },
+    });
+    const ok = await approved.act([{ kind: "click", target: "Delete" }]);
+    expect(ok).toHaveLength(1);
+    expect(ok[0]?.ok).toBe(true);
+    expect(clicked).toBe(1);
+    expect(receivedSignal?.aborted).toBe(true);
+  });
+
+  it("aborts and refuses when allow exceeds timeout", async () => {
+    mount(`<button data-agent-confirm="Slow op">Run</button>`);
+    let aborted = false;
+    const slow = createAgent({
+      timeout: 5,
+      allow: (step) =>
+        new Promise<boolean>((resolve) => {
+          step.signal?.addEventListener("abort", () => {
+            aborted = true;
+          });
+          setTimeout(() => resolve(true), 50);
+        }),
+    });
+    const res = await slow.act({ kind: "click", target: "Run" });
+    expect(res.ok).toBe(false);
+    expect(res.reason).toBe("refused");
+    expect(aborted).toBe(true);
+  });
+
+  it("registers tools with document.modelContext when present", () => {
+    const registered: string[] = [];
+    const doc = document as unknown as {
+      modelContext?: { registerTool?: (tool: { name: string }) => void };
+    };
+    const previous = doc.modelContext;
+    doc.modelContext = {
+      registerTool(tool) {
+        registered.push(tool.name);
+      },
+    };
+    try {
+      registerTools(agentTools);
+      expect(registered).toEqual(agentTools.map((t) => t.name));
+    } finally {
+      if (previous === undefined) {
+        delete doc.modelContext;
+      } else {
+        doc.modelContext = previous;
+      }
+    }
+  });
+
+  it("includes invoke schema, wires WebMCP executors/cleanup, describes toolbar/tooltip, and respects data-agent-hidden", () => {
+    const actTool = agentTools.find((t) => t.name === "act")!;
+    const invokeProp = (actTool.inputSchema as unknown as { properties: { kind: { enum: readonly string[] } } }).properties.kind.enum;
+    expect(invokeProp).toContain("invoke");
+
+    mount(`
+      <div role="toolbar" aria-label="Formatting"><button>Bold</button></div>
+      <div role="tooltip" id="tip" aria-label="Helpful tip">Helpful tip</div>
+      <div data-agent-hidden><button>Hidden Secret Button</button></div>
+    `);
+    const out = snapshot().outline.join("\n");
+    expect(out).toContain('toolbar "Formatting"');
+    expect(out).toContain('tooltip "Helpful tip"');
+    expect(out).not.toContain("Hidden Secret Button");
+
+    const received: { name: string; execute?: (i: Record<string, unknown>) => unknown }[] = [];
+    const doc = document as unknown as {
+      modelContext?: { registerTool?: (tool: { name: string; execute?: (i: Record<string, unknown>) => unknown }) => void };
+    };
+    const previous = doc.modelContext;
+    doc.modelContext = {
+      registerTool(tool) {
+        received.push(tool);
+      },
+    };
+    try {
+      const cleanup = registerAgentTools([
+        ...agentTools,
+        { name: "temp-custom-tool", description: "temp", inputSchema: { type: "object" } },
+      ]);
+      expect(agentToolSurface().some((t) => t.name === "temp-custom-tool")).toBe(true);
+      const snapTool = received.find((t) => t.name === "snapshot");
+      expect(typeof snapTool?.execute).toBe("function");
+      expect((snapTool?.execute?.({}) as { outline: string[] }).outline.join("\n")).toContain('toolbar "Formatting"');
+      cleanup();
+      expect(agentToolSurface().some((t) => t.name === "temp-custom-tool")).toBe(false);
+    } finally {
+      if (previous === undefined) delete doc.modelContext;
+      else doc.modelContext = previous;
+    }
+  });
+
+  it("registers portal slots and supports AgentContract semantic value read/undo on primitives", async () => {
+    const ratingRoot = document.createElement("div");
+    ratingRoot.setAttribute("aria-label", "Quality");
+    document.body.append(ratingRoot);
+    const r = ratingPrimitive({ max: 5, value: 2 });
+    const boundRating = bindPart(r, "root", ratingRoot);
+    r.wake();
+    boundRating.sync();
+
+    const history = createHistory();
+    const res = act({ kind: "invoke", target: "Quality", action: "setValue", args: [5] });
+    expect(res.ok).toBe(true);
+    expect(query({ text: "Quality" })[0]?.value).toBe("5");
+    const undone = history.undo();
+    expect(undone.ok).toBe(true);
+    expect(undone.restored.length).toBeGreaterThan(0);
+    expect(r.api.value).toBe(2);
+    history.dispose();
+    boundRating.dispose();
+
+    const selectRoot = document.createElement("div");
+    const listbox = document.createElement("div");
+    listbox.setAttribute("role", "listbox");
+    listbox.setAttribute("aria-label", "Region menu");
+    document.body.append(selectRoot, listbox);
+    const sel = selectPrimitive({
+      label: "Region",
+      options: [
+        { value: "us", label: "US" },
+        { value: "eu", label: "EU" },
+      ],
+      defaultOpen: true,
+    });
+    const b1 = bindPart(sel, "root", selectRoot);
+    const b2 = bindPart(sel, "content", listbox);
+    sel.wake();
+    b1.sync();
+    b2.sync();
+    const selNode = query({ text: "Region menu" })[0];
+    expect(selNode?.component).toBe("select");
+    expect(selNode?.actions).toContain("select");
+    b1.dispose();
+    b2.dispose();
+  });
+
+  it("preserves live refs from scopeA when snapshotting scopeB", () => {
+    const scopeA = document.createElement("div");
+    const scopeB = document.createElement("div");
+    const btnA = document.createElement("button");
+    btnA.textContent = "Alpha";
+    const btnB = document.createElement("button");
+    btnB.textContent = "Beta";
+    scopeA.append(btnA);
+    scopeB.append(btnB);
+    document.body.append(scopeA, scopeB);
+
+    snapshot(scopeA);
+    const alphaRef = query({ text: "Alpha" })[0]?.ref;
+    expect(alphaRef).toBeDefined();
+
+    snapshot(scopeB);
+    expect(act({ kind: "focus", ref: alphaRef! }).ok).toBe(true);
   });
 });

@@ -8,7 +8,7 @@
 // Nothing here touches a document, a window or a clock. A component reads the
 // pointer once (`{ x: event.clientX, y: event.clientY }`) and hands the numbers
 // to these functions; the pointer capture, the preview and the announcement belong
-// to the engine (@ui-kit/dnd) and the component, which is why there is no adapter
+// to the engine (@bevelo/dnd) and the component, which is why there is no adapter
 // file in this folder. A second DOM layer here would be the second engine the
 // foundation plan forbids.
 //

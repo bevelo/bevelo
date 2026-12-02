@@ -12,8 +12,8 @@
 
 import { createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { checkboxGroupPrimitive } from "@ui-kit/core";
-import type { CheckboxGroupItem } from "@ui-kit/core";
+import { checkboxGroupPrimitive } from "@bevelo/core";
+import type { CheckboxGroupItem } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 

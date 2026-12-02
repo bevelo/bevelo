@@ -1,6 +1,6 @@
-# @ui-kit/styles
+# @bevelo/styles
 
-Design tokens for `@ui-kit/core`, and an optional base layer. The components put their
+Design tokens for `@bevelo/core`, and an optional base layer. The components put their
 state in attributes — `role`, `aria-*`, `data-*` — and the host's stylesheet is what
 reads them; the kit ships no component look by default, the same contract the reference
 kit keeps. It ships no build step and no JavaScript: three CSS files.
@@ -29,13 +29,13 @@ The package exposes exactly three subpaths, in that order of granularity:
 
 ```css
 /* the tokens: the values a host's own stylesheet reads */
-@import "@ui-kit/styles/index.css";
+@import "@bevelo/styles/index.css";
 ```
 
 ```css
 /* the optional neutral look on top of the tokens */
-@import "@ui-kit/styles/tokens.css";
-@import "@ui-kit/styles/base.css";
+@import "@bevelo/styles/tokens.css";
+@import "@bevelo/styles/base.css";
 ```
 
 A host that writes its own component styles imports the tokens and stops there: the
@@ -193,7 +193,7 @@ paints as text. So the check is a fixture built from the components' own markup:
 1. **Render, do not hand-write.** A small Node script reuses the jsdom preamble from
    `examples/scripts/prerender.mjs` (same globals, same stubs), mounts one example per
    component, clicks the triggers that open panels, and serialises what the components
-   actually produced — including the markup they portal into `[data-example]`.
+   actually produced — including the markup they portal into `[data-ui-layer-root]`.
    Every fragment is embedded in a fixture HTML with `tokens.css` and `base.css`
    inlined, plus a thin fixture-only layer that puts anchored panels in flow (jsdom has no
    layout, so a fixed panel would sit at 0,0) and caps scrolling regions to a visible

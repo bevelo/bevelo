@@ -1,9 +1,9 @@
 /**
  * @stable
  */
-import { createElement, Fragment, useMemo, useRef } from "react";
-import type { CSSProperties, ReactNode, Ref } from "react";
-import { listboxPrimitive } from "@ui-kit/core";
+import { createContext, createElement, Fragment, isValidElement, useContext, useEffect, useMemo, useRef } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { listboxPrimitive } from "@bevelo/core";
 import type {
   IndexedOption,
   ListboxOption,
@@ -12,14 +12,16 @@ import type {
   PrimitiveListboxOptions,
   PrimitiveListboxState,
   ValueChange,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { mergeRefs } from "./primitive";
+import { mergeRefs, renderElement } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
+import { flattenListData, nodeText } from "./compound/_helpers";
+import type { ListDataItem } from "./compound/_helpers";
 
 // The headless path for Listbox: the primitive owns the option model, the
 // selection, the active row and the keyboard; React owns every element.
@@ -45,24 +47,49 @@ export interface ListboxPartState {
   readonly disabled: boolean;
 }
 
-/** The imperative surface: the primitive's api plus focus, which needs the root. */
-export type ListboxApi = PrimitiveListboxApi & { focus(): void };
+/** The imperative surface: the primitive's api plus focus, selectAll, and clear. */
+export type ListboxApi = PrimitiveListboxApi & {
+  focus(): void;
+  selectAll(): void;
+  clear(): void;
+};
+
+export type ListData = readonly ListDataItem[];
 
 export type ListboxProps = {
   /** The host's selection. A present value makes selection controlled. */
-  value?: string | readonly string[] | undefined;
+  value?: string | readonly string[] | null | undefined;
   /** What is selected when the host does not control it. */
-  defaultValue?: string | readonly string[] | undefined;
+  defaultValue?: string | readonly string[] | null | undefined;
   multiple?: boolean | undefined;
   disabled?: boolean | undefined;
+  readOnly?: boolean | undefined;
+  virtualFocus?: boolean | undefined;
+  /** Selection follows focus ("automatic") or requires Enter/Space ("manual"). */
+  activation?: "automatic" | "manual" | undefined;
+  /** Axis for arrow navigation. */
+  orientation?: "horizontal" | "vertical" | undefined;
+  /** Whether arrow navigation wraps around the list ends. */
+  loop?: boolean | undefined;
+  /** Allows deselecting the single selected option. */
+  deselectable?: boolean | undefined;
   /** Accessible name of the listbox. */
   label?: string | undefined;
   options?: readonly ListboxOption[] | undefined;
+  /** Alias for `options`. */
+  items?: ListData | undefined;
+  /** Optional form submission field name. */
+  name?: string | undefined;
+  /** Associated form element id. */
+  form?: string | undefined;
+  required?: boolean | undefined;
   /** Renders the selected-state indicator in each selected row. */
   indicator?: boolean | undefined;
   onChange?: ValueChange | undefined;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
   onValueChange?: ValueChange | undefined;
+  onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
+  children?: ReactNode;
   /** Id prefix for the option ids. */
   id?: string | undefined;
   className?: string | undefined;
@@ -146,17 +173,88 @@ function ListboxSection(props: SectionProps): ReactNode {
   );
 }
 
+const ListboxCompoundContext = createContext<{
+  readonly handle: Handle;
+  readonly state: ListboxPartState;
+  readonly indexByValue: Map<string, number>;
+} | null>(null);
+const ListboxItemStateContext = createContext<{ readonly selected: boolean } | null>(null);
+
+function extractListboxOptions(children: ReactNode): {
+  options: ListboxOption[];
+  isCompound: boolean;
+} {
+  const options: ListboxOption[] = [];
+  let isCompound = false;
+  const walk = (node: ReactNode, groupLabel?: string): void => {
+    if (Array.isArray(node)) {
+      for (const c of node) walk(c as ReactNode, groupLabel);
+      return;
+    }
+    if (!isValidElement(node)) return;
+    const el = node as ReactElement<Record<string, unknown>>;
+    if (el.type === Fragment) {
+      walk(el.props["children"] as ReactNode, groupLabel);
+      return;
+    }
+    if (el.type === ListboxGroup) {
+      isCompound = true;
+      const kids = el.props["children"] as ReactNode;
+      const arr = Array.isArray(kids) ? kids : [kids];
+      const lbl = arr.find((k) => isValidElement(k) && k.type === ListboxGroupLabel);
+      const gLabel =
+        typeof el.props["label"] === "string"
+          ? el.props["label"]
+          : isValidElement(lbl)
+            ? nodeText((lbl.props as { children?: ReactNode }).children)
+            : undefined;
+      walk(kids, gLabel);
+      return;
+    }
+    if (el.type === ListboxItem) {
+      isCompound = true;
+      const val = typeof el.props["value"] === "string" ? el.props["value"] : "";
+      const labelProp = el.props["label"];
+      const textVal = typeof labelProp === "string" ? labelProp : nodeText(el.props["children"] as ReactNode);
+      options.push({
+        value: val,
+        label: textVal || val,
+        ...(el.props["disabled"] === true ? { disabled: true } : {}),
+        ...(groupLabel ? { group: groupLabel } : {}),
+      });
+      return;
+    }
+    if (el.props["children"] !== undefined) {
+      walk(el.props["children"] as ReactNode, groupLabel);
+    }
+  };
+  walk(children);
+  return { options, isCompound };
+}
+
 export function Listbox(props: ListboxProps): ReactNode {
   const {
     value,
     defaultValue,
     multiple = false,
     disabled = false,
+    readOnly = false,
+    virtualFocus: _virtualFocus,
+    activation: _activation,
+    orientation,
+    loop: _loop,
+    deselectable: _deselectable,
     label = "",
-    options = EMPTY_OPTIONS,
+    options,
+    items,
+    name: _name,
+    form: _form,
+    required: _required,
     indicator = false,
     onChange,
     onValueChange,
+    onHighlight,
+    children,
     id,
     className,
     style,
@@ -166,45 +264,102 @@ export function Listbox(props: ListboxProps): ReactNode {
     ...element
   } = props;
 
+  const extracted = useMemo(
+    () => (options === undefined && children !== undefined ? extractListboxOptions(children) : { options: EMPTY_OPTIONS, isCompound: false }),
+    [options, children],
+  );
+  const flattenedItems = useMemo(
+    () => (items === undefined ? undefined : flattenListData(items)),
+    [items],
+  );
+  const resolvedOptions =
+    options ?? flattenedItems ?? (extracted.isCompound ? extracted.options : EMPTY_OPTIONS);
+  const isCompound = children !== undefined && (extracted.isCompound || items !== undefined);
+  const resolvedValue = value === null ? undefined : value;
+  const resolvedDefaultValue = defaultValue === null ? undefined : defaultValue;
+  const effectiveValue =
+    resolvedValue !== undefined
+      ? resolvedValue
+      : readOnly
+        ? (resolvedDefaultValue ?? (multiple ? [] : ""))
+        : undefined;
+  const resolvedLabel =
+    label || (typeof element["aria-label"] === "string" ? element["aria-label"] : "");
+
   const handle = usePrimitive(listboxPrimitive, {
-    ...(value === undefined ? {} : { value }),
-    ...(defaultValue === undefined ? {} : { defaultValue }),
+    ...(effectiveValue === undefined ? {} : { value: effectiveValue }),
+    ...(resolvedDefaultValue === undefined ? {} : { defaultValue: resolvedDefaultValue }),
     multiple,
     disabled,
-    label,
-    options,
+    label: resolvedLabel,
+    options: resolvedOptions,
     indicator,
     // Both names go in: the kernel folds the alias and calls it once.
-    ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
+    ...(readOnly || onChange === undefined ? {} : { onChange }),
+    ...(readOnly || onValueChange === undefined ? {} : { onValueChange }),
     ...(id === undefined ? {} : { id }),
   });
 
   const api = handle.api;
+  const state = handle.state as unknown as ListboxPartState;
+  const prevActiveRef = useRef<string | undefined>(state.activeValue);
+  const onHighlightRef = useRef(onHighlight);
+  onHighlightRef.current = onHighlight;
+  useEffect(() => {
+    if (prevActiveRef.current !== state.activeValue) {
+      prevActiveRef.current = state.activeValue;
+      onHighlightRef.current?.(state.activeValue, { index: state.activeIndex ?? -1 });
+    }
+  }, [state.activeValue, state.activeIndex]);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const sections = api.sections() as readonly OptionSection[];
+  const indexByValue = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of sections) {
+      for (const entry of s.options) {
+        map.set(entry.option.value, entry.index);
+      }
+    }
+    return map;
+  }, [sections]);
+
   const controllerApi = useMemo<ListboxApi>(
-    () => ({ ...api, focus: () => rootRef.current?.focus() }),
-    [api],
+    () => ({
+      ...api,
+      focus: () => rootRef.current?.focus(),
+      selectAll: () => {
+        const all = api
+          .entries()
+          .filter((entry) => entry.option.disabled !== true)
+          .map((entry) => entry.option.value);
+        api.writeSelection(all, multiple ? all : all[0] ?? "");
+      },
+      clear: () => {
+        api.writeSelection([], multiple ? [] : "");
+      },
+    }),
+    [api, multiple],
   );
   useControllerAttach(controller, controllerApi);
 
-  const children = sections.map((section, index) =>
-    section.group === undefined
-      ? section.options.map((entry) =>
-          createElement(ListboxRow, {
-            key: entry.option.value,
-            handle,
-            entry,
-          }),
-        )
-      : createElement(ListboxSection, {
-          key: `section:${index}`,
-          handle,
-          section,
-          index,
-        }),
-  );
+  const sectionNodes = isCompound
+    ? children
+    : sections.map((section, index) =>
+        section.group === undefined
+          ? section.options.map((entry) =>
+              createElement(ListboxRow, {
+                key: entry.option.value,
+                handle,
+                entry,
+              }),
+            )
+          : createElement(ListboxSection, {
+              key: `section:${index}`,
+              handle,
+              section,
+              index,
+            }),
+      );
 
   // The host's ref is the root element; the wrapper also keeps the node so a
   // row press or the controller can move focus back to the list.
@@ -216,25 +371,133 @@ export function Listbox(props: ListboxProps): ReactNode {
     [ref],
   );
 
-  return usePart<ListboxPartState>(
+  const root = usePart<ListboxPartState>(
     handle as never,
     "root",
     {
       ...element,
+      ...(orientation === undefined ? {} : { "data-orientation": orientation }),
+      ...(readOnly ? { "aria-readonly": "true", "data-readonly": "" } : {}),
       className,
       style,
       ref: capture,
-      children: createElement(Fragment, null, children),
+      children: createElement(Fragment, null, sectionNodes),
     },
     render,
+  );
+
+  if (!isCompound) {
+    return root;
+  }
+  return createElement(
+    ListboxCompoundContext.Provider,
+    { value: { handle, state, indexByValue } },
+    root,
   );
 }
 
 Listbox.displayName = "listbox";
 
 /** A controller for a `Listbox`: its api, once the list is mounted. */
-export function createListboxController(): Controller<ListboxApi> {
+export function createListboxController<_Value = string, _Multiple = boolean>(): Controller<ListboxApi> {
   return createController<ListboxApi>();
+}
+
+interface ListboxItemState {
+  readonly index: number;
+  readonly value: string | undefined;
+  readonly label: string | undefined;
+  readonly disabled: boolean;
+  readonly selected: boolean;
+  readonly active: boolean;
+}
+
+export function ListboxItem({
+  value,
+  disabled,
+  label,
+  index: explicitIndex,
+  render,
+  children,
+  ...rest
+}: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
+  readonly value: string;
+  readonly disabled?: boolean | undefined;
+  readonly label?: string | undefined;
+  readonly index?: number | undefined;
+  readonly render?: RenderProp<PartElementProps<ListboxItemState>, ListboxItemState> | undefined;
+  readonly children?: ReactNode | ((state: ListboxItemState) => ReactNode) | undefined;
+}): ReactNode {
+  const scope = useContext(ListboxCompoundContext);
+  if (scope === null) {
+    const fallbackState: ListboxItemState = {
+      index: explicitIndex ?? 0,
+      value,
+      label,
+      disabled: disabled === true,
+      selected: false,
+      active: false,
+    };
+    return renderElement(
+      "div",
+      {
+        role: "option",
+        "data-part": "option",
+        "data-value": value,
+        "aria-disabled": disabled ? "true" : undefined,
+        ...rest,
+        children,
+      },
+      render as RenderProp<PartElementProps<ListboxItemState>, ListboxItemState> | undefined,
+      fallbackState,
+    );
+  }
+  const index = scope.indexByValue.get(value) ?? explicitIndex;
+  if (index === undefined) return null;
+  const selected = scope.state.values.includes(value);
+  return createElement(
+    ListboxItemStateContext.Provider,
+    { value: { selected } },
+    usePart(
+      scope.handle as never,
+      "option",
+      { ...rest, children },
+      render as RenderProp<PartElementProps<Record<string, unknown>>, Record<string, unknown>> | undefined,
+      { index },
+    ),
+  );
+}
+
+export function ListboxItemIndicator({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
+  const item = useContext(ListboxItemStateContext);
+  if (item !== null && !item.selected) return null;
+  return createElement("span", { "data-part": "indicator", "aria-hidden": "true", ...rest }, children);
+}
+export function ListboxItemIcon({
+  mirror,
+  style,
+  ...rest
+}: ComponentPropsWithoutRef<"span"> & { readonly mirror?: boolean | undefined }): ReactNode {
+  return createElement("span", {
+    "data-part": "icon",
+    "aria-hidden": "true",
+    ...(mirror ? { "data-mirror": "" } : {}),
+    style: mirror ? { transform: "scaleX(-1)", ...style } : style,
+    ...rest,
+  });
+}
+export function ListboxGroup({
+  label: _label,
+  children,
+  ...rest
+}: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {
+  return createElement("div", { role: "group", "data-part": "group", ...rest }, children);
+}
+export function ListboxGroupLabel(props: ComponentPropsWithoutRef<"div">): ReactNode {
+  return createElement("div", { "data-part": "label", "data-scope": "group", ...props });
+}
+export function ListboxSeparator(props: ComponentPropsWithoutRef<"div">): ReactNode {
+  return createElement("div", { role: "separator", "data-part": "separator", ...props });
 }
 
 export { ListboxIcon, ListboxIndicator } from "./listbox-parts";

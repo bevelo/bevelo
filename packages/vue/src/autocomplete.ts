@@ -6,8 +6,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { autocompletePrimitive } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { autocompletePrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
 

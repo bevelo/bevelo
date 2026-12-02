@@ -413,6 +413,7 @@ export const segmentedControlPrimitive = definePrimitive<
             "data-slot": "segmented-control-item",
             "data-part": "control-item",
             "data-state": checked ? "checked" : "unchecked",
+            "data-checked": checked ? "" : undefined,
             "data-disabled": disabled ? "" : undefined,
             tabindex: tabIndexOf(current, item),
           };
@@ -432,5 +433,15 @@ export const segmentedControlPrimitive = definePrimitive<
         },
       },
     };
+  },
+  agent: {
+    actions: ["select"],
+    contract: ({ api }) => ({
+      state: () => api.value(),
+      restore: (value) => {
+        api.select(value);
+        return true;
+      },
+    }),
   },
 });

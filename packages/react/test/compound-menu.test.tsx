@@ -30,7 +30,7 @@ import {
   MenuTrigger,
 } from "../src/compound/menu";
 import type { MenuProps, MenuSubTriggerProps } from "../src/compound/menu";
-import type { Schedule } from "@ui-kit/core";
+import type { Schedule } from "@bevelo/core";
 import { ButtonGroup } from "../src/button-group";
 import { Popover, PopoverContent, PopoverTrigger } from "../src/compound/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../src/compound/tooltip";
@@ -167,7 +167,7 @@ afterEach(() => {
   // stays under it, and the next layerRoot() call re-appends the same detached
   // root with those stale children. Empty it, so each test sees only its own
   // panel (and document.querySelectorAll counts are meaningful).
-  for (const root of document.querySelectorAll<HTMLElement>("[data-example]")) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-ui-layer-root]")) {
     root.replaceChildren();
     root.remove();
   }

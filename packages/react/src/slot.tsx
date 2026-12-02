@@ -11,7 +11,7 @@
 //
 //   a slot is a node the description hands over; content is a tree we patch.
 //
-// The core component renders the slot's element (`propSlot` in @ui-kit/core) and
+// The core component renders the slot's element (`propSlot` in @bevelo/core) and
 // records it on `instance.slots[<prop>]`. Nothing but the ref is added to the
 // description, so the kit's markup, its stylesheet and every other adapter see
 // exactly what they saw before. This module then renders the host's React nodes
@@ -34,8 +34,8 @@
 import { isValidElement, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
-import { isDescription } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { isDescription } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 
 /** The instance's slot elements by name, as the legacy kernel shaped them. */
 type Slots = Readonly<Record<string, HTMLElement | undefined>>;

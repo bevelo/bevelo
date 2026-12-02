@@ -63,6 +63,8 @@ function applyPointerEffects(
 
 /** Binds a rendered slider root to its primitive's api. Returns the cleanup. */
 export function bindSlider(element: HTMLElement, api: PrimitiveSliderApi): () => void {
+  const win = element.ownerDocument?.defaultView ?? (typeof window !== "undefined" ? window : null);
+
   const keydown = (event: KeyboardEvent): void => {
     if (api.keyDown({ key: event.key, rtl: rtlOf(element) })) {
       event.preventDefault();
@@ -80,30 +82,61 @@ export function bindSlider(element: HTMLElement, api: PrimitiveSliderApi): () =>
     applyPointerEffects(event, element, api.pointerUp(input), input.pointerId);
   };
 
-  // A real mouse gesture is both a pointer sequence and a compatibility mouse
-  // sequence. The mouse listeners are not a second input path then: while a
-  // pointer gesture is active they are ignored, so one physical drag is one
-  // primitive drag. They exist for input channels that emit mouse events only
-  // (CDP's Input.dispatchMouseEvent is one) and for browsers without PointerEvent.
   let pointerActive = false;
   let mouseActive = false;
+
+  const detachDragListeners = (): void => {
+    if (win) {
+      win.removeEventListener("pointermove", pointermoveTracked);
+      win.removeEventListener("pointerup", pointerupTracked);
+      win.removeEventListener("pointercancel", pointercancelTracked);
+      win.removeEventListener("mousemove", mousemove);
+      win.removeEventListener("mouseup", mouseup);
+    } else {
+      element.removeEventListener("pointermove", pointermoveTracked);
+      element.removeEventListener("pointerup", pointerupTracked);
+      element.removeEventListener("pointercancel", pointercancelTracked);
+      element.removeEventListener("mousemove", mousemove);
+      element.removeEventListener("mouseup", mouseup);
+    }
+  };
+
+  const attachDragListeners = (): void => {
+    const target: Pick<Window, "addEventListener"> = win ?? element;
+    target.addEventListener("pointermove", pointermoveTracked);
+    target.addEventListener("pointerup", pointerupTracked);
+    target.addEventListener("pointercancel", pointercancelTracked);
+    target.addEventListener("mousemove", mousemove);
+    target.addEventListener("mouseup", mouseup);
+  };
+
   const pointerdownTracked = (event: MouseEvent): void => {
+    if (event.button !== 0) return;
     pointerActive = true;
+    attachDragListeners();
     pointerdown(event);
+  };
+  const pointermoveTracked = (event: MouseEvent): void => {
+    if (!pointerActive) return;
+    pointermove(event);
   };
   const pointerupTracked = (event: MouseEvent): void => {
     if (pointerActive) {
       pointerup(event);
     }
     pointerActive = false;
+    detachDragListeners();
   };
   const pointercancelTracked = (): void => {
     pointerActive = false;
     mouseActive = false;
+    detachDragListeners();
+    api.endDrag();
   };
   const mousedown = (event: MouseEvent): void => {
-    if (pointerActive) return;
+    if (pointerActive || event.button !== 0) return;
     mouseActive = true;
+    attachDragListeners();
     pointerdown(event);
   };
   const mousemove = (event: MouseEvent): void => {
@@ -116,28 +149,22 @@ export function bindSlider(element: HTMLElement, api: PrimitiveSliderApi): () =>
       pointerup(event);
     }
     mouseActive = false;
+    detachDragListeners();
   };
 
   element.addEventListener("keydown", keydown);
   element.addEventListener("pointerdown", pointerdownTracked);
-  element.addEventListener("pointermove", pointermove);
-  element.addEventListener("pointerup", pointerupTracked);
-  element.addEventListener("pointercancel", pointercancelTracked);
   element.addEventListener("mousedown", mousedown);
-  element.addEventListener("mousemove", mousemove);
-  element.addEventListener("mouseup", mouseup);
 
   let active = true;
   return () => {
     if (!active) return;
     active = false;
+    pointerActive = false;
+    mouseActive = false;
+    detachDragListeners();
     element.removeEventListener("keydown", keydown);
     element.removeEventListener("pointerdown", pointerdownTracked);
-    element.removeEventListener("pointermove", pointermove);
-    element.removeEventListener("pointerup", pointerupTracked);
-    element.removeEventListener("pointercancel", pointercancelTracked);
     element.removeEventListener("mousedown", mousedown);
-    element.removeEventListener("mousemove", mousemove);
-    element.removeEventListener("mouseup", mouseup);
   };
 }

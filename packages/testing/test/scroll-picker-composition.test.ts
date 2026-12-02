@@ -4,8 +4,8 @@
 // directly from the snapshot. A click is only host policy: focus or activate a
 // row, then ask the behavior for its index.
 
-import { bindScrollPicker } from "@ui-kit/core";
-import type { ScrollPickerBinding, ScrollPickerSnapshot } from "@ui-kit/core";
+import { bindScrollPicker } from "@bevelo/core";
+import type { ScrollPickerBinding, ScrollPickerSnapshot } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 interface TestScheduler {

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Svelte adapter for `Pagination` on the headless path: the primitive
   // owns the page machine; `paginationRange` computes the folded page list;
-  import { paginationPrimitive, paginationRange } from "@ui-kit/core";
+  import { paginationPrimitive, paginationRange } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -11,11 +11,12 @@
     onChange = undefined, onPageChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(paginationPrimitive, () => ({
     page, defaultPage, pageCount, siblingCount, disabled, label,
     onChange: onChange ?? onchange,
     onPageChange: onPageChange ?? onpagechange,
-  } as never));
+  } as never), _uid);
 
   const state = $derived(handle.state as {
     focusRequest?: number;

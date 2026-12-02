@@ -1,7 +1,6 @@
 {
-  "name": "@ui-kit/testing",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@bevelo/testing",
+  "version": "0.1.0",
   "type": "module",
   "description": "Test toolkit: mount a component, check ARIA and APG keyboard patterns, render markup.",
   "exports": {
@@ -12,7 +11,30 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@ui-kit/core": "workspace:*",
-    "@ui-kit/virtual": "workspace:*"
+    "@bevelo/core": "workspace:*",
+    "@bevelo/virtual": "workspace:*"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/testing"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
   }
 }

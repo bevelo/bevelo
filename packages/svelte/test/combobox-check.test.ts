@@ -5,7 +5,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Combobox from "../src/combobox.svelte";
-import type { ListboxOption } from "@ui-kit/core";
+import type { ListboxOption } from "@bevelo/core";
 
 const apps: Array<Record<string, never>> = [];
 

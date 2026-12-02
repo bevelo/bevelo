@@ -18,7 +18,7 @@
 //
 // @experimental — the tool layer is new; the contract may change in any minor release.
 
-import type { Point, Rect } from "@ui-kit/core";
+import type { Point, Rect } from "@bevelo/core";
 import type { CanvasCamera, CanvasDocument, CanvasEditableDocument, CanvasElement } from "./types";
 import type { CanvasEngine } from "./engine";
 import type { InkPoint } from "./draw";

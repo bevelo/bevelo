@@ -2,8 +2,8 @@
 // owns the choice gestures; bindListField owns forms lifecycle and wiring;
 // bindForm owns submit orchestration.
 
-import { bindForm, bindListField, bindRadioGroup } from "@ui-kit/core";
-import type { ListFieldBinding, RadioGroupBinding } from "@ui-kit/core";
+import { bindForm, bindListField, bindRadioGroup } from "@bevelo/core";
+import type { ListFieldBinding, RadioGroupBinding } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 function click(target: Element): void {

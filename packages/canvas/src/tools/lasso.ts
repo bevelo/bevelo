@@ -7,7 +7,7 @@
 //
 // @experimental — first cut of the lasso; may change in any minor release.
 
-import type { Point, Rect } from "@ui-kit/core";
+import type { Point, Rect } from "@bevelo/core";
 import { SELECTION_COLOUR } from "../compose";
 import { NO_AREA } from "../geometry";
 import type { CanvasTool, ToolView } from "../tool";

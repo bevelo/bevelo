@@ -3,8 +3,8 @@
   // owns the open machine and the hover delays; core's slot bindings own the
   // surface; Svelte owns the items. A closed panel stays mounted: the
   // trigger's aria-controls still names it.
-  import { navigationMenuPrimitive, resolvePlacement } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { navigationMenuPrimitive, resolvePlacement } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -34,6 +34,7 @@
     }),
   );
 
+  const _uid = $props.id();
   const handle = usePrimitive(navigationMenuPrimitive, () => ({
     items, orientation, label, openId, hoverDelay, schedule, id,
     onOpenChange: onOpenChange ?? onopenchange,
@@ -47,7 +48,7 @@
       boundary: resolved.boundary,
       arrow,
     }),
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as { visibleOpenId(): string | undefined };
 

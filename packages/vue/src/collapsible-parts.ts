@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { collapsiblePrimitive } from "@ui-kit/core/primitives/collapsible";
+import { collapsiblePrimitive } from "@bevelo/core/primitives/collapsible";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

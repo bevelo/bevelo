@@ -1,8 +1,8 @@
 // Seventeenth composition proof: custom controls draw focus rings from input
 // modality without pretending pointer focus was keyboard focus.
 
-import { bindFocusRing } from "@ui-kit/core";
-import type { InputModality } from "@ui-kit/core";
+import { bindFocusRing } from "@bevelo/core";
+import type { InputModality } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 const cleanups: Array<() => void> = [];

@@ -6,7 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { avatarPrimitive } from "@ui-kit/core";
+import { avatarPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Avatar = defineComponent({

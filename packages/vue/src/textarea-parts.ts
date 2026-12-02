@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { textareaPrimitive } from "@ui-kit/core/primitives/textarea";
+import { textareaPrimitive } from "@bevelo/core/primitives/textarea";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

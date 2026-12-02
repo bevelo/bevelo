@@ -14,7 +14,7 @@
 // @stable when the component does.
 
 import { createElement, type ReactNode } from "react";
-import { collapsiblePrimitive } from "@ui-kit/core";
+import { collapsiblePrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

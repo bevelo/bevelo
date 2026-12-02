@@ -43,6 +43,7 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
     spec.role,
     timing,
   );
+  let activePolicy: ResolvedPolicy = policy;
   const reducedMotion = deps?.reducedMotion;
   const onChange = deps?.onChange;
   const request = deps?.request;
@@ -128,6 +129,7 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
     updatePolicy(next?: Policy | ResolvedPolicy, role?: PropertyRole, nextTiming?: TimingOverrides): void {
       timing = nextTiming;
       policy = resolvePolicy(next, role ?? spec.role, timing);
+      if (segment === undefined) activePolicy = policy;
     },
 
     sample(now: number): boolean {
@@ -135,6 +137,7 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
         // The launch's own segment, started at elapsed 0 on this frame. It is built here rather
         // than in launch() because a segment needs a start time, and the only clock this track
         // trusts is the one the frame hands it.
+        activePolicy = armed.policy;
         segment = buildWith(armed.policy, {
           from: armed.from,
           to: armed.to,
@@ -156,7 +159,8 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
         keyframesSignature = signature;
         target = intent;
         launchLock = undefined;
-        segment = resolvePolicy(keyframes, spec.role, timing).build({
+        activePolicy = resolvePolicy(keyframes, spec.role, timing);
+        segment = buildWith(activePolicy, {
           from: value,
           to: target,
           velocity,
@@ -166,6 +170,7 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
         target = intent;
         launchLock = undefined;
         keyframesSignature = undefined;
+        activePolicy = policy;
         // The whole interruption story: a new segment starts from where the element is
         // and how fast it is already moving. Rejected alternative: restart from the
         // last landed value, which is what re-targeting without reading the velocity
@@ -182,7 +187,8 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
           // actual endpoint; only an ordinary spring's asymptotic landing is pinned to
           // its target so present() and the last frame still agree exactly.
           const finalValue = segment.at(segment.durationMs).value;
-          value = policy.kind === "spring" && Math.abs(finalValue - target) <= 0.001 + 1e-9
+          const restDist = activePolicy.kind === "spring" ? Math.max(0.001, activePolicy.restDistance ?? 0) : 0.001;
+          value = activePolicy.kind === "spring" && Math.abs(finalValue - target) <= restDist + 1e-9
             ? target
             : finalValue;
           velocity = 0;
@@ -197,7 +203,7 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
       }
 
       onChange?.(track);
-      for (const listener of listeners) listener(value);
+      for (const listener of [...listeners]) listener(value);
       return running;
     },
 

@@ -21,21 +21,21 @@
 //
 // @stable — follows semver.
 
-import { createElement, Fragment, useMemo, useRef } from "react";
-import type { CSSProperties, ReactNode, Ref } from "react";
-import { fileInputPrimitive, formatFileSize } from "@ui-kit/core";
+import { createContext, createElement, Fragment, useContext, useMemo, useRef } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, Ref } from "react";
+import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
 import type {
   FileValidator,
   PrimitiveFileInputApi,
   PrimitiveFileInputDetails,
-} from "@ui-kit/core";
-import type { FileRejection } from "@ui-kit/core/primitives/file-input";
+} from "@bevelo/core";
+import type { FileRejection } from "@bevelo/core/primitives/file-input";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import type { PrimitiveOptions } from "@ui-kit/core";
+import type { PrimitiveOptions } from "@bevelo/core";
 import type { PartElementProps, RenderProp } from "./primitive";
 
 /** The root's part state, as a render function sees it. */
@@ -97,6 +97,7 @@ export type FileInputProps = {
   onFilesChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
   /** One call per batch with every refused file and every reason it failed. */
   onReject?: (rejected: readonly FileRejection[]) => void;
+  children?: ReactNode;
   className?: string;
   style?: CSSProperties;
   render?: RenderProp<PartElementProps<FileInputPartState>, FileInputPartState>;
@@ -152,6 +153,36 @@ function FileRow(props: {
   );
 }
 
+type LooseFileHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
+
+const FileInputCompoundContext = createContext<{
+  readonly handle: LooseFileHandle;
+  readonly files: readonly File[];
+} | null>(null);
+
+const FileInputItemIndexContext = createContext<number | null>(null);
+
+function FileInputCompoundRow(props: {
+  readonly handle: LooseFileHandle;
+  readonly index: number;
+  readonly file: File;
+  readonly renderItem: (state: { readonly file: File; readonly index: number }) => ReactNode;
+  readonly rest: Record<string, unknown>;
+}): ReactNode {
+  const { handle, index, file, renderItem, rest } = props;
+  const item = usePart(
+    handle as never,
+    "input-item",
+    {
+      ...rest,
+      children: renderItem({ file, index }),
+    },
+    undefined,
+    { index },
+  );
+  return createElement(FileInputItemIndexContext.Provider, { value: index }, item);
+}
+
 export function FileInput(props: FileInputProps): ReactNode {
   const {
     accept = "",
@@ -174,6 +205,7 @@ export function FileInput(props: FileInputProps): ReactNode {
     onValueChange,
     onFilesChange,
     onReject,
+    children,
     className,
     style,
     render,
@@ -229,6 +261,29 @@ export function FileInput(props: FileInputProps): ReactNode {
   const files = state.files ?? [];
   const pickerLabel = multiple || directory ? "Choose files" : "Choose file";
 
+  const native = usePart(handle as never, "input-input", {
+    ref: elementRef(hidden, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
+  });
+
+  if (children !== undefined) {
+    return createElement(
+      FileInputCompoundContext.Provider,
+      { value: { handle: handle as never, files } },
+      usePart<FileInputPartState>(
+        handle as never,
+        "root",
+        {
+          ...hostChannelProps(element as Record<string, unknown>),
+          className,
+          style,
+          ref,
+          children: createElement(Fragment, null, native, children),
+        },
+        render,
+      ),
+    );
+  }
+
   const rows = files.map((file, index) =>
     createElement(FileRow, {
       key: `${String(index)}:${file.name}`,
@@ -243,9 +298,6 @@ export function FileInput(props: FileInputProps): ReactNode {
   });
   const trigger = usePart(handle as never, "input-trigger", {
     children: pickerLabel,
-  });
-  const native = usePart(handle as never, "input-input", {
-    ref: elementRef(hidden, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
   });
 
   return usePart<FileInputPartState>(
@@ -267,6 +319,79 @@ FileInput.displayName = "FileInput";
 /** A controller for a `FileInput`: its api, once the control is mounted. */
 export function createFileInputController(): Controller<FileInputApi> {
   return createController<FileInputApi>();
+}
+
+export { formatFileSize };
+
+export function FileInputTrigger(props: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
+  const ctx = useContext(FileInputCompoundContext);
+  if (ctx === null) {
+    return createElement("button", { type: "button", "data-part": "input-trigger", ...props });
+  }
+  return usePart(ctx.handle as never, "input-trigger", { ...props });
+}
+export function FileInputDropzone(
+  props: ComponentPropsWithoutRef<"div"> & { readonly target?: "zone" | "document" | "page" },
+): ReactNode {
+  const { target: _target, ...rest } = props;
+  const ctx = useContext(FileInputCompoundContext);
+  if (ctx === null) {
+    return createElement("div", { "data-part": "input-dropzone", ...rest });
+  }
+  return usePart(ctx.handle as never, "input-dropzone", { ...rest });
+}
+export function FileInputList(props: ComponentPropsWithoutRef<"ul">): ReactNode {
+  const ctx = useContext(FileInputCompoundContext);
+  if (ctx === null) {
+    return createElement("ul", { "data-part": "input-list", ...props });
+  }
+  return usePart(ctx.handle as never, "input-list", { ...props });
+}
+export function FileInputItem(
+  props: Omit<ComponentPropsWithoutRef<"li">, "children"> & {
+    readonly children?: ReactNode | ((state: { readonly file: File; readonly index: number }) => ReactNode);
+  },
+): ReactNode {
+  const { children, ...rest } = props;
+  const ctx = useContext(FileInputCompoundContext);
+  if (ctx === null) {
+    if (typeof children === "function") return null;
+    return createElement("li", { "data-part": "input-item", ...rest }, children);
+  }
+  if (typeof children === "function") {
+    return createElement(
+      Fragment,
+      null,
+      ctx.files.map((file: File, index: number) =>
+        createElement(FileInputCompoundRow, {
+          key: `${String(index)}:${file.name}`,
+          handle: ctx.handle,
+          index,
+          file,
+          renderItem: children,
+          rest: rest as Record<string, unknown>,
+        }),
+      ),
+    );
+  }
+  return usePart(ctx.handle as never, "input-item", { ...rest, children }, undefined, { index: 0 });
+}
+export function FileInputItemRemove({
+  children,
+  ...rest
+}: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
+  const ctx = useContext(FileInputCompoundContext);
+  const itemIndex = useContext(FileInputItemIndexContext);
+  if (ctx === null || itemIndex === null) {
+    return createElement("button", { type: "button", "data-part": "input-item-remove", ...rest }, children ?? "\u00d7");
+  }
+  return usePart(
+    ctx.handle as never,
+    "input-item-remove",
+    { ...rest, children: children ?? "\u00d7" },
+    undefined,
+    { index: itemIndex },
+  );
 }
 
 export {

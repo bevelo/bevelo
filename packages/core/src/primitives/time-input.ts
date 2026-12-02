@@ -92,6 +92,8 @@ export type PrimitiveTimeInputApi = {
   setFieldText(index: number, text: string): void;
   /** Records the text the single field shows. */
   setSingleText(text: string): void;
+  /** Toggles between AM and PM in 12-hour mode. */
+  togglePeriod(): void;
 };
 
 const pad = (value: number): string => String(value).padStart(2, "0");
@@ -168,7 +170,7 @@ function fieldTexts(
   const hour = displayHour(value.hour, hour12);
   return {
     hour: String(hour),
-    minute: String(value.minute),
+    minute: pad(value.minute),
     single: hour12
       ? `${hour}:${pad(value.minute)} ${value.hour < 12 ? "AM" : "PM"}`
       : `${hour}:${pad(value.minute)}`,
@@ -437,6 +439,16 @@ export const timeInputPrimitive = definePrimitive<
         }
         set({ singleText: text });
       },
+      togglePeriod() {
+        if (!editable()) {
+          return;
+        }
+        const current = get();
+        const hour = fieldHourOf(current) ?? current.value?.hour ?? 0;
+        const minute = fieldMinuteOf(current) ?? current.value?.minute ?? 0;
+        const nextHour = hour >= 12 ? hour - 12 : hour + 12;
+        write({ hour: nextHour, minute });
+      },
     };
   },
   slots: (_state, options): Record<string, SlotDefinition<
@@ -593,6 +605,42 @@ export const timeInputPrimitive = definePrimitive<
         attrs: (): Record<string, AttrValue> => ({
           "aria-hidden": "true",
           "data-separator": "",
+        }),
+      },
+      // AM / PM toggle button shown in 12-hour segmented mode.
+      period: {
+        tag: "button",
+        when: (current) => !current.singleField && current.hour12,
+        selects: (current) => [
+          current.value?.hour,
+          current.hourText,
+          current.hour12,
+          current.singleField,
+          current.disabled,
+          current.readOnly,
+        ],
+        state: (current) => {
+          const hour = fieldHourOf(current) ?? current.value?.hour ?? 0;
+          const pm = hour >= 12;
+          return { period: pm ? "PM" : "AM", pm };
+        },
+        attrs: (current): Record<string, AttrValue> => {
+          const hour = fieldHourOf(current) ?? current.value?.hour ?? 0;
+          const pm = hour >= 12;
+          return {
+            type: "button",
+            "aria-label": "AM/PM",
+            "aria-pressed": pm ? "true" : "false",
+            "data-part": "period",
+            "data-slot": "time-input-period",
+            "data-period": pm ? "pm" : "am",
+            disabled: current.disabled || current.readOnly ? true : undefined,
+          };
+        },
+        on: (_current, _options, ctx) => ({
+          click: () => {
+            ctx.api.togglePeriod();
+          },
         }),
       },
       // The one-field shape: "HH:MM", with an optional AM/PM suffix.

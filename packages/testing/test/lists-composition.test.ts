@@ -3,7 +3,7 @@
 // focus is the integration point — and the result passes both the roving APG
 // contract and the typing contract.
 
-import { bindTypeahead, createRovingFocus } from "@ui-kit/core";
+import { bindTypeahead, createRovingFocus } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { checkPattern } from "../src/pattern";
 import { rovingSteps } from "../src/patterns";

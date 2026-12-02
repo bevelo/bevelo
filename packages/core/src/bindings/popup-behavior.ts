@@ -5,7 +5,7 @@
 //
 // @experimental — internal DOM binding helpers for anchored overlays.
 
-import { hoverCapability } from "@ui-kit/dom";
+import { hoverCapability } from "@bevelo/dom";
 import { resolvePlacement } from "../engines/placement-props";
 import type { Placement } from "../engines/positioning";
 import type { LayerPhase } from "../layer";

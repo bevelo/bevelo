@@ -25,7 +25,7 @@
 // Velocity is projected geometrically, with UIScrollView's deceleration: a release at
 // v ticks a second coasts `v/1000 * r/(1-r)` ticks when the velocity keeps a factor
 // `r` per millisecond. That is one multiplication and it settles where a reader
-// expects a wheel to; a spring integrator (which @ui-kit/motion has) would need a
+// expects a wheel to; a spring integrator (which @bevelo/motion has) would need a
 // duration and a sampling frame for the same answer. Rejected alternative: importing
 // the motion package's projection into a lists module.
 //

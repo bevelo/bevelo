@@ -28,10 +28,10 @@
 
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
-import { composeOrigin, composeTransform, createStage, createSvgStage, formatCssValue, formatDOMValue, processFrameLoop, readDOMValue } from "@ui-kit/motion";
-import type { Ease, Policy, PropertyRole, ResolvedPolicy, Stage, StageOptions, TimingOverrides, Track, TrackSpec, ValueTrackSpec } from "@ui-kit/motion";
-import { createEnvironment } from "@ui-kit/runtime";
-import type { Environment, FrameLoop } from "@ui-kit/runtime";
+import { composeOrigin, composeTransform, createStage, createSvgStage, formatCssValue, formatDOMValue, processFrameLoop, readDOMValue } from "@bevelo/motion";
+import type { Ease, Policy, PropertyRole, ResolvedPolicy, Stage, StageOptions, TimingOverrides, Track, TrackSpec, ValueTrackSpec } from "@bevelo/motion";
+import { getDocumentRuntime } from "@bevelo/runtime";
+import type { Environment, FrameLoop } from "@bevelo/runtime";
 import { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
 import type { MotionPath } from "./compat-motion-utils";
 
@@ -649,10 +649,8 @@ export function useTrack(track: Track): number {
  * delete. Created lazily rather than at import because importing this module on a
  * server must not open a media query.
  */
-let sharedEnvironment: Environment | null = null;
-
 function environment(): Environment {
-  return sharedEnvironment ?? (sharedEnvironment = createEnvironment());
+  return getDocumentRuntime().env;
 }
 
 const subscribeNothing = (): (() => void) => (): void => {};

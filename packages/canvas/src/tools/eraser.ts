@@ -65,11 +65,21 @@ export function eraserTool<T extends CanvasElement>(): CanvasTool<T> {
   };
 }
 
-/** Deletes every element under one screen point, topmost first, up to the cap. */
+/** Deletes every unlocked element under one screen point, topmost first, up to the cap. */
 function eraseAt<T extends CanvasElement>(ctx: ToolContext<T>, point: { readonly x: number; readonly y: number }): void {
   for (let count = 0; count < ERASE_LIMIT; count += 1) {
     const id = ctx.engine.hitAt(point);
     if (id === undefined) return;
+    const element = ctx.document.get(id);
+    if (element !== undefined && ctx.traits(element).locked) return;
+    const descendants = ctx.structure.descendantsOf(id);
+    if (descendants.some((member) => {
+      const child = ctx.document.get(member);
+      return child !== undefined && ctx.traits(child).locked;
+    })) {
+      return;
+    }
+    for (const member of [...descendants].reverse()) ctx.document.delete(member);
     ctx.document.delete(id);
   }
 }

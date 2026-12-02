@@ -17,14 +17,14 @@
 
 import { getContext, onDestroy, setContext, untrack } from "svelte";
 import { createSubscriber } from "svelte/reactivity";
-import { bindPart, layerRoot } from "@ui-kit/core";
+import { bindPart, layerRoot, unwatched } from "@bevelo/core";
 import type {
   BoundPartHandle,
   PartAddress,
   PrimitiveFactory,
   PrimitiveInput,
   PrimitivePart,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 
 const PORTAL_TARGET_KEY = Symbol("ui-kit.svelte.portal-target");
 let nextSeed = 0;
@@ -72,9 +72,13 @@ type OptionsSource = () => Record<string, unknown>;
 export function usePrimitive<Api = unknown>(
   primitive: PrimitiveFactory<never, unknown, Api>,
   options: OptionsSource,
+  explicitIdSeed?: string,
 ): PrimitiveHandle<Api> {
-  nextSeed += 1;
-  const idSeed = `sv${nextSeed}`;
+  const sanitizedExplicit = explicitIdSeed?.replace(/[^a-zA-Z0-9_-]/gu, "");
+  const idSeed =
+    sanitizedExplicit !== undefined && sanitizedExplicit !== ""
+      ? sanitizedExplicit
+      : `sv${(nextSeed += 1)}`;
   const seedsIds = primitive.optionNames.includes("idSeed");
 
   const initial: Record<string, unknown> = {};
@@ -88,7 +92,9 @@ export function usePrimitive<Api = unknown>(
   if (seedsIds && initial["idSeed"] === undefined) {
     initial["idSeed"] = idSeed;
   }
-  const instance = primitive(initial as never) as unknown as PrimitiveHandle<Api>["instance"];
+  const instance = unwatched(() =>
+    primitive(initial as never),
+  ) as unknown as PrimitiveHandle<Api>["instance"];
 
   let revision = $state(0);
   const unsubscribe = instance.subscribe(() => {

@@ -7,7 +7,7 @@
 // when it is stroked. The painted extent must sit inside the claim at every scale.
 
 import { describe, expect, it } from "vite-plus/test";
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
 import { createDraftDocument } from "../src/draft";

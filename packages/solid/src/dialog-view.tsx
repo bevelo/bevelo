@@ -3,8 +3,8 @@
  */
 import { Show, createEffect, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child, DialogInitialFocus } from "@ui-kit/core";
-import { alertDialogPrimitive, dialogPrimitive } from "@ui-kit/core/primitives/dialog";
+import type { Child, DialogInitialFocus } from "@bevelo/core";
+import { alertDialogPrimitive, dialogPrimitive } from "@bevelo/core/primitives/dialog";
 import type {
   PrimitiveDialogApi,
   PrimitiveDialogChangeDetails,
@@ -12,7 +12,7 @@ import type {
   PrimitiveDialogOptions,
   PrimitiveDialogPartState,
   PrimitiveDialogState,
-} from "@ui-kit/core/primitives/dialog";
+} from "@bevelo/core/primitives/dialog";
 import { descriptionNodes } from "./headless-props";
 import { descriptionChannel, isDescriptionShaped } from "./description-content";
 import { usePart, usePrimitive } from "./headless";

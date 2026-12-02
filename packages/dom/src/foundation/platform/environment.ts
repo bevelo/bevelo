@@ -1,7 +1,7 @@
 // Which platform the page is running on, as a value instead of a global read.
 //
 // Two consumers have to agree on it: the glyph a hint prints ("⌘K" against
-// "Ctrl+K") and the order those caps are drawn in. `@ui-kit/shortcuts` answers the
+// "Ctrl+K") and the order those caps are drawn in. `@bevelo/shortcuts` answers the
 // first from `navigator` at call time, which is right for a hint rendered in a
 // browser and unusable for a server render, a test, or a host previewing another
 // platform. So the read is split: this module classifies what a navigator reports,

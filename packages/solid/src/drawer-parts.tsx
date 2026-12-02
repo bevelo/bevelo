@@ -24,7 +24,7 @@
 // @stable when the component does.
 
 import type { JSX } from "solid-js";
-import { drawerPrimitive } from "@ui-kit/core/primitives/drawer";
+import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

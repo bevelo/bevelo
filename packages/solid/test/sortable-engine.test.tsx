@@ -7,7 +7,7 @@
 // Every drag test passes `animateGaps={false}`, which is the primitive's synchronous
 // render: the displaced rows are written in the pointer's own tick, so the assertions
 // do not race a frame loop. (The animated path is covered by the core primitive's test,
-// which drives a manual loop; `@ui-kit/runtime` is not a dependency of this package, so
+// which drives a manual loop; `@bevelo/runtime` is not a dependency of this package, so
 // this test has no manual loop of its own.)
 
 import { createSignal } from "solid-js";

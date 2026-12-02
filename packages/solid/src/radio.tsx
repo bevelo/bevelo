@@ -10,15 +10,15 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child } from "@ui-kit/core";
-import { radioPrimitive } from "@ui-kit/core/primitives/radio";
+import type { Child } from "@bevelo/core";
+import { radioPrimitive } from "@bevelo/core/primitives/radio";
 import { descriptionNodes } from "./description-content";
 import type {
   PrimitiveRadioApi,
   PrimitiveRadioItem,
   PrimitiveRadioOptions,
   PrimitiveRadioState,
-} from "@ui-kit/core/primitives/radio";
+} from "@bevelo/core/primitives/radio";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 

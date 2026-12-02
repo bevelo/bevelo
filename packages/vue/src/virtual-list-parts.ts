@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { virtualListPrimitive } from "@ui-kit/core/primitives/virtual-list";
+import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

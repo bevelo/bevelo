@@ -4,7 +4,7 @@
   // back out of the DOM, and the primitive's focusRequest is carried out once
   // the cells exist — `focusRequest` is 0 until a gesture asks, so a mount
   // never steals focus.
-  import { otpInputPrimitive } from "@ui-kit/core";
+  import { otpInputPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
@@ -17,13 +17,14 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(otpInputPrimitive, () => ({
     value, defaultValue, length, groupSize, disabled, readOnly, label, name,
     type, id,
     onComplete: onComplete ?? oncomplete,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const input = $derived(handle.part("input") as never);

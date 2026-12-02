@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
 import { inertiaSegment, keyframesSegment, springSegment, tweenSegment } from "../src/pure/segment";
 import type { Segment } from "../src/pure/types";
 import { createStage } from "../src/live/stage";

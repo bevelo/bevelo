@@ -117,6 +117,22 @@ function keysFor(
     }
     let end = index;
     while (end < after.length && !fixed[end]) end += 1;
+    // Widen past fixed neighbors whose keys equal or invert the stretch bounds (duplicate CRDT keys).
+    while (true) {
+      const lowKey = index > 0 ? topOf.get(after[index - 1]!) : bounds.low;
+      const highKey = end < after.length ? keyOf.get(after[end]!) : bounds.high;
+      if (lowKey !== undefined && highKey !== undefined && !(lowKey < highKey)) {
+        if (end < after.length && keyOf.get(after[end]!) === lowKey) {
+          end += 1;
+          continue;
+        }
+        if (index > 0 && topOf.get(after[index - 1]!) === highKey) {
+          index -= 1;
+          continue;
+        }
+      }
+      break;
+    }
     let low = index > 0 ? topOf.get(after[index - 1]!) : bounds.low;
     const high = end < after.length ? keyOf.get(after[end]!) : bounds.high;
     for (let cursor = index; cursor < end; cursor += 1) {

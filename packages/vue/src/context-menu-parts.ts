@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { contextMenuPrimitive } from "@ui-kit/core/primitives/context-menu";
+import { contextMenuPrimitive } from "@bevelo/core/primitives/context-menu";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

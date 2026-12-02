@@ -26,7 +26,7 @@
 //
 // Virtualisation is deliberately absent: every item renders so the layout is
 // inspectable and the visible-set callback has something real to report.
-// Composing it with @ui-kit/virtual later means rendering the window's slice and
+// Composing it with @bevelo/virtual later means rendering the window's slice and
 // keeping `layoutWaterfall` as the position source; the two do not conflict,
 // because both express position as absolute top/height.
 //
@@ -34,8 +34,8 @@
 // when a component ships on it.
 
 import { bindWaterfallRoot } from "../bindings/domain-behavior";
-import { createScheduler } from "@ui-kit/motion";
-import type { Scheduler } from "@ui-kit/motion";
+import { createScheduler } from "@bevelo/motion";
+import type { Scheduler } from "@bevelo/motion";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import type { PrimitivePartContext } from "../primitive";

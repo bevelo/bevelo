@@ -2,7 +2,7 @@
   // The Svelte adapter for `NumberInput` on the headless path: the primitive
   // and its Core bindings own the step machine, press-and-hold repeat, and
   // focus restoration; Svelte owns the elements.
-  import { numberInputPrimitive } from "@ui-kit/core";
+  import { numberInputPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
@@ -14,12 +14,13 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(numberInputPrimitive, () => ({
     value, defaultValue, min, max, step, precision, disabled, readOnly, label,
     name, format, parse,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const group = $derived(handle.part("group"));

@@ -10,7 +10,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { itemPrimitive } from "@ui-kit/core/primitives/item";
+import { itemPrimitive } from "@bevelo/core/primitives/item";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

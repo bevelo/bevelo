@@ -6,7 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { commandPrimitive } from "@ui-kit/core";
+import { commandPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import type { VNodeChild } from "vue";

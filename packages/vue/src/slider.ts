@@ -5,7 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { sliderPrimitive } from "@ui-kit/core/primitives/slider";
+import { sliderPrimitive } from "@bevelo/core/primitives/slider";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Slider = defineComponent({

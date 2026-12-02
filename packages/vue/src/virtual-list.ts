@@ -6,7 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { virtualListPrimitive } from "@ui-kit/core/primitives/virtual-list";
+import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
 import { usePrimitive, renderPart } from "./headless";
 
 export const VirtualList = defineComponent({

@@ -9,13 +9,13 @@
 
 import { For } from "solid-js";
 import type { JSX } from "solid-js";
-import { timelinePrimitive } from "@ui-kit/core";
+import { timelinePrimitive } from "@bevelo/core";
 import type {
   PrimitiveOptions,
   TimelineItem,
   TimelineOrientation,
   TimelineStatus,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";

@@ -8,7 +8,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { checkboxPrimitive } from "@ui-kit/core/primitives/checkbox";
+import { checkboxPrimitive } from "@bevelo/core/primitives/checkbox";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

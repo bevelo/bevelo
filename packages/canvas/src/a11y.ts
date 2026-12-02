@@ -13,7 +13,7 @@
 //
 // @experimental — first cut of canvas accessibility; may change in any minor release.
 
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 import type { CanvasStructure } from "./structure";
 import type { CanvasDocument, CanvasElement } from "./types";
 

@@ -32,7 +32,7 @@ const clampElapsed = (elapsedMs: number): number => Math.max(0, elapsedMs);
  * the track's continuity math would inherit a velocity the element never had.
  */
 export function delaySegment(inner: Segment, delayMs: number): Segment {
-  if (delayMs <= 0) return inner;
+  if (!Number.isFinite(delayMs) || delayMs <= 0) return inner;
   const start: Evaluated = { value: inner.at(0).value, velocity: 0 };
   const totalMs = delayMs + inner.durationMs;
   return {
@@ -67,7 +67,8 @@ export function repeatSegment(inner: Segment, options: RepeatOptions): Segment {
   // cycle divides by zero, and there is no motion to alternate anyway.
   if (innerMs <= 0) return inner;
   const type = options.type ?? "loop";
-  const gapMs = Math.max(0, options.gapMs ?? 0);
+  const rawGap = options.gapMs ?? 0;
+  const gapMs = Number.isFinite(rawGap) ? Math.max(0, rawGap) : 0;
   const reps = count + 1;
   const totalMs = Number.isFinite(reps) ? reps * innerMs + count * gapMs : Number.POSITIVE_INFINITY;
   const cycleMs = innerMs + gapMs;

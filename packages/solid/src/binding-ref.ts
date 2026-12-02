@@ -1,6 +1,6 @@
 // The one piece of glue every DOM binding needs on Solid: a ref that binds the
 // element it receives, and unbinds when the element changes or the owner is
-// disposed. The binding itself lives in `@ui-kit/core/bindings`.
+// disposed. The binding itself lives in `@bevelo/core/bindings`.
 //
 // @experimental — the shape may change in any minor release.
 

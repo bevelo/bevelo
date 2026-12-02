@@ -4,7 +4,7 @@
 //
 // @experimental — internal DOM binding helpers for toastPrimitive.
 
-import { beginEnter, inputMovementStaysWithin, whenSettled } from "@ui-kit/dom";
+import { beginEnter, inputMovementStaysWithin, whenSettled } from "@bevelo/dom";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 
 type Cleanup = () => void;

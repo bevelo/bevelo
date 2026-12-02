@@ -586,4 +586,20 @@ export const listboxPrimitive = definePrimitive<
     };
     return slots;
   },
+  agent: {
+    actions: ["select", "clear"],
+    contract: ({ api }) => ({
+      state: () => JSON.stringify(api.values()),
+      restore: (value) => {
+        try {
+          const next = JSON.parse(value);
+          if (!Array.isArray(next) || !next.every((v) => typeof v === "string")) return false;
+          api.writeSelection(next, next.length === 1 ? (next[0] ?? next) : next);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+    }),
+  },
 });

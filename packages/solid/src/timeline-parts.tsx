@@ -9,7 +9,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { timelinePrimitive } from "@ui-kit/core";
+import { timelinePrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 
 const parts = createParts(timelinePrimitive, {

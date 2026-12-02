@@ -814,4 +814,23 @@ export const tokenInputPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: ["open", "close", "add", "remove", "setInput"],
+    contract: ({ api }) => ({
+      state: () => JSON.stringify(api.tokens().map((token) => token.label)),
+      restore: (value) => {
+        try {
+          const labels = JSON.parse(value);
+          if (!Array.isArray(labels) || !labels.every((item) => typeof item === "string")) {
+            return false;
+          }
+          for (const existing of api.tokens()) api.remove(existing.id);
+          for (const label of labels) api.add(label);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+    }),
+  },
 });

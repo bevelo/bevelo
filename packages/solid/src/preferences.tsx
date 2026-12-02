@@ -10,7 +10,7 @@
 import {
   preferencesScript,
   type AttributePreference,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { isServer } from "solid-js/web";
 import {
   createEffect,

@@ -3,9 +3,9 @@
  */
 import { createElement, Fragment, useMemo } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import type { Child } from "@ui-kit/core";
-import { virtualListPrimitive } from "@ui-kit/core/primitives/virtual-list";
-import type { VirtualListAlign, VirtualListVisibleRange } from "@ui-kit/core/primitives/virtual-list";
+import type { Child } from "@bevelo/core";
+import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
+import type { VirtualListAlign, VirtualListVisibleRange } from "@bevelo/core/primitives/virtual-list";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";

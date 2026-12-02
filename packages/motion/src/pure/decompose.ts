@@ -98,7 +98,11 @@ export function decomposePair(from: ParsedValue, to: ParsedValue): ValuePlan {
       };
     }
     case "complex": {
-      if (from.kind !== "complex" || from.values.length !== to.values.length) {
+      if (
+        from.kind !== "complex" ||
+        from.values.length !== to.values.length ||
+        from.format(from.values.map(() => 0)) !== to.format(to.values.map(() => 0))
+      ) {
         return JUMP(to.format(to.values));
       }
       return {

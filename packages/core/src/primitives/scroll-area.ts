@@ -17,7 +17,7 @@
 //    own bars, so momentum scrolling, keyboard paging and find-in-page stay the
 //    browser's.
 // 2. Scroll events are coalesced through one scheduler frame from
-//    `@ui-kit/motion`, the same pattern the view-based component and the
+//    `@bevelo/motion`, the same pattern the view-based component and the
 //    virtual list use. A burst of momentum events rewrites the bars once, from
 //    the frame's final reading.
 // 3. The thumb is the interactive part: it carries `role="scrollbar"`, the tab
@@ -35,7 +35,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
-import { createScheduler } from "@ui-kit/motion";
+import { createScheduler } from "@bevelo/motion";
 import {
   bindScrollAreaScrollbar,
   bindScrollAreaThumb,

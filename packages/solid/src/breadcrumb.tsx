@@ -10,8 +10,8 @@
 
 import { For } from "solid-js";
 import type { JSX } from "solid-js";
-import { breadcrumbPrimitive } from "@ui-kit/core";
-import type { BreadcrumbEntry, BreadcrumbItem, PrimitiveOptions } from "@ui-kit/core";
+import { breadcrumbPrimitive } from "@bevelo/core";
+import type { BreadcrumbEntry, BreadcrumbItem, PrimitiveOptions } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { hostProps } from "./headless-props";

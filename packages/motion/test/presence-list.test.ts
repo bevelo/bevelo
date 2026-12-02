@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
-import type { ManualFrameLoop } from "@ui-kit/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
+import type { ManualFrameLoop } from "@bevelo/runtime";
 import { createStage } from "../src/live/stage";
 import type { PresenceList, PresenceMode } from "../src/live/presence";
 import { createPresenceList } from "../src/live/presence";

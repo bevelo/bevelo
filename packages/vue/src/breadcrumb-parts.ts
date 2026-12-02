@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { breadcrumbPrimitive } from "@ui-kit/core/primitives/breadcrumb";
+import { breadcrumbPrimitive } from "@bevelo/core/primitives/breadcrumb";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

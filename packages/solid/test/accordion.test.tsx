@@ -14,7 +14,7 @@ import {
   AccordionSurface,
   AccordionTrigger,
 } from "../src/accordion";
-import type { AccordionItem as Item } from "@ui-kit/core";
+import type { AccordionItem as Item } from "@bevelo/core";
 
 let container: HTMLDivElement | undefined;
 let dispose: (() => void) | undefined;

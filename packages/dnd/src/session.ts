@@ -6,7 +6,12 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import type { CollisionCandidate, Strategy } from "./collision";
+import {
+  createSpatialIndex,
+  type CollisionCandidate,
+  type SpatialIndex,
+  type Strategy,
+} from "./collision";
 import type { Point } from "./geometry";
 import { translateRect } from "./geometry";
 import type { DragEvent, SensorReducer } from "./sensors";
@@ -96,9 +101,28 @@ export function createDragSession<SensorState, Event>(
   const sortable = options.sortable ?? false;
   let items = options.items;
   let sensorState: SensorState | undefined;
+  let lastPointer: Point | undefined;
+  let cachedCandidates: CollisionCandidate[] | undefined;
+  let cachedSpatialIndex: SpatialIndex | undefined;
   const listeners = new Set<(state: DragState) => void>();
 
   const itemIds = (): readonly string[] => items.map((item) => item.id);
+
+  function getCandidates(): {
+    readonly candidates: CollisionCandidate[];
+    readonly spatialIndex: SpatialIndex | undefined;
+  } {
+    if (cachedCandidates === undefined) {
+      const list: CollisionCandidate[] = [];
+      for (const item of items) {
+        if (item.droppable === false) continue;
+        list.push({ id: item.id, rect: item.rect });
+      }
+      cachedCandidates = list;
+      cachedSpatialIndex = list.length >= 64 ? createSpatialIndex(list) : undefined;
+    }
+    return { candidates: cachedCandidates, spatialIndex: cachedSpatialIndex };
+  }
 
   function idle(): DragState {
     return {
@@ -119,27 +143,15 @@ export function createDragSession<SensorState, Event>(
     const index = items.findIndex((item) => item.id === activeId);
     const activeItem = index < 0 ? undefined : items[index];
     if (activeItem === undefined) return undefined;
-    // Candidates are the droppable rects, and the active item's own slot is one
-    // of them when it holds the droppable role — dnd-kit's self-droppable, the
-    // thing that lets "still home" win the nearest-centre answer. An item
-    // measured without the flag never became a candidate before, so it keeps
-    // that; an item flagged droppable:false is a drag-only node (a card in a
-    // board) and cannot be dropped on, exactly like upstream.
-    const candidates: CollisionCandidate[] = [];
-    for (const item of items) {
-      if (item.droppable === false) continue;
-      candidates.push({ id: item.id, rect: item.rect });
-    }
+    const { candidates, spatialIndex } = getCandidates();
     const hit = collision({
       active: {
         id: activeId,
-        // pinnedRect is the activation-time slot the drag delta is measured
-        // against; rect is the fresh slot every candidate (the active's own
-        // included) is offered at. They differ only for the active item
-        // mid-drag, and only because the layout moved underneath it.
         rect: translateRect(activeItem.pinnedRect ?? activeItem.rect, delta),
       },
       candidates,
+      ...(lastPointer === undefined ? {} : { pointer: lastPointer }),
+      ...(spatialIndex === undefined ? {} : { spatialIndex }),
     });
     return hit?.id;
   }
@@ -159,6 +171,7 @@ export function createDragSession<SensorState, Event>(
         // A press on something we have no rect for cannot collide with anything,
         // so it is ignored rather than started with a zero rect.
         if (!items.some((item) => item.id === event.id)) return false;
+        lastPointer = undefined;
         state = {
           phase: "pending",
           context: {
@@ -183,6 +196,7 @@ export function createDragSession<SensorState, Event>(
 
       case "move": {
         if (phase !== "dragging" || context.activeId === undefined) return false;
+        if (event.pointer !== undefined) lastPointer = event.pointer;
         const delta = { x: context.delta.x + event.by.x, y: context.delta.y + event.by.y };
         const overId = overFor(context.activeId, delta);
         state = {
@@ -196,6 +210,7 @@ export function createDragSession<SensorState, Event>(
         // Dropping from pending is a press that never crossed the threshold: the
         // click survives, the machine simply goes home.
         if (phase === "pending") {
+          lastPointer = undefined;
           state = idle();
           return true;
         }
@@ -206,6 +221,7 @@ export function createDragSession<SensorState, Event>(
 
       case "cancel": {
         if (phase === "idle") return false;
+        lastPointer = undefined;
         // The reason is the binding's business (it announces it); every cancel
         // returns the machine home the same way, so it is not branched on here.
         state = idle();
@@ -218,6 +234,7 @@ export function createDragSession<SensorState, Event>(
 
       case "settle": {
         if (phase !== "settling") return false;
+        lastPointer = undefined;
         // Keep the committed order and delta so a late subscriber still sees
         // where the item landed; setItems re-derives the order from the DOM.
         state = { phase: "idle", context: { ...context, activeId: undefined, overId: undefined, delta: ORIGIN } };
@@ -255,15 +272,19 @@ export function createDragSession<SensorState, Event>(
 
   function setItems(next: readonly DragItem[]): void {
     items = next;
+    cachedCandidates = undefined;
+    cachedSpatialIndex = undefined;
     const { phase, context } = state;
 
     if (phase === "dragging" && context.activeId !== undefined) {
       // Measurements changed mid-drag (a scroll, a resize): the over id and the
       // order are wrong until they are recomputed against the new rects.
       const overId = overFor(context.activeId, context.delta);
+      const nextOrder = orderFor(context.activeId, overId);
+      if (overId === context.overId && sameIds(context.order, nextOrder)) return;
       state = {
         phase,
-        context: { ...context, overId, order: orderFor(context.activeId, overId) },
+        context: { ...context, overId, order: nextOrder },
       };
       notify();
       return;

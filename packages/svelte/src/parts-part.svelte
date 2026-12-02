@@ -6,7 +6,7 @@
   // @experimental — the composition surface follows the primitive.
   import { getContext } from "svelte";
   import type { Snippet } from "svelte";
-  import type { PrimitiveFactory, PrimitiveOptions } from "@ui-kit/core";
+  import type { PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
   import { partProps } from "./headless.svelte";
   import type { PrimitiveHandle } from "./headless.svelte";
 

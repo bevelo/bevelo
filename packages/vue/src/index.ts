@@ -1,10 +1,10 @@
 // Every component, wrapped for Vue. The wrapper only places the instance's
-// element and forwards props; behaviour lives in @ui-kit/core.
+// element and forwards props; behaviour lives in @bevelo/core.
 //
 // Each component also exports its props type (`ButtonProps`, ...), so a host can
 // name a props object without reaching for a subpath:
 //
-//   import type { ButtonProps } from "@ui-kit/vue";
+//   import type { ButtonProps } from "@bevelo/vue";
 //   const props: ButtonProps = { label: "Save", onClick };
 //
 // A props type is the component's schema, including the alias props the schema
@@ -16,12 +16,18 @@ export type { IconProps } from "./icon";
 
 export { Accordion } from "./accordion";
 export type { AccordionProps } from "./accordion";
+export { Alert } from "./alert";
+export type { AlertProps } from "./alert";
 export { AlertDialog } from "./alert-dialog";
 export type { AlertDialogProps } from "./alert-dialog";
+export { AspectRatio } from "./aspect-ratio";
+export type { AspectRatioProps } from "./aspect-ratio";
 export { Autocomplete } from "./autocomplete";
 export type { AutocompleteProps } from "./autocomplete";
 export { Avatar } from "./avatar";
 export type { AvatarProps } from "./avatar";
+export { Breadcrumb } from "./breadcrumb";
+export type { BreadcrumbProps } from "./breadcrumb";
 export { Button } from "./button";
 export type { ButtonProps } from "./button";
 export { Badge } from "./badge";
@@ -34,6 +40,8 @@ export { Spinner } from "./spinner";
 export type { SpinnerProps } from "./spinner";
 export { Calendar } from "./calendar";
 export type { CalendarProps } from "./calendar";
+export { Card } from "./card";
+export type { CardProps } from "./card";
 export { Carousel } from "./carousel";
 export type { CarouselProps } from "./carousel";
 export { CheckboxGroup } from "./checkbox-group";
@@ -48,28 +56,46 @@ export { Combobox } from "./combobox";
 export type { ComboboxProps } from "./combobox";
 export { Command } from "./command";
 export type { CommandProps } from "./command";
+export { ContextMenu } from "./context-menu";
+export type { ContextMenuProps } from "./context-menu";
 export { DateInput } from "./date-input";
 export type { DateInputProps } from "./date-input";
 export { DatePicker } from "./date-picker";
 export type { DatePickerProps } from "./date-picker";
 export { Dialog } from "./dialog";
 export type { DialogProps } from "./dialog";
+export { Direction } from "./direction";
+export type { DirectionProps } from "./direction";
 export { Drawer } from "./drawer";
 export type { DrawerProps } from "./drawer";
+export { EmptyState } from "./empty-state";
+export type { EmptyStateProps } from "./empty-state";
+export { ErrorState } from "./error-state";
+export type { ErrorStateProps } from "./error-state";
 export { Field } from "./field";
 export type { FieldProps } from "./field";
 export { FileInput } from "./file-input";
 export type { FileInputProps } from "./file-input";
 export { HoverCard } from "./hover-card";
 export type { HoverCardProps } from "./hover-card";
+export { IconButton } from "./icon-button";
+export type { IconButtonProps } from "./icon-button";
+export { Image } from "./image";
+export type { ImageProps } from "./image";
 export { ImageCropper } from "./image-cropper";
 export type { ImageCropperProps } from "./image-cropper";
 export { Input } from "./input";
 export type { InputProps } from "./input";
+export { InputGroup } from "./input-group";
+export type { InputGroupProps } from "./input-group";
+export { Item } from "./item";
+export type { ItemProps } from "./item";
 export { Label } from "./label";
 export type { LabelProps } from "./label";
 export { Listbox } from "./listbox";
 export type { ListboxProps } from "./listbox";
+export { Loader } from "./loader";
+export type { LoaderProps } from "./loader";
 export { MentionMenu } from "./mention-menu";
 export type { MentionMenuProps } from "./mention-menu";
 export { Menu } from "./menu";
@@ -78,6 +104,8 @@ export { Menubar } from "./menubar";
 export type { MenubarProps } from "./menubar";
 export { Meter } from "./meter";
 export type { MeterProps } from "./meter";
+export { NativeSelect } from "./native-select";
+export type { NativeSelectProps } from "./native-select";
 export { NavigationMenu } from "./navigation-menu";
 export type { NavigationMenuProps } from "./navigation-menu";
 export { NumberInput } from "./number-input";
@@ -107,12 +135,20 @@ export { Select } from "./select";
 export type { SelectProps } from "./select";
 export { Separator } from "./separator";
 export type { SeparatorProps } from "./separator";
+export { Sheet, SheetDrawer } from "./sheet";
+export type { SheetProps, SheetDrawerProps } from "./sheet";
+export { Sidebar } from "./sidebar";
+export type { SidebarProps } from "./sidebar";
 export { Slider } from "./slider";
 export type { SliderProps } from "./slider";
 export { Sortable } from "./sortable";
 export type { SortableProps } from "./sortable";
 export { StrictSortableBoard } from "./sortable-board-strict";
 export type { StrictSortableBoardProps } from "./sortable-board-strict";
+export { SortableEngine } from "./sortable-engine";
+export type { SortableEngineApi, SortableEngineProps } from "./sortable-engine";
+export { Steps } from "./steps";
+export type { StepsProps } from "./steps";
 export { Switch } from "./switch";
 export type { SwitchProps } from "./switch";
 export { Table } from "./table";
@@ -226,3 +262,40 @@ export { WaterfallRoot, WaterfallItem, WaterfallSpacer, WaterfallContainer } fro
 
 export { StrictVirtualList } from "./virtual-list-strict";
 export type { StrictVirtualListProps } from "./virtual-list-strict";
+
+export {
+  act,
+  agentToolSurface,
+  agentTools,
+  createAgent,
+  createHistory,
+  observe,
+  query,
+  registerAgentComponent,
+  registerAgentTools,
+  registerTools,
+  resetAgentRefs,
+  snapshot,
+  unregisterAgentComponent,
+} from "./agent";
+export type {
+  AgentAction,
+  AgentAllow,
+  AgentChange,
+  AgentComponentInfo,
+  AgentContract,
+  AgentGuardStep,
+  AgentHistory,
+  AgentHistoryEntry,
+  AgentInstance,
+  AgentNode,
+  AgentQuery,
+  AgentResult,
+  AgentSnapshot,
+  AgentStates,
+  AgentToolSpec,
+  AgentUndoReport,
+  CreateAgentOptions,
+  ObserveMeta,
+  ObserveSource,
+} from "./agent";

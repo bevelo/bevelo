@@ -11,7 +11,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { progressPrimitive } from "@ui-kit/core/primitives/progress";
+import { progressPrimitive } from "@bevelo/core/primitives/progress";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

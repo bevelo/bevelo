@@ -136,17 +136,25 @@ describe("TimeInput", () => {
     view.unmount();
   });
 
-  it("shows a 12-hour clock with the period in aria-valuetext", () => {
+  it("shows a 12-hour clock with zero-padded minutes and an interactive AM/PM toggle", () => {
     const onChange = vi.fn();
     const view = render(
       <TimeInput hour12 defaultValue={{ hour: 21, minute: 5 }} onChange={onChange} />,
     );
-    const [hour] = segmentsOf(view.container);
+    const [hour, minute] = segmentsOf(view.container);
     expect(hour?.value).toBe("9");
+    expect(minute?.value).toBe("05");
     expect(hour?.getAttribute("aria-valuemax")).toBe("12");
     expect(hour?.getAttribute("aria-valuetext")).toBe("9 PM");
+    const periodBtn = view.container.querySelector<HTMLButtonElement>('[data-slot="time-input-period"]');
+    expect(periodBtn?.textContent).toBe("PM");
+    act(() => periodBtn?.click());
+    expect(onChange).toHaveBeenLastCalledWith({ hour: 9, minute: 5 });
+    expect(view.container.querySelector<HTMLButtonElement>('[data-slot="time-input-period"]')?.textContent).toBe("AM");
+    // 9 AM stepped back to 9 PM before stepping hour forward:
+    act(() => view.container.querySelector<HTMLButtonElement>('[data-slot="time-input-period"]')?.click());
     // 9 PM wrapped forward is 10 PM, then 11, then 12, then 1 AM.
-    key(hour!, "ArrowUp");
+    key(segmentsOf(view.container)[0]!, "ArrowUp");
     expect(onChange).toHaveBeenLastCalledWith({ hour: 22, minute: 5 });
     expect(segmentsOf(view.container)[1]?.getAttribute("data-slot")).toBe("time-input-segment");
     view.unmount();

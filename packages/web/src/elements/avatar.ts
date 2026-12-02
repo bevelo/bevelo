@@ -3,7 +3,7 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { avatarPrimitive } from "@ui-kit/core/primitives/avatar";
+import { avatarPrimitive } from "@bevelo/core/primitives/avatar";
 import { defineStrictElement } from "../strict/element";
 
 export const UiAvatarElement = defineStrictElement(avatarPrimitive, {

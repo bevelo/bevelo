@@ -3,7 +3,7 @@
   // owns the reveal machine, the strength meter and the caps-lock hint; Svelte
   // owns the elements and the caret choreography — the toggle press saves the
   // selection, and the reveal swap restores it after the type flip.
-  import { passwordInputPrimitive } from "@ui-kit/core";
+  import { passwordInputPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -13,11 +13,12 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(passwordInputPrimitive, () => ({
     value, defaultValue, disabled, label, visible, id, showStrength,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const control = $derived(handle.part("control"));

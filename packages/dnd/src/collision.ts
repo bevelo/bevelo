@@ -19,13 +19,189 @@ export interface CollisionCandidate {
 }
 
 /**
+ * A 2D uniform grid spatial index over {@link CollisionCandidate}s.
+ *
+ * Pre-indexes candidate bounding boxes into spatial hash cells so point and
+ * rect collision checks avoid scanning every item on large boards or lists.
+ */
+export interface SpatialIndex {
+  readonly size: number;
+  queryRect(rect: Rect): readonly CollisionCandidate[];
+  queryPoint(point: Point): readonly CollisionCandidate[];
+}
+
+const GRID_BIAS = 33_554_432;
+const GRID_STRIDE = 67_108_864;
+const MAX_RECT_CELLS = 256;
+
+function hashCell(cx: number, cy: number): number | undefined {
+  if (cx <= -GRID_BIAS || cx >= GRID_BIAS || cy <= -GRID_BIAS || cy >= GRID_BIAS) {
+    return undefined;
+  }
+  return (cx + GRID_BIAS) * GRID_STRIDE + (cy + GRID_BIAS);
+}
+
+function defaultCellSize(candidates: readonly CollisionCandidate[]): number {
+  let sum = 0;
+  let count = 0;
+  for (const candidate of candidates) {
+    const { width, height } = candidate.rect;
+    if (Number.isFinite(width) && width > 0) {
+      sum += width;
+      count += 1;
+    }
+    if (Number.isFinite(height) && height > 0) {
+      sum += height;
+      count += 1;
+    }
+  }
+  if (count === 0) return 64;
+  return Math.min(512, Math.max(32, Math.round(sum / count)));
+}
+
+/**
+ * Builds a uniform 2D spatial hash grid for fast collision pre-filtering.
+ *
+ * Candidates with non-finite geometry are excluded from spatial cells so they
+ * never match or pollute cell bounds. Returned query results preserve ascending
+ * candidate input order so tie-breaking matches linear scans deterministically.
+ */
+export function createSpatialIndex(
+  candidates: readonly CollisionCandidate[],
+  cellSize?: number,
+): SpatialIndex {
+  const step =
+    cellSize !== undefined && Number.isFinite(cellSize) && cellSize > 0
+      ? cellSize
+      : defaultCellSize(candidates);
+  const cells = new Map<number, number[]>();
+  const len = candidates.length;
+
+  for (let index = 0; index < len; index += 1) {
+    const candidate = candidates[index];
+    if (candidate === undefined) continue;
+    const { x, y, width, height } = candidate.rect;
+    if (
+      !Number.isFinite(x) ||
+      !Number.isFinite(y) ||
+      !Number.isFinite(width) ||
+      !Number.isFinite(height)
+    ) {
+      continue;
+    }
+    const left = Math.min(x, x + width);
+    const right = Math.max(x, x + width);
+    const top = Math.min(y, y + height);
+    const bottom = Math.max(y, y + height);
+    const minCx = Math.floor(left / step);
+    const maxCx = Math.floor(right / step);
+    const minCy = Math.floor(top / step);
+    const maxCy = Math.floor(bottom / step);
+
+    if ((maxCx - minCx + 1) * (maxCy - minCy + 1) > MAX_RECT_CELLS) {
+      continue;
+    }
+    for (let cx = minCx; cx <= maxCx; cx += 1) {
+      for (let cy = minCy; cy <= maxCy; cy += 1) {
+        const key = hashCell(cx, cy);
+        if (key === undefined) continue;
+        let bucket = cells.get(key);
+        if (bucket === undefined) {
+          bucket = [];
+          cells.set(key, bucket);
+        }
+        bucket.push(index);
+      }
+    }
+  }
+
+  const seen = new Uint32Array(len);
+  let epoch = 1;
+
+  function nextEpoch(): number {
+    epoch += 1;
+    if (epoch === 0) {
+      seen.fill(0);
+      epoch = 1;
+    }
+    return epoch;
+  }
+
+  return {
+    size: len,
+
+    queryRect(rect: Rect): readonly CollisionCandidate[] {
+      if (len === 0) return [];
+      const { x, y, width, height } = rect;
+      if (
+        !Number.isFinite(x) ||
+        !Number.isFinite(y) ||
+        !Number.isFinite(width) ||
+        !Number.isFinite(height)
+      ) {
+        return [];
+      }
+      const left = Math.min(x, x + width);
+      const right = Math.max(x, x + width);
+      const top = Math.min(y, y + height);
+      const bottom = Math.max(y, y + height);
+      const minCx = Math.floor(left / step);
+      const maxCx = Math.floor(right / step);
+      const minCy = Math.floor(top / step);
+      const maxCy = Math.floor(bottom / step);
+      if ((maxCx - minCx + 1) * (maxCy - minCy + 1) > MAX_RECT_CELLS) {
+        return candidates;
+      }
+
+      const mark = nextEpoch();
+      const indices: number[] = [];
+      for (let cx = minCx; cx <= maxCx; cx += 1) {
+        for (let cy = minCy; cy <= maxCy; cy += 1) {
+          const key = hashCell(cx, cy);
+          if (key === undefined) continue;
+          const bucket = cells.get(key);
+          if (bucket === undefined) continue;
+          for (const idx of bucket) {
+            if (seen[idx] !== mark) {
+              seen[idx] = mark;
+              indices.push(idx);
+            }
+          }
+        }
+      }
+      if (indices.length > 1) {
+        indices.sort((a, b) => a - b);
+      }
+      const out: CollisionCandidate[] = new Array(indices.length);
+      for (let i = 0; i < indices.length; i += 1) {
+        out[i] = candidates[indices[i]!]!;
+      }
+      return out;
+    },
+
+    queryPoint(point: Point): readonly CollisionCandidate[] {
+      if (len === 0 || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return [];
+      const key = hashCell(Math.floor(point.x / step), Math.floor(point.y / step));
+      if (key === undefined) return [];
+      const bucket = cells.get(key);
+      if (bucket === undefined) return [];
+      const out: CollisionCandidate[] = new Array(bucket.length);
+      for (let i = 0; i < bucket.length; i += 1) {
+        out[i] = candidates[bucket[i]!]!;
+      }
+      return out;
+    },
+  };
+}
+
+/**
  * What a strategy gets to look at.
  *
  * The active rect is the item's rect moved by the drag delta, so a strategy never
  * needs to know about the drag itself. Candidates are the droppable rects, and
  * they MAY include the active item's own slot: a sortable row is draggable and
  * droppable under one id, so its untransformed rect competes like any other
- * candidate's. That self-candidate is what makes "still home" answerable — the
+ * candidate's. That self-candidate is what makes "still home" answerable: the
  * translated centre is closest to the home slot's centre until the drag has
  * visibly entered a neighbour's territory, and the winner is then simply the
  * nearest centre, exactly dnd-kit's closestCenter over droppableContainers.
@@ -38,6 +214,10 @@ export interface CollisionInput {
     readonly rect: Rect;
   };
   readonly candidates: readonly CollisionCandidate[];
+  /** Latest pointer coordinates when driven by a pointer sensor. */
+  readonly pointer?: Point;
+  /** Optional pre-built spatial index over `candidates` for fast overlap/point queries. */
+  readonly spatialIndex?: SpatialIndex;
 }
 
 /** A strategy's answer: the winning candidate and how it scored. */
@@ -79,32 +259,61 @@ function rank(
  */
 export function closestCenter(input: CollisionInput): Collision | undefined {
   const active = center(input.active.rect);
-  return rank(input.candidates, (candidate) => {
+  let bestId: string | undefined;
+  let bestSq = Number.POSITIVE_INFINITY;
+  for (const candidate of input.candidates) {
     const other = center(candidate.rect);
-    return Math.hypot(other.x - active.x, other.y - active.y);
-  });
+    const dx = other.x - active.x;
+    const dy = other.y - active.y;
+    const sq = dx * dx + dy * dy;
+    if (Number.isNaN(sq)) continue;
+    if (bestId === undefined || sq < bestSq) {
+      bestId = candidate.id;
+      bestSq = sq;
+    }
+  }
+  return bestId === undefined ? undefined : { id: bestId, score: Math.sqrt(bestSq) };
 }
 
 /**
  * Distance between the nearest pair of corners.
  *
- * Rejected alternative: reusing closestCenter. Corner distance is the better
- * proxy when items are very different sizes (a tall card next to a short one),
- * because it compares the shapes rather than their midpoints.
+ * Uses closed-form orthogonal corner extrema instead of allocating corner arrays.
  */
 export function closestCorners(input: CollisionInput): Collision | undefined {
-  const active = corners(input.active.rect);
-  return rank(input.candidates, (candidate) => {
-    const other = corners(candidate.rect);
-    let nearest = Number.POSITIVE_INFINITY;
-    for (const a of active) {
-      for (const b of other) {
-        const distance = Math.hypot(b.x - a.x, b.y - a.y);
-        if (distance < nearest) nearest = distance;
-      }
+  const a = input.active.rect;
+  const ax1 = a.x;
+  const ax2 = a.x + a.width;
+  const ay1 = a.y;
+  const ay2 = a.y + a.height;
+  let bestId: string | undefined;
+  let bestSq = Number.POSITIVE_INFINITY;
+  for (const candidate of input.candidates) {
+    const b = candidate.rect;
+    const bx1 = b.x;
+    const bx2 = b.x + b.width;
+    const by1 = b.y;
+    const by2 = b.y + b.height;
+    const dx = Math.min(
+      Math.abs(ax1 - bx1),
+      Math.abs(ax1 - bx2),
+      Math.abs(ax2 - bx1),
+      Math.abs(ax2 - bx2),
+    );
+    const dy = Math.min(
+      Math.abs(ay1 - by1),
+      Math.abs(ay1 - by2),
+      Math.abs(ay2 - by1),
+      Math.abs(ay2 - by2),
+    );
+    const sq = dx * dx + dy * dy;
+    if (Number.isNaN(sq)) continue;
+    if (bestId === undefined || sq < bestSq) {
+      bestId = candidate.id;
+      bestSq = sq;
     }
-    return nearest;
-  });
+  }
+  return bestId === undefined ? undefined : { id: bestId, score: Math.sqrt(bestSq) };
 }
 
 /**
@@ -113,7 +322,11 @@ export function closestCorners(input: CollisionInput): Collision | undefined {
  * of the strategies: nothing is returned when the drag is between two items.
  */
 export function rectIntersection(input: CollisionInput): Collision | undefined {
-  return rank(input.candidates, (candidate) => {
+  const pool =
+    input.spatialIndex !== undefined
+      ? input.spatialIndex.queryRect(input.active.rect)
+      : input.candidates;
+  return rank(pool, (candidate) => {
     const area = intersectionArea(input.active.rect, candidate.rect);
     // Score -0 would look like a hit; a candidate with no shared area is simply
     // not an answer for this strategy.
@@ -121,23 +334,48 @@ export function rectIntersection(input: CollisionInput): Collision | undefined {
   });
 }
 
+function scorePointerWithin(
+  candidates: readonly CollisionCandidate[],
+  point: Point,
+): Collision | undefined {
+  let best: Collision | undefined;
+  for (const candidate of candidates) {
+    if (!rectContains(candidate.rect, point)) continue;
+    const area = Math.abs(candidate.rect.width * candidate.rect.height);
+    if (Number.isNaN(area)) continue;
+    if (best === undefined || area < best.score) best = { id: candidate.id, score: area };
+  }
+  return best;
+}
+
 /**
  * The candidate the pointer is inside, scored by area so the smallest (most
  * specific) box wins; a point inside nested targets belongs to the innermost.
  *
- * Takes the point when the strategy is created rather than reading it off the
- * input: the input describes geometry, and the pointer is a property of the
- * interaction, so a binding that knows the pointer builds this once per drag.
+ * Accepts either a fixed {@link Point} (returning a {@link Strategy}) or a live
+ * {@link CollisionInput} directly (reading `input.pointer` and falling back to
+ * `center(input.active.rect)`).
  */
-export function pointerWithin(point: Point): Strategy {
+export function pointerWithin(point: Point): Strategy;
+export function pointerWithin(input: CollisionInput): Collision | undefined;
+export function pointerWithin(
+  pointOrInput: Point | CollisionInput,
+): Strategy | Collision | undefined {
+  if ("active" in pointOrInput) {
+    const point = pointOrInput.pointer ?? center(pointOrInput.active.rect);
+    const pool =
+      pointOrInput.spatialIndex !== undefined
+        ? pointOrInput.spatialIndex.queryPoint(point)
+        : pointOrInput.candidates;
+    return scorePointerWithin(pool, point);
+  }
+  const point = pointOrInput;
   return (input) => {
-    let best: Collision | undefined;
-    for (const candidate of input.candidates) {
-      if (!rectContains(candidate.rect, point)) continue;
-      const area = candidate.rect.width * candidate.rect.height;
-      if (best === undefined || area < best.score) best = { id: candidate.id, score: area };
-    }
-    return best;
+    const pool =
+      input.spatialIndex !== undefined
+        ? input.spatialIndex.queryPoint(point)
+        : input.candidates;
+    return scorePointerWithin(pool, point);
   };
 }
 
@@ -204,6 +442,8 @@ export function nearestEdge(rect: Rect, point: Point, inset = 0): Edge {
   return edgeHit(rect, point, inset).edge;
 }
 
+const signedStrategies = new WeakSet<Strategy>();
+
 /**
  * The candidate whose nearest edge is closest to the active centre, used by a
  * sortable list to decide whether the item belongs before or after it.
@@ -215,18 +455,21 @@ export function nearestEdge(rect: Rect, point: Point, inset = 0): Edge {
  */
 export function closestEdge(options: ClosestEdgeOptions = {}): Strategy {
   const inset = options.inset ?? 0;
-  return (input) => {
+  const strategy: Strategy = (input) => {
     const active = center(input.active.rect);
     let best: Collision | undefined;
     for (const candidate of input.candidates) {
       const hit = edgeHit(candidate.rect, active, inset);
       const score = hit.edge === "top" || hit.edge === "left" ? -hit.distance : hit.distance;
+      if (Number.isNaN(score)) continue;
       if (best === undefined || Math.abs(score) < Math.abs(best.score)) {
         best = { id: candidate.id, score };
       }
     }
     return best;
   };
+  signedStrategies.add(strategy);
+  return strategy;
 }
 
 /**
@@ -248,21 +491,17 @@ export function composeStrategies(...strategies: readonly Strategy[]): Strategy 
 
 /**
  * A strategy wrapper that dead-bands the answer: the previous winner keeps it
- * until a challenger beats the winner's score by `margin` — a function of the
+ * until a challenger beats the winner's score by `margin`, a function of the
  * input, so the band can scale with the active item's size on the drag axis.
  *
- * Pointer samples jitter by a pixel or two, and a pure argmin flips the over id
- * back and forth across a slot boundary; every flip restarts the displaced
- * rows' gap motion, which is the shimmer a sortable list shows when the pointer
- * rests on a boundary. Slot measurements are transform-agnostic, so unlike
- * dnd-kit's feedback through measured rects nothing else damps it. The state
- * lives in the returned closure keyed by active id: a host that builds the
- * strategy once per list gets the band for free, and a new drag starts clean.
+ * Handles both unsigned strategies (distance, area) and signed distance
+ * strategies such as {@link closestEdge} where magnitude measures proximity.
  */
 export function withHysteresis(
   strategy: Strategy,
   margin: (input: CollisionInput) => number,
 ): Strategy {
+  const isSigned = signedStrategies.has(strategy);
   let stick: { readonly activeId: string; readonly id: string } | undefined;
   return (input) => {
     const hit = strategy(input);
@@ -273,30 +512,32 @@ export function withHysteresis(
     const incumbent =
       stick !== undefined && stick.activeId === input.active.id ? stick.id : undefined;
     if (incumbent !== undefined && incumbent !== hit.id) {
-      // The incumbent's score under the same strategy, asked alone: a winner
-      // keeps the answer while the challenger's lead is inside the band.
-      const incumbentHit = strategy({
-        ...input,
-        candidates: input.candidates.filter((candidate) => candidate.id === incumbent),
-      });
-      const band = Math.max(0, margin(input));
-      if (incumbentHit !== undefined && hit.score >= incumbentHit.score - band) {
-        return { id: incumbent, score: incumbentHit.score };
+      let incumbentCandidate: CollisionCandidate | undefined;
+      for (const candidate of input.candidates) {
+        if (candidate.id === incumbent) {
+          incumbentCandidate = candidate;
+          break;
+        }
+      }
+      if (incumbentCandidate !== undefined) {
+        const incumbentHit = strategy({
+          active: input.active,
+          candidates: [incumbentCandidate],
+          ...(input.pointer === undefined ? {} : { pointer: input.pointer }),
+        });
+        const band = Math.max(0, margin(input));
+        if (incumbentHit !== undefined) {
+          const hitMagnitude = isSigned ? Math.abs(hit.score) : hit.score;
+          const incumbentMagnitude = isSigned
+            ? Math.abs(incumbentHit.score)
+            : incumbentHit.score;
+          if (hitMagnitude >= incumbentMagnitude - band) {
+            return { id: incumbent, score: incumbentHit.score };
+          }
+        }
       }
     }
     stick = { activeId: input.active.id, id: hit.id };
     return hit;
   };
-}
-
-/** The four corners of a rect, clockwise from the top-left. */
-function corners(rect: Rect): readonly Point[] {
-  const right = rect.x + rect.width;
-  const bottom = rect.y + rect.height;
-  return [
-    { x: rect.x, y: rect.y },
-    { x: right, y: rect.y },
-    { x: right, y: bottom },
-    { x: rect.x, y: bottom },
-  ];
 }

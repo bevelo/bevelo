@@ -8,7 +8,7 @@
 //              foundation/image's; the primitive imports it so a host that
 //              computes a crop without a cropper and the cropper itself can
 //              never disagree.
-//   gesture    @ui-kit/dnd's pointer sensor: a press is pending until the
+//   gesture    @bevelo/dnd's pointer sensor: a press is pending until the
 //              pointer travels, and only then does it become a drag. The same
 //              sensor the sortable list uses, so one gesture contract serves
 //              both, and a click on the viewport stays a click.
@@ -41,13 +41,13 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
-import { createPointerSensor, systemClock } from "@ui-kit/dnd";
+import { createPointerSensor, systemClock } from "@bevelo/dnd";
 import type {
  
  Point,
  PointerSensorEvent,
  PointerSensorState,
-} from "@ui-kit/dnd";
+} from "@bevelo/dnd";
 import {
   bindImageCropperImage,
   bindImageCropperViewport,

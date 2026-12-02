@@ -2,8 +2,8 @@
 // The host owns rows, labels and indicators; bindRadioGroup owns one selection,
 // the tab stop, APG keys and radio ARIA.
 
-import { bindRadioGroup } from "@ui-kit/core";
-import type { RadioGroupBindingOptions } from "@ui-kit/core";
+import { bindRadioGroup } from "@bevelo/core";
+import type { RadioGroupBindingOptions } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const values = ["all", "disabled", "mentions", "none"] as const;

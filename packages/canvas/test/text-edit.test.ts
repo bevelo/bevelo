@@ -11,7 +11,7 @@ import { createTextEditor } from "../src/text-edit";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
 import { TEXT_FONT_FAMILY, TEXT_FONT_SIZE, TEXT_LINE_HEIGHT } from "../src/draw";
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 import type { CanvasCamera } from "../src/types";
 
 afterEach(() => {

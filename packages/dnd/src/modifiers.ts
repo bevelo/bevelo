@@ -260,7 +260,7 @@ export function withModifiers<S, Event>(
     constrained = undefined;
   };
 
-  const transformMove = (by: Point): DragEvent => {
+  const transformMove = (by: Point, pointer?: Point): DragEvent => {
     const frame = measure();
     originRect ??= frame.rect;
     const base = originRect;
@@ -277,7 +277,9 @@ export function withModifiers<S, Event>(
     // session's "delta is measured from the activation point" rule.
     const from = constrained ?? { x: base.x, y: base.y };
     constrained = next;
-    return { type: "move", by: { x: next.x - from.x, y: next.y - from.y } };
+    return pointer === undefined
+      ? { type: "move", by: { x: next.x - from.x, y: next.y - from.y } }
+      : { type: "move", by: { x: next.x - from.x, y: next.y - from.y }, pointer };
   };
 
   return (state, event) => {
@@ -293,7 +295,7 @@ export function withModifiers<S, Event>(
           dragEvents.push(dragEvent);
           break;
         case "move":
-          dragEvents.push(transformMove(dragEvent.by));
+          dragEvents.push(transformMove(dragEvent.by, dragEvent.pointer));
           break;
         case "cancel":
         case "drop":

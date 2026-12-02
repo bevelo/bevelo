@@ -9,7 +9,7 @@
 // builds the tree and asks Solid's server renderer for the markup.
 
 import { renderToString } from "solid-js/web";
-import { buttonPrimitive, switchPrimitive } from "@ui-kit/core";
+import { buttonPrimitive, switchPrimitive } from "@bevelo/core";
 import { createParts } from "../src/headless";
 
 const Button = createParts(buttonPrimitive, { root: "button" });

@@ -4,8 +4,8 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { fieldPrimitive } from "@ui-kit/core/primitives/field";
-import type { Child } from "@ui-kit/core";
+import { fieldPrimitive } from "@bevelo/core/primitives/field";
+import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 interface FieldState {

@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { segmentedControlPrimitive } from "@ui-kit/core/primitives/segmented-control";
+import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

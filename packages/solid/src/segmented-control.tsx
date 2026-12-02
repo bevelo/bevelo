@@ -13,13 +13,13 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { segmentedControlPrimitive } from "@ui-kit/core/primitives/segmented-control";
+import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
 import type {
   PrimitiveSegmentedControlApi,
   PrimitiveSegmentedControlItem,
   PrimitiveSegmentedControlOptions,
   PrimitiveSegmentedControlState,
-} from "@ui-kit/core/primitives/segmented-control";
+} from "@bevelo/core/primitives/segmented-control";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
 

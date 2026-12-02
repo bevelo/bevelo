@@ -3,7 +3,7 @@
 // when it cannot route or runs past a budget.
 
 import { describe, expect, it } from "vite-plus/test";
-import type { Point, Rect } from "@ui-kit/core";
+import type { Point, Rect } from "@bevelo/core";
 import {
   avoidObstacles,
   avoidRegion,

@@ -12,7 +12,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { waterfallChartPrimitive } from "@ui-kit/core/primitives/waterfall-chart";
+import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

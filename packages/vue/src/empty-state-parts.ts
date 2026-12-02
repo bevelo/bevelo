@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { emptyStatePrimitive } from "@ui-kit/core/primitives/empty-state";
+import { emptyStatePrimitive } from "@bevelo/core/primitives/empty-state";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

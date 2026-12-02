@@ -11,7 +11,7 @@
 // @stable when the component does.
 
 import type { JSX } from "solid-js";
-import { spinnerPrimitive } from "@ui-kit/core";
+import { spinnerPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

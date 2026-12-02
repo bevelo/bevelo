@@ -15,18 +15,15 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import { createFrameLoop } from "@ui-kit/runtime";
-import type { FrameLoop } from "@ui-kit/runtime";
-
-let loop: FrameLoop | null = null;
+import { getDocumentRuntime } from "@bevelo/runtime";
+import type { FrameLoop } from "@bevelo/runtime";
 
 /** The loop a stage, a scroll source or a presence list uses when the host passes none. */
 export function processFrameLoop(): FrameLoop {
-  return loop ?? (loop = createFrameLoop());
+  return getDocumentRuntime().frame;
 }
 
 /** Test seam: drops the default loop so a suite starts from a clean one. */
 export function resetProcessFrameLoop(): void {
-  loop?.dispose();
-  loop = null;
+  getDocumentRuntime().dispose();
 }

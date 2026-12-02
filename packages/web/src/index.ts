@@ -1,4 +1,4 @@
-// The public surface of @ui-kit/web: the preset strict elements plus the
+// The public surface of @bevelo/web: the preset strict elements plus the
 // runtime pieces around them. Each element class wraps one primitive, exposes
 // the instance and api on a connected host, and carries a static render() for
 // server markup.
@@ -28,6 +28,14 @@ export {
   UiSeparatorElement,
   UiSheetElement,
 } from "./elements";
+export { UiDialogTriggerElement, UiDialogCloseElement, composeDialogParts } from "./elements/dialog";
+export {
+  UiAlertDialogElement,
+  UiAlertDialogTriggerElement,
+  UiAlertDialogCloseElement,
+} from "./elements/alert-dialog";
+export { UiPopoverTriggerElement } from "./elements/popover";
+export type { OverlayActionDetail } from "./strict/overlay-parts";
 export { definePreferencesElements } from "./preferences";
 export type { UiPreferencesElement } from "./preferences";
 export {
@@ -53,3 +61,40 @@ export type {
 
 export { StrictVirtualListElement } from "./virtual-list-strict";
 export { StrictSortableBoardElement } from "./sortable-board-strict";
+
+export {
+  act,
+  agentToolSurface,
+  agentTools,
+  createAgent,
+  createHistory,
+  observe,
+  query,
+  registerAgentComponent,
+  registerAgentTools,
+  registerTools,
+  resetAgentRefs,
+  snapshot,
+  unregisterAgentComponent,
+} from "./agent";
+export type {
+  AgentAction,
+  AgentAllow,
+  AgentChange,
+  AgentComponentInfo,
+  AgentContract,
+  AgentGuardStep,
+  AgentHistory,
+  AgentHistoryEntry,
+  AgentInstance,
+  AgentNode,
+  AgentQuery,
+  AgentResult,
+  AgentSnapshot,
+  AgentStates,
+  AgentToolSpec,
+  AgentUndoReport,
+  CreateAgentOptions,
+  ObserveMeta,
+  ObserveSource,
+} from "./agent";

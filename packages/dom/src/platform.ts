@@ -35,7 +35,7 @@
 //
 // @stable — follows semver.
 
-import type { DismissReason } from "@ui-kit/runtime";
+import type { DismissReason } from "@bevelo/runtime";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "./layer";
 import type { LayerPhase } from "./layer";
 import {
@@ -53,7 +53,7 @@ const ESCAPE_KEYS = new Set(["Escape", "Esc"]);
  * live regions an announcement needs to stay reachable. They are the contract
  * between this module (which creates them) and `foundation/platform`'s adapter
  * (which classifies them), so the strings are stated in both and may not drift. */
-const PORTAL_ROOT_ATTRIBUTE = "data-example";
+const PORTAL_ROOT_ATTRIBUTE = "data-ui-layer-root";
 const ANNOUNCER_ATTRIBUTE = "data-ui-kit-announcer";
 /** Hidden from sight, not from assistive technology: the opposite of what a
  * screen reader needs, which is why it is clip, never display:none. */
@@ -61,7 +61,7 @@ const ANNOUNCER_HIDDEN =
   "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0";
 
 /** Why a layer was asked to dismiss. */
-export type { DismissReason } from "@ui-kit/runtime";
+export type { DismissReason } from "@bevelo/runtime";
 
 /**
  * What a dismissal callback may answer.
@@ -108,7 +108,7 @@ const overriddenRoots = new WeakMap<Document, HTMLElement>();
 
 /**
  * The element portalled parts are appended to: one lazily created
- * `<div data-example>` per document, as the last child of body.
+ * `<div data-ui-layer-root>` per document, as the last child of body.
  *
  * A shared root rather than a per-overlay parent, because stacking order is
  * document order in the layer root and a per-overlay parent would need z-index
@@ -338,7 +338,7 @@ function pushRecord(element: HTMLElement, options: LayerOptions): LayerRecord {
   stack.push(record);
   acquireEscapeListener(doc);
   if (options.modal === true) {
-    record.restores.push(setInertOuter(true, [element]));
+    record.restores.push(setInertOuter(true, [element], doc));
     record.restores.push(lockScroll(doc));
   }
   return record;
@@ -359,14 +359,79 @@ export function pushLayer(element: HTMLElement, options: LayerOptions = {}): Lay
   };
 }
 
-/** The stacked elements, bottom to top. */
-export function layers(): readonly HTMLElement[] {
-  return stack.map((record) => record.element);
+/** The stacked elements, bottom to top (optionally scoped to `doc`). */
+export function layers(doc?: Document): readonly HTMLElement[] {
+  const records = doc === undefined ? stack : stack.filter((record) => record.doc === doc);
+  return records.map((record) => record.element);
 }
 
 /** Whether this element is the top layer of its document. */
 export function isTopLayer(element: HTMLElement): boolean {
   return topRecord(element.ownerDocument)?.element === element;
+}
+
+/** Whether this runtime supports the native HTML Popover Top Layer (`popover="manual"`). */
+export function supportsTopLayer(): boolean {
+  return typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.showPopover === "function";
+}
+
+const POPOVER_RESET_ID = "bevelo-popover-reset";
+const POPOVER_RESET_CSS =
+  "@layer ui-sdk { :where([popover][data-bevelo-top-layer]) { inset: auto; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: visible; color: inherit; background: none; } }";
+
+function ensurePopoverReset(doc: Document): void {
+  if (doc.getElementById(POPOVER_RESET_ID) !== null) {
+    return;
+  }
+  const container = doc.head ?? doc.documentElement;
+  if (container === null) {
+    return;
+  }
+  const style = doc.createElement("style");
+  style.id = POPOVER_RESET_ID;
+  style.textContent = POPOVER_RESET_CSS;
+  container.prepend(style);
+}
+
+/**
+ * Promotes a connected overlay element into the browser's Top Layer via
+ * `popover="manual"` + `showPopover()` when supported, returning a cleanup that
+ * hides and restores the element's prior `popover` attribute.
+ */
+export function promoteTopLayer(element: HTMLElement): () => void {
+  if (!supportsTopLayer() || !element.isConnected) {
+    return () => {};
+  }
+  ensurePopoverReset(element.ownerDocument);
+  const el = element as HTMLElement & { showPopover(): void; hidePopover(): void };
+  const hadPopover = element.hasAttribute("popover");
+  const previousPopover = element.getAttribute("popover");
+  element.setAttribute("data-bevelo-top-layer", "");
+  if (previousPopover !== "manual") {
+    element.setAttribute("popover", "manual");
+  }
+  try {
+    if (!element.matches(":popover-open")) {
+      el.showPopover();
+    }
+  } catch {
+    // Ignore when detached or forbidden by an ancestor environment.
+  }
+  return () => {
+    try {
+      if (element.matches(":popover-open")) {
+        el.hidePopover();
+      }
+    } catch {
+      // Ignore when already detached.
+    }
+    element.removeAttribute("data-bevelo-top-layer");
+    if (!hadPopover) {
+      element.removeAttribute("popover");
+    } else if (previousPopover !== null && previousPopover !== "manual") {
+      element.setAttribute("popover", previousPopover);
+    }
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -705,7 +770,7 @@ export function bindLayerPresence(
   const exit = (): void => {
     clear();
     const reduced = options.reducedMotion?.() ?? prefersReducedMotion(doc);
-    if (!reduced && declaredMotion(element) === 0) {
+    if (declaredMotion(element) === 0) {
       // Nothing animates this element: there is no exit to show, and a window
       // would leave the closed layer painted for a frame.
       options.phase("idle");
@@ -902,13 +967,45 @@ function isRendered(element: HTMLElement): boolean {
         return false;
       }
     }
-    node = node.parentElement;
+    node = parentOrShadowHost(node);
   }
   // The conventional `offsetParent !== null` test is deliberately absent: jsdom
   // never implements offsetParent, and a position:fixed element has a null
   // offsetParent in a real browser, so that test would hide exactly the content
   // overlays are made of. Computed style is what a stylesheet actually says.
   return true;
+}
+
+function deepActiveElement(doc: Document): Element | null {
+  let current = doc.activeElement;
+  while (current !== null && "shadowRoot" in current && current.shadowRoot?.activeElement) {
+    current = current.shadowRoot.activeElement;
+  }
+  return current;
+}
+
+function composedContains(root: Node, target: Node): boolean {
+  let current: Node | null = target;
+  while (current !== null) {
+    if (current === root) {
+      return true;
+    }
+    if (current instanceof Element) {
+      current = parentOrShadowHost(current);
+    } else {
+      const parent: Node | null = current.parentNode;
+      if (parent !== null) {
+        current = parent;
+      } else {
+        const rootNode = current.getRootNode();
+        current =
+          typeof ShadowRoot !== "undefined" && rootNode instanceof ShadowRoot
+            ? rootNode.host
+            : null;
+      }
+    }
+  }
+  return false;
 }
 
 /**
@@ -934,6 +1031,34 @@ export function isFocused(element: Element): boolean {
   return element.ownerDocument.activeElement === element || element.matches(":focus");
 }
 
+function collectFocusables(container: Element | ShadowRoot, out: HTMLElement[]): void {
+  const rawChildren = container.children as unknown;
+  const children: Iterable<Element> =
+    rawChildren !== undefined &&
+    rawChildren !== null &&
+    typeof (rawChildren as { [Symbol.iterator]?: unknown })[Symbol.iterator] === "function"
+      ? (rawChildren as Iterable<Element>)
+      : Array.from(container.childNodes).filter((node): node is Element => node.nodeType === 1);
+  for (const child of children) {
+    if (
+      child.hasAttribute("hidden") ||
+      child.hasAttribute("inert") ||
+      child.getAttribute("aria-hidden") === "true"
+    ) {
+      continue;
+    }
+    if (child instanceof HTMLElement && child.matches(FOCUSABLE_SELECTOR)) {
+      if (child.tabIndex >= 0 && !isDisabledForFocus(child) && isRendered(child)) {
+        out.push(child);
+      }
+    }
+    if (child.shadowRoot) {
+      collectFocusables(child.shadowRoot, out);
+    }
+    collectFocusables(child, out);
+  }
+}
+
 /**
  * The tabbable elements inside a root, in document order.
  *
@@ -944,18 +1069,10 @@ export function isFocused(element: Element): boolean {
  */
 export function focusables(root: Element): HTMLElement[] {
   const found: HTMLElement[] = [];
-  for (const candidate of root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) {
-    if (candidate.tabIndex < 0) {
-      continue;
-    }
-    if (isDisabledForFocus(candidate)) {
-      continue;
-    }
-    if (!isRendered(candidate)) {
-      continue;
-    }
-    found.push(candidate);
+  if (root.shadowRoot) {
+    collectFocusables(root.shadowRoot, found);
   }
+  collectFocusables(root, found);
   return found;
 }
 
@@ -1084,8 +1201,8 @@ export function trapFocus(root: HTMLElement): () => void {
       }
       return;
     }
-    const active = doc.activeElement;
-    if (!(active instanceof Node) || !root.contains(active)) {
+    const active = deepActiveElement(doc);
+    if (!(active instanceof Node) || !composedContains(root, active)) {
       event.preventDefault();
       (event.shiftKey ? last : first).focus();
       return;
@@ -1107,7 +1224,7 @@ export function trapFocus(root: HTMLElement): () => void {
     if (!record) {
       return;
     }
-    const target = event.target;
+    const target = composedTarget(event);
     // Which of the four reasons applies is the platform foundation's decision:
     // a move already in flight holds, a detached or hidden document declines, a
     // trap that is not the innermost one declines, and focus inside the root is
@@ -1117,7 +1234,7 @@ export function trapFocus(root: HTMLElement): () => void {
       connected: root.isConnected,
       visible: doc.visibilityState !== "hidden",
       innermost: innermostTrap(doc) === record,
-      focusInside: target instanceof Node && root.contains(target),
+      focusInside: target instanceof Node && composedContains(root, target),
     });
     if (verdict === "pull") {
       moveFocusInto(root);
@@ -1142,7 +1259,7 @@ export function trapFocus(root: HTMLElement): () => void {
   };
 }
 
-let lastRemembered: HTMLElement | undefined;
+const lastRememberedByDoc = new WeakMap<Document, HTMLElement>();
 
 function restoreElement(element: HTMLElement | undefined): void {
   if (element?.isConnected) {
@@ -1208,9 +1325,9 @@ function canHoldFocus(element: Element): boolean {
  */
 function handBackFocus(opener: Element | undefined, handBack: FocusHandBack): void {
   const doc = handBack.panel.ownerDocument;
-  const active = doc.activeElement;
+  const active = deepActiveElement(doc);
   const focusInside =
-    handBack.focusInside ?? (active instanceof Node && handBack.panel.contains(active));
+    handBack.focusInside ?? (active instanceof Node && composedContains(handBack.panel, active));
   const decision = decideFocusRestore({
     opener:
       opener === undefined
@@ -1242,11 +1359,15 @@ function handBackFocus(opener: Element | undefined, handBack: FocusHandBack): vo
  * focus must not be forced onto a detached node (browsers silently ignore it,
  * which would make the failure invisible).
  */
-export function rememberFocus(): (handBack?: FocusHandBack) => void {
-  const active = document.activeElement;
-  lastRemembered =
-    active instanceof HTMLElement && active !== document.body ? active : undefined;
-  const target = lastRemembered;
+export function rememberFocus(doc: Document = document): (handBack?: FocusHandBack) => void {
+  const active = deepActiveElement(doc);
+  const target =
+    active instanceof HTMLElement && active !== doc.body ? active : undefined;
+  if (target === undefined) {
+    lastRememberedByDoc.delete(doc);
+  } else {
+    lastRememberedByDoc.set(doc, target);
+  }
   let released = false;
   return (handBack?: FocusHandBack) => {
     if (released) {
@@ -1297,56 +1418,77 @@ export function trackFocusHeld(panel: HTMLElement, initiallyHeld = false): {
   };
 }
 
-/** Focuses whatever the last `rememberFocus` recorded, if it is still connected. */
-export function restoreFocus(): void {
-  restoreElement(lastRemembered);
+/** Focuses whatever the last `rememberFocus` recorded for `doc`, if it is still connected. */
+export function restoreFocus(doc: Document = document): void {
+  restoreElement(lastRememberedByDoc.get(doc));
 }
 
 // ---------------------------------------------------------------------------
 // Background inertness and page scroll
 // ---------------------------------------------------------------------------
 
-let inertDepth = 0;
-/** The release of the one inert pass this module currently has applied. */
-let releaseInert: (() => void) | undefined;
+interface InertState {
+  readonly stack: { except: HTMLElement[] }[];
+  release: (() => void) | undefined;
+}
 
-function restoreInert(): void {
-  releaseInert?.();
-  releaseInert = undefined;
-  inertDepth = 0;
+const inertStates = new WeakMap<Document, InertState>();
+
+function getInertState(doc: Document): InertState {
+  let state = inertStates.get(doc);
+  if (state === undefined) {
+    state = { stack: [], release: undefined };
+    inertStates.set(doc, state);
+  }
+  return state;
+}
+
+function restoreInert(doc: Document): void {
+  const state = inertStates.get(doc);
+  if (state === undefined) {
+    return;
+  }
+  state.release?.();
+  state.release = undefined;
+  state.stack.length = 0;
 }
 
 /**
  * Makes everything outside the layer root inert, or restores it.
  *
- * Counted: nested modals push the count, and the background only becomes
- * interactive again when the last one releases. `false` forces the page back,
- * which is what a host does when it tears everything down at once.
- *
- * Only what this call actually changed is restored. Which regions are the
- * background is `inertKeys`'s decision (the layer root and the live regions stay
- * reachable, an exception and its container are skipped, a region that already
- * carries `inert` belongs to whoever set it), and `applyInertRegions` is the
- * adapter that reads them off the document and writes the attribute back.
+ * Scoped per `Document` and stacked: nested modals push onto the document's
+ * modal stack, updating the exempt regions to the topmost modal and restoring
+ * the previous modal's exemptions (or the full page when empty) on release.
  */
-export function setInertOuter(inert: boolean, except: HTMLElement[] = []): () => void {
+export function setInertOuter(
+  inert: boolean,
+  except: HTMLElement[] = [],
+  doc: Document = except[0]?.ownerDocument ?? document,
+): () => void {
   if (!inert) {
-    restoreInert();
+    restoreInert(doc);
     return () => { };
   }
-  inertDepth += 1;
-  if (inertDepth === 1) {
-    releaseInert = applyInertRegions(document, { except });
-  }
+  const state = getInertState(doc);
+  const entry = { except: [...except] };
+  state.stack.push(entry);
+  state.release?.();
+  state.release = applyInertRegions(doc, { except: entry.except });
   let released = false;
   return () => {
     if (released) {
       return;
     }
     released = true;
-    inertDepth -= 1;
-    if (inertDepth <= 0) {
-      restoreInert();
+    const index = state.stack.indexOf(entry);
+    if (index !== -1) {
+      state.stack.splice(index, 1);
+    }
+    state.release?.();
+    state.release = undefined;
+    const top = state.stack[state.stack.length - 1];
+    if (top !== undefined) {
+      state.release = applyInertRegions(doc, { except: top.except });
     }
   };
 }
@@ -1386,18 +1528,33 @@ export function setAnnouncer(next: Announcer | undefined): void {
   announcer = next;
 }
 
-const regions: Partial<Record<AnnouncePriority, HTMLElement>> = {};
-const writers: Record<AnnouncePriority, { timer: ReturnType<typeof setTimeout> | undefined }> = {
-  polite: { timer: undefined },
-  assertive: { timer: undefined },
-};
+interface AnnouncerState {
+  readonly regions: Partial<Record<AnnouncePriority, HTMLElement>>;
+  readonly writers: Record<AnnouncePriority, { timer: ReturnType<typeof setTimeout> | undefined }>;
+}
 
-function ensureRegion(priority: AnnouncePriority): HTMLElement {
-  const existing = regions[priority];
+const announcerStates = new WeakMap<Document, AnnouncerState>();
+
+function getAnnouncerState(doc: Document): AnnouncerState {
+  let state = announcerStates.get(doc);
+  if (state === undefined) {
+    state = {
+      regions: {},
+      writers: {
+        polite: { timer: undefined },
+        assertive: { timer: undefined },
+      },
+    };
+    announcerStates.set(doc, state);
+  }
+  return state;
+}
+
+function ensureRegion(doc: Document, state: AnnouncerState, priority: AnnouncePriority): HTMLElement {
+  const existing = state.regions[priority];
   if (existing?.isConnected) {
     return existing;
   }
-  const doc = document;
   const region = existing ?? doc.createElement("div");
   if (!existing) {
     region.setAttribute(ANNOUNCER_ATTRIBUTE, priority);
@@ -1405,7 +1562,7 @@ function ensureRegion(priority: AnnouncePriority): HTMLElement {
     region.setAttribute("aria-live", priority);
     region.setAttribute("aria-atomic", "true");
     region.setAttribute("style", ANNOUNCER_HIDDEN);
-    regions[priority] = region;
+    state.regions[priority] = region;
   }
   (doc.body ?? doc.documentElement).append(region);
   return region;
@@ -1422,7 +1579,7 @@ function ensureRegion(priority: AnnouncePriority): HTMLElement {
  */
 export function announce(
   text: string,
-  options: { priority?: AnnouncePriority } = {},
+  options: { priority?: AnnouncePriority; doc?: Document } = {},
 ): void {
   const priority = options.priority ?? "polite";
   if (text === "") {
@@ -1432,9 +1589,11 @@ export function announce(
     announcer(text, { priority });
     return;
   }
-  const region = ensureRegion(priority);
+  const doc = options.doc ?? document;
+  const state = getAnnouncerState(doc);
+  const region = ensureRegion(doc, state, priority);
   region.textContent = "";
-  const writer = writers[priority];
+  const writer = state.writers[priority];
   if (writer.timer !== undefined) {
     clearTimeout(writer.timer);
   }

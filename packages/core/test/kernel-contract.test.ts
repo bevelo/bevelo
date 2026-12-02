@@ -256,4 +256,58 @@ describe("kernel schema, live, selects, bind, keep, and agent contract", () => {
     bound.dispose();
     instance.dispose();
   });
+
+  it("invokes live() once per render update and avoids re-registering listeners on state updates", () => {
+    const liveCalls: number[] = [];
+    const clickCalls: number[] = [];
+    const widget = definePrimitive<Record<string, never>, { count: number }, { inc(): void }>({
+      name: "kernel-bind-perf",
+      state: () => ({ count: 0 }),
+      live: ["count"],
+      api: ({ get, set }) => ({
+        inc() {
+          set({ count: get().count + 1 });
+        },
+      }),
+      slots: () => ({
+        root: {
+          tag: "button",
+          live: (s) => {
+            liveCalls.push(s.count);
+            return { "data-count": String(s.count) };
+          },
+          on: () => ({
+            click: () => {
+              clickCalls.push(1);
+            },
+          }),
+        },
+      }),
+    });
+
+    const el = document.createElement("button");
+    const addSpy = vi.spyOn(el, "addEventListener");
+    const removeSpy = vi.spyOn(el, "removeEventListener");
+    const instance = widget();
+    const bound = bindPart(instance, "root", el, undefined, { attaches: [] });
+
+    expect(addSpy).toHaveBeenCalledTimes(1);
+    expect(removeSpy).toHaveBeenCalledTimes(0);
+    liveCalls.length = 0;
+
+    instance.api.inc();
+    expect(liveCalls).toEqual([1]);
+    expect(el.getAttribute("data-count")).toBe("1");
+
+    instance.update({});
+    expect(addSpy).toHaveBeenCalledTimes(1);
+    expect(removeSpy).toHaveBeenCalledTimes(0);
+
+    el.click();
+    expect(clickCalls).toEqual([1]);
+
+    bound.dispose();
+    expect(removeSpy).toHaveBeenCalledTimes(1);
+    instance.dispose();
+  });
 });

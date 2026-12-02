@@ -1,7 +1,7 @@
 // What a shortcut looks like when it is drawn as caps rather than written as a
 // string: which glyph, and in which order.
 //
-// `@ui-kit/shortcuts` owns the string form (`formatShortcut`) and deliberately
+// `@bevelo/shortcuts` owns the string form (`formatShortcut`) and deliberately
 // keeps the written order, so a documented binding reads the same in a menu and in
 // the docs. A menu that renders one <kbd> per cap cannot keep the written order:
 // the platform has one, and it is not the author's — "shift+mod+k" is ⇧⌘K on a Mac,
@@ -27,7 +27,7 @@ export type ModifierKind = "ctrl" | "alt" | "shift" | "meta";
 
 /**
  * A chord, already parsed. Structural on purpose: `ParsedChord` from
- * `@ui-kit/shortcuts` fits as it is, so a caller passes what it parsed instead of
+ * `@bevelo/shortcuts` fits as it is, so a caller passes what it parsed instead of
  * the string it parsed it from.
  * @experimental
  */

@@ -6,7 +6,18 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Calendar, createCalendarController } from "../src/calendar";
+import {
+  Calendar,
+  CalendarDay,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarWeeks,
+  createCalendarController,
+} from "../src/calendar";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -240,6 +251,86 @@ describe("Calendar", () => {
     );
     expect(element).toBe(gridOf(view.container));
     expect(controller.focusedDate()).toEqual(date(2024, 1, 10));
+    view.unmount();
+  });
+
+  it("navigates months with the header previous and next buttons", () => {
+    const onMonthChange = vi.fn();
+    const view = render(
+      <Calendar today={date(2024, 1, 10)} header onMonthChange={onMonthChange} />,
+    );
+    const prev = view.container.querySelector<HTMLButtonElement>('[data-part="previous"]');
+    const next = view.container.querySelector<HTMLButtonElement>('[data-part="next"]');
+    expect(prev).not.toBeNull();
+    expect(next).not.toBeNull();
+    act(() => next?.click());
+    expect(onMonthChange).toHaveBeenLastCalledWith(date(2024, 2, 1));
+    expect(view.container.querySelector("h2")?.textContent).toBe("February 2024");
+    act(() => prev?.click());
+    expect(onMonthChange).toHaveBeenLastCalledWith(date(2024, 1, 1));
+    expect(view.container.querySelector("h2")?.textContent).toBe("January 2024");
+    view.unmount();
+  });
+
+  it("steps compound months by 1 and supports 2-month range selection, hover preview, and unavailable guard", () => {
+    const onValueChange = vi.fn();
+    const view = render(
+      <Calendar
+        mode="range"
+        months={2}
+        defaultValue={["2026-10-12", "2026-10-14"]}
+        unavailable="2026-10-20"
+        onValueChange={onValueChange}
+      >
+        <div>
+          <CalendarPrevious />
+          <CalendarHeading />
+          <CalendarNext />
+        </div>
+        <div>
+          <CalendarGrid offset={0}>
+            <CalendarWeekdays>{(i) => <CalendarWeekday index={i} />}</CalendarWeekdays>
+            <CalendarWeeks>{(c) => <CalendarDay value={c.date} />}</CalendarWeeks>
+          </CalendarGrid>
+          <CalendarGrid offset={1}>
+            <CalendarWeekdays>{(i) => <CalendarWeekday index={i} />}</CalendarWeekdays>
+            <CalendarWeeks>{(c) => <CalendarDay value={c.date} />}</CalendarWeeks>
+          </CalendarGrid>
+        </div>
+      </Calendar>,
+    );
+
+    const next = view.container.querySelector<HTMLButtonElement>('[data-slot="calendar-next"]')!;
+    act(() => next.click());
+    expect(view.container.querySelector('[data-slot="calendar-heading"]')?.textContent).toContain("November 2026");
+
+    const prev = view.container.querySelector<HTMLButtonElement>('[data-slot="calendar-previous"]')!;
+    act(() => prev.click());
+    expect(view.container.querySelector('[data-slot="calendar-heading"]')?.textContent).toContain("October 2026");
+
+    // Pick start on Oct 28 and hover Nov 02 in offset=1 grid.
+    act(() => cellFor(view.container, "2026-10-28")?.click());
+    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-28"]);
+    act(() => {
+      cellFor(view.container, "2026-11-02")?.dispatchEvent(
+        new MouseEvent("mouseover", { bubbles: true }),
+      );
+    });
+    expect(cellFor(view.container, "2026-10-30")?.hasAttribute("data-range-middle")).toBe(true);
+    expect(cellFor(view.container, "2026-11-02")?.hasAttribute("data-range-end")).toBe(true);
+
+    // Complete across months on Nov 03.
+    act(() => cellFor(view.container, "2026-11-03")?.click());
+    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-28", "2026-11-03"]);
+    expect(cellFor(view.container, "2026-10-28")?.hasAttribute("data-range-start")).toBe(true);
+    expect(cellFor(view.container, "2026-11-01")?.hasAttribute("data-range-middle")).toBe(true);
+    expect(cellFor(view.container, "2026-11-03")?.hasAttribute("data-range-end")).toBe(true);
+    expect(cellFor(view.container, "2026-10-12")?.hasAttribute("data-selected")).toBe(false);
+
+    // Spanning across unavailable Oct 20 resets start instead of committing invalid span.
+    act(() => cellFor(view.container, "2026-10-18")?.click());
+    act(() => cellFor(view.container, "2026-10-22")?.click());
+    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-22"]);
     view.unmount();
   });
 });

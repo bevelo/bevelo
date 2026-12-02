@@ -13,11 +13,12 @@
 
 import { createContext, createElement, useContext } from "react";
 import type { ReactNode } from "react";
-import type { PrimitiveOptions } from "@ui-kit/core";
-import { alertDialogPrimitive } from "@ui-kit/core/primitives/dialog";
+import type { PrimitiveOptions } from "@bevelo/core";
+import { alertDialogPrimitive } from "@bevelo/core/primitives/dialog";
 import { DialogSurfaceView, dialogSurfaceOptionsFromRecord } from "./dialog-view";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessRootPropsOf } from "./headless";
+import { renderElement } from "./primitive";
 import type { RenderProp } from "./primitive";
 
 /** Props for the composition root: the whole component's props, plus children. */
@@ -87,7 +88,7 @@ function labelledPart(
     return part;
   }
   const fallback = { ...rest, children: content } as Record<string, unknown>;
-  return render === undefined ? createElement("button", fallback) : render(fallback, handle.state);
+  return renderElement("button", fallback as never, render as never, handle.state as never);
 }
 
 /** The `title` part: the decision's headline, which names the panel. */
@@ -102,7 +103,7 @@ export function AlertDialogTitle(props: Record<string, unknown>): ReactNode {
     return part;
   }
   const fallback = { ...rest, children } as Record<string, unknown>;
-  return render === undefined ? createElement("h2", fallback) : render(fallback, handle.state);
+  return renderElement("h2", fallback as never, render as never, handle.state as never);
 }
 AlertDialogTitle.displayName = "AlertDialogTitle";
 
@@ -118,7 +119,7 @@ export function AlertDialogDescription(props: Record<string, unknown>): ReactNod
     return part;
   }
   const fallback = { ...rest, children } as Record<string, unknown>;
-  return render === undefined ? createElement("p", fallback) : render(fallback, handle.state);
+  return renderElement("p", fallback as never, render as never, handle.state as never);
 }
 AlertDialogDescription.displayName = "AlertDialogDescription";
 
@@ -134,7 +135,7 @@ export function AlertDialogActions(props: Record<string, unknown>): ReactNode {
     return part;
   }
   const fallback = { ...rest, children } as Record<string, unknown>;
-  return render === undefined ? createElement("div", fallback) : render(fallback, handle.state);
+  return renderElement("div", fallback as never, render as never, handle.state as never);
 }
 AlertDialogActions.displayName = "AlertDialogActions";
 

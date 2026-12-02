@@ -1,4 +1,4 @@
-// @ui-kit/shortcuts — one key listener, layering, platform-correct chords.
+// @bevelo/shortcuts — one key listener, layering, platform-correct chords.
 //
 // A component never owns a document key listener. This package does: it maps
 // "mod" to Command or Control, matches chords against KeyboardEvent.key, pauses a

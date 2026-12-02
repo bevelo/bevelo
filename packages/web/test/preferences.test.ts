@@ -2,7 +2,7 @@
 // the document, and disconnecting stops the subscription.
 
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { createAttributePreference, memoryStorage } from "@ui-kit/core";
+import { createAttributePreference, memoryStorage } from "@bevelo/core";
 import "../src/preferences";
 
 afterEach(() => {

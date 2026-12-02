@@ -4,7 +4,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { spinnerPrimitive } from "@ui-kit/core";
+import { spinnerPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Spinner = defineComponent({

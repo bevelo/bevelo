@@ -41,7 +41,7 @@ function renderView(node: () => JSX.Element): HTMLDivElement {
 afterEach(() => {
   dispose?.();
   dispose = undefined;
-  for (const root of document.querySelectorAll("[data-example]")) {
+  for (const root of document.querySelectorAll("[data-ui-layer-root]")) {
     root.replaceChildren();
   }
   document.body.innerHTML = "";
@@ -96,7 +96,7 @@ describe("Solid Popover", () => {
     expect(element?.children).toHaveLength(2);
     expect(element?.firstElementChild?.getAttribute("data-slot")).toBe("content");
     expect(element?.lastElementChild?.getAttribute("data-slot")).toBe("panel-content");
-    expect(element?.closest("[data-example]")).not.toBeNull();
+    expect(element?.closest("[data-ui-layer-root]")).not.toBeNull();
   });
 
   it("renders host children into the content slot even while closed", () => {

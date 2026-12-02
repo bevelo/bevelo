@@ -13,7 +13,7 @@
 
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { labelPrimitive } from "@ui-kit/core";
+import { labelPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 export type LabelProps = {

@@ -4,8 +4,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { tabsPrimitive } from "@ui-kit/core";
-import type { PrimitiveTabsItem } from "@ui-kit/core";
+import { tabsPrimitive } from "@bevelo/core";
+import type { PrimitiveTabsItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 

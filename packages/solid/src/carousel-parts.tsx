@@ -14,7 +14,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { carouselPrimitive } from "@ui-kit/core/primitives/carousel";
+import { carouselPrimitive } from "@bevelo/core/primitives/carousel";
 import { createParts } from "./headless";
 
 const parts = createParts(carouselPrimitive, {

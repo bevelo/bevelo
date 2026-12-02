@@ -1,6 +1,6 @@
 // An empty state: the thing shown where content would be, and nothing arrived.
 //
-// The Solid headless path: `@ui-kit/core`'s emptyStatePrimitive owns the
+// The Solid headless path: `@bevelo/core`'s emptyStatePrimitive owns the
 // layout's parts, their data attributes and the heading tag the level chooses.
 // Solid owns the elements, so `class`, `style` and `data-*` reach the outer
 // element and the host's icon and action can be real kit components.
@@ -18,7 +18,7 @@
 
 import { Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { emptyStatePrimitive } from "@ui-kit/core";
+import { emptyStatePrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 /** The host's own channels: its class spellings, style and data-/aria- attributes. */

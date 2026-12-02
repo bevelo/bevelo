@@ -11,7 +11,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { separatorPrimitive } from "@ui-kit/core/primitives/separator";
+import { separatorPrimitive } from "@bevelo/core/primitives/separator";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

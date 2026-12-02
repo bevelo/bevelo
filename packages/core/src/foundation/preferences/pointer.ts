@@ -28,7 +28,7 @@
  * the other is expected would not be told.
  * @experimental
  */
-import type { PointerPrecision } from "@ui-kit/dom";
+import type { PointerPrecision } from "@bevelo/dom";
 
 // Re-exported because this module's public surface names it; the declaration itself lives with the
 // media snapshot that produces the values.

@@ -3,7 +3,7 @@
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
 
-import {} from "@ui-kit/dnd";
+import {} from "@bevelo/dnd";
 import {} from "../foundation/number";
 import type { Child } from "../description";
 import type {} from "../description";
@@ -21,7 +21,7 @@ import type {} from "../description";
 // Decisions:
 //
 // 1. The track is translated, not the slides faded, and the translation is driven
-//    by @ui-kit/motion's `animate` so reduced motion ends the motion synchronously
+//    by @bevelo/motion's `animate` so reduced motion ends the motion synchronously
 //    at the target. The track's percentage offset is the component's state: an
 //    interrupted slide resumes from the value the last frame wrote, never from
 //    the index, so a fast double-advance does not jump.

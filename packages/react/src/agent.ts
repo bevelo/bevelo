@@ -4,19 +4,43 @@
 export {
   act,
   agentTools,
+  createAgent,
   query,
   registerAgentComponent,
+  registerAgentTools,
+  registerTools,
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,
-} from "@ui-kit/core/agent";
+} from "@bevelo/core/agent";
 export type {
   AgentAction,
+  AgentAllow,
   AgentChange,
   AgentComponentInfo,
+  AgentGuardStep,
+  AgentInstance,
   AgentNode,
   AgentQuery,
   AgentResult,
   AgentSnapshot,
   AgentStates,
-} from "@ui-kit/core/agent";
+  AgentToolSpec,
+  CreateAgentOptions,
+} from "@bevelo/core/agent";
+
+/** Summary metadata describing an agent-operable component. */
+export interface AgentComponent {
+  readonly id?: string;
+  readonly component: string;
+  readonly name?: string;
+  readonly role?: string;
+}
+
+/** One recorded step during an interactive agent run. */
+export interface AgentStep {
+  readonly id: string;
+  readonly action: string;
+  readonly target?: string;
+  readonly result?: unknown;
+}

@@ -17,13 +17,13 @@
 
 import { children, createContext, createMemo, Show, splitProps, useContext } from "solid-js";
 import type { JSX } from "solid-js";
-import { fieldPrimitive } from "@ui-kit/core";
+import { fieldPrimitive } from "@bevelo/core";
 import type {
   Child,
   PrimitiveFieldApi,
   PrimitiveFieldOptions,
   PrimitiveFieldState,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { isDescriptionContent, renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";

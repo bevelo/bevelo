@@ -10,7 +10,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Sortable } from "../src/sortable";
 import type { SortableProps } from "../src/sortable";
-import type { SortableItem } from "@ui-kit/core";
+import type { SortableItem } from "@bevelo/core";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -6,7 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { numberInputPrimitive } from "@ui-kit/core";
+import { numberInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
 

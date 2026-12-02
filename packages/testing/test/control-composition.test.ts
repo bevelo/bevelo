@@ -3,7 +3,7 @@
 // read it, and the host owns the one decision that is actually theirs: what a
 // press does.
 
-import { bindControl, bindFormCarrier } from "@ui-kit/core";
+import { bindControl, bindFormCarrier } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 afterEach(() => {

@@ -18,8 +18,8 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { aspectRatioPrimitive } from "@ui-kit/core";
-import type { PrimitiveAspectRatioOptions } from "@ui-kit/core";
+import { aspectRatioPrimitive } from "@bevelo/core";
+import type { PrimitiveAspectRatioOptions } from "@bevelo/core";
 import type { ReactNode } from "react";
 import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";

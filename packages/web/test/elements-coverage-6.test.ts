@@ -2,7 +2,7 @@
 // number/boolean/json attribute reads, property reflection, event reporting,
 // hydration attribute consumption.
 
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { UiSliderElement } from "../src/elements/slider";
 import { UiMeterElement } from "../src/elements/meter";

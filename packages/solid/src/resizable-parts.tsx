@@ -14,7 +14,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { resizablePrimitive } from "@ui-kit/core/primitives/resizable";
+import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import { createParts } from "./headless";
 
 const parts = createParts(resizablePrimitive, {

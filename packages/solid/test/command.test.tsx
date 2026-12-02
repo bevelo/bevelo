@@ -8,7 +8,7 @@ import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JSX } from "solid-js";
-import type { CommandGroup, ShortcutRegistrar } from "@ui-kit/core";
+import type { CommandGroup, ShortcutRegistrar } from "@bevelo/core";
 import { Command } from "../src/command";
 import type { CommandHandle } from "../src/command";
 

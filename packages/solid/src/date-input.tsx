@@ -13,16 +13,16 @@
 
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { dateInputPrimitive } from "@ui-kit/core";
+import { dateInputPrimitive } from "@bevelo/core";
 import type {
   DateInputPartState,
   PrimitiveDateInputOptions,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 
 /**
- * A civil date. `@ui-kit/date` is not a Solid dependency, so the wrapper names
+ * A civil date. `@bevelo/date` is not a Solid dependency, so the wrapper names
  * the shape structurally; a host's `CivilDate` from that package is the same type.
  */
 interface CivilDate {

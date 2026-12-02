@@ -1,5 +1,5 @@
 // Numbers for a React host: parse what a field holds, format what it shows, step
-// by what its decimal places imply. The rules live in @ui-kit/core's foundation
+// by what its decimal places imply. The rules live in @bevelo/core's foundation
 // module, so reading a value and rendering it cannot disagree.
 export {
   clampNumber,
@@ -9,5 +9,5 @@ export {
   percentOf,
   roundNumber,
   stepNumber,
-} from "@ui-kit/core/foundation/number";
-export type { FormatNumberOptions, ParseNumberOptions } from "@ui-kit/core/foundation/number";
+} from "@bevelo/core/foundation/number";
+export type { FormatNumberOptions, ParseNumberOptions } from "@bevelo/core/foundation/number";

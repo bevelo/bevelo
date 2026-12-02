@@ -4,7 +4,7 @@ import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JSX } from "solid-js";
-import type { ToolbarItem } from "@ui-kit/core";
+import type { ToolbarItem } from "@bevelo/core";
 import { Toolbar, createToolbarController } from "../src/toolbar";
 
 let container: HTMLDivElement | undefined;

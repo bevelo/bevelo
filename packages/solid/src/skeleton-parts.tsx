@@ -8,7 +8,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { skeletonPrimitive } from "@ui-kit/core/primitives/skeleton";
+import { skeletonPrimitive } from "@bevelo/core/primitives/skeleton";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

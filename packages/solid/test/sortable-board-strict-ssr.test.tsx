@@ -25,7 +25,7 @@ beforeAll(async () => {
     logLevel: "silent",
     plugins: [solid({ ssr: true })],
     server: { middlewareMode: true, hmr: false },
-    ssr: { noExternal: ["@ui-kit/core", "@ui-kit/dnd", "@ui-kit/runtime"] },
+    ssr: { noExternal: ["@bevelo/core", "@bevelo/dnd", "@bevelo/runtime"] },
   });
   fixture = await ssr.ssrLoadModule("/test/sortable-board-strict-ssr.fixture.tsx");
 }, 30_000);

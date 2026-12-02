@@ -6,7 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent, ref } from "vue";
-import { textareaPrimitive } from "@ui-kit/core";
+import { textareaPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Textarea = defineComponent({

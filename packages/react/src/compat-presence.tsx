@@ -18,9 +18,9 @@ import {
   useState,
 } from "react";
 import type { Key, ReactElement, ReactNode } from "react";
-import type { FrameLoop } from "@ui-kit/runtime";
-import { createPresenceList } from "@ui-kit/motion";
-import type { PresenceEntryPhase, PresenceList, PresenceMode } from "@ui-kit/motion";
+import type { FrameLoop } from "@bevelo/runtime";
+import { createPresenceList } from "@bevelo/motion";
+import type { PresenceEntryPhase, PresenceList, PresenceMode } from "@bevelo/motion";
 import { useIsomorphicLayoutEffect } from "./primitive";
 import { compatFrame, refuse } from "./compat-internal";
 

@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { MentionItem, MentionSelection } from "@ui-kit/core";
+import type { MentionItem, MentionSelection } from "@bevelo/core";
 import { MentionMenu, createMentionMenuController } from "../src/mention-menu";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -132,7 +132,7 @@ describe("React MentionMenu", () => {
     type(field, "@");
     const host = panel();
     expect(host).not.toBeNull();
-    expect(host?.parentElement?.hasAttribute("data-example")).toBe(true);
+    expect(host?.parentElement?.hasAttribute("data-ui-layer-root")).toBe(true);
     expect(host?.getAttribute("role")).toBe("listbox");
     expect(host?.getAttribute("aria-label")).toBe("Message suggestions");
     expect(host?.style.position).toBe("fixed");

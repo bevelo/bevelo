@@ -1,11 +1,24 @@
 /**
  * @stable
  */
-import { createElement, Fragment, type CSSProperties, type ReactNode, type Ref } from "react";
-import { checkboxPrimitive, isDescriptionList } from "@ui-kit/core";
-import type { Child, Description } from "@ui-kit/core";
+import {
+  createContext,
+  createElement,
+  Fragment,
+  isValidElement,
+  useContext,
+  type ComponentPropsWithoutRef,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { checkboxPrimitive, isDescriptionList } from "@bevelo/core";
+import type { Child, Description } from "@bevelo/core";
+import { CheckboxGroupScopeContext } from "./checkbox-group-context";
+import * as CheckboxParts from "./checkbox-parts";
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
+import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
 
 // The headless path: the primitive owns the state, the shapes, the attributes and
@@ -44,7 +57,7 @@ interface CheckboxPartState {
 }
 
 export type CheckboxProps = {
-  checked?: boolean;
+  checked?: boolean | "indeterminate";
   defaultChecked?: boolean;
   indeterminate?: boolean;
   disabled?: boolean;
@@ -53,6 +66,10 @@ export type CheckboxProps = {
   required?: boolean;
   name?: string;
   value?: string;
+  /** Marks this box as the parent select-all toggle inside a CheckboxGroup. */
+  parent?: boolean;
+  /** Optional controller prop. */
+  controller?: unknown;
   /** Associates the native input with a form it is not inside. */
   form?: string;
   label?: string;
@@ -62,10 +79,11 @@ export type CheckboxProps = {
   onCheckedChange?: (checked: boolean) => void;
   /**
    * Custom content for the drawn mark. React nodes render as they are; a
-   * `Child[]` (the description list a `@ui-kit/icons` icon returns) is converted
+   * `Child[]` (the description list a `@bevelo/icons` icon returns) is converted
    * the way the view-based component rendered it.
    */
   indicator?: ReactNode | readonly Child[];
+  children?: ReactNode;
   id?: string;
   className?: string;
   style?: CSSProperties;
@@ -76,6 +94,32 @@ export type CheckboxProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
+
+type CheckboxHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
+const CheckboxCompoundContext = createContext<CheckboxHandle | null>(null);
+
+function hasCompoundIndicator(node: ReactNode): boolean {
+  if (
+    node === null ||
+    node === undefined ||
+    typeof node === "boolean" ||
+    typeof node === "string" ||
+    typeof node === "number"
+  ) {
+    return false;
+  }
+  if (Array.isArray(node)) {
+    return node.some((item) => hasCompoundIndicator(item as ReactNode));
+  }
+  if (!isValidElement(node)) {
+    return false;
+  }
+  if (node.type === CheckboxIndicator || node.type === CheckboxParts.CheckboxIndicator) {
+    return true;
+  }
+  const nested = (node.props as { readonly children?: ReactNode } | null)?.children;
+  return nested !== undefined && hasCompoundIndicator(nested);
+}
 
 const noop = (): void => {};
 
@@ -102,23 +146,46 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     required = false,
     name = "",
     value = "",
+    parent = false,
+    controller: _controller,
     form,
     label = "",
     renderAsButton = false,
     onChange,
     onCheckedChange,
     indicator,
+    children,
     className,
     style,
     render,
     ...element
   } = props;
 
+  const groupScope = useContext(CheckboxGroupScopeContext);
+  const inGroup = groupScope !== null && (parent || value !== "");
+  const effectiveChecked = inGroup
+    ? parent
+      ? groupScope.isParentChecked()
+      : groupScope.isChecked(value)
+    : checked === "indeterminate"
+      ? false
+      : checked;
+  const effectiveIndeterminate = inGroup
+    ? parent && groupScope.isParentIndeterminate()
+    : indeterminate || checked === "indeterminate";
+  const effectiveDisabled = disabled || (inGroup && groupScope.disabled);
+  const effectiveOnChange = inGroup
+    ? () => {
+        if (parent) groupScope.toggleAll();
+        else groupScope.toggleValue(value);
+      }
+    : onChange;
+
   const handle = usePrimitive(checkboxPrimitive, {
-    ...(checked === undefined ? {} : { checked }),
+    ...(effectiveChecked === undefined ? {} : { checked: effectiveChecked }),
     ...(defaultChecked === undefined ? {} : { defaultChecked }),
-    indeterminate,
-    disabled,
+    indeterminate: effectiveIndeterminate,
+    disabled: effectiveDisabled,
     readOnly,
     invalid,
     required,
@@ -129,14 +196,15 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     renderAsButton,
     indicator: indicator !== undefined,
     // Both names go in; the kernel folds the alias onto the canonical one.
-    ...(onChange === undefined ? {} : { onChange }),
-    ...(onCheckedChange === undefined ? {} : { onCheckedChange }),
+    ...(effectiveOnChange === undefined ? {} : { onChange: effectiveOnChange }),
+    ...(inGroup || onCheckedChange === undefined ? {} : { onCheckedChange }),
   });
 
   // The raw state, not `handle.state`: the root part exists only in the native
   // shape, and the shape flags have to be readable in both.
   const state = handle.instance.get();
   const asButton = state.asButton === true;
+  const compoundIndicator = hasCompoundIndicator(children);
 
   // Every part is read unconditionally; a part the shape excludes renders null.
   const mark = indicator === undefined ? undefined : markContent(indicator);
@@ -165,6 +233,13 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     },
   );
 
+  const extraChild = !compoundIndicator && children !== undefined ? children : null;
+  const controlContent = asButton
+    ? compoundIndicator
+      ? children
+      : markElement
+    : createElement(Fragment, null, inputElement, compoundIndicator ? children : markElement, extraChild);
+
   const control = usePart<CheckboxPartState>(
     handle as never,
     asButton ? "control" : "root",
@@ -172,9 +247,7 @@ export function Checkbox(props: CheckboxProps): ReactNode {
       ...element,
       className,
       style,
-      children: asButton
-        ? markElement
-        : createElement(Fragment, null, inputElement, markElement),
+      children: controlContent,
     },
     render,
   );
@@ -185,8 +258,31 @@ export function Checkbox(props: CheckboxProps): ReactNode {
   const row = usePart<CheckboxPartState>(handle as never, "label", {
     children: createElement(Fragment, null, control, text),
   });
-  return state.labelled === true ? row : control;
+  return createElement(
+    CheckboxCompoundContext.Provider,
+    { value: handle as unknown as CheckboxHandle },
+    state.labelled === true ? row : control,
+  );
 }
 
-export { CheckboxRoot, CheckboxIndicator } from "./checkbox-parts";
+export function CheckboxIndicator(
+  props: ComponentPropsWithoutRef<"span"> & {
+    readonly render?: RenderProp<PartElementProps<CheckboxPartState>, CheckboxPartState>;
+  },
+): ReactNode {
+  const handle = useContext(CheckboxCompoundContext);
+  if (handle === null) {
+    return CheckboxParts.CheckboxIndicator(props as never);
+  }
+  const { render, children, ...rest } = props;
+  return usePart<CheckboxPartState>(
+    handle as never,
+    "indicator",
+    children === undefined ? rest : { ...rest, children },
+    render,
+  );
+}
+
+export { CheckboxRoot } from "./checkbox-parts";
 export type { CheckboxRootProps } from "./checkbox-parts";
+export { CheckboxGroup, type CheckboxGroupProps } from "./checkbox-group";

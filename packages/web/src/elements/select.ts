@@ -5,8 +5,8 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { selectPrimitive } from "@ui-kit/core/primitives/select";
-import type { Child } from "@ui-kit/core";
+import { selectPrimitive } from "@bevelo/core/primitives/select";
+import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 interface SelectOption {

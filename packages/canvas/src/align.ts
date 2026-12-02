@@ -7,7 +7,7 @@
 //
 // @experimental — first cut of align and distribute; may change in any minor release.
 
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 
 /** The six alignments. */
 export type AlignMode = "left" | "centre" | "right" | "top" | "middle" | "bottom";

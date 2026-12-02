@@ -7,7 +7,7 @@
 
 import {
   menuPrimitive,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import type {
   PrimitiveMenuApi,
   PrimitiveMenuTreeNode,
@@ -16,7 +16,7 @@ import type {
   PrimitiveMenuSeparatorNode,
   PrimitiveMenuPanelNode,
   Child,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 const BASE_STYLE = "position: fixed; left: 0; top: 0;";

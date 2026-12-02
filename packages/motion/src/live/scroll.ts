@@ -50,9 +50,9 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import { createEnvironment, createRectCache } from "@ui-kit/runtime";
+import { createRectCache, getDocumentRuntime } from "@bevelo/runtime";
 import { processFrameLoop } from "./frame";
-import type { Environment, FrameLoop, Rect, RectCache } from "@ui-kit/runtime";
+import type { Environment, FrameLoop, Rect, RectCache } from "@bevelo/runtime";
 
 const NOOP = (): void => {};
 
@@ -475,7 +475,7 @@ function resolveAmount(amount: number): number {
 
 /** Structural, because a root can belong to another document (an iframe) in the fallback. */
 function isElement(node: Element | Document | null): node is Element {
-  return node !== null && node.nodeType === Node.ELEMENT_NODE;
+  return node !== null && typeof Node !== "undefined" && node.nodeType === Node.ELEMENT_NODE;
 }
 
 /**
@@ -557,8 +557,7 @@ export function createInView(element: Element, options: InViewOptions = {}): InV
     const cache: RectCache = options.cache ?? createRectCache(element.ownerDocument);
     const ownedCache = options.cache === undefined ? cache : null;
     const environment: Environment =
-      options.environment ?? createEnvironment(element.ownerDocument.defaultView ?? undefined);
-    const ownedEnvironment = options.environment === undefined ? environment : null;
+      options.environment ?? getDocumentRuntime(element.ownerDocument ?? undefined).env;
     const rootElement = isElement(root) ? root : null;
 
     const measure = (): boolean => {
@@ -597,10 +596,8 @@ export function createInView(element: Element, options: InViewOptions = {}): InV
     release = () => {
       stopMeasuring();
       stopWatching();
-      // Only what this source created is closed here: a shared cache and environment
-      // belong to whoever passed them.
+      // Only what this source created is closed here: a shared cache or runtime belongs elsewhere.
       ownedCache?.dispose();
-      ownedEnvironment?.dispose();
     };
   }
 

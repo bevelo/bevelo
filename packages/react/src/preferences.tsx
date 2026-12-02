@@ -12,19 +12,22 @@
 
 import {
   createAttributePreference,
+  createPreference,
   preferencesScript,
   type AttributePreference,
   type AttributePreferenceLike,
   type AttributePreferenceOptions,
   type AttributePreferenceScript,
-} from "@ui-kit/core";
-import { createPreferences, memoryStorage } from "@ui-kit/core/foundation/storage";
-import type { PreferencesOptions } from "@ui-kit/core/foundation/storage";
+  type Preference,
+} from "@bevelo/core";
+import { createPreferences, memoryStorage } from "@bevelo/core/foundation/storage";
+import type { PreferencesOptions } from "@bevelo/core/foundation/storage";
 import * as React from "react";
 import { mergeRefs } from "./primitive";
 
 export {
   createAttributePreference,
+  createPreference,
   createPreferences,
   memoryStorage,
   preferencesScript,
@@ -34,14 +37,26 @@ export type {
   AttributePreferenceLike,
   AttributePreferenceOptions,
   AttributePreferenceScript,
+  Preference,
   PreferencesOptions,
 };
+
+type AnyPreference = AttributePreference<string> | Preference<string>;
+
+function prefValue(preference: AnyPreference): string {
+  const val = preference.get();
+  return typeof val === "string" ? val : val.value;
+}
+
+function prefInitial(preference: AnyPreference): string {
+  return "initialValue" in preference ? preference.initialValue : preference.initialState.value;
+}
 
 /** Props of `Preferences`. */
 export interface PreferencesProps
   extends Omit<React.ComponentProps<"div">, "children"> {
-  /** The preferences to show, from `createAttributePreference`. */
-  preferences: readonly AttributePreference<string>[];
+  /** The preferences to show, from `createAttributePreference` or `createPreference`. */
+  preferences: readonly AnyPreference[];
   /** The nonce your Content Security Policy gives inline scripts. */
   nonce?: string;
   children?: React.ReactNode;
@@ -51,7 +66,7 @@ export interface PreferencesProps
 const noSubscribe = () => () => {};
 
 // The same array while every entry in it is, so an inline list doesn't resubscribe each render.
-function useStable(preferences: readonly AttributePreference<string>[]) {
+function useStable(preferences: readonly AnyPreference[]) {
   const ref = React.useRef(preferences);
   const same =
     ref.current.length === preferences.length &&
@@ -65,10 +80,10 @@ function useStable(preferences: readonly AttributePreference<string>[]) {
 // The current values, not the render's, which right after hydration are the
 // server's. Its own element too: a restore that a subscriber cancels leaves
 // the render's value, and React won't touch the attribute the script set.
-function show(list: readonly AttributePreference<string>[], element: HTMLElement | null) {
+function show(list: readonly AnyPreference[], element: HTMLElement | null) {
   for (const preference of list) {
     const target = preference.global ? document.documentElement : element;
-    const text = preference.attributeText(preference.get());
+    const text = preference.attributeText(prefValue(preference));
     if (text === null) {
       target?.removeAttribute(preference.attribute);
     } else {
@@ -109,8 +124,8 @@ export function Preferences({
   // One string, so the snapshot compares equal until a value changes.
   const values = React.useSyncExternalStore(
     subscribe,
-    () => JSON.stringify(list.map((preference) => preference.get())),
-    () => JSON.stringify(list.map((preference) => preference.initialValue)),
+    () => JSON.stringify(list.map((preference) => prefValue(preference))),
+    () => JSON.stringify(list.map((preference) => prefInitial(preference))),
   );
   // Before paint, where no script ran, like a root layout that mounts `<html>`
   // again on a client navigation, and again once subscribing reads saved values.
@@ -120,12 +135,13 @@ export function Preferences({
   const attributes: Record<string, string> = {};
   list.forEach((preference, index) => {
     if (!preference.global) {
-      const text = preference.attributeText(shown[index] ?? preference.initialValue);
+      const text = preference.attributeText(shown[index] ?? prefInitial(preference));
       if (text !== null) {
         attributes[preference.attribute] = text;
       }
     }
   });
+  const scriptPrefs = list.filter((p): p is AttributePreference<string> => "script" in p);
   return (
     // The script changes these attributes before hydration, so they may differ from the server's HTML.
     <div
@@ -136,11 +152,11 @@ export function Preferences({
       style={{ display: "contents", ...style }}
       suppressHydrationWarning
     >
-      {fromServer ? (
+      {fromServer && scriptPrefs.length > 0 ? (
         <script
           nonce={nonce}
           suppressHydrationWarning
-          dangerouslySetInnerHTML={{ __html: preferencesScript(list) }}
+          dangerouslySetInnerHTML={{ __html: preferencesScript(scriptPrefs) }}
         />
       ) : null}
       {children}
@@ -153,7 +169,11 @@ export function Preferences({
  * right after — for a control that reads and writes it.
  * @experimental
  */
-export function usePreference<T extends string>(preference: AttributePreference<T>): T {
+export function usePreference<T extends string>(preference: AttributePreference<T>): T;
+export function usePreference<T extends string>(preference: Preference<T>): { readonly value: T };
+export function usePreference<T extends string>(
+  preference: AttributePreference<T> | Preference<T>,
+): T | { readonly value: T } {
   const subscribe = React.useCallback(
     (listener: () => void) => preference.subscribe(() => listener()),
     [preference],
@@ -161,6 +181,6 @@ export function usePreference<T extends string>(preference: AttributePreference<
   return React.useSyncExternalStore(
     subscribe,
     () => preference.get(),
-    () => preference.initialValue,
+    () => ("initialValue" in preference ? preference.initialValue : preference.initialState),
   );
 }

@@ -5,7 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h } from "vue";
-import { paginationPrimitive, paginationRange } from "@ui-kit/core";
+import { paginationPrimitive, paginationRange } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 /** One `li[data-slot=pagination-item]` row. */

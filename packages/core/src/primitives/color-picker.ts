@@ -985,6 +985,10 @@ export const colorPickerPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    slot: ["root", "trigger", "panel"],
+    actions: ["open", "close", "toggle", "setChannel"],
+  },
 });
 
 /** The hex a HSV names, through the foundation's conversion. */

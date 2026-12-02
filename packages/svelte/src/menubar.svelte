@@ -2,7 +2,7 @@
   // The Svelte adapter for `Menubar` on the headless path: the primitive owns
   // the open machine and the roving tab stop; Svelte owns the item buttons and
   // focus orchestration.
-  import { menubarPrimitive } from "@ui-kit/core";
+  import { menubarPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -11,11 +11,12 @@
     onMenuOpen = undefined, onMenuClose = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(menubarPrimitive, () => ({
     items, label, expanded,
     onMenuOpen: onMenuOpen ?? onmenuopen,
     onMenuClose: onMenuClose ?? onmenuclose,
-  } as never));
+  } as never), _uid);
 
   const state = $derived(handle.state as { focusRequest: number; activeValue: string });
 

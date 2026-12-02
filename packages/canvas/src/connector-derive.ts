@@ -35,9 +35,9 @@
 //
 // @experimental — the connector model is new; the shape may change in any minor release.
 
-import { intersectRects } from "@ui-kit/core";
-import type { Rect } from "@ui-kit/core";
-import { avoidObstacles, avoidRegion, connectorBounds, connectorGeometry, centreOf, isUsableBox, isUsableStroke } from "./connector";
+import { intersectRects } from "@bevelo/core";
+import type { Rect } from "@bevelo/core";
+import { ELBOW_AVOID_MARGIN, avoidObstacles, avoidRegion, connectorBounds, connectorGeometry, centreOf, isUsableBox, isUsableStroke } from "./connector";
 import type { CanvasConnectorFields, ConnectorGeometry, ConnectorPredicate } from "./connector";
 import { isGeometryField } from "./fields";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
@@ -99,6 +99,9 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
   const shapes = new Map<string, ConnectorGeometry | undefined>();
   // Per avoiding connector, as of its last solve: the region it searched and the ids it routed around.
   const surroundings = new Map<string, { readonly region: Rect; readonly ids: ReadonlySet<string> }>();
+  // Track last-seen non-connector bounds to skip re-solving on style/text edits, and cache derived bounds.
+  const lastBounds = new Map<string, Rect>();
+  const derivedBounds = new Map<string, Rect>();
   let destroyed = false;
 
   const link = (connectorId: string, fromId: string, toId: string): void => {
@@ -135,6 +138,8 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
       for (const element of inner.list(region)) {
         if (element.id === connector.fromId || element.id === connector.toId) continue;
         if (isConnector(element) || !isObstacle(element)) continue;
+        // Filter supersets strictly to elements touching region so unrelated edits never invalidate.
+        if (intersectRects(element.bounds, region) === undefined) continue;
         ids.add(element.id);
         boxes.push(element.bounds);
       }
@@ -169,17 +174,19 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
     solved.set(element.id, next);
     cachedFrom.set(element.id, element);
     shapes.set(element.id, shape);
+    derivedBounds.set(element.id, next.bounds);
     return next;
   };
   const forget = (id: string): void => {
     solved.delete(id);
     cachedFrom.delete(id);
     shapes.delete(id);
+    derivedBounds.delete(id);
   };
 
   const emit = (change: CanvasChange): void => {
     if (change.ids.length === 0) return;
-    for (const listener of listeners) listener(change);
+    for (const listener of [...listeners]) listener(change);
   };
 
   const onChange = (change: CanvasChange): void => {
@@ -187,24 +194,44 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
     const affected = new Set<string>();
     for (const id of change.ids) {
       forget(id);
-      for (const connectorId of dependents.get(id) ?? []) affected.add(connectorId);
-      // An avoiding connector re-solves when an element it routed around changes, or when an element
-      // now reaches into its region.
-      const stored = change.kind === "remove" ? undefined : inner.get(id);
-      const now = stored === undefined || isConnector(stored) ? undefined : stored;
-      for (const [connectorId, around] of surroundings) {
-        if (connectorId === id) continue;
-        if (around.ids.has(id) || (now !== undefined && intersectRects(now.bounds, around.region) !== undefined)) {
-          affected.add(connectorId);
-        }
-      }
       if (change.kind === "remove") {
+        lastBounds.delete(id);
+        for (const connectorId of dependents.get(id) ?? []) affected.add(connectorId);
+        for (const [connectorId, around] of surroundings) {
+          if (connectorId !== id && around.ids.has(id)) affected.add(connectorId);
+        }
         unlink(id);
         surroundings.delete(id);
         continue;
       }
       const element = inner.get(id);
-      if (element !== undefined && isConnector(element)) link(id, element.fromId, element.toId);
+      const elementIsConnector = element !== undefined && isConnector(element);
+      const wasConnector = ends.has(id);
+      let geometryChanged = change.kind === "add" || element === undefined || elementIsConnector || wasConnector;
+      if (element !== undefined && !elementIsConnector) {
+        const previous = lastBounds.get(id);
+        if (previous !== undefined && sameRect(previous, element.bounds)) {
+          geometryChanged = false;
+        } else {
+          lastBounds.set(id, element.bounds);
+          geometryChanged = true;
+        }
+      } else {
+        lastBounds.delete(id);
+      }
+      if (geometryChanged) {
+        for (const connectorId of dependents.get(id) ?? []) affected.add(connectorId);
+        // An avoiding connector re-solves when an element it routed around changes, or when an element
+        // now reaches into its region.
+        const now = element === undefined || elementIsConnector ? undefined : element;
+        for (const [connectorId, around] of surroundings) {
+          if (connectorId === id) continue;
+          if (around.ids.has(id) || (now !== undefined && intersectRects(now.bounds, around.region) !== undefined)) {
+            affected.add(connectorId);
+          }
+        }
+      }
+      if (element !== undefined && elementIsConnector) link(id, element.fromId, element.toId);
       else unlink(id);
     }
     for (const connectorId of affected) forget(connectorId);
@@ -216,7 +243,30 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
   const unsubscribe = inner.subscribe(onChange);
   for (const element of inner.list(WHOLE)) {
     if (isConnector(element)) link(element.id, element.fromId, element.toId);
+    else lastBounds.set(element.id, element.bounds);
   }
+
+  const mayIntersectConnector = (connectorId: string, rect: Rect): boolean => {
+    const cached = derivedBounds.get(connectorId);
+    if (cached !== undefined) return intersectRects(cached, rect) !== undefined;
+    const ep = ends.get(connectorId);
+    if (ep === undefined) return true;
+    const fromEl = inner.get(ep.fromId);
+    const toEl = inner.get(ep.toId);
+    if (fromEl === undefined || toEl === undefined || !isFiniteRect(fromEl.bounds) || !isFiniteRect(toEl.bounds)) {
+      return true;
+    }
+    const conn = inner.get(connectorId);
+    if (conn === undefined) return false;
+    const stroke = (conn as unknown as CanvasConnectorFields).strokeWidth;
+    const pad = ELBOW_AVOID_MARGIN + (Number.isFinite(stroke) && stroke > 0 ? stroke * 4 : 8) + 260;
+    const left = Math.min(fromEl.bounds.x, toEl.bounds.x) - pad;
+    const top = Math.min(fromEl.bounds.y, toEl.bounds.y) - pad;
+    const right = Math.max(fromEl.bounds.x + fromEl.bounds.width, toEl.bounds.x + toEl.bounds.width) + pad;
+    const bottom = Math.max(fromEl.bounds.y + fromEl.bounds.height, toEl.bounds.y + toEl.bounds.height) + pad;
+    return intersectRects({ x: left, y: top, width: right - left, height: bottom - top }, rect) !== undefined ||
+      intersectRects(conn.bounds, rect) !== undefined;
+  };
 
   const document: CanvasEditableDocument<T> = {
     list(rect: Rect): readonly T[] {
@@ -228,6 +278,7 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
       let added = false;
       for (const connectorId of ends.keys()) {
         if (seen.has(connectorId)) continue;
+        if (!mayIntersectConnector(connectorId, rect)) continue;
         const element = inner.get(connectorId);
         if (element === undefined) continue;
         const next = view(element);
@@ -286,6 +337,8 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
       cachedFrom.clear();
       shapes.clear();
       surroundings.clear();
+      lastBounds.clear();
+      derivedBounds.clear();
     },
   };
 }

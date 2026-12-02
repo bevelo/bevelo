@@ -16,12 +16,12 @@
 
 import { For, createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child, Description } from "@ui-kit/core";
-import { waterfallChartPrimitive } from "@ui-kit/core/primitives/waterfall-chart";
+import type { Child, Description } from "@bevelo/core";
+import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart";
 import type {
   PrimitiveWaterfallChartApi,
   WaterfallSpan,
-} from "@ui-kit/core/primitives/waterfall-chart";
+} from "@bevelo/core/primitives/waterfall-chart";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";

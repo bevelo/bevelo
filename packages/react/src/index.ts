@@ -1,16 +1,16 @@
 // Every component, wrapped for React. The wrapper only places the instance's
-// element and forwards props; behaviour lives in @ui-kit/core.
+// element and forwards props; behaviour lives in @bevelo/core.
 //
 // Each component also exports its props type (`ButtonProps`, ...), re-exported
 // here so a host can name a props object without reaching for a subpath:
 //
-//   import type { ButtonProps } from "@ui-kit/react";
+//   import type { ButtonProps } from "@bevelo/react";
 //   const props: ButtonProps = { label: "Save", onClick };
 //
 // A props type is the component's schema plus the React event aliases its
 // wrapper declares (`onClick` for `onPress`, ...), so a handler written for
 // either name type-checks. Every type is also importable from the component's
-// own subpath (`@ui-kit/react/button`), which imports less than this barrel.
+// own subpath (`@bevelo/react/button`), which imports less than this barrel.
 
 export { hasUnsupportedContent, toChildren } from "./children";
 export { Icon } from "./icon";
@@ -21,9 +21,11 @@ export {
   mergeProps,
   mergeRefs,
   renderElement,
+  useIsClient,
+  useIsomorphicLayoutEffect,
 } from "./primitive";
-export { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
-export { createParts, usePart, usePrimitive } from "./headless";
+export { createParts, usePart } from "./primitive-entry";
+export { usePrimitive } from "./headless";
 export type {
   MergedProps,
   PartElementProps,
@@ -36,29 +38,108 @@ export type { PartOptions } from "./headless";
 export { Stage, presentStyle, useReducedMotion, useStage, useTrack } from "./stage";
 export type { StageEngineOptions, StageHandle, StageIntent, StageProps, StageTag } from "./stage";
 
-export { Accordion } from "./accordion";
-export type { AccordionProps } from "./accordion";
-export { AlertDialog } from "./alert-dialog";
-export type { AlertDialogProps } from "./alert-dialog";
-export { Autocomplete } from "./autocomplete";
-export type { AutocompleteProps } from "./autocomplete";
+export {
+  Accordion,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+  createAccordionController,
+} from "./accordion";
+export type {
+  AccordionApi,
+  AccordionItemProps,
+  AccordionPartProps,
+  AccordionProps,
+} from "./accordion";
+export {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogShortcut,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  confirm,
+  createConfirm,
+} from "./alert-dialog";
+export type {
+  AlertDialogChangeDetails,
+  AlertDialogContentState,
+  AlertDialogProps,
+  ConfirmFn,
+  ConfirmOptions,
+} from "./alert-dialog";
+export {
+  Autocomplete,
+  AutocompleteClear,
+  AutocompleteContent,
+  AutocompleteEmpty,
+  AutocompleteGroup,
+  AutocompleteGroupLabel,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteItemIcon,
+  AutocompleteItemText,
+  AutocompleteLabel,
+  AutocompleteList,
+  AutocompleteSeparator,
+  AutocompleteStatus,
+  AutocompleteTrigger,
+} from "./autocomplete";
+export type { AutocompleteFilterProp, AutocompleteProps } from "./autocomplete";
 export { Avatar, AvatarFallback, AvatarImage } from "./avatar";
 export type { AvatarPartProps, AvatarProps, ComposedAvatarProps } from "./avatar";
 export { Button, InlineButton } from "./button";
 export type { ButtonProps } from "./button";
 export { ButtonGroup } from "./button-group";
 export type { ButtonGroupProps } from "./button-group";
-export { Calendar } from "./calendar";
-export type { CalendarProps } from "./calendar";
-export { Carousel } from "./carousel";
-export type { CarouselProps } from "./carousel";
+export {
+  Calendar,
+  CalendarDay,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarMonthSelect,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarWeeks,
+  CalendarYearSelect,
+  toCivilDate,
+} from "./calendar";
+export type {
+  CalendarChangeDetails,
+  CalendarControllerApi,
+  CalendarMode,
+  CalendarProps,
+  CalendarValue,
+  CalendarValueInput,
+  DateMatcher,
+} from "./calendar";
+export {
+  Carousel,
+  CarouselContent,
+  CarouselIndicator,
+  CarouselIndicatorGroup,
+  CarouselItem,
+  CarouselPlayToggle,
+  createCarouselController,
+} from "./carousel";
+export type { CarouselApi, CarouselProps } from "./carousel";
 export { Checkbox } from "./checkbox";
 export type { CheckboxProps } from "./checkbox";
 // The core component is `checkboxGroup`; the React name is the one a host writes.
 export { CheckboxGroup } from "./checkbox-group";
 export type { CheckboxGroupProps } from "./checkbox-group";
-export { Collapsible } from "./collapsible";
-export type { CollapsibleProps } from "./collapsible";
+export {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+  createCollapsibleController,
+} from "./collapsible";
+export type { CollapsibleApi, CollapsibleProps } from "./collapsible";
 export {
   ColorPicker,
   ColorPickerAlphaThumb,
@@ -75,6 +156,7 @@ export {
   ColorPickerSwatchItem,
 } from "./color-picker";
 export type {
+  ColorPickerApi,
   ColorPickerChannelInputProps,
   ColorPickerPartProps,
   ColorPickerProps,
@@ -82,58 +164,178 @@ export type {
   ColorPickerSwatchItemProps,
   ComposedColorPickerProps,
 } from "./color-picker";
-export { Combobox } from "./combobox";
-export type { ComboboxProps } from "./combobox";
-export { Command } from "./command";
-export type { CommandProps } from "./command";
-export { DateInput } from "./date-input";
-export type { DateInputProps } from "./date-input";
-export { DatePicker } from "./date-picker";
-export type { DatePickerProps } from "./date-picker";
+export {
+  Combobox,
+  ComboboxChip,
+  ComboboxChipRemove,
+  ComboboxChips,
+  ComboboxChipsOverflow,
+  ComboboxClear,
+  ComboboxContent,
+  ComboboxCreate,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxGroupLabel,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIcon,
+  ComboboxItemIndicator,
+  ComboboxItemText,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxSelectAll,
+  ComboboxSeparator,
+  ComboboxStatus,
+  ComboboxTrigger,
+  ComboboxValue,
+  ComboboxValueIcon,
+} from "./combobox";
+export type {
+  ComboboxFilterProp,
+  ComboboxProps,
+  ComboboxValueChangeHandler,
+} from "./combobox";
+export {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandItemIcon,
+  CommandItemText,
+  CommandList,
+  CommandPage,
+  CommandSeparator,
+  CommandShortcut,
+  CommandStatus,
+} from "./command";
+export type {
+  CommandApi,
+  CommandData,
+  CommandDataItem,
+  CommandFilterProp,
+  CommandProps,
+} from "./command";
+export { DateInput, DateInputSegment } from "./date-input";
+export type {
+  DateGranularity,
+  DateInputProps,
+  DateSegmentData,
+  DateUnavailable,
+} from "./date-input";
+export {
+  DatePicker,
+  DatePickerClear,
+  DatePickerContent,
+  DatePickerHint,
+  DatePickerInput,
+  DatePickerPreset,
+  DatePickerTrigger,
+} from "./date-picker";
+export type { DatePickerProps, DatePickerValue, DatePickerValueInput } from "./date-picker";
 // The compound dialog is the React API (`Dialog` plus its parts); the data-driven
 // wrapper keeps its behaviour under `DialogData`, exactly like `MenuData`. The
 // two props types are exported under names that cannot collide.
 export { Dialog as DialogData } from "./dialog";
 export type { DialogProps as DialogDataProps } from "./dialog";
 export {
+  createDialogController,
   Dialog,
   DialogActions,
+  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogShortcut,
   DialogTitle,
   DialogTrigger,
 } from "./compound/dialog";
 export type {
   DialogActionsProps,
+  DialogBackdropProps,
   DialogCloseProps,
   DialogContentProps,
+  DialogController,
   DialogDescriptionProps,
   DialogProps,
+  DialogShortcutProps,
   DialogTitleProps,
   DialogTriggerProps,
 } from "./compound/dialog";
-export { Drawer, SheetDrawer } from "./drawer";
-export type { DrawerProps, SheetDrawerProps } from "./drawer";
+export {
+  createDrawerController,
+  Drawer,
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHandle,
+  DrawerOutlet,
+  DrawerTitle,
+  DrawerTrigger,
+  SheetDrawer,
+} from "./drawer";
+export type { DrawerController, DrawerProps, DrawerSide, SheetDrawerProps } from "./drawer";
 // The sheet family: a bottom/side sheet that rests on detents, rubber-bands past
 // them and hands a pull to its scroll body. `Sheet` is the general component and
 // `SheetDrawer` its one-side, one-place configuration (see ./drawer).
 export { Sheet } from "./sheet";
 export type { SheetDismissReason, SheetProps } from "./sheet";
-export { Field, FieldDescription, FieldError, FieldLabel } from "./field";
+export {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "./field";
 export type { ComposedFieldProps, FieldPartProps, FieldProps } from "./field";
-export { FileInput } from "./file-input";
+export {
+  FileInput,
+  FileInputDropzone,
+  FileInputItem,
+  FileInputItemRemove,
+  FileInputList,
+  FileInputTrigger,
+  formatFileSize,
+} from "./file-input";
 export type { FileInputProps } from "./file-input";
-export { HoverCard } from "./hover-card";
+export {
+  HoverCard,
+  HoverCardArrow,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "./hover-card";
 export type { HoverCardProps } from "./hover-card";
-export { ImageCropper } from "./image-cropper";
-export type { ImageCropperProps } from "./image-cropper";
-export { Input } from "./input";
+export {
+  ImageCropper,
+  ImageCropperFlip,
+  ImageCropperGrid,
+  ImageCropperHandle,
+  ImageCropperImage,
+  ImageCropperRotate,
+  ImageCropperSelection,
+  ImageCropperViewport,
+  ImageCropperZoom,
+} from "./image-cropper";
+export type { ImageCrop, ImageCropperProps } from "./image-cropper";
+export { Input, InputClear } from "./input";
 export type { InputProps } from "./input";
 export { Label } from "./label";
 export type { LabelProps } from "./label";
-export { Listbox } from "./listbox";
-export type { ListboxProps } from "./listbox";
+export {
+  Listbox,
+  ListboxGroup,
+  ListboxGroupLabel,
+  ListboxItem,
+  ListboxItemIcon,
+  ListboxItemIndicator,
+  ListboxSeparator,
+} from "./listbox";
+export type { ListboxProps, ListData } from "./listbox";
 // The compound menu is the React API (`Menu` plus its parts); the data-driven
 // wrapper keeps its behaviour under `MenuData`. The two props types are
 // exported under names that cannot collide.
@@ -142,12 +344,19 @@ export type { MenuProps as MenuDataProps } from "./menu";
 export { MentionMenu } from "./mention-menu";
 export type { MentionMenuProps } from "./mention-menu";
 export {
+  createMenuController,
   Menu,
+  MenuCheckboxItem,
   MenuContent,
+  MenuContextTrigger,
   MenuGroup,
   MenuGroupLabel,
   MenuItem,
   MenuItemGroup,
+  MenuItemIcon,
+  MenuItemIndicator,
+  MenuRadioGroup,
+  MenuRadioItem,
   MenuSeparator,
   MenuSub,
   MenuSubContent,
@@ -155,11 +364,17 @@ export {
   MenuTrigger,
 } from "./compound/menu";
 export type {
+  MenuCheckboxItemProps,
   MenuContentProps,
+  MenuContextTriggerProps,
+  MenuController,
   MenuGroupLabelProps,
   MenuGroupProps,
   MenuItemProps,
+  MenuItemSlotProps,
   MenuProps,
+  MenuRadioGroupProps,
+  MenuRadioItemProps,
   MenuSeparatorProps,
   MenuSubContentProps,
   MenuSubProps,
@@ -168,50 +383,141 @@ export type {
 } from "./compound/menu";
 export { Menubar } from "./menubar";
 export type { MenubarProps } from "./menubar";
-export { Meter } from "./meter";
-export type { MeterProps } from "./meter";
-export { NavigationMenu } from "./navigation-menu";
+export { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from "./meter";
+export type { MeterFormatOptions, MeterPartState, MeterProps } from "./meter";
+export {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuLinkIcon,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  NavigationMenuViewport,
+} from "./navigation-menu";
 export type { NavigationMenuProps } from "./navigation-menu";
-export { NumberInput } from "./number-input";
-export type { NumberInputProps } from "./number-input";
-export { OtpInput } from "./otp-input";
-export type { OtpInputProps } from "./otp-input";
-export { Pagination } from "./pagination";
-export type { PaginationProps } from "./pagination";
-export { PasswordInput } from "./password-input";
+export {
+  NumberInput,
+  NumberInputControl,
+  NumberInputDecrement,
+  NumberInputGroup,
+  NumberInputIncrement,
+  NumberInputScrubArea,
+  NumberInputScrubAreaCursor,
+} from "./number-input";
+export type { NumberInputApi, NumberInputProps } from "./number-input";
+export {
+  OTPInput,
+  OTPInputGroup,
+  OTPInputSeparator,
+  OTPInputSlot,
+  OtpInput,
+} from "./otp-input";
+export type { OTPInputProps, OtpInputProps, OtpSlotState } from "./otp-input";
+export {
+  Pagination,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationList,
+  PaginationNext,
+  PaginationPrevious,
+  paginationRange,
+} from "./pagination";
+export type { PaginationLinkState, PaginationProps, PaginationStepState } from "./pagination";
+export {
+  PasswordInput,
+  PasswordInputControl,
+  PasswordInputToggle,
+} from "./password-input";
 export type { PasswordInputProps } from "./password-input";
 // The compound popover is the React API (`Popover` plus its parts); the
 // data-driven wrapper keeps its behaviour under `PopoverData`.
 export { Popover as PopoverData } from "./popover";
 export type { PopoverProps as PopoverDataProps } from "./popover";
-export { Popover, PopoverContent, PopoverTrigger } from "./compound/popover";
+export {
+  createPopoverController,
+  Popover,
+  PopoverArrow,
+  PopoverClose,
+  PopoverContent,
+  PopoverDescription,
+  PopoverShortcut,
+  PopoverTitle,
+  PopoverTrigger,
+} from "./compound/popover";
 export type {
+  PopoverArrowProps,
+  PopoverCloseProps,
   PopoverContentProps,
+  PopoverController,
+  PopoverDescriptionProps,
   PopoverProps,
+  PopoverTitleProps,
   PopoverTriggerProps,
 } from "./compound/popover";
-export { Progress } from "./progress";
-export type { ProgressProps } from "./progress";
-export { Radio } from "./radio";
-export type { RadioProps } from "./radio";
-// `Radio` is the core name; `RadioGroup` is the name a React host reaches for
-// when the group, not the single control, is the thing being rendered. One
-// component, two names.
-export { Radio as RadioGroup } from "./radio";
-export type { RadioProps as RadioGroupProps } from "./radio";
-export { Rating } from "./rating";
-export type { RatingProps } from "./rating";
-export { Resizable } from "./resizable";
-export type { ResizableProps } from "./resizable";
-export { ScrollArea } from "./scroll-area";
-export type { ScrollAreaProps } from "./scroll-area";
-export { SegmentedControl } from "./segmented-control";
-export type { SegmentedControlProps } from "./segmented-control";
-export { Select } from "./select";
+export { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "./progress";
+export type { ProgressPartState, ProgressProps } from "./progress";
+export {
+  createRadioGroupController,
+  Radio,
+  RadioGroup,
+  RadioIndicator,
+} from "./radio";
+export type {
+  RadioProps,
+  RadioGroupApi,
+  RadioGroupProps,
+} from "./radio";
+export { createRatingController, Rating, RatingItem } from "./rating";
+export type { RatingApi, RatingProps } from "./rating";
+export {
+  createResizableController,
+  Resizable,
+  ResizableHandle,
+  ResizablePanel,
+  resizableStorageKey,
+} from "./resizable";
+export type { ResizableController, ResizableProps, ResizableStorage } from "./resizable";
+export {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from "./scroll-area";
+export type { ScrollAreaApi, ScrollAreaProps, ScrollAreaType } from "./scroll-area";
+export {
+  createSegmentedControlController,
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "./segmented-control";
+export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-control";
+export {
+  Select,
+  SelectArrow,
+  SelectContent,
+  SelectEmpty,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectItem,
+  SelectItemIcon,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectLabel,
+  SelectList,
+  SelectSelectAll,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+  SelectValueIcon,
+} from "./select";
 export type { SelectProps } from "./select";
 export { Separator } from "./separator";
 export type { SeparatorProps } from "./separator";
 export {
+  createSliderController,
   Slider,
   SliderControl,
   SliderFill,
@@ -220,7 +526,7 @@ export {
   SliderTrack,
   SliderValue,
 } from "./slider";
-export type { ComposedSliderProps, SliderPartProps, SliderProps } from "./slider";
+export type { ComposedSliderProps, SliderApi, SliderPartProps, SliderProps, SliderValueHandler } from "./slider";
 export { Sortable } from "./sortable";
 export type { SortableProps } from "./sortable";
 export { SortableEngine } from "./sortable-engine";
@@ -258,48 +564,165 @@ export type {
   SortableStrictItemProps,
   SortableStrictRootProps,
 } from "./sortable-strict";
-export { Switch } from "./switch";
-export type { SwitchProps } from "./switch";
+export { createSwitchController, Switch } from "./switch";
+export type { SwitchApi, SwitchProps } from "./switch";
 export { Table } from "./table";
 export type { TableProps } from "./table";
-export { Tabs, TabsList, TabsPanel, TabsTab, TabsTrigger } from "./tabs";
-export type { ComposedTabsProps, TabsNamedPartProps, TabsPartProps, TabsProps } from "./tabs";
+export {
+  createTabsController,
+  Tabs,
+  TabsIndicator,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+  TabsTabIcon,
+  TabsTrigger,
+} from "./tabs";
+export type { ComposedTabsProps, TabsApi, TabsNamedPartProps, TabsPartProps, TabsProps } from "./tabs";
 export { Textarea } from "./textarea";
 export type { TextareaProps } from "./textarea";
 export { TimeInput } from "./time-input";
-export type { TimeInputProps } from "./time-input";
-export { Timeline } from "./timeline";
-export type { TimelineProps } from "./timeline";
-export { Toast } from "./toast";
-export type { ToastProps } from "./toast";
+export type { TimeInputProps, TimeValueInput } from "./time-input";
+export {
+  createTimelineController,
+  Timeline,
+  TimelineConnector,
+  TimelineDescription,
+  TimelineItem,
+  TimelineMarker,
+  TimelineStatus,
+  TimelineTime,
+  TimelineTitle,
+} from "./timeline";
+export type { TimelineController, TimelineProps } from "./timeline";
+export {
+  createToaster,
+  Toast,
+  ToastAction,
+  ToastClose,
+  ToastDescription,
+  ToastRegion,
+  ToastTitle,
+} from "./toast";
+export type {
+  Toaster,
+  ToasterItemState,
+  ToasterOptions,
+  ToastInput,
+  ToastProps,
+  ToastRegionProps,
+} from "./toast";
 export { Toggle } from "./toggle";
 export type { ToggleProps } from "./toggle";
 export { ToggleGroup } from "./toggle-group";
 export type { ToggleGroupProps } from "./toggle-group";
-export { TokenInput } from "./token-input";
-export type { TokenInputProps } from "./token-input";
+export {
+  createTokenInputController,
+  fromText,
+  TokenInput,
+  TokenInputEditor,
+  TokenInputToken,
+  TokenInputTokenRemove,
+  toLabel,
+  toText,
+} from "./token-input";
+export type {
+  Token,
+  TokenCodec,
+  TokenDeletion,
+  TokenInputApi,
+  TokenInputProps,
+  TokenInputSegment,
+  TokenInputValue,
+} from "./token-input";
 export { Toolbar } from "./toolbar";
-export type { ToolbarProps } from "./toolbar";
+export type { ToolbarApi, ToolbarProps } from "./toolbar";
 // The compound tooltip is the React API (`Tooltip` plus its parts); the
 // data-driven wrapper keeps its behaviour under `TooltipData`.
 export { Tooltip as TooltipData } from "./tooltip";
 export type { TooltipProps as TooltipDataProps } from "./tooltip";
-export { Tooltip, TooltipContent, TooltipTrigger } from "./compound/tooltip";
-export type { TooltipContentProps, TooltipProps, TooltipTriggerProps } from "./compound/tooltip";
-export { Tree } from "./tree";
-export type { TreeProps } from "./tree";
+export {
+  createTooltipController,
+  Tooltip,
+  TooltipArrow,
+  TooltipContent,
+  TooltipShortcut,
+  TooltipTrigger,
+} from "./compound/tooltip";
+export type {
+  TooltipArrowProps,
+  TooltipContentProps,
+  TooltipController,
+  TooltipProps,
+  TooltipShortcutProps,
+  TooltipTriggerProps,
+} from "./compound/tooltip";
+export {
+  createTreeController,
+  Tree,
+  TreeGroup,
+  treeFromPaths,
+  TreeItem,
+  TreeItemCheckbox,
+  TreeItemIndicator,
+  TreeItemLabel,
+  visibleTreeRows,
+} from "./tree";
+export type { TreeApi, TreeIndicatorState, TreeItemData, TreeProps, VisibleTreeNode } from "./tree";
 export { TreeGrid } from "./tree-grid";
 export type { TreeGridProps } from "./tree-grid";
-export { TriggerMenu } from "./trigger-menu";
-export type { TriggerMenuProps } from "./trigger-menu";
+export {
+  textFieldAdapter,
+  TriggerMenu,
+  TriggerMenuContent,
+  TriggerMenuEmpty,
+  TriggerMenuGroup,
+  TriggerMenuGroupLabel,
+  TriggerMenuHint,
+  TriggerMenuInput,
+  TriggerMenuItem,
+  TriggerMenuItemIcon,
+  TriggerMenuList,
+  TriggerMenuSeparator,
+  TriggerMenuStatus,
+} from "./trigger-menu";
+export type {
+  TextEditorAdapter,
+  TriggerDefinition,
+  TriggerItemsSource,
+  TriggerMenuArgument,
+  TriggerMenuDataItem,
+  TriggerMenuProps,
+  TriggerMenuSelectHandler,
+} from "./trigger-menu";
 export { VirtualList } from "./virtual-list";
 export { useVirtualizer, useWindowVirtualizer } from "./virtual";
 export { useInputHistory } from "./use-input-history";
 export type { InputHistoryHandle, UseInputHistoryOptions } from "./use-input-history";
 export type { VirtualListApi, VirtualListProps } from "./virtual-list";
 export type { ReactVirtualizer, UseVirtualizerOptions, VirtualItem } from "./virtual";
-export { Waterfall } from "./waterfall";
-export type { WaterfallProps } from "./waterfall";
+export {
+  createWaterfallController,
+  visibleWaterfallRows,
+  Waterfall,
+  WaterfallAxis,
+  WaterfallBar,
+  WaterfallCell,
+  WaterfallColumnHeader,
+  WaterfallHeaderRow,
+  WaterfallIndicator,
+  WaterfallMark,
+  WaterfallRow,
+  WaterfallRowHeader,
+  WaterfallTick,
+} from "./waterfall";
+export type {
+  WaterfallApi,
+  WaterfallData,
+  WaterfallDataItem,
+  WaterfallProps,
+  WaterfallTickData,
+} from "./waterfall";
 export { WaterfallChart } from "./waterfall-chart";
 export type { WaterfallChartProps } from "./waterfall-chart";
 
@@ -384,6 +807,7 @@ export {
   clampOffset,
   clampZoom,
   computeCrop,
+  cropImage,
   dataUrlBytes,
   fitContain,
   maxOffset,
@@ -423,15 +847,21 @@ export type {
 
 export {
   computePosition,
+  createOverlays,
   DEFAULT_OFFSET,
   DEFAULT_PADDING,
+  OverlayHost,
   PLACEMENTS,
   positionElement,
+  sharedOverlays,
 } from "./overlays";
 export type {
   Alignment,
   ComputedPosition,
   ComputePositionInput,
+  OverlayEntry,
+  OverlayHostProps,
+  Overlays,
   Placement,
   PositionBinding,
   PositionElementOptions,
@@ -441,6 +871,7 @@ export type {
 
 export {
   createAttributePreference,
+  createPreference,
   createPreferences,
   memoryStorage,
   preferencesScript,
@@ -452,11 +883,19 @@ export type {
   AttributePreferenceLike,
   AttributePreferenceOptions,
   AttributePreferenceScript,
+  Preference,
   PreferencesOptions,
   PreferencesProps,
 } from "./preferences";
 
-export { createShortcuts, formatShortcut, matchesShortcut } from "./shortcuts";
+export {
+  createShortcuts,
+  formatShortcut,
+  matchesShortcut,
+  registerShortcut,
+  useShortcut,
+  useShortcutHint,
+} from "./shortcuts";
 export type {
   FormatShortcutOptions,
   ShortcutHandler,
@@ -465,6 +904,7 @@ export type {
   Shortcuts,
   ShortcutsOptions,
   ShortcutPlatform,
+  UseShortcutOptions,
 } from "./shortcuts";
 
 export {
@@ -480,25 +920,35 @@ export type { AutocompleteFilter, CommandFilter, CommandMatch } from "./text-mat
 export {
   act,
   agentTools,
+  createAgent,
   query,
   registerAgentComponent,
+  registerAgentTools,
+  registerTools,
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,
 } from "./agent";
 export type {
   AgentAction,
+  AgentAllow,
   AgentChange,
+  AgentComponent,
   AgentComponentInfo,
+  AgentGuardStep,
+  AgentInstance,
   AgentNode,
   AgentQuery,
   AgentResult,
   AgentSnapshot,
   AgentStates,
+  AgentStep,
+  AgentToolSpec,
+  CreateAgentOptions,
 } from "./agent";
 
-export { measureRects, observeRects } from "./observe";
-export type { MeasuredSource } from "./observe";
+export { elementOf, measureRects, observe, observeRects } from "./observe";
+export type { MeasuredSource, ObservedChange, ObserveMeta } from "./observe";
 
 export {
   enabledValues,
@@ -507,8 +957,20 @@ export {
   lastEnabled,
   moveEnabled,
   resolveActive,
+  useAsyncOptions,
 } from "./async-options";
-export type { IndexedOption, ListboxOption, ValueChange } from "./async-options";
+export type {
+  AsyncOptionsContext,
+  AsyncOptionsOptions,
+  AsyncOptionsState,
+  AsyncOptionsStatus,
+  IndexedOption,
+  ListboxOption,
+  ValueChange,
+} from "./async-options";
+
+export { createHistory, describeEntry, stageChanges } from "./history";
+export type { HistoryEntry, HistoryOptions } from "./history";
 
 
 // The compatibility bridge: framer-motion and dnd-kit shaped props over this engine.
@@ -677,17 +1139,17 @@ export type {
 } from "./compat";
 // Composition surfaces: a root plus one component per part, generated from the
 // components own data-part attributes by scripts/generate-parts.mjs.
-export { AccordionRoot, AccordionItem, AccordionTrigger, AccordionPanel, AccordionSurface } from "./accordion-parts";
+export { AccordionRoot, AccordionSurface } from "./accordion-parts";
 export type { AccordionRootProps } from "./accordion-parts";
 export { AlertDialogRoot, AlertDialogActions, AlertDialogCancel, AlertDialogConfirm } from "./alert-dialog-parts";
 export type { AlertDialogRootProps } from "./alert-dialog-parts";
 export { AlertRoot, AlertClose, AlertTitle, AlertDescription, AlertIcon } from "./alert-parts";
 export type { AlertRootProps } from "./alert-parts";
-export { AutocompleteRoot, AutocompleteLoading, AutocompleteEmpty, AutocompleteOption, AutocompleteIcon, AutocompleteLabel, AutocompleteInput, AutocompleteTrigger, AutocompleteClear, AutocompletePopup } from "./autocomplete-parts";
+export { AutocompleteRoot, AutocompleteLoading, AutocompleteOption, AutocompleteIcon, AutocompletePopup } from "./autocomplete-parts";
 export type { AutocompleteRootProps } from "./autocomplete-parts";
 export { BreadcrumbRoot, BreadcrumbEllipsis, BreadcrumbLink, BreadcrumbItem, BreadcrumbSeparator } from "./breadcrumb-parts";
 export type { BreadcrumbRootProps } from "./breadcrumb-parts";
-export { CalendarRoot, CalendarHeading, CalendarMonth, CalendarYear, CalendarDay, CalendarGrid } from "./calendar-parts";
+export { CalendarRoot, CalendarMonth, CalendarYear } from "./calendar-parts";
 export type { CalendarRootProps } from "./calendar-parts";
 export { CardRoot, CardAction, CardTitle, CardDescription, CardFooter, CardContent } from "./card-parts";
 export type { CardRootProps } from "./card-parts";
@@ -695,25 +1157,26 @@ export { CarouselRoot, CarouselSlide, CarouselTile, CarouselDot, CarouselRegion,
 export type { CarouselRootProps } from "./carousel-parts";
 export { CheckboxGroupRoot, CheckboxGroupIndicator, CheckboxGroupCheckbox, CheckboxGroupGroup } from "./checkbox-group-parts";
 export type { CheckboxGroupRootProps } from "./checkbox-group-parts";
-export { CheckboxRoot, CheckboxIndicator } from "./checkbox-parts";
+export { CheckboxRoot } from "./checkbox-parts";
+export { CheckboxIndicator } from "./checkbox";
 export type { CheckboxRootProps } from "./checkbox-parts";
-export { CollapsibleRoot, CollapsibleSurface, CollapsibleTrigger, CollapsiblePanel } from "./collapsible-parts";
+export { CollapsibleRoot, CollapsibleSurface } from "./collapsible-parts";
 export type { CollapsibleRootProps } from "./collapsible-parts";
-export { ComboboxRoot, ComboboxCreate, ComboboxIcon, ComboboxLabel, ComboboxIndicator, ComboboxStatus, ComboboxTrigger, ComboboxClear } from "./combobox-parts";
+export { ComboboxRoot, ComboboxIcon, ComboboxIndicator } from "./combobox-parts";
 export type { ComboboxRootProps } from "./combobox-parts";
-export { CommandRoot, CommandGroupLabel, CommandOption, CommandItemIcon, CommandOptionLabel, CommandOptionShortcut, CommandStatus, CommandEmpty, CommandPanel, CommandInput, CommandList } from "./command-parts";
+export { CommandRoot, CommandOption, CommandOptionLabel, CommandOptionShortcut, CommandPanel } from "./command-parts";
 export type { CommandRootProps } from "./command-parts";
 export { ContextMenuRoot, ContextMenuAnchor } from "./context-menu-parts";
 export type { ContextMenuRootProps } from "./context-menu-parts";
 export { DateInputRoot, DateInputInput } from "./date-input-parts";
 export type { DateInputRootProps } from "./date-input-parts";
-export { DatePickerRoot, DatePickerPreset, DatePickerClear, DatePickerHint } from "./date-picker-parts";
+export { DatePickerHeading, DatePickerRoot } from "./date-picker-parts";
 export type { DatePickerRootProps } from "./date-picker-parts";
 export { DialogRoot } from "./dialog-parts";
 export type { DialogRootProps } from "./dialog-parts";
 export { DirectionRoot, DirectionSurface } from "./direction-parts";
 export type { DirectionRootProps } from "./direction-parts";
-export { DrawerRoot, DrawerHandle, DrawerClose } from "./drawer-parts";
+export { DrawerRoot } from "./drawer-parts";
 export type { DrawerRootProps } from "./drawer-parts";
 export { EmptyStateRoot, EmptyStateIcon, EmptyStateTitle, EmptyStateDescription, EmptyStateAction, EmptyStateEmpty } from "./empty-state-parts";
 export type { EmptyStateRootProps } from "./empty-state-parts";
@@ -721,7 +1184,7 @@ export { ErrorStateRoot, ErrorStateRetry, ErrorStateError } from "./error-state-
 export type { ErrorStateRootProps } from "./error-state-parts";
 export { FileInputRoot, FileInputInputInput, FileInputInputTrigger, FileInputInputDropzone, FileInputInputList, FileInputInputItem, FileInputInputItemRemove, FileInputInput } from "./file-input-parts";
 export type { FileInputRootProps } from "./file-input-parts";
-export { ImageCropperRoot, ImageCropperGrid, ImageCropperHandle, ImageCropperPreview } from "./image-cropper-parts";
+export { ImageCropperRoot, ImageCropperPreview } from "./image-cropper-parts";
 export type { ImageCropperRootProps } from "./image-cropper-parts";
 export { ImageRoot, ImageSurface, ImageFallback, ImageFrame } from "./image-parts";
 export type { ImageRootProps } from "./image-parts";
@@ -743,33 +1206,33 @@ export { MenuRoot, MenuIndicator, MenuIcon, MenuArrow, MenuLabel } from "./menu-
 export type { MenuRootProps } from "./menu-parts";
 export { MenubarRoot, MenubarMenuTrigger, MenubarSurface } from "./menubar-parts";
 export type { MenubarRootProps } from "./menubar-parts";
-export { MeterRoot, MeterLabel, MeterTrack, MeterBar } from "./meter-parts";
+export { MeterRoot, MeterBar } from "./meter-parts";
 export type { MeterRootProps } from "./meter-parts";
 export { NativeSelectRoot, NativeSelectIcon } from "./native-select-parts";
 export type { NativeSelectRootProps } from "./native-select-parts";
-export { NavigationMenuRoot, NavigationMenuViewport, NavigationMenuIndicator, NavigationMenuItem } from "./navigation-menu-parts";
+export { NavigationMenuRoot, NavigationMenuIndicator } from "./navigation-menu-parts";
 export type { NavigationMenuRootProps } from "./navigation-menu-parts";
-export { NumberInputRoot, NumberInputGroup, NumberInputInput } from "./number-input-parts";
+export { NumberInputRoot, NumberInputInput } from "./number-input-parts";
 export type { NumberInputRootProps } from "./number-input-parts";
 export { OtpInputRoot, OtpInputSeparator, OtpInputGroup } from "./otp-input-parts";
 export type { OtpInputRootProps } from "./otp-input-parts";
-export { PaginationRoot, PaginationPrevious, PaginationNext, PaginationFirst, PaginationLast } from "./pagination-parts";
+export { PaginationRoot, PaginationFirst, PaginationLast } from "./pagination-parts";
 export type { PaginationRootProps } from "./pagination-parts";
 export { PasswordInputRoot, PasswordInputCapsLock, PasswordInputStrength } from "./password-input-parts";
 export type { PasswordInputRootProps } from "./password-input-parts";
-export { ProgressRoot, ProgressLabel, ProgressTrack, ProgressBar, ProgressValue } from "./progress-parts";
+export { ProgressRoot, ProgressBar } from "./progress-parts";
 export type { ProgressRootProps } from "./progress-parts";
-export { RadioRoot, RadioIndicator, RadioSurface, RadioLabel, RadioGroupPart } from "./radio-parts";
+export { RadioRoot, RadioSurface, RadioLabel, RadioGroupPart } from "./radio-parts";
 export type { RadioRootProps } from "./radio-parts";
 export { RatingRoot, RatingStar, RatingSurface } from "./rating-parts";
 export type { RatingRootProps } from "./rating-parts";
-export { ResizableRoot, ResizablePanel, ResizableHandle, ResizableSurface } from "./resizable-parts";
+export { ResizableRoot, ResizableSurface } from "./resizable-parts";
 export type { ResizableRootProps } from "./resizable-parts";
-export { ScrollAreaRoot, ScrollAreaContent, ScrollAreaCorner } from "./scroll-area-parts";
+export { ScrollAreaRoot, ScrollAreaCorner } from "./scroll-area-parts";
 export type { ScrollAreaRootProps } from "./scroll-area-parts";
 export { SegmentedControlRoot, SegmentedControlControlItem, SegmentedControlControl } from "./segmented-control-parts";
 export type { SegmentedControlRootProps } from "./segmented-control-parts";
-export { SelectRoot, SelectOption, SelectIcon, SelectLabel, SelectIndicator, SelectAll, SelectInput, SelectStatus, SelectListbox, SelectButton, SelectValue, SelectGroup, SelectContent, SelectClear } from "./select-parts";
+export { SelectRoot, SelectOption, SelectIcon, SelectIndicator, SelectAll, SelectInput, SelectStatus, SelectListbox, SelectButton, SelectClear } from "./select-parts";
 export type { SelectRootProps } from "./select-parts";
 export { SeparatorRoot, SeparatorSurface } from "./separator-parts";
 export type { SeparatorRootProps } from "./separator-parts";
@@ -793,9 +1256,9 @@ export { TextareaRoot, TextareaTextareaWrapper } from "./textarea-parts";
 export type { TextareaRootProps } from "./textarea-parts";
 export { TimeInputRoot, TimeInputInputSegment, TimeInputInput } from "./time-input-parts";
 export type { TimeInputRootProps } from "./time-input-parts";
-export { TimelineRoot, TimelineSurface, TimelineIcon, TimelineConnector, TimelineTitle, TimelineStatus, TimelineDescription, TimelineTime, TimelineItem } from "./timeline-parts";
+export { TimelineRoot, TimelineSurface, TimelineIcon } from "./timeline-parts";
 export type { TimelineRootProps } from "./timeline-parts";
-export { ToastRoot, ToastTitle, ToastDescription, ToastClose } from "./toast-parts";
+export { ToastRoot } from "./toast-parts";
 export type { ToastRootProps } from "./toast-parts";
 export { ToggleGroupRoot, ToggleGroupIcon, ToggleGroupToggle, ToggleGroupGroup } from "./toggle-group-parts";
 export type { ToggleGroupRootProps } from "./toggle-group-parts";
@@ -818,7 +1281,7 @@ export type { WaterfallRootProps } from "./waterfall-parts";
 
 // Part-state and api types of the headless wrappers, re-exported so the subpath
 // entry points and the root entry name the same types.
-export type { AutocompletePartState } from "./autocomplete";
+export type { AutocompleteApi, AutocompletePartState } from "./autocomplete";
 export type { ComboboxApi, ComboboxPartState } from "./combobox";
 export type { CommandPartState } from "./command";
 export type { ContextMenuPartState } from "./context-menu";
@@ -862,10 +1325,10 @@ export { createHoverCardController } from "./hover-card";
 export { createInputController } from "./input";
 export { createItemController } from "./item";
 export { createListboxController } from "./listbox";
-export { createMenuController } from "./menu";
 export { createMenubarController } from "./menubar";
 export { createMentionMenuController } from "./mention-menu";
 export { createNavigationMenuController } from "./navigation-menu";
+export { createNumberInputController } from "./number-input";
 export { createPaginationController } from "./pagination";
 export { createPasswordInputController } from "./password-input";
 export { createScrollAreaController } from "./scroll-area";
@@ -875,8 +1338,7 @@ export { createSortableEngineController } from "./sortable-engine";
 export { createTextareaController } from "./textarea";
 export { createToastController } from "./toast";
 export { createToolbarController } from "./toolbar";
-export { createTooltipController } from "./tooltip";
+export { PortalTargetProvider } from "./portal-context";
 export { createTriggerMenuController } from "./trigger-menu";
 export { createVirtualListController } from "./virtual-list";
 export { createWaterfallChartController } from "./waterfall-chart";
-export { createWaterfallController } from "./waterfall";

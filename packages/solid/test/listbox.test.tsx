@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JSX } from "solid-js";
 import { Listbox } from "../src/listbox";
 import type { ListboxHandle } from "../src/listbox";
-import type { ListboxOption } from "@ui-kit/core";
+import type { ListboxOption } from "@bevelo/core";
 
 let container: HTMLDivElement | undefined;
 let dispose: (() => void) | undefined;

@@ -7,7 +7,7 @@
 // test that asks whether one element leaks into the next needs the second, because only it can say
 // what the next element would be painted with.
 
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 
 /** One call the stub context received, with the context state at that moment for drawImage. */
 export interface Call {

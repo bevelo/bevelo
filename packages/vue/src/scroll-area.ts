@@ -5,7 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { scrollAreaPrimitive } from "@ui-kit/core/primitives/scroll-area";
+import { scrollAreaPrimitive } from "@bevelo/core/primitives/scroll-area";
 import { usePrimitive, renderPart } from "./headless";
 
 export const ScrollArea = defineComponent({

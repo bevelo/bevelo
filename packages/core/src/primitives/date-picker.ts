@@ -37,8 +37,8 @@ import {
   focusDatePickerField,
   focusDatePickerOpener,
 } from "../bindings/collection-behavior";
-import { addMonths, formatISODate, parseDate, startOfMonth } from "@ui-kit/date";
-import type { CivilDate } from "@ui-kit/date";
+import { addMonths, formatISODate, parseDate, startOfMonth } from "@bevelo/date";
+import type { CivilDate } from "@bevelo/date";
 import { DEFAULT_TODAY } from "./calendar-logic";
 import { dateFieldText, isDateInRange } from "./date-input-logic";
 import { formValueCarrier } from "../foundation/forms";
@@ -170,6 +170,28 @@ export type PrimitiveDatePickerApi = {
 };
 
 let instanceCounter = 0;
+
+const panelHeadingFormatters = new Map<string, Intl.DateTimeFormat | null>();
+
+function formatPanelHeading(month: CivilDate, locale: string): string {
+  let formatter = panelHeadingFormatters.get(locale);
+  if (formatter === undefined) {
+    try {
+      formatter = new Intl.DateTimeFormat(locale, {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+    } catch {
+      formatter = null;
+    }
+    panelHeadingFormatters.set(locale, formatter);
+  }
+  if (formatter === null) {
+    return `${String(month.year).padStart(4, "0")}-${String(month.month).padStart(2, "0")}`;
+  }
+  return formatter.format(new Date(Date.UTC(month.year, month.month - 1, 1)));
+}
 
 export const datePickerPrimitive = definePrimitive<
   PrimitiveDatePickerOptions,
@@ -357,7 +379,7 @@ export const datePickerPrimitive = definePrimitive<
           setOpen(true);
           return true;
         }
-        if (key === " " || key === "Spacebar") {
+        if (key === " " || key === "Spacebar" || key === "ArrowDown") {
           openedFrom = "field";
           setOpen(true);
           return true;
@@ -464,7 +486,9 @@ export const datePickerPrimitive = definePrimitive<
         attrs: (): Record<string, AttrValue> => ({
           "data-slot": "date-picker",
           "data-state": open ? "open" : "closed",
+          "data-open": open ? "" : undefined,
           "data-disabled": disabled ? "" : undefined,
+          "data-readonly": readOnly ? "" : undefined,
           "data-invalid": invalid ? "" : undefined,
           "data-empty": empty ? "" : undefined,
         }),
@@ -535,6 +559,7 @@ export const datePickerPrimitive = definePrimitive<
           "aria-expanded": open ? "true" : "false",
           "data-picker-toggle": "",
           "data-slot": "date-picker-trigger",
+          "data-open": open ? "" : undefined,
           disabled: disabled ? true : undefined,
         }),
         bind: bindDatePickerTrigger,
@@ -621,12 +646,38 @@ export const datePickerPrimitive = definePrimitive<
           "aria-label": panelLabel,
           "data-calendar-panel": "",
           "data-slot": "date-picker-content",
+          "data-open": open ? "" : undefined,
+        }),
+        on: (_current, _options, ctx) => ({
+          keydown: (event) => {
+            if (inputKey(event) !== "Escape") {
+              return;
+            }
+            if (!ctx.api.isOpen()) {
+              return;
+            }
+            preventInputDefault(event);
+            ctx.api.close();
+            focusDatePickerOpener(ctx.api, ctx.api.openedFrom());
+          },
         }),
       },
       "panel-nav": {
         tag: "div",
         when: () => open,
         attrs: (): Record<string, AttrValue> => ({ "data-calendar-nav": "" }),
+      },
+      "panel-heading": {
+        tag: "span",
+        selects: (current, currentOptions) => [current.visibleMonth, currentOptions.locale],
+        when: () => open,
+        state: (current, currentOptions) => ({
+          text: formatPanelHeading(current.visibleMonth, currentOptions.locale ?? "en-US"),
+        }),
+        attrs: (): Record<string, AttrValue> => ({
+          "data-part": "heading",
+          "data-slot": "calendar-heading",
+        }),
       },
       previous: {
         tag: "button",
@@ -716,5 +767,20 @@ export const datePickerPrimitive = definePrimitive<
         }),
       },
     };
+  },
+  agent: {
+    actions: ["open", "close", "toggleFromButton", "setText", "commitField", "choosePreset", "clearDate", "stepMonth"],
+    contract: ({ api }) => ({
+      state: () => api.text(),
+      restore: (value) => {
+        if (value === "") {
+          api.clearDate();
+          return true;
+        }
+        api.setText(value);
+        api.commitField();
+        return true;
+      },
+    }),
   },
 });

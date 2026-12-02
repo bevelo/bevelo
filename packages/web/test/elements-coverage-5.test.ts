@@ -1,7 +1,7 @@
 // Fifth coverage pass: interaction-driven paths in select, menu, toast, tabs —
 // open/dismiss cycles, search filtering, groups, keyboard follow, exit timing.
 
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { UiSelectElement } from "../src/elements/select";
 import { UiMenuElement } from "../src/elements/menu";

@@ -10,7 +10,7 @@
 //
 // @stable — follows semver.
 
-import { flush as flushEffects } from "@ui-kit/core";
+import { flush as flushEffects } from "@bevelo/core";
 import { parseMarkup, renderMarkup } from "./markup";
 
 /** The contract a server-renderable component answers. Strict elements expose

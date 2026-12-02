@@ -193,3 +193,119 @@ export function preferencesScript(preferences: readonly AttributePreferenceLike[
   const list = preferences.map((preference) => preference.script);
   return `(function(p){var t=document.currentScript,e=t&&t.parentElement;for(var j=0;j<p.length;j++){try{var x=p[j],v=null;if(x.storage){try{v=JSON.parse((x.storage==="session"?sessionStorage:localStorage).getItem(x.key))}catch(n){}}var a=typeof v==="string"&&(v in x.map)?x.map[v]:x.fallback,o=x.global?document.documentElement:e;if(o)a===null?o.removeAttribute(x.attribute):o.setAttribute(x.attribute,a)}catch(n){}}})(${JSON.stringify(list)})`;
 }
+
+export interface PreferenceStorageAdapter {
+  readonly kind?: string;
+  readonly id?: string;
+  readonly readsOnServer?: boolean;
+  get(): string | null | undefined;
+  set(value: string): boolean | void;
+  subscribe?(listener: (value: string | null) => void): () => void;
+}
+
+export interface PreferenceOptions<Value extends string> {
+  readonly values: readonly Value[];
+  readonly defaultValue: Value;
+  readonly attribute: `data-${string}`;
+  readonly global?: boolean;
+  readonly storage?: PreferenceStorageAdapter;
+  readonly encode?: (value: Value) => string | null;
+}
+
+export interface Preference<Value extends string = string> {
+  readonly attribute: `data-${string}`;
+  readonly global: boolean;
+  readonly values: readonly Value[];
+  readonly defaultValue: Value;
+  readonly initialState: { readonly value: Value };
+  get(): { readonly value: Value };
+  set(next: Value, change?: { readonly reason?: string; readonly event?: unknown }): boolean;
+  subscribe(listener: (state: { readonly value: Value }) => void): () => void;
+  attributeText(value: Value): string | null;
+}
+
+/**
+ * Value preference backed by an optional storage adapter and mirrored onto a `data-*` attribute.
+ * @experimental
+ */
+export function createPreference<const Value extends string>(
+  options: PreferenceOptions<Value>,
+): Preference<Value> {
+  if (!ATTRIBUTE_PATTERN.test(options.attribute)) {
+    throw new Error(`A preference only shows itself on data-* attributes, not "${options.attribute}".`);
+  }
+  const isValue = (v: string | null | undefined): v is Value =>
+    v != null && (options.values as readonly string[]).includes(v);
+  if (!isValue(options.defaultValue)) {
+    throw new Error(`"${options.defaultValue}" isn't one of the preference's values.`);
+  }
+  const encode = options.encode ?? ((v: Value) => v);
+  const { storage } = options;
+  const saved = storage?.readsOnServer ? storage.get() : undefined;
+  const startValue: Value = isValue(saved) ? saved : options.defaultValue;
+  let current = startValue;
+  const initialState = { value: startValue } as const;
+  let snapshot: { readonly value: Value } = initialState;
+  const listeners = new Set<(state: { readonly value: Value }) => void>();
+  let peeked = false;
+  let changed = false;
+
+  const get = (): { readonly value: Value } => {
+    if (!peeked && !changed && storage && !storage.readsOnServer) {
+      peeked = true;
+      const v = storage.get();
+      if (isValue(v)) current = v;
+    }
+    if (snapshot.value !== current) snapshot = { value: current };
+    return snapshot;
+  };
+
+  const set = (next: Value): boolean => {
+    if (!isValue(next) || next === get().value) return false;
+    current = next;
+    changed = true;
+    storage?.set(next);
+    const snap = get();
+    listeners.forEach((l) => l(snap));
+    return true;
+  };
+
+  const subscribe = (listener: (state: { readonly value: Value }) => void): (() => void) => {
+    listeners.add(listener);
+    if (listeners.size === 1 && storage) {
+      const v = storage.get();
+      if (isValue(v) && v !== current) {
+        current = v;
+        snapshot = { value: v };
+        listener(snapshot);
+      }
+      const unwatch = storage.subscribe?.((next) => {
+        const resolved = isValue(next) ? next : options.defaultValue;
+        if (resolved !== current) {
+          current = resolved;
+          snapshot = { value: resolved };
+          listeners.forEach((l) => l(snapshot));
+        }
+      });
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) unwatch?.();
+      };
+    }
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+
+  return {
+    attribute: options.attribute,
+    global: options.global ?? false,
+    values: options.values,
+    defaultValue: options.defaultValue,
+    initialState,
+    get,
+    set,
+    subscribe,
+    attributeText: (v: Value) => encode(v),
+  };
+}

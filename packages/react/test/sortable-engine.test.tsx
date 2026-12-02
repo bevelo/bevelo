@@ -7,8 +7,8 @@ import { act, createRef, StrictMode } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
-import type { ManualFrameLoop } from "@ui-kit/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
+import type { ManualFrameLoop } from "@bevelo/runtime";
 import { SortableEngine, createSortableEngineController } from "../src/sortable-engine";
 import type { SortableEngineProps } from "../src/sortable-engine";
 

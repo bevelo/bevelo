@@ -3,8 +3,8 @@
   // the open graph; the anchored-panel binding owns positioning, presence and
   // dismissal; Svelte owns the elements and the portal. A press on the trigger
   // is left alone: it decides whether the panel closes.
-  import { popoverPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { popoverPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import type { Snippet } from "svelte";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
   import Describe from "./describe.svelte";
@@ -19,6 +19,7 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(popoverPrimitive, () => ({
     open, defaultOpen, disabled, modal,
     placement, side, align, offset, sideOffset, alignOffset,
@@ -26,7 +27,7 @@
     label,
     anchor: anchorFn,
     onOpenChange: onOpenChange ?? onopenchange,
-  } as never));
+  } as never), _uid);
 
   // The children prop is the description channel when it is a Child list, a
   // snippet when it is a function.

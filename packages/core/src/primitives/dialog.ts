@@ -528,6 +528,9 @@ export const dialogPrimitive = definePrimitive<
   state: (options) => initialState(options),
   api: (context) => familyApi(context, DIALOG),
   slots: (state, options) => familySlots(DIALOG, state, options),
+  agent: {
+    actions: ["open", "close", "toggle", "dismiss"],
+  },
 });
 
 /**
@@ -561,4 +564,7 @@ export const alertDialogPrimitive = definePrimitive<
   state: (options) => initialState(options),
   api: (context) => familyApi(context, ALERT_DIALOG),
   slots: (state, options) => familySlots(ALERT_DIALOG, state, options),
+  agent: {
+    actions: ["open", "close", "toggle", "dismiss"],
+  },
 });

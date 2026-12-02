@@ -2,7 +2,7 @@
 // the keys, typeahead owns typing, bindSelection owns the presses — three
 // behaviors on one container, each oblivious to the others.
 
-import { bindSelection, createRovingFocus } from "@ui-kit/core";
+import { bindSelection, createRovingFocus } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 function renderRail(names: readonly string[]): HTMLElement {

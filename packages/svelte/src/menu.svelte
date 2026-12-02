@@ -6,7 +6,7 @@
   import {
     menuPrimitive,
     resolvePlacement,
-  } from "@ui-kit/core";
+  } from "@bevelo/core";
   import type {
     PrimitiveMenuApi,
     PrimitiveMenuTreeNode,
@@ -16,7 +16,7 @@
     PrimitiveMenuPanelNode,
     PanelPosition,
     Child,
-  } from "@ui-kit/core";
+  } from "@bevelo/core";
   import { onDestroy } from "svelte";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
   import Describe from "./describe.svelte";
@@ -55,6 +55,7 @@
     arrowPadding,
   } as PanelPosition);
 
+  const _uid = $props.id();
   const handle = usePrimitive(menuPrimitive, () => {
     const options: Record<string, unknown> = { items };
     if (open !== undefined) options["open"] = open;
@@ -71,7 +72,7 @@
     options["onSelect"] = onSelect ?? onselect;
     options["onOpenChange"] = onOpenChange ?? onopenchange;
     return options;
-  });
+  }, _uid);
   const api = handle.api as unknown as PrimitiveMenuApi;
 
   const controllerBridge = controller as { api?: PrimitiveMenuApi } | undefined;

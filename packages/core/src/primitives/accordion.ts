@@ -438,6 +438,7 @@ export const accordionPrimitive = definePrimitive<
             "data-part": "item",
             "data-value": item.value,
             "data-state": openState(isOpen),
+            "data-open": isOpen ? "" : undefined,
             "data-disabled": rowDisabled(current, item) ? "" : undefined,
           };
         },
@@ -476,6 +477,7 @@ export const accordionPrimitive = definePrimitive<
               isOpen || keepMounted ? prefix + "-panel-" + item.value : undefined,
             "aria-disabled": disabled ? "true" : undefined,
             "data-state": openState(isOpen),
+            "data-open": isOpen ? "" : undefined,
             "data-disabled": disabled ? "" : undefined,
             "data-value": item.value,
             tabindex: tabStop(current) === item.value ? 0 : -1,
@@ -567,11 +569,15 @@ export const accordionPrimitive = definePrimitive<
             role: "region",
             "aria-labelledby": prefix + "-trigger-" + item.value,
             "data-state": openState(isOpen),
+            "data-open": isOpen ? "" : undefined,
             "data-value": item.value,
             hidden: isOpen ? undefined : true,
           };
         },
       },
     };
+  },
+  agent: {
+    actions: ["toggle", "setFocus"],
   },
 });

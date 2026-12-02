@@ -2,8 +2,8 @@
   // The Svelte adapter for `WaterfallChart` on the headless path: the primitive
   // owns the expansion machine, the bar math and the axis ticks; the dom probe
   // roves focus over the rows; Svelte owns the grid.
-  import { waterfallChartPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { waterfallChartPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -17,12 +17,13 @@
     onSelect = undefined, onExpandedChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(waterfallChartPrimitive, () => ({
     spans, expanded, defaultExpanded, selectedId, defaultSelectedId, label,
     emptyLabel, maxTicks, format,
     onSelect: onSelect ?? onselect,
     onExpandedChange: onExpandedChange ?? onexpandedchange,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as {
     visibleIds(): readonly string[];

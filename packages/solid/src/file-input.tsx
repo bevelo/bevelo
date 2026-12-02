@@ -16,15 +16,15 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { fileInputPrimitive, formatFileSize } from "@ui-kit/core";
+import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
 import type {
   FileValidator,
   PrimitiveFileInputDetails,
-} from "@ui-kit/core";
-import type { FileRejection } from "@ui-kit/core/primitives/file-input";
+} from "@bevelo/core";
+import type { FileRejection } from "@bevelo/core/primitives/file-input";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
-import type { PrimitiveOptions } from "@ui-kit/core";
+import type { PrimitiveOptions } from "@bevelo/core";
 
 /** The root's part state, as a render function sees it. */
 export interface FileInputPartState {

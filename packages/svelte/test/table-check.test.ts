@@ -4,7 +4,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Table from "../src/table.svelte";
-import type { TableColumn, TableRow, TableSort } from "@ui-kit/core";
+import type { TableColumn, TableRow, TableSort } from "@bevelo/core";
 
 const apps: Array<Record<string, never>> = [];
 

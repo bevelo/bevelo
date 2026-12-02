@@ -1,4 +1,4 @@
-// Public surface of @ui-kit/motion.
+// Public surface of @bevelo/motion.
 //
 // Layering, top to bottom: clock (time as an input) -> easing/spring/keyframes
 // (pure motion maths) -> animate (the loop) -> orchestration (many motions in

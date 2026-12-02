@@ -42,6 +42,14 @@ export function orderBefore(before: string | undefined): string {
   return orderBetween(undefined, before);
 }
 
+function assertValidKey(key: string): void {
+  for (let index = 0; index < key.length; index += 1) {
+    if (ORDER_DIGITS.indexOf(key.charAt(index)) === -1) {
+      throw new Error(`orderBetween: invalid order key "${key}"`);
+    }
+  }
+}
+
 /**
  * A key strictly between `low` and `high`. `undefined` means "no bound" on that side.
  *
@@ -50,6 +58,8 @@ export function orderBefore(before: string | undefined): string {
  */
 export function orderBetween(low: string | undefined, high: string | undefined): string {
   const a = low ?? "";
+  assertValidKey(a);
+  if (high !== undefined) assertValidKey(high);
   if (high !== undefined && !(a < high)) {
     throw new Error(`orderBetween: "${a}" does not sort before "${high}"`);
   }

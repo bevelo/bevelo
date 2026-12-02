@@ -1,7 +1,6 @@
 {
-  "name": "@ui-kit/virtual",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@bevelo/virtual",
+  "version": "0.1.0",
   "type": "module",
   "description": "Virtualisation: range math with variable sizes, measurement, anchoring.",
   "exports": {
@@ -11,5 +10,32 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/virtual"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./headers": {
+        "types": "./dist/headers.d.ts",
+        "import": "./dist/headers.js"
+      }
+    }
   }
 }

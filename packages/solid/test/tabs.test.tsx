@@ -8,7 +8,7 @@ import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { Tabs, TabsList, TabsPanel, TabsRoot, TabsTab, TabsTrigger } from "../src/tabs";
-import type { PrimitiveTabsItem } from "@ui-kit/core/primitives/tabs";
+import type { PrimitiveTabsItem } from "@bevelo/core/primitives/tabs";
 
 let container: HTMLDivElement | undefined;
 let dispose: (() => void) | undefined;

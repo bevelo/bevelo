@@ -6,8 +6,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment, computed } from "vue";
-import { comboboxPrimitive, resolvePlacement } from "@ui-kit/core";
-import type { ListboxOption, OptionSection, IndexedOption } from "@ui-kit/core";
+import { comboboxPrimitive, resolvePlacement } from "@bevelo/core";
+import type { ListboxOption, OptionSection, IndexedOption } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";

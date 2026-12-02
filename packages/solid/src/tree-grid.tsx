@@ -23,18 +23,18 @@
 
 import { For, Show, createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child, TreeGridColumn, TreeItem } from "@ui-kit/core";
+import type { Child, TreeGridColumn, TreeItem } from "@bevelo/core";
 import {
   treeGridCellValue,
   treeGridColumns,
   treeGridPrimitive,
-} from "@ui-kit/core/primitives/tree-grid";
+} from "@bevelo/core/primitives/tree-grid";
 import type {
   PrimitiveTreeGridApi,
   PrimitiveTreeGridOptions,
   PrimitiveTreeGridSelection,
   PrimitiveTreeGridState,
-} from "@ui-kit/core/primitives/tree-grid";
+} from "@bevelo/core/primitives/tree-grid";
 import { childNodes } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";

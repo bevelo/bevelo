@@ -6,10 +6,10 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { drawerPrimitive } from "@ui-kit/core/primitives/drawer";
+import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
 import { usePrimitive, renderPart } from "./headless";
 import { isDescriptionList } from "./describe";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 
 export const Drawer = defineComponent({
   name: "Drawer",

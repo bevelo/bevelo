@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
-import type { ManualFrameLoop } from "@ui-kit/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
+import type { ManualFrameLoop } from "@bevelo/runtime";
 import { createGroup } from "../src/live/group";
 import type { Group, GroupDirection } from "../src/live/group";
 import { createStage } from "../src/live/stage";

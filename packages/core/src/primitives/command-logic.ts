@@ -77,7 +77,7 @@ export interface CommandGroup {
 }
 
 /** Decides whether an item matches the query. Pure, so a host can replace it. */
-/** The bit of a shortcuts registry the palette uses; see @ui-kit/shortcuts. */
+/** The bit of a shortcuts registry the palette uses; see @bevelo/shortcuts. */
 export interface ShortcutRegistrar {
   register(
     keys: string,

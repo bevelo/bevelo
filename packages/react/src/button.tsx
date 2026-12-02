@@ -2,9 +2,9 @@
  * @stable
  */
 import { createElement, Fragment } from "react";
-import type { ReactElement, ReactNode, Ref } from "react";
-import { buttonPrimitive, isDescriptionList } from "@ui-kit/core";
-import type { Child, PressDetails } from "@ui-kit/core";
+import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { buttonPrimitive, isDescriptionList } from "@bevelo/core";
+import type { Child, PressDetails } from "@bevelo/core";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
@@ -51,11 +51,15 @@ export type ButtonProps = {
   variant?: "primary" | "secondary" | "tertiary" | "ghost" | "text";
   /** Text when the host passes no children. */
   label?: string;
+  /** Accessible announcement string spoken while an async press is pending. */
+  pendingAnnouncement?: string;
   children?: ReactNode | readonly Child[];
   onClick?: ButtonPressHandler;
   onPress?: ButtonPressHandler;
   /** Replace the element; the press contract stays the kit's. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
   /** The live element. A ref that names the instance no longer fits a host-owned node. */
   ref?: Ref<HTMLButtonElement> | { current: unknown } | null;
 };
@@ -73,6 +77,7 @@ export type ButtonProps = {
 export function Button(props: ButtonProps): ReactElement {
   const {
     label = "",
+    pendingAnnouncement: _pendingAnnouncement,
     disabled = false,
     focusableWhenDisabled,
     type,
@@ -80,6 +85,8 @@ export function Button(props: ButtonProps): ReactElement {
     onClick,
     onPress,
     render,
+    className,
+    style,
     ref,
     children,
   } = props;
@@ -136,7 +143,7 @@ export function Button(props: ButtonProps): ReactElement {
   return usePart(
     handle as never,
     "root",
-    { children: rootChildren, ref },
+    { children: rootChildren, className, style, ref },
     render as never,
   ) as ReactElement;
 }
@@ -161,6 +168,7 @@ Button.displayName = "button";
 export function InlineButton(props: ButtonProps): ReactNode {
   const {
     label = "",
+    pendingAnnouncement: _pendingAnnouncement,
     disabled = false,
     focusableWhenDisabled,
     type,
@@ -168,6 +176,8 @@ export function InlineButton(props: ButtonProps): ReactNode {
     onClick,
     onPress,
     render,
+    className,
+    style,
     ref,
     children,
   } = props;
@@ -192,7 +202,7 @@ export function InlineButton(props: ButtonProps): ReactNode {
         ? undefined
         : label;
 
-  return usePart(handle as never, "root", { children: content, ref }, render as never);
+  return usePart(handle as never, "root", { children: content, className, style, ref }, render as never);
 }
 
 InlineButton.displayName = "button-inline";

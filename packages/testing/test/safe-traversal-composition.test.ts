@@ -7,8 +7,8 @@ import {
   pointInSafePolygon,
   pointInSafeTraversal,
   safeTraversalPolygon,
-} from "@ui-kit/core";
-import type { SafeTraversalRect } from "@ui-kit/core";
+} from "@bevelo/core";
+import type { SafeTraversalRect } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 if (typeof globalThis.PointerEvent === "undefined") {

@@ -12,8 +12,8 @@ import {
   generateMonthGrid,
   startOfMonth,
   startOfWeek,
-} from "@ui-kit/date";
-import type { CivilDate, MonthGridCell, Weekday } from "@ui-kit/date";
+} from "@bevelo/date";
+import type { CivilDate, MonthGridCell, Weekday } from "@bevelo/date";
 
 // A month calendar: a grid of days with one roving tabindex and no clock.
 //
@@ -23,7 +23,7 @@ import type { CivilDate, MonthGridCell, Weekday } from "@ui-kit/date";
 // month would hold a second copy of the host's state, and the copies would
 // disagree the first time the host drove the month from outside.
 //
-// Every date decision comes from @ui-kit/date: the rows, their edges and the
+// Every date decision comes from @bevelo/date: the rows, their edges and the
 // weekday names. Nothing here reads a clock, so a month renders the same in a
 // test, on a server and in a browser; `today` is an input like any other.
 //

@@ -16,8 +16,8 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { directionPrimitive } from "@ui-kit/core";
-import type { PrimitiveDirectionOptions } from "@ui-kit/core";
+import { directionPrimitive } from "@bevelo/core";
+import type { PrimitiveDirectionOptions } from "@bevelo/core";
 import type { ReactNode } from "react";
 import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";

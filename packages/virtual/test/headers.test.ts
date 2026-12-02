@@ -5,6 +5,7 @@ import {
   groupedHeaders,
   headerBand,
   stickyColumnOffsets,
+  stickyTrailingColumnOffsets,
 } from "../src/headers";
 import { createSizeIndex } from "../src/measure";
 import type { HeaderRow } from "../src/headers";
@@ -389,5 +390,31 @@ describe("columnWindowFromIndex", () => {
         columnWindow({ widths, scrollX, viewportWidth: 250, overscan: 1 }),
       );
     }
+  });
+});
+
+describe("stickyColumnOffsets with SizeIndex and trailing sticky columns", () => {
+  it("reads leading frozen columns from a SizeIndex", () => {
+    const columns = createSizeIndex({ count: 1000, estimate: () => 50 });
+    columns.set(0, 120);
+    expect(stickyColumnOffsets(columns, 2)).toEqual([
+      { index: 0, offset: 0, width: 120 },
+      { index: 1, offset: 120, width: 50 },
+    ]);
+  });
+
+  it("computes right-edge offsets for trailing frozen columns from arrays and SizeIndex", () => {
+    expect(stickyTrailingColumnOffsets([100, 60, 80, 40], 2)).toEqual([
+      { index: 2, offset: 40, width: 80 },
+      { index: 3, offset: 0, width: 40 },
+    ]);
+
+    const columns = createSizeIndex({ count: 5, estimate: () => 50 });
+    columns.set(4, 90);
+    expect(stickyTrailingColumnOffsets(columns, 2)).toEqual([
+      { index: 3, offset: 90, width: 50 },
+      { index: 4, offset: 0, width: 90 },
+    ]);
+    expect(stickyTrailingColumnOffsets(columns, 0)).toEqual([]);
   });
 });

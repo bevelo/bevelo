@@ -68,6 +68,7 @@ function rootAttrs(
     disabled: state.disabled ? true : undefined,
     "aria-disabled": state.disabled ? "true" : undefined,
     "data-state": state.pressed ? "on" : "off",
+    "data-pressed": state.pressed ? "" : undefined,
     "data-disabled": state.disabled ? "" : undefined,
   };
 }
@@ -183,4 +184,7 @@ export const togglePrimitive = definePrimitive<
       }),
     },
   }),
+  agent: {
+    actions: ["press", "setPressed"],
+  },
 });

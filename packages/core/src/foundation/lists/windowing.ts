@@ -5,7 +5,7 @@
 // each one is, where the scroller is, how tall the viewport is — so it is asked
 // here, with no element and no observer involved.
 //
-// `@ui-kit/virtual` owns the other half (listening to scrolls, measuring rendered
+// `@bevelo/virtual` owns the other half (listening to scrolls, measuring rendered
 // rows, anchoring); this module deliberately takes the per-index estimate directly
 // instead of an accessor pair, because the domain it models is "a list whose rows
 // have sizes", not "a list with a size cache". A caller with measured sizes passes

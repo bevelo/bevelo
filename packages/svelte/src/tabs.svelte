@@ -2,8 +2,8 @@
   // The Svelte adapter for `Tabs` on the headless path: Core owns selection,
   // roving focus movement, and indicator box measurement; Svelte owns the
   // elements.
-  import { tabsPrimitive } from "@ui-kit/core";
-  import type { PrimitiveTabsItem } from "@ui-kit/core";
+  import { tabsPrimitive } from "@bevelo/core";
+  import type { PrimitiveTabsItem } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -17,6 +17,7 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(tabsPrimitive, () => ({
     value, defaultValue, orientation, activationMode,
     mountAllPanels: (mountAllPanels as boolean) !== false,
@@ -25,7 +26,7 @@
     indicator: indicator === true,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const list = $derived(handle.part("list"));

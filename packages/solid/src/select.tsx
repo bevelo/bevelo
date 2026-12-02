@@ -27,7 +27,7 @@ import {
   splitProps,
 } from "solid-js";
 import type { JSX } from "solid-js";
-import { selectPrimitive } from "@ui-kit/core";
+import { selectPrimitive } from "@bevelo/core";
 import type {
   IndexedOption,
   ListboxOption,
@@ -37,7 +37,7 @@ import type {
   PrimitiveSelectOptions,
   PrimitiveSelectState,
   PrimitiveSelectValueChange,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";

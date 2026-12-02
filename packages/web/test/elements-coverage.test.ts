@@ -2,7 +2,7 @@
 // carry the most branches: toast's per-item rendering, tooltip/popover anchored
 // panels, accordion keyboard support and the host-node conversion in children.ts.
 
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { UiToastElement } from "../src/elements/toast";
 import { UiTooltipElement } from "../src/elements/tooltip";

@@ -6,7 +6,7 @@
 // @stable when the component does.
 
 import type { JSX } from "solid-js";
-import { segmentedControlPrimitive } from "@ui-kit/core/primitives/segmented-control";
+import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
 import { createParts } from "./headless";
 
 const parts = createParts(segmentedControlPrimitive, {

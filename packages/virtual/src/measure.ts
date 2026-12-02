@@ -21,6 +21,8 @@ export interface SizeIndex {
   readonly count: number;
   /** Records a measurement; out-of-range indices and invalid sizes are ignored. */
   set(index: number, size: number): void;
+  /** Resets a single measured index back to its initial estimate in O(log n). */
+  reset(index: number): void;
   /** Measured size when present, else the estimate. Out-of-range indices clamp to an item. */
   sizeOf(index: number): number;
   /** Sum of every size, in pixels. */
@@ -40,6 +42,10 @@ export interface SizeIndex {
    * past the end belongs to the last item.
    */
   indexAt(offset: number): number;
+  /**
+   * Smallest index `i` in `[0, count]` whose `offsetOf(i) >= offset`, in O(log n).
+   */
+  lowerBound(offset: number): number;
 }
 
 /**
@@ -123,7 +129,19 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       measured[index] = size;
       const delta = size - previous;
       add(index, delta);
-      runningTotal += delta;
+      runningTotal = Math.max(0, runningTotal + delta);
+    },
+
+    reset(index: number): void {
+      if (!inRange(index)) return;
+      const previous = measured[index];
+      if (previous === undefined) return;
+      measured[index] = undefined;
+      const delta = (base[index] ?? 0) - previous;
+      if (delta !== 0) {
+        add(index, delta);
+        runningTotal = Math.max(0, runningTotal + delta);
+      }
     },
 
     sizeOf(index: number): number {
@@ -133,7 +151,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
     },
 
     total(): number {
-      return runningTotal;
+      return runningTotal > 0 ? runningTotal : 0;
     },
 
     clear(): void {
@@ -157,8 +175,9 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
     offsetOf(index: number): number {
       if (sizeCount === 0) return 0;
       if (Number.isNaN(index) || index <= 0) return 0;
-      if (index >= sizeCount) return runningTotal;
-      return prefix(Math.floor(index));
+      if (index >= sizeCount) return runningTotal > 0 ? runningTotal : 0;
+      const value = prefix(Math.floor(index));
+      return value > 0 ? value : 0;
     },
 
     indexAt(offset: number): number {
@@ -183,13 +202,38 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       }
       return Math.min(index, sizeCount - 1);
     },
+
+    lowerBound(offset: number): number {
+      if (sizeCount === 0 || Number.isNaN(offset) || offset <= 0 || offset === Number.NEGATIVE_INFINITY) {
+        return 0;
+      }
+      const safeTotal = runningTotal > 0 ? runningTotal : 0;
+      if (offset === Number.POSITIVE_INFINITY || offset > safeTotal) {
+        return sizeCount;
+      }
+
+      // Fenwick binary lifting: largest index whose prefix is strictly < offset,
+      // so index + 1 is the smallest index with prefix >= offset.
+      let index = 0;
+      let remaining = offset;
+      let bit = 1;
+      while (bit * 2 <= sizeCount) bit *= 2;
+      for (; bit > 0; bit >>>= 1) {
+        const next = index + bit;
+        if (next <= sizeCount && nodeAt(next) < remaining) {
+          index = next;
+          remaining -= nodeAt(next);
+        }
+      }
+      return Math.min(index + 1, sizeCount);
+    },
   };
 }
 
 /**
  * Presents a {@link SizeIndex} as a {@link RangeIndex}.
  *
- * The two differ by one fact — `total()` is a method here and a property there — and that
+ * The two differ by one fact: `total()` is a method here and a property there, and that
  * is exactly the kind of difference that silently reads a function as a size: `index.total`
  * returned `Function`, the window's arithmetic produced `NaN`, and every offset came back
  * zero. One adapter, exported, so the grid and the DOM layer cannot each get it subtly wrong.
@@ -210,5 +254,6 @@ export function toRangeIndex(index: SizeIndex | RangeIndex): RangeIndex {
     },
     offsetOf: (position: number) => sizes.offsetOf(position),
     indexAt: (offset: number) => sizes.indexAt(offset),
+    lowerBound: (offset: number) => sizes.lowerBound(offset),
   };
 }

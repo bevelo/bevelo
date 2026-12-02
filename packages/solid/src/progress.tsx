@@ -10,7 +10,7 @@
 
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { progressPrimitive } from "@ui-kit/core";
+import { progressPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 export type ProgressProps = {

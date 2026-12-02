@@ -48,6 +48,7 @@ export type {
 
 export {
   createAttributePreference,
+  createPreference,
   preferencesScript,
 } from "./attribute";
 export type {
@@ -55,4 +56,7 @@ export type {
   AttributePreferenceLike,
   AttributePreferenceOptions,
   AttributePreferenceScript,
+  Preference,
+  PreferenceOptions,
+  PreferenceStorageAdapter,
 } from "./attribute";

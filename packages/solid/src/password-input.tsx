@@ -18,8 +18,8 @@
 
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { passwordInputPrimitive } from "@ui-kit/core";
-import type { PasswordInputPartState } from "@ui-kit/core";
+import { passwordInputPrimitive } from "@bevelo/core";
+import type { PasswordInputPartState } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 

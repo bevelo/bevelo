@@ -9,9 +9,9 @@ import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import type { JSX } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { PRESENCE_TIMEOUT } from "@ui-kit/core";
-import type { ChangeDetails } from "@ui-kit/core";
-import type { PrimitiveDialogApi as DialogApi } from "@ui-kit/core/primitives/dialog";
+import { PRESENCE_TIMEOUT } from "@bevelo/core";
+import type { ChangeDetails } from "@bevelo/core";
+import type { PrimitiveDialogApi as DialogApi } from "@bevelo/core/primitives/dialog";
 import { AlertDialog } from "../src/alert-dialog";
 import { Dialog } from "../src/dialog";
 import {
@@ -97,7 +97,7 @@ async function click(element: Element): Promise<void> {
 afterEach(() => {
   dispose?.();
   dispose = undefined;
-  for (const root of document.querySelectorAll<HTMLElement>("[data-example]")) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-ui-layer-root]")) {
     root.replaceChildren();
     root.remove();
   }
@@ -115,7 +115,7 @@ describe("Dialog rendering", () => {
     expect(element.getAttribute("tabindex")).toBe("-1");
     expect(element.getAttribute("data-state")).toBe("closed");
     expect(element.hasAttribute("hidden")).toBe(true);
-    expect(element.closest("[data-example]")).not.toBeNull();
+    expect(element.closest("[data-ui-layer-root]")).not.toBeNull();
   });
 
   it("renders the backdrop for a modal dialog and drops it when not modal", async () => {
@@ -124,7 +124,7 @@ describe("Dialog rendering", () => {
     expect(panel().hasAttribute("hidden")).toBe(false);
     const dim = backdrop();
     expect(dim).not.toBeNull();
-    expect(dim?.closest("[data-example]")).not.toBeNull();
+    expect(dim?.closest("[data-ui-layer-root]")).not.toBeNull();
     expect(dim?.hasAttribute("hidden")).toBe(false);
     // The backdrop's portal is created before the panel's, so it paints under it.
     expect(

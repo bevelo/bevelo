@@ -11,7 +11,7 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { prefersReducedMotion, whenSettled } from "@ui-kit/dom";
+import { prefersReducedMotion, whenSettled } from "@bevelo/dom";
 import {
   normalizeOpenSet,
   openState,

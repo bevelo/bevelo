@@ -396,6 +396,7 @@ export const sliderPrimitive = definePrimitive<
             "data-invalid": current.invalid ? "" : undefined,
             "data-value": value,
             "data-percent": percent,
+            style: "touch-action: none;",
           };
         },
       },
@@ -438,8 +439,9 @@ export const sliderPrimitive = definePrimitive<
         selects: (current, opts) => [
           percentOf(settleValue(opts.value ?? current.value, opts), opts),
           current.orientation,
+          current.dragging,
         ],
-        state: (current) => ({ value: effective(current), percent: share(current) }),
+        state: (current) => ({ value: effective(current), percent: share(current), dragging: current.dragging }),
         attrs: (current): Record<string, AttrValue> => {
           const percent = share(current);
           return {
@@ -447,13 +449,14 @@ export const sliderPrimitive = definePrimitive<
             "data-slot": "slider-thumb",
             "aria-hidden": "true",
             "data-percent": percent,
+            "data-dragging": current.dragging ? "" : undefined,
             // The thumb is absolutely positioned from the value.
             // `--slider-thumb-position` is the same number for the tooltip above
             // it, which translates against it.
-            style: `--slider-thumb-position: ${String(percent)}%; ${
+            style: `position: absolute; --slider-thumb-position: ${String(percent)}%; ${
               current.orientation === "vertical"
                 ? `bottom: ${String(percent)}%; left: 50%; translate: -50% 50%;`
-                : `inset-inline-start: ${String(percent)}%; top: 50%; translate: 0 -50%;`
+                : `inset-inline: calc(${String(percent)}% - 50%) calc(50% - ${String(percent)}%); margin-inline: auto; justify-self: center; top: 50%; translate: 0 -50%;`
             }`,
           };
         },
@@ -492,5 +495,17 @@ export const sliderPrimitive = definePrimitive<
         attrs: (): Record<string, AttrValue> => ({ "data-slot": "slider-value" }),
       },
     };
+  },
+  agent: {
+    actions: ["setValue"],
+    contract: ({ api }) => ({
+      state: () => String(api.value),
+      restore: (value) => {
+        const next = Number(value);
+        if (!Number.isFinite(next)) return false;
+        api.setValue(next);
+        return true;
+      },
+    }),
   },
 });

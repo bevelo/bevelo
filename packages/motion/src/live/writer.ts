@@ -194,6 +194,12 @@ function inlineStyle(element: Element): CSSStyleDeclaration {
   return (element as Element & { readonly style: CSSStyleDeclaration }).style;
 }
 
+const COMPOSITED_PROPERTIES: ReadonlySet<string> = new Set([
+  "opacity",
+  "filter",
+  "clip-path",
+]);
+
 /** Creates a writer bound to one element. It reads nothing; every write is explicit. */
 export function createStyleWriter(element: Element): StyleWriter {
   const style = inlineStyle(element);
@@ -267,14 +273,17 @@ export function createStyleWriter(element: Element): StyleWriter {
         return;
       }
 
-      // will-change is written before the property it is about: the browser consults it
-      // when it is about to composite, and a hint that lands after the first animated
-      // value is a frame late for the frame that needed it.
+      // will-change is written before compositable properties: promoting non-composited layout/paint
+      // properties (width, box-shadow, custom properties) wastes compositor memory for zero benefit.
       const hinted = new Set<string>();
       if (pendingChannels.size > 0 || pendingOrigins.size > 0) hinted.add("transform");
-      for (const property of pendingProperties) hinted.add(property);
+      for (const property of pendingProperties) {
+        if (COMPOSITED_PROPERTIES.has(property)) hinted.add(property);
+      }
       const nextHint = [...hinted].join(", ");
-      if (nextHint !== hint) {
+      if (nextHint.length === 0) {
+        retireHint();
+      } else if (nextHint !== hint) {
         style.setProperty("will-change", nextHint);
         hint = nextHint;
       }

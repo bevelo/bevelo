@@ -20,7 +20,7 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { SortableItem } from "@ui-kit/core";
+import type { SortableItem } from "@bevelo/core";
 import type { HeadlessPartRender } from "./headless";
 import {
   SortableStrictRoot,

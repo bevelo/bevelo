@@ -10,7 +10,7 @@
 import { openState, resolveOpen, toggleOpen } from "../foundation/disclosure/open";
 import { panelPresence, phaseAfter } from "../foundation/disclosure/presence";
 import type { DisclosurePhase, PanelPresence } from "../foundation/disclosure/presence";
-import { prefersReducedMotion, whenSettled } from "@ui-kit/dom";
+import { prefersReducedMotion, whenSettled } from "@bevelo/dom";
 
 /** Options for {@link bindDisclosure}. */
 export interface DisclosureBindingOptions {

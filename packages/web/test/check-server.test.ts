@@ -1,8 +1,8 @@
 // checkServer against the real strict elements: the server render of each
 // element must hydrate in the client without doubling the tree.
 
-import { flush } from "@ui-kit/core";
-import { checkServer } from "@ui-kit/testing";
+import { flush } from "@bevelo/core";
+import { checkServer } from "@bevelo/testing";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { UiButtonElement } from "../src/elements/button";
 import { UiSwitchElement } from "../src/elements/switch";

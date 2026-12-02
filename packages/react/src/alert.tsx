@@ -1,6 +1,6 @@
 // An alert: a message in a bordered surface, which can be dismissed.
 //
-// The headless path: `@ui-kit/core`'s alertPrimitive owns the role, the live
+// The headless path: `@bevelo/core`'s alertPrimitive owns the role, the live
 // region, the dismissal and every part's attributes; React owns every element,
 // so `className`, `style` and `data-*` land on the alert's root and the close
 // button is a real button the host can style.
@@ -19,8 +19,8 @@
 // @experimental — the core primitive is new; the shape may change in any minor
 // release.
 
-import { alertPrimitive } from "@ui-kit/core";
-import type { AlertVariant } from "@ui-kit/core";
+import { alertPrimitive } from "@bevelo/core";
+import type { AlertVariant } from "@bevelo/core";
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
 import { hostChannelProps } from "./host-channels";

@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { treePrimitive } from "@ui-kit/core/primitives/tree";
+import { treePrimitive } from "@bevelo/core/primitives/tree";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

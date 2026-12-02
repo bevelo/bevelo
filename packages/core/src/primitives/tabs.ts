@@ -700,4 +700,14 @@ export const tabsPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: ["select", "setFocus"],
+    contract: ({ api }) => ({
+      state: () => api.selectedValue(),
+      restore: (value) => {
+        api.select(value);
+        return true;
+      },
+    }),
+  },
 });

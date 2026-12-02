@@ -16,8 +16,8 @@
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { nativeSelectPrimitive, nativeSelectPrompt } from "@ui-kit/core";
-import type { NativeSelectOption } from "@ui-kit/core";
+import { nativeSelectPrimitive, nativeSelectPrompt } from "@bevelo/core";
+import type { NativeSelectOption } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
 

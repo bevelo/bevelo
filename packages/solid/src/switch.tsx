@@ -17,8 +17,8 @@
 
 import { Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { switchPrimitive } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { switchPrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
@@ -50,7 +50,7 @@ export type SwitchProps = {
   onCheckedChange?: (checked: boolean) => void;
   /**
    * Custom content for the moving mark; it replaces the drawn thumb. Solid nodes
-   * render as they are; a `Child[]` (the description list a `@ui-kit/icons` icon
+   * render as they are; a `Child[]` (the description list a `@bevelo/icons` icon
    * returns) is converted the way the view-based component rendered it.
    */
   indicator?: JSX.Element | readonly Child[];

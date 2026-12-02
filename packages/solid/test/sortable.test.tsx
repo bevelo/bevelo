@@ -7,7 +7,7 @@ import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { SortableItem } from "@ui-kit/core";
+import type { SortableItem } from "@bevelo/core";
 import { Sortable } from "../src/sortable";
 import type { SortableProps } from "../src/sortable";
 

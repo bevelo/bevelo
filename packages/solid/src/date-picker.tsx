@@ -17,11 +17,11 @@
 
 import { Index, Show, createMemo, splitProps } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
-import { datePickerPrimitive } from "@ui-kit/core";
+import { datePickerPrimitive } from "@bevelo/core";
 import type {
   DatePickerPartState,
   PrimitiveDatePickerOptions,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { Calendar } from "./calendar";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
@@ -33,7 +33,7 @@ interface DatePickerPresetItem {
 }
 
 /**
- * A civil date. `@ui-kit/date` is not a Solid dependency, so the wrapper names
+ * A civil date. `@bevelo/date` is not a Solid dependency, so the wrapper names
  * the shape structurally; a host's `CivilDate` from that package is the same type.
  */
 interface CivilDate {

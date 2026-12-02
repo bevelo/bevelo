@@ -2,7 +2,7 @@
   // The Svelte adapter for `Input` on the headless path: the primitive and its
   // Core bindings own the value machine, focus restoration, and keyboard
   // contract; Svelte owns the elements.
-  import { inputPrimitive } from "@ui-kit/core";
+  import { inputPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -16,6 +16,7 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(inputPrimitive, () => ({
     value, defaultValue, type, placeholder, disabled, readOnly, required,
     invalid, valid, name, label, autocomplete, inputMode, id, describedBy, clearable,
@@ -23,7 +24,7 @@
     onValueChange: onValueChange ?? onvaluechange,
     onEnter: onEnter ?? onenter,
     onClear: onClear ?? onclear,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const control = $derived(handle.part("control"));

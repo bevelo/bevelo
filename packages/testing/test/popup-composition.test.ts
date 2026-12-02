@@ -3,7 +3,7 @@
 // modal contract — Tab stays inside, Escape dismisses, focus returns to the
 // invoker — holds without any component framework involved.
 
-import { bindDismissals, rememberFocus, trapFocus } from "@ui-kit/core";
+import { bindDismissals, rememberFocus, trapFocus } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 interface Coachmark {

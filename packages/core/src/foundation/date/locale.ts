@@ -26,7 +26,7 @@
 // @experimental — the shape may change in any minor release; it becomes stable
 // when a component ships on it (docs/FOUNDATION-PLAN.md).
 
-import type { Weekday } from "@ui-kit/date";
+import type { Weekday } from "@bevelo/date";
 import { ISO_WEEK, weekPolicy } from "./week";
 import type { WeekPolicy } from "./week";
 

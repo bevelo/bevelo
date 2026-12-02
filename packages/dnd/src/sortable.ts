@@ -244,8 +244,8 @@ export const rectSortingStrategy: SortingStrategy = (input) => {
   return {
     x: newRect.x - oldRect.x,
     y: newRect.y - oldRect.y,
-    scaleX: newRect.width / oldRect.width,
-    scaleY: newRect.height / oldRect.height,
+    scaleX: oldRect.width > 0 ? newRect.width / oldRect.width : 1,
+    scaleY: oldRect.height > 0 ? newRect.height / oldRect.height : 1,
   };
 };
 

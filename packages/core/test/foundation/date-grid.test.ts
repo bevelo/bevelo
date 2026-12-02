@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { daysInMonth, startOfMonth } from "@ui-kit/date";
+import { daysInMonth, startOfMonth } from "@bevelo/date";
 import { shiftDays, shiftMonths } from "../../src/foundation/date/day";
 import type { DayKey } from "../../src/foundation/date/day";
 import {

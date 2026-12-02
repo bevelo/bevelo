@@ -1,6 +1,6 @@
 # Testing
 
-`@ui-kit/testing` mounts components and checks the contracts a screen reader and a server render depend on.
+`@bevelo/testing` mounts components and checks the contracts a screen reader and a server render depend on.
 
 - `mount(factory, props)` — a real DOM instance with `element`, `api`, `update`, `dispose`.
 - `checkAria(root, expectations)` — roles, names, states, values against the rendered tree.

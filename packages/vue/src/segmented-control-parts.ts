@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { segmentedControlPrimitive } from "@ui-kit/core/primitives/segmented-control";
+import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

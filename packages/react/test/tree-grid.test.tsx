@@ -6,7 +6,7 @@ import { act, createElement } from "react";
 import type { ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 import { TreeGrid } from "../src/tree-grid";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

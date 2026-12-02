@@ -138,6 +138,8 @@ export function solveSpring(config: SpringConfig = {}): SpringSolution {
   let velocityAt: (seconds: number) => number;
   // Rate of the slowest decaying term, used to bound the settling horizon.
   let decay: number;
+  // Angular frequency for underdamped springs, used to guard against single-sample phase-space false settles.
+  let omegaD = 0;
 
   if (isCritical) {
     const rate = omega;
@@ -149,6 +151,7 @@ export function solveSpring(config: SpringConfig = {}): SpringSolution {
   } else if (discriminant < 0) {
     const alpha = damping / (2 * mass);
     const damped = omega * Math.sqrt(1 - (damping / (2 * Math.sqrt(stiffness * mass))) ** 2);
+    omegaD = damped;
     const sine = (velocity + alpha * displacement) / damped;
     at = (seconds) =>
       to +
@@ -183,14 +186,17 @@ export function solveSpring(config: SpringConfig = {}): SpringSolution {
 
   const durationCache = new Map<number, number>();
   const duration = (epsilon: number = DEFAULT_EPSILON): number => {
-    if (!(epsilon > 0)) {
+    if (!Number.isFinite(epsilon) || !(epsilon > 0)) {
       throw new RangeError(`spring duration epsilon must be a finite number > 0, received ${epsilon}`);
     }
     const cached = durationCache.get(epsilon);
     if (cached !== undefined) return cached;
 
-    const settled = (seconds: number): boolean =>
+    const pointSettled = (seconds: number): boolean =>
       Math.abs(value(seconds) - to) <= epsilon && Math.abs(velocityAt(seconds)) <= epsilon;
+    const lookahead = omegaD > 0 ? Math.PI / (2 * omegaD) : 0;
+    const settled = (seconds: number): boolean =>
+      pointSettled(seconds) && (lookahead <= 0 || pointSettled(seconds + lookahead));
 
     let result: number;
     if (settled(0)) {
@@ -272,6 +278,12 @@ export function springEasing(config: SpringConfig = {}): Easing {
  * solved so the spring's own settle time lands on `durationMs`. Explicit
  * stiffness/damping fields on a transition still win over this conversion.
  */
+const DURATION_SPRING_CACHE = new Map<
+  string,
+  { readonly stiffness: number; readonly damping: number; readonly mass: number }
+>();
+const DURATION_SPRING_CACHE_MAX = 256;
+
 export function springFromDuration(
   durationMs: number,
   bounce = 0.25,
@@ -280,6 +292,9 @@ export function springFromDuration(
     throw new RangeError(`springFromDuration durationMs must be positive, received ${durationMs}`);
   }
   const clamped = Math.min(1, Math.max(0, bounce));
+  const key = `${durationMs}:${clamped}`;
+  const hit = DURATION_SPRING_CACHE.get(key);
+  if (hit !== undefined) return { ...hit };
   // Inverted overshoot curve: zeta = |ln b| / sqrt(pi^2 + ln^2 b). b=0 gives a
   // critically damped spring (no overshoot); b=1 the floor below.
   const log = clamped <= 0 ? Number.POSITIVE_INFINITY : Math.log(clamped);
@@ -298,5 +313,11 @@ export function springFromDuration(
     else lo = mid;
   }
   const stiffness = Math.sqrt(lo * hi);
-  return { stiffness, damping: 2 * zeta * Math.sqrt(stiffness * mass), mass };
+  const solved = { stiffness, damping: 2 * zeta * Math.sqrt(stiffness * mass), mass };
+  if (DURATION_SPRING_CACHE.size >= DURATION_SPRING_CACHE_MAX) {
+    const oldest = DURATION_SPRING_CACHE.keys().next().value;
+    if (oldest !== undefined) DURATION_SPRING_CACHE.delete(oldest);
+  }
+  DURATION_SPRING_CACHE.set(key, solved);
+  return { ...solved };
 }

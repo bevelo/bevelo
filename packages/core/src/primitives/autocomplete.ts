@@ -790,4 +790,14 @@ export const autocompletePrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: ["open", "close", "toggle", "setValue", "select", "clear", "typeText"],
+    contract: ({ api }) => ({
+      state: () => api.value(),
+      restore: (value) => {
+        api.setValue(value);
+        return true;
+      },
+    }),
+  },
 });

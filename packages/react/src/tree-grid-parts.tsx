@@ -20,7 +20,7 @@
 // @stable when the component does.
 
 import type { ReactNode } from "react";
-import { treeGridPrimitive } from "@ui-kit/core/primitives/tree-grid";
+import { treeGridPrimitive } from "@bevelo/core/primitives/tree-grid";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

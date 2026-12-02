@@ -317,4 +317,7 @@ export const virtualListPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: ["scrollToIndex", "scrollTargetForIndex", "visibleRange"],
+  },
 });

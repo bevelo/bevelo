@@ -1,4 +1,4 @@
-// The public surface of @ui-kit/testing.
+// The public surface of @bevelo/testing.
 //
 // The toolkit exists so component tests state the contract — this role, this
 // name, this key sequence — instead of re-implementing mounting and ARIA

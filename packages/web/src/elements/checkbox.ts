@@ -4,8 +4,8 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { checkboxPrimitive } from "@ui-kit/core/primitives/checkbox";
-import type { Child } from "@ui-kit/core";
+import { checkboxPrimitive } from "@bevelo/core/primitives/checkbox";
+import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 export const UiCheckboxElement = defineStrictElement(checkboxPrimitive, {

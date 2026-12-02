@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createManualFrameLoop, createRectCache } from "@ui-kit/runtime";
-import type { ManualFrameLoop } from "@ui-kit/runtime";
+import { createManualFrameLoop, createRectCache } from "@bevelo/runtime";
+import type { ManualFrameLoop } from "@bevelo/runtime";
 import { createScene } from "../src/live/scene";
 import type { Scene, SceneMode, SceneOptions } from "../src/live/scene";
 
@@ -570,10 +570,10 @@ describe("a size ancestor that does not resize", () => {
       place(icon, { x: 60, y: 10, width: 20, height: 20 });
     });
 
-    // The panel only moved, so there is no scale to invert: the icon translates, and no
-    // origin or scale is written on it at all.
+    // The panel translates -50px in CSS; the child's viewport delta matches its ancestor's,
+    // so subtracting the ancestor delta leaves no duplicate transform on the child.
     expect(panel.style.transform).toBe("translate3d(-50px, 0px, 0px)");
-    expect(icon.style.transform).toBe("translate3d(-50px, 0px, 0px)");
+    expect(icon.style.transform).toBe("");
     expect(icon.style.transformOrigin).toBe("");
     loop.advance(200);
   });

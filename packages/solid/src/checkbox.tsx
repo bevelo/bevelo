@@ -13,8 +13,8 @@
 
 import { Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { checkboxPrimitive } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { checkboxPrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
@@ -49,7 +49,7 @@ export type CheckboxProps = {
   onCheckedChange?: (checked: boolean) => void;
   /**
    * Custom content for the drawn mark. Solid nodes render as they are; a
-   * `Child[]` (the description list a `@ui-kit/icons` icon returns) is converted
+   * `Child[]` (the description list a `@bevelo/icons` icon returns) is converted
    * the way the view-based component rendered it.
    */
   indicator?: JSX.Element | readonly Child[];

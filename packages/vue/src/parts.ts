@@ -19,7 +19,7 @@
 
 import { defineComponent, inject, provide } from "vue";
 import type { Component, InjectionKey } from "vue";
-import type { PrimitiveFactory, PrimitiveOptions } from "@ui-kit/core";
+import type { PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
 import { renderPart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 

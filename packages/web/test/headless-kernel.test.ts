@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { definePrimitive } from "@ui-kit/core";
+import { definePrimitive } from "@bevelo/core";
 import { defineStrictElement, portalContainerOf } from "../src/strict/element";
 
 afterEach(() => {

@@ -8,7 +8,7 @@
 //
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
-import { listboxPrimitive } from "@ui-kit/core";
+import { listboxPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

@@ -22,8 +22,8 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PRESENCE_TIMEOUT } from "@ui-kit/core";
-import type { Schedule } from "@ui-kit/core";
+import { PRESENCE_TIMEOUT } from "@bevelo/core";
+import type { Schedule } from "@bevelo/core";
 import { HoverCard, createHoverCardController } from "../src/hover-card";
 import { Loader } from "../src/loader";
 import { Tooltip, createTooltipController } from "../src/tooltip";
@@ -218,7 +218,7 @@ describe("Tooltip", () => {
   it("portals the bubble into the layer root, not the host's container", () => {
     const view = render(<Tooltip label="Help" />);
     const bubble = element('[role="tooltip"]');
-    expect(bubble.closest("[data-example]")).not.toBeNull();
+    expect(bubble.closest("[data-ui-layer-root]")).not.toBeNull();
     expect(view.container.contains(bubble)).toBe(false);
     view.unmount();
   });

@@ -1,7 +1,7 @@
 // Shared DOM bindings for Sub-wave 8C media, viewport, and range primitives.
 //
 // Moves adapter-duplicated measurement (`ResizeObserver`), scroll channels,
-// non-passive wheel listeners, and `@ui-kit/dom` pointer/pad probes behind
+// non-passive wheel listeners, and `@bevelo/dom` pointer/pad probes behind
 // slot `bind()` hooks while leaving headless SSR and Node unit tests DOM-free.
 //
 // @internal — shared across core primitive slots.
@@ -20,7 +20,7 @@ import {
   resizablePrepareDrag,
   resizableReleaseDrag,
   startPadSession,
-} from "@ui-kit/dom";
+} from "@bevelo/dom";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import type {
   PrimitiveColorPickerApi,
@@ -208,7 +208,7 @@ export function cropperAnchorProbe(
   return (options.measureAnchor ?? imageCropperAnchor)(input, box);
 }
 
-/** Captures viewport pointer via override or `@ui-kit/dom` default. */
+/** Captures viewport pointer via override or `@bevelo/dom` default. */
 export function cropperCaptureProbe(
   options: PrimitiveImageCropperOptions,
   input: unknown,
@@ -216,7 +216,7 @@ export function cropperCaptureProbe(
   (options.captureViewport ?? imageCropperCaptureViewport)(input);
 }
 
-/** Releases viewport pointer capture via override or `@ui-kit/dom` default. */
+/** Releases viewport pointer capture via override or `@bevelo/dom` default. */
 export function cropperReleaseProbe(
   options: PrimitiveImageCropperOptions,
   input: unknown,
@@ -288,7 +288,7 @@ export function bindImageCropperImage<Options extends PrimitiveOptions>(
 }
 
 // ---------------------------------------------------------------------------
-// Rating (`@ui-kit/dom` star index + fraction fallbacks)
+// Rating (`@bevelo/dom` star index + fraction fallbacks)
 // ---------------------------------------------------------------------------
 
 /** Resolves the star index from pointer/key input using option probe or DOM default. */
@@ -315,10 +315,10 @@ export function bindRatingRoot<Options extends PrimitiveOptions>(
 ): void {}
 
 // ---------------------------------------------------------------------------
-// Resizable (`@ui-kit/dom` measurement + capture fallbacks)
+// Resizable (`@bevelo/dom` measurement + capture fallbacks)
 // ---------------------------------------------------------------------------
 
-/** Measures group extent via explicit option override or `@ui-kit/dom` default. */
+/** Measures group extent via explicit option override or `@bevelo/dom` default. */
 export function resizableMeasureGroupProbe(
   options: PrimitiveResizableOptions,
   input: unknown,
@@ -327,7 +327,7 @@ export function resizableMeasureGroupProbe(
   return (options.measureGroup ?? resizableGroupExtent)(input, direction);
 }
 
-/** Prepares separator drag via explicit option override or `@ui-kit/dom` default. */
+/** Prepares separator drag via explicit option override or `@bevelo/dom` default. */
 export function resizablePrepareDragProbe(
   options: PrimitiveResizableOptions,
   input: unknown,
@@ -335,7 +335,7 @@ export function resizablePrepareDragProbe(
   return (options.prepareDrag ?? resizablePrepareDrag)(input);
 }
 
-/** Releases separator drag capture via explicit option override or `@ui-kit/dom` default. */
+/** Releases separator drag capture via explicit option override or `@bevelo/dom` default. */
 export function resizableReleaseDragProbe(
   options: PrimitiveResizableOptions,
   input: unknown,
@@ -350,10 +350,10 @@ export function bindResizableRoot<Options extends PrimitiveOptions>(
 ): void {}
 
 // ---------------------------------------------------------------------------
-// ColorPicker (`@ui-kit/dom` pad session fallback)
+// ColorPicker (`@bevelo/dom` pad session fallback)
 // ---------------------------------------------------------------------------
 
-/** Starts a color-picker pointer drag session via override or `@ui-kit/dom` default. */
+/** Starts a color-picker pointer drag session via override or `@bevelo/dom` default. */
 export function colorPickerPadSessionProbe(
   options: PrimitiveColorPickerOptions,
   input: unknown,

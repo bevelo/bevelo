@@ -2,7 +2,7 @@
 // dismissible, opens onto Cancel, and reports which answer closed it.
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { PRESENCE_TIMEOUT } from "@ui-kit/core";
+import { PRESENCE_TIMEOUT } from "@bevelo/core";
 import AlertDialog from "../src/alert-dialog.svelte";
 
 const apps: Array<Record<string, never>> = [];

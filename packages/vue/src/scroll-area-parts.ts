@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { scrollAreaPrimitive } from "@ui-kit/core/primitives/scroll-area";
+import { scrollAreaPrimitive } from "@bevelo/core/primitives/scroll-area";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

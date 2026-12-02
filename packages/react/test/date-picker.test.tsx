@@ -6,7 +6,22 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { DatePicker } from "../src/date-picker";
+import { PortalTargetProvider } from "../src/portal-context";
+import {
+  DatePicker,
+  DatePickerContent,
+  DatePickerHint,
+  DatePickerInput,
+  DatePickerTrigger,
+  CalendarDay,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarWeeks,
+} from "../src/date-picker";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -43,11 +58,11 @@ const fieldOf = (root: HTMLElement): HTMLInputElement =>
 const triggerOf = (root: HTMLElement): HTMLButtonElement =>
   root.querySelector<HTMLButtonElement>("button[data-picker-toggle]") as HTMLButtonElement;
 
-const panelOf = (root: HTMLElement): HTMLElement | null =>
-  root.querySelector<HTMLElement>('[role="dialog"]');
+const panelOf = (_root: HTMLElement): HTMLElement | null =>
+  document.body.querySelector<HTMLElement>('[role="dialog"]');
 
-const cellFor = (root: HTMLElement, iso: string): HTMLElement | null =>
-  root.querySelector<HTMLElement>(`[data-date="${iso}"]`);
+const cellFor = (_root: HTMLElement, iso: string): HTMLElement | null =>
+  document.body.querySelector<HTMLElement>(`[data-date="${iso}"]`);
 
 function type(input: HTMLInputElement, value: string): void {
   act(() => {
@@ -229,7 +244,7 @@ describe("DatePicker", () => {
         onChange={onChange}
       />,
     );
-    const preset = view.container.querySelector<HTMLButtonElement>(
+    const preset = document.body.querySelector<HTMLButtonElement>(
       'button[data-part="preset"]',
     );
     expect(preset?.textContent).toBe("Today");
@@ -261,5 +276,145 @@ describe("DatePicker", () => {
     expect(fieldOf(invalid.container).getAttribute("aria-invalid")).toBe("true");
     expect(invalid.container.firstElementChild?.hasAttribute("data-invalid")).toBe(true);
     invalid.unmount();
+  });
+
+  it("opens on ArrowDown, renders month heading, and dismisses on outside pointerdown", () => {
+    const view = render(<DatePicker today={date(2024, 3, 15)} />);
+    const field = fieldOf(view.container);
+    expect(key(field, "ArrowDown").defaultPrevented).toBe(true);
+    const panel = panelOf(view.container);
+    expect(panel).not.toBeNull();
+    expect(panel?.querySelector('[data-slot="calendar-heading"]')?.textContent).toBe("March 2024");
+
+    act(() => {
+      document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    });
+    expect(panelOf(view.container)).toBeNull();
+    view.unmount();
+  });
+
+  it("opens compound DatePickerContent via DatePickerTrigger without infinite updates and selects a day", () => {
+    const onValueChange = vi.fn();
+    const view = render(
+      <DatePicker defaultValue="2026-10-16" onValueChange={onValueChange}>
+        <DatePickerInput aria-label="Due date" />
+        <DatePickerTrigger />
+        <DatePickerHint />
+        <DatePickerContent>
+          <div>
+            <CalendarPrevious />
+            <CalendarHeading />
+            <CalendarNext />
+          </div>
+          <CalendarGrid>
+            <CalendarWeekdays>{(index) => <CalendarWeekday index={index} />}</CalendarWeekdays>
+            <CalendarWeeks>{(cell) => <CalendarDay value={cell.date} />}</CalendarWeeks>
+          </CalendarGrid>
+        </DatePickerContent>
+      </DatePicker>,
+    );
+
+    const trigger = triggerOf(view.container);
+    act(() => {
+      trigger.click();
+    });
+
+    const panel = panelOf(view.container);
+    expect(panel).not.toBeNull();
+    expect(panel?.querySelector("table")).not.toBeNull();
+    const day20 = [...(panel?.querySelectorAll('td[role="gridcell"]') ?? [])].find(
+      (cell) => cell.textContent?.trim() === "20",
+    ) as HTMLElement | undefined;
+    expect(day20).toBeDefined();
+
+    act(() => {
+      day20?.click();
+    });
+    expect(onValueChange).toHaveBeenCalledWith("2026-10-20");
+    view.unmount();
+  });
+
+  it("preserves outer PortalTargetProvider when DatePicker container prop is undefined", () => {
+    const portalHost = document.createElement("div");
+    document.body.append(portalHost);
+    const view = render(
+      <PortalTargetProvider container={portalHost}>
+        <DatePicker defaultValue="2026-10-16">
+          <DatePickerInput aria-label="Due date" />
+          <DatePickerTrigger />
+          <DatePickerContent>
+            <CalendarGrid>
+              <CalendarWeekdays>{(index) => <CalendarWeekday index={index} />}</CalendarWeekdays>
+              <CalendarWeeks>{(cell) => <CalendarDay value={cell.date} />}</CalendarWeeks>
+            </CalendarGrid>
+          </DatePickerContent>
+        </DatePicker>
+      </PortalTargetProvider>,
+    );
+
+    act(() => {
+      triggerOf(view.container).click();
+    });
+    expect(portalHost.querySelector("table")).not.toBeNull();
+    view.unmount();
+    portalHost.remove();
+  });
+
+  it("supports mode='range' with two months and start/end text inputs", () => {
+    const onValueChange = vi.fn();
+    const view = render(
+      <DatePicker
+        mode="range"
+        months={2}
+        defaultValue={["2026-10-12", "2026-10-16"]}
+        onValueChange={onValueChange}
+      >
+        <div>
+          <DatePickerInput aria-label="Check in" />
+          <DatePickerInput end aria-label="Check out" />
+          <DatePickerTrigger />
+        </div>
+        <DatePickerContent>
+          <div>
+            <CalendarPrevious />
+            <CalendarHeading />
+            <CalendarNext />
+          </div>
+          <div>
+            <CalendarGrid>
+              <CalendarWeekdays>{(index) => <CalendarWeekday index={index} />}</CalendarWeekdays>
+              <CalendarWeeks>{(cell) => <CalendarDay value={cell.date} />}</CalendarWeeks>
+            </CalendarGrid>
+            <CalendarGrid offset={1}>
+              <CalendarWeekdays>{(index) => <CalendarWeekday index={index} />}</CalendarWeekdays>
+              <CalendarWeeks>{(cell) => <CalendarDay value={cell.date} />}</CalendarWeeks>
+            </CalendarGrid>
+          </div>
+        </DatePickerContent>
+      </DatePicker>,
+    );
+
+    const inputs = [...view.container.querySelectorAll<HTMLInputElement>('input[data-slot="date-picker-input"]')];
+    expect(inputs.length).toBe(2);
+    expect(inputs[0]?.value).toBe("2026-10-12");
+    expect(inputs[1]?.value).toBe("2026-10-16");
+
+    // Typing a new start date updates the range start cleanly.
+    type(inputs[0]!, "2026-10-10");
+    blur(inputs[0]!);
+    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-10", "2026-10-16"]);
+
+    // Opening popup allows picking across both months and closes on completion.
+    act(() => triggerOf(view.container).click());
+    const panel = panelOf(view.container);
+    expect(panel).not.toBeNull();
+    act(() => panel?.querySelector<HTMLElement>('[data-date="2026-10-28"]')?.click());
+    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-28"]);
+    act(() => panel?.querySelector<HTMLElement>('[data-date="2026-11-04"]')?.click());
+    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-28", "2026-11-04"]);
+    expect(inputs[0]?.value).toBe("2026-10-28");
+    expect(inputs[1]?.value).toBe("2026-11-04");
+    expect(panelOf(view.container)).toBeNull();
+    view.unmount();
   });
 });

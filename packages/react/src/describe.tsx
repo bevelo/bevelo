@@ -27,7 +27,7 @@
 
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
-import type { AttrValue, Child } from "@ui-kit/core";
+import type { AttrValue, Child } from "@bevelo/core";
 
 /** HTML attribute -> the prop name React wants. */
 const REACT_ATTRIBUTES: Record<string, string> = {
@@ -120,10 +120,43 @@ const BOOLEAN_ATTRIBUTES = new Set([
   "selected",
 ]);
 
+/** Split CSS declarations on `;`, ignoring semicolons inside quotes or `url(...)`. */
+function splitStyleDeclarations(style: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let quote = "";
+  let parenDepth = 0;
+  for (let i = 0; i < style.length; i += 1) {
+    const ch = style[i]!;
+    if (quote !== "") {
+      if (ch === "\\" && i + 1 < style.length) {
+        i += 1;
+      } else if (ch === quote) {
+        quote = "";
+      }
+      continue;
+    }
+    if (ch === "\"" || ch === "'") {
+      quote = ch;
+    } else if (ch === "(") {
+      parenDepth += 1;
+    } else if (ch === ")" && parenDepth > 0) {
+      parenDepth -= 1;
+    } else if (ch === ";" && parenDepth === 0) {
+      parts.push(style.slice(start, i));
+      start = i + 1;
+    }
+  }
+  if (start < style.length) {
+    parts.push(style.slice(start));
+  }
+  return parts;
+}
+
 /** Split a `style` attribute into the object React expects. */
 function styleObject(style: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const declaration of style.split(";")) {
+  for (const declaration of splitStyleDeclarations(style)) {
     const index = declaration.indexOf(":");
     if (index === -1) {
       continue;
@@ -229,7 +262,7 @@ function childNode(child: Child, index: number): ReactNode {
  * Whether a value is the description list a component used to take: a list of
  * description objects and plain text, never React elements.
  */
-export { isDescriptionList } from "@ui-kit/core";
+export { isDescriptionList } from "@bevelo/core";
 
 /**
  * One description as a React element.

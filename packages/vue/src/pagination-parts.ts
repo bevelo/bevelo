@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { paginationPrimitive } from "@ui-kit/core/primitives/pagination";
+import { paginationPrimitive } from "@bevelo/core/primitives/pagination";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

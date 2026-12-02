@@ -339,7 +339,9 @@ export function animate(options: NumericAnimateOptions | AnimateOptions): Animat
   const tick = (now: number): void => {
     handle = null;
     if (done || !playing) return;
-    elapsedMs += (now - lastNow) * rate;
+    // Clamp negative deltas so an rAF timestamp older than performance.now() never steps backwards.
+    const dt = Math.max(0, now - lastNow);
+    elapsedMs += dt * rate;
     lastNow = now;
     // Boundaries are rate-aware: a reversed motion parked at the top by a time
     // jump must travel back, not complete forwards; a frozen rate (speed 0)

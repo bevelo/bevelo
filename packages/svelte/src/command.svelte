@@ -3,8 +3,8 @@
   // the filter machine, the groups and the keyboard contract; the focus layer
   // owns dismissal; Svelte owns the palette. The input's live value is the
   // machine's: a rejected edit never lands in the DOM.
-  import { commandPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { commandPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { type Snippet } from "svelte";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
   import Describe from "./describe.svelte";
@@ -21,13 +21,14 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(commandPrimitive, () => ({
     open, defaultOpen, query, placeholder, label, groups, filter, shortcuts, openShortcut, id, idSeed,
     onRun: onRun ?? onrun,
     onOpenChange: onOpenChange ?? onopenchange,
     onInput: onInput ?? oninput,
     onQueryChange: onQueryChange ?? onquerychange,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as unknown as {
     matches(): readonly { group: { id: string; label: string }; items: readonly { id: string; label: string; shortcut?: string; icon?: readonly Child[] }[] }[];

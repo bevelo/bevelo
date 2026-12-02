@@ -703,7 +703,7 @@ describe("applyInertRegions", () => {
     icon: Element;
   } {
     document.body.innerHTML = `
-      <div data-example id="layer"><div id="dialog">dialog</div></div>
+      <div data-ui-layer-root id="layer"><div id="dialog">dialog</div></div>
       <div data-ui-kit-announcer="polite" id="announcer">live</div>
       <div id="page">page</div>
       <svg id="icon"></svg>
@@ -745,20 +745,28 @@ describe("applyInertRegions", () => {
     expect(already.hasAttribute("inert")).toBe(true);
   });
 
-  it("does not inert a region that contains an exception", () => {
+  it("does not inert a region that contains an exception, and inerts siblings inside that region", () => {
     document.body.innerHTML = `
-      <div id="wrapper"><div id="modal">modal</div></div>
+      <div id="wrapper">
+        <div id="app-content">background</div>
+        <div id="modal">modal</div>
+      </div>
       <div id="page">page</div>
     `;
     const wrapper = document.getElementById("wrapper");
+    const appContent = document.getElementById("app-content");
     const modal = document.getElementById("modal");
-    if (wrapper === null || modal === null) {
+    if (wrapper === null || appContent === null || modal === null) {
       throw new Error("missing fixture");
     }
     const release = applyInertRegions(document, { except: [modal] });
     expect(wrapper.hasAttribute("inert")).toBe(false);
+    expect(modal.hasAttribute("inert")).toBe(false);
+    expect(appContent.hasAttribute("inert")).toBe(true);
     expect(document.getElementById("page")?.hasAttribute("inert")).toBe(true);
     release();
+    expect(appContent.hasAttribute("inert")).toBe(false);
+    expect(document.getElementById("page")?.hasAttribute("inert")).toBe(false);
   });
 
   it("adds nothing on a second application, and its release removes nothing", () => {

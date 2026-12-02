@@ -1,7 +1,7 @@
 // What a canvas is, as types: an element, a change, and the five-member port the
 // engine reads a document through.
 //
-// The dividing line these types draw is the one ADR-VERDELN-120 §1 settled on:
+// The dividing line these types draw is a strict boundary between engine and host:
 // **authored data crosses the boundary, derived data does not.** An element carries
 // an identity, a box and a paint-order key — the three things every consumer of a
 // canvas needs — and nothing else. A shape, a colour, a text run: those belong to the
@@ -37,7 +37,7 @@
 //
 // @experimental — the canvas engine is new; this shape may change in any minor release.
 
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 
 /** One thing on a canvas. The engine knows these three fields and nothing more. */
 export interface CanvasElement {
@@ -161,7 +161,7 @@ export interface CanvasRenderer<T extends CanvasElement = CanvasElement> {
 /**
  * The camera, re-declared structurally rather than imported.
  *
- * This package depends on `@ui-kit/core` for geometry it must not copy, but a camera
+ * This package depends on `@bevelo/core` for geometry it must not copy, but a camera
  * is two numbers and an offset: re-declaring it means a host can pass core's
  * `Camera` unchanged (they are structurally identical) without this module forcing a
  * runtime import of core into a bundle that only needs the type.

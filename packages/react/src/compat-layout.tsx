@@ -10,10 +10,11 @@
 
 import { createContext, createElement, useContext, useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
+import { getDocumentRuntime } from "@bevelo/runtime";
 import { useIsomorphicLayoutEffect } from "./primitive";
-import { DEFAULT_STOPS, flipTransform, measure, resolvePolicy, segmentCssEasing } from "@ui-kit/motion";
-import type { LayoutSnapshot, Policy } from "@ui-kit/motion";
-import { transformOf } from "@ui-kit/core/foundation/direct-manipulation";
+import { DEFAULT_STOPS, flipTransform, measure, resolvePolicy, segmentCssEasing } from "@bevelo/motion";
+import type { LayoutSnapshot, Policy } from "@bevelo/motion";
+import { transformOf } from "@bevelo/core/foundation/direct-manipulation";
 
 type LayoutMode = "position" | "size" | "both";
 const layoutModes = new Map<HTMLElement, LayoutMode>();
@@ -86,9 +87,15 @@ interface LayoutClaim {
 
 const layoutRegistry = new Map<string, LayoutClaim>();
 
+function pruneLayoutRegistry(): void {
+  for (const [key, claim] of layoutRegistry) {
+    if (claim.element.deref() === undefined) layoutRegistry.delete(key);
+  }
+}
+
 /**
  * The angular part of a computed transform: rotation and skewX decomposed from
- * the matrix (the RQ split in @ui-kit/core — exact for every invertible 2D
+ * the matrix (the RQ split in @bevelo/core — exact for every invertible 2D
  * matrix, so a `skew(x, y)` or a rotate+shear combination lands on the same
  * channels). Scale and translate stay with the box: the flip's translate/scale
  * already approximates them through the measured rects, and carrying them
@@ -168,19 +175,26 @@ export function addLayoutCorrector(property: string, correct: LayoutCorrector): 
   layoutCorrectors.set(property, correct);
 }
 
-/** borderRadius: each "hx [vy]" token scales its axes independently. */
+/** borderRadius: divides by the inversion scale so corner radii stay unstretched with valid slash syntax. */
 function correctBorderRadius(value: string, scaleX: number, scaleY: number): string {
-  return value
-    .split(/\s+/)
-    .map((token) => {
-      const match = /^([-\d.]+)(px|em|rem|%)?$/.exec(token);
+  if (scaleX === 0 || scaleY === 0 || !Number.isFinite(scaleX) || !Number.isFinite(scaleY)) return value;
+  const [hPart, vPart] = value.split("/").map((part) => part.trim());
+  const hTokens = (hPart ?? "").split(/\s+/).filter(Boolean);
+  const vTokens = (vPart ?? hPart ?? "").split(/\s+/).filter(Boolean);
+  if (hTokens.length === 0) return value;
+  const scaleTokens = (tokens: readonly string[], factor: number): string[] =>
+    tokens.map((token) => {
+      const match = /^(-?(?:\d+\.?\d*|\.\d+))(px|em|rem|%)?$/.exec(token);
       if (match === null) return token;
-      const h = Number(match[1]) * scaleX;
-      const v = Number(match[1]) * scaleY;
       const unit = match[2] ?? "px";
-      return unit === "%" ? token : `${formatCorrected(h)}${unit} ${formatCorrected(v)}${unit}`;
-    })
-    .join(" ");
+      if (unit === "%") return token;
+      return `${formatCorrected(Number(match[1]) / factor)}${unit}`;
+    });
+  const hs = scaleTokens(hTokens, scaleX);
+  const vs = scaleTokens(vTokens, scaleY);
+  const hText = hs.join(" ");
+  const vText = vs.join(" ");
+  return hText === vText ? hText : `${hText} / ${vText}`;
 }
 
 function formatCorrected(value: number): string {
@@ -192,6 +206,7 @@ addLayoutCorrector("borderRadius", correctBorderRadius);
 addLayoutCorrector("box-shadow", (value, scaleX, scaleY) => {
   if (value === "none" || value.trim() === "") return value;
   const scale = Math.max(Math.abs(scaleX), Math.abs(scaleY));
+  if (scaleX === 0 || scaleY === 0 || scale === 0) return value;
   // Each shadow layer: "<offset-x> <offset-y> <blur> [<spread>] <color>".
   return value
     .split(/,(?![^()]*\))/)
@@ -204,7 +219,7 @@ addLayoutCorrector("box-shadow", (value, scaleX, scaleY) => {
         const unit = /[a-z%]+$/.exec(part)?.[0] ?? "";
         const n = Number.parseFloat(part);
         const factor = index === 0 ? scaleX : index === 1 ? scaleY : scale;
-        return formatCorrected(n * factor) + unit;
+        return formatCorrected(n / factor) + unit;
       });
       return scaled.join(" ");
     })
@@ -343,6 +358,7 @@ export function useLayoutFlip(
     // written by whichever element held the name most recently.
     const inherited = registryName === undefined ? undefined : layoutRegistry.get(registryName);
     if (registryName !== undefined) {
+      pruneLayoutRegistry();
       layoutRegistry.set(registryName, {
         snapshot: next,
         element: new WeakRef(element),
@@ -362,6 +378,7 @@ export function useLayoutFlip(
       return;
     }
     if (before === null) return;
+    if (getDocumentRuntime(element.ownerDocument ?? undefined).env.reducedMotion()) return;
     // A position child is driven by its nearest layout parent: it counter-scales
     // the parent's inversion instead of starting a second, competing FLIP.
     if (mode === "position" && nearestLayoutAncestor(element) !== undefined) return;
@@ -499,8 +516,17 @@ export function useLayoutFlip(
     // origin and the corrected properties. It runs on transitionend, and the
     // next commit can invoke it early through settleFlip — idempotent either
     // way, since every write lands on the same natural state.
+    let safetyTimer: ReturnType<typeof setTimeout> | undefined;
+    const onTransitionEnd = (event: Event): void => {
+      if (event.target !== element) return;
+      naturalFinish();
+    };
     const finish = (restoreOpacity: boolean): void => {
-      element.removeEventListener("transitionend", naturalFinish);
+      if (safetyTimer !== undefined) {
+        clearTimeout(safetyTimer);
+        safetyTimer = undefined;
+      }
+      element.removeEventListener("transitionend", onTransitionEnd);
       element.style.transition = priorTransition;
       element.style.transform = priorTransform;
       if (crossfade && (restoreOpacity || priorOpacity !== "")) element.style.opacity = priorOpacity;
@@ -545,15 +571,24 @@ export function useLayoutFlip(
           correction.element.style.transform = correction.priorTransform;
         }
       }
-      element.addEventListener("transitionend", naturalFinish, { once: true });
+      element.addEventListener("transitionend", onTransitionEnd);
+      safetyTimer = setTimeout(naturalFinish, segment.durationMs + 100);
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      if (safetyTimer !== undefined) {
+        clearTimeout(safetyTimer);
+        safetyTimer = undefined;
+      }
+      element.removeEventListener("transitionend", onTransitionEnd);
+    };
   });
 
   useIsomorphicLayoutEffect(() => {
     if (registryName === undefined) return;
     const element = ref.current;
     return () => {
+      pruneLayoutRegistry();
       // Leave the last box in place for whoever arrives next; drop it only when nothing is
       // mounted and no successor claimed it in this commit.
       const claim = layoutRegistry.get(registryName);

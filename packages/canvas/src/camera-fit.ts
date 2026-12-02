@@ -16,8 +16,8 @@
 //
 // @experimental — follows the engine's camera; the defaults are a first cut.
 
-import { clampScale } from "@ui-kit/core";
-import type { Camera, Rect, Size } from "@ui-kit/core";
+import { clampScale } from "@bevelo/core";
+import type { Camera, Rect, Size } from "@bevelo/core";
 import { unionPainted } from "./compose";
 import type { CanvasDocument, CanvasElement } from "./types";
 

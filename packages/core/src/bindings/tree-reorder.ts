@@ -6,7 +6,7 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { startAutoscroll } from "@ui-kit/dnd";
+import { startAutoscroll } from "@bevelo/dnd";
 import { treeCollection, validateTreeMove } from "../foundation/lists";
 import type { TreeDropPosition, TreeMoveConstraint, TreeMoveRequest } from "../foundation/lists/tree-reorder";
 import type { TreeNode } from "../foundation/lists/tree-collection";

@@ -1,6 +1,6 @@
 // A writing-direction provider.
 //
-// The Solid headless path: `@ui-kit/core`'s directionPrimitive owns the `dir`
+// The Solid headless path: `@bevelo/core`'s directionPrimitive owns the `dir`
 // attribute and nothing else. The DOM's inherited direction is the context — a
 // portalled panel asks its own ancestor rather than a kit context that the
 // portal would leave behind — so the provider's whole job is to put the
@@ -10,8 +10,8 @@
 // release.
 
 import type { JSX } from "solid-js";
-import { directionPrimitive } from "@ui-kit/core";
-import type { Direction } from "@ui-kit/core";
+import { directionPrimitive } from "@bevelo/core";
+import type { Direction } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 /** The host's own channels: its class spellings, style and data-/aria- attributes. */

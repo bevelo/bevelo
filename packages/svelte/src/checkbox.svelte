@@ -4,8 +4,8 @@
   // the elements. `renderAsButton` swaps the native shape for a button control,
   // the readOnly-star case: same machine, an element that cannot be activated
   // by form machinery.
-  import { checkboxPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { checkboxPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
   import HiddenInput from "./hidden-input.svelte";
@@ -19,13 +19,14 @@
     onChange = undefined, onCheckedChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(checkboxPrimitive, () => ({
     checked, defaultChecked, indeterminate, disabled, readOnly, invalid,
     required, name, value, form, label, renderAsButton,
     indicator: indicator !== undefined,
     onChange: onChange ?? onchange,
     onCheckedChange: onCheckedChange ?? oncheckedchange,
-  } as never));
+  } as never), _uid);
 
   const state = $derived(handle.instance.get() as { asButton?: boolean; labelled?: boolean });
   const asButton = $derived(state.asButton === true);

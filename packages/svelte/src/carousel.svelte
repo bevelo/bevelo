@@ -3,10 +3,10 @@
   // the slide machine, the swipe math and the autoplay clock; the motion kit
   // owns the slide animation; Svelte owns the slides. Dragging reports the
   // machine's percent directly; a snap animates to it.
-  import { carouselPrimitive, scheduleWithTimeout } from "@ui-kit/core";
-  import type { Schedule } from "@ui-kit/core";
-  import { animate, createScheduler, easeOutCubic } from "@ui-kit/motion";
-  import type { Scheduler } from "@ui-kit/motion";
+  import { carouselPrimitive, scheduleWithTimeout } from "@bevelo/core";
+  import type { Schedule } from "@bevelo/core";
+  import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
+  import type { Scheduler } from "@bevelo/motion";
   import { onDestroy } from "svelte";
   import { usePrimitive, partProps } from "./headless.svelte";
 
@@ -26,6 +26,7 @@
     onChange = undefined, onIndexChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(carouselPrimitive, () => ({
     slideCount,
     childCount: childCount as number,
@@ -33,7 +34,7 @@
     reducedMotion: reducedMotion ?? prefersReducedMotionNow(),
     onChange: onChange ?? onchange,
     onIndexChange: onIndexChange ?? onindexchange,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as {
     setPercent(percent: number): void;

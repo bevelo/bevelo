@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { checkboxGroupPrimitive } from "@ui-kit/core/primitives/checkbox-group";
+import { checkboxGroupPrimitive } from "@bevelo/core/primitives/checkbox-group";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

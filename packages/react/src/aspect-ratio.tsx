@@ -1,6 +1,6 @@
 // An aspect-ratio box: a frame that keeps its shape while its width changes.
 //
-// The headless path: `@ui-kit/core`'s aspectRatioPrimitive owns the frame's
+// The headless path: `@bevelo/core`'s aspectRatioPrimitive owns the frame's
 // attributes and its `aspect-ratio` declaration; React owns the element, so the
 // host's `className`, `style` and `data-*` reach the same frame. The host's
 // nodes go into the content part, which is where the view-based component's
@@ -14,7 +14,7 @@
 // @experimental — the core primitive is new; the shape may change in any minor
 // release.
 
-import { aspectRatioPrimitive } from "@ui-kit/core";
+import { aspectRatioPrimitive } from "@bevelo/core";
 import type { ReactNode } from "react";
 import { hostChannelProps } from "./host-channels";
 import type { HostChannels, RenderableProps } from "./host-channels";

@@ -13,8 +13,8 @@
 //
 // @experimental — new surface; the signature may change in any minor release.
 
-import { MAX_BACKING_SIDE } from "@ui-kit/core";
-import type { Rect } from "@ui-kit/core";
+import { MAX_BACKING_SIDE } from "@bevelo/core";
+import type { Rect } from "@bevelo/core";
 import { unionPainted } from "./compose";
 import { outset } from "./geometry";
 import type { MeasureText } from "./draw";

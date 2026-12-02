@@ -4,8 +4,8 @@
   // rows. Focus follows the machine: a prevented default on a grid key is the
   // primitive saying the cursor moved, and the probe puts the ring on the row
   // it names.
-  import { tablePrimitive, tableCellValue } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { tablePrimitive, tableCellValue } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -27,6 +27,7 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(tablePrimitive, () => ({
     columns, rows, sort, defaultSort, selection, defaultSelection, disabled,
     label, caption, emptyLabel, stickyHeader,
@@ -34,7 +35,7 @@
     onChange: onChange ?? onchange,
     onSelectionChange: onSelectionChange ?? onselectionchange,
     onActivate: onActivate ?? onactivate,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const captionPart = $derived(handle.part("caption"));

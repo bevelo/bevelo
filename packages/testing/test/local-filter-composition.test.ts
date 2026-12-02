@@ -2,7 +2,7 @@
 // primitive. createLocalFilter owns query and ranking; roving owns keys after
 // the host renders; the host owns rows and activation.
 
-import { createLocalFilter, createRovingFocus } from "@ui-kit/core";
+import { createLocalFilter, createRovingFocus } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 afterEach(() => {

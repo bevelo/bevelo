@@ -7,7 +7,7 @@
 //
 // @experimental — internal to the tool layer; re-shaped as the tools need it.
 
-import type { Point, Rect } from "@ui-kit/core";
+import type { Point, Rect } from "@bevelo/core";
 
 /**
  * The overlay answer for "nothing painted this frame": a zero-size rect at the origin.

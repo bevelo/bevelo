@@ -3,9 +3,9 @@
   // owns the open/close delay machine; the anchored-panel binding owns
   // positioning, presence and dismissal; Svelte owns the elements and the
   // portal.
-  import { hoverCardPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
-  import { hoverCapability } from "@ui-kit/dom";
+  import { hoverCardPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
+  import { hoverCapability } from "@bevelo/dom";
   import type { Snippet } from "svelte";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
   import Describe from "./describe.svelte";
@@ -20,6 +20,7 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(hoverCardPrimitive, () => ({
     open, defaultOpen, openDelay, closeDelay, label,
     placement, side, align, offset, sideOffset, alignOffset,
@@ -27,7 +28,7 @@
     anchor: anchorFn,
     onOpenChange: onOpenChange ?? onopenchange,
     canHover: hoverCapability,
-  } as never));
+  } as never), _uid);
 
   const description = $derived(
     Array.isArray(children) ? (children as readonly Child[]) : undefined,

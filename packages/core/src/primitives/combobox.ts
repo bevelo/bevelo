@@ -1229,4 +1229,19 @@ export const comboboxPrimitive = definePrimitive<
     };
     return slots;
   },
+  agent: {
+    slot: ["root", "input", "content"],
+    actions: ["open", "close", "toggle", "choose", "clear", "typeText"],
+    contract: ({ api }) => ({
+      state: () => api.value() ?? api.inputValue(),
+      restore: (value) => {
+        if (value === "") {
+          api.clear();
+          return true;
+        }
+        api.choose(value);
+        return true;
+      },
+    }),
+  },
 });

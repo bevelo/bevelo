@@ -15,9 +15,9 @@ import type { JSX } from "solid-js";
 import {
   IMAGE_CROPPER_HANDLE_COUNT,
   imageCropperPrimitive,
-} from "@ui-kit/core/primitives/image-cropper";
-import type { PrimitiveImageCropperOptions } from "@ui-kit/core/primitives/image-cropper";
-import type { CropChange, PrimitiveOptions } from "@ui-kit/core";
+} from "@bevelo/core/primitives/image-cropper";
+import type { PrimitiveImageCropperOptions } from "@bevelo/core/primitives/image-cropper";
+import type { CropChange, PrimitiveOptions } from "@bevelo/core";
 import { hostProps } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";

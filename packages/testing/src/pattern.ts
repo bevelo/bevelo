@@ -7,7 +7,7 @@
 //
 // @stable — follows semver.
 
-import { flush as flushEffects } from "@ui-kit/core";
+import { flush as flushEffects } from "@bevelo/core";
 import { accessibleName, accessibleRole } from "./aria";
 import type { AriaAttributeValue } from "./aria";
 

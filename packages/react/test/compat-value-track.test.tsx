@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
-import { createManualFrameLoop } from "@ui-kit/runtime";
-import { cubicBezier } from "@ui-kit/motion";
+import { createManualFrameLoop } from "@bevelo/runtime";
+import { cubicBezier } from "@bevelo/motion";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

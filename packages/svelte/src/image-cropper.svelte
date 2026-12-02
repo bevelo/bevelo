@@ -3,7 +3,7 @@
   // owns the crop machine; the dom probes measure the viewport, capture the
   // pointer and settle drags; Svelte owns the elements. The measure is the
   // adapter's: viewport box plus the image's natural size, re-run each commit.
-  import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@ui-kit/core";
+  import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -14,12 +14,13 @@
     onChange = undefined, onCropChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(imageCropperPrimitive, () => ({
     src, minZoom, maxZoom, disabled, label, shape, preview,
     aspect, zoom, offsetX, offsetY,
     onChange: onChange ?? onchange,
     onCropChange: onCropChange ?? oncropchange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const viewport = $derived(handle.part("viewport"));

@@ -13,7 +13,7 @@
 // stream degrades to "no velocity" rather than a vanishing element.
 
 import { beforeEach, describe, expect, it } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
 import { createStage } from "../src/live/stage";
 import { createTrack } from "../src/live/track";
 

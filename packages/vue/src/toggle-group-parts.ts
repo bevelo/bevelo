@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { toggleGroupPrimitive } from "@ui-kit/core/primitives/toggle-group";
+import { toggleGroupPrimitive } from "@bevelo/core/primitives/toggle-group";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

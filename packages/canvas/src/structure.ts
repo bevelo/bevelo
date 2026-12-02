@@ -17,8 +17,8 @@
 //
 // @experimental — the containment model is new; may change in any minor release.
 
-import { intersectRects } from "@ui-kit/core";
-import type { Rect } from "@ui-kit/core";
+import { intersectRects } from "@bevelo/core";
+import type { Rect } from "@bevelo/core";
 import { isGeometryField } from "./fields";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 
@@ -91,6 +91,8 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
   let parents = new Map<string, string>();
   let children = new Map<string, string[]>();
   let kinds = new Map<string, ContainerKind>();
+  let orders = new Map<string, string>();
+  const boundsCache = new Map<string, Rect | undefined>();
   let destroyed = false;
 
   const rebuild = (): void => {
@@ -99,10 +101,13 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
     parents = new Map();
     children = new Map();
     kinds = new Map();
+    orders = new Map();
+    boundsCache.clear();
     if (parentField === undefined) return;
     const all = inner.list(WHOLE);
     const ids = new Set(all.map((element) => element.id));
     for (const element of all) {
+      orders.set(element.id, element.order);
       const kind = options.containerOf(element);
       if (kind !== undefined) kinds.set(element.id, kind);
     }
@@ -175,6 +180,7 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
   /** A group's bounds from its members, as the view below sees them. */
   const groupBounds = (id: string, depth = 0): Rect | undefined => {
     if (depth > 64) return undefined;
+    if (boundsCache.has(id)) return boundsCache.get(id);
     const boxes: Rect[] = [];
     for (const child of children.get(id) ?? []) {
       if (kinds.get(child) === "group") {
@@ -185,7 +191,9 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
       const element = inner.get(child);
       if (element !== undefined) boxes.push(element.bounds);
     }
-    return union(boxes);
+    const resolved = union(boxes);
+    boundsCache.set(id, resolved);
+    return resolved;
   };
 
   const view = (element: T): T => {
@@ -198,12 +206,16 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
 
   const emit = (change: CanvasChange): void => {
     if (change.ids.length === 0) return;
-    for (const listener of listeners) listener(change);
+    for (const listener of [...listeners]) listener(change);
   };
 
   const unsubscribe = inner.subscribe((change) => {
     if (destroyed) return;
-    // Before the rebuild: the groups that contained a changed element are the ones whose box moved.
+    if (parentField === undefined) {
+      emit(change);
+      return;
+    }
+    // Before the check: the groups that contained a changed element are the ones whose box moved.
     const before = new Set<string>();
     for (const id of change.ids) {
       let cursor = parents.get(id);
@@ -212,14 +224,42 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
         cursor = parents.get(cursor);
       }
     }
-    stale = true;
-    rebuild();
-    for (const id of change.ids) {
-      let cursor = parents.get(id);
-      while (cursor !== undefined) {
-        before.add(cursor);
-        cursor = parents.get(cursor);
+    let topologyChanged = stale || change.kind !== "change";
+    if (!topologyChanged) {
+      for (const id of change.ids) {
+        const element = inner.get(id);
+        if (element === undefined) {
+          topologyChanged = true;
+          break;
+        }
+        if (options.containerOf(element) !== kinds.get(id) || element.order !== orders.get(id)) {
+          topologyChanged = true;
+          break;
+        }
+        const rawParent = (element as unknown as Record<string, unknown>)[parentField];
+        const nextParent =
+          typeof rawParent === "string" && rawParent !== element.id && inner.has(rawParent) && kinds.has(rawParent)
+            ? rawParent
+            : undefined;
+        if (nextParent !== parents.get(id)) {
+          topologyChanged = true;
+          break;
+        }
       }
+    }
+    if (topologyChanged) {
+      stale = true;
+      rebuild();
+      for (const id of change.ids) {
+        let cursor = parents.get(id);
+        while (cursor !== undefined) {
+          before.add(cursor);
+          cursor = parents.get(cursor);
+        }
+      }
+    } else {
+      for (const id of change.ids) boundsCache.delete(id);
+      for (const groupId of before) boundsCache.delete(groupId);
     }
     emit(change);
     const ids = new Set(change.ids);

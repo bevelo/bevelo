@@ -1,14 +1,14 @@
 // Interaction verification for the strict element path: the elements table
 // proves registration, but not that property-carried data renders, that the
 // machine answers a press, or that an overlay opens. These do.
-import { flush } from "@ui-kit/core";
+import { definePrimitive, flush } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { UiAccordionElement } from "../src/elements/accordion";
 import { UiTabsElement } from "../src/elements/tabs";
 import { UiSelectElement } from "../src/elements/select";
 import { UiMenuElement } from "../src/elements/menu";
 import { UiDialogElement } from "../src/elements/dialog";
-import { portalContainerOf } from "../src/strict/element";
+import { defineStrictElement, partChild, portalContainerOf } from "../src/strict/element";
 
 function mount<C extends HTMLElement>(element: C): C {
   document.body.append(element);
@@ -117,5 +117,45 @@ describe("strict element interactions", () => {
     second.api.open();
     flush();
     expect(secondPanel.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("runs host listeners before kit listeners and lets preventDefault veto the kit handler", () => {
+    const calls: string[] = [];
+    const testPrimitive = definePrimitive<Record<string, never>, { clicks: number }, { inc(): void }>({
+      name: "web-host-first-test",
+      state: () => ({ clicks: 0 }),
+      api: ({ get, set }) => ({
+        inc() {
+          calls.push("kit");
+          set({ clicks: get().clicks + 1 });
+        },
+      }),
+      slots: () => ({
+        root: {
+          tag: "button",
+          on: (_s, _o, ctx) => ({
+            click: () => ctx.api.inc(),
+          }),
+        },
+      }),
+    });
+
+    const instance = testPrimitive();
+    const child = partChild(instance, "root", ["Tap"], {
+      onClick: (event: Event) => {
+        calls.push("host");
+        event.preventDefault();
+      },
+    });
+    if (typeof child !== "object" || child === null || !("on" in child)) {
+      throw new Error("expected part description");
+    }
+    const clickHandler = (child.on as Record<string, (e: Event) => void>)["click"]!;
+    const event = new MouseEvent("click", { cancelable: true });
+    clickHandler(event);
+    expect(calls).toEqual(["host"]);
+    expect(instance.get().clicks).toBe(0);
+    instance.dispose();
+    void defineStrictElement;
   });
 });

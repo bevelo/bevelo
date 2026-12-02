@@ -1,7 +1,7 @@
 // The minimap: what the overview frames, what it paints, and the camera a press on it gives.
 
 import { describe, expect, it } from "vite-plus/test";
-import { screenToWorld, visibleWorldRect } from "@ui-kit/core";
+import { screenToWorld, visibleWorldRect } from "@bevelo/core";
 import { drawMinimap, minimapCamera, minimapLayout, MINIMAP_PADDING_PX } from "../src/minimap";
 import type { MemoryElement } from "../src/memory";
 import { box, recordingContext } from "./support/recorder";

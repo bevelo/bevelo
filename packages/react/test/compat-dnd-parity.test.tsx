@@ -15,12 +15,12 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { act } from "react";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
-import type { ManualFrameLoop, Rect } from "@ui-kit/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
+import type { ManualFrameLoop, Rect } from "@bevelo/runtime";
 // The commit a migrating host writes names the engine's `arrayMove`; this suite uses the
 // permutation it is an alias of, so the bridge's own tests do not depend on the barrel that
 // publishes the alias (the dnd package's suite covers `arrayMove` itself).
-import { reorder } from "@ui-kit/dnd";
+import { reorder } from "@bevelo/dnd";
 import type {
   AnimateLayoutChanges,
   ClientRect,

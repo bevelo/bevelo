@@ -10,8 +10,8 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 import type { JSX } from "solid-js";
-import { selectPrimitive } from "@ui-kit/core";
-import type { PrimitiveSelectOptions } from "@ui-kit/core";
+import { selectPrimitive } from "@bevelo/core";
+import type { PrimitiveSelectOptions } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessPartProps, HeadlessRootProps } from "./headless";
 

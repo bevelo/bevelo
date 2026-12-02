@@ -1,4 +1,4 @@
-// Conformance suite for @ui-kit/canvas.
+// Conformance suite for @bevelo/canvas.
 //
 // docs/specs/SPEC-conformance.md: any implementation — this package's memory adapter, or an
 // adapter over a real document — is swappable when it passes these tests. Each test pins a
@@ -13,7 +13,7 @@
 // it pins, so a contract that changes can find every test that depended on it.
 
 import { describe, expect, it } from "vite-plus/test";
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 import type { CanvasChange, CanvasDocument, CanvasEditableDocument, CanvasElement } from "../src/types";
 
 /**

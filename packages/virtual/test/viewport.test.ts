@@ -96,7 +96,9 @@ describe("observeViewport", () => {
     expect(frames).toEqual([]);
 
     scheduler.advance(16);
-    expect(frames).toEqual([{ scrollTop: 96, viewportHeight: 200 }]);
+    expect(frames).toEqual([
+      { scrollTop: 96, viewportHeight: 200, scrollLeft: 0, viewportWidth: 0 },
+    ]);
     stop();
   });
 
@@ -112,7 +114,9 @@ describe("observeViewport", () => {
 
     element.scrollTop = 20;
     observer?.trigger();
-    expect(frames).toEqual([{ scrollTop: 20, viewportHeight: 200 }]);
+    expect(frames).toEqual([
+      { scrollTop: 20, viewportHeight: 200, scrollLeft: 0, viewportWidth: 0 },
+    ]);
 
     stop();
     expect(observer?.disconnected).toBe(true);

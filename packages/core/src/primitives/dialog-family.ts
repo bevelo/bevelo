@@ -32,9 +32,9 @@
 
 import type { PrimitiveApiContext, SlotDefinition } from "../primitive";
 import { bindDialogBackdrop } from "../bindings/dialog-behavior";
-import type { LayerPhase } from "@ui-kit/runtime";
-import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@ui-kit/runtime";
-import type { DismissReason } from "@ui-kit/runtime";
+import type { LayerPhase } from "@bevelo/runtime";
+import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
+import type { DismissReason } from "@bevelo/runtime";
 import type { AttrValue } from "../description";
 
 /**
@@ -250,6 +250,7 @@ export function dialogPanelAttrs<Reason extends string>(
       ? dialogDescriptionId(options)
       : undefined,
     "data-state": open ? "open" : "closed",
+    "data-open": open ? "" : undefined,
     "data-role": "dialog",
     "data-modal": modal ? "" : undefined,
     "data-dismissible": dismissible ? "" : undefined,
@@ -272,6 +273,7 @@ export function dialogBackdropAttrs<Reason extends string>(
     "data-dialog-backdrop": "",
     "data-slot": `${family}-backdrop`,
     "data-state": open ? "open" : "closed",
+    "data-open": open ? "" : undefined,
     "aria-hidden": "true",
     [STARTING_STYLE_ATTRIBUTE]: state.backdropPhase === "entering" ? "" : undefined,
     [ENDING_STYLE_ATTRIBUTE]: exiting ? "" : undefined,

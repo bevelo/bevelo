@@ -11,7 +11,7 @@
 // @stable when the component does.
 
 import { createElement, type ReactNode } from "react";
-import { spinnerPrimitive } from "@ui-kit/core";
+import { spinnerPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

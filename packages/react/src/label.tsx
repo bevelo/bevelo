@@ -9,15 +9,19 @@
  */
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { labelPrimitive } from "@ui-kit/core";
+import { labelPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 export type LabelProps = {
   /** The visible words. Never includes the marker: that is added for you. */
   label?: string;
+  /** Custom content inside the label element. */
+  children?: ReactNode;
   /** The id of the control the label is for. */
   for?: string;
+  /** HTML attribute alias for `for`. */
+  htmlFor?: string;
   required?: boolean;
   disabled?: boolean;
   className?: string;
@@ -53,10 +57,11 @@ function hostProps(props: Record<string, unknown>): Record<string, unknown> {
 }
 
 export function Label(props: LabelProps): ReactNode {
-  const { label, for: controlId, required, disabled, render, ...rest } = props;
+  const { label, children, for: controlId, htmlFor, required, disabled, render, ...rest } = props;
+  const resolvedFor = htmlFor ?? controlId;
   const handle = usePrimitive(labelPrimitive, {
     ...(label === undefined ? {} : { label }),
-    ...(controlId === undefined ? {} : { for: controlId }),
+    ...(resolvedFor === undefined ? {} : { for: resolvedFor }),
     ...(required === undefined ? {} : { required }),
     ...(disabled === undefined ? {} : { disabled }),
   });
@@ -70,7 +75,7 @@ export function Label(props: LabelProps): ReactNode {
     "root",
     {
       ...hostProps(rest as Record<string, unknown>),
-      children: createElement(Fragment, null, state.text ?? "", marker),
+      children: createElement(Fragment, null, children ?? state.text ?? "", marker),
     },
     render,
   );

@@ -2,33 +2,27 @@
  * @stable
  */
 import {
+  cloneElement,
   createContext,
   createElement,
   isValidElement,
   useContext,
 } from "react";
 import type { CSSProperties, HTMLAttributes, ReactElement, ReactNode, Ref } from "react";
-import { fieldPrimitive, isDescriptionChild } from "@ui-kit/core";
+import { fieldPrimitive, isDescriptionChild } from "@bevelo/core";
 import type {
   Child,
   FieldApi,
-  PrimitiveFieldApi,
   PrimitiveFieldOptions,
   PrimitiveFieldState,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
+import { FieldContext, type FieldHandleOf } from "./field-context";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
-import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
-
-type FieldHandleOf = HeadlessHandle<
-  PrimitiveFieldOptions,
-  PrimitiveFieldState,
-  PrimitiveFieldApi
->;
 
 /**
  * What a field's `ref` receives is the root element. The api the docs use to
@@ -39,6 +33,7 @@ type FieldHandleOf = HeadlessHandle<
 /** The props one field part accepts: the host's element props plus children. */
 export type FieldPartProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
   children?: ReactNode;
+  render?: RenderProp<Record<string, unknown>, Record<string, unknown>> | ReactElement | undefined;
 };
 
 /**
@@ -52,6 +47,7 @@ export type FieldPartProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
 export type FieldProps = {
   /** The control's id prefix. Pass it for a stable id in server-rendered output. */
   id?: string;
+  name?: string;
   label?: string;
   hint?: string;
   error?: string;
@@ -60,6 +56,7 @@ export type FieldProps = {
   invalid?: boolean;
   /** The field is known-good; invalid wins when both are set. */
   valid?: boolean;
+  dir?: string;
   /** Composed mode: caption, hint and error render even while their text is empty. */
   parts?: boolean;
   /** Several fields that belong together, rendered as a native fieldset. */
@@ -83,8 +80,7 @@ export type FieldProps = {
  */
 export type ComposedFieldProps = FieldProps;
 
-/** The name of the context a field's parts read their handle from. */
-const FieldContext = createContext<FieldHandleOf | null>(null);
+const FieldSetScopeContext = createContext<boolean>(false);
 
 /**
  * The parts this family owns, compared by identity so another family's part
@@ -92,6 +88,7 @@ const FieldContext = createContext<FieldHandleOf | null>(null);
  */
 const FIELD_PARTS: ReadonlySet<unknown> = new Set<unknown>([
   FieldLabel,
+  FieldControl,
   FieldDescription,
   FieldError,
 ]);
@@ -326,7 +323,7 @@ function WholeField(props: FieldProps): ReactElement {
 
 /** The composition root: it creates the instance and publishes it to its parts. */
 function FieldComposition(props: FieldProps): ReactElement {
-  const { children, ref, controller } = props;
+  const { children, dir, ref, controller } = props;
   const handle = usePrimitive(fieldPrimitive, {
     ...optionsOf(props),
     parts: true,
@@ -336,7 +333,7 @@ function FieldComposition(props: FieldProps): ReactElement {
   return createElement(
     FieldContext.Provider,
     { value: handle },
-    usePart(handle as never, "root", { ...channels, ref, children }) as ReactNode,
+    usePart(handle as never, "root", { ...channels, ...(dir === undefined ? {} : { dir }), ref, children }) as ReactNode,
   ) as ReactElement;
 }
 
@@ -375,13 +372,93 @@ export function FieldLabel(props: FieldPartProps): ReactNode {
  * `aria-describedby`. The field's api reports the ids that exist.
  */
 export function FieldDescription(props: FieldPartProps): ReactNode {
+  const inSet = useContext(FieldSetScopeContext);
+  const ctx = useContext(FieldContext);
+  if (ctx === null && inSet) {
+    const { children, render: _r, ...rest } = props;
+    return createElement("p", { "data-slot": "field-description", "data-part": "description", ...rest }, children);
+  }
   const handle = useFieldHandle("FieldDescription");
-  const { children, ...rest } = props;
-  return usePart(handle as never, "description", {
+  const { children, render, ...rest } = props;
+  const content =
+    children !== undefined ? children : (handle.state as { hint?: string }).hint ?? "";
+  return usePart(
+    handle as never,
+    "description",
+    {
+      ...rest,
+      children: content,
+    },
+    render as never,
+  );
+}
+
+export function FieldControl(
+  props: Omit<HTMLAttributes<HTMLInputElement>, "children"> & {
+    readonly type?: string | undefined;
+    readonly name?: string | undefined;
+    readonly value?: string | undefined;
+    readonly defaultValue?: string | undefined;
+    readonly placeholder?: string | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly readOnly?: boolean | undefined;
+    readonly required?: boolean | undefined;
+    readonly autoComplete?: string | undefined;
+    readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>> | ReactElement | undefined;
+    readonly ref?: Ref<HTMLInputElement> | undefined;
+    readonly onChange?: React.ChangeEventHandler<HTMLInputElement> | undefined;
+    readonly onValueChange?: ((value: string) => void) | undefined;
+  },
+): ReactNode {
+  const handle = useContext(FieldContext);
+  const { render, onValueChange, onChange, ...rest } = props;
+  const state = (handle?.state ?? {}) as {
+    readonly disabled?: boolean;
+    readonly invalid?: boolean;
+    readonly required?: boolean;
+  };
+  const controlProps: Record<string, unknown> = {
+    id: rest.id ?? (handle ? handle.api.controlId() : undefined),
+    "aria-describedby": rest["aria-describedby"] ?? (handle ? handle.api.describedBy() || undefined : undefined),
+    "aria-invalid": rest["aria-invalid"] ?? (state.invalid ? "true" : undefined),
+    "data-slot": "field-control",
+    "data-part": "control",
+    disabled: rest.disabled ?? state.disabled,
+    required: rest.required ?? state.required,
     ...rest,
-    children:
-      children !== undefined ? children : (handle.state as { hint?: string }).hint ?? "",
-  });
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      onChange?.(e);
+      onValueChange?.(e.currentTarget.value);
+    },
+  };
+  if (typeof render === "function") {
+    return render(controlProps, state as Record<string, unknown>);
+  }
+  if (isValidElement(render)) {
+    return cloneElement(render as ReactElement<Record<string, unknown>>, controlProps);
+  }
+  return createElement("input", controlProps);
+}
+
+export function FieldSet(
+  props: HTMLAttributes<HTMLFieldSetElement> & { readonly disabled?: boolean | undefined },
+): ReactNode {
+  const { children, ...rest } = props;
+  return createElement(
+    FieldSetScopeContext.Provider,
+    { value: true },
+    createElement("fieldset", { "data-slot": "field-set", "data-part": "set", ...rest }, children),
+  );
+}
+
+export function FieldLegend(props: HTMLAttributes<HTMLLegendElement>): ReactNode {
+  const { children, ...rest } = props;
+  return createElement("legend", { "data-slot": "field-legend", "data-part": "legend", ...rest }, children);
+}
+
+export function FieldGroup(props: HTMLAttributes<HTMLDivElement>): ReactNode {
+  const { children, ...rest } = props;
+  return createElement("div", { "data-slot": "field-group", "data-part": "group", ...rest }, children);
 }
 
 /**
@@ -391,12 +468,20 @@ export function FieldDescription(props: FieldPartProps): ReactNode {
  * (the field's `invalid` flag says what the state is, and the component says so
  * on its root).
  */
-export function FieldError(props: FieldPartProps): ReactNode {
+export function FieldError(
+  props: FieldPartProps & { readonly match?: string | boolean | undefined },
+): ReactNode {
+  const inSet = useContext(FieldSetScopeContext);
+  const ctx = useContext(FieldContext);
+  if (ctx === null && inSet) {
+    const { children, match: _m, render: _r, ...rest } = props;
+    return createElement("div", { "data-slot": "field-error", "data-part": "error", ...rest }, children);
+  }
   const handle = useFieldHandle("FieldError");
-  const { children, ...rest } = props;
+  const { children, match: _m, render: _r, ...rest } = props;
+  const err = (handle.state as { error?: string }).error ?? "";
   return usePart(handle as never, "error", {
     ...rest,
-    children:
-      children !== undefined ? children : (handle.state as { error?: string }).error ?? "",
+    children: children !== undefined ? children : err,
   });
 }

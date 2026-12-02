@@ -11,7 +11,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { numberInputPrimitive } from "@ui-kit/core/primitives/number-input";
+import { numberInputPrimitive } from "@bevelo/core/primitives/number-input";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

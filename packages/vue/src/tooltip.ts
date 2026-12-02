@@ -6,12 +6,12 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { tooltipPrimitive } from "@ui-kit/core";
-import { hoverCapability } from "@ui-kit/dom";
+import { tooltipPrimitive } from "@bevelo/core";
+import { hoverCapability } from "@bevelo/dom";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes, isDescriptionList } from "./describe";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 
 const BASE_STYLE = { position: "fixed", left: "0", top: "0", margin: "0" } as const;
 

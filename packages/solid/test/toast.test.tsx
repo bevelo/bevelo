@@ -4,11 +4,11 @@ import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import type { JSX } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { PRESENCE_TIMEOUT } from "@ui-kit/core";
+import { PRESENCE_TIMEOUT } from "@bevelo/core";
 import { Toast } from "../src/toast";
 import type { ToastHandle } from "../src/toast";
 import { ToastClose, ToastRoot, ToastTitle } from "../src/toast-parts";
-import type { ToastMessage, ToastSchedule } from "@ui-kit/core/primitives/toast";
+import type { ToastMessage, ToastSchedule } from "@bevelo/core/primitives/toast";
 
 let container: HTMLDivElement | undefined;
 let dispose: (() => void) | undefined;
@@ -23,7 +23,7 @@ function renderView(node: () => JSX.Element): HTMLDivElement {
 afterEach(() => {
   dispose?.();
   dispose = undefined;
-  for (const root of document.querySelectorAll("[data-example]")) {
+  for (const root of document.querySelectorAll("[data-ui-layer-root]")) {
     root.replaceChildren();
   }
   document.body.innerHTML = "";
@@ -76,7 +76,7 @@ describe("Solid Toast", () => {
     expect(element?.getAttribute("aria-label")).toBe("Notifications");
     expect(element?.getAttribute("data-position")).toBe("bottom-right");
     expect(element?.getAttribute("data-slot")).toBe("toast-region");
-    expect(element?.closest("[data-example]")).not.toBeNull();
+    expect(element?.closest("[data-ui-layer-root]")).not.toBeNull();
   });
 
   it("takes the region's label and position from props", () => {

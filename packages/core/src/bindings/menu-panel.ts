@@ -7,8 +7,8 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import type { DismissReason } from "@ui-kit/dom";
-import { layerRoot } from "@ui-kit/dom";
+import type { DismissReason } from "@bevelo/dom";
+import { layerRoot } from "@bevelo/dom";
 import type { Rect } from "../engines/positioning";
 import type { Placement } from "../engines/positioning";
 import { createRovingFocus } from "../engines/roving";

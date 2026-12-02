@@ -323,6 +323,7 @@ export const checkboxGroupPrimitive = definePrimitive<
           const checked = chosenSet(current).has(item.id);
           return {
             "data-state": checked ? "checked" : "unchecked",
+            "data-checked": checked ? "" : undefined,
             "data-disabled": rowDisabled(current, item) ? "" : undefined,
           };
         },
@@ -368,6 +369,7 @@ export const checkboxGroupPrimitive = definePrimitive<
             "aria-disabled": disabled ? "true" : undefined,
             "data-value": item.id,
             "data-state": checked ? "checked" : "unchecked",
+            "data-checked": checked ? "" : undefined,
             "data-disabled": disabled ? "" : undefined,
             tabindex: tabIndexOf(current, item),
           };
@@ -435,6 +437,7 @@ export const checkboxGroupPrimitive = definePrimitive<
             "aria-hidden": "true",
             "data-indicator": "",
             "data-state": checked ? "checked" : "unchecked",
+            "data-checked": checked ? "" : undefined,
             "data-slot": "checkbox-indicator",
             "data-part": "indicator",
           };

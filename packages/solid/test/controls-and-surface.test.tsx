@@ -4,7 +4,7 @@
 import { render } from "solid-js/web";
 import type { JSX } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createAttributePreference } from "@ui-kit/core";
+import { createAttributePreference } from "@bevelo/core";
 import { DialogSurface } from "../src/dialog-view";
 import { FileInput } from "../src/file-input";
 import { PasswordInput } from "../src/password-input";

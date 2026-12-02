@@ -482,6 +482,7 @@ export const navigationMenuPrimitive = definePrimitive<
           "aria-label": options.label ?? "Navigation",
           "data-orientation": orientation,
           "data-state": openId === undefined ? "closed" : "open",
+          "data-open": openId === undefined ? undefined : "",
           "data-slot": "navigation-menu",
         }),
         bind: bindNavigationRoot,
@@ -516,6 +517,7 @@ export const navigationMenuPrimitive = definePrimitive<
             "data-part": "item",
             "data-slot": "navigation-menu-item",
             "data-state": open ? "open" : "closed",
+            "data-open": open ? "" : undefined,
           };
         },
       },
@@ -547,6 +549,7 @@ export const navigationMenuPrimitive = definePrimitive<
             "aria-expanded": open ? "true" : "false",
             "data-value": item.id,
             "data-state": open ? "open" : "closed",
+            "data-open": open ? "" : undefined,
             // Exactly one trigger is tabbable, which is the bar's roving stop.
             tabindex: item.id === tabStop ? "0" : "-1",
           };
@@ -595,6 +598,7 @@ export const navigationMenuPrimitive = definePrimitive<
             id: panelId(item.id),
             "aria-labelledby": buttonId(item.id),
             "data-state": open ? "open" : "closed",
+            "data-open": open ? "" : undefined,
             "data-menu-panel": item.id,
             tabindex: -1,
             // Every panel exists so aria-controls resolves; content is only
@@ -612,6 +616,7 @@ export const navigationMenuPrimitive = definePrimitive<
           "data-slot": "navigation-menu-viewport",
           "data-orientation": orientation,
           "data-state": visibleOpen === undefined ? "closed" : "open",
+          "data-open": visibleOpen === undefined ? undefined : "",
           // Closed means out of the way; the open panel is the only content the
           // adapter renders inside it.
           hidden: visibleOpen === undefined ? true : undefined,
@@ -627,6 +632,7 @@ export const navigationMenuPrimitive = definePrimitive<
           "data-slot": "navigation-menu-indicator",
           "data-orientation": orientation,
           "data-state": visibleOpen === undefined ? "closed" : "open",
+          "data-open": visibleOpen === undefined ? undefined : "",
         }),
         bind: bindNavigationIndicator,
       },

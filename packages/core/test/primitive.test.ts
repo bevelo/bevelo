@@ -432,4 +432,13 @@ describe("instance lifecycle", () => {
     instance.api.toggle();
     expect(seen).toHaveLength(1);
   });
+
+  it("restores definition defaults when update() passes undefined for a defaulted option", () => {
+    const instance = starPrimitive({ count: 7 });
+    expect(instance.options().count).toBe(7);
+    instance.update({ count: undefined });
+    expect(instance.options().count).toBe(3);
+    expect(instance.part("star", { index: 2 })).toBeDefined();
+    instance.dispose();
+  });
 });

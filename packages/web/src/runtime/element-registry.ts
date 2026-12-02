@@ -1,6 +1,6 @@
 // The element registry, behind one guard.
 //
-// "Importing @ui-kit/web must not touch a document" is what makes the package
+// "Importing @bevelo/web must not touch a document" is what makes the package
 // SSR-safe, and the sharp edge is registration: a generated element file calls
 // `defineElement` at module top level, so on a server with no DOM that call is
 // the difference between a render and a `ReferenceError`. Every access to

@@ -4,10 +4,10 @@
 //
 // @stable — follows semver.
 
-import { createFrameLoop } from "@ui-kit/runtime";
-import type { FrameLoop } from "@ui-kit/runtime";
-import { createScheduler } from "@ui-kit/motion";
-import type { Driver } from "@ui-kit/motion";
+import { getDocumentRuntime } from "@bevelo/runtime";
+import type { FrameLoop } from "@bevelo/runtime";
+import { createScheduler } from "@bevelo/motion";
+import type { Driver } from "@bevelo/motion";
 
 /** Every refusal in the bridge throws the same typed error with one prefix. */
 export function refuse(message: string): never {
@@ -46,10 +46,7 @@ export const NOOP: () => void = () => { };
  * every compat-* module shares the same singleton rather than each building
  * its own rAF chain. Lazily, so importing on a server builds no loop.
  */
-let ownedFrame: FrameLoop | null = null;
-
 export function compatFrame(frame: FrameLoop | undefined): FrameLoop {
   if (frame !== undefined) return frame;
-  ownedFrame ??= createFrameLoop();
-  return ownedFrame;
+  return getDocumentRuntime().frame;
 }

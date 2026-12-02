@@ -2,9 +2,11 @@
 // mapped reports, property overrides on attribute-bound options, SSR
 // serialization skips, and hydration focus-path misses.
 
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { UiDialogElement } from "../src/elements/dialog";
+import { UiPopoverElement } from "../src/elements/popover";
+import { UiTabsElement } from "../src/elements/tabs";
 import { UiTooltipElement } from "../src/elements/tooltip";
 
 function mount<C extends HTMLElement>(element: C): C {
@@ -56,7 +58,7 @@ describe("property overrides on attribute-bound options", () => {
 describe("hydration focus restoration edge cases", () => {
   it("hydrates without throwing when the client tree has no node at the focused position", async () => {
     const { defineStrictElement } = await import("../src/strict/element");
-    const { buttonPrimitive } = await import("@ui-kit/core/primitives/button");
+    const { buttonPrimitive } = await import("@bevelo/core/primitives/button");
     document.body.innerHTML = '<ui-edge-probe hydrate><div><span><button type="button">deep</button></span></div></ui-edge-probe>';
     const host = document.body.querySelector("ui-edge-probe") as HTMLElement;
     const deep = host.querySelector("button") as HTMLButtonElement;
@@ -72,5 +74,22 @@ describe("hydration focus restoration edge cases", () => {
     flush();
     expect((host as unknown as { hydrated: boolean }).hydrated).toBe(true);
     expect(document.activeElement).not.toBe(deep);
+  });
+
+  it("preserves native Element prototype properties like children and id when primitives reserve those option names", () => {
+    const popover = new UiPopoverElement();
+    popover.id = "pop-native";
+    document.body.append(popover);
+    flush();
+    expect(popover.id).toBe("pop-native");
+    expect(typeof popover.children[Symbol.iterator]).toBe("function");
+    expect([...popover.children]).toEqual([]);
+
+    const tabs = new UiTabsElement();
+    tabs.id = "tabs-native";
+    document.body.append(tabs);
+    flush();
+    expect(tabs.id).toBe("tabs-native");
+    expect(typeof tabs.children[Symbol.iterator]).toBe("function");
   });
 });

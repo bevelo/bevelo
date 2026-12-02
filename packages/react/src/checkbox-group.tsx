@@ -1,9 +1,10 @@
 /**
  * @stable
  */
-import { createElement, Fragment, type CSSProperties, type ReactNode, type Ref } from "react";
-import { checkboxGroupPrimitive } from "@ui-kit/core";
-import type { CheckboxGroupItem } from "@ui-kit/core";
+import { createElement, Fragment, useMemo, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { checkboxGroupPrimitive } from "@bevelo/core";
+import type { CheckboxGroupItem } from "@bevelo/core";
+import { CheckboxGroupScopeContext } from "./checkbox-group-context";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
@@ -42,11 +43,17 @@ export type CheckboxGroupProps = {
   label?: string;
   /** The boxes, in render order. The reported list follows this order. */
   items?: readonly CheckboxGroupItem[];
+  /** Explicit member values for compound parent select-all checkboxes. */
+  allValues?: readonly string[];
+  name?: string;
+  required?: boolean;
+  controller?: unknown;
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
   onChange?: (ids: string[]) => void;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
   onValueChange?: (ids: string[]) => void;
+  children?: ReactNode;
   id?: string;
   className?: string;
   style?: CSSProperties;
@@ -103,16 +110,59 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
     defaultValue,
     label = "",
     items = [],
+    allValues,
+    name: _name,
+    required: _required,
+    controller: _controller,
     orientation = "vertical",
     disabled = false,
     onChange,
     onValueChange,
+    children,
     className,
     style,
     render,
     ref: hostRef,
     ...element
   } = props;
+
+  const [uncontrolledIds, setUncontrolledIds] = useState<readonly string[]>(() => defaultValue ?? []);
+  const currentIds = value ?? uncontrolledIds;
+  const knownAll = useMemo(() => allValues ?? [], [allValues]);
+
+  const setGroupIds = (next: string[]): void => {
+    if (disabled) return;
+    if (value === undefined) {
+      setUncontrolledIds(next);
+    }
+    onChange?.(next);
+    onValueChange?.(next);
+  };
+
+  const scope = useMemo(
+    () => ({
+      isChecked: (id: string) => currentIds.includes(id),
+      isParentChecked: () =>
+        knownAll.length > 0 && knownAll.every((id) => currentIds.includes(id)),
+      isParentIndeterminate: () => {
+        if (knownAll.length === 0) return false;
+        const count = knownAll.filter((id) => currentIds.includes(id)).length;
+        return count > 0 && count < knownAll.length;
+      },
+      toggleValue: (id: string) => {
+        const exists = currentIds.includes(id);
+        const next = exists ? currentIds.filter((item) => item !== id) : [...currentIds, id];
+        setGroupIds(next);
+      },
+      toggleAll: () => {
+        if (knownAll.length === 0) return;
+        const allSelected = knownAll.every((id) => currentIds.includes(id));
+        setGroupIds(allSelected ? [] : [...knownAll]);
+      },
+      disabled,
+    }),
+    [currentIds, knownAll, disabled],
+  );
 
   const handle = usePrimitive(checkboxGroupPrimitive, {
     ...(value === undefined ? {} : { value }),
@@ -125,21 +175,29 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
     ...(onValueChange === undefined ? {} : { onValueChange }),
   });
 
-  const rows = items.map((item, index) =>
-    createElement(CheckboxGroupRow, {
-      key: item.id,
-      handle: handle as unknown as GroupHandle,
-      index,
-      item,
-    }),
-  );
+  const rows =
+    children !== undefined
+      ? children
+      : items.map((item, index) =>
+          createElement(CheckboxGroupRow, {
+            key: item.id,
+            handle: handle as unknown as GroupHandle,
+            index,
+            item,
+          }),
+        );
 
-  return usePart<Record<string, unknown>>(
+  const root = usePart<Record<string, unknown>>(
     handle as never,
     "root",
     { ...element, className, style, ...(hostRef === undefined ? {} : { ref: hostRef }), children: rows },
     render,
   );
+
+  if (children === undefined) {
+    return root;
+  }
+  return createElement(CheckboxGroupScopeContext.Provider, { value: scope }, root);
 }
 
 export { CheckboxGroupRoot, CheckboxGroupIndicator, CheckboxGroupCheckbox, CheckboxGroupGroup } from "./checkbox-group-parts";

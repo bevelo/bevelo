@@ -6,8 +6,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createManualScheduler } from "@ui-kit/motion";
-import type { Schedule, ScheduleHandle } from "@ui-kit/core";
+import { createManualScheduler } from "@bevelo/motion";
+import type { Schedule, ScheduleHandle } from "@bevelo/core";
 import { Carousel } from "../src/carousel";
 import { ImageCropper } from "../src/image-cropper";
 import { Resizable } from "../src/resizable";

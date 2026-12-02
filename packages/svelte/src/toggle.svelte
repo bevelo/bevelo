@@ -2,8 +2,8 @@
   // The Svelte adapter for `Toggle` on the headless path: the primitive owns
   // the pressed machine; Svelte owns the one element. The icon prop is the
   // description channel when it is a Child list.
-  import { togglePrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { togglePrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -14,11 +14,12 @@
     onChange = undefined, onPressedChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(togglePrimitive, () => ({
     pressed, defaultPressed, disabled, label: label ?? "", ariaLabel, labelledBy,
     onChange: onChange ?? onchange,
     onPressedChange: onPressedChange ?? onpressedchange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const iconPart = $derived(handle.part("icon"));

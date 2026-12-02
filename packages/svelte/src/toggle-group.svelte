@@ -4,8 +4,8 @@
   // RTL needs the capture-phase interception: the machine's arrow table is LTR,
   // so in a right-to-left subtree the keys swap direction before it ever sees
   // them, and the adapter does the stepping itself.
-  import { toggleGroupPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { toggleGroupPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -16,12 +16,13 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(toggleGroupPrimitive, () => ({
     value, defaultValue: defaultValue ?? [], type, orientation, disabled, items,
     label, id,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const rows = $derived(items as readonly { value: string; label: string; icon?: readonly Child[] }[]);

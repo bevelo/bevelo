@@ -6,12 +6,12 @@
 
 import { createContext, splitProps, useContext } from "solid-js";
 import type { JSX } from "solid-js";
-import { sortableStrictPrimitive } from "@ui-kit/core/primitives/sortable-strict";
+import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
 import type {
   PrimitiveSortableStrictApi,
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictState,
-} from "@ui-kit/core/primitives/sortable-strict";
+} from "@bevelo/core/primitives/sortable-strict";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, HeadlessPropsSource, PartOptions } from "./headless";
 

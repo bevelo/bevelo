@@ -1,10 +1,10 @@
 <script lang="ts">
   // The Svelte adapter for `SegmentedControl` on the headless path: the
   // primitive owns the selection and the arrow-key machine (`directionForKey`
-  // injected from @ui-kit/dom, the RTL-aware probe); Svelte owns the row. A
+  // injected from @bevelo/dom, the RTL-aware probe); Svelte owns the row. A
   // prevented default on keydown is the machine saying it moved — the probe
   // puts focus on the active segment.
-  import { segmentedControlPrimitive } from "@ui-kit/core";
+  import { segmentedControlPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -14,11 +14,12 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(segmentedControlPrimitive, () => ({
     value, defaultValue: defaultValue ?? "", disabled, orientation, label, items,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const rows = $derived(items as readonly { value: string; label: string }[]);

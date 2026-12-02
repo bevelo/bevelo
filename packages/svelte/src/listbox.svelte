@@ -2,8 +2,8 @@
   // The Svelte adapter for `Listbox` on the headless path: the primitive owns
   // the selection machine and the typeahead; Svelte owns the rows. A row click
   // hands focus back to the root so the typeahead keeps working.
-  import { listboxPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { listboxPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -24,11 +24,12 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(listboxPrimitive, () => ({
     value, defaultValue, multiple, disabled, label, options, indicator, id,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as {
     sections(): readonly {

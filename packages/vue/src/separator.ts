@@ -5,7 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { separatorPrimitive } from "@ui-kit/core";
+import { separatorPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Separator = defineComponent({

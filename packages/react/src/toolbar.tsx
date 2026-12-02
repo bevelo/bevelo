@@ -1,21 +1,22 @@
 /**
  * @stable
  */
-import { createElement } from "react";
+import { createElement, useMemo, useRef } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import type { ToolbarItem } from "@ui-kit/core";
-import { toolbarPrimitive } from "@ui-kit/core/primitives/toolbar";
+import type { ToolbarItem } from "@bevelo/core";
+import { toolbarPrimitive } from "@bevelo/core/primitives/toolbar";
 import type {
   PrimitiveToolbarApi,
   PrimitiveToolbarOptions,
   PrimitiveToolbarState,
-} from "@ui-kit/core/primitives/toolbar";
+} from "@bevelo/core/primitives/toolbar";
 import { descriptionNodes } from "./describe";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
+import { ToolbarRoot } from "./toolbar-parts";
 
 // The headless path for a toolbar.
 //
@@ -40,14 +41,21 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 // passes a controller from `createToolbarController()` as the `controller` prop
 // and calls `focusItem(value)` on it.
 
+export type ToolbarApi = PrimitiveToolbarApi & {
+  focus(): void;
+};
+
 export type ToolbarProps = {
   /** Which arrow pair moves; also announced to assistive technology. */
   orientation?: "horizontal" | "vertical";
   /** Disables the whole group, not just its look. */
   disabled?: boolean;
+  /** Whether arrow navigation wraps from end to start. */
+  loop?: boolean;
   /** Accessible name of the toolbar. */
   label?: string;
   items?: readonly ToolbarItem[];
+  children?: ReactNode;
   /** Reports an activated item. The host owns whatever that action does. */
   onClick?: (value: string) => void;
   /** Older name for `onClick`; folded by the primitive, one call per gesture. */
@@ -56,8 +64,8 @@ export type ToolbarProps = {
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>;
   /** The toolbar's element. */
   ref?: Ref<HTMLElement>;
-  /** Receives the component's api (`focusItem`, `trackFocus`, `activeValue`) while mounted. */
-  controller?: Controller<PrimitiveToolbarApi>;
+  /** Receives the component's api (`focus`, `focusItem`, `trackFocus`, `activeValue`) while mounted. */
+  controller?: Controller<ToolbarApi>;
   className?: string;
   style?: CSSProperties;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
@@ -126,12 +134,88 @@ function ToolbarNode(props: {
   );
 }
 
-export function Toolbar(props: ToolbarProps): ReactElement | null {
+function mergeRefs<T>(a: Ref<T> | undefined, b: { current: T | null }): (node: T | null) => void {
+  return (node) => {
+    b.current = node;
+    if (typeof a === "function") a(node);
+    else if (a && typeof a === "object") (a as { current: T | null }).current = node;
+  };
+}
+
+function focusToolbarNode(root: HTMLElement | null): void {
+  if (!root) return;
+  const item = root.querySelector<HTMLElement>(
+    "[data-toolbar-item], button:not([disabled]), a[href], input:not([disabled]), [tabindex='0']",
+  );
+  (item ?? root).focus();
+}
+
+function ToolbarCompound(props: ToolbarProps): ReactElement {
   const {
     orientation,
     disabled,
+    loop: _loop,
+    label,
+    children,
+    onClick,
+    onAction,
+    render,
+    ref: hostRef,
+    controller,
+    className,
+    style,
+    ...element
+  } = props;
+  const rootElRef = useRef<HTMLElement | null>(null);
+  const [innerController] = useStateOrRef();
+  const controllerApi = useMemo<ToolbarApi>(
+    () => ({
+      get activeValue() {
+        return innerController.activeValue ?? "";
+      },
+      focusItem: (v) => innerController.focusItem(v),
+      trackFocus: (v) => innerController.trackFocus(v),
+      focus: () => focusToolbarNode(rootElRef.current),
+    }),
+    [innerController],
+  );
+  useControllerAttach(controller, controllerApi);
+
+  return createElement(ToolbarRoot, {
+    ...element,
+    ...(orientation === undefined ? {} : { orientation }),
+    ...(disabled === undefined ? {} : { disabled }),
+    ...(label === undefined ? {} : { label }),
+    ...(onClick === undefined ? {} : { onClick }),
+    ...(onAction === undefined ? {} : { onAction }),
+    ...(className === undefined ? {} : { className }),
+    ...(style === undefined ? {} : { style }),
+    ...(render === undefined ? {} : { render }),
+    ref: mergeRefs(hostRef, rootElRef),
+    controller: innerController,
+    children,
+  } as never) as ReactElement;
+}
+
+function useStateOrRef(): [Controller<PrimitiveToolbarApi>] {
+  const ref = useRef<Controller<PrimitiveToolbarApi> | null>(null);
+  if (ref.current === null) {
+    ref.current = createController<PrimitiveToolbarApi>();
+  }
+  return [ref.current];
+}
+
+export function Toolbar(props: ToolbarProps): ReactElement | null {
+  if (props.items === undefined && props.children !== undefined) {
+    return createElement(ToolbarCompound, props);
+  }
+  const {
+    orientation,
+    disabled,
+    loop: _loop,
     label,
     items,
+    children: _children,
     onClick,
     onAction,
     render,
@@ -142,6 +226,7 @@ export function Toolbar(props: ToolbarProps): ReactElement | null {
     ...element
   } = props;
 
+  const rootElRef = useRef<HTMLElement | null>(null);
   const handle = usePrimitive(toolbarPrimitive, {
     ...(orientation === undefined ? {} : { orientation }),
     ...(disabled === undefined ? {} : { disabled }),
@@ -152,7 +237,14 @@ export function Toolbar(props: ToolbarProps): ReactElement | null {
   });
 
   const api = handle.api;
-  useControllerAttach(controller, api);
+  const controllerApi = useMemo<ToolbarApi>(
+    () => ({
+      ...api,
+      focus: () => focusToolbarNode(rootElRef.current),
+    }),
+    [api],
+  );
+  useControllerAttach(controller, controllerApi);
   const entries: ReactNode[] = (items ?? []).map((item) =>
     createElement(ToolbarNode, {
       key: item.value,
@@ -168,7 +260,7 @@ export function Toolbar(props: ToolbarProps): ReactElement | null {
       ...element,
       ...(className === undefined ? {} : { className }),
       ...(style === undefined ? {} : { style }),
-      ref: hostRef,
+      ref: mergeRefs(hostRef, rootElRef),
       children: entries,
     },
     render as never,
@@ -187,6 +279,6 @@ export {
 export type { ToolbarRootProps } from "./toolbar-parts";
 
 /** A controller for a `Toolbar`: its api, once the toolbar is mounted. */
-export function createToolbarController(): Controller<PrimitiveToolbarApi> {
-  return createController<PrimitiveToolbarApi>();
+export function createToolbarController(): Controller<ToolbarApi> {
+  return createController<ToolbarApi>();
 }

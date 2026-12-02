@@ -57,7 +57,7 @@ export type AdapterCleanup = () => void;
 
 /** The channel the kit's portalled overlays live on; the layer root the platform
  * already creates carries it. */
-const LAYER_ROOT_ATTRIBUTE = "data-example";
+const LAYER_ROOT_ATTRIBUTE = "data-ui-layer-root";
 /** The channel a live region carries, in either priority. */
 const ANNOUNCER_ATTRIBUTE = "data-ui-kit-announcer";
 
@@ -944,6 +944,33 @@ export function applyInertRegions(doc: Document, options: InertRegionsOptions = 
     }
     element.setAttribute("inert", "");
     applied.push(element);
+  }
+  const exemptSet = new Set(except);
+  const containsExempt = (node: Element): boolean =>
+    except.some((target) => target === node || node.contains(target));
+  for (const target of except) {
+    let branch: Element | null = target;
+    let parent = branch.parentElement;
+    while (parent !== null && parent !== body && body.contains(parent)) {
+      for (const sibling of [...parent.children]) {
+        if (!(sibling instanceof Element) || sibling === branch) {
+          continue;
+        }
+        if (
+          sibling.hasAttribute(LAYER_ROOT_ATTRIBUTE) ||
+          sibling.hasAttribute(ANNOUNCER_ATTRIBUTE) ||
+          sibling.hasAttribute("inert") ||
+          exemptSet.has(sibling) ||
+          containsExempt(sibling)
+        ) {
+          continue;
+        }
+        sibling.setAttribute("inert", "");
+        applied.push(sibling);
+      }
+      branch = parent;
+      parent = branch.parentElement;
+    }
   }
   return () => {
     for (const element of applied) {

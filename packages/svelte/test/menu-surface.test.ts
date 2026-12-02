@@ -2,7 +2,7 @@
 // the point anchor, the attribute writer, and the gesture wiring.
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { bindSurface, pointAnchor, writeSurface, POINT_ANCHOR_ATTRIBUTE } from "@ui-kit/core/bindings/menu-panel";
+import { bindSurface, pointAnchor, writeSurface, POINT_ANCHOR_ATTRIBUTE } from "@bevelo/core/bindings/menu-panel";
 
 // jsdom ships no PointerEvent; the gestures listen for it.
 if (typeof globalThis.PointerEvent === "undefined") {

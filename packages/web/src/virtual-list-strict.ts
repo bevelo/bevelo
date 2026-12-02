@@ -5,15 +5,15 @@
 //
 // @experimental — proof adapter; the shape may change in any minor release.
 
-import { createVirtualListBinding } from "@ui-kit/core/bindings/virtual-list";
-import { virtualListPrimitive } from "@ui-kit/core/primitives/virtual-list";
+import { createVirtualListBinding } from "@bevelo/core/bindings/virtual-list";
+import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
 import type {
   PrimitiveVirtualListApi,
   PrimitiveVirtualListOptions,
   PrimitiveVirtualListState,
   VirtualListAlign,
-} from "@ui-kit/core/primitives/virtual-list";
-import type { AttrValue } from "@ui-kit/core/description";
+} from "@bevelo/core/primitives/virtual-list";
+import type { AttrValue } from "@bevelo/core/description";
 import { elementBase, hasElementRegistry, registerElement } from "./runtime/index";
 
 type Instance = ReturnType<typeof virtualListPrimitive>;

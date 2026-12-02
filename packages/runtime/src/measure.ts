@@ -46,19 +46,23 @@ interface Matrix2d {
   readonly f: number;
 }
 
+function computedStyleOf(element: Element): CSSStyleDeclaration | null {
+  const view = element.ownerDocument.defaultView;
+  if (view) {
+    return view.getComputedStyle(element);
+  }
+  if (typeof globalThis.getComputedStyle === "function") {
+    return globalThis.getComputedStyle(element);
+  }
+  return null;
+}
+
 /**
  * The element's computed transform, or `none`. Read from the element's own view
  * rather than the global one: an element can belong to another document (an iframe, a
  * parsed fragment) and must be measured by that document's styles.
  */
-function computedTransform(element: Element): string {
-  const view = element.ownerDocument.defaultView;
-  let style: CSSStyleDeclaration | null = null;
-  if (view) {
-    style = view.getComputedStyle(element);
-  } else if (typeof globalThis.getComputedStyle === "function") {
-    style = globalThis.getComputedStyle(element);
-  }
+function computedTransform(element: Element, style: CSSStyleDeclaration | null = computedStyleOf(element)): string {
   const transform: unknown = style === null ? undefined : style.transform;
   // A DOM double (a test stub, a very old engine) may not carry the property at all;
   // treating that as no transform keeps a measurement from failing for a reason that
@@ -144,9 +148,7 @@ function invertibleMatrix(transform: string): Matrix2d | null {
  * returned rather than treated as top-left, because the top-left assumption is exactly
  * the bug this function exists to avoid.
  */
-function computedOrigin(element: Element): readonly [string, string] {
-  const view = element.ownerDocument.defaultView;
-  const style = view ? view.getComputedStyle(element) : null;
+function computedOrigin(element: Element, style: CSSStyleDeclaration | null = computedStyleOf(element)): readonly [string, string] {
   const value: unknown = style === null ? undefined : style.transformOrigin;
   if (typeof value !== "string" || value.trim() === "") return ["50%", "50%"];
   const parts = value.trim().split(/\s+/);
@@ -167,7 +169,8 @@ function originPixels(token: string, layoutSize: number): number {
 
 /** The element's layout box, or null when its own transform cannot be undone. */
 function layoutBoxOf(element: Element, rect: Rect): Rect | null {
-  const transform = computedTransform(element).trim();
+  const style = computedStyleOf(element);
+  const transform = computedTransform(element, style).trim();
   // jsdom's CSSOM does not resolve the initial value, so a real "no transform" can arrive
   // as an empty string rather than "none"; both mean identity.
   if (transform === "" || transform === "none") return rect;
@@ -179,7 +182,7 @@ function layoutBoxOf(element: Element, rect: Rect): Rect | null {
   // and the origin resolves against that size exactly.
   const width = rect.width / scaleX;
   const height = rect.height / scaleY;
-  const [originX, originY] = computedOrigin(element);
+  const [originX, originY] = computedOrigin(element, style);
   const offsetX = originPixels(originX, width);
   const offsetY = originPixels(originY, height);
 
@@ -244,6 +247,7 @@ export function getTransformAgnosticClientRect(element: Element): Rect {
 
 /** What the cache keeps per element; the two boxes are cached separately. */
 interface Entry {
+  epoch: number;
   layout?: Rect;
   painted?: Rect;
 }
@@ -257,8 +261,9 @@ function resolveDocument(): Document | null {
 /** Creates the cache for a document. Observers are installed lazily on first read. */
 export function createRectCache(doc?: Document): RectCache {
   const documentRef = doc ?? resolveDocument();
-  const entries = new Map<Element, Entry>();
+  const entries = new WeakMap<Element, Entry>();
   const listeners = new Set<() => void>();
+  let epoch = 0;
   let version = 0;
   let disposed = false;
   let observing = false;
@@ -266,13 +271,13 @@ export function createRectCache(doc?: Document): RectCache {
 
   function invalidate(element?: Element): void {
     if (disposed) return;
-    if (element === undefined) entries.clear();
+    if (element === undefined) epoch += 1;
     else entries.delete(element);
     version += 1;
     // Clear first, then notify: a listener that re-reads must measure again instead of
     // reading the rect it was just told is stale. Iterate a copy, so a listener that
     // unsubscribes from inside the callback cannot skip the next one.
-    for (const listener of listeners) listener();
+    for (const listener of [...listeners]) listener();
   }
 
   function invalidateAll(): void {
@@ -302,7 +307,8 @@ export function createRectCache(doc?: Document): RectCache {
       return getClientRect(element, options);
     }
     const layout = options?.ignoreTransform !== false;
-    const cached = entries.get(element);
+    const rawCached = entries.get(element);
+    const cached = rawCached !== undefined && rawCached.epoch === epoch ? rawCached : undefined;
     const hit = layout ? cached?.layout : cached?.painted;
     if (hit !== undefined) return hit;
     observe();
@@ -318,7 +324,7 @@ export function createRectCache(doc?: Document): RectCache {
     // copy per read, which allocates on the hot path to protect against a bug the type
     // system already forbids.
     const rect: Readonly<Rect> = Object.freeze(measured.rect);
-    const entry = cached ?? {};
+    const entry = cached ?? { epoch };
     if (layout) entry.layout = rect;
     else entry.painted = rect;
     if (cached === undefined) entries.set(element, entry);
@@ -342,9 +348,9 @@ export function createRectCache(doc?: Document): RectCache {
     if (resizeTarget !== null) resizeTarget.removeEventListener("resize", invalidateAll);
     resizeTarget = null;
     observing = false;
-    // Drop the cache and the listeners: keeping either would keep every measured element
-    // alive for the life of the page after its owner is gone.
-    entries.clear();
+    // Drop the cache and the listeners: advancing epoch drops logical entries while
+    // WeakMap allows GC of detached elements without waiting.
+    epoch += 1;
     listeners.clear();
   }
 

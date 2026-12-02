@@ -3,7 +3,7 @@
  */
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import type { SortableItem } from "@ui-kit/core";
+import type { SortableItem } from "@bevelo/core";
 import type { RenderProp } from "./primitive";
 import {
   SortableStrictRoot,

@@ -10,8 +10,8 @@
 
 import { For } from "solid-js";
 import type { JSX } from "solid-js";
-import { stepsPrimitive } from "@ui-kit/core";
-import type { PrimitiveOptions, StepItem } from "@ui-kit/core";
+import { stepsPrimitive } from "@bevelo/core";
+import type { PrimitiveOptions, StepItem } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { hostProps } from "./headless-props";

@@ -25,7 +25,7 @@
 // @stable — follows semver.
 
 import type { ReactElement, ReactNode, Ref } from "react";
-import { buttonGroupPrimitive } from "@ui-kit/core/primitives/button";
+import { buttonGroupPrimitive } from "@bevelo/core/primitives/button";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 

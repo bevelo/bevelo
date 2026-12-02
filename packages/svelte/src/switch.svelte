@@ -2,8 +2,8 @@
   // The Svelte adapter for `Switch` on the headless path: the primitive owns
   // the toggle machine; Svelte owns the elements. A labelled switch wraps the
   // control in the label part so the text activates it.
-  import { switchPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { switchPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
   import HiddenInput from "./hidden-input.svelte";
@@ -17,13 +17,14 @@
     onChange = undefined, onCheckedChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(switchPrimitive, () => ({
     checked, defaultChecked, disabled, readOnly, invalid, label, ariaLabel,
     labelledBy, name, value, form,
     indicator: indicator !== undefined,
     onChange: onChange ?? onchange,
     onCheckedChange: onCheckedChange ?? oncheckedchange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const labelPart = $derived(handle.part("label"));

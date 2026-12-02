@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
+import { getDocumentRuntime } from "@bevelo/runtime";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -159,5 +160,70 @@ describe("layoutDependency", () => {
       root?.render(make());
     });
     expect(element.style.transform).toContain("translate(");
+  });
+
+  it("divides borderRadius by scale and uses valid CSS slash syntax", () => {
+    const box = { x: 0, y: 0, width: 100, height: 100 };
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => ({ ...box, top: box.y, left: box.x, right: box.x + box.width, bottom: box.y + box.height }) as DOMRect,
+    );
+    const make = (): React.ReactElement =>
+      createElement(motion.div as never, { "data-box": "", layout: true, style: { borderRadius: "16px" } } as never);
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => { root?.render(make()); });
+    const element = document.querySelector("[data-box]") as HTMLElement;
+    const setProp = vi.spyOn(element.style, "setProperty");
+    box.width = 200;
+    act(() => { root?.render(make()); });
+    // delta.scaleX = 0.5, delta.scaleY = 1 -> 16/0.5 = 32px, 16/1 = 16px -> "32px / 16px".
+    expect(setProp).toHaveBeenCalledWith("border-radius", "32px / 16px");
+  });
+
+  it("ignores child transitionend events and skips FLIP under reduced motion", () => {
+    const box = { x: 0, y: 0, width: 100, height: 50 };
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => ({ ...box, top: box.y, left: box.x, right: box.x + box.width, bottom: box.y + box.height }) as DOMRect,
+    );
+    const make = (): React.ReactElement =>
+      createElement(
+        motion.div as never,
+        { "data-box": "", layout: true, transition: { duration: 0.2, ease: "linear" } } as never,
+        createElement("span", { "data-child": "" }),
+      );
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => { root?.render(make()); });
+    const element = document.querySelector("[data-box]") as HTMLElement;
+    const child = document.querySelector("[data-child]") as HTMLElement;
+    box.x = 60;
+    let raf: FrameRequestCallback | undefined;
+    vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => {
+      raf = cb;
+      return 1;
+    });
+    act(() => { root?.render(make()); });
+    act(() => { raf?.(0); });
+    // Child transitionend must NOT clear parent flip.
+    child.dispatchEvent(new Event("transitionend", { bubbles: true }));
+    expect(element.style.transition).toContain("transform");
+    // Own transitionend cleans up.
+    element.dispatchEvent(new Event("transitionend", { bubbles: true }));
+    expect(element.style.transform).toBe("");
+
+    // Reset runtime environment with prefers-reduced-motion: reduce and verify FLIP is skipped.
+    getDocumentRuntime().dispose();
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }),
+    });
+    box.x = 120;
+    act(() => { root?.render(make()); });
+    expect(element.style.transform).toBe("");
+    getDocumentRuntime().dispose();
+    delete (window as { matchMedia?: unknown }).matchMedia;
   });
 });

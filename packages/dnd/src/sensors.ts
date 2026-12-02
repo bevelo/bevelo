@@ -28,7 +28,7 @@ export type CancelReason = "escape" | "pointercancel" | "released" | "external" 
 export type DragEvent =
   | { readonly type: "start"; readonly id: string; readonly atTime: number }
   | { readonly type: "activate" }
-  | { readonly type: "move"; readonly by: Point }
+  | { readonly type: "move"; readonly by: Point; readonly pointer?: Point }
   | { readonly type: "drop" }
   | { readonly type: "cancel"; readonly reason: CancelReason }
   | { readonly type: "settle" };
@@ -194,7 +194,7 @@ export function createPointerSensor(
     const by = { x: event.at.x - current.last.x, y: event.at.y - current.last.y };
     return {
       state: { ...current, last: event.at },
-      emit: [{ type: "move", by }],
+      emit: [{ type: "move", by, pointer: event.at }],
     };
   };
 }

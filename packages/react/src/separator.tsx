@@ -7,7 +7,7 @@
  * between them.
  */
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { separatorPrimitive } from "@ui-kit/core";
+import { separatorPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 

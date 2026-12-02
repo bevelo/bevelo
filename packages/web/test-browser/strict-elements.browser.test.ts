@@ -1,11 +1,20 @@
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vitest/browser";
-import { UiDialogElement } from "../src/elements/dialog";
+import {
+  UiAlertDialogCloseElement,
+  UiAlertDialogElement,
+  UiAlertDialogTriggerElement,
+} from "../src/elements/alert-dialog";
+import {
+  UiDialogCloseElement,
+  UiDialogElement,
+  UiDialogTriggerElement,
+} from "../src/elements/dialog";
 import { UiTabsElement } from "../src/elements/tabs";
 import { UiTooltipElement } from "../src/elements/tooltip";
-import { UiPopoverElement } from "../src/elements/popover";
-import { buttonPrimitive } from "@ui-kit/core/primitives/button";
+import { UiPopoverElement, UiPopoverTriggerElement } from "../src/elements/popover";
+import { buttonPrimitive } from "@bevelo/core/primitives/button";
 import { defineStrictElement } from "../src/strict/element";
 
 function mount<C extends HTMLElement>(element: C): C {
@@ -316,5 +325,89 @@ describe("select and menu dismissal fidelity", () => {
     document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
     flush();
     expect(element.isConnected).toBe(true);
+  });
+
+  it("promotes open dialog and nested popover into browser native Top Layer (popover=manual)", () => {
+    const trigger = new UiDialogTriggerElement();
+    trigger.setAttribute("for", "top-dlg");
+    trigger.textContent = "Open";
+
+    const dialog = new UiDialogElement();
+    dialog.id = "top-dlg";
+    dialog.setAttribute("label", "Top Layer Dialog");
+
+    const popTrigger = new UiPopoverTriggerElement();
+    popTrigger.setAttribute("for", "nested-pop");
+    popTrigger.textContent = "Details";
+
+    const pop = new UiPopoverElement();
+    pop.id = "nested-pop";
+    pop.textContent = "Nested popover";
+
+    const closeBtn = new UiDialogCloseElement();
+    closeBtn.setAttribute("action", "save");
+    closeBtn.textContent = "Done";
+
+    dialog.append(popTrigger, pop, closeBtn);
+    document.body.append(trigger, dialog);
+    flush();
+
+    trigger.click();
+    flush();
+
+    const panel = document.querySelector<HTMLElement>('[data-portal="ui-dialog"] [role="dialog"]');
+    const backdrop = document.querySelector<HTMLElement>('[data-portal="ui-dialog"] [data-dialog-backdrop]');
+    expect(panel?.getAttribute("popover")).toBe("manual");
+    expect(backdrop?.getAttribute("popover")).toBe("manual");
+    expect(panel?.matches(":popover-open")).toBe(true);
+    expect(backdrop?.matches(":popover-open")).toBe(true);
+
+    popTrigger.click();
+    flush();
+    const popEl = document.querySelector<HTMLElement>('[data-portal="ui-popover"] [role="dialog"]');
+    expect(popEl?.getAttribute("popover")).toBe("manual");
+    expect(popEl?.matches(":popover-open")).toBe(true);
+
+    closeBtn.click();
+    flush();
+    expect(dialog.api.isOpen()).toBe(false);
+    expect(panel?.matches(":popover-open")).toBe(false);
+  });
+
+  it("wires alert-dialog trigger and close parts with waitUntil in a real browser", async () => {
+    const trigger = new UiAlertDialogTriggerElement();
+    trigger.setAttribute("for", "top-alert");
+    trigger.textContent = "Warn";
+
+    const alertDlg = new UiAlertDialogElement();
+    alertDlg.id = "top-alert";
+    alertDlg.setAttribute("label", "Alert");
+
+    const closeBtn = new UiAlertDialogCloseElement();
+    closeBtn.setAttribute("for", "top-alert");
+    closeBtn.setAttribute("action", "confirm");
+    closeBtn.textContent = "Confirm";
+    let finish!: () => void;
+    closeBtn.addEventListener("ui-action", (event) => {
+      const detail = (event as CustomEvent<{ waitUntil(p: Promise<unknown>): void }>).detail;
+      detail.waitUntil(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      );
+    });
+
+    document.body.append(trigger, alertDlg, closeBtn);
+    flush();
+    trigger.click();
+    flush();
+    expect(alertDlg.api.isOpen()).toBe(true);
+    closeBtn.click();
+    expect(closeBtn.getAttribute("aria-busy")).toBe("true");
+    expect(alertDlg.api.isOpen()).toBe(true);
+    finish();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    flush();
+    expect(alertDlg.api.isOpen()).toBe(false);
   });
 });

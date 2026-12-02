@@ -3,7 +3,7 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { sliderPrimitive } from "@ui-kit/core/primitives/slider";
+import { sliderPrimitive } from "@bevelo/core/primitives/slider";
 import { defineStrictElement } from "../strict/element";
 
 export const UiSliderElement = defineStrictElement(sliderPrimitive, {

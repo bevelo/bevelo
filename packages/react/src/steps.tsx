@@ -11,8 +11,8 @@
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { stepsPrimitive } from "@ui-kit/core";
-import type { PrimitiveOptions, StepItem } from "@ui-kit/core";
+import { stepsPrimitive } from "@bevelo/core";
+import type { PrimitiveOptions, StepItem } from "@bevelo/core";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";

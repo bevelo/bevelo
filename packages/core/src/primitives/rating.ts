@@ -393,4 +393,16 @@ export const ratingPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: ["setValue"],
+    contract: ({ api }) => ({
+      state: () => String(api.value),
+      restore: (value) => {
+        const next = Number(value);
+        if (!Number.isFinite(next)) return false;
+        api.setValue(next);
+        return true;
+      },
+    }),
+  },
 });

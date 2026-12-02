@@ -12,7 +12,7 @@
   // @experimental — the composition surface follows the primitive.
   import { setContext } from "svelte";
   import type { Snippet } from "svelte";
-  import type { PrimitiveFactory, PrimitiveOptions } from "@ui-kit/core";
+  import type { PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -44,13 +44,14 @@
     return out;
   });
 
+  const _uid = $props.id();
   const handle = usePrimitive(factory, () => {
     const out: Record<string, unknown> = {};
     for (const key of optionNames) {
       out[key] = rest[key];
     }
     return out;
-  });
+  }, _uid);
   setContext(factory, handle);
 
   const root = $derived.by(() => {

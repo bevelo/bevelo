@@ -2,8 +2,8 @@
 // owns movement outside the editor, createInlineEdit owns the editing session,
 // and the host owns only the cells, values and save decision.
 
-import { bindGridFocus, createInlineEdit } from "@ui-kit/core";
-import type { InlineEditBinding, InlineEditCommitDetails } from "@ui-kit/core";
+import { bindGridFocus, createInlineEdit } from "@bevelo/core";
+import type { InlineEditBinding, InlineEditCommitDetails } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 const IDS = ["a1", "b1", "c1", "a2", "b2", "c2"] as const;

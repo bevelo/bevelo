@@ -3,8 +3,8 @@
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
 
-import { compare, formatISODate } from "@ui-kit/date";
-import type { CivilDate } from "@ui-kit/date";
+import { compare, formatISODate } from "@bevelo/date";
+import type { CivilDate } from "@bevelo/date";
 
 // A date field: a text input that speaks ISO dates, plus a picker affordance.
 //
@@ -20,7 +20,7 @@ import type { CivilDate } from "@ui-kit/date";
 // date"; `pickerLabel` overrides it for a host with its own wording.
 //
 // Dates are never read from the clock and never parsed by hand: `parseDate`
-// from @ui-kit/date does the locale-aware work and `formatISODate` is the form
+// from @bevelo/date does the locale-aware work and `formatISODate` is the form
 // a committed value takes.
 //
 // @stable — follows semver.

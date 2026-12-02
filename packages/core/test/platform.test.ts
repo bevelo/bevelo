@@ -190,9 +190,9 @@ describe("layer stack", () => {
   });
 
   it("creates the layer root lazily under body and reuses it", () => {
-    expect(document.querySelector("[data-example]")).toBeNull();
+    expect(document.querySelector("[data-ui-layer-root]")).toBeNull();
     const root = layerRoot();
-    expect(root.getAttribute("data-example")).toBe("");
+    expect(root.getAttribute("data-ui-layer-root")).toBe("");
     expect(root.parentElement).toBe(document.body);
     expect(layerRoot()).toBe(root);
   });
@@ -816,6 +816,75 @@ describe("setInertOuter", () => {
     const restore = setInertOuter(true);
     expect(polite?.hasAttribute("inert")).toBe(false);
     restore();
+  });
+
+  it("updates inert exemptions for nested modals and restores previous modal on release", () => {
+    const app = make();
+    const modalA = make();
+    const modalB = make();
+    const releaseA = setInertOuter(true, [modalA]);
+    expect(app.hasAttribute("inert")).toBe(true);
+    expect(modalA.hasAttribute("inert")).toBe(false);
+    expect(modalB.hasAttribute("inert")).toBe(true);
+
+    const releaseB = setInertOuter(true, [modalB]);
+    expect(app.hasAttribute("inert")).toBe(true);
+    expect(modalA.hasAttribute("inert")).toBe(true);
+    expect(modalB.hasAttribute("inert")).toBe(false);
+
+    releaseB();
+    expect(app.hasAttribute("inert")).toBe(true);
+    expect(modalA.hasAttribute("inert")).toBe(false);
+    expect(modalB.hasAttribute("inert")).toBe(true);
+
+    releaseA();
+    expect(app.hasAttribute("inert")).toBe(false);
+    expect(modalA.hasAttribute("inert")).toBe(false);
+    expect(modalB.hasAttribute("inert")).toBe(false);
+  });
+
+  it("isolates setInertOuter, layers, and announce across documents", async () => {
+    const mainApp = make();
+    const doc2 = document.implementation.createHTMLDocument("iframe");
+    const doc2App = doc2.createElement("div");
+    const doc2Modal = doc2.createElement("div");
+    doc2.body.append(doc2App, doc2Modal);
+
+    const release2 = setInertOuter(true, [doc2Modal], doc2);
+    expect(doc2App.hasAttribute("inert")).toBe(true);
+    expect(doc2Modal.hasAttribute("inert")).toBe(false);
+    expect(mainApp.hasAttribute("inert")).toBe(false);
+
+    const l2 = pushLayer(doc2Modal);
+    expect(layers(doc2)).toEqual([doc2Modal]);
+    expect(layers(document)).toEqual([]);
+
+    announce("doc2-msg", { doc: doc2 });
+    await tick();
+    expect(doc2.querySelector('[data-ui-kit-announcer="polite"]')?.textContent).toBe("doc2-msg");
+    expect(region("polite")).toBeNull();
+
+    l2.release();
+    release2();
+    expect(doc2App.hasAttribute("inert")).toBe(false);
+  });
+
+  it("traps focus across open shadow roots", () => {
+    const host = make();
+    const shadow = host.attachShadow({ mode: "open" });
+    const first = document.createElement("button");
+    first.textContent = "first";
+    const last = document.createElement("button");
+    last.textContent = "last";
+    shadow.append(first, last);
+
+    expect(focusables(host)).toEqual([first, last]);
+    track(trapFocus(host));
+    last.focus();
+    const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    document.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(true);
+    expect(shadow.activeElement).toBe(first);
   });
 });
 

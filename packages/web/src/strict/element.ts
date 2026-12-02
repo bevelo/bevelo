@@ -12,7 +12,7 @@
 //
 // @experimental — the web distribution's shape may change in any minor release.
 
-import { bindPart, propKindOf } from "@ui-kit/core";
+import { bindPart, propKindOf, unwatched } from "@bevelo/core";
 import type {
   BoundPartHandle,
   Child,
@@ -22,18 +22,24 @@ import type {
   PrimitiveInstance,
   PrimitiveOptions,
   PropSpec,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { attributeNameFor, codecFor, createReporter, elementBase, hasElementRegistry, registerElement, reportEvent } from "../runtime/index";
 import type { Coercion } from "../runtime/index";
-import { layerRoot } from "@ui-kit/dom";
+import { layerRoot } from "@bevelo/dom";
 import { detachAll, patch, serialize } from "./render";
 import type { Rendered } from "./render";
 
 const hostPortalContainers = new WeakMap<HTMLElement, HTMLElement>();
+const portalContainerHosts = new WeakMap<HTMLElement, HTMLElement>();
 
 /** Returns the per-instance portal container created for a strict custom element. */
 export function portalContainerOf(host: HTMLElement): HTMLElement | undefined {
   return hostPortalContainers.get(host);
+}
+
+/** Returns the owning custom element host for a `[data-portal]` container. */
+export function portalHostOf(container: HTMLElement): HTMLElement | undefined {
+  return portalContainerHosts.get(container);
 }
 
 function coercionFromSpec(spec: PropSpec): Coercion | undefined {
@@ -161,8 +167,10 @@ export function partChild(
     on[eventName] = own === undefined
       ? listener
       : (event: Event): void => {
-          own(event);
           listener(event);
+          if (!event.defaultPrevented) {
+            own(event);
+          }
         };
   }
   const addressObj = typeof address === "object" && address !== null ? address : undefined;
@@ -177,11 +185,32 @@ export function partChild(
   } as Child;
 }
 
+/** Public instance shape for elements created by `defineStrictElement`. @experimental */
+export interface StrictElementInstance extends HTMLElement {
+  [key: string]: unknown;
+  hydrated: boolean;
+  readonly instance: Omit<PrimitiveInstance<PrimitiveOptions, unknown, unknown>, "api"> & {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    readonly api: any;
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly api: any;
+}
+
+/** Public constructor shape for elements created by `defineStrictElement`. @experimental */
+export interface StrictElementConstructor {
+  new (...args: unknown[]): StrictElementInstance;
+  readonly tag: string;
+  readonly observedAttributes: readonly string[];
+  readonly events: Record<string, string>;
+  render(props?: Record<string, unknown>, options?: { hydrate?: boolean }): string;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function defineStrictElement<Factory extends PrimitiveFactory<any, any, any>>(
   primitive: Factory,
   definition: DefineStrictElementOptions,
-) {
+): StrictElementConstructor {
   type Instance = PrimitiveInstance<PrimitiveOptions, unknown, unknown>;
   const resolvedBindings = resolveBindings(primitive, definition.bindings);
   const bindingEntries = Object.entries(resolvedBindings);
@@ -257,7 +286,9 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
               (node) => node.nodeType !== 3 || (node.textContent ?? "").trim() !== "",
             );
       }
-      this.inner = (primitive as (input?: PrimitiveInput<never>) => Instance)(this.readOptions() as never);
+      this.inner = unwatched(() =>
+        (primitive as (input?: PrimitiveInput<never>) => Instance)(this.readOptions() as never),
+      );
       this.inner.keep();
       this.unsubscribe = (this.inner as Instance).subscribe(() => this.renderNow());
       this.renderNow();
@@ -291,6 +322,7 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
       detachAll(this.portalState);
       this.portalState.children = [];
       hostPortalContainers.delete(this);
+      if (this.portalContainer !== undefined) portalContainerHosts.delete(this.portalContainer);
       this.portalContainer?.remove();
       this.portalContainer = undefined;
       this.renderState.children = [];
@@ -437,11 +469,13 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
           this.portalContainer = this.ownerDocument.createElement("div");
           this.portalContainer.setAttribute("data-portal", definition.tag);
           hostPortalContainers.set(this, this.portalContainer);
+          portalContainerHosts.set(this.portalContainer, this);
           layerRoot(this.ownerDocument).append(this.portalContainer);
         }
         patch(this.portalContainer, portalChildren, this.portalState, this.ownerDocument);
         if (portalChildren.length === 0 && this.portalContainer !== undefined) {
           hostPortalContainers.delete(this);
+          portalContainerHosts.delete(this.portalContainer);
           this.portalContainer.remove();
           this.portalContainer = undefined;
         }
@@ -462,7 +496,9 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
   const eventProps = new Set(Object.keys(definition.events));
   for (const optionName of (primitive as { optionNames?: readonly string[] }).optionNames ?? []) {
     if (boundProps.has(optionName) || eventProps.has(optionName)) continue;
-    if (Object.getOwnPropertyDescriptor(StrictElement.prototype, optionName) !== undefined) continue;
+    // Never shadow inherited DOM prototype properties (e.g. `children`, `id`)
+    // declared as reserved option names on primitives.
+    if (optionName in StrictElement.prototype) continue;
     Object.defineProperty(StrictElement.prototype, optionName, {
       get(this: StrictElement): unknown {
         return this["propertyOverrides"].get(optionName);
@@ -559,5 +595,5 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
   if (hasElementRegistry()) {
     registerElement(definition.tag, constructor as never);
   }
-  return constructor;
+  return constructor as unknown as StrictElementConstructor;
 }

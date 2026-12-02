@@ -1,7 +1,7 @@
 // Interaction tests for the Web Components missing from the matrix ledger:
 // `<ui-input>`, `<ui-textarea>`, and `<ui-separator>`.
 
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { UiInputElement } from "../src/elements/input";
 import { UiSeparatorElement } from "../src/elements/separator";

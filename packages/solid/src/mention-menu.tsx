@@ -21,8 +21,8 @@
 
 import { Index, Show, createEffect, createMemo, onCleanup } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
-import type { Child } from "@ui-kit/core";
-import type { OptionSection } from "@ui-kit/core/primitives/listbox";
+import type { Child } from "@bevelo/core";
+import type { OptionSection } from "@bevelo/core/primitives/listbox";
 import {
   mentionMenuPrimitive,
   type MentionField,
@@ -32,7 +32,7 @@ import {
   type MentionSelection,
   type PrimitiveMentionMenuApi,
   type PrimitiveMentionMenuEntry,
-} from "@ui-kit/core/primitives/mention-menu";
+} from "@bevelo/core/primitives/mention-menu";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";

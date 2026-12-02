@@ -33,6 +33,18 @@ export function createController<Api extends object>(): Controller<Api> {
           current = api;
         };
       }
+      if (
+        typeof key === "symbol" ||
+        key === "then" ||
+        key === "toJSON" ||
+        key === "$$typeof" ||
+        key === "nodeType"
+      ) {
+        return undefined;
+      }
+      if (key === "toString" || key === "valueOf") {
+        return () => (current === null ? "[Controller]" : String(current));
+      }
       return (...args: unknown[]) => {
         if (current === null) {
           throw new Error("controller: the component is not mounted, so there is nothing to act on");

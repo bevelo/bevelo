@@ -21,12 +21,12 @@
 
 import { createContext, splitProps, useContext } from "solid-js";
 import type { JSX } from "solid-js";
-import { sliderPrimitive } from "@ui-kit/core/primitives/slider";
+import { sliderPrimitive } from "@bevelo/core/primitives/slider";
 import type {
   PrimitiveSliderApi,
   PrimitiveSliderOptions,
   PrimitiveSliderState,
-} from "@ui-kit/core/primitives/slider";
+} from "@bevelo/core/primitives/slider";
 import { usePart, usePrimitive } from "./headless";
 import type {
   HeadlessHandle,

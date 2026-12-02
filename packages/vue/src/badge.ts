@@ -4,7 +4,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { badgePrimitive } from "@ui-kit/core";
+import { badgePrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Badge = defineComponent({

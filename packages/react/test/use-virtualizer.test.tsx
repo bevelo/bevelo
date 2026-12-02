@@ -135,4 +135,32 @@ describe("useVirtualizer", () => {
     mount(createElement(Harness, { count: 100, onReady: (value) => { virtualizer = value; } }));
     expect(() => virtualizer?.scrollToIndex(50, "center")).not.toThrow();
   });
+
+  it("does not infinite-loop when measureElement is passed as an inline ref callback", () => {
+    let renders = 0;
+    function InlineRefHarness(): React.ReactElement {
+      renders += 1;
+      const scroller = useRef<HTMLDivElement | null>(null);
+      const virtualizer = useVirtualizer({
+        count: 5,
+        getScrollElement: () => scroller.current,
+        estimateSize: () => 20,
+      });
+      return createElement(
+        "div",
+        { ref: scroller },
+        createElement(
+          "div",
+          {
+            "data-index": "0",
+            ref: (el: HTMLDivElement | null) => virtualizer.measureElement(el),
+          },
+          "row 0",
+        ),
+      );
+    }
+
+    mount(createElement(InlineRefHarness));
+    expect(renders).toBeLessThanOrEqual(4);
+  });
 });

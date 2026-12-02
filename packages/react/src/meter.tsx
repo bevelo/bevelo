@@ -7,34 +7,73 @@
  * it — the markup the view-based component rendered, with no container around it
  * (a meter sits beside the number it qualifies).
  */
-import { createElement, Fragment } from "react";
-import type { CSSProperties, ReactNode, Ref } from "react";
-import { meterPrimitive } from "@ui-kit/core";
+import { createContext, createElement, Fragment, useContext } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { meterPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
-import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
+import { renderElement, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
+
+export type MeterFormatOptions = Intl.NumberFormatOptions & {
+  readonly style?: string | undefined;
+};
 
 export type MeterProps = {
-  value?: number;
-  min?: number;
-  max?: number;
+  value?: number | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
   /** Below this is the low region; defaults to min. */
-  low?: number;
+  low?: number | undefined;
   /** Above this is the high region; defaults to max. */
-  high?: number;
+  high?: number | undefined;
   /** The best value; defaults to the middle of low and high. */
-  optimum?: number;
-  label?: string;
+  optimum?: number | undefined;
+  label?: string | undefined;
   /** Human-readable value; ARIA gives it precedence over the number. */
-  valueText?: string;
+  valueText?: string | undefined;
+  /** Number formatting options or custom formatter for the default value text. */
+  format?:
+    | MeterFormatOptions
+    | ((value: number) => string)
+    | { readonly style?: string | undefined; readonly [key: string]: unknown }
+    | undefined;
+  /** Locale for default value formatting. */
+  locale?: string | undefined;
+  /** Custom accessible/displayed value formatter. */
+  getValueLabel?:
+    | ((
+        value: number,
+        details: {
+          readonly min: number;
+          readonly max: number;
+          readonly formatted: string;
+          readonly percent?: number | undefined;
+        },
+      ) => string)
+    | undefined;
   /** Whether the accessible name is also rendered as visible text. */
-  showLabel?: boolean;
-  className?: string;
-  style?: CSSProperties;
-  id?: string;
+  showLabel?: boolean | undefined;
+  children?: ReactNode;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+  id?: string | undefined;
   /** Replaces the root element with the host's own. */
-  render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>;
-  ref?: Ref<unknown>;
-} & Record<`data-${string}`, string | number | boolean | undefined>;
+  render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  ref?: Ref<unknown> | undefined;
+} & Record<string, unknown>;
+
+export interface MeterPartState extends Omit<PrimitiveState, "value"> {
+  readonly value: number;
+  readonly min: number;
+  readonly max: number;
+  readonly percent: number;
+  readonly text: string;
+}
+
+interface MeterCompoundScope {
+  readonly handle: unknown;
+  readonly state: MeterPartState;
+}
+const MeterCompoundContext = createContext<MeterCompoundScope | null>(null);
 
 /** The host's own props, with the ARIA/data conventions the kit documents. */
 function hostProps(props: Record<string, unknown>): Record<string, unknown> {
@@ -60,8 +99,46 @@ function hostProps(props: Record<string, unknown>): Record<string, unknown> {
 }
 
 export function Meter(props: MeterProps): ReactNode {
-  const { value, min, max, low, high, optimum, label, valueText, showLabel, render, ...rest } =
-    props;
+  const {
+    value,
+    min,
+    max,
+    low,
+    high,
+    optimum,
+    label,
+    valueText,
+    format,
+    locale,
+    getValueLabel,
+    showLabel,
+    children,
+    render,
+    ...rest
+  } = props;
+  const resolvedMin = min ?? 0;
+  const resolvedMax = max ?? 100;
+  const resolvedValue = value ?? resolvedMin;
+  const span = Math.max(1, resolvedMax - resolvedMin);
+  const percent = Math.max(0, Math.min(100, ((resolvedValue - resolvedMin) / span) * 100));
+  const formattedNumber =
+    typeof format === "function"
+      ? format(resolvedValue)
+      : format
+        ? new Intl.NumberFormat(locale, format as Intl.NumberFormatOptions).format(resolvedValue)
+        : new Intl.NumberFormat(locale).format(resolvedValue);
+  const computedText =
+    valueText ??
+    (getValueLabel
+      ? getValueLabel(resolvedValue, {
+          min: resolvedMin,
+          max: resolvedMax,
+          formatted: formattedNumber,
+          percent,
+        })
+      : format
+        ? formattedNumber
+        : undefined);
   const handle = usePrimitive(meterPrimitive, {
     ...(value === undefined ? {} : { value }),
     ...(min === undefined ? {} : { min }),
@@ -70,10 +147,43 @@ export function Meter(props: MeterProps): ReactNode {
     ...(high === undefined ? {} : { high }),
     ...(optimum === undefined ? {} : { optimum }),
     ...(label === undefined ? {} : { label }),
-    ...(valueText === undefined ? {} : { valueText }),
+    ...(computedText === undefined ? {} : { valueText: computedText }),
     ...(showLabel === undefined ? {} : { showLabel }),
   });
   const state = handle.state as { label?: string; showLabel?: boolean; valueText?: string };
+  const text = computedText ?? state.valueText ?? `${Math.round(percent)}%`;
+  const partState: MeterPartState = {
+    state: "closed",
+    disabled: false,
+    pending: false,
+    busy: false,
+    open: false,
+    pressed: false,
+    checked: false,
+    selected: false,
+    expanded: false,
+    value: resolvedValue,
+    min: resolvedMin,
+    max: resolvedMax,
+    percent,
+    text,
+  };
+
+  if (children !== undefined) {
+    return createElement(
+      MeterCompoundContext.Provider,
+      { value: { handle, state: partState } },
+      usePart<PrimitiveState>(
+        handle as never,
+        "root",
+        {
+          ...hostProps(rest as Record<string, unknown>),
+          children,
+        },
+        render,
+      ),
+    );
+  }
 
   // The label part exists only when asked for; asking unconditionally keeps the
   // hook order stable and returns null when the primitive hides it.
@@ -94,5 +204,69 @@ export function Meter(props: MeterProps): ReactNode {
   );
 }
 
-export { MeterBar, MeterLabel, MeterTrack } from "./meter-parts";
+export function MeterLabel(props: ComponentPropsWithoutRef<"span">): ReactNode {
+  const ctx = useContext(MeterCompoundContext);
+  if (ctx !== null) {
+    return usePart(ctx.handle as never, "label", props);
+  }
+  return createElement("span", { "data-part": "label", ...props });
+}
+
+export function MeterTrack(
+  props: ComponentPropsWithoutRef<"div"> & {
+    readonly render?:
+      | RenderProp<PartElementProps<MeterPartState>, MeterPartState>
+      | ReactElement
+      | undefined;
+  },
+): ReactNode {
+  const { render, ...rest } = props;
+  const ctx = useContext(MeterCompoundContext);
+  if (ctx !== null) {
+    return usePart(ctx.handle as never, "track", rest, render as never);
+  }
+  return renderElement("div", { "data-part": "track", ...rest } as never, render as never);
+}
+
+export function MeterIndicator(
+  props: ComponentPropsWithoutRef<"div"> & {
+    readonly render?:
+      | RenderProp<PartElementProps<MeterPartState>, MeterPartState>
+      | ReactElement
+      | undefined;
+  },
+): ReactNode {
+  const { render, style, ...rest } = props;
+  const ctx = useContext(MeterCompoundContext);
+  if (ctx !== null) {
+    return usePart(
+      ctx.handle as never,
+      "bar",
+      {
+        ...rest,
+        style: { width: `${ctx.state.percent}%`, ...style },
+      },
+      render as never,
+    );
+  }
+  return renderElement("div", { "data-part": "bar", style, ...rest } as never, render as never);
+}
+
+export function MeterValue(
+  props: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
+    readonly children?: ReactNode | ((state: MeterPartState) => ReactNode);
+  },
+): ReactNode {
+  const { children, ...rest } = props;
+  const ctx = useContext(MeterCompoundContext);
+  const content =
+    typeof children === "function"
+      ? ctx
+        ? children(ctx.state)
+        : null
+      : (children ?? ctx?.state.text ?? "");
+  return createElement("span", { "data-part": "value", ...rest }, content);
+}
+
+export { MeterBar } from "./meter-parts";
 export type { MeterRootProps } from "./meter-parts";

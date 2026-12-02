@@ -16,7 +16,7 @@
 // `render.ts` remembers, per element, the listeners it attached, and its whole
 // contract is "this renderer created every node it patches"; a node adopted from
 // markup has no such record, so patching it would double-attach listeners or
-// silently attach none. The alternative is to teach `@ui-kit/core/render` to bind
+// silently attach none. The alternative is to teach `@bevelo/core/render` to bind
 // a foreign tree, which is a change of ownership for the whole kit — every
 // patched node would have to answer "did I create this?" — and it belongs in the
 // renderer's own wave, not inside an adapter. So this module says what it buys
@@ -24,8 +24,8 @@
 //
 // @experimental — the web distribution's shape may change in any minor release.
 
-import { toMarkup } from "@ui-kit/core/markup";
-import type { Description } from "@ui-kit/core/description";
+import { toMarkup } from "@bevelo/core/markup";
+import type { Description } from "@bevelo/core/description";
 import { attributeNameFor, codecFor } from "./coercion";
 import type { Coercion } from "./coercion";
 
@@ -116,7 +116,7 @@ export function adoptServerMarkup(host: HTMLElement, live: HTMLElement): Hydrati
   return "adopted";
 }
 
-/** A factory that can describe itself: what `@ui-kit/core`'s `defineComponent`
+/** A factory that can describe itself: what `@bevelo/core`'s `defineComponent`
  * returns, without the adapter naming its whole type. */
 export interface DescribingFactory<Props> {
   describe?(props?: Props): { readonly description: Description; dispose(): void };

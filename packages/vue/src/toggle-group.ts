@@ -7,8 +7,8 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { toggleGroupPrimitive } from "@ui-kit/core";
-import type { PrimitiveToggleGroupItem } from "@ui-kit/core";
+import { toggleGroupPrimitive } from "@bevelo/core";
+import type { PrimitiveToggleGroupItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 

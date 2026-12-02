@@ -79,7 +79,7 @@ import {
 } from "react";
 import type { ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
-import { bindPart, layerRoot, unwatched } from "@ui-kit/core";
+import { bindPart, layerRoot, unwatched } from "@bevelo/core";
 import type {
   BoundPartHandle,
   PartAddress,
@@ -87,7 +87,7 @@ import type {
   PrimitiveInstance,
   PrimitiveOptions,
   PrimitivePart,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { mergeProps, renderElement } from "./primitive";
 export { mergeProps };
 import type { PartElementProps, RenderProp } from "./primitive";
@@ -218,20 +218,10 @@ export function usePrimitive<
     entry.instance.keep();
     return () => {
       entry.mounted = false;
+      // Release browser-only hooks (`whenKept`) without destroying primitive
+      // state so `<Activity mode="hidden">` and StrictMode preserve state across
+      // hide/show and remount cycles.
       entry.instance.release();
-      // Deferred, not immediate: StrictMode's cleanup is followed by the setup
-      // above on the same render output, which re-arms the entry before this
-      // microtask runs. A real unmount has nothing to cancel it.
-      queueMicrotask(() => {
-        if (entry.mounted || entry.disposed) {
-          return;
-        }
-        entry.disposed = true;
-        entry.instance.dispose();
-        if (holder.current === entry) {
-          holder.current = null;
-        }
-      });
     };
   }, []);
 

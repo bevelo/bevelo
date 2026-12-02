@@ -8,8 +8,8 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { accordionPrimitive } from "@ui-kit/core";
-import type { PrimitiveAccordionItem as AccordionItem } from "@ui-kit/core";
+import { accordionPrimitive } from "@bevelo/core";
+import type { PrimitiveAccordionItem as AccordionItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 

@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createEnvironment, createManualFrameLoop, createRectCache } from "@ui-kit/runtime";
-import type { ManualFrameLoop } from "@ui-kit/runtime";
+import { createEnvironment, createManualFrameLoop, createRectCache } from "@bevelo/runtime";
+import type { ManualFrameLoop } from "@bevelo/runtime";
 import { resetProcessFrameLoop } from "../src/live/frame";
 import { createInView, createScrollSource } from "../src/live/scroll";
 import type { InView, ScrollAxis, ScrollSource, ScrollState } from "../src/live/scroll";

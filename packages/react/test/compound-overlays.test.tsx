@@ -10,8 +10,8 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PRESENCE_TIMEOUT } from "@ui-kit/core";
-import type { Schedule } from "@ui-kit/core";
+import { PRESENCE_TIMEOUT } from "@bevelo/core";
+import type { Schedule } from "@bevelo/core";
 import * as barrel from "../src/index";
 import { Button } from "../src/button";
 import {
@@ -203,7 +203,7 @@ beforeEach(() => {
 afterEach(() => {
   // The kit's portal root outlives body.innerHTML: empty it so each test sees
   // only its own panel (and document.querySelector counts are meaningful).
-  for (const root of document.querySelectorAll<HTMLElement>("[data-example]")) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-ui-layer-root]")) {
     root.replaceChildren();
     root.remove();
   }

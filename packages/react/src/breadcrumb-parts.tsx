@@ -12,7 +12,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { breadcrumbPrimitive } from "@ui-kit/core";
+import { breadcrumbPrimitive } from "@bevelo/core";
 import { createElement } from "react";
 import type { ReactNode } from "react";
 import { createParts } from "./headless";

@@ -5,8 +5,8 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { sheetPrimitive } from "@ui-kit/core/primitives/sheet";
-import type { Child } from "@ui-kit/core";
+import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
+import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 function portalled(child: Child): Child {

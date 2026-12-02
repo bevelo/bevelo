@@ -6,7 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment, onBeforeUnmount, computed } from "vue";
-import { menuPrimitive, resolvePlacement } from "@ui-kit/core";
+import { menuPrimitive, resolvePlacement } from "@bevelo/core";
 import type {
   PrimitiveMenuApi,
   PrimitiveMenuTreeNode,
@@ -16,7 +16,7 @@ import type {
   PrimitiveMenuPanelNode,
   PanelPosition,
   Child,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";

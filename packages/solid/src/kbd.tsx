@@ -15,7 +15,7 @@
 
 import { Index, Show, children, splitProps } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
-import { kbdPrimitive } from "@ui-kit/core";
+import { kbdPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 export type KbdProps = {

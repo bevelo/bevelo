@@ -23,7 +23,7 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import * as core from "@ui-kit/core";
+import * as core from "@bevelo/core";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -83,7 +83,7 @@ type PrimitiveFactory = ((options?: Record<string, unknown>) => PrimitiveInstanc
  *
  * Both halves are explicit on purpose: the surface's module is what a host imports, and
  * the primitive name is what the file itself imports (`import { cardPrimitive } from
- * "@ui-kit/core"`). A surface added without an entry here has no contract test, which is
+ * "@bevelo/core"`). A surface added without an entry here has no contract test, which is
  * the failure mode this list makes visible.
  */
 const SURFACES: Record<string, { module: Record<string, unknown>; primitive: string }> = {
@@ -226,7 +226,7 @@ describe("hand-written composition surfaces", () => {
     it(name + " renders every part with the primitive's tag and attributes", () => {
       const factory = (core as unknown as Record<string, PrimitiveFactory>)[surface.primitive];
       if (factory === undefined) {
-        throw new Error("@ui-kit/core exports no " + surface.primitive);
+        throw new Error("@bevelo/core exports no " + surface.primitive);
       }
       const props = PROPS[name] ?? {};
       // A primitive that generates ids from a per-instance seed would make the

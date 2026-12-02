@@ -1,14 +1,23 @@
-// Public surface of @ui-kit/dnd. Everything a consumer may use is listed here;
+// Public surface of @bevelo/dnd. Everything a consumer may use is listed here;
 // anything not exported is private to the package. The pure modules (geometry,
 // collision, sensors, sortable, autoscroll, session) have no DOM in them, and
 // dom.ts is the only file that touches the document.
 
-export type { Edge, ClosestEdgeOptions, Collision, CollisionCandidate, CollisionInput, Strategy } from "./collision";
+export type {
+  Edge,
+  ClosestEdgeOptions,
+  Collision,
+  CollisionCandidate,
+  CollisionInput,
+  SpatialIndex,
+  Strategy,
+} from "./collision";
 export {
   closestCenter,
   closestCorners,
   closestEdge,
   composeStrategies,
+  createSpatialIndex,
   nearestEdge,
   pointerWithin,
   rectIntersection,
@@ -107,11 +116,23 @@ export {
 
 // dnd.multi-container: which container a point is in, where the item would land in
 // it, and the board state that results. The session stays container-agnostic.
-export type { Axis, BoardMove, BoardState, Container, Insertion, ItemRect } from "./multi-container";
+export type {
+  Axis,
+  BoardMove,
+  BoardState,
+  BoardTransferMachine,
+  BoardTransferOptions,
+  BoardTransferPhase,
+  BoardTransferSnapshot,
+  Container,
+  Insertion,
+  ItemRect,
+} from "./multi-container";
 export {
   applyBoardMove,
   axisOf,
   containerAt,
+  createBoardTransferMachine,
   insertionFor,
   moveAcrossContainers,
 } from "./multi-container";

@@ -2,8 +2,8 @@
  * @experimental — internal shared markup helper for Vue Dialog and AlertDialog.
  */
 import { defineComponent } from "vue";
-import { alertDialogPrimitive, dialogPrimitive } from "@ui-kit/core/primitives/dialog";
-import type { Child } from "@ui-kit/core";
+import { alertDialogPrimitive, dialogPrimitive } from "@bevelo/core/primitives/dialog";
+import type { Child } from "@bevelo/core";
 import type { VNodeChild } from "vue";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";

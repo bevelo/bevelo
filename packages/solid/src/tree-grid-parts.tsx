@@ -19,7 +19,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { treeGridPrimitive } from "@ui-kit/core/primitives/tree-grid";
+import { treeGridPrimitive } from "@bevelo/core/primitives/tree-grid";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

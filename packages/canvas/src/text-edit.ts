@@ -271,9 +271,9 @@ export function createTextEditor<T extends CanvasElement>(options: CanvasTextEdi
     // candidate list and Enter confirms the text. Safari reports those keys with keyCode 229, and it
     // can send compositionend before the Enter keydown, so all three signals are checked.
     if (composing || event.isComposing || event.keyCode === IME_KEY_CODE) return;
+    event.stopPropagation();
     if (event.key === "Escape") {
       event.preventDefault();
-      event.stopPropagation();
       finish("cancel");
       return;
     }

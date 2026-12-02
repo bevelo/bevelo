@@ -510,4 +510,16 @@ export const paginationPrimitive = definePrimitive<
       last: stepSlot("last"),
     };
   },
+  agent: {
+    actions: ["goTo"],
+    contract: ({ api }) => ({
+      state: () => String(api.page),
+      restore: (value) => {
+        const next = Number(value);
+        if (!Number.isInteger(next) || next < 1) return false;
+        api.goTo(next);
+        return true;
+      },
+    }),
+  },
 });

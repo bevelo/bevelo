@@ -1,4 +1,4 @@
-# @ui-kit/icons
+# @bevelo/icons
 
 Iconography as data. An icon is a name and some 24x24 SVG path data; `icon("check")`
 turns it into the same render description a component returns, so the button that
@@ -19,7 +19,7 @@ and a test that only reads the description.
 ## Using it
 
 ```ts
-import { icon } from "@ui-kit/icons";
+import { icon } from "@bevelo/icons";
 
 button({ icon: icon("plus") });
 ```
@@ -40,7 +40,7 @@ because the control would then have no accessible name.
 When a name comes from data, narrow it before calling:
 
 ```ts
-import { hasIcon, icon } from "@ui-kit/icons";
+import { hasIcon, icon } from "@bevelo/icons";
 
 if (hasIcon(row.icon)) {
   render(icon(row.icon));
@@ -92,7 +92,7 @@ data is a centre line for a 1.75px stroke — never an outline of the painted sh
 
 ## Decisions and deviations from the spec
 
-- **The description type is declared locally, not imported from `@ui-kit/core`.**
+- **The description type is declared locally, not imported from `@bevelo/core`.**
   The spec says `icon()` returns `Child`, and it does: `IconDescription` is
   structurally `Child`'s `Description` arm, so a component typed
   `icon?: Child` accepts the value. A type-only import would have cost nothing at
@@ -125,8 +125,8 @@ job, and the host does it by passing `size`, `strokeWidth` and CSS colour.
 ## Checking it
 
 ```sh
-pnpm --filter @ui-kit/icons typecheck
-pnpm --filter @ui-kit/icons test
+pnpm --filter @bevelo/icons typecheck
+pnpm --filter @bevelo/icons test
 ```
 
 The test tokenises every `d` with a real parser rather than trusting the data:

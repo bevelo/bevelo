@@ -5,8 +5,8 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { timelinePrimitive } from "@ui-kit/core";
-import type { TimelineItem } from "@ui-kit/core";
+import { timelinePrimitive } from "@bevelo/core";
+import type { TimelineItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 

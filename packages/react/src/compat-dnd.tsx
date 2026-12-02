@@ -1,4 +1,4 @@
-// dnd-kit shaped surface over @ui-kit/dnd: DndContext, useDraggable,
+// dnd-kit shaped surface over @bevelo/dnd: DndContext, useDraggable,
 // useDroppable, useSortable, DragOverlay, the sensor tokens, Reorder, and the
 // keyboard/announce plumbing. Split out of compat.tsx — this module owns the
 // whole drag-and-drop vocabulary and nothing else.
@@ -23,7 +23,7 @@ import {
 } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
-import type { ActivationConstraints, ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
+import type { ActivationConstraints, ActivationOptions, FrameLoop, Rect } from "@bevelo/runtime";
 import {
   announceDrag,
   closestCenter,
@@ -37,7 +37,7 @@ import {
   reorder,
   spatialMove,
   systemClock,
-} from "@ui-kit/dnd";
+} from "@bevelo/dnd";
 import type {
   Collision,
   CollisionInput,
@@ -55,9 +55,9 @@ import type {
   SensorReducer,
   SpatialCandidate,
   Strategy,
-} from "@ui-kit/dnd";
-import { animate, createScheduler, DEFAULT_TWEEN_MS, easeOut } from "@ui-kit/motion";
-import type { Animation, Driver, Easing, Policy } from "@ui-kit/motion";
+} from "@bevelo/dnd";
+import { animate, createScheduler, DEFAULT_TWEEN_MS, easeOut } from "@bevelo/motion";
+import type { Animation, Driver, Easing, Policy } from "@bevelo/motion";
 import { mergeRefs } from "./primitive";
 import { useIsomorphicLayoutEffect } from "./primitive";
 import { compatFrame, NOOP, refuse } from "./compat-internal";
@@ -229,7 +229,7 @@ export type CollisionName = "closestCenter" | "closestCorners" | "rectIntersecti
 // The collision vocabulary a dnd-kit host imports
 // ---------------------------------------------------------------------------
 
-// The three functions are re-exported exactly as @ui-kit/dnd publishes them, because the
+// The three functions are re-exported exactly as @bevelo/dnd publishes them, because the
 // bridge already accepts them as collisionDetection by name and resolveCollision already
 // maps the names onto them: exporting them means a host's existing import line resolves
 // instead of becoming an unresolved identifier.
@@ -890,12 +890,7 @@ function resolveCollision(
     case "rectIntersection":
       return rectIntersection;
     case "pointerWithin":
-      // The engine's pointerWithin is a factory (it needs the point the pointer is at),
-      // and the controller hands a strategy a rect, not a point. A name that cannot be
-      // resolved is refused here rather than called and answered wrongly.
-      return refuse(
-        "collisionDetection pointerWithin needs the pointer, which the controller does not pass to a strategy; import pointerWithin from @ui-kit/dnd and pass pointerWithin(point) as the function (GAPS.15)",
-      );
+      return pointerWithin;
     default:
       // Reachable from JavaScript, where the union is not enforced. A strategy that is not
       // on this list is a dnd-kit import, which would be called with the engine's argument
@@ -2103,7 +2098,7 @@ const GAP_TRANSITION_CSS =
  * board: a `transition` on a transform the pointer writes every frame is a rubber band on the
  * active row, and a row that jumps two slots in one move gets one long tween rather than the
  * acceleration of a spring. The core `sortable` component has animated its gaps through
- * `@ui-kit/motion` from the start — this is the same call, on the surface dnd-kit's shape gets.
+ * `@bevelo/motion` from the start — this is the same call, on the surface dnd-kit's shape gets.
  *
  * A host opts in with `animateGaps`, or by passing a `gapPolicy` (a spring). The default stays
  * CSS, because a host that already reads `transition` should keep seeing a string: changing

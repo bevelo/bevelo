@@ -648,6 +648,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
       binding = null;
       over = false;
       focused = false;
+      lastEvent = new Event("gesture");
       publish();
     };
 
@@ -720,6 +721,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
       listeners.clear();
       gestureListeners.clear();
       binding?.detach();
+      lastEvent = new Event("gesture");
     },
   };
 

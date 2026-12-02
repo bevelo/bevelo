@@ -28,6 +28,7 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
+import { getDocumentRuntime } from "@bevelo/runtime";
 import { animate, type Animation, type Driver } from "./animate";
 import { createScheduler } from "./clock";
 import { easeOutCubic, type Easing } from "./easing";
@@ -95,12 +96,7 @@ export interface LayoutOptions {
 
 /** What the browser reports as the reduced-motion preference, where it exists. */
 function prefersReducedMotion(): boolean {
-  const media = (
-    globalThis as {
-      matchMedia?: (query: string) => { matches: boolean };
-    }
-  ).matchMedia;
-  return typeof media === "function" && media("(prefers-reduced-motion: reduce)").matches;
+  return getDocumentRuntime().env.reducedMotion();
 }
 
 /** The driver used when the caller did not inject one. */
@@ -220,6 +216,7 @@ function startTransform(
   if (driver.reducedMotion()) return Promise.resolve();
   if (durationMs === 0) return Promise.resolve();
 
+  const previousTransform = element.style.transform;
   const previousOrigin = element.style.transformOrigin;
 
   // Invert synchronously: the browser paints the old position, never the jumped
@@ -234,7 +231,7 @@ function startTransform(
     if (finished) return;
     finished = true;
     if (running.get(element) === cancel) running.delete(element);
-    element.style.transform = "";
+    element.style.transform = previousTransform;
     element.style.transformOrigin = previousOrigin ?? "";
   };
 
@@ -322,10 +319,8 @@ export function layoutAnimation(
   const driver = resolveDriver(options.driver);
   const easing = options.easing ?? easeOutCubic;
 
-  // Stop any flip still running on these elements *before* measuring. An inline
-  // transform is included in getBoundingClientRect, so measuring an element
-  // mid-flip would snapshot a box that is not its layout box and the next
-  // inversion would fight the previous one.
+  // Measure current visual rect BEFORE cancelling running flips so interruption continues smoothly.
+  const before = elements.map((element) => measure(element));
   for (const element of elements) cancelTransform(element);
 
   if (driver.reducedMotion()) {
@@ -333,7 +328,6 @@ export function layoutAnimation(
     return Promise.resolve();
   }
 
-  const before = elements.map((element) => measure(element));
   run();
   const after = elements.map((element) => measure(element));
 

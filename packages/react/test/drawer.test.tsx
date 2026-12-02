@@ -188,7 +188,7 @@ describe("drawer", () => {
     const view = render(<Drawer open label="Filters" />);
     const root = panel();
     const parent = root.parentElement;
-    expect(parent?.hasAttribute("data-example")).toBe(true);
+    expect(parent?.hasAttribute("data-ui-layer-root")).toBe(true);
     const backdrop = parent?.querySelector('[data-dialog-backdrop]');
     expect(backdrop).not.toBeNull();
     // Layer stacking is document order, so the backdrop must sit before the panel.

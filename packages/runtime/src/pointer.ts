@@ -41,7 +41,7 @@ interface ActivationCandidate {
   readonly distance: number;
   readonly delayMs: number | undefined;
   readonly tolerance: number | undefined;
-  timer: ReturnType<typeof setTimeout> | undefined;
+  timer: ReturnType<typeof setTimeout> | number | undefined;
   /** True once tolerance retired this candidate; the others keep racing. */
   dead: boolean;
 }
@@ -134,9 +134,12 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
   };
 
   const clearCandidateTimers = (current: Press): void => {
+    const clear = current.window?.clearTimeout
+      ? (id: ReturnType<typeof setTimeout> | number) => current.window!.clearTimeout(id as number)
+      : (id: ReturnType<typeof setTimeout> | number) => clearTimeout(id as ReturnType<typeof setTimeout>);
     for (const candidate of current.candidates) {
       if (candidate.timer !== undefined) {
-        clearTimeout(candidate.timer);
+        clear(candidate.timer);
         candidate.timer = undefined;
       }
     }
@@ -174,7 +177,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
   };
 
   const sample = (current: Press, next: PointerSample): void => {
-    const t = readTime(next);
+    const t = readTime(next, current.window);
     const dt = t - current.lastT;
     // Velocity in CSS px per millisecond from the two most recent samples. Zero
     // when they share a timestamp: the division would be Infinity, not "fast".
@@ -230,7 +233,11 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
             travelled > candidate.tolerance
           ) {
             candidate.dead = true;
-            clearTimeout(candidate.timer);
+            if (current.window?.clearTimeout) {
+              current.window.clearTimeout(candidate.timer as number);
+            } else {
+              clearTimeout(candidate.timer as ReturnType<typeof setTimeout>);
+            }
             candidate.timer = undefined;
             continue;
           }
@@ -365,18 +372,19 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     if (event.pointerType === "mouse" && event.button !== 0) return;
     const doc = explicitDocument ?? attachment.node.ownerDocument;
     if (doc === null) return;
+    const view = doc.defaultView;
     const candidates = resolveCandidates(event);
     const started: Press = {
       attachment,
       document: doc,
-      window: doc.defaultView,
+      window: view,
       pointerId: event.pointerId,
       button: event.button,
       startX: event.clientX,
       startY: event.clientY,
       lastX: event.clientX,
       lastY: event.clientY,
-      lastT: readTime(event),
+      lastT: readTime(event, view),
       emitX: event.clientX,
       emitY: event.clientY,
       vx: 0,
@@ -389,6 +397,9 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     };
     press = started;
     bind(started);
+    const scheduleTimer = view?.setTimeout
+      ? (fn: () => void, ms: number): ReturnType<typeof setTimeout> | number => view.setTimeout(fn, ms)
+      : (fn: () => void, ms: number): ReturnType<typeof setTimeout> | number => setTimeout(fn, ms);
     for (const candidate of candidates) {
       if (candidate.delayMs === undefined) continue;
       // The ambient timer, resolved when the press starts rather than captured at
@@ -396,7 +407,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
       // still controls the delay. Each candidate keeps its own: the first delay
       // to elapse wins the press, exactly as the first sensor to satisfy its
       // constraint wins in dnd-kit.
-      candidate.timer = setTimeout(() => {
+      candidate.timer = scheduleTimer(() => {
         if (press !== started || candidate.dead) return;
         candidate.timer = undefined;
         activate(started);
@@ -493,10 +504,10 @@ function samplesOf(event: PointerEvent): readonly PointerSample[] {
  * every current engine, so it can be mixed freely with the fallback; it is 0 for
  * some synthetic events, which is where `performance.now()` steps in.
  */
-function readTime(sample: PointerSample): number {
+function readTime(sample: PointerSample, view?: Window | null): number {
   const stamp = sample.timeStamp;
   if (Number.isFinite(stamp) && stamp > 0) return stamp;
-  const perf = globalThis.performance;
+  const perf = view?.performance ?? globalThis.performance;
   return perf !== undefined && typeof perf.now === "function" ? perf.now() : Date.now();
 }
 

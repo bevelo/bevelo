@@ -4,7 +4,7 @@
   import ToolbarItemNode from "./toolbar-item.svelte";
   import Describe from "./describe.svelte";
   import { partProps } from "./headless.svelte";
-  import type { Child } from "@ui-kit/core";
+  import type { Child } from "@bevelo/core";
 
   let {
     item,

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Svelte adapter for `Badge` on the headless path: the primitive owns the
   // variant and the dot; Svelte owns the elements.
-  import { badgePrimitive } from "@ui-kit/core";
+  import { badgePrimitive } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -9,7 +9,8 @@
     children = undefined, ...rest
   }: Record<string, unknown> = $props();
 
-  const handle = usePrimitive(badgePrimitive, () => ({ label, variant, size, dot } as never));
+  const _uid = $props.id();
+  const handle = usePrimitive(badgePrimitive, () => ({ label, variant, size, dot } as never), _uid);
   const root = $derived(handle.part("root"));
   const dotPart = $derived(handle.part("dot"));
   const state = $derived(handle.state as { label?: string });

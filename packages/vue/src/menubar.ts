@@ -5,7 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { menubarPrimitive } from "@ui-kit/core";
+import { menubarPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 interface MenubarItemModel {

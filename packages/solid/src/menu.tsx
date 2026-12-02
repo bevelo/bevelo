@@ -26,8 +26,8 @@ import type {
   LayerPhase,
   Placement,
   Schedule,
-} from "@ui-kit/core";
-import { menuPrimitive } from "@ui-kit/core/primitives/menu";
+} from "@bevelo/core";
+import { menuPrimitive } from "@bevelo/core/primitives/menu";
 import { renderDescriptionChildren } from "./description-content";
 import type {
   PrimitiveMenuApi,
@@ -40,7 +40,7 @@ import type {
   PrimitiveMenuSeparatorNode,
   PrimitiveMenuState,
   PrimitiveMenuTreeNode,
-} from "@ui-kit/core/primitives/menu";
+} from "@bevelo/core/primitives/menu";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 

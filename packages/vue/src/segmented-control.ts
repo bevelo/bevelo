@@ -6,8 +6,8 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { segmentedControlPrimitive } from "@ui-kit/core";
-import type { PrimitiveSegmentedControlItem } from "@ui-kit/core";
+import { segmentedControlPrimitive } from "@bevelo/core";
+import type { PrimitiveSegmentedControlItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const SegmentedControl = defineComponent({

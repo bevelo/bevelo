@@ -10,8 +10,8 @@
 
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { spinnerPrimitive } from "@ui-kit/core";
-import type { PrimitiveSpinnerOptions, PrimitiveSpinnerSize } from "@ui-kit/core";
+import { spinnerPrimitive } from "@bevelo/core";
+import type { PrimitiveSpinnerOptions, PrimitiveSpinnerSize } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 /** Props for `Spinner`. */

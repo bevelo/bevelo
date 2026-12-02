@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { timeInputPrimitive } from "@ui-kit/core/primitives/time-input";
+import { timeInputPrimitive } from "@bevelo/core/primitives/time-input";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**
@@ -21,3 +21,6 @@ export const TimeInputInput = createVuePart(timeInputPrimitive, "input");
 
 /** The `input-segment` part. */
 export const TimeInputInputSegment = createVuePart(timeInputPrimitive, "input-segment");
+
+/** The `period` part. */
+export const TimeInputPeriod = createVuePart(timeInputPrimitive, "period");

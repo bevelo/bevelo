@@ -12,32 +12,68 @@
  * ./progress-parts: those parts are still backed by the view component until
  * their own migration.
  */
-import { createElement, Fragment } from "react";
-import type { CSSProperties, ReactNode, Ref } from "react";
-import { progressPrimitive } from "@ui-kit/core";
+import { createContext, createElement, Fragment, useContext } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { progressPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
-import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
+import { renderElement, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
 
 export type ProgressProps = {
-  /** The current value; omit for an indeterminate bar. */
-  value?: number;
-  min?: number;
-  max?: number;
+  /** The current value; omit or pass null for an indeterminate bar. */
+  value?: number | null | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
   /** Accessible name. */
-  label?: string;
+  label?: string | undefined;
   /** Human-readable value, preferred by assistive technology over the number. */
-  valueText?: string;
+  valueText?: string | undefined;
+  /** Number formatting options or custom formatter for default value text. */
+  format?:
+    | (Intl.NumberFormatOptions & { readonly style?: string | undefined })
+    | ((value: number) => string)
+    | Record<string, unknown>
+    | undefined;
+  /** Locale for default value formatting. */
+  locale?: string | undefined;
+  /** Custom accessible/displayed value formatter. */
+  getValueLabel?:
+    | ((
+        value: number,
+        details: {
+          readonly min: number;
+          readonly max: number;
+          readonly formatted: string;
+          readonly percent?: number | undefined;
+        },
+      ) => string)
+    | undefined;
   /** Whether the value is shown as text next to the bar. */
-  showValue?: boolean;
+  showValue?: boolean | undefined;
   /** Whether the accessible name is also rendered as visible text. */
-  showLabel?: boolean;
-  className?: string;
-  style?: CSSProperties;
-  id?: string;
+  showLabel?: boolean | undefined;
+  children?: ReactNode;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+  id?: string | undefined;
   /** Replaces the root element with the host's own. */
-  render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>;
-  ref?: Ref<unknown>;
-} & Record<`data-${string}`, string | number | boolean | undefined>;
+  render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  ref?: Ref<unknown> | undefined;
+} & Record<string, unknown>;
+
+export interface ProgressPartState extends Omit<PrimitiveState, "value"> {
+  readonly value: number | undefined;
+  readonly min: number;
+  readonly max: number;
+  readonly percent: number | undefined;
+  readonly text: string;
+  readonly status: "indeterminate" | "progress" | "complete";
+}
+
+interface ProgressCompoundScope {
+  readonly handle: unknown;
+  readonly state: ProgressPartState;
+}
+const ProgressCompoundContext = createContext<ProgressCompoundScope | null>(null);
 
 /** The host's own props, with the ARIA/data conventions the kit documents. */
 function hostProps(props: Record<string, unknown>): Record<string, unknown> {
@@ -63,17 +99,95 @@ function hostProps(props: Record<string, unknown>): Record<string, unknown> {
 }
 
 export function Progress(props: ProgressProps): ReactNode {
-  const { value, min, max, label, valueText, showValue, showLabel, render, ...rest } = props;
+  const {
+    value: rawValue,
+    min,
+    max,
+    label,
+    valueText,
+    format,
+    locale,
+    getValueLabel,
+    showValue,
+    showLabel,
+    children,
+    render,
+    ...rest
+  } = props;
+  const value = rawValue === null ? undefined : rawValue;
+  const resolvedMin = min ?? 0;
+  const resolvedMax = max ?? 100;
+  const span = Math.max(1, resolvedMax - resolvedMin);
+  const percent =
+    value === undefined
+      ? undefined
+      : Math.max(0, Math.min(100, ((value - resolvedMin) / span) * 100));
+  const formattedNumber =
+    value === undefined
+      ? ""
+      : typeof format === "function"
+        ? format(value)
+        : format
+          ? new Intl.NumberFormat(locale, format as Intl.NumberFormatOptions).format(value)
+          : new Intl.NumberFormat(locale).format(value);
+  const computedText =
+    valueText ??
+    (value !== undefined && getValueLabel
+      ? getValueLabel(value, {
+          min: resolvedMin,
+          max: resolvedMax,
+          formatted: formattedNumber,
+          percent,
+        })
+      : value !== undefined && format
+        ? formattedNumber
+        : undefined);
   const handle = usePrimitive(progressPrimitive, {
     ...(value === undefined ? {} : { value }),
     ...(min === undefined ? {} : { min }),
     ...(max === undefined ? {} : { max }),
     ...(label === undefined ? {} : { label }),
-    ...(valueText === undefined ? {} : { valueText }),
+    ...(computedText === undefined ? {} : { valueText: computedText }),
     ...(showValue === undefined ? {} : { showValue }),
     ...(showLabel === undefined ? {} : { showLabel }),
   });
   const state = handle.state as { label?: string; shown?: string };
+  const status: ProgressPartState["status"] =
+    value === undefined ? "indeterminate" : value >= resolvedMax ? "complete" : "progress";
+  const text = computedText ?? state.shown ?? (percent === undefined ? "" : `${Math.round(percent)}%`);
+  const partState: ProgressPartState = {
+    state: "closed",
+    disabled: false,
+    pending: false,
+    busy: false,
+    open: false,
+    pressed: false,
+    checked: false,
+    selected: false,
+    expanded: false,
+    value,
+    min: resolvedMin,
+    max: resolvedMax,
+    percent,
+    text,
+    status,
+  };
+
+  if (children !== undefined) {
+    return createElement(
+      ProgressCompoundContext.Provider,
+      { value: { handle, state: partState } },
+      usePart<PrimitiveState>(
+        handle as never,
+        "root",
+        {
+          ...hostProps(rest as Record<string, unknown>),
+          children,
+        },
+        render,
+      ),
+    );
+  }
 
   const labelPart = usePart(handle as never, "label", {
     children: state.label ?? "Progress",
@@ -95,11 +209,71 @@ export function Progress(props: ProgressProps): ReactNode {
   );
 }
 
-export {
-  ProgressBar,
-  ProgressLabel,
-  ProgressRoot,
-  ProgressTrack,
-  ProgressValue,
-} from "./progress-parts";
+export function ProgressLabel(props: ComponentPropsWithoutRef<"span">): ReactNode {
+  const ctx = useContext(ProgressCompoundContext);
+  if (ctx !== null) {
+    return usePart(ctx.handle as never, "label", props);
+  }
+  return createElement("span", { "data-part": "label", ...props });
+}
+
+export function ProgressTrack(
+  props: ComponentPropsWithoutRef<"div"> & {
+    readonly render?:
+      | RenderProp<PartElementProps<ProgressPartState>, ProgressPartState>
+      | ReactElement
+      | undefined;
+  },
+): ReactNode {
+  const { render, ...rest } = props;
+  const ctx = useContext(ProgressCompoundContext);
+  if (ctx !== null) {
+    return usePart(ctx.handle as never, "track", rest, render as never);
+  }
+  return renderElement("div", { "data-part": "track", ...rest } as never, render as never);
+}
+
+export function ProgressIndicator(
+  props: ComponentPropsWithoutRef<"div"> & {
+    readonly render?:
+      | RenderProp<PartElementProps<ProgressPartState>, ProgressPartState>
+      | ReactElement
+      | undefined;
+  },
+): ReactNode {
+  const { render, style, ...rest } = props;
+  const ctx = useContext(ProgressCompoundContext);
+  if (ctx !== null) {
+    const widthStyle =
+      ctx.state.percent === undefined ? style : { width: `${ctx.state.percent}%`, ...style };
+    return usePart(
+      ctx.handle as never,
+      "bar",
+      {
+        ...rest,
+        style: widthStyle,
+      },
+      render as never,
+    );
+  }
+  return renderElement("div", { "data-part": "bar", style, ...rest } as never, render as never);
+}
+
+export function ProgressValue(
+  props: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
+    readonly children?: ReactNode | ((state: ProgressPartState) => ReactNode);
+  },
+): ReactNode {
+  const { children, ...rest } = props;
+  const ctx = useContext(ProgressCompoundContext);
+  const content =
+    typeof children === "function"
+      ? ctx
+        ? children(ctx.state)
+        : null
+      : (children ?? ctx?.state.text ?? "");
+  return createElement("span", { "data-part": "value", ...rest }, content);
+}
+
+export { ProgressBar, ProgressRoot } from "./progress-parts";
 export type { ProgressRootProps } from "./progress-parts";

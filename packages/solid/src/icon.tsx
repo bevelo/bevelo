@@ -5,9 +5,9 @@
 // writing it as HTML is safe here.
 //
 // @stable — follows semver.
-import { icon } from "@ui-kit/icons";
-import type { IconName, IconOptions } from "@ui-kit/icons";
-import { toMarkup } from "@ui-kit/core";
+import { icon } from "@bevelo/icons";
+import type { IconName, IconOptions } from "@bevelo/icons";
+import { toMarkup } from "@bevelo/core";
 import type { JSX } from "solid-js";
 
 export interface IconProps extends Omit<IconOptions, "label"> {

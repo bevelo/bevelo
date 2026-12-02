@@ -10,8 +10,8 @@
 //
 // @stable — follows semver.
 
-import { bindLayerPresence, whenSettled } from "@ui-kit/dom";
-import type { LayerPresence } from "@ui-kit/dom";
+import { bindLayerPresence, whenSettled } from "@bevelo/dom";
+import type { LayerPresence } from "@bevelo/dom";
 import type { PrimitiveBoundContext } from "../primitive";
 import {
   MENU_ITEM_SELECTOR,
@@ -24,7 +24,7 @@ import type {
   PrimitiveMenuOptions,
   PrimitiveMenuState,
 } from "../primitives/menu";
-import type { DismissReason } from "@ui-kit/runtime";
+import type { DismissReason } from "@bevelo/runtime";
 import type { Placement } from "../engines/positioning";
 import {
   POINT_ANCHOR_ATTRIBUTE,

@@ -4,7 +4,7 @@
 //
 // @experimental — the attribute preference is new; the shape may change.
 
-import type { AttributePreference } from "@ui-kit/core";
+import type { AttributePreference } from "@bevelo/core";
 
 /**
  * A preference's current value as `.current` — the server's until mounted, the

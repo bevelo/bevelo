@@ -20,7 +20,7 @@
 // @stable when the component does.
 
 import type { JSX } from "solid-js";
-import { accordionPrimitive } from "@ui-kit/core";
+import { accordionPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 
 const parts = createParts(accordionPrimitive, {

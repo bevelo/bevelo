@@ -1,4 +1,4 @@
-// Conformance suite for @ui-kit/motion.
+// Conformance suite for @bevelo/motion.
 //
 // docs/LIBRARY-PARITY.md §3.2: any implementation — this package, or an adapter over
 // framer-motion — is "swappable" when it passes these tests. Each test pins a

@@ -5,8 +5,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import type { TableCell, TableColumn, TableRow } from "@ui-kit/core";
-import { tableCellValue, tablePrimitive } from "@ui-kit/core/primitives/table";
+import type { TableCell, TableColumn, TableRow } from "@bevelo/core";
+import { tableCellValue, tablePrimitive } from "@bevelo/core/primitives/table";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
 

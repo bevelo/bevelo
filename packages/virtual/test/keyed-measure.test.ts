@@ -236,4 +236,125 @@ describe("resize observation", () => {
       void descriptors;
     }
   });
+
+  it("shares one ResizeObserver, batches callbacks, prunes disconnected nodes, and handles recycled DOM", () => {
+    const root = surface(200);
+    let createdObservers = 0;
+    const observedTargets: Element[] = [];
+    const unobservedTargets: Element[] = [];
+    let activeCallback: ((entries: ResizeObserverEntry[]) => void) | undefined;
+
+    class BatchedObserver {
+      constructor(handler: (entries: ResizeObserverEntry[]) => void) {
+        createdObservers += 1;
+        activeCallback = handler;
+      }
+      observe(target: Element): void {
+        observedTargets.push(target);
+      }
+      unobserve(target: Element): void {
+        unobservedTargets.push(target);
+      }
+      disconnect(): void {}
+    }
+
+    const had = "ResizeObserver" in globalThis;
+    const saved = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = BatchedObserver;
+    try {
+      let rangeCalls = 0;
+      const virtualizer = createVirtualizer(root, {
+        count: 20,
+        itemSize: 20,
+        getItemKey: (index) => "k-" + String(index),
+        onRange: () => {
+          rangeCalls += 1;
+        },
+        scheduler: manual(),
+      });
+      virtualizer.update();
+
+      const rows = [0, 1, 2].map((i) => {
+        const el = row("k-" + String(i), i, 25);
+        root.append(el);
+        virtualizer.measureElement(el);
+        return el;
+      });
+      // 1 observer for the viewport scroller + 1 shared observer for all measured rows.
+      expect(createdObservers).toBe(2);
+      expect(observedTargets).toEqual([root, ...rows]);
+
+      // Batch-resize two rows at once: onRange should fire at most once for the batch.
+      for (const el of rows.slice(0, 2)) {
+        Object.defineProperty(el, "getBoundingClientRect", {
+          configurable: true,
+          value: () => ({ x: 0, y: 0, width: 100, height: 55, top: 0, left: 0, right: 100, bottom: 55 }),
+        });
+      }
+      const beforeBatch = rangeCalls;
+      activeCallback?.(
+        rows.slice(0, 2).map((target) => ({ target }) as unknown as ResizeObserverEntry),
+      );
+      expect(rangeCalls - beforeBatch).toBe(1);
+      expect(virtualizer.sizeOf(0)).toBe(55);
+      expect(virtualizer.sizeOf(1)).toBe(55);
+
+      // Recycled DOM element now represents key k-5 at index 5 with height 70.
+      const recycled = rows[0]!;
+      recycled.dataset["key"] = "k-5";
+      recycled.dataset["index"] = "5";
+      Object.defineProperty(recycled, "getBoundingClientRect", {
+        configurable: true,
+        value: () => ({ x: 0, y: 0, width: 100, height: 70, top: 0, left: 0, right: 100, bottom: 70 }),
+      });
+      virtualizer.measureElement(recycled);
+      expect(virtualizer.sizeOf(5)).toBe(70);
+
+      // Disconnected element gets unobserved cleanly.
+      rows[2]!.remove();
+      virtualizer.update();
+      expect(unobservedTargets).toContain(rows[2]);
+
+      virtualizer.destroy();
+    } finally {
+      if (had) (globalThis as { ResizeObserver?: unknown }).ResizeObserver = saved;
+      else delete (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+    }
+  });
+
+  it("detects key reorders past index 32 inside the active window and supports maintainScrollPosition", () => {
+    const keys = Array.from({ length: 100 }, (_, i) => "item-" + String(i));
+    const root = surface(100);
+    const virtualizer = createVirtualizer(root, {
+      count: () => keys.length,
+      itemSize: 20,
+      overscan: 0,
+      getItemKey: (index) => keys[index] ?? index,
+      maintainScrollPosition: true,
+      onRange: () => undefined,
+      scheduler: manual(),
+    });
+
+    // Scroll down to row 57 (offset 1140) so indices 60 and 61 are inside the window,
+    // then measure item-60 as 80px tall.
+    root.scrollTop = 1140;
+    virtualizer.update();
+    virtualizer.measureElement(row("item-60", 60, 80));
+    expect(virtualizer.offsetOf(61)).toBe(60 * 20 + 80);
+
+    // Swap keys at indices 60 and 61 (past index 32): index must rebuild from new key order.
+    const tmp = keys[60]!;
+    keys[60] = keys[61]!;
+    keys[61] = tmp;
+    virtualizer.update();
+    expect(virtualizer.offsetOf(61)).toBe(61 * 20);
+    expect(virtualizer.offsetOf(62)).toBe(61 * 20 + 80);
+
+    // Grow an item strictly above the viewport (index 0: 20 -> 50) with maintainScrollPosition.
+    const beforeScroll = root.scrollTop;
+    virtualizer.measureElement(row("item-0", 0, 50));
+    expect(root.scrollTop).toBe(beforeScroll + 30);
+
+    virtualizer.destroy();
+  });
 });

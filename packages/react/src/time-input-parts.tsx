@@ -11,7 +11,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { timeInputPrimitive } from "@ui-kit/core/primitives/time-input";
+import { timeInputPrimitive } from "@bevelo/core/primitives/time-input";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
@@ -22,6 +22,7 @@ const parts = createParts(timeInputPrimitive, {
   root: "div",
   input: "div",
   "input-segment": "input",
+  period: "button",
 });
 
 export const TimeInputRoot = parts.Root;
@@ -29,7 +30,9 @@ export const TimeInputRoot = parts.Root;
 export const {
   Input: TimeInputInput,
   InputSegment: TimeInputInputSegment,
+  Period: TimeInputPeriod,
 } = parts;
 
 /** The `input` part. */
 /** The `input-segment` part. */
+/** The `period` part. */

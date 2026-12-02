@@ -29,9 +29,9 @@
 
 import { createMemo } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child, LayerPhase, Placement } from "@ui-kit/core";
-import { popoverPrimitive } from "@ui-kit/core/primitives/popover";
-import type { PrimitivePopoverApi } from "@ui-kit/core/primitives/popover";
+import type { Child, LayerPhase, Placement } from "@bevelo/core";
+import { popoverPrimitive } from "@bevelo/core/primitives/popover";
+import type { PrimitivePopoverApi } from "@bevelo/core/primitives/popover";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender, PartOptions } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";

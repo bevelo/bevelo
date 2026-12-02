@@ -12,7 +12,7 @@ import type { ConnectorPredicate } from "../src/connector";
 import { createCanvasSession } from "../src/session";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 import { fakeCanvas, shapeOf } from "./support/recorder";
 
 /** A box literal, for readability in expectations. */

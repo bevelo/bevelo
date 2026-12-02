@@ -4,7 +4,7 @@
 // rows — parent, child, sibling — are steps over the same array. tree.ts already
 // carries a private `flattenTree` for the middle of that, and tree-grid imports it
 // so the two cannot disagree; this is the version a host can use for a menu, an
-// outline or verdeln's collection-view, and the one that grows the links tri-state
+// outline or a collection-view, and the one that grows the links tri-state
 // checks need (ancestors, descendants, inherited disabled).
 //
 // Three decisions shape the file.

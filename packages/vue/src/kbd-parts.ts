@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { kbdPrimitive } from "@ui-kit/core/primitives/kbd";
+import { kbdPrimitive } from "@bevelo/core/primitives/kbd";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

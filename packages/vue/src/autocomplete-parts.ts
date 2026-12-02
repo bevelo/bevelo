@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { autocompletePrimitive } from "@ui-kit/core/primitives/autocomplete";
+import { autocompletePrimitive } from "@bevelo/core/primitives/autocomplete";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

@@ -14,8 +14,8 @@
 
 import { For, createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { ratingPrimitive } from "@ui-kit/core/primitives/rating";
-import type { PrimitiveRatingOptions } from "@ui-kit/core/primitives/rating";
+import { ratingPrimitive } from "@bevelo/core/primitives/rating";
+import type { PrimitiveRatingOptions } from "@bevelo/core/primitives/rating";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 

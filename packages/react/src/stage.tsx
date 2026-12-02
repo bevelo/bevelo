@@ -32,8 +32,8 @@ import type {
   ReactNode,
   Ref,
 } from "react";
-import type { Policy } from "@ui-kit/motion";
-import type { FrameLoop } from "@ui-kit/runtime";
+import type { Policy } from "@bevelo/motion";
+import type { FrameLoop } from "@bevelo/runtime";
 import { mergeRefs } from "./primitive";
 import { useIsClient } from "./primitive";
 import { useStage } from "./stage-hooks";

@@ -30,7 +30,7 @@
 // it without depending on order. It comes from the **seed**: an adapter that
 // knows where an instance sits in a document (React's `useId`) passes one, and
 // every id the instance generates is built from it. The React adapter always
-// passes one (see @ui-kit/react's component.tsx), so a document rendered by a
+// passes one (see @bevelo/react's component.tsx), so a document rendered by a
 // framework gets unique ids that are identical on both sides of a server render.
 // An instance created without a seed (`create()`) takes its ids from the
 // document's own sequence, so a host that mounts components by hand still gets

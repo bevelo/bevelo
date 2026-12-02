@@ -6,8 +6,8 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { checkboxGroupPrimitive } from "@ui-kit/core";
-import type { CheckboxGroupItem } from "@ui-kit/core";
+import { checkboxGroupPrimitive } from "@bevelo/core";
+import type { CheckboxGroupItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const CheckboxGroup = defineComponent({

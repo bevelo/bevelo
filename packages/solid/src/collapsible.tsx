@@ -3,8 +3,8 @@
  */
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { collapsiblePrimitive } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { collapsiblePrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { isDescriptionContent, renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";

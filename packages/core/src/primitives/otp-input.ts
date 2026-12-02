@@ -555,4 +555,14 @@ export const otpInputPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: ["setValue", "clear"],
+    contract: ({ api }) => ({
+      state: () => api.value(),
+      restore: (value) => {
+        api.setValue(value);
+        return true;
+      },
+    }),
+  },
 });

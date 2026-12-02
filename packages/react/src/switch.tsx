@@ -1,12 +1,27 @@
 /**
  * @stable
  */
-import { createElement, Fragment, type CSSProperties, type ReactNode, type Ref } from "react";
-import { isDescriptionList, switchPrimitive } from "@ui-kit/core";
-import type { Child, Description } from "@ui-kit/core";
+import {
+  Children,
+  createContext,
+  createElement,
+  Fragment,
+  isValidElement,
+  useContext,
+  type ComponentPropsWithoutRef,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { isDescriptionList, switchPrimitive } from "@bevelo/core";
+import type { Child, Description } from "@bevelo/core";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
+import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
+import { SwitchThumb as SwitchPartsThumb } from "./switch-parts";
 
 // `switch` is a reserved word in core, so the primitive is exported as
 // switchPrimitive. This wrapper is the headless path: the primitive decides the
@@ -44,12 +59,25 @@ interface SwitchPartState {
   readonly state: "on" | "off";
 }
 
+/** Imperative handle for `Switch`. */
+export interface SwitchApi {
+  toggle(): void;
+  checked(): boolean;
+  setChecked(checked: boolean, options?: { readonly reason?: string | undefined }): void;
+}
+
+/** Creates an imperative controller for a `Switch`. */
+export function createSwitchController(): Controller<SwitchApi> {
+  return createController<SwitchApi>();
+}
+
 export type SwitchProps = {
   checked?: boolean;
   defaultChecked?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
+  required?: boolean;
   label?: string;
   ariaLabel?: string;
   labelledBy?: string;
@@ -61,10 +89,11 @@ export type SwitchProps = {
   onCheckedChange?: (checked: boolean) => void;
   /**
    * Custom content for the moving mark; it replaces the drawn thumb. React nodes
-   * render as they are; a `Child[]` (the description list a `@ui-kit/icons` icon
+   * render as they are; a `Child[]` (the description list a `@bevelo/icons` icon
    * returns) is converted the way the view-based component rendered it.
    */
   indicator?: ReactNode | readonly Child[];
+  controller?: Controller<SwitchApi> | Controller<Record<string, unknown>> | undefined;
   id?: string;
   className?: string;
   style?: CSSProperties;
@@ -72,13 +101,54 @@ export type SwitchProps = {
   render?: RenderProp<PartElementProps<SwitchPartState>, SwitchPartState>;
   /** The control element. */
   ref?: Ref<HTMLButtonElement>;
-  /** Content for the mark, when `indicator` is not given. */
+  /** Content for the mark, or compound SwitchThumb children. */
   children?: ReactNode;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
+type SwitchHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
+const SwitchCompoundContext = createContext<SwitchHandle | null>(null);
+
 const noop = (): void => {};
+
+function hasCompoundThumb(node: ReactNode): boolean {
+  let found = false;
+  Children.forEach(node, (child) => {
+    if (found || !isValidElement(child)) {
+      return;
+    }
+    if (child.type === SwitchThumb || child.type === SwitchPartsThumb) {
+      found = true;
+      return;
+    }
+    const nested = (child.props as { readonly children?: ReactNode } | null)?.children;
+    if (nested !== undefined && hasCompoundThumb(nested)) {
+      found = true;
+    }
+  });
+  return found;
+}
+
+type SwitchThumbProps = ComponentPropsWithoutRef<"span"> & {
+  readonly render?: RenderProp<PartElementProps<SwitchPartState>, SwitchPartState>;
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
+};
+
+/** The switch thumb part, working inside both `Switch` and `SwitchRoot`. */
+export function SwitchThumb(props: SwitchThumbProps): ReactNode {
+  const handle = useContext(SwitchCompoundContext);
+  if (handle === null) {
+    return createElement(SwitchPartsThumb, props as never);
+  }
+  const { render, children, ...rest } = props;
+  return usePart<SwitchPartState>(
+    handle as never,
+    "thumb",
+    children === undefined ? rest : { ...rest, children },
+    render as never,
+  );
+}
 
 /** The mark's content: React nodes as they are, descriptions converted. */
 function markContent(indicator: ReactNode | readonly Child[]): ReactNode {
@@ -99,6 +169,7 @@ export function Switch(props: SwitchProps): ReactNode {
     disabled = false,
     readOnly = false,
     invalid = false,
+    required: _required,
     label = "",
     ariaLabel = "",
     labelledBy = "",
@@ -108,12 +179,16 @@ export function Switch(props: SwitchProps): ReactNode {
     onChange,
     onCheckedChange,
     indicator,
+    controller,
     className,
     style,
     render,
     children,
     ...element
   } = props;
+
+  const resolvedAriaLabel =
+    ariaLabel || (typeof element["aria-label"] === "string" ? element["aria-label"] : "");
 
   const handle = usePrimitive(switchPrimitive, {
     ...(checked === undefined ? {} : { checked }),
@@ -122,7 +197,7 @@ export function Switch(props: SwitchProps): ReactNode {
     readOnly,
     invalid,
     label,
-    ariaLabel,
+    ariaLabel: resolvedAriaLabel,
     labelledBy,
     name,
     value,
@@ -135,13 +210,26 @@ export function Switch(props: SwitchProps): ReactNode {
     ...(onChange === undefined ? {} : { onChange }),
     ...(onCheckedChange === undefined ? {} : { onCheckedChange }),
   });
+  useControllerAttach(controller as Controller<Record<string, unknown>> | undefined, {
+    ...(handle.api as Record<string, unknown>),
+    setChecked: (next: boolean) => {
+      const api = handle.api as { set?: (v: boolean) => void; toggle?: () => void; checked?: () => boolean };
+      if (api.set) api.set(next);
+      else if (api.checked && api.checked() !== next) api.toggle?.();
+    },
+  });
 
   const state = handle.state as unknown as SwitchPartState;
   const labelled = state.labelled === true;
+  const useCompound = hasCompoundThumb(children);
 
   // Every part is read unconditionally: the hooks inside usePart cannot be
   // called conditionally, and a part the shape excludes simply renders null.
-  const mark = indicator === undefined ? children : markContent(indicator);
+  const mark = useCompound
+    ? undefined
+    : indicator === undefined
+      ? children
+      : markContent(indicator);
   const thumb = usePart<SwitchPartState>(
     handle as never,
     "thumb",
@@ -168,18 +256,20 @@ export function Switch(props: SwitchProps): ReactNode {
       style,
       // A fragment: the mark and the form carrier sit directly inside the
       // control, exactly as the view-based component renders them.
-      children: createElement(Fragment, null, thumb, input),
+      children: createElement(Fragment, null, useCompound ? children : thumb, input),
     },
     render,
   );
-  if (!labelled) {
-    return control;
-  }
   const text = usePart<{ label: string }>(handle as never, "label-text", { children: label });
-  return usePart<SwitchPartState>(handle as never, "label", {
+  const row = usePart<SwitchPartState>(handle as never, "label", {
     children: createElement(Fragment, null, text, control),
   });
+  return createElement(
+    SwitchCompoundContext.Provider,
+    { value: handle as unknown as SwitchHandle },
+    labelled ? row : control,
+  );
 }
 
-export { SwitchRoot, SwitchThumb } from "./switch-parts";
+export { SwitchRoot } from "./switch-parts";
 export type { SwitchRootProps } from "./switch-parts";

@@ -1,6 +1,6 @@
 // Free 2-D drag: the pointer's delta, live, as CSS custom properties.
 //
-// `createMove` is for moving *position*, where `@ui-kit/dnd` moves
+// `createMove` is for moving *position*, where `@bevelo/dnd` moves
 // *order*: a selected shape on a board, a crop frame, a sticker on a
 // photo. During the gesture the element carries `--move-dx`/`--move-dy`
 // (written straight to `style`, since custom properties are not

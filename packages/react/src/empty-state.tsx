@@ -1,6 +1,6 @@
 // An empty state: the thing shown where content would be, and nothing arrived.
 //
-// The headless path: `@ui-kit/core`'s emptyStatePrimitive owns the layout's
+// The headless path: `@bevelo/core`'s emptyStatePrimitive owns the layout's
 // parts, their data attributes and the heading tag the level chooses. React owns
 // the elements, so `className`, `style` and `data-*` reach the outer element and
 // the host's icon and action can be real kit components.
@@ -19,8 +19,8 @@
 // @experimental — the core primitive is new; the shape may change in any minor
 // release.
 
-import { emptyStatePrimitive } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { emptyStatePrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
 import { hostChannelProps } from "./host-channels";

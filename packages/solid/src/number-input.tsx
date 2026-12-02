@@ -11,7 +11,7 @@
 
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { numberInputPrimitive } from "@ui-kit/core";
+import { numberInputPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 

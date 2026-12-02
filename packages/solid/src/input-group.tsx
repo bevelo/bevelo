@@ -15,9 +15,9 @@
 
 import { onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
-import { buttonPrimitive } from "@ui-kit/core";
-import { inputGroupPrimitive } from "@ui-kit/core/primitives/button";
-import type { Child } from "@ui-kit/core";
+import { buttonPrimitive } from "@bevelo/core";
+import { inputGroupPrimitive } from "@bevelo/core/primitives/button";
+import type { Child } from "@bevelo/core";
 import { childNodes, isDescriptionList } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 

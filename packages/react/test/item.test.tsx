@@ -8,13 +8,13 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 import { Item, createItemController } from "../src/item";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 // jsdom has no PointerEvent; the swipe gesture reads pointerId and coordinates,
-// so the tests need the real constructor name (the same polyfill @ui-kit/core's
+// so the tests need the real constructor name (the same polyfill @bevelo/core's
 // test setup installs).
 if (typeof globalThis.PointerEvent === "undefined") {
   class PointerEventPolyfill extends MouseEvent {

@@ -3,9 +3,10 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { popoverPrimitive } from "@ui-kit/core/primitives/popover";
-import type { Child } from "@ui-kit/core";
+import { popoverPrimitive } from "@bevelo/core/primitives/popover";
+import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
+import { defineOverlayTriggerElement } from "../strict/overlay-parts";
 
 
 function portalled(child: Child): Child {
@@ -47,4 +48,11 @@ export const UiPopoverElement = defineStrictElement(popoverPrimitive, {
     }))];
   },
   extraOptions: {},
+});
+
+export const UiPopoverTriggerElement = defineOverlayTriggerElement({
+  tag: "ui-popover-trigger",
+  targetSelector: "ui-popover",
+  toggle: true,
+  anchorSelf: true,
 });

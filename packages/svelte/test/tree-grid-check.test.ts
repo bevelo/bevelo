@@ -4,7 +4,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import TreeGrid from "../src/tree-grid.svelte";
-import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 
 const apps: Array<Record<string, never>> = [];
 

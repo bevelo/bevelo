@@ -186,6 +186,7 @@ export const collapsiblePrimitive = definePrimitive<
       "data-slot": "collapsible",
       "data-part": "collapsible",
       "data-state": openState(current.open),
+      "data-open": current.open ? "" : undefined,
       "data-variant": variant === "default" ? undefined : variant,
       "data-disabled": current.disabled ? "" : undefined,
     });
@@ -235,6 +236,7 @@ export const collapsiblePrimitive = definePrimitive<
             disabled: current.disabled ? true : undefined,
             "aria-disabled": current.disabled ? "true" : undefined,
             "data-state": openState(current.open),
+            "data-open": current.open ? "" : undefined,
             "data-variant": variant === "ghost" ? "ghost" : undefined,
             "data-disabled": current.disabled ? "" : undefined,
           };
@@ -270,9 +272,13 @@ export const collapsiblePrimitive = definePrimitive<
             role: "region",
             "aria-labelledby": prefix + "-trigger",
             "data-state": "open",
+            "data-open": "",
           };
         },
       },
     };
+  },
+  agent: {
+    actions: ["toggle", "setOpen"],
   },
 });

@@ -16,6 +16,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
+import type { AgentContract } from "./agent";
 import type { AttrValue } from "./description";
 import { aliasesOf, canonicalEventName } from "./event-names";
 import type { CanonicalEventName, EventNameAliases } from "./event-names";
@@ -123,15 +124,20 @@ export interface PrimitiveBoundContext<Options extends PrimitiveOptions, State, 
 }
 
 /** Agent integration metadata declared on a primitive. */
-export interface PrimitiveAgentConfig<State> {
-  /** Slot name that anchors the agent component registration (defaults to `"root"`). */
-  readonly slot?: string;
+export interface PrimitiveAgentConfig<State, Api = Record<string, unknown>> {
+  /** Slot name(s) that anchor the agent component registration (defaults to `"root"` and portal slots). */
+  readonly slot?: string | readonly string[];
   /** Api method names an agent may invoke directly. */
   readonly actions?: readonly string[];
   /** Whether the component's value is secret (`[redacted]`). */
   readonly secret?: boolean;
   /** Optional predicate controlling whether an agent sees this instance now. */
   shown?(state: State): boolean;
+  /** Optional value read/restore contract enabling semantic `value` reporting and `undo()`. */
+  contract?(ctx: {
+    readonly api: Api;
+    readonly get: () => State;
+  }): AgentContract;
 }
 
 /** One named part of a primitive. */
@@ -247,7 +253,7 @@ export interface PrimitiveDefinition<Options extends PrimitiveOptions, State, Ap
   /** When true on creation, defers `whenKept` and slot `bind` until woken. */
   readonly asleep?: (options: Options) => boolean;
   /** Agent surface metadata for automatic registration on bound elements. */
-  readonly agent?: PrimitiveAgentConfig<State>;
+  readonly agent?: PrimitiveAgentConfig<State, Api>;
   /**
    * Older names an event option also answers to. Only the pairs ./event-names
    * declares are accepted. One gesture calls the canonical callback once, even
@@ -267,7 +273,7 @@ export interface PrimitiveDefinition<Options extends PrimitiveOptions, State, Ap
 export interface PrimitiveInstance<Options extends PrimitiveOptions, State, Api> {
   readonly name: string;
   readonly api: Api;
-  readonly agentConfig?: PrimitiveAgentConfig<State>;
+  readonly agentConfig?: PrimitiveAgentConfig<State, Api>;
   /** Options with aliases folded: the canonical name and every alias hold the
    * same callback. */
   readonly options: () => Options;
@@ -527,10 +533,24 @@ export function definePrimitive<
         return at;
       };
 
+      let cachedSlotsState: State | undefined;
+      let cachedSlotsOptions: Options | undefined;
+      let cachedSlotsMap: Record<string, SlotDefinition<Options, State, Api, any, any>> | undefined;
+
       const slotDefinition = (
         name: string,
-      ): SlotDefinition<Options, State, Api, any, any> | undefined =>
-        definition.slots(state, options)[name];
+      ): SlotDefinition<Options, State, Api, any, any> | undefined => {
+        if (
+          cachedSlotsMap === undefined ||
+          cachedSlotsState !== state ||
+          cachedSlotsOptions !== options
+        ) {
+          cachedSlotsState = state;
+          cachedSlotsOptions = options;
+          cachedSlotsMap = definition.slots(state, options);
+        }
+        return cachedSlotsMap[name];
+      };
 
       const buildOn = (
         slot: SlotDefinition<Options, State, Api, any, any>,
@@ -615,8 +635,19 @@ export function definePrimitive<
         emit,
         update(next) {
           const previous = options;
+          const mergedRaw: Record<string, unknown> = { ...raw, ...next };
+          if (definition.defaults !== undefined) {
+            const defaults = definition.defaults as Record<string, unknown>;
+            for (const [key, value] of Object.entries(next)) {
+              if (value === undefined && key in defaults) {
+                mergedRaw[key] = defaults[key];
+              }
+            }
+          }
+          raw = mergedRaw as Options;
+          options = fold(raw);
           const changed = Object.keys(next).some((key) => {
-            const value = next[key as keyof Options];
+            const value = options[key as keyof Options];
             const before = previous[key as keyof Options];
             // A fresh callback identity is not a state change. Keeping the old
             // one would call a stale closure; keeping the new one without a
@@ -626,8 +657,6 @@ export function definePrimitive<
             }
             return !Object.is(value, before);
           });
-          raw = { ...raw, ...next } as Options;
-          options = fold(raw);
           latchControlled(raw);
           if (!awake && definition.asleep !== undefined && !definition.asleep(options)) {
             awake = true;

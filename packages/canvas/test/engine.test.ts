@@ -85,6 +85,8 @@ function harness(options: HarnessOptions = {}): Harness {
   });
   const canvas = documentElement();
   const { width, height } = options.surface ?? { width: 200, height: 200 };
+  canvas.width = width;
+  canvas.height = height;
   Object.defineProperty(canvas, "clientWidth", { configurable: true, value: width });
   Object.defineProperty(canvas, "clientHeight", { configurable: true, value: height });
   const { ctx, calls } = recordingContext();

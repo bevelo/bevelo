@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { accordionPrimitive } from "@ui-kit/core/primitives/accordion";
+import { accordionPrimitive } from "@bevelo/core/primitives/accordion";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

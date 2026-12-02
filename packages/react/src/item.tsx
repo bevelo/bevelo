@@ -20,12 +20,12 @@
 
 import { createElement, Fragment, useCallback, useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { isDescriptionList } from "@ui-kit/core";
-import type { Child, SwipeSide } from "@ui-kit/core";
-import { createSwipeActions } from "@ui-kit/core/interactions";
-import type { SwipeActions } from "@ui-kit/core/interactions";
-import { itemPrimitive } from "@ui-kit/core/primitives/item";
-import type { PrimitiveItemState } from "@ui-kit/core/primitives/item";
+import { isDescriptionList } from "@bevelo/core";
+import type { Child, SwipeSide } from "@bevelo/core";
+import { createSwipeActions } from "@bevelo/core/interactions";
+import type { SwipeActions } from "@bevelo/core/interactions";
+import { itemPrimitive } from "@bevelo/core/primitives/item";
+import type { PrimitiveItemState } from "@bevelo/core/primitives/item";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { hostChannelProps } from "./host-channels";

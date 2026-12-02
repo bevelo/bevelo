@@ -17,10 +17,10 @@
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { isDescriptionList } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
-import { sidebarPrimitive } from "@ui-kit/core/primitives/sidebar";
-import type { PrimitiveSidebarApi } from "@ui-kit/core/primitives/sidebar";
+import { isDescriptionList } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
+import { sidebarPrimitive } from "@bevelo/core/primitives/sidebar";
+import type { PrimitiveSidebarApi } from "@bevelo/core/primitives/sidebar";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { hostChannelProps } from "./host-channels";

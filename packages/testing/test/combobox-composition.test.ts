@@ -11,8 +11,8 @@ import {
   comboboxEffectiveQuery,
   comboboxSelectedLabel,
   createLocalFilter,
-} from "@ui-kit/core";
-import type { ComboboxInputBinding, ListboxBinding } from "@ui-kit/core";
+} from "@bevelo/core";
+import type { ComboboxInputBinding, ListboxBinding } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 interface Item {

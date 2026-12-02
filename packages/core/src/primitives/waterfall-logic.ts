@@ -37,7 +37,7 @@
 //
 // Virtualisation is deliberately absent: this batch renders every item so the
 // layout is inspectable and the visible-set callback has something real to
-// report. Composing it with @ui-kit/virtual later means replacing the item list
+// report. Composing it with @bevelo/virtual later means replacing the item list
 // with the window's slice and keeping `layoutWaterfall` as the position source;
 // the two do not conflict, because both express position as absolute top/height.
 //

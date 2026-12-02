@@ -522,6 +522,7 @@ export const resizablePrimitive = definePrimitive<
             "aria-valuemax": range.max,
             tabindex: current.disabled ? undefined : 0,
             "data-active": current.dragging && current.dragIndex === index ? "" : undefined,
+            "data-dragging": current.dragging && current.dragIndex === index ? "" : undefined,
             "data-disabled": current.disabled ? "" : undefined,
             style:
               "flex: 0 0 auto; touch-action: none; cursor: " +

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { definePrimitive } from "@ui-kit/core";
+  import { definePrimitive } from "@bevelo/core";
   import { bindPartAction, partProps, usePrimitive } from "../src/headless.svelte";
 
   let {

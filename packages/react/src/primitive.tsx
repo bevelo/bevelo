@@ -9,11 +9,12 @@
 //
 // @stable — follows semver.
 
-import { createElement, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
+import { cloneElement, createElement, isValidElement, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import type {
   ComponentPropsWithRef,
   CSSProperties,
   ElementType,
+  ReactElement,
   ReactNode,
   Ref,
 } from "react";
@@ -80,14 +81,21 @@ export type PartProps<Tag extends ElementType = "div", State = PrimitiveState> =
   ref?: ComponentPropsWithRef<Tag>["ref"];
 };
 
-/** A function that replaces a part's element: (props, state) => ReactNode. */
+/** An element or function that replaces a part's element. */
 
-export type RenderProp<TProps = PartElementProps, TState = PrimitiveState> = (
-  props: TProps,
-  state: TState,
-) => ReactNode;
+export type RenderProp<TProps = PartElementProps, TState = PrimitiveState> =
+  | ReactElement<Record<string, unknown>>
+  | ((props: TProps, state: TState) => ReactNode);
 
-
+function resolveLazy<T>(value: T): T {
+  let current = value;
+  let lazy = current as { $$typeof?: symbol; _payload?: unknown; _init?: (payload: unknown) => T } | undefined;
+  while (lazy?.$$typeof === Symbol.for("react.lazy") && typeof lazy._init === "function") {
+    current = lazy._init(lazy._payload);
+    lazy = current as typeof lazy;
+  }
+  return current;
+}
 
 export function renderElement<State = PrimitiveState>(
   tag: string,
@@ -95,7 +103,7 @@ export function renderElement<State = PrimitiveState>(
   render?: RenderProp<PartElementProps<State>, State> | undefined,
   state?: State,
 ): ReactNode {
-  if (render !== undefined) {
+  if (typeof render === "function") {
     // The host's element receives the props to spread; a function child is the
     // default view's business, not the render function's.
     return render(partProps as PartElementProps<State>, state as State);
@@ -106,6 +114,15 @@ export function renderElement<State = PrimitiveState>(
     typeof children === "function"
       ? (children as (value: State) => ReactNode)(state as State)
       : (children as ReactNode);
+  const element = resolveLazy(render);
+  if (element !== undefined && isValidElement(element)) {
+    const resolvedProps = {
+      ...(style === undefined ? rest : { ...rest, style }),
+      ...(content === undefined ? {} : { children: content }),
+    };
+    const merged = mergeProps(resolvedProps, element.props as Record<string, unknown>);
+    return cloneElement(element, merged);
+  }
   // A string style never reaches here: usePart removes it and writes the declaration on the
   // node, because React's CSS parser drops custom properties. An object style is the host's
   // own and React handles it.

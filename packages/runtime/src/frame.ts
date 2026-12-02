@@ -250,6 +250,7 @@ function createCore(readNow: () => number): FrameCore {
 
   function runCallbacks(batch: Map<number, (now: number) => void>, now: number): void {
     for (const [handle, callback] of batch) {
+      if (disposed) return;
       // Delete before invoking: a callback that cancels itself must not run twice.
       batch.delete(handle);
       callback(now);

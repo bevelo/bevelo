@@ -9,7 +9,7 @@
 // changes nothing about behaviour).
 
 import { act } from "react";
-import { Button as ButtonFromSubpath } from "@ui-kit/react/button";
+import { Button as ButtonFromSubpath } from "@bevelo/react/button";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -290,7 +290,7 @@ describe("form controls: onChange feeds the value callback", () => {
 });
 
 // The package.json subpath is the per-component entry point; a host that imports
-// `@ui-kit/react/button` must get the same component and the same event wiring.
+// `@bevelo/react/button` must get the same component and the same event wiring.
 it("resolves a component from its own subpath", () => {
   expect(ButtonFromSubpath).toBe(Button);
   const onClick = vi.fn();

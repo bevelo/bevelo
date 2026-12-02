@@ -25,7 +25,7 @@
 
 import { For } from "solid-js";
 import type { JSX } from "solid-js";
-import { toastPrimitive, toastStatusGlyph } from "@ui-kit/core/primitives/toast";
+import { toastPrimitive, toastStatusGlyph } from "@bevelo/core/primitives/toast";
 import type {
   PrimitiveToastApi,
   PrimitiveToastItem,
@@ -33,7 +33,7 @@ import type {
   ToastMessage,
   ToastPosition,
   ToastSchedule,
-} from "@ui-kit/core/primitives/toast";
+} from "@bevelo/core/primitives/toast";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";

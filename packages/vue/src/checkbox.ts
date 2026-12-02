@@ -7,11 +7,11 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { checkboxPrimitive } from "@ui-kit/core";
+import { checkboxPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
 import { descriptionNodes, isDescriptionList } from "./describe";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 
 export const Checkbox = defineComponent({
   name: "Checkbox",

@@ -1,6 +1,6 @@
 // Renders the description channel (`Child[]`) as Vue vnodes: the same data the
 // React adapter renders, one mechanical mapping. Strings are text, objects are
-// elements with attributes and listeners; icons from `@ui-kit/icons` arrive in
+// elements with attributes and listeners; icons from `@bevelo/icons` arrive in
 // this shape.
 //
 // @experimental — the headless Vue path is new; the shape may change in any
@@ -8,7 +8,7 @@
 
 import { h } from "vue";
 import type { VNodeChild } from "vue";
-import type { Child, Description } from "@ui-kit/core";
+import type { Child, Description } from "@bevelo/core";
 
 /** One description as a Vue vnode. */
 export function descriptionNode(description: Child, key?: number | string): VNodeChild {

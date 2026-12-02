@@ -7,7 +7,7 @@ which puts every saved value on its attribute as the page loads, before hydratio
 @experimental
 -->
 <script lang="ts">
-  import { preferencesScript, type AttributePreference } from "@ui-kit/core";
+  import { preferencesScript, type AttributePreference } from "@bevelo/core";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 

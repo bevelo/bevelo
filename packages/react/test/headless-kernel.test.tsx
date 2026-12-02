@@ -1,7 +1,7 @@
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { definePrimitive } from "@ui-kit/core";
+import { definePrimitive } from "@bevelo/core";
 import { createParts, usePart } from "../src/headless";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

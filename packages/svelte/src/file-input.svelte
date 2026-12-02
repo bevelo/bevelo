@@ -2,7 +2,7 @@
   // The Svelte adapter for `FileInput` on the headless path: the primitive
   // owns the file machine and the core bindings own the hidden input — its
   // `files` sync, the form reset and the picker's click. The adapter composes.
-  import { fileInputPrimitive, formatFileSize } from "@ui-kit/core";
+  import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -16,6 +16,7 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(fileInputPrimitive, () => ({
     accept, multiple, directory, disabled, label, maxSize, minSize, maxFiles,
     dropzone, value, defaultValue, validate, name, form, required, capture,
@@ -23,7 +24,7 @@
     onValueChange: onValueChange ?? onvaluechange,
     onFilesChange: onFilesChange ?? onfileschange,
     onReject: onReject ?? onreject,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const state = $derived(handle.state as { files?: readonly File[] });

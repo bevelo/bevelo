@@ -3,8 +3,8 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { tabsPrimitive } from "@ui-kit/core/primitives/tabs";
-import type { Child } from "@ui-kit/core";
+import { tabsPrimitive } from "@bevelo/core/primitives/tabs";
+import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 interface TabsItem {

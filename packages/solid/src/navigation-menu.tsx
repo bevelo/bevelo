@@ -16,13 +16,13 @@
 
 import { Index, createEffect, createSignal, onCleanup } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 import {
   navigationMenuPrimitive,
   type NavigationMenuItem,
   type PrimitiveNavigationMenuApi,
   type PrimitiveNavigationMenuOrientation,
-} from "@ui-kit/core/primitives/navigation-menu";
+} from "@bevelo/core/primitives/navigation-menu";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";

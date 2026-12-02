@@ -2,13 +2,13 @@
 // values on `data-*` attributes so CSS styles by them — global ones on `<html>`,
 // the rest on the element itself, which has `display: contents`. Set the
 // `preferences` property to the list. For the first paint, render
-// `preferencesScript(preferences)` from `@ui-kit/core` in a `<script>` as the
+// `preferencesScript(preferences)` from `@bevelo/core` in a `<script>` as the
 // element's first child: it puts every saved value on its attribute as the page
 // loads, before this element is defined.
 //
 // @experimental — the attribute preference is new; the shape may change.
 
-import type { AttributePreference } from "@ui-kit/core";
+import type { AttributePreference } from "@bevelo/core";
 
 /** `<ui-preferences>`: an element that keeps `data-*` attributes in step with a preference list. */
 export interface UiPreferencesElement extends HTMLElement {

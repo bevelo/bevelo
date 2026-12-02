@@ -4,7 +4,7 @@
 // connector's box away from the curve does not. The pure geometry is pinned in connector-curve.test.ts.
 
 import { describe, expect, it } from "vite-plus/test";
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 import {
   connectorBounds,
   connectorExtent,

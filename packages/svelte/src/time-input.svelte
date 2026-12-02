@@ -2,7 +2,7 @@
   // The Svelte adapter for `TimeInput` on the headless path: the primitive owns
   // the segment machines; Svelte owns the elements — one field, or hour,
   // separator, minute.
-  import { timeInputPrimitive } from "@ui-kit/core";
+  import { timeInputPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -18,7 +18,8 @@
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
   } as never);
-  const handle = usePrimitive(timeInputPrimitive, optionsOf);
+  const _uid = $props.id();
+  const handle = usePrimitive(timeInputPrimitive, optionsOf, _uid);
 
   // A controlled time the host refused must show the host's value again. The
   // primitive keeps the typed text so invalid intermediate edits can exist, so

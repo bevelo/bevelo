@@ -238,3 +238,5 @@ export type {
 
 export { loadImageBitmap } from "./image";
 export type { LoadImageOptions } from "./image";
+
+export { canvasAgentTools } from "./agent";

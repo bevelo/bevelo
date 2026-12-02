@@ -1,6 +1,6 @@
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { definePrimitive } from "@ui-kit/core";
+import { definePrimitive } from "@bevelo/core";
 import { createParts } from "../src/headless";
 
 let dispose: (() => void) | undefined;

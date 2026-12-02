@@ -134,6 +134,7 @@ export type SegmentFactory = (input: SegmentInput) => Segment;
 export interface ResolvedPolicy {
   readonly kind: PolicyKind;
   readonly build: SegmentFactory;
+  readonly restDistance?: number;
 }
 
 /** Which family a property belongs to, which decides its default policy. */

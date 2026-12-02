@@ -1,7 +1,7 @@
 // Composition proof: a formatting toolbar with no primitive. bindToolbar owns
 // the role and one focus scope; bindToggleGroup still owns pressed semantics.
 
-import { bindToggleGroup, bindToolbar } from "@ui-kit/core";
+import { bindToggleGroup, bindToolbar } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 function key(target: Element, keyName: string): KeyboardEvent {

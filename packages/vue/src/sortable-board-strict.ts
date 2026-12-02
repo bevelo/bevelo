@@ -10,10 +10,10 @@ import {
   bindSortableBoard,
   sortableBoardMotionOptions,
   syncSortableBoardParts,
-} from "@ui-kit/core/bindings/sortable-board";
-import { sortableBoardStrictPrimitive } from "@ui-kit/core/primitives/sortable-board-strict";
-import type { PrimitiveSortableBoardContainerInput, PrimitiveSortableBoardOptions } from "@ui-kit/core/primitives/sortable-board-strict";
-import type { DragOverlayMotion } from "@ui-kit/dom";
+} from "@bevelo/core/bindings/sortable-board";
+import { sortableBoardStrictPrimitive } from "@bevelo/core/primitives/sortable-board-strict";
+import type { PrimitiveSortableBoardContainerInput, PrimitiveSortableBoardOptions } from "@bevelo/core/primitives/sortable-board-strict";
+import type { DragOverlayMotion } from "@bevelo/dom";
 
 /** Host-composed strict board. Rows and containers are light Vue markup inside the default slot. */
 export const StrictSortableBoard = defineComponent({

@@ -265,10 +265,29 @@ export function columnWindowFromIndex(
   return { start: range.start, end: range.end, offset: range.offset, total: range.total };
 }
 
-/** A frozen leading column: its index, its left offset and its width. */
+import type { SizeSource } from "./grid";
+
+/** What column width sources sticky column helpers accept. */
+export type StickyColumnWidths =
+  | readonly number[]
+  | (SizeSource & { readonly count: number });
+
+function columnWidthCount(widths: StickyColumnWidths): number {
+  return Array.isArray(widths)
+    ? normalizeCount(widths.length)
+    : normalizeCount((widths as SizeSource & { readonly count: number }).count);
+}
+
+function readColumnWidth(widths: StickyColumnWidths, index: number): number {
+  return Array.isArray(widths)
+    ? sanitizeSize(widths[index] ?? 0)
+    : sanitizeSize((widths as SizeSource).sizeOf(index));
+}
+
+/** A frozen column: its index, its edge offset, and its width. */
 export interface StickyColumnOffset {
   readonly index: number;
-  /** Pixels from the grid's left edge; the `left` a frozen cell is positioned at. */
+  /** Pixels from the grid's pinned edge (left for leading, right for trailing). */
   readonly offset: number;
   /** Sanitised column width. */
   readonly width: number;
@@ -278,25 +297,48 @@ export interface StickyColumnOffset {
  * Left offsets for the frozen leading columns.
  *
  * Frozen columns are painted outside the horizontal window, at their natural
- * positions, so this is a straight prefix sum rather than range maths. The
- * frozen count is clamped to the column count — asking to freeze more columns
- * than exist is a stale configuration, not a reason to read past the end of the
- * array. Invalid widths are treated as zero for the same reason as everywhere
- * else in the package: one broken measurement must not shift every frozen
- * column after it.
+ * positions, so this is a straight prefix sum rather than range maths. Accepts
+ * either a plain width array or a indexed SizeSource (so a 50k-column sheet can
+ * read only the frozen prefix in O(frozenCount)). The frozen count is clamped to
+ * the column count.
  */
 export function stickyColumnOffsets(
-  widths: readonly number[],
+  widths: StickyColumnWidths,
   frozenCount: number,
 ): readonly StickyColumnOffset[] {
-  const count = normalizeCount(widths.length);
+  const count = columnWidthCount(widths);
   const frozen = clampFrozenCount(frozenCount, count);
 
   const offsets: StickyColumnOffset[] = [];
   let running = 0;
   for (let index = 0; index < frozen; index += 1) {
-    const width = sanitizeSize(widths[index] ?? 0);
+    const width = readColumnWidth(widths, index);
     offsets.push({ index, offset: running, width });
+    running += width;
+  }
+  return offsets;
+}
+
+/**
+ * Right offsets for frozen trailing columns, returned in ascending index order.
+ *
+ * Each entry's `offset` is its distance in pixels from the trailing edge of the
+ * grid (0 for the last column, growing leftward).
+ */
+export function stickyTrailingColumnOffsets(
+  widths: StickyColumnWidths,
+  trailingCount: number,
+): readonly StickyColumnOffset[] {
+  const count = columnWidthCount(widths);
+  const frozen = clampFrozenCount(trailingCount, count);
+  if (frozen === 0) return [];
+
+  const start = count - frozen;
+  const offsets = new Array<StickyColumnOffset>(frozen);
+  let running = 0;
+  for (let index = count - 1; index >= start; index -= 1) {
+    const width = readColumnWidth(widths, index);
+    offsets[index - start] = { index, offset: running, width };
     running += width;
   }
   return offsets;

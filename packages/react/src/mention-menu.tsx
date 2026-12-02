@@ -3,7 +3,7 @@
  */
 import { Fragment, createElement } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 import {
   mentionMenuPrimitive,
   type MentionField,
@@ -13,7 +13,7 @@ import {
   type MentionSelection,
   type PrimitiveMentionMenuApi,
   type PrimitiveMentionMenuEntry,
-} from "@ui-kit/core/primitives/mention-menu";
+} from "@bevelo/core/primitives/mention-menu";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";

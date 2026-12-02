@@ -1,4 +1,4 @@
-/* @ui-kit/styles — the base layer.
+/* @bevelo/styles — the base layer.
 
    The components put their state in attributes — role, aria-*, data-* — and this
    file turns those attributes into a look. Every selector here is keyed on an
@@ -25,7 +25,7 @@
    so panels paint above page content, and document order inside the root decides
    the order between panels — the reason there is one root and not one per
    overlay. */
-[data-example] {
+[data-ui-layer-root] {
   position: relative;
   z-index: var(--ui-z-overlay);
 }
@@ -35,6 +35,15 @@
    these with a plain selector. */
 :where(button, input, textarea, select, [role], [data-part], [data-dialog-backdrop], [data-indicator], [data-thumb]) {
   box-sizing: border-box;
+}
+
+:where([popover][data-slot], [popover][data-dialog-backdrop]) {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  inset: auto;
 }
 
 :where(button, input, textarea, select, [role], [data-part]) {
@@ -214,8 +223,8 @@
    Anything that floats over the page: one background, border, radius and
    shadow. The components position these (inline position/transform from the
    positioning engine or their own mount), so this file only paints. */
-:where([data-example] > [role="dialog"],
-  [data-example] > [role="alertdialog"],
+:where([data-ui-layer-root] > [role="dialog"],
+  [data-ui-layer-root] > [role="alertdialog"],
   [data-menu-panel],
   [data-select-panel],
   [data-combobox-panel],
@@ -232,7 +241,7 @@
 }
 
 /* A dialog is the deepest step of the same scale. */
-:where([data-example] > [role="dialog"], [data-example] > [role="alertdialog"]) {
+:where([data-ui-layer-root] > [role="dialog"], [data-ui-layer-root] > [role="alertdialog"]) {
   box-shadow: var(--ui-shadow-3);
 }
 
@@ -1654,7 +1663,7 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
   color: var(--ui-color-text-muted);
 }
 
-[data-example]>[role="dialog"][data-format] {
+[data-ui-layer-root]>[role="dialog"][data-format] {
   padding: var(--ui-space-3);
   inline-size: max-content;
   z-index: var(--ui-z-dropdown);
@@ -1895,7 +1904,7 @@ div:has(> [data-picker-toggle])>input {
    hover-card, colour picker) is positioned by the engine and only painted, so
    the centring selector requires data-role.
    ========================================================================== */
-[data-example]>[role="dialog"][data-role] {
+[data-ui-layer-root]>[role="dialog"][data-role] {
   position: fixed;
   inset-block-start: 50%;
   inset-inline-start: 50%;
@@ -1907,7 +1916,7 @@ div:has(> [data-picker-toggle])>input {
   padding: var(--ui-space-5);
 }
 
-[data-example]>[role="dialog"][data-role] [data-part="description"] {
+[data-ui-layer-root]>[role="dialog"][data-role] [data-part="description"] {
   margin: 0 0 var(--ui-space-4);
   font-size: var(--ui-text-sm);
   color: var(--ui-color-text-muted);
@@ -1933,7 +1942,7 @@ div:has(> [data-picker-toggle])>input {
    size (written inline as width or height). The centred dialog rule above is
    undone here; each side pins the panel to its edge.
    ========================================================================== */
-[data-example]>[role="dialog"][data-side] {
+[data-ui-layer-root]>[role="dialog"][data-side] {
   transform: none;
   inline-size: auto;
   max-inline-size: none;
@@ -2177,7 +2186,7 @@ div:has(> [data-picker-toggle])>input {
    data-placement. It is an anchored panel rather than a modal one, so it only
    gets the surface from the shared rule plus the anchored-panel sizing below.
    ========================================================================== */
-:where([data-example] > [role="dialog"]:not([data-role])) {
+:where([data-ui-layer-root] > [role="dialog"]:not([data-role])) {
   max-inline-size: min(calc(100vw - var(--ui-space-8)), calc(var(--ui-space-1) * 90));
   padding: var(--ui-space-4);
   z-index: var(--ui-z-dropdown);
@@ -2760,7 +2769,7 @@ label[data-disabled] {
    (inline left/top/transform from the positioning engine), so this rule paints
    and sizes only.
    ========================================================================== */
-[data-example]>[role="menu"],
+[data-ui-layer-root]>[role="menu"],
 [data-trigger-menu] [role="menu"],
 [data-menu-host]>[role="menu"] {
   display: flex;
@@ -3669,7 +3678,7 @@ button[role="combobox"]::after {
    written inline, so the size transition is the only thing added here - and it
    is off mid-gesture, where the sheet has to follow the finger.
    ========================================================================== */
-[data-example]>[role="dialog"][data-slot="sheet-content"] {
+[data-ui-layer-root]>[role="dialog"][data-slot="sheet-content"] {
   position: fixed;
   display: flex;
   flex-direction: column;
@@ -3687,7 +3696,7 @@ button[role="combobox"]::after {
     inline-size var(--ui-duration) var(--ui-ease-out);
 }
 
-[data-example]>[role="dialog"][data-slot="sheet-content"][data-dragging] {
+[data-ui-layer-root]>[role="dialog"][data-slot="sheet-content"][data-dragging] {
   transition: none;
   user-select: none;
 }

@@ -224,4 +224,60 @@ describe("createSizeIndex", () => {
       expect(index.offsetOf(item)).toBe(bruteOffset(sizes, item));
     }
   });
+
+  it("lowerBound agrees with brute-force scan across boundaries and zero-sized runs", () => {
+    const random = createRandom(0x13579);
+    const count = 35;
+    const sizes: number[] = [];
+    const index = createSizeIndex({
+      count,
+      estimate: (item) => {
+        const size = random() < 0.25 ? 0 : Math.floor(random() * 40) + 1;
+        sizes[item] = size;
+        return size;
+      },
+    });
+    for (let i = 0; i < count; i += 4) {
+      const size = i % 8 === 0 ? 0 : 27;
+      sizes[i] = size;
+      index.set(i, size);
+    }
+
+    const total = index.total();
+    const bruteLowerBound = (target: number): number => {
+      if (target <= 0) return 0;
+      for (let i = 0; i <= count; i += 1) {
+        if (bruteOffset(sizes, i) >= target) return i;
+      }
+      return count;
+    };
+
+    for (const probe of [-10, 0, 1, total / 2, total, total + 10, Number.POSITIVE_INFINITY]) {
+      expect(index.lowerBound(probe)).toBe(bruteLowerBound(probe));
+    }
+    for (let offset = 0; offset <= total + 2; offset += 2.5) {
+      expect(index.lowerBound(offset)).toBe(bruteLowerBound(offset));
+    }
+  });
+
+  it("reset restores a single item estimate and guards floating-point drift", () => {
+    const index = createSizeIndex({ count: 5, estimate: (i) => (i + 1) * 10 });
+    index.set(2, 100);
+    expect(index.hasMeasured(2)).toBe(true);
+    expect(index.sizeOf(2)).toBe(100);
+    expect(index.total()).toBe(10 + 20 + 100 + 40 + 50);
+
+    index.reset(2);
+    expect(index.hasMeasured(2)).toBe(false);
+    expect(index.sizeOf(2)).toBe(30);
+    expect(index.total()).toBe(150);
+
+    const floatIndex = createSizeIndex({ count: 2, estimate: () => 0.1 });
+    floatIndex.set(0, 0.3);
+    floatIndex.set(1, 0.3);
+    floatIndex.set(0, 0);
+    floatIndex.set(1, 0);
+    expect(floatIndex.total()).toBeGreaterThanOrEqual(0);
+    expect(floatIndex.offsetOf(1)).toBeGreaterThanOrEqual(0);
+  });
 });

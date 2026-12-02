@@ -12,7 +12,7 @@
 //
 // @experimental — follows the tool layer; may change in any minor release.
 
-import type { Point, Rect } from "@ui-kit/core";
+import type { Point, Rect } from "@bevelo/core";
 import { handlePoint, RESIZE_HANDLES, turnedHandlePoint } from "./resize";
 import type { ResizeHandle, TurnedFrame } from "./resize";
 import type { ToolView } from "./tool";

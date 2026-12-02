@@ -1,6 +1,6 @@
-// The option model an asynchronously loaded list feeds. There is no loader here:
-// the fetch and its cancellation are host policy (Autocomplete's loading prop
-// shows a pending one). REACT-PARITY.md is explicit about the missing hook.
+// The option model an asynchronously loaded list feeds, plus React's `useAsyncOptions` hook.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+
 export {
   enabledValues,
   firstEnabled,
@@ -8,5 +8,108 @@ export {
   lastEnabled,
   moveEnabled,
   resolveActive,
-} from "@ui-kit/core";
-export type { IndexedOption, ListboxOption, ValueChange } from "@ui-kit/core";
+} from "@bevelo/core";
+export type { IndexedOption, ListboxOption, ValueChange } from "@bevelo/core";
+
+export type AsyncOptionsStatus = "idle" | "loading" | "ready" | "error";
+
+export interface AsyncOptionsContext {
+  readonly signal: AbortSignal;
+  readonly page: number;
+}
+
+export interface AsyncOptionsOptions {
+  readonly debounceMs?: number;
+  readonly debounce?: number;
+  readonly immediate?: boolean;
+  readonly query?: string | undefined;
+}
+
+export interface AsyncOptionsState<Item> {
+  readonly items: readonly Item[];
+  readonly status: AsyncOptionsStatus;
+  readonly hasMore: boolean;
+  readonly error?: unknown;
+  readonly query: string;
+}
+
+/** Loads options asynchronously as a query changes, keeping only the latest response. */
+export function useAsyncOptions<Item>(
+  load: (
+    query: string,
+    context: AsyncOptionsContext,
+  ) => Promise<Item[] | { items: Item[]; hasMore?: boolean }>,
+  options: AsyncOptionsOptions = {},
+) {
+  const latestLoad = useRef(load);
+  useLayoutEffect(() => {
+    latestLoad.current = load;
+  });
+  const debounceMs = options.debounceMs ?? options.debounce ?? 150;
+  const [query, setQueryState] = useState(options.query ?? "");
+  const [state, setState] = useState<AsyncOptionsState<Item>>({
+    items: [],
+    status: options.immediate ? "loading" : "idle",
+    hasMore: false,
+    query: options.query ?? "",
+  });
+  const abortRef = useRef<AbortController | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seqRef = useRef(0);
+
+  const runLoad = useCallback(async (q: string, append = false, page = 0) => {
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    const seq = ++seqRef.current;
+    setState((prev) => ({ ...prev, status: "loading", query: q, error: undefined }));
+    try {
+      const res = await latestLoad.current(q, { signal: ctrl.signal, page });
+      if (ctrl.signal.aborted || seq !== seqRef.current) return;
+      const items = Array.isArray(res) ? res : res.items;
+      const hasMore = Array.isArray(res) ? false : Boolean(res.hasMore);
+      setState((prev) => ({
+        items: append ? [...prev.items, ...items] : items,
+        status: "ready",
+        hasMore,
+        query: q,
+      }));
+    } catch (error) {
+      if (ctrl.signal.aborted || seq !== seqRef.current) return;
+      setState((prev) => ({ ...prev, status: "error", error, query: q }));
+    }
+  }, []);
+
+  const setQuery = useCallback(
+    (next: string) => {
+      setQueryState(next);
+      if (timerRef.current !== null) clearTimeout(timerRef.current);
+      if (debounceMs <= 0) {
+        void runLoad(next);
+      } else {
+        timerRef.current = setTimeout(() => void runLoad(next), debounceMs);
+      }
+    },
+    [debounceMs, runLoad],
+  );
+
+  const reload = useCallback(() => {
+    void runLoad(query);
+  }, [query, runLoad]);
+
+  const loadMore = useCallback(() => {
+    void runLoad(query, true, 1);
+  }, [query, runLoad]);
+
+  useEffect(() => {
+    if (options.immediate) {
+      void runLoad("");
+    }
+    return () => {
+      if (timerRef.current !== null) clearTimeout(timerRef.current);
+      abortRef.current?.abort();
+    };
+  }, [options.immediate, runLoad]);
+
+  return { ...state, setQuery, reload, loadMore };
+}

@@ -10,8 +10,8 @@
 // when a component ships on it.
 
 import type { ReactNode } from "react";
-import { isDescriptionChild, isDescriptionList } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { isDescriptionChild, isDescriptionList } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { descriptionNodes } from "./describe";
 
 /** Whether a value is description-shaped rather than React content. */

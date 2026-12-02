@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { pushLayer } from "@ui-kit/core/platform";
+import { pushLayer } from "@bevelo/core/platform";
 import { createShortcuts, formatShortcut, matchesShortcut } from "../src/index";
 import type { Shortcuts, ShortcutPlatform } from "../src/index";
 

@@ -7,10 +7,10 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { PRESENCE_TIMEOUT } from "@ui-kit/core";
+import { PRESENCE_TIMEOUT } from "@bevelo/core";
 import { Toast, createToastController } from "../src/toast";
 import { ToastClose, ToastRoot, ToastTitle } from "../src/toast-parts";
-import type { ToastMessage, ToastSchedule } from "@ui-kit/core/primitives/toast";
+import type { ToastMessage, ToastSchedule } from "@bevelo/core/primitives/toast";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -57,7 +57,7 @@ function render(node: ReactNode) {
 }
 
 afterEach(() => {
-  for (const root of document.querySelectorAll("[data-example]")) {
+  for (const root of document.querySelectorAll("[data-ui-layer-root]")) {
     root.replaceChildren();
   }
   document.body.innerHTML = "";
@@ -89,7 +89,7 @@ describe("React Toast", () => {
     expect(element?.getAttribute("aria-label")).toBe("Notifications");
     expect(element?.getAttribute("data-position")).toBe("bottom-right");
     expect(element?.getAttribute("data-slot")).toBe("toast-region");
-    expect(element?.closest("[data-example]")).not.toBeNull();
+    expect(element?.closest("[data-ui-layer-root]")).not.toBeNull();
   });
 
   it("takes the region's label and position from props", () => {

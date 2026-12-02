@@ -3,7 +3,7 @@
   // owns the token machine, the suggestion window and the keyboard contract;
   // Svelte owns the chips. Focus is the machine's: a prevented default inside
   // the chips is it saying where the ring goes.
-  import { tokenInputPrimitive } from "@ui-kit/core";
+  import { tokenInputPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   const NO_TOKENS: readonly never[] = [];
@@ -19,6 +19,7 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(tokenInputPrimitive, () => ({
     tokens, inputValue, disabled, label, placeholder, suggestions,
     onChange: onChange ?? onchange,
@@ -26,7 +27,7 @@
     onInput: onInput ?? oninput,
     onInputValueChange: onInputValueChange ?? oninputvaluechange,
     onQueryChange: onQueryChange ?? onquerychange,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as {
     visibleOptions(): readonly string[];

@@ -1,5 +1,5 @@
 // Dates for a React host: Intl formatting, ISO as the fallback, relative time,
-// and the locale's field order a date input reads and writes. @ui-kit/date owns
+// and the locale's field order a date input reads and writes. @bevelo/date owns
 // the rules; this is a re-export rather than an adapter.
 export {
   dateOrder,
@@ -11,7 +11,7 @@ export {
   formatRelative,
   parseDate,
   parseDateInput,
-} from "@ui-kit/date";
+} from "@bevelo/date";
 export type {
   DateField,
   DateFormatStyle,
@@ -19,4 +19,4 @@ export type {
   FormatDateOptions,
   FormatLocaleOptions,
   ParseDateOptions,
-} from "@ui-kit/date";
+} from "@bevelo/date";

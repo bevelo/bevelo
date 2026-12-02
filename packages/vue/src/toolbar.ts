@@ -5,8 +5,8 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { toolbarPrimitive } from "@ui-kit/core";
-import type { ToolbarItem } from "@ui-kit/core";
+import { toolbarPrimitive } from "@bevelo/core";
+import type { ToolbarItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import type { VNodeChild } from "vue";

@@ -6,15 +6,15 @@
 import type {
   CancelReason,
   Point,
-} from "@ui-kit/dnd";
+} from "@bevelo/dnd";
 
 // A sortable list: items reorder by pointer or keyboard, and the gap between
 // them is closed with motion. Three packages meet here and each keeps its job:
 //
-//   @ui-kit/dnd     the sensors turn DOM events into one drag-event union, the
+//   @bevelo/dnd     the sensors turn DOM events into one drag-event union, the
 //                   collision strategy decides what the drag is over, applySort
 //                   gives the prospective order, measureRects reads the layout
-//   @ui-kit/motion  one animation: the translate that moves an item to the slot
+//   @bevelo/motion  one animation: the translate that moves an item to the slot
 //                   it would occupy if the drag were dropped now
 //   this file       the interaction machine (idle | pending | dragging |
 //                   settling), the attributes, and the wiring between them
@@ -61,7 +61,7 @@ export type SortableOrientation = "vertical" | "horizontal";
 export type SortableStates = "idle" | "pending" | "dragging" | "settling";
 
 /**
- * The drag events the machine accepts. They mirror @ui-kit/dnd's DragEvent
+ * The drag events the machine accepts. They mirror @bevelo/dnd's DragEvent
  * union one-for-one, so the sensor's output is the machine's input with the
  * timing fields kept as they arrived; the pointer sensor and the keyboard sensor
  * therefore drive exactly the same graph.

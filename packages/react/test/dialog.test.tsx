@@ -10,7 +10,7 @@ import { act, createRef } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PRESENCE_TIMEOUT } from "@ui-kit/core";
+import { PRESENCE_TIMEOUT } from "@bevelo/core";
 import { AlertDialog } from "../src/alert-dialog";
 import { Dialog } from "../src/dialog";
 import {
@@ -127,7 +127,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  for (const root of document.querySelectorAll<HTMLElement>("[data-example]")) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-ui-layer-root]")) {
     root.replaceChildren();
     root.remove();
   }
@@ -145,7 +145,7 @@ describe("Dialog rendering", () => {
     expect(element.getAttribute("tabindex")).toBe("-1");
     expect(element.getAttribute("data-state")).toBe("closed");
     expect(element.hasAttribute("hidden")).toBe(true);
-    expect(element.parentElement?.hasAttribute("data-example")).toBe(true);
+    expect(element.parentElement?.hasAttribute("data-ui-layer-root")).toBe(true);
     expect(view.container.querySelector('[role="dialog"]')).toBeNull();
     view.unmount();
   });

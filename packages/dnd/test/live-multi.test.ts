@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { ManualFrameLoop, RectCache } from "@ui-kit/runtime";
-import { createManualFrameLoop } from "@ui-kit/runtime";
+import type { ManualFrameLoop, RectCache } from "@bevelo/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
 import type { Strategy } from "../src/collision";
 import type { Point, Rect } from "../src/geometry";
 import { createDragController } from "../src/live/controller";

@@ -44,8 +44,8 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import { canMeasureLayout, createEnvironment, createRectCache } from "@ui-kit/runtime";
-import type { Environment, FrameLoop, Rect, RectCache } from "@ui-kit/runtime";
+import { canMeasureLayout, createRectCache, getDocumentRuntime } from "@bevelo/runtime";
+import type { FrameLoop, Rect, RectCache } from "@bevelo/runtime";
 import { linear } from "../easing";
 import type { Easing } from "../easing";
 import { resolvePolicy } from "../pure/policy";
@@ -245,11 +245,8 @@ function crossfadeSegment(durationMs: number): Segment {
  * process, the same rule and the same reason as the stage's — a matchMedia per scene is the
  * five-copies problem the runtime package exists to delete.
  */
-let processEnvironment: Environment | null = null;
-
 function inheritedReducedMotion(): boolean {
-  const environment = processEnvironment ?? (processEnvironment = createEnvironment());
-  return environment.reducedMotion();
+  return getDocumentRuntime().env.reducedMotion();
 }
 
 /** One channel of one projection: a segment from the inverting value to its identity. */
@@ -310,6 +307,8 @@ interface Registration {
   channels: readonly ChannelName[];
   /** The velocities a running projection had when it was interrupted, by channel. */
   velocities: ReadonlyMap<ChannelName, number>;
+  /** True when the scene wrote transform-origin so landing cleans it back up. */
+  wroteOrigin: boolean;
   /**
    * True when a projection was stopped by cancel({ land: false }) and its offset is still on
    * the element. A frozen element is not projecting, but it is not at its layout position
@@ -406,6 +405,12 @@ export function createScene(options: SceneOptions): Scene {
     projections.delete(registration);
   }
 
+  function clearOrigin(registration: Registration): void {
+    if (!registration.wroteOrigin) return;
+    registration.wroteOrigin = false;
+    (registration.element as HTMLElement).style?.removeProperty("transform-origin");
+  }
+
   /**
    * Writes identity for the channels the last projection drove, so an element whose motion
    * was cancelled into "nothing to animate" is not left on the last offset. Channels the
@@ -417,6 +422,7 @@ export function createScene(options: SceneOptions): Scene {
     // Identity means the element is showing its layout box again, so a frozen offset, if
     // there was one, is over.
     registration.frozen = false;
+    clearOrigin(registration);
     if (channels.length === 0) return;
     registration.channels = [];
     registration.velocities = NO_VELOCITIES;
@@ -528,6 +534,7 @@ export function createScene(options: SceneOptions): Scene {
         projections.delete(registration);
         registration.projection = null;
         registration.channels = [];
+        clearOrigin(registration);
         retiring.add(registration.writer);
       }
       // The landing frame wrote, so one more frame is owed: its empty flush is what retires
@@ -560,8 +567,9 @@ export function createScene(options: SceneOptions): Scene {
       const candidate = byElement.get(element);
       if (candidate !== undefined && candidate.mode === "size") {
         const inversion = inversions.get(candidate);
-        const scaling = inversion !== undefined && (inversion.scaleX !== 1 || inversion.scaleY !== 1);
-        return scaling && inversion !== undefined ? { registration: candidate, to: inversion.to } : null;
+        if (inversion !== undefined && (inversion.scaleX !== 1 || inversion.scaleY !== 1)) {
+          return { registration: candidate, to: inversion.to };
+        }
       }
       element = element.parentElement;
     }
@@ -633,6 +641,7 @@ export function createScene(options: SceneOptions): Scene {
         projection: null,
         channels: [],
         velocities: NO_VELOCITIES,
+        wroteOrigin: false,
         frozen: false,
       };
       registrations.set(id, registration);
@@ -766,6 +775,30 @@ export function createScene(options: SceneOptions): Scene {
           });
         }
 
+        // Compensate nested element translations: CSS transforms on an ancestor already shift
+        // every descendant by the ancestor's viewport delta, so subtract the nearest registered
+        // moving ancestor's raw delta from each child's delta before building segments.
+        const rawDeltas = new Map<Registration, { readonly dx: number; readonly dy: number }>();
+        for (const [reg, inv] of inversions) rawDeltas.set(reg, { dx: inv.dx, dy: inv.dy });
+        for (const registration of current) {
+          const inv = inversions.get(registration);
+          if (inv === undefined) continue;
+          let parent = registration.element.parentElement;
+          while (parent !== null) {
+            const ancestor = byElement.get(parent);
+            const ancestorRaw = ancestor === undefined ? undefined : rawDeltas.get(ancestor);
+            if (ancestorRaw !== undefined) {
+              inversions.set(registration, {
+                ...inv,
+                dx: inv.dx - ancestorRaw.dx,
+                dy: inv.dy - ancestorRaw.dy,
+              });
+              break;
+            }
+            parent = parent.parentElement;
+          }
+        }
+
         const counters = new Map<Registration, SizedAncestor>();
         for (const registration of current) {
           if (registration.mode !== "position") continue;
@@ -800,12 +833,14 @@ export function createScene(options: SceneOptions): Scene {
               // depend on the origin and the origin depend on the size being measured.
               registration.writer.set("originX", 0);
               registration.writer.set("originY", 0);
+              registration.wroteOrigin = true;
             }
           } else {
             // Counter-scale about the ancestor's origin, expressed in the child's own
             // coordinates: the negative of the child's offset from its ancestor's top-left.
             registration.writer.set("originX", -(inversion.to.x - counter.to.x));
             registration.writer.set("originY", -(inversion.to.y - counter.to.y));
+            registration.wroteOrigin = true;
           }
         }
 

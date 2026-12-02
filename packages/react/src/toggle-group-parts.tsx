@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { toggleGroupPrimitive } from "@ui-kit/core/primitives/toggle-group";
+import { toggleGroupPrimitive } from "@bevelo/core/primitives/toggle-group";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

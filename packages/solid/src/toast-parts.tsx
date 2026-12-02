@@ -16,7 +16,7 @@
 // @stable when the component does.
 
 import type { JSX } from "solid-js";
-import { toastPrimitive } from "@ui-kit/core/primitives/toast";
+import { toastPrimitive } from "@bevelo/core/primitives/toast";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

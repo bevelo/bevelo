@@ -1,7 +1,6 @@
 {
-  "name": "@ui-kit/styles",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@bevelo/styles",
+  "version": "0.1.0",
   "description": "Design tokens for the kit's attribute contract, plus an optional base layer.",
   "type": "module",
   "exports": {
@@ -11,5 +10,18 @@
   },
   "files": [
     "src"
-  ]
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/styles"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

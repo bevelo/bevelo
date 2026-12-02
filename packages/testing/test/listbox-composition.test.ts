@@ -2,7 +2,7 @@
 // rows; bindListbox owns the one tab stop, aria-activedescendant, keyboard,
 // typeahead, selection attributes and click gestures.
 
-import { bindListbox } from "@ui-kit/core";
+import { bindListbox } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 function press(target: Element, key: string, init: KeyboardEventInit = {}): KeyboardEvent {

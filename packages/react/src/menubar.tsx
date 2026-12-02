@@ -3,13 +3,13 @@
  */
 import { Fragment, createElement } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import type { MenubarItem } from "@ui-kit/core";
-import { menubarPrimitive } from "@ui-kit/core/primitives/menubar";
+import type { MenubarItem } from "@bevelo/core";
+import { menubarPrimitive } from "@bevelo/core/primitives/menubar";
 import type {
   PrimitiveMenubarApi,
   PrimitiveMenubarOptions,
   PrimitiveMenubarState,
-} from "@ui-kit/core/primitives/menubar";
+} from "@bevelo/core/primitives/menubar";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { createController, useControllerAttach } from "./controller";
@@ -40,6 +40,10 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 export type MenubarProps = {
   /** Accessible name of the bar. */
   label?: string;
+  /** Orientation of the menubar (`"horizontal"` or `"vertical"`). */
+  orientation?: "horizontal" | "vertical" | undefined;
+  /** Compound `<Menu>` items rendered inside the menubar. */
+  children?: ReactNode;
   items?: readonly MenubarItem[];
   /**
    * The value of the menu the host has open, if any. The bar reports intent but
@@ -98,6 +102,8 @@ function MenubarItemNode(props: {
 export function Menubar(props: MenubarProps): ReactElement | null {
   const {
     label,
+    orientation: _orientation,
+    children,
     items,
     expanded,
     onMenuOpen,
@@ -139,7 +145,7 @@ export function Menubar(props: MenubarProps): ReactElement | null {
       ...(className === undefined ? {} : { className }),
       ...(style === undefined ? {} : { style }),
       ref: hostRef,
-      children: createElement(Fragment, null, ...buttons),
+      children: items === undefined && children !== undefined ? children : createElement(Fragment, null, ...buttons),
     },
     render as never,
   ) as ReactElement | null;

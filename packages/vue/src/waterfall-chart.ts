@@ -5,8 +5,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { waterfallChartPrimitive } from "@ui-kit/core/primitives/waterfall-chart";
-import type { WaterfallSpan } from "@ui-kit/core/primitives/waterfall-chart";
+import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart";
+import type { WaterfallSpan } from "@bevelo/core/primitives/waterfall-chart";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
 

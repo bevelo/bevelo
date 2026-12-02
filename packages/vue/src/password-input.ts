@@ -6,7 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent, ref } from "vue";
-import { passwordInputPrimitive } from "@ui-kit/core";
+import { passwordInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const PasswordInput = defineComponent({

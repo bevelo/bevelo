@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createAttributePreference, memoryStorage } from "@ui-kit/core";
+  import { createAttributePreference, memoryStorage } from "@bevelo/core";
   import { usePreference } from "../src/preferences.svelte";
 
   const preference = createAttributePreference({

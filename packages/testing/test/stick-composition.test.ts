@@ -4,7 +4,7 @@
 // geometry is mocked — the decision logic the mock feeds is the same pure
 // function the browser feeds.
 
-import { bindStickToBottom } from "@ui-kit/core";
+import { bindStickToBottom } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 function renderLog(): { scroller: HTMLElement; setGeometry: (geometry: { scrollHeight: number; clientHeight: number }) => void } {

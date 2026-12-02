@@ -23,7 +23,7 @@
 //
 // @experimental — the peer shape follows `onPending`; the cursor and tag metrics are a first cut.
 
-import type { Point, Rect } from "@ui-kit/core";
+import type { Point, Rect } from "@bevelo/core";
 import { unionPainted } from "./compose";
 import type { DraftFields } from "./draft";
 import { withField } from "./fields";
@@ -182,11 +182,23 @@ export function livePeers(peers: readonly PresencePeer[], now: number, expireAft
   return [...byId.values()];
 }
 
+const tagWidthCache = new WeakMap<(text: string) => number, Map<string, number>>();
+
 /** The tag's width in CSS pixels for a name, inside the tag's limits. */
 function tagWidth(name: string, measure: (text: string) => number): number {
+  let cache = tagWidthCache.get(measure);
+  if (cache === undefined) {
+    cache = new Map();
+    tagWidthCache.set(measure, cache);
+  }
+  const hit = cache.get(name);
+  if (hit !== undefined) return hit;
   const measured = measure(name);
   const text = Number.isFinite(measured) && measured > 0 ? measured : 0;
-  return Math.min(TAG_MAX_WIDTH_PX, Math.max(TAG_MIN_WIDTH_PX, Math.ceil(text) + TAG_PADDING_PX * 2));
+  const width = Math.min(TAG_MAX_WIDTH_PX, Math.max(TAG_MIN_WIDTH_PX, Math.ceil(text) + TAG_PADDING_PX * 2));
+  if (cache.size >= 512) cache.clear();
+  cache.set(name, width);
+  return width;
 }
 
 /** The arrow's painted extent in CSS pixels from the tip, its white edge included. */
@@ -277,11 +289,13 @@ export function createPresenceLayer<T extends CanvasElement>(options: PresenceOp
 
   const area = (): Rect => {
     const scale = options.camera().scale;
+    if (!(scale > 0) || !Number.isFinite(scale)) return NO_AREA;
     return unionPainted(marks().flatMap((mark) => reachOf(mark, scale)));
   };
 
   const draw = (ctx: CanvasRenderingContext2D, camera: CanvasCamera): void => {
     const scale = camera.scale;
+    if (!(scale > 0) || !Number.isFinite(scale)) return;
     // Outlines and ghosts first, every cursor after: a cursor is never hidden under someone's box.
     const all = marks();
     for (const mark of all) {

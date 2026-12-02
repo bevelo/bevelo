@@ -4,8 +4,8 @@
   // tree; the controller bridge carries open/close across. Focus is the
   // machine's: `observeOpen` answers whether the close should hand the ring
   // back to the trigger.
-  import { triggerMenuPrimitive } from "@ui-kit/core";
-  import type { PrimitiveMenuApi } from "@ui-kit/core";
+  import { triggerMenuPrimitive } from "@bevelo/core";
+  import type { PrimitiveMenuApi } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import Menu from "./menu.svelte";
 
@@ -20,6 +20,7 @@
   let buttonElement = $state<HTMLButtonElement | null>(null);
   const menuController: { api?: PrimitiveMenuApi } = {};
 
+  const _uid = $props.id();
   const handle = usePrimitive(triggerMenuPrimitive, () => {
     const options: Record<string, unknown> = {
       triggerLabel,
@@ -42,7 +43,7 @@
     if (disabled !== undefined) options["disabled"] = disabled;
     if (id !== undefined) options["id"] = id;
     return options;
-  });
+  }, _uid);
 
   const api = handle.api as unknown as {
     observeOpen(next: boolean): boolean;

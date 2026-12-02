@@ -4,8 +4,8 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { waterfallPrimitive } from "@ui-kit/core/primitives/waterfall";
-import type { WaterfallPlacement } from "@ui-kit/core/primitives/waterfall";
+import { waterfallPrimitive } from "@bevelo/core/primitives/waterfall";
+import type { WaterfallPlacement } from "@bevelo/core/primitives/waterfall";
 import { usePrimitive, renderPart } from "./headless";
 
 const NO_ITEMS: readonly never[] = [];

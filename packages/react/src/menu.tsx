@@ -37,9 +37,10 @@
 // @experimental — the core primitive is new; the shape may change in any minor
 // release.
 
-import { createElement, Fragment } from "react";
+import { createElement, Fragment, useContext } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import { resolvePlacement } from "@ui-kit/core";
+import { MenuCustomIconContext } from "./menu-custom-icons";
+import { resolvePlacement } from "@bevelo/core";
 import type {
   ChangeDetails,
   Child,
@@ -47,8 +48,8 @@ import type {
   Placement,
   PopupPlacementProps,
   Schedule,
-} from "@ui-kit/core";
-import { menuPrimitive } from "@ui-kit/core/primitives/menu";
+} from "@bevelo/core";
+import { menuPrimitive } from "@bevelo/core/primitives/menu";
 import type {
   PrimitiveMenuApi,
   PrimitiveMenuCommandNode,
@@ -58,8 +59,8 @@ import type {
   PrimitiveMenuPanelNode,
   PrimitiveMenuSeparatorNode,
   PrimitiveMenuTreeNode,
-} from "@ui-kit/core/primitives/menu";
-import type { PanelPosition } from "@ui-kit/core/bindings/menu-panel";
+} from "@bevelo/core/primitives/menu";
+import type { PanelPosition } from "@bevelo/core/bindings/menu-panel";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -196,8 +197,17 @@ function MenuItemNode(props: NodeProps & { readonly node: PrimitiveMenuCommandNo
       ),
     );
   }
+  const customIcon = useContext(MenuCustomIconContext)?.get(node.item.id);
   const icon = node.item.icon;
-  if (icon !== undefined && icon.length > 0) {
+  if (customIcon !== undefined) {
+    children.push(
+      createElement(
+        MenuPart,
+        { key: "icon", handle, name: "icon", index: node.index },
+        customIcon,
+      ),
+    );
+  } else if (icon !== undefined && icon.length > 0) {
     children.push(
       createElement(
         MenuPart,

@@ -6,9 +6,9 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { createScheduler } from "@ui-kit/motion";
-import { observeViewport } from "@ui-kit/virtual";
-import type { ViewportFacts } from "@ui-kit/virtual";
+import { createScheduler } from "@bevelo/motion";
+import { observeViewport } from "@bevelo/virtual";
+import type { ViewportFacts } from "@bevelo/virtual";
 import type {
   PrimitiveVirtualListApi,
   PrimitiveVirtualListOptions,
@@ -71,7 +71,12 @@ export function bindVirtualListViewport(
     });
   };
   const measure = (): void => {
-    publish({ scrollTop: element.scrollTop, viewportHeight: element.clientHeight });
+    publish({
+      scrollTop: element.scrollTop,
+      viewportHeight: element.clientHeight,
+      scrollLeft: element.scrollLeft,
+      viewportWidth: element.clientWidth,
+    });
   };
   const stopObserving = observeViewport(element, { scheduler, onViewport: publish });
   virtualListControllers.set(ctx.api, { node: element, measure });
@@ -104,7 +109,14 @@ export function createVirtualListBinding(
   };
 
   const measure = (): void => {
-    if (node !== null) publish({ scrollTop: node.scrollTop, viewportHeight: node.clientHeight });
+    if (node !== null) {
+      publish({
+        scrollTop: node.scrollTop,
+        viewportHeight: node.clientHeight,
+        scrollLeft: node.scrollLeft,
+        viewportWidth: node.clientWidth,
+      });
+    }
   };
 
   return {

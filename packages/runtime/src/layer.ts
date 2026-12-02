@@ -1,6 +1,6 @@
 // The pure half of an overlay's presence and dismissal contract: phase names,
 // attribute names and dismissal causes. DOM observation and enforcement live in
-// @ui-kit/dom; this module carries only the shared vocabulary both sides need.
+// @bevelo/dom; this module carries only the shared vocabulary both sides need.
 //
 // @stable — follows semver.
 

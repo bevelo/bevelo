@@ -6,7 +6,7 @@
 // that tree itself; this module is the small converter it uses.
 //
 // It is deliberately not a second renderer: the tag, the attributes, the native
-// listeners and the text are the whole contract (`@ui-kit/core`'s Description),
+// listeners and the text are the whole contract (`@bevelo/core`'s Description),
 // and nothing here interprets a component or a style object. A description
 // listener becomes Solid's native `on:<type>` prop, the same path the headless
 // adapter uses for a part's listeners, so the raw Event arrives and a
@@ -20,8 +20,8 @@
 
 import { Dynamic } from "solid-js/web";
 import type { JSX } from "solid-js";
-import { isDescription, isDescriptionChild, isDescriptionList } from "@ui-kit/core";
-import type { Child, Description } from "@ui-kit/core";
+import { isDescription, isDescriptionChild, isDescriptionList } from "@bevelo/core";
+import type { Child, Description } from "@bevelo/core";
 
 export { isDescriptionChild, isDescriptionList };
 

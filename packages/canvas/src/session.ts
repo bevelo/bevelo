@@ -26,8 +26,8 @@
 //
 // @experimental — the session is the tool layer's entry point; its options may grow with the tools.
 
-import { screenToWorld } from "@ui-kit/core";
-import type { Camera, Point, Rect } from "@ui-kit/core";
+import { screenToWorld } from "@bevelo/core";
+import type { Camera, Point, Rect } from "@bevelo/core";
 import { createCanvasEngine } from "./engine";
 import type { CanvasEngine } from "./engine";
 import { composeRenderer, unionPainted } from "./compose";
@@ -547,8 +547,15 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     engine.invalidateRect(unionPainted([was, now]));
   };
 
+  // Track the single active pointer owning the current gesture so multi-touch or palm contact cannot hijack it.
+  let activePointerId: number | undefined;
+
   const registry = createToolRegistry<T>({
     context: contextFor,
+    onSwitch: () => {
+      draft.discard();
+      activePointerId = undefined;
+    },
     changed: refreshOverlay,
   });
 
@@ -566,8 +573,12 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   const pointer = (phase: "down" | "move" | "up" | "cancel", event: PointerLike, surface: SurfaceBox): void => {
     if (destroyed) return;
     if (phase === "down") {
+      if (activePointerId !== undefined && event.pointerId !== activePointerId) return;
+      activePointerId = event.pointerId;
       pressSelection = liveSelection();
       announced = false;
+    } else if (activePointerId !== undefined && event.pointerId !== activePointerId) {
+      return;
     }
     // A press ends any text edit first. The commit is a write, so it lands before the tool sees the
     // press and before the press can hit anything.
@@ -602,8 +613,13 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     } finally {
       // The release writes the gesture; a cancel drops it. Even a tool that throws may have changed
       // something, so the gesture still ends and the area it touched is repainted.
-      if (phase === "up") draft.commit();
-      else if (phase === "cancel") draft.discard();
+      if (phase === "up") {
+        activePointerId = undefined;
+        draft.commit();
+      } else if (phase === "cancel") {
+        activePointerId = undefined;
+        draft.discard();
+      }
       if (phase === "up" || phase === "cancel") announceSelection(pressSelection);
       refreshOverlay();
     }
@@ -675,6 +691,16 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   const pastes = new WeakMap<object, number>();
   const PASTE_STEP = 16;
 
+  const isDeletable = (id: string): boolean => {
+    const element = document.get(id);
+    if (element === undefined || traitsOf(element).locked) return false;
+    for (const member of structure.descendantsOf(id)) {
+      const desc = document.get(member);
+      if (desc !== undefined && traitsOf(desc).locked) return false;
+    }
+    return true;
+  };
+
   const copy = (): CanvasClipboard<T> | undefined => {
     if (destroyed) return undefined;
     return collectClipboard(liveSelection(), document.list(WORLD), (id) => structure.descendantsOf(id), references);
@@ -687,10 +713,10 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   const cut = (): CanvasClipboard<T> | undefined => {
     const payload = copy();
     if (payload === undefined) return undefined;
-    const ids = liveSelection();
-    selected = [];
+    const ids = liveSelection().filter(isDeletable);
+    selected = liveSelection().filter((id) => !ids.includes(id));
     remove(ids);
-    say(`Cut ${plural(payload.roots.length)}`);
+    if (ids.length > 0) say(`Cut ${plural(ids.length)}`);
     return payload;
   };
 
@@ -856,6 +882,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
         // it clear the selection.
         if (registry.activeTool().cancel?.(contextFor())) {
           draft.discard();
+          activePointerId = undefined;
           return true;
         }
         if (liveSelection().length === 0) return false;
@@ -879,10 +906,11 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
         }
       }
       if (event.key === "Delete" || event.key === "Backspace") {
-        const ids = liveSelection();
+        const ids = liveSelection().filter(isDeletable);
         if (ids.length === 0) return false;
         const label = ids.length === 1 ? describe(ids[0]!) : plural(ids.length);
-        selected = [];
+        const deleted = new Set(ids);
+        selected = liveSelection().filter((id) => !deleted.has(id));
         // A container takes its members with it. Members go first, so no member is ever left
         // naming a parent that is gone.
         for (const id of withDescendants(ids).reverse()) document.delete(id);
@@ -907,6 +935,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   const destroy = (): void => {
     if (destroyed) return;
     destroyed = true;
+    activePointerId = undefined;
     unsubscribe();
     engine.destroy();
     draft.discard();

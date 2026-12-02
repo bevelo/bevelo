@@ -6,8 +6,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { tokenInputPrimitive } from "@ui-kit/core";
-import type { PrimitiveToken } from "@ui-kit/core";
+import { tokenInputPrimitive } from "@bevelo/core";
+import type { PrimitiveToken } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 const NO_TOKENS: readonly PrimitiveToken[] = [];

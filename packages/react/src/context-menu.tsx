@@ -15,15 +15,15 @@
 
 import { createElement, Fragment, useCallback, useRef, useState } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import type { ChangeDetails, Placement, Schedule } from "@ui-kit/core";
+import type { ChangeDetails, Placement, Schedule } from "@bevelo/core";
 import {
   contextMenuPrimitive,
-} from "@ui-kit/core/primitives/context-menu";
+} from "@bevelo/core/primitives/context-menu";
 import type {
   PrimitiveContextMenuApi,
   PrimitiveContextMenuOptions,
-} from "@ui-kit/core/primitives/context-menu";
-import type { PrimitiveMenuItem } from "@ui-kit/core/primitives/menu";
+} from "@bevelo/core/primitives/context-menu";
+import type { PrimitiveMenuItem } from "@bevelo/core/primitives/menu";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";

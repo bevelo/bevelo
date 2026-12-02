@@ -1,6 +1,6 @@
 # Agent-ready interfaces
 
-`@ui-kit/core/agent` lets an agent operate the UI the way a user does — through the accessibility tree, not internals.
+`@bevelo/core/agent` lets an agent operate the UI the way a user does — through the accessibility tree, not internals.
 
 ## The surface
 

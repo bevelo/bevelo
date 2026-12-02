@@ -3,8 +3,8 @@
  */
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { tooltipPrimitive } from "@ui-kit/core";
-import { hoverCapability } from "@ui-kit/dom";
+import { tooltipPrimitive } from "@bevelo/core";
+import { hoverCapability } from "@bevelo/dom";
 import type {
   Child,
   LayerPhase,
@@ -12,7 +12,7 @@ import type {
   PopupPlacementProps,
   PrimitiveTooltipApi,
   Schedule,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { descriptionNodes } from "./describe";
 import { descriptionChannel } from "./slot-content";
 import { usePart, usePrimitive } from "./headless";

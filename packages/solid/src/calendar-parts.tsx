@@ -8,13 +8,15 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { calendarPrimitive } from "@ui-kit/core/primitives/calendar";
+import { calendarPrimitive } from "@bevelo/core/primitives/calendar";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 const parts = createParts(calendarPrimitive, {
   root: "div",
   grid: "div",
+  previous: "button",
+  next: "button",
   heading: "h2",
   month: "select",
   year: "select",
@@ -28,6 +30,8 @@ export const CalendarRoot = parts.Root;
 
 export const {
   Grid: CalendarGrid,
+  Previous: CalendarPrevious,
+  Next: CalendarNext,
   Heading: CalendarHeading,
   Month: CalendarMonth,
   Year: CalendarYear,
@@ -35,6 +39,8 @@ export const {
 } = parts;
 
 /** The `grid` part. */
+/** The `previous` part. */
+/** The `next` part. */
 /** The `heading` part. */
 /** The `month` part. */
 /** The `year` part. */

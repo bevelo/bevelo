@@ -5,9 +5,9 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { resizablePrimitive } from "@ui-kit/core/primitives/resizable";
-import type { PrimitiveResizableOptions } from "@ui-kit/core/primitives/resizable";
-import type { ResizablePanel } from "@ui-kit/core";
+import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
+import type { PrimitiveResizableOptions } from "@bevelo/core/primitives/resizable";
+import type { ResizablePanel } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 const EMPTY_PANELS: readonly ResizablePanel[] = [];

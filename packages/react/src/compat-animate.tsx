@@ -22,8 +22,8 @@ import {
   keyframesSegment,
   mixValue,
   parseValue,
-} from "@ui-kit/motion";
-import type { AnimateOptions, Animation, Easing } from "@ui-kit/motion";
+} from "@bevelo/motion";
+import type { AnimateOptions, Animation, Easing } from "@bevelo/motion";
 import type { MotionValueFacade } from "./compat-facades";
 import { createBrowserDriver, refuse } from "./compat-internal";
 

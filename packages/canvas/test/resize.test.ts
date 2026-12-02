@@ -20,7 +20,7 @@ import { stickyTool } from "../src/tools/sticky";
 import type { CanvasPointerEvent, SelectionView, ToolContext, ToolEngine } from "../src/tool";
 import type { CanvasTool } from "../src/tool";
 import type { CanvasCamera } from "../src/types";
-import type { Point } from "@ui-kit/core";
+import type { Point } from "@bevelo/core";
 import { box, drag, pointer, sessionHarness, SURFACE } from "./support/recorder";
 
 afterEach(() => {

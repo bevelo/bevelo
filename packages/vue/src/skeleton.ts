@@ -5,7 +5,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { skeletonPrimitive } from "@ui-kit/core";
+import { skeletonPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Skeleton = defineComponent({

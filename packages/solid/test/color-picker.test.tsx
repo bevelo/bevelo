@@ -49,7 +49,7 @@ function renderView(node: () => JSX.Element): HTMLDivElement {
 afterEach(() => {
   dispose?.();
   dispose = undefined;
-  for (const root of document.querySelectorAll("[data-example]")) {
+  for (const root of document.querySelectorAll("[data-ui-layer-root]")) {
     root.replaceChildren();
   }
   document.body.innerHTML = "";

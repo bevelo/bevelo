@@ -13,7 +13,7 @@
 //
 // @stable — follows semver.
 
-import type { Description } from "@ui-kit/core";
+import type { Description } from "@bevelo/core";
 
 /** A parsed element. Structurally compatible with core's Description, so a
  * parsed tree can be rendered again. */

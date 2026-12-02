@@ -33,15 +33,15 @@
 
 import { createMemo } from "solid-js";
 import type { JSX } from "solid-js";
-import { tooltipPrimitive } from "@ui-kit/core";
-import { hoverCapability } from "@ui-kit/dom";
+import { tooltipPrimitive } from "@bevelo/core";
+import { hoverCapability } from "@bevelo/dom";
 import type {
   Child,
   LayerPhase,
   Placement,
   PrimitiveTooltipApi,
   Schedule,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { descriptionChannel } from "./description-content";

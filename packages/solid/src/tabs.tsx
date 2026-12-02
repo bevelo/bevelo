@@ -31,13 +31,13 @@ import {
   useContext,
 } from "solid-js";
 import type { JSX } from "solid-js";
-import { tabsPrimitive } from "@ui-kit/core/primitives/tabs";
+import { tabsPrimitive } from "@bevelo/core/primitives/tabs";
 import type {
   PrimitiveTabsApi,
   PrimitiveTabsItem,
   PrimitiveTabsOptions,
   PrimitiveTabsState,
-} from "@ui-kit/core/primitives/tabs";
+} from "@bevelo/core/primitives/tabs";
 import { renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";

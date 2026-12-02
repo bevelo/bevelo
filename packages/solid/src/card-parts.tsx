@@ -8,7 +8,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { cardPrimitive } from "@ui-kit/core";
+import { cardPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 
 const parts = createParts(cardPrimitive, {

@@ -7,8 +7,8 @@ import type {
   LayerPhase,
   Placement,
   PopupPlacementProps,
-} from "@ui-kit/core";
-import { popoverPrimitive } from "@ui-kit/core/primitives/popover";
+} from "@bevelo/core";
+import { popoverPrimitive } from "@bevelo/core/primitives/popover";
 import { descriptionNodes } from "./describe";
 import { descriptionChannel } from "./slot-content";
 import { usePart, usePrimitive } from "./headless";

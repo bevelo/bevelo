@@ -2,8 +2,8 @@
 // pressed state and aria-pressed; roving owns arrows. In a toolbar the larger
 // toolbar scope owns arrows, proving toggle semantics and focus scope separate.
 
-import { bindToggleGroup, createRovingFocus } from "@ui-kit/core";
-import type { ToggleGroupBinding, ToggleGroupBindingOptions } from "@ui-kit/core";
+import { bindToggleGroup, createRovingFocus } from "@bevelo/core";
+import type { ToggleGroupBinding, ToggleGroupBindingOptions } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 function key(target: Element, keyName: string): KeyboardEvent {

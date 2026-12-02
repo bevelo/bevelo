@@ -6,8 +6,8 @@
   // ordinary values), so the wrapper lifts them into the primitive's options —
   // the kernel's own alias resolution feeds either name to the one machine, and
   // the handler receives the press details rather than a raw DOM event.
-  import { buttonPrimitive, isDescriptionList } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { buttonPrimitive, isDescriptionList } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -37,6 +37,7 @@
     [key: string]: unknown;
   } = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(buttonPrimitive, () => ({
     disabled,
     focusableWhenDisabled,
@@ -46,7 +47,7 @@
     // The kernel wraps neither; it calls the handler with the press details.
     onClick: onClick ?? onclick,
     onPress: onPress ?? onpress,
-  }));
+  }), _uid);
 
   const root = $derived(handle.part("root"));
   const content = $derived(handle.part("content"));

@@ -3,13 +3,13 @@
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
 
-import type { VirtualizerAlign } from "@ui-kit/virtual";
+import type { VirtualizerAlign } from "@bevelo/virtual";
 import type {} from "../foundation/lists";
 
 // A virtual list: the root is the scroller, and only the rows in view exist in
 // the DOM. The window itself is not this component's maths: foundation/lists'
 // listWindow turns a count, a scroll position, a viewport and a row height into
-// the slice to render, and @ui-kit/virtual's createVirtualizer supplies the
+// the slice to render, and @bevelo/virtual's createVirtualizer supplies the
 // event-driven half a pure function cannot — scroll and resize, coalesced. This
 // component reads the numbers (from props, or from the element's box, or from the
 // binding's measurement) and renders the slice; it computes no window of its own.

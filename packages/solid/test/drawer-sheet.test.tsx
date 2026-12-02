@@ -10,7 +10,7 @@ import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { setLayerRoot } from "@ui-kit/core";
+import { setLayerRoot } from "@bevelo/core";
 import { Drawer } from "../src/drawer";
 import { DrawerClose, DrawerHandle, DrawerRoot } from "../src/drawer-parts";
 import { Sheet, SheetDrawer } from "../src/sheet";
@@ -122,7 +122,7 @@ describe("drawer on Solid", () => {
     // Solid's Portal mounts into a wrapper element inside the layer root, so the
     // panel is a descendant of the root rather than a direct child (React's
     // portal puts it directly in the root).
-    const layer = document.querySelector<HTMLElement>("[data-example]");
+    const layer = document.querySelector<HTMLElement>("[data-ui-layer-root]");
     expect(layer).not.toBeNull();
     expect(layer?.contains(root)).toBe(true);
     const backdrop = layer?.querySelector<HTMLElement>("[data-dialog-backdrop]");

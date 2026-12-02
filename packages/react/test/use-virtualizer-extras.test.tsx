@@ -2,14 +2,14 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { createElement, useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
-import { withStickyIndices } from "@ui-kit/virtual";
-import type { RangeExtractor } from "@ui-kit/virtual";
+import { withStickyIndices } from "@bevelo/virtual";
+import type { RangeExtractor } from "@bevelo/virtual";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 import { useVirtualizer, useWindowVirtualizer } from "../src/virtual";
 import type { ReactVirtualizer } from "../src/virtual";
-import type { VirtualizerFollowOnAppend } from "@ui-kit/virtual";
+import type { VirtualizerFollowOnAppend } from "@bevelo/virtual";
 
 let root: Root | undefined;
 afterEach(() => {

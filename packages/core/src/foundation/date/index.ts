@@ -1,6 +1,6 @@
 // What the rest of the kit may import from the date domain. One file, so a
 // consumer reads one list and the domain can grow files without an import
-// changing. The arithmetic itself stays in @ui-kit/date: this domain adds the
+// changing. The arithmetic itself stays in @bevelo/date: this domain adds the
 // calendar's policy (weeks, locale), its grid, its ranges and closed days, the
 // relative and duration labels a date surface needs, and the one module that
 // names a timezone.

@@ -7,7 +7,7 @@
 // @stable — follows semver.
 
 import { defineComponent, ref } from "vue";
-import { inputPrimitive } from "@ui-kit/core";
+import { inputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Input = defineComponent({

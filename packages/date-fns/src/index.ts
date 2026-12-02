@@ -1,10 +1,10 @@
-// @ui-kit/date-fns — the breadth date-fns does better, behind the dates the kit
+// @bevelo/date-fns — the breadth date-fns does better, behind the dates the kit
 // already uses.
 //
 // docs/LIBRARY-PARITY.md §3.3: an adapter is allowed to be thin and it must keep
 // the contract. The whole surface here is one narrow port — format, parse,
 // isValid — so the dependency is a single import and a test can inject a
-// stand-in. The parts `@ui-kit/date` owns (civil arithmetic, grids, ranges) are
+// stand-in. The parts `@bevelo/date` owns (civil arithmetic, grids, ranges) are
 // not reimplemented; a host picks the package that fits the job.
 //
 // date-fns is an optional peer on purpose. Importing this module must work where
@@ -20,8 +20,8 @@
 //
 // @stable — follows semver.
 
-import type { CivilDate, DateRange } from "@ui-kit/date";
-import { differenceInDays, isValidDate, normalizeRange } from "@ui-kit/date";
+import type { CivilDate, DateRange } from "@bevelo/date";
+import { differenceInDays, isValidDate, normalizeRange } from "@bevelo/date";
 
 /**
  * The three date-fns operations this adapter needs.
@@ -42,7 +42,7 @@ export type DateFnsPort = {
 };
 
 /**
- * The formatter the adapter exposes, shaped like the rest of `@ui-kit/date`:
+ * The formatter the adapter exposes, shaped like the rest of `@bevelo/date`:
  * civil dates in, strings or civil dates out, no Date and no zone at the
  * boundary.
  */
@@ -93,7 +93,7 @@ export type DateFormat = {
    * "yesterday", and DateFnsPort deliberately has no locale parameter, so this
    * expresses "relative" as pattern choice rather than as a phrase. Rejected
    * alternative: hard-coded English phrases, which would make the adapter's
-   * output untranslatable and would disagree with `@ui-kit/date`'s Intl-based
+   * output untranslatable and would disagree with `@bevelo/date`'s Intl-based
    * `formatRelative`.
    */
   formatRelative(date: CivilDate, now: CivilDate, pattern?: string): string;
@@ -203,7 +203,7 @@ export type DateFnsFunctions = {
  * returns local midnight, while this adapter hands the port a Date at UTC
  * midnight so the civil day is independent of where the code runs. Without the
  * mirror, a host west of UTC would format 2024-03-05 as 2024-03-04 — the same
- * class of bug that made @ui-kit/date store three integers instead of an
+ * class of bug that made @bevelo/date store three integers instead of an
  * instant. Exported because the mirror is the one piece of the real loader that
  * needs proving, and because a host that already bundles date-fns can wire the
  * port from it directly.
@@ -257,7 +257,7 @@ function utcFields(date: Date): Date {
  * date-fns is not installed.
  *
  * It is an error class rather than a plain Error so a host can tell "date-fns
- * is missing, fall back to `@ui-kit/date`" apart from an unknown-token bug in
+ * is missing, fall back to `@bevelo/date`" apart from an unknown-token bug in
  * its own patterns. The message names date-fns and says how to install it,
  * because the alternative is a bare "Cannot find module 'date-fns'" from a
  * stack frame the host did not write.
@@ -278,7 +278,7 @@ function unavailable(cause: unknown): DateFnsUnavailableError {
   }
   const detail = cause instanceof Error ? cause.message : String(cause);
   return new DateFnsUnavailableError(
-    `@ui-kit/date-fns could not load date-fns: ${detail}. ${INSTALL_HINT}`,
+    `@bevelo/date-fns could not load date-fns: ${detail}. ${INSTALL_HINT}`,
     { cause },
   );
 }
@@ -355,7 +355,7 @@ async function loadDateFns(): Promise<DateFnsPort> {
   const loaded: unknown = await import(/* @vite-ignore */ moduleName);
   if (!isDateFnsFunctions(loaded)) {
     throw new TypeError(
-      "@ui-kit/date-fns: the date-fns module does not export format/parse/isValid",
+      "@bevelo/date-fns: the date-fns module does not export format/parse/isValid",
     );
   }
   return createDateFnsPort(loaded);

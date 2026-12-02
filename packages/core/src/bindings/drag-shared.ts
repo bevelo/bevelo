@@ -6,8 +6,8 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import { trackPointerGesture } from "@ui-kit/dom";
-import { createEnvironment } from "@ui-kit/runtime";
+import { trackPointerGesture } from "@bevelo/dom";
+import { createEnvironment } from "@bevelo/runtime";
 
 /** The pointer facts every sortable primitive takes. */
 export interface PointerFacts {

@@ -7,10 +7,10 @@
 
 import { defineComponent, h, isVNode, onBeforeUnmount, onMounted, onUpdated, ref, watchEffect } from "vue";
 import type { ComponentPublicInstance, PropType, VNodeArrayChildren } from "vue";
-import { createVirtualListBinding } from "@ui-kit/core/bindings/virtual-list";
-import { virtualListPrimitive } from "@ui-kit/core/primitives/virtual-list";
-import type { VirtualListAlign } from "@ui-kit/core/primitives/virtual-list";
-import type { AttrValue } from "@ui-kit/core/description";
+import { createVirtualListBinding } from "@bevelo/core/bindings/virtual-list";
+import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
+import type { VirtualListAlign } from "@bevelo/core/primitives/virtual-list";
+import type { AttrValue } from "@bevelo/core/description";
 
 function attrsOf(part: { readonly attrs: Record<string, AttrValue> } | undefined): Record<string, unknown> {
   const out: Record<string, unknown> = {};

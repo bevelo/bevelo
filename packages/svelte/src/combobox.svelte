@@ -3,8 +3,8 @@
   // the filter machine, the typeahead and the open graph; the anchored-panel
   // binding owns positioning and dismissal; Svelte owns the elements. The
   // input is the anchor: a press inside it is not an outside press.
-  import { comboboxPrimitive, resolvePlacement } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { comboboxPrimitive, resolvePlacement } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -48,6 +48,7 @@
     }),
   );
 
+  const _uid = $props.id();
   const handle = usePrimitive(comboboxPrimitive, () => ({
     value, defaultValue, open, defaultOpen, inputValue, disabled, label, showLabel,
     trigger, clearable, create, indicator, status, valueIcon, name, form, required,
@@ -67,7 +68,7 @@
     onOpenChange: onOpenChange ?? onopenchange,
     onClear: onClear ?? onclear,
     id,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as {
     createText(): string;

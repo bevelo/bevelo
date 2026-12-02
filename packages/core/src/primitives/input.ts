@@ -357,4 +357,14 @@ export const inputPrimitive = definePrimitive<
       }),
     },
   }),
+  agent: {
+    actions: ["setValue", "clear", "enter"],
+    contract: ({ api }) => ({
+      state: () => api.value(),
+      restore: (value) => {
+        api.setValue(value);
+        return true;
+      },
+    }),
+  },
 });

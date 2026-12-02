@@ -11,7 +11,7 @@
 //
 // @stable — follows semver.
 
-import { accessibleName, accessibleRole } from "@ui-kit/core";
+import { accessibleName, accessibleRole } from "@bevelo/core";
 
 // Re-exported: role and name are computed in core because the agent layer needs
 // the same answers, and a checker that disagreed with the thing it checks would

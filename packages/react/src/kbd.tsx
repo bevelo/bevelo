@@ -15,7 +15,7 @@
 
 import { createElement } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { kbdPrimitive } from "@ui-kit/core";
+import { kbdPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 

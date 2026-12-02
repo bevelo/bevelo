@@ -6,7 +6,7 @@ import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JSX } from "solid-js";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 import { ScrollArea } from "../src/scroll-area";
 
 let container: HTMLDivElement | undefined;

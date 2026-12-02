@@ -7,7 +7,7 @@ import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import type { JSX } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { WaterfallSpan } from "@ui-kit/core/primitives/waterfall-chart";
+import type { WaterfallSpan } from "@bevelo/core/primitives/waterfall-chart";
 import {
   WaterfallChart,
   createWaterfallChartController,

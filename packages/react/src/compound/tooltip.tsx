@@ -2,7 +2,7 @@
 // the bubble and its delays.
 //
 // Same architecture as ./menu: the parts are markers, the root walks its
-// children once, and the root mounts @ui-kit/core's tooltip through the ordinary
+// children once, and the root mounts @bevelo/core's tooltip through the ordinary
 // React adapter. Five decisions are worth naming:
 //
 // 1. TooltipTrigger clones the host's element; it does not wrap it and does not
@@ -59,23 +59,40 @@ import {
   isValidElement,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
-import type { ReactElement, ReactNode, Ref } from "react";
-import type { Placement, Schedule } from "@ui-kit/core";
-import { Tooltip as TooltipSurface, createTooltipController } from "../tooltip";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import type { Placement, PopupPlacementProps, Schedule } from "@bevelo/core";
+import { Tooltip as TooltipSurface, createTooltipController as createTooltipSurfaceController } from "../tooltip";
 import { reactAttributes } from "../describe";
+import { renderElement } from "../primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "../primitive";
+import {
+  asHTMLElement,
+  createOverlayController,
+  isIconOnlyChild,
+  joinClassNames,
+  pickDOMAttrs,
+  type OverlayController,
+  type OverlayOpenOptions,
+} from "./_helpers";
+
+export type TooltipController<TPayload = unknown> = OverlayController<TPayload, unknown>;
+
+/** Creates a shared controller for `<Tooltip controller={...}>` and `<TooltipTrigger controller={...}>`. */
+export const createTooltipController = createOverlayController;
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 /** The root's props. */
-export interface TooltipProps {
+export interface TooltipProps<TPayload = unknown> extends PopupPlacementProps {
   /** The trigger and the content marker; only the parts are read. */
   readonly children?: ReactNode;
   /** The bubble's text, when the host does not write a TooltipContent. */
@@ -90,51 +107,61 @@ export interface TooltipProps {
   readonly closeDelay?: number | undefined;
   /** Preferred side for the bubble; flips when there is no room. */
   readonly placement?: Placement | undefined;
+  /** Gap between anchor and tooltip. */
+  readonly offset?: number | undefined;
+  /** Fires after open/close transitions settle. */
+  readonly onOpenChangeComplete?: ((open: boolean) => void) | undefined;
+  /** Whether pressing the trigger closes the tooltip. */
+  readonly closeOnPress?: boolean | undefined;
+  /** Disables tooltip opening. */
+  readonly disabled?: boolean | undefined;
+  /** Keyboard shortcut hint associated with the tooltip trigger. */
+  readonly shortcut?: string | undefined;
+  /** Tooltip trigger mode hint (e.g. `"label"` or `"description"`). */
+  readonly type?: string | undefined;
+  /** Allows click/tap toggling on touch or pointer devices. */
+  readonly toggleable?: boolean | undefined;
   /** An explicit anchor, used instead of the trigger element. */
-  readonly anchor?: Element | (() => Element | undefined) | undefined;
+  readonly anchor?: Element | null | (() => Element | null | undefined) | undefined;
+  /** Shared imperative controller for detached TooltipTrigger instances. */
+  readonly controller?: TooltipController<TPayload> | undefined;
   /** Reported whenever the open value changes, whoever changed it. */
-  readonly onOpenChange?: ((open: boolean) => void) | undefined;
+  readonly onOpenChange?:
+    | ((
+        open: boolean,
+        details: {
+          cancel(): void;
+          readonly reason: string;
+          readonly event?: Event | undefined;
+        },
+      ) => void)
+    | undefined;
   /** The clock the delays run on. Defaults to setTimeout. */
   readonly schedule?: Schedule | undefined;
 }
 
-/** Props of the trigger: exactly one child element, the host's own. */
-export interface TooltipTriggerProps {
-  /** The host's trigger element; ignored when `render` is present. */
+/** Props of the trigger. */
+export interface TooltipTriggerProps<TPayload = unknown>
+  extends Omit<ComponentPropsWithoutRef<"button">, "type"> {
   readonly children?: ReactNode;
-  /**
-   * Replaces the host's trigger element instead of cloning a child.
-   *
-   * It receives the primitive layer's part props - `aria-describedby` pointing
-   * at the bubble while it is open, and the ref that registers the anchor - and
-   * the state snapshot (`open`/`expanded`/`state`). It must spread them: the
-   * ref is how the root learns what the bubble is positioned against, and
-   * `aria-describedby` is how the trigger is described.
-   *
-   * Hover and focus are the native listeners the child path already attaches to
-   * the resolved element (pointerenter/pointerleave/focus/blur plus Escape), so
-   * the bag carries no pointer or key props and a host's own handlers still run.
-   * Keyboard activation is therefore unchanged: focusing the rendered element
-   * shows the bubble after delayDuration, exactly as focusing a child element
-   * does - the element only has to be focusable.
-   *
-   * Giving both a child element and `render` is a wiring mistake with no honest
-   * resolution (two candidate anchors), so it throws rather than picking one.
-   */
   readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  readonly controller?: TooltipController<TPayload> | undefined;
+  readonly payload?: TPayload | undefined;
 }
 
-/**
- * Props of the bubble's text marker.
- *
- * No `render`: the bubble is core's DOM. Core creates the `role="tooltip"`
- * element, keeps it in the layer root and decides when it is shown, so this
- * layer has no element to replace. Its content is the host's - text is the
- * label, JSX is portalled into the bubble's content slot.
- */
-export interface TooltipContentProps {
-  readonly children?: ReactNode;
+/** Props of the bubble's content marker. */
+export interface TooltipContentProps<TPayload = unknown> extends PopupPlacementProps {
+  readonly children?: ReactNode | ((state: { payload: TPayload | undefined }) => ReactNode);
+  readonly anchor?: Element | null | (() => Element | null | undefined) | undefined;
+  readonly className?: string | undefined;
+  readonly style?: CSSProperties | undefined;
+  readonly placement?: Placement | undefined;
+  readonly offset?: number | undefined;
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
+
+export type TooltipArrowProps = ComponentPropsWithoutRef<"div">;
+export type TooltipShortcutProps = ComponentPropsWithoutRef<"span">;
 
 // ---------------------------------------------------------------------------
 // Reading helpers (the same shape as ./menu's)
@@ -204,23 +231,6 @@ function resolveElement(value: unknown): HTMLElement | null {
   return value instanceof HTMLElement ? value : null;
 }
 
-/** The trigger's one child element, or a message naming the mistake. */
-function onlyChild(part: string, children: ReactNode): ReactElement<Record<string, unknown>> {
-  if (Array.isArray(children)) {
-    if (children.length === 1) {
-      return onlyChild(part, children[0] as ReactNode);
-    }
-  } else if (isValidElement(children)) {
-    if (children.type === Fragment) {
-      throw new Error(
-        `<${part}> expects a single element child, not a fragment: the anchor is one element.`,
-      );
-    }
-    return children as ReactElement<Record<string, unknown>>;
-  }
-  throw new Error(`<${part}> expects exactly one child element: the host's trigger.`);
-}
-
 // ---------------------------------------------------------------------------
 // The root's context: the one open value plus the internally attached controller.
 // ---------------------------------------------------------------------------
@@ -236,14 +246,6 @@ interface TooltipRoot {
 }
 
 const TooltipContext = createContext<TooltipRoot | null>(null);
-
-function useTooltipRoot(part: string): TooltipRoot {
-  const root = useContext(TooltipContext);
-  if (root === null) {
-    throw new Error(`<${part}> must be rendered inside <Tooltip>.`);
-  }
-  return root;
-}
 
 // ---------------------------------------------------------------------------
 // The parts
@@ -280,54 +282,100 @@ function triggerState(open: boolean): PrimitiveState {
  * wrappers' render path): aria-describedby while the bubble is open, so the
  * description is current in the same pass that React renders.
  */
-export function TooltipTrigger(props: TooltipTriggerProps): ReactElement {
-  const root = useTooltipRoot("TooltipTrigger");
-  const render = props.render;
-  if (render !== undefined && props.children !== undefined) {
+const EMPTY_TOOLTIP_STATE = { open: false, payload: undefined, anchor: null } as const;
+
+export function TooltipTrigger<TPayload = unknown>(
+  props: TooltipTriggerProps<TPayload>,
+): ReactElement {
+  const root = useContext(TooltipContext);
+  const { render, children, controller, payload, className, style, ...rest } = props;
+  if (root === null && controller === undefined) {
+    throw new Error("<TooltipTrigger> must be rendered inside <Tooltip> or passed a controller.");
+  }
+  if (
+    render !== undefined &&
+    children !== undefined &&
+    (!isValidElement(render) || isValidElement(children))
+  ) {
     throw new Error(
       "<TooltipTrigger> takes either one child element or render, not both: both would be the anchor.",
     );
   }
-  const child = render === undefined ? onlyChild("TooltipTrigger", props.children) : undefined;
+  const single =
+    render === undefined && isValidElement(children) && children.type !== Fragment
+      ? (children as ReactElement<Record<string, unknown>>)
+      : undefined;
+  const cloneTarget = single && !isIconOnlyChild(single) ? single : undefined;
   const hostRef = useRef<Ref<unknown> | undefined>(undefined);
-  hostRef.current = child === undefined ? undefined : (child.props as { ref?: Ref<unknown> }).ref;
-  const latest = useRef(root);
-  latest.current = root;
+  hostRef.current =
+    cloneTarget === undefined ? undefined : (cloneTarget.props as { ref?: Ref<unknown> }).ref;
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const ctrlState = useSyncExternalStore(
+    (cb) => (controller ? controller._subscribe(cb) : () => {}),
+    () => (controller ? controller._getState() : EMPTY_TOOLTIP_STATE),
+    () => EMPTY_TOOLTIP_STATE,
+  );
+  const isTriggerOpen = controller
+    ? Boolean(ctrlState.open && (ctrlState.anchor === null || ctrlState.anchor === element))
+    : Boolean(root?.open);
+  const panelId = root?.panelId;
+
+  const latest = useRef({ root, controller, payload });
+  latest.current = { root, controller, payload };
 
   const setRef = useCallback((value: unknown) => {
-    latest.current.registerAnchor(resolveElement(value));
+    const resolved = resolveElement(value);
+    setElement((prev) => (prev === resolved ? prev : resolved));
+    if (!latest.current.controller) {
+      latest.current.root?.registerAnchor(resolved);
+    }
     assignRef(hostRef.current, value);
   }, []);
-
-  const element = root.anchorElement;
 
   useLayoutEffect(() => {
     if (!element) {
       return;
     }
-    if (root.open) {
-      element.setAttribute("aria-describedby", root.panelId);
+    if (isTriggerOpen && panelId) {
+      element.setAttribute("aria-describedby", panelId);
+      element.setAttribute("data-open", "");
     } else {
       element.removeAttribute("aria-describedby");
+      element.removeAttribute("data-open");
     }
     return () => {
       element.removeAttribute("aria-describedby");
+      element.removeAttribute("data-open");
     };
-  }, [element, root.open, root.panelId]);
+  }, [element, isTriggerOpen, panelId]);
 
   useLayoutEffect(() => {
     if (!element) {
       return;
     }
     const show = (): void => {
-      latest.current.show();
+      const cur = latest.current;
+      if (cur.controller) {
+        const opts: OverlayOpenOptions<TPayload> = { anchor: element };
+        void cur.controller.open(
+          "payload" in props ? { ...opts, payload: cur.payload as TPayload } : opts,
+        );
+      } else {
+        cur.root?.show();
+      }
     };
     const hide = (): void => {
-      latest.current.hide();
+      const cur = latest.current;
+      if (cur.controller) {
+        if (cur.controller._getState().anchor === element) {
+          cur.controller.close();
+        }
+      } else {
+        cur.root?.hide();
+      }
     };
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
-        // Cancels a pending show; an open bubble is closed by the core itself.
         hide();
       }
     };
@@ -350,25 +398,61 @@ export function TooltipTrigger(props: TooltipTriggerProps): ReactElement {
   }, [element]);
 
   if (render !== undefined) {
-    // No pointer or key props in the bag: the native listeners above are the one
-    // activation path, so a host's own handlers and this layer cannot disagree.
     const part: PartElementProps<PrimitiveState> = {
+      ...rest,
+      ...(className ? { className } : {}),
+      ...(style ? { style } : {}),
       ...reactAttributes("button", {
-        "aria-describedby": root.open ? root.panelId : undefined,
+        "aria-describedby": isTriggerOpen && panelId ? panelId : undefined,
+        ...(isTriggerOpen ? { "data-open": "" } : {}),
       }),
+      ...(isValidElement(render) && children !== undefined ? { children } : {}),
       ref: setRef,
     };
-    return render(part, triggerState(root.open)) as ReactElement;
+    return renderElement(
+      "button",
+      part as never,
+      render as never,
+      triggerState(isTriggerOpen),
+    ) as ReactElement;
   }
-  return cloneElement(child as ReactElement<Record<string, unknown>>, { ref: setRef });
+  if (cloneTarget) {
+    return cloneElement(cloneTarget, {
+      ...rest,
+      ...(className
+        ? { className: joinClassNames(className, cloneTarget.props["className"] as string | undefined) }
+        : {}),
+      ...(style
+        ? { style: { ...(cloneTarget.props["style"] as CSSProperties | undefined), ...style } }
+        : {}),
+      ref: setRef,
+    });
+  }
+  return (
+    <button {...rest} type="button" className={className} style={style} ref={setRef}>
+      {children}
+    </button>
+  );
 }
 TooltipTrigger.displayName = "TooltipTrigger";
 
 /** The bubble's text marker. Renders nothing; the root reads its text. */
-export function TooltipContent(_props: TooltipContentProps): ReactNode {
+export function TooltipContent<TPayload = unknown>(
+  _props: TooltipContentProps<TPayload>,
+): ReactNode {
   return null;
 }
 TooltipContent.displayName = "TooltipContent";
+
+export function TooltipArrow(props: TooltipArrowProps): ReactElement {
+  return <div data-slot="arrow" {...props} />;
+}
+TooltipArrow.displayName = "TooltipArrow";
+
+export function TooltipShortcut(props: TooltipShortcutProps): ReactElement {
+  return <span aria-hidden="true" data-slot="shortcut" {...props} />;
+}
+TooltipShortcut.displayName = "TooltipShortcut";
 
 // ---------------------------------------------------------------------------
 // The root
@@ -379,7 +463,7 @@ function resolveExplicitAnchor(
   anchor: TooltipProps["anchor"],
 ): (() => Element | undefined) | undefined {
   if (typeof anchor === "function") {
-    return anchor;
+    return () => anchor() ?? undefined;
   }
   if (anchor !== undefined && anchor !== null) {
     return () => anchor;
@@ -387,15 +471,7 @@ function resolveExplicitAnchor(
   return undefined;
 }
 
-/**
- * The compound tooltip.
- *
- * It owns the one open boolean (the host's when `open` is present, its own
- * otherwise), reads the content marker's text, and mounts the real tooltip with
- * the registered trigger as its anchor. It renders a fragment plus that mounted
- * component only.
- */
-export function Tooltip(props: TooltipProps): ReactElement {
+export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): ReactElement {
   const {
     children,
     content,
@@ -404,42 +480,133 @@ export function Tooltip(props: TooltipProps): ReactElement {
     delayDuration = 400,
     closeDelay = 100,
     placement = "top",
+    offset,
+    side,
+    align,
+    sideOffset,
+    alignOffset,
     anchor: explicitAnchor,
+    controller: sharedController,
     onOpenChange,
+    onOpenChangeComplete: _onOpenChangeComplete,
+    closeOnPress: _closeOnPress,
+    disabled: _disabled,
+    shortcut: _shortcut,
+    type: _type,
+    toggleable: _toggleable,
     schedule,
   } = props;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = controlledOpen ?? uncontrolledOpen;
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null);
+  const [ctrlAnchor, setCtrlAnchor] = useState<HTMLElement | null>(() =>
+    asHTMLElement(sharedController?._getState().anchor),
+  );
+  const [payload, setPayload] = useState<TPayload | undefined>(
+    () => sharedController?._getState().payload,
+  );
   const panelId = "ui-tooltip-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const [controller] = useState(createTooltipController);
+  const [surfaceController] = useState(createTooltipSurfaceController);
+  const effectiveAnchor = ctrlAnchor ?? anchorElement;
 
   const request = (next: boolean): void => {
+    let canceled = false;
+    const details = {
+      cancel: () => {
+        canceled = true;
+      },
+      reason: next ? "hover" : "dismiss",
+      event: undefined,
+    };
+    if (onOpenChange) {
+      if (onOpenChange.length > 1) {
+        onOpenChange(next, details);
+      } else {
+        (onOpenChange as (open: boolean) => void)(next);
+      }
+    }
+    if (canceled) {
+      return;
+    }
     if (controlledOpen === undefined) {
       setUncontrolledOpen(next);
     }
-    onOpenChange?.(next);
+    sharedController?._setState({ open: next, payload, anchor: effectiveAnchor });
+    if (!next) {
+      sharedController?._resolve("dismiss");
+    }
   };
   const registerAnchor = useCallback((element: HTMLElement | null) => {
     setAnchorElement((previous) => (previous === element ? previous : element));
   }, []);
 
   const show = (): void => {
-    controller.show();
+    surfaceController.show();
   };
   const hide = (): void => {
-    controller.hide();
+    surfaceController.hide();
   };
 
-  const anchor = explicitAnchor
-    ? resolveExplicitAnchor(explicitAnchor)
-    : () => anchorElement ?? undefined;
+  const latestRef = useRef({ open, payload, effectiveAnchor });
+  latestRef.current = { open, payload, effectiveAnchor };
+  useEffect(() => {
+    if (!sharedController) return;
+    return sharedController._attach({
+      open: (options) => {
+        const optionAnchor = asHTMLElement(options?.anchor);
+        if (optionAnchor) {
+          setCtrlAnchor(optionAnchor);
+        }
+        if (options && "payload" in options) {
+          setPayload(options.payload);
+        }
+        const nextAnchor = optionAnchor ?? latestRef.current.effectiveAnchor;
+        const nextPayload =
+          options && "payload" in options ? options.payload : latestRef.current.payload;
+        sharedController._setState({
+          open: latestRef.current.open,
+          payload: nextPayload,
+          anchor: nextAnchor,
+        });
+        surfaceController.show();
+      },
+      close: () => {
+        surfaceController.hide();
+      },
+      toggle: (options) => {
+        if (latestRef.current.open) {
+          surfaceController.hide();
+        } else {
+          const optionAnchor = asHTMLElement(options?.anchor);
+          if (optionAnchor) {
+            setCtrlAnchor(optionAnchor);
+          }
+          if (options && "payload" in options) {
+            setPayload(options.payload);
+          }
+          surfaceController.show();
+        }
+      },
+    });
+  }, [sharedController, surfaceController]);
 
   const part = findPart(children, TooltipContent);
-  const raw = part ? (part.props["children"] as ReactNode) : content;
-  // Text is the label; anything else (JSX, a fragment, an array of elements) is
-  // React content and is portalled into the bubble's slot, so the label stays
-  // empty and the words are rendered exactly once.
+  const partProps = part?.props;
+  const contentAnchor = partProps?.["anchor"] as TooltipProps["anchor"];
+  const anchor = contentAnchor
+    ? resolveExplicitAnchor(contentAnchor)
+    : explicitAnchor
+      ? resolveExplicitAnchor(explicitAnchor)
+      : () => effectiveAnchor ?? undefined;
+  const rawPartChildren = partProps?.["children"] as
+    | ReactNode
+    | ((state: { payload: TPayload | undefined }) => ReactNode)
+    | undefined;
+  const raw = part
+    ? typeof rawPartChildren === "function"
+      ? rawPartChildren({ payload })
+      : rawPartChildren
+    : content;
   const textual =
     raw === null ||
     raw === undefined ||
@@ -450,19 +617,40 @@ export function Tooltip(props: TooltipProps): ReactElement {
   const label = textual ? textOf(raw) : "";
   const bubble: ReactNode = textual ? [] : raw;
 
+  const contentClass = typeof partProps?.["className"] === "string" ? partProps["className"] : undefined;
+  const contentStyle =
+    partProps?.["style"] && typeof partProps["style"] === "object"
+      ? (partProps["style"] as CSSProperties)
+      : undefined;
+  const contentAttrs = pickDOMAttrs(partProps);
+  const resolvedPlacement = (partProps?.["placement"] as Placement | undefined) ?? placement;
+  const resolvedOffset = (partProps?.["offset"] as number | undefined) ?? offset;
+  const resolvedSide = (partProps?.["side"] as TooltipProps["side"]) ?? side;
+  const resolvedAlign = (partProps?.["align"] as TooltipProps["align"]) ?? align;
+  const resolvedSideOffset = (partProps?.["sideOffset"] as number | undefined) ?? sideOffset;
+  const resolvedAlignOffset = (partProps?.["alignOffset"] as number | undefined) ?? alignOffset;
+
   return (
     <TooltipContext.Provider
-      value={{ open, panelId, anchorElement, show, hide, registerAnchor }}
+      value={{ open, panelId, anchorElement: effectiveAnchor, show, hide, registerAnchor }}
     >
       {children}
       <TooltipSurface
-        controller={controller}
+        controller={surfaceController}
         id={panelId}
         open={open}
         label={label}
         delayDuration={delayDuration}
         closeDelay={closeDelay}
-        placement={placement}
+        placement={resolvedPlacement}
+        {...(resolvedOffset !== undefined ? { offset: resolvedOffset } : {})}
+        {...(resolvedSide !== undefined ? { side: resolvedSide } : {})}
+        {...(resolvedAlign !== undefined ? { align: resolvedAlign } : {})}
+        {...(resolvedSideOffset !== undefined ? { sideOffset: resolvedSideOffset } : {})}
+        {...(resolvedAlignOffset !== undefined ? { alignOffset: resolvedAlignOffset } : {})}
+        className={contentClass}
+        style={contentStyle}
+        {...contentAttrs}
         anchor={anchor}
         onOpenChange={request}
         children={bubble}

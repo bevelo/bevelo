@@ -3,18 +3,18 @@
  */
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 import {
   treeGridCellValue,
   treeGridColumns,
   treeGridPrimitive,
-} from "@ui-kit/core/primitives/tree-grid";
+} from "@bevelo/core/primitives/tree-grid";
 import type {
   PrimitiveTreeGridApi,
   PrimitiveTreeGridOptions,
   PrimitiveTreeGridSelection,
   PrimitiveTreeGridState,
-} from "@ui-kit/core/primitives/tree-grid";
+} from "@bevelo/core/primitives/tree-grid";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";

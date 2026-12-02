@@ -2,10 +2,10 @@
   // Renders the description channel (`Child[]`) as Svelte elements: the same
   // data the React and Vue adapters render, one mechanical mapping. Strings
   // are text, objects are elements with attributes and listeners; icons from
-  // `@ui-kit/icons` arrive in this shape. Recursion is the component importing
+  // `@bevelo/icons` arrive in this shape. Recursion is the component importing
   // itself.
   import Describe from "./describe.svelte";
-  import type { Child } from "@ui-kit/core";
+  import type { Child } from "@bevelo/core";
 
   let { node }: { node: Child } = $props();
 

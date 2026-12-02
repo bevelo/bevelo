@@ -2,8 +2,8 @@
 // owns items, headings, panel rendering and removal; bindAccordion owns the shared
 // open set, trigger focus, keyboard, ARIA relationships and panel presence.
 
-import { bindAccordion } from "@ui-kit/core";
-import type { AccordionBinding } from "@ui-kit/core";
+import { bindAccordion } from "@bevelo/core";
+import type { AccordionBinding } from "@bevelo/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 interface Section {

@@ -7,7 +7,7 @@
 // that: across a spring-forward the reminder drifts to 10:00, and across a
 // fall-back it fires twice.
 //
-// The platform work is @ui-kit/date's `timezone` module: Intl holds the tz
+// The platform work is @bevelo/date's `timezone` module: Intl holds the tz
 // database, and the two DST disambiguations are the package's documented policy —
 // a wall clock that does not exist (the skipped hour) shifts forward, and one that
 // occurs twice (the repeated hour) resolves to the earlier instant. This file
@@ -31,7 +31,7 @@ import {
   fromDate,
   instantFor,
   toDate,
-} from "@ui-kit/date";
+} from "@bevelo/date";
 import type { DayKey } from "./day";
 
 /** Whole days a count means; fractions truncate, non-finite counts count as zero. */

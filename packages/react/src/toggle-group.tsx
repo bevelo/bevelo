@@ -1,15 +1,16 @@
 /**
  * @stable
  */
-import { createElement, Fragment } from "react";
+import { createElement, Fragment, isValidElement, useMemo } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import type { ToggleGroupItem } from "@ui-kit/core";
-import { toggleGroupPrimitive } from "@ui-kit/core/primitives/toggle-group";
+import type { ToggleGroupItem } from "@bevelo/core";
+import { toggleGroupPrimitive } from "@bevelo/core/primitives/toggle-group";
 import type {
   PrimitiveToggleGroupApi,
   PrimitiveToggleGroupOptions,
   PrimitiveToggleGroupState,
-} from "@ui-kit/core/primitives/toggle-group";
+} from "@bevelo/core/primitives/toggle-group";
+import { nodeText, ToggleGroupScopeContext } from "./compound/_helpers";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -35,6 +36,10 @@ export type ToggleGroupProps = {
   defaultValue?: readonly string[] | undefined;
   /** Whether one value or a set may be pressed. */
   type?: "single" | "multiple" | undefined;
+  /** Convenience boolean alias for `type="multiple"`. */
+  multiple?: boolean | undefined;
+  /** Whether clicking the active item in single mode can deselect it. */
+  deselectable?: boolean | undefined;
   /** Axis of the group, which decides which arrow keys move. */
   orientation?: "horizontal" | "vertical" | undefined;
   /** Disables every button at once. */
@@ -45,6 +50,8 @@ export type ToggleGroupProps = {
   id?: string | undefined;
   /** The buttons, in render order. */
   items?: readonly ToggleGroupItem[] | undefined;
+  /** Compound `<Toggle value="...">` children. */
+  children?: ReactNode;
   /** Reports the next pressed list; the host owns what follows. */
   onChange?: ((values: string[]) => void) | undefined;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
@@ -93,16 +100,55 @@ function ToggleRow(props: {
   );
 }
 
+function extractToggleItems(
+  node: ReactNode,
+  out: ToggleGroupItem[] = [],
+): ToggleGroupItem[] {
+  if (Array.isArray(node)) {
+    for (const child of node) extractToggleItems(child as ReactNode, out);
+    return out;
+  }
+  if (!isValidElement(node)) return out;
+  const el = node as ReactElement<Record<string, unknown>>;
+  if (el.type === Fragment) {
+    extractToggleItems(el.props["children"] as ReactNode, out);
+    return out;
+  }
+  const tag = (el.type as { displayName?: string } | string | undefined);
+  if (typeof el.props["value"] === "string" && (typeof tag !== "string" && tag?.displayName === "toggle")) {
+    const val = el.props["value"];
+    const labelText =
+      typeof el.props["aria-label"] === "string"
+        ? el.props["aria-label"]
+        : typeof el.props["label"] === "string"
+          ? el.props["label"]
+          : nodeText(el.props["children"] as ReactNode) || val;
+    out.push({
+      value: val,
+      label: labelText,
+      ...(el.props["disabled"] === true ? { disabled: true } : {}),
+    });
+    return out;
+  }
+  if (el.props["children"] !== undefined) {
+    extractToggleItems(el.props["children"] as ReactNode, out);
+  }
+  return out;
+}
+
 export function ToggleGroup(props: ToggleGroupProps): ReactElement {
   const {
     value,
     defaultValue,
     type = "single",
+    multiple = false,
+    deselectable: _deselectable,
     orientation = "horizontal",
     disabled = false,
     label = "",
     id,
-    items = NO_ITEMS,
+    items: itemsProp,
+    children,
     onChange,
     onValueChange,
     className,
@@ -112,18 +158,49 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
     ...element
   } = props;
 
+  const isCompound = itemsProp === undefined && children !== undefined;
+  const resolvedItems = useMemo(
+    () => (itemsProp !== undefined ? itemsProp : isCompound ? extractToggleItems(children) : NO_ITEMS),
+    [itemsProp, isCompound, children],
+  );
+  const indexByValue = useMemo(() => {
+    const map = new Map<string, number>();
+    resolvedItems.forEach((item, index) => map.set(item.value, index));
+    return map;
+  }, [resolvedItems]);
+  const resolvedType = multiple ? "multiple" : type;
+
   const handle = usePrimitive(toggleGroupPrimitive, {
     ...(value === undefined ? {} : { value }),
     defaultValue: defaultValue ?? NO_VALUES,
-    type,
+    type: resolvedType,
     orientation,
     disabled,
-    items,
+    items: resolvedItems,
     label,
     ...(id === undefined ? {} : { id }),
     ...(onChange === undefined ? {} : { onChange }),
     ...(onValueChange === undefined ? {} : { onValueChange }),
   });
+
+  if (isCompound) {
+    return createElement(
+      ToggleGroupScopeContext.Provider,
+      { value: { handle: handle as never, indexByValue } },
+      usePart(
+        handle as never,
+        "root",
+        {
+          ...element,
+          className,
+          style,
+          ref,
+          children,
+        },
+        render as never,
+      ) as ReactElement,
+    );
+  }
 
   return usePart(
     handle as never,
@@ -133,7 +210,7 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
       className,
       style,
       ref,
-      children: items.map((item, index) =>
+      children: resolvedItems.map((item, index) =>
         createElement(ToggleRow, { key: item.value, handle, index, item }),
       ),
     },

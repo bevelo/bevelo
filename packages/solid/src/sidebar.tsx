@@ -13,9 +13,9 @@
 // release.
 
 import type { JSX } from "solid-js";
-import { isDescriptionList } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
-import { sidebarPrimitive } from "@ui-kit/core/primitives/sidebar";
+import { isDescriptionList } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
+import { sidebarPrimitive } from "@bevelo/core/primitives/sidebar";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";

@@ -2,7 +2,7 @@
 // The host owns rows and deletion; bindFocusRestoration owns the memory of where
 // focus was and the one recovery focus() after a removal mutation.
 
-import { bindFocusRestoration } from "@ui-kit/core";
+import { bindFocusRestoration } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 async function mutations(): Promise<void> {

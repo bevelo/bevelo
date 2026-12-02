@@ -32,7 +32,7 @@
 
 import { Teleport, h, onBeforeUnmount, onMounted, ref, shallowRef, useId, watchEffect } from "vue";
 import type { Ref, ShallowRef, VNodeChild } from "vue";
-import { bindPart } from "@ui-kit/core";
+import { bindPart, unwatched } from "@bevelo/core";
 import type {
   BoundPartHandle,
   PartAddress,
@@ -40,7 +40,7 @@ import type {
   PrimitiveInput,
   PrimitiveInstance,
   PrimitiveOptions,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { usePortalTarget } from "./portal";
 
 /** One instance's handle: the instance, plus reactive readers. */
@@ -100,7 +100,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
       initial["idSeed"] = idSeed;
     }
   }
-  const instance = primitive(initial as PrimitiveInput<Options>);
+  const instance = unwatched(() => primitive(initial as PrimitiveInput<Options>));
 
   const revision = ref(0);
   const bump = (): void => {

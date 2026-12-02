@@ -3,7 +3,7 @@
   // primitive owns the drag machine; core's list binding owns the pointer
   // geometry; Svelte owns the rows. The facade is flat props over the strict
   // single-list composition.
-  import { sortableStrictPrimitive } from "@ui-kit/core";
+  import { sortableStrictPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -16,12 +16,13 @@
 
   const itemList = $derived(items as readonly { id: string; label: string }[]);
 
+  const _uid = $props.id();
   const handle = usePrimitive(sortableStrictPrimitive, () => ({
     items: itemList.map((item) => item.id),
     onSortChange: onReorder ?? onreorder,
     orientation, activationDistance, disabled, label, id,
     keyboardInstructions, animateGaps, gapDurationMs, reducedMotion, autoScroll,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const instructions = $derived(handle.part("instructions"));

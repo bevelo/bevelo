@@ -1,8 +1,8 @@
 <script lang="ts">
   // The Svelte adapter for `Timeline` on the headless path: the primitive owns
   // the order and the status words; Svelte owns the rows.
-  import { timelinePrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { timelinePrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -14,9 +14,10 @@
     items = [], orientation = undefined, label = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(timelinePrimitive, () => ({
     items, orientation, label,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const rows = $derived(items as readonly {

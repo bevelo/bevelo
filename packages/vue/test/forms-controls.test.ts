@@ -6,7 +6,7 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { defineComponent, h, nextTick } from "vue";
-import { definePrimitive } from "@ui-kit/core";
+import { definePrimitive } from "@bevelo/core";
 import { CheckboxGroup } from "../src/checkbox-group";
 import { ColorPicker } from "../src/color-picker";
 import { Combobox } from "../src/combobox";

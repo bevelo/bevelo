@@ -9,7 +9,7 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Schedule } from "@ui-kit/core";
+import type { Schedule } from "@bevelo/core";
 import { ContextMenu } from "../src/context-menu";
 import { IconButton } from "../src/icon-button";
 import { Loader } from "../src/loader";

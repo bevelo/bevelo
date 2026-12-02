@@ -100,7 +100,7 @@ import {
 } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
 import { Dynamic, Portal, assign, isServer } from "solid-js/web";
-import { bindPart, layerRoot, sameSelects } from "@ui-kit/core";
+import { bindPart, layerRoot, sameSelects, unwatched } from "@bevelo/core";
 import type {
   BoundPartHandle,
   PartAddress,
@@ -109,7 +109,7 @@ import type {
   PrimitiveInstance,
   PrimitiveOptions,
   PrimitivePart,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 
 export interface HeadlessHandle<
   Options extends PrimitiveOptions,
@@ -200,7 +200,7 @@ export function usePrimitive<
       initial["idSeed"] = idSeed;
     }
   }
-  const instance = primitive(initial as PrimitiveInput<Options>);
+  const instance = unwatched(() => primitive(initial as PrimitiveInput<Options>));
 
   const [revision, setRevision] = createSignal(0);
   const bump = (): void => {

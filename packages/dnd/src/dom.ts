@@ -4,7 +4,7 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import { getTransformAgnosticClientRect } from "@ui-kit/runtime";
+import { getTransformAgnosticClientRect } from "@bevelo/runtime";
 import { computeAutoscroll } from "./autoscroll";
 import { systemClock } from "./clock";
 import type { Clock } from "./clock";
@@ -88,16 +88,19 @@ function observeMeasured(
     for (const source of sources) observer.observe(source.element);
   }
 
-  window.addEventListener("scroll", onScroll, { capture: true, passive: true });
-  window.addEventListener("resize", onResize, { passive: true });
+  const view =
+    sources[0]?.element.ownerDocument.defaultView ??
+    (typeof window === "undefined" ? undefined : window);
+  view?.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  view?.addEventListener("resize", onResize, { passive: true });
 
   return (): void => {
     if (disposed) return;
     disposed = true;
     observer?.disconnect();
     // The capture flag has to match the one used to add, or the listener leaks.
-    window.removeEventListener("scroll", onScroll, { capture: true });
-    window.removeEventListener("resize", onResize);
+    view?.removeEventListener("scroll", onScroll, { capture: true });
+    view?.removeEventListener("resize", onResize);
   };
 }
 
@@ -198,8 +201,8 @@ export function startAutoscroll(options: AutoscrollBindingOptions): () => void {
       if (start !== options.element) scrollers.add(start);
     }
     for (const element of scrollers) {
-      const scrollableY = element.scrollHeight > element.clientHeight + 1;
-      const scrollableX = element.scrollWidth > element.clientWidth + 1;
+      const scrollableY = isScrollableAxis(element, "y");
+      const scrollableX = isScrollableAxis(element, "x");
       if (!scrollableY && !scrollableX) continue;
       const bounds = element.getBoundingClientRect();
       const step = computeAutoscroll({
@@ -288,4 +291,17 @@ export function draggedPreview(
 export function announceDrag(live: HTMLElement, message: string): void {
   const current = live.textContent ?? "";
   live.textContent = current === message ? message + "\u200B" : message;
+}
+
+function isScrollableAxis(element: Element, axis: "x" | "y"): boolean {
+  const hasExtent =
+    axis === "y"
+      ? element.scrollHeight > element.clientHeight + 1
+      : element.scrollWidth > element.clientWidth + 1;
+  if (!hasExtent) return false;
+  const view = element.ownerDocument.defaultView;
+  if (view === null || typeof view.getComputedStyle !== "function") return true;
+  const style = view.getComputedStyle(element);
+  const overflow = axis === "y" ? style.overflowY : style.overflowX;
+  return overflow !== "hidden" && overflow !== "clip";
 }

@@ -24,12 +24,12 @@
 
 import { createElement, Fragment, useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { textareaPrimitive } from "@ui-kit/core";
+import { textareaPrimitive } from "@bevelo/core";
 import type {
   PrimitiveTextareaApi,
   TextareaPartState,
   TextareaResize,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { hostChannelProps } from "./host-channels";
@@ -218,5 +218,6 @@ export function createTextareaController(): Controller<TextareaApi> {
   return createController<TextareaApi>();
 }
 
+export { createInputController } from "./input";
 export { TextareaRoot, TextareaTextareaWrapper } from "./textarea-parts";
 export type { TextareaRootProps } from "./textarea-parts";

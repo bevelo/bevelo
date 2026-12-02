@@ -16,13 +16,13 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { tokenInputPrimitive } from "@ui-kit/core/primitives/token-input";
+import { tokenInputPrimitive } from "@bevelo/core/primitives/token-input";
 import type {
   PrimitiveToken,
   PrimitiveTokenInputApi,
   PrimitiveTokenInputOptions,
   PrimitiveTokenInputState,
-} from "@ui-kit/core/primitives/token-input";
+} from "@bevelo/core/primitives/token-input";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
 

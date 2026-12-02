@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { listboxPrimitive } from "@ui-kit/core/primitives/listbox";
+import { listboxPrimitive } from "@bevelo/core/primitives/listbox";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

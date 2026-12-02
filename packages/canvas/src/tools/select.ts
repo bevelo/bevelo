@@ -25,8 +25,8 @@
 // @experimental — first cut of the selection gestures; the marquee, drag and corner-resize rules
 // are the spec's.
 
-import { intersectRects } from "@ui-kit/core";
-import type { Point, Rect } from "@ui-kit/core";
+import { intersectRects } from "@bevelo/core";
+import type { Point, Rect } from "@bevelo/core";
 import { HANDLE_HIT_PX, MIN_SIZE_PX, SELECTION_COLOUR } from "../compose";
 import { handleTarget, handleUnder } from "../handles";
 import { moveCentreInto, resizeBox, resizeTurned, scaleInto } from "../resize";

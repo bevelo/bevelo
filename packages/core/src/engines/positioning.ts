@@ -46,7 +46,7 @@ import {
 } from "../foundation/popups/axis";
 import { solvePosition } from "../foundation/popups/position";
 import { solveSize } from "../foundation/popups/size";
-import { readViewportMetrics, visibleRect } from "@ui-kit/dom";
+import { readViewportMetrics, visibleRect } from "@bevelo/dom";
 
 export const PLACEMENTS = [
   "top",

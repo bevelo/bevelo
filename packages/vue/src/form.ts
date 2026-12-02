@@ -11,9 +11,9 @@
 
 import { h } from "vue";
 import type { VNodeChild } from "vue";
-import type { PrimitivePart } from "@ui-kit/core";
+import type { PrimitivePart } from "@bevelo/core";
 import type { HeadlessHandle } from "./headless";
-import type { PrimitiveOptions } from "@ui-kit/core";
+import type { PrimitiveOptions } from "@bevelo/core";
 
 /** The input part as a vnode with live checked state, or null when absent. */
 export function hiddenInputPart(

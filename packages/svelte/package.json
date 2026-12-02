@@ -1,17 +1,21 @@
 {
-  "name": "@ui-kit/svelte",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@bevelo/svelte",
+  "version": "0.1.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./agent": "./src/agent.ts",
     "./accordion": "./src/accordion.svelte",
+    "./alert": "./src/alert.svelte",
     "./alert-dialog": "./src/alert-dialog.svelte",
+    "./aspect-ratio": "./src/aspect-ratio.svelte",
     "./autocomplete": "./src/autocomplete.svelte",
     "./avatar": "./src/avatar.svelte",
     "./badge": "./src/badge.svelte",
+    "./breadcrumb": "./src/breadcrumb.svelte",
     "./button": "./src/button.svelte",
     "./calendar": "./src/calendar.svelte",
+    "./card": "./src/card.svelte",
     "./carousel": "./src/carousel.svelte",
     "./checkbox-group": "./src/checkbox-group.svelte",
     "./checkbox": "./src/checkbox.svelte",
@@ -19,22 +23,32 @@
     "./color-picker": "./src/color-picker.svelte",
     "./combobox": "./src/combobox.svelte",
     "./command": "./src/command.svelte",
+    "./context-menu": "./src/context-menu.svelte",
     "./date-input": "./src/date-input.svelte",
     "./date-picker": "./src/date-picker.svelte",
     "./dialog": "./src/dialog.svelte",
+    "./direction": "./src/direction.svelte",
     "./drawer": "./src/drawer.svelte",
+    "./empty-state": "./src/empty-state.svelte",
+    "./error-state": "./src/error-state.svelte",
     "./field": "./src/field.svelte",
     "./file-input": "./src/file-input.svelte",
     "./hover-card": "./src/hover-card.svelte",
+    "./icon-button": "./src/icon-button.svelte",
+    "./image": "./src/image.svelte",
     "./image-cropper": "./src/image-cropper.svelte",
     "./input": "./src/input.svelte",
+    "./input-group": "./src/input-group.svelte",
+    "./item": "./src/item.svelte",
     "./kbd": "./src/kbd.svelte",
     "./label": "./src/label.svelte",
     "./listbox": "./src/listbox.svelte",
+    "./loader": "./src/loader.svelte",
     "./mention-menu": "./src/mention-menu.svelte",
     "./menu": "./src/menu.svelte",
     "./menubar": "./src/menubar.svelte",
     "./meter": "./src/meter.svelte",
+    "./native-select": "./src/native-select.svelte",
     "./navigation-menu": "./src/navigation-menu.svelte",
     "./number-input": "./src/number-input.svelte",
     "./otp-input": "./src/otp-input.svelte",
@@ -50,11 +64,15 @@
     "./segmented-control": "./src/segmented-control.svelte",
     "./select": "./src/select.svelte",
     "./separator": "./src/separator.svelte",
+    "./sheet": "./src/sheet.svelte",
+    "./sidebar": "./src/sidebar.svelte",
     "./skeleton": "./src/skeleton.svelte",
     "./slider": "./src/slider.svelte",
     "./sortable": "./src/sortable.svelte",
     "./sortable-board-strict": "./src/sortable-board-strict.svelte",
+    "./sortable-engine": "./src/sortable-engine.svelte",
     "./spinner": "./src/spinner.svelte",
+    "./steps": "./src/steps.svelte",
     "./switch": "./src/switch.svelte",
     "./table": "./src/table.svelte",
     "./tabs": "./src/tabs.svelte",
@@ -85,10 +103,32 @@
     "svelte": "^5.57.3"
   },
   "dependencies": {
-    "@ui-kit/core": "workspace:*",
-    "@ui-kit/icons": "workspace:*",
-    "@ui-kit/dom": "workspace:*",
-    "@ui-kit/date": "workspace:*",
-    "@ui-kit/motion": "workspace:*"
+    "@bevelo/core": "workspace:*",
+    "@bevelo/icons": "workspace:*",
+    "@bevelo/dom": "workspace:*",
+    "@bevelo/date": "workspace:*",
+    "@bevelo/motion": "workspace:*"
+  },
+  "sideEffects": false,
+  "peerDependencies": {
+    "svelte": ">=5.0"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/svelte"
+  },
+  "files": [
+    "src"
+  ],
+  "svelte": "./src/index.ts",
+  "types": "./src/index.ts",
+  "publishConfig": {
+    "access": "public"
   }
 }

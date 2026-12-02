@@ -4,8 +4,8 @@
   // the rows. Focus follows the primitive's `focused` value: the chained
   // keydown runs after the primitive's own handler, so a prevented default is
   // the machine saying it moved — only then does focus have somewhere to go.
-  import { accordionPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { accordionPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -17,12 +17,13 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(accordionPrimitive, () => ({
     value, defaultValue, type, collapsible, disabled, headingLevel,
     keepMounted, items, id,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const rows = $derived(items as readonly { value: string; label: string; content?: readonly Child[] }[]);

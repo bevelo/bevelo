@@ -23,8 +23,8 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
-import { addDays, parseDate } from "@ui-kit/date";
-import type { CivilDate } from "@ui-kit/date";
+import { addDays, parseDate } from "@bevelo/date";
+import type { CivilDate } from "@bevelo/date";
 import { DEFAULT_TODAY } from "./calendar-logic";
 import {
   clampDateToRange,
@@ -369,5 +369,16 @@ export const dateInputPrimitive = definePrimitive<
         }),
       },
     };
+  },
+  agent: {
+    actions: ["setText", "commit", "step", "openPicker"],
+    contract: ({ api }) => ({
+      state: () => api.text(),
+      restore: (value) => {
+        api.setText(value);
+        api.commit();
+        return true;
+      },
+    }),
   },
 });

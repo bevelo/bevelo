@@ -53,7 +53,7 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import type { FrameLoop } from "@ui-kit/runtime";
+import type { FrameLoop } from "@bevelo/runtime";
 import type { Segment } from "../pure/types";
 import type { Stage } from "./types";
 import { composeTransform, formatCssValue, isTransformChannel } from "./writer";

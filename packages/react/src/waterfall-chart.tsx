@@ -3,12 +3,12 @@
  */
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import type { Description } from "@ui-kit/core";
-import { waterfallChartPrimitive } from "@ui-kit/core/primitives/waterfall-chart";
+import type { Description } from "@bevelo/core";
+import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart";
 import type {
   PrimitiveWaterfallChartApi,
   WaterfallSpan,
-} from "@ui-kit/core/primitives/waterfall-chart";
+} from "@bevelo/core/primitives/waterfall-chart";
 import { descriptionNode } from "./describe";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";

@@ -13,8 +13,8 @@
 
 import { onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
-import { iconButtonPrimitive } from "@ui-kit/core/primitives/button";
-import type { Child, PressDetails } from "@ui-kit/core";
+import { iconButtonPrimitive } from "@bevelo/core/primitives/button";
+import type { Child, PressDetails } from "@bevelo/core";
 import { childNodes, isDescriptionList } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 

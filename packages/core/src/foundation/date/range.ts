@@ -21,7 +21,7 @@
 // @experimental — the shape may change in any minor release; it becomes stable
 // when a component ships on it (docs/FOUNDATION-PLAN.md).
 
-import { daysInMonth, fromEpochDay, toEpochDay } from "@ui-kit/date";
+import { daysInMonth, fromEpochDay, toEpochDay } from "@bevelo/date";
 import { compareDays } from "./day";
 import type { DayKey } from "./day";
 

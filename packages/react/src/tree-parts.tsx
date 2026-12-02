@@ -16,7 +16,7 @@
 // @stable when the component does.
 
 import type { ReactNode } from "react";
-import { treePrimitive } from "@ui-kit/core/primitives/tree";
+import { treePrimitive } from "@bevelo/core/primitives/tree";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

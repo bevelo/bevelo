@@ -7,9 +7,9 @@
 // The sortable list, rebuilt on the engine. The three packages keep their jobs; this
 // file implements none of them:
 //
-//   @ui-kit/dnd     the controller owns the drag — activation, one measurement, the
+//   @bevelo/dnd     the controller owns the drag — activation, one measurement, the
 //                   collision and the prospective order — and hands over a plan
-//   @ui-kit/motion  one stage per row owns its transform; a track per axis carries the
+//   @bevelo/motion  one stage per row owns its transform; a track per axis carries the
 //                   value and the continuity
 //   this file       the component: aria wiring, keyboard input, and the one seam the
 //                   engine has no contract for

@@ -8,7 +8,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { dateInputPrimitive } from "@ui-kit/core/primitives/date-input";
+import { dateInputPrimitive } from "@bevelo/core/primitives/date-input";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

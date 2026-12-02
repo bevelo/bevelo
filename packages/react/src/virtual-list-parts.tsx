@@ -12,14 +12,14 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { virtualListPrimitive } from "@ui-kit/core/primitives/virtual-list";
+import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
 import type {
   PrimitiveVirtualListApi,
   PrimitiveVirtualListOptions,
   PrimitiveVirtualListState,
-} from "@ui-kit/core/primitives/virtual-list";
+} from "@bevelo/core/primitives/virtual-list";
 import type { ReactNode } from "react";
-import type { PrimitiveOptions } from "@ui-kit/core";
+import type { PrimitiveOptions } from "@bevelo/core";
 import { createParts, usePart } from "./headless";
 import type { HeadlessHandle, HeadlessRootPropsOf } from "./headless";
 

@@ -7,7 +7,7 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { WaterfallSpan } from "@ui-kit/core/primitives/waterfall-chart";
+import type { WaterfallSpan } from "@bevelo/core/primitives/waterfall-chart";
 import { WaterfallChart, createWaterfallChartController } from "../src/waterfall-chart";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

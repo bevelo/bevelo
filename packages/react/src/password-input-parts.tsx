@@ -11,7 +11,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { passwordInputPrimitive } from "@ui-kit/core/primitives/password-input";
+import { passwordInputPrimitive } from "@bevelo/core/primitives/password-input";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

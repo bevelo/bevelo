@@ -290,4 +290,34 @@ describe("scope", () => {
     expect(derived()).toBe(12);
     expect(compute).toHaveBeenCalledTimes(2);
   });
+
+  it("drains remaining queued effects when one effect throws during flush", () => {
+    const a = atom(0);
+    const b = atom(0);
+    const seen: number[] = [];
+    const stopBad = effect(() => {
+      if (a() > 0) {
+        throw new Error("boom");
+      }
+    });
+    const stopGood = effect(() => {
+      seen.push(b());
+    });
+    a.set(1);
+    b.set(42);
+    expect(() => flush()).toThrow("boom");
+    expect(seen).toEqual([0, 42]);
+    stopBad();
+    stopGood();
+  });
+
+  it("does not retain unobserved standalone computed nodes on upstream atoms", () => {
+    const source = atom(1);
+    const derived = computed(() => source() * 3);
+    expect(derived()).toBe(3);
+    // Re-evaluate via standalone pull only when source changes.
+    source.set(2);
+    expect(derived()).toBe(6);
+    expect(derived()).toBe(6);
+  });
 });

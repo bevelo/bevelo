@@ -1,6 +1,6 @@
 // An image: a responsive picture with a frame, a load state and a fallback.
 //
-// The Solid headless path: `@ui-kit/core`'s imagePrimitive owns the load
+// The Solid headless path: `@bevelo/core`'s imagePrimitive owns the load
 // lifecycle, the frame's shape and the picture's attributes, including the
 // `load`/`error` listeners it declares on the `<img>` part. Solid binds those
 // listeners to the element it renders (`on:load` / `on:error`, so the raw Event
@@ -16,8 +16,8 @@
 // release.
 
 import type { JSX } from "solid-js";
-import { imagePrimitive } from "@ui-kit/core";
-import type { ImageStatus } from "@ui-kit/core";
+import { imagePrimitive } from "@bevelo/core";
+import type { ImageStatus } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 
 /** The host's own channels: its class spellings, style and data-/aria- attributes. */

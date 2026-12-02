@@ -6,7 +6,7 @@
 // every one of these bodies is inert.
 
 import type { ReactNode } from "react";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 import { expectTypeOf, it } from "vite-plus/test";
 import type { ButtonProps } from "../src/button";
 import type { CheckboxProps } from "../src/checkbox";
@@ -15,8 +15,8 @@ import type { SliderProps } from "../src/slider";
 import type { ToggleProps } from "../src/toggle";
 import type { TokenInputProps } from "../src/token-input";
 import type { VirtualListProps } from "../src/virtual-list";
-import type { ButtonProps as BarrelButtonProps } from "@ui-kit/react";
-import type { ButtonProps as SubpathButtonProps } from "@ui-kit/react/button";
+import type { ButtonProps as BarrelButtonProps } from "@bevelo/react";
+import type { ButtonProps as SubpathButtonProps } from "@bevelo/react/button";
 
 it("names a Button props object with onClick and a label", () => {
   const props: ButtonProps = {

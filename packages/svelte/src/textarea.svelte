@@ -2,7 +2,7 @@
   // The Svelte adapter for `Textarea` on the headless path: the primitive and its
   // Core bindings own the value machine, focus restoration, count, and
   // autosize; Svelte owns the elements.
-  import { textareaPrimitive } from "@ui-kit/core";
+  import { textareaPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -17,6 +17,7 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(textareaPrimitive, () => ({
     value, defaultValue, rows, cols, resize, maxLength, showCount, autoResize,
     placeholder, disabled, readOnly, required, invalid, valid, name, label,
@@ -25,7 +26,7 @@
     onValueChange: onValueChange ?? onvaluechange,
     onEnter: onEnter ?? onenter,
     onClear: onClear ?? onclear,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const control = $derived(handle.part("control"));

@@ -23,7 +23,7 @@
 // @stable when the component does.
 
 import { createElement, type ReactNode } from "react";
-import { accordionPrimitive } from "@ui-kit/core";
+import { accordionPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

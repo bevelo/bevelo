@@ -13,8 +13,8 @@
 
 import { Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { togglePrimitive } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { togglePrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { isDescriptionContent, renderDescriptionChildren } from "./description-content";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";

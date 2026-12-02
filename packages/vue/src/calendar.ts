@@ -5,9 +5,9 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { calendarPrimitive } from "@ui-kit/core";
-import type { CivilDate } from "@ui-kit/date";
-import { formatISODate } from "@ui-kit/date";
+import { calendarPrimitive } from "@bevelo/core";
+import type { CivilDate } from "@bevelo/date";
+import { formatISODate } from "@bevelo/date";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Calendar = defineComponent({

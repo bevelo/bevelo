@@ -395,6 +395,7 @@ export const toggleGroupPrimitive = definePrimitive<
             "aria-pressed": isPressed ? "true" : "false",
             "aria-disabled": disabled ? "true" : undefined,
             "data-state": isPressed ? "on" : "off",
+            "data-pressed": isPressed ? "" : undefined,
             "data-disabled": disabled ? "" : undefined,
             "data-value": item.value,
             tabindex: stop === item.value ? 0 : -1,
@@ -473,5 +474,8 @@ export const toggleGroupPrimitive = definePrimitive<
         }),
       },
     };
+  },
+  agent: {
+    actions: ["toggle"],
   },
 });

@@ -14,15 +14,15 @@
 
 import { For, createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { isDescription } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
-import { waterfallPrimitive } from "@ui-kit/core/primitives/waterfall";
+import { isDescription } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
+import { waterfallPrimitive } from "@bevelo/core/primitives/waterfall";
 import type {
   PrimitiveWaterfallApi,
   PrimitiveWaterfallOptions,
   WaterfallItem,
   WaterfallPlacement,
-} from "@ui-kit/core/primitives/waterfall";
+} from "@bevelo/core/primitives/waterfall";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";

@@ -4,7 +4,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Accordion from "../src/accordion.svelte";
-import type { AccordionItem as Item } from "@ui-kit/core";
+import type { AccordionItem as Item } from "@bevelo/core";
 
 const apps: Array<Record<string, never>> = [];
 

@@ -1,10 +1,10 @@
 <!-- Generated-shaped icon wrapper: unlike the other components the icon is a
-     rendered description, not a @ui-kit/core instance, so there is nothing to
+     rendered description, not a @bevelo/core instance, so there is nothing to
      place and no adapter involved. -->
 <script lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import type { IconName } from "@ui-kit/icons";
-  import { toMarkup } from "@ui-kit/core";
+  import { icon } from "@bevelo/icons";
+  import type { IconName } from "@bevelo/icons";
+  import { toMarkup } from "@bevelo/core";
   import type { IconProps } from "./props";
 
   let { name, size, strokeWidth, label, class: className }: IconProps = $props();

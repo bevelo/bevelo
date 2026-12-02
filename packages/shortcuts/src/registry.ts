@@ -29,7 +29,7 @@
 //
 // @stable — follows semver.
 
-import { layers } from "@ui-kit/core/platform";
+import { layers } from "@bevelo/core/platform";
 import {
   ariaShortcut,
   detectPlatform,

@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { dialogPrimitive } from "@ui-kit/core/primitives/dialog";
+import { dialogPrimitive } from "@bevelo/core/primitives/dialog";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

@@ -3,21 +3,35 @@
  */
 import {
   Fragment,
+  createContext,
   createElement,
+  isValidElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
 } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import { radioPrimitive } from "@ui-kit/core/primitives/radio";
+import { radioPrimitive } from "@bevelo/core/primitives/radio";
 import type {
   PrimitiveRadioApi,
   PrimitiveRadioItem,
   PrimitiveRadioOptions,
   PrimitiveRadioState,
-} from "@ui-kit/core/primitives/radio";
-import type { Child } from "@ui-kit/core";
+} from "@bevelo/core/primitives/radio";
+import type { Child } from "@bevelo/core";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
+import { renderElement } from "./primitive";
+import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
+import * as RadioParts from "./radio-parts";
+import { nodeText } from "./compound/_helpers";
 
 // The headless path for a radio group.
 //
@@ -28,7 +42,7 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 //
 // What stays here is the DOM the kernel cannot have: after the primitive has
 // moved its `focus` value, this wrapper focuses the control whose `data-value`
-// matches. It also converts the host's description lists (a `@ui-kit/icons`
+// matches. It also converts the host's description lists (a `@bevelo/icons`
 // indicator, an item's icon) and binds the hidden form carriers' `checked` live,
 // because React reads `checked` as initial state.
 
@@ -41,9 +55,13 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 // so a fresh fallback array would resynchronize state every pass.
 const EMPTY_ITEMS: readonly never[] = [];
 
+export type RadioGroupApi = PrimitiveRadioApi & {
+  setValue(value: string | null): void;
+};
+
 export type RadioProps = {
   /** Controlled selection. Left out, the group keeps its own. */
-  value?: string | undefined;
+  value?: string | null | undefined;
   /** The selection an uncontrolled group starts with. */
   defaultValue?: string;
   disabled?: boolean;
@@ -64,8 +82,17 @@ export type RadioProps = {
   indicator?: readonly Child[];
   /** The radios, in order. */
   items?: readonly PrimitiveRadioItem[];
+  /** Compound `<Radio value="...">` children when used as RadioGroup. */
+  children?: ReactNode;
+  /** Disabled when used as an item inside `<RadioGroup>`. */
+  disabledItem?: boolean;
   /** Form field name; when present each radio renders a hidden radio input. */
   name?: string;
+  /** Form id for HTML form association. */
+  form?: string;
+  /** Whether selection is required for form submission. */
+  required?: boolean;
+  controller?: Controller<RadioGroupApi> | undefined;
   onChange?: ((value: string) => void) | undefined;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
   onValueChange?: ((value: string) => void) | undefined;
@@ -82,6 +109,9 @@ export type RadioProps = {
 
 type RadioHandle = HeadlessHandle<PrimitiveRadioOptions, PrimitiveRadioState, PrimitiveRadioApi>;
 
+const useIsomorphicLayoutEffect =
+  typeof document === "undefined" ? useEffect : useLayoutEffect;
+
 const noop = (): void => {};
 
 /** The primitive options for a props object, controlled names only when given. */
@@ -97,7 +127,7 @@ function radioOptions(props: RadioProps, indicator: boolean): Partial<PrimitiveR
     indicator,
     items: props.items ?? EMPTY_ITEMS,
     name: props.name ?? "",
-    ...(props.value === undefined ? {} : { value: props.value }),
+    ...(props.value === undefined ? {} : { value: props.value ?? "" }),
     ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
     ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
   };
@@ -177,7 +207,64 @@ function RadioInput(props: { readonly handle: RadioHandle; readonly index: numbe
   );
 }
 
-export function Radio(props: RadioProps): ReactElement {
+interface RadioGroupScope {
+  readonly handle: RadioHandle;
+  readonly indexByValue: Map<string, number>;
+  readonly itemCount: number;
+  readonly registerItem: (item: PrimitiveRadioItem) => () => void;
+  readonly selectValue: (value: string) => void;
+}
+const RadioGroupContext = createContext<RadioGroupScope | null>(null);
+const RadioItemIndicatorContext = createContext<{ handle: RadioHandle; index: number } | null>(null);
+
+function itemsEqual(a: readonly PrimitiveRadioItem[], b: readonly PrimitiveRadioItem[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    const left = a[i];
+    const right = b[i];
+    if (
+      left === undefined ||
+      right === undefined ||
+      left.value !== right.value ||
+      left.label !== right.label ||
+      left.disabled !== right.disabled
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function collectRadioItems(node: ReactNode, out: PrimitiveRadioItem[] = []): PrimitiveRadioItem[] {
+  if (Array.isArray(node)) {
+    for (const c of node) collectRadioItems(c as ReactNode, out);
+    return out;
+  }
+  if (!isValidElement(node)) return out;
+  const el = node as ReactElement<Record<string, unknown>>;
+  if (el.type === Fragment) {
+    collectRadioItems(el.props["children"] as ReactNode, out);
+    return out;
+  }
+  if (el.type === Radio) {
+    const val = typeof el.props["value"] === "string" ? el.props["value"] : String(out.length);
+    out.push({
+      value: val,
+      label: nodeText(el.props["children"] as ReactNode) || val,
+      ...(el.props["disabled"] === true ? { disabled: true } : {}),
+    });
+    return out;
+  }
+  if (el.props["children"] !== undefined) {
+    collectRadioItems(el.props["children"] as ReactNode, out);
+  }
+  return out;
+}
+
+export type RadioGroupProps = RadioProps;
+
+/** Compound or data-driven radio group container. */
+export function RadioGroup(props: RadioProps): ReactElement {
   const {
     value: _value,
     defaultValue: _defaultValue,
@@ -188,31 +275,109 @@ export function Radio(props: RadioProps): ReactElement {
     loop: _loop,
     label: _label,
     indicator = [],
-    items = [],
+    items: itemsProp,
+    children,
     name: _name,
+    form: _form,
+    required: _required,
     onChange: _onChange,
     onValueChange: _onValueChange,
+    controller,
     render,
     ref: hostRef,
     ...element
   } = props;
 
-  const handle = usePrimitive(radioPrimitive, radioOptions(props, indicator.length > 0));
+  const isCompound = itemsProp === undefined && children !== undefined;
+  const collected = useMemo(
+    () => (itemsProp !== undefined ? itemsProp : collectRadioItems(children)),
+    [itemsProp, children],
+  );
+  const registryRef = useRef<Map<string, PrimitiveRadioItem>>(new Map());
+  const [registered, setRegistered] = useState<readonly PrimitiveRadioItem[]>(EMPTY_ITEMS);
+
+  const registerItem = useCallback((item: PrimitiveRadioItem) => {
+    const prev = registryRef.current.get(item.value);
+    if (
+      prev === undefined ||
+      prev.label !== item.label ||
+      prev.disabled !== item.disabled
+    ) {
+      registryRef.current.set(item.value, item);
+      const next = [...registryRef.current.values()];
+      setRegistered((cur) => (itemsEqual(cur, next) ? cur : next));
+    }
+    return () => {
+      if (registryRef.current.delete(item.value)) {
+        const next = [...registryRef.current.values()];
+        setRegistered((cur) => (itemsEqual(cur, next) ? cur : next));
+      }
+    };
+  }, []);
+
+  const items = useMemo(() => {
+    if (itemsProp !== undefined) return itemsProp;
+    if (registered.length === 0) return collected;
+    if (collected.length >= registered.length) return collected;
+    return registered;
+  }, [itemsProp, collected, registered]);
+
+  const indexByValue = useMemo(() => {
+    const map = new Map<string, number>();
+    items.forEach((it, idx) => map.set(it.value, idx));
+    return map;
+  }, [items]);
+
+  const handle = usePrimitive(
+    radioPrimitive,
+    radioOptions({ ...props, items }, isCompound || indicator.length > 0),
+  );
+  const kernel = handle.api as PrimitiveRadioApi;
+  const controllerApi = useMemo<RadioGroupApi>(
+    () => ({
+      ...kernel,
+      setValue: (next) => kernel.select(next ?? ""),
+    }),
+    [kernel],
+  );
+  useControllerAttach(controller as Controller<RadioGroupApi> | undefined, controllerApi);
+  const typedHandle = handle as unknown as RadioHandle;
+
+  const selectValue = useCallback(
+    (val: string) => {
+      typedHandle.api.select(val);
+    },
+    [typedHandle],
+  );
 
   const content = indicator.length > 0 ? descriptionNodes(indicator) : undefined;
-  const rows = items.map((item, index) =>
-    createElement(RadioRow, {
-      key: item.value,
-      handle: handle as unknown as RadioHandle,
-      index,
-      item,
-      indicator: content,
-    }),
-  );
+  const body = isCompound
+    ? createElement(
+        RadioGroupContext.Provider,
+        {
+          value: {
+            handle: typedHandle,
+            indexByValue,
+            itemCount: items.length,
+            registerItem,
+            selectValue,
+          },
+        },
+        children,
+      )
+    : items.map((item, index) =>
+        createElement(RadioRow, {
+          key: item.value,
+          handle: typedHandle,
+          index,
+          item,
+          indicator: content,
+        }),
+      );
   const inputs = items.map((item, index) =>
     createElement(RadioInput, {
       key: "input:" + item.value,
-      handle: handle as unknown as RadioHandle,
+      handle: typedHandle,
       index,
     }),
   );
@@ -223,13 +388,153 @@ export function Radio(props: RadioProps): ReactElement {
     {
       ...element,
       ...(hostRef === undefined ? {} : { ref: hostRef }),
-      children: createElement(Fragment, null, ...rows, ...inputs),
+      children: createElement(Fragment, null, body, ...inputs),
     },
     render as never,
   ) as ReactElement;
 }
+RadioGroup.displayName = "RadioGroup";
+
+function RadioItemInGroup(props: {
+  readonly scope: RadioGroupScope;
+  readonly value: string;
+  readonly disabled?: boolean | undefined;
+  readonly children?: ReactNode;
+  readonly className?: string | undefined;
+  readonly style?: CSSProperties | undefined;
+  readonly render?: RadioProps["render"];
+  readonly [key: string]: unknown;
+}): ReactElement {
+  const { scope, value, disabled = false, children, render, onClick, ref: hostRef, ...rest } = props;
+  const textLabel = nodeText(children) || value;
+
+  useIsomorphicLayoutEffect(
+    () =>
+      scope.registerItem({
+        value,
+        label: textLabel,
+        ...(disabled ? { disabled: true } : {}),
+      }),
+    [scope.registerItem, value, textLabel, disabled],
+  );
+
+  const nodeRef = useRef<HTMLElement | null>(null);
+  const assignRef = useCallback(
+    (node: HTMLElement | null) => {
+      nodeRef.current = node;
+      if (typeof hostRef === "function") {
+        (hostRef as (el: HTMLElement | null) => void)(node);
+      } else if (hostRef !== undefined && hostRef !== null && "current" in (hostRef as object)) {
+        (hostRef as { current: HTMLElement | null }).current = node;
+      }
+    },
+    [hostRef],
+  );
+
+  useEffect(() => {
+    const node = nodeRef.current;
+    const parentLabel = node?.closest("label");
+    if (!parentLabel) return;
+    const onLabelClick = (event: MouseEvent) => {
+      if (event.target instanceof Node && node?.contains(event.target)) {
+        return;
+      }
+      if (!disabled) {
+        scope.selectValue(value);
+      }
+    };
+    parentLabel.addEventListener("click", onLabelClick);
+    return () => parentLabel.removeEventListener("click", onLabelClick);
+  }, [disabled, scope, value]);
+
+  const index = scope.indexByValue.get(value) ?? -1;
+  const partIndex = index >= 0 ? index : scope.itemCount;
+  const address = { index: partIndex };
+  const hasIndicatorPart =
+    isValidElement(children)
+      ? children.type === RadioIndicator
+      : Array.isArray(children) &&
+        children.some((c) => isValidElement(c) && c.type === RadioIndicator);
+  const defaultIndicator = usePart(scope.handle, "indicator", {}, undefined, address);
+  const inner =
+    index < 0
+      ? null
+      : createElement(
+          RadioItemIndicatorContext.Provider,
+          { value: { handle: scope.handle, index } },
+          hasIndicatorPart ? children : createElement(Fragment, null, defaultIndicator, children),
+        );
+
+  const radioPart = usePart(
+    scope.handle,
+    "radio",
+    {
+      ...rest,
+      ref: assignRef,
+      onClick: (event: React.MouseEvent<HTMLElement>) => {
+        if (typeof onClick === "function") {
+          (onClick as (e: React.MouseEvent<HTMLElement>) => void)(event);
+        }
+        if (!event.defaultPrevented && !disabled) {
+          scope.selectValue(value);
+        }
+      },
+      ...(inner !== null ? { children: inner } : {}),
+    },
+    render as never,
+    address,
+  );
+  return radioPart as ReactElement;
+}
+
+export function Radio(props: RadioProps): ReactElement {
+  const scope = useContext(RadioGroupContext);
+  if (scope !== null && props.items === undefined) {
+    return createElement(RadioItemInGroup, {
+      ...props,
+      scope,
+      value: props.value ?? "",
+    });
+  }
+  return createElement(RadioGroup, props);
+}
 
 Radio.displayName = "radio";
 
-export { RadioRoot, RadioIndicator, RadioSurface, RadioLabel, RadioGroupPart } from "./radio-parts";
+export function RadioIndicator(
+  props: PartHostProps<PrimitiveState> & { keepMounted?: boolean | undefined },
+): ReactNode {
+  const ctx = useContext(RadioItemIndicatorContext);
+  if (ctx === null) {
+    return RadioParts.RadioIndicator(props as never);
+  }
+  const { render, keepMounted = false, children, ...rest } = props;
+  return usePart<{ checked: boolean; state: string }>(
+    ctx.handle,
+    "indicator",
+    {
+      ...rest,
+      children,
+    },
+    (partProps, state) => {
+      if (!keepMounted && !state.checked) {
+        return null;
+      }
+      const nextProps: Record<string, unknown> = {
+        ...partProps,
+        "data-checked": state.checked ? "" : undefined,
+        "data-unchecked": state.checked ? undefined : "",
+      };
+      return renderElement("span", nextProps, render as never, state);
+    },
+    { index: ctx.index },
+  );
+}
+
+/** Creates an imperative controller for a `RadioGroup`. */
+export function createRadioGroupController<_Value = string>(): Controller<RadioGroupApi> {
+  return createController<RadioGroupApi>();
+}
+
+export { RadioRoot, RadioSurface, RadioLabel, RadioGroupPart } from "./radio-parts";
 export type { RadioRootProps } from "./radio-parts";

@@ -1,7 +1,7 @@
 // Eighteenth composition proof: an irregular kanban-like card field with no
 // primitive. Geometry, not reading order, decides arrow movement.
 
-import { bindSpatialFocus } from "@ui-kit/core";
+import { bindSpatialFocus } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 function rect(x: number, y: number, width = 40, height = 20): DOMRect {

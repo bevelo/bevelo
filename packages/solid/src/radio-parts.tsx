@@ -8,7 +8,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { radioPrimitive } from "@ui-kit/core/primitives/radio";
+import { radioPrimitive } from "@bevelo/core/primitives/radio";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

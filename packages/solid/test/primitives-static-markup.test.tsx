@@ -386,7 +386,7 @@ beforeAll(async () => {
     logLevel: "silent",
     plugins: [solid({ ssr: true })],
     server: { middlewareMode: true, hmr: false },
-    ssr: { noExternal: ["@ui-kit/core"] },
+    ssr: { noExternal: ["@bevelo/core"] },
   });
   // Compile the fixture once, in the hook. Paying the cold Vite transform in
   // the first test made that test's budget depend on machine load.

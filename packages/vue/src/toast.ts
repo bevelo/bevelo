@@ -6,8 +6,8 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import { toastPrimitive, toastStatusGlyph } from "@ui-kit/core/primitives/toast";
-import type { ToastMessage } from "@ui-kit/core";
+import { toastPrimitive, toastStatusGlyph } from "@bevelo/core/primitives/toast";
+import type { ToastMessage } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
 

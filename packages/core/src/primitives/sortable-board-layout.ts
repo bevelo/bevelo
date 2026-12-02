@@ -6,8 +6,8 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import type { Rect } from "@ui-kit/dnd/geometry";
-import { axisOf } from "@ui-kit/dnd/multi-container";
+import type { Rect } from "@bevelo/dnd/geometry";
+import { axisOf } from "@bevelo/dnd/multi-container";
 
 export interface BoardProjectionContainerInput {
   readonly id: string;

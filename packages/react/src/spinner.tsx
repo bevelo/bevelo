@@ -13,8 +13,8 @@
 // release.
 
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { spinnerPrimitive } from "@ui-kit/core";
-import type { PrimitiveSpinnerOptions, PrimitiveSpinnerSize } from "@ui-kit/core";
+import { spinnerPrimitive } from "@bevelo/core";
+import type { PrimitiveSpinnerOptions, PrimitiveSpinnerSize } from "@bevelo/core";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { RenderProp } from "./primitive";

@@ -11,7 +11,7 @@ import {
   registerAgentElement,
   unregisterAgentComponent,
   unregisterAgentElement,
-} from "../agent";
+} from "./agent-hooks";
 import type { AttrValue } from "../description";
 import type {
   PartAddress,
@@ -95,7 +95,10 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
   let slotCleanup: (() => void) | undefined;
   let slotBound = false;
   let appliedLive: Record<string, AttrValue> = {};
-  let attachedListeners = new Map<string, (event: Event) => void>();
+  const attachedListeners = new Map<
+    string,
+    { current: (event: Event) => void; wrapper: (event: Event) => void }
+  >();
   let agentRegistered = false;
   registerAgentElement(el);
   const commitListeners = new Set<() => void>();
@@ -111,9 +114,9 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
     }
     const part = instance.part(name, address);
     const desired = part?.on ?? {};
-    for (const [type, handler] of attachedListeners) {
-      if (desired[type] !== handler || attachedSet.has(type)) {
-        el.removeEventListener(type, handler);
+    for (const [type, entry] of attachedListeners) {
+      if (!(type in desired) || attachedSet.has(type)) {
+        el.removeEventListener(type, entry.wrapper);
         attachedListeners.delete(type);
       }
     }
@@ -121,14 +124,19 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
       if (attachedSet.has(type)) {
         continue;
       }
-      if (attachedListeners.get(type) !== handler) {
-        const previous = attachedListeners.get(type);
-        if (previous !== undefined) {
-          el.removeEventListener(type, previous);
-        }
-        el.addEventListener(type, handler);
-        attachedListeners.set(type, handler);
+      const existing = attachedListeners.get(type);
+      if (existing !== undefined) {
+        existing.current = handler;
+        continue;
       }
+      const entry = {
+        current: handler,
+        wrapper: (event: Event): void => {
+          entry.current(event);
+        },
+      };
+      el.addEventListener(type, entry.wrapper);
+      attachedListeners.set(type, entry);
     }
   };
 
@@ -179,16 +187,26 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
       }
     }
     const agentConfig = instance.agentConfig;
-    const isAgentHost = agentConfig !== undefined
-      ? (agentConfig.slot ?? "root") === name
-      : name === "root";
+    const configuredSlots = agentConfig?.slot;
+    const matchesConfigured = configuredSlots === undefined
+      ? name === "root"
+      : Array.isArray(configuredSlots)
+        ? configuredSlots.includes(name)
+        : configuredSlots === name;
+    const isAgentHost = matchesConfigured || slot.portal === true;
     if (isAgentHost && !agentRegistered) {
+      const contract = agentConfig?.contract?.({
+        api: instance.api,
+        get: instance.get,
+      });
       registerAgentComponent(el, {
         component: instance.name,
         api: resolveAgentApi(
           instance.api as unknown as Record<string, unknown>,
           agentConfig?.actions,
         ),
+        ...(contract === undefined ? {} : { agent: contract }),
+        ...(agentConfig?.secret === true ? { secret: true } : {}),
       });
       agentRegistered = true;
     }
@@ -213,8 +231,11 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
   };
 
   const offRender = instance.subscribe(() => {
-    syncAll();
-    notifyAgentCommit(el);
+    if (disposed) {
+      return;
+    }
+    ensureSlotBound();
+    syncListeners();
   });
   const offLive = instance.subscribeLive(() => {
     if (disposed) {
@@ -239,8 +260,8 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
       commitListeners.clear();
       offRender();
       offLive();
-      for (const [type, handler] of attachedListeners) {
-        el.removeEventListener(type, handler);
+      for (const [type, entry] of attachedListeners) {
+        el.removeEventListener(type, entry.wrapper);
       }
       attachedListeners.clear();
       if (Object.keys(appliedLive).length > 0) {

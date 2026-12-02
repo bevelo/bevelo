@@ -18,11 +18,11 @@
 
 import { Show, createEffect, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
-import { isDescriptionList } from "@ui-kit/core";
-import type { Child, SwipeSide } from "@ui-kit/core";
-import { itemPrimitive } from "@ui-kit/core/primitives/item";
-import type { PrimitiveItemState } from "@ui-kit/core/primitives/item";
-import { createSwipeActions } from "@ui-kit/core/interactions";
+import { isDescriptionList } from "@bevelo/core";
+import type { Child, SwipeSide } from "@bevelo/core";
+import { itemPrimitive } from "@bevelo/core/primitives/item";
+import type { PrimitiveItemState } from "@bevelo/core/primitives/item";
+import { createSwipeActions } from "@bevelo/core/interactions";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";

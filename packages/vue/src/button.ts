@@ -9,7 +9,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { buttonPrimitive } from "@ui-kit/core";
+import { buttonPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
 

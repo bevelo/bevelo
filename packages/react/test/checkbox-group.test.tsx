@@ -5,7 +5,7 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { CheckboxGroupItem } from "@ui-kit/core";
+import type { CheckboxGroupItem } from "@bevelo/core";
 import { CheckboxGroup } from "../src/checkbox-group";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

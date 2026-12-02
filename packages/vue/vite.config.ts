@@ -20,8 +20,7 @@ export default defineConfig({
       // coverage.json's note.
       include: [
         "src/index.ts",
-        "src/component.ts",
-        "src/use-component.ts",
+        "src/headless.ts",
         "src/icon.ts",
         "src/table.ts",
         "src/tree-grid.ts",

@@ -6,7 +6,7 @@ import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import type { JSX } from "solid-js";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 import {
   VirtualList,
   VirtualListRoot,

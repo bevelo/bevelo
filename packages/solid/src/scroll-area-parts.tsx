@@ -9,7 +9,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { scrollAreaPrimitive } from "@ui-kit/core/primitives/scroll-area";
+import { scrollAreaPrimitive } from "@bevelo/core/primitives/scroll-area";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

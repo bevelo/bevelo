@@ -20,25 +20,30 @@
 //
 // @stable — follows semver.
 
-import { createElement, Fragment, useMemo, useRef } from "react";
-import type { CSSProperties, ReactNode, Ref } from "react";
-import { passwordInputPrimitive } from "@ui-kit/core";
+import { createContext, createElement, Fragment, useContext, useMemo, useRef, useState } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, Ref } from "react";
+import { passwordInputPrimitive } from "@bevelo/core";
 import type {
   PasswordInputPartState,
   PrimitivePasswordInputApi,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import type { PrimitiveOptions } from "@ui-kit/core";
+import type { PrimitiveOptions } from "@bevelo/core";
 import type { PartElementProps, RenderProp } from "./primitive";
 
 /** The imperative surface a controller carries. */
 export interface PasswordInputApi extends PrimitivePasswordInputApi {
   /** Focuses the control. */
   focus(): void;
+  clear(): void;
+  getValue(): string;
+  isVisible(): boolean;
+  setVisible(visible: boolean): void;
+  toggleVisible(): void;
   /** Whether the characters are readable right now. */
   revealed(): boolean;
   /** Whether the last key event reported Caps Lock on. */
@@ -47,29 +52,44 @@ export interface PasswordInputApi extends PrimitivePasswordInputApi {
 
 export type PasswordInputProps = {
   /** Controlled value. When left out, the input keeps its own copy. */
-  value?: string;
-  defaultValue?: string;
-  disabled?: boolean;
+  value?: string | undefined;
+  defaultValue?: string | undefined;
+  disabled?: boolean | undefined;
+  readOnly?: boolean | undefined;
+  required?: boolean | undefined;
+  invalid?: boolean | undefined;
+  name?: string | undefined;
+  form?: string | undefined;
+  autoComplete?: string | undefined;
   /** Accessible name when the host has no separate label element. */
-  label?: string;
-  /** Whether the password starts readable. A host change after creation is
-   * ignored: the toggle belongs to the user once the component exists. */
-  visible?: boolean;
-  onChange?: (value: string) => void;
-  onValueChange?: (value: string) => void;
+  label?: string | undefined;
+  /** Whether the password starts readable or is controlled. */
+  visible?: boolean | undefined;
+  defaultVisible?: boolean | undefined;
+  onVisibleChange?: ((visible: boolean) => void) | undefined;
+  onChange?: ((value: string) => void) | undefined;
+  onValueChange?: ((value: string) => void) | undefined;
   /** Id prefix for the visually hidden hint that describes the input. */
-  id?: string;
+  id?: string | undefined;
   /** Draws the strength meter under the field. */
-  showStrength?: boolean;
+  showStrength?: boolean | undefined;
   /** Overrides the adapter's generated id seed (stable server output). */
-  idSeed?: string;
-  className?: string;
-  style?: CSSProperties;
-  render?: RenderProp<PartElementProps<PasswordInputPartState>, PasswordInputPartState>;
+  idSeed?: string | undefined;
+  children?:
+    | ReactNode
+    | ((state: {
+        readonly capsLock: boolean;
+        readonly visible: boolean;
+        readonly shown: boolean;
+        readonly strength: number;
+      }) => ReactNode);
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+  render?: RenderProp<PartElementProps<PasswordInputPartState>, PasswordInputPartState> | undefined;
   /** The root element. */
-  ref?: Ref<HTMLElement>;
+  ref?: Ref<HTMLElement> | undefined;
   /** Receives the component's api (`reveal`, `hide`, `revealed`, ...) while mounted. */
-  controller?: Controller<PasswordInputApi>;
+  controller?: Controller<PasswordInputApi> | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
@@ -95,18 +115,42 @@ function StrengthBar(props: {
   return usePart(props.handle, "strength-level", {}, undefined, { index: props.index });
 }
 
+const PasswordInputScopeContext = createContext<{
+  readonly visible: boolean;
+  readonly capsLock: boolean;
+  readonly disabled: boolean;
+  readonly readOnly: boolean;
+  readonly required: boolean;
+  readonly value: string;
+  readonly autoComplete: string | undefined;
+  readonly setValue: (v: string) => void;
+  readonly setVisible: (next: boolean) => void;
+  readonly toggleVisible: () => void;
+  readonly setCapsLock: (on: boolean) => void;
+  readonly controlRef: { current: HTMLInputElement | null };
+} | null>(null);
+
 export function PasswordInput(props: PasswordInputProps): ReactNode {
   const {
     value,
     defaultValue = "",
     disabled = false,
+    readOnly = false,
+    required = false,
+    invalid: _invalid = false,
+    name: _name,
+    form: _form,
+    autoComplete,
     label = "Password",
-    visible = false,
+    visible: visibleProp,
+    defaultVisible = false,
+    onVisibleChange,
     onChange,
     onValueChange,
     id = "",
     showStrength = true,
     idSeed,
+    children,
     className,
     style,
     render,
@@ -115,12 +159,92 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
     ...element
   } = props;
 
+  if (children !== undefined) {
+    const [uncontrolledVal, setUncontrolledVal] = useState(defaultValue);
+    const currentVal = value ?? uncontrolledVal;
+    const [uncontrolledVisible, setUncontrolledVisible] = useState(visibleProp ?? defaultVisible);
+    const currentVisible = visibleProp ?? uncontrolledVisible;
+    const [capsLockOn, setCapsLockOn] = useState(false);
+    const controlElRef = useRef<HTMLInputElement | null>(null);
+
+    const setVal = (next: string) => {
+      if (value === undefined) setUncontrolledVal(next);
+      onChange?.(next);
+      onValueChange?.(next);
+    };
+    const setVis = (next: boolean) => {
+      if (visibleProp === undefined) setUncontrolledVisible(next);
+      onVisibleChange?.(next);
+    };
+    const toggleVis = () => setVis(!currentVisible);
+
+    const compoundApi = useMemo<PasswordInputApi>(
+      () => ({
+        value: () => currentVal,
+        getValue: () => currentVal,
+        setValue: setVal,
+        clear: () => setVal(""),
+        reveal: () => setVis(true),
+        hide: () => setVis(false),
+        toggleReveal: toggleVis,
+        isVisible: () => currentVisible,
+        setVisible: setVis,
+        toggleVisible: toggleVis,
+        strength: () => 0 as never,
+        readCapsLock: () => {},
+        setCapsLock: setCapsLockOn,
+        focus: () => controlElRef.current?.focus(),
+        revealed: () => currentVisible,
+        capsLock: () => capsLockOn,
+      }),
+      [currentVal, currentVisible, capsLockOn],
+    );
+    useControllerAttach(controller, compoundApi);
+
+    const rendered =
+      typeof children === "function"
+        ? children({ capsLock: capsLockOn, visible: currentVisible, shown: currentVisible, strength: 0 })
+        : children;
+
+    return createElement(
+      PasswordInputScopeContext.Provider,
+      {
+        value: {
+          visible: currentVisible,
+          capsLock: capsLockOn,
+          disabled,
+          readOnly,
+          required,
+          value: currentVal,
+          autoComplete,
+          setValue: setVal,
+          setVisible: setVis,
+          toggleVisible: toggleVis,
+          setCapsLock: setCapsLockOn,
+          controlRef: controlElRef,
+        },
+      },
+      createElement(
+        "div",
+        {
+          "data-slot": "password-input",
+          "data-caps-lock": capsLockOn ? "" : undefined,
+          ...hostChannelProps(element as Record<string, unknown>),
+          className,
+          style,
+          ref: ref as Ref<HTMLDivElement>,
+        },
+        rendered,
+      ),
+    );
+  }
+
   const handle = usePrimitive(passwordInputPrimitive, {
     ...(value === undefined ? {} : { value }),
     defaultValue,
     disabled,
     label,
-    visible,
+    visible: visibleProp ?? defaultVisible,
     ...(onChange === undefined ? {} : { onChange }),
     ...(onValueChange === undefined ? {} : { onValueChange }),
     id,
@@ -134,10 +258,15 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
   const controllerApi = useMemo<PasswordInputApi>(
     () => ({
       value: () => kernel.value(),
+      getValue: () => kernel.value(),
       setValue: (next) => kernel.setValue(next),
+      clear: () => kernel.setValue(""),
       reveal: () => kernel.reveal(),
       hide: () => kernel.hide(),
       toggleReveal: () => kernel.toggleReveal(),
+      isVisible: () => (handle.instance.get() as { shown: boolean }).shown,
+      setVisible: (next) => (next ? kernel.reveal() : kernel.hide()),
+      toggleVisible: () => kernel.toggleReveal(),
       strength: () => kernel.strength(),
       readCapsLock: (event) => kernel.readCapsLock(event),
       setCapsLock: (on) => kernel.setCapsLock(on),
@@ -145,7 +274,7 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
       revealed: () => (handle.instance.get() as { shown: boolean }).shown,
       capsLock: () => (handle.instance.get() as { capsLock: boolean }).capsLock,
     }),
-    [kernel],
+    [kernel, handle],
   );
   useControllerAttach(controller, controllerApi);
 
@@ -203,6 +332,65 @@ PasswordInput.displayName = "PasswordInput";
 /** A controller for a `PasswordInput`: its api, once the field is mounted. */
 export function createPasswordInputController(): Controller<PasswordInputApi> {
   return createController<PasswordInputApi>();
+}
+
+export function PasswordInputControl(props: ComponentPropsWithoutRef<"input">): ReactNode {
+  const scope = useContext(PasswordInputScopeContext);
+  if (scope === null) {
+    return createElement("input", { "data-part": "input", ...props });
+  }
+  const { onChange, onKeyDown, ...rest } = props;
+  return createElement("input", {
+    type: scope.visible ? "text" : "password",
+    "data-part": "input",
+    disabled: scope.disabled,
+    readOnly: scope.readOnly,
+    required: scope.required,
+    autoComplete: scope.autoComplete,
+    ...rest,
+    value: scope.value,
+    ref: scope.controlRef,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      scope.setValue(e.target.value);
+      onChange?.(e);
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+      scope.setCapsLock(e.getModifierState?.("CapsLock") ?? false);
+      onKeyDown?.(e);
+    },
+  });
+}
+export function PasswordInputToggle({
+  children,
+  render,
+  onClick,
+  ...rest
+}: Omit<ComponentPropsWithoutRef<"button">, "type" | "children"> & {
+  readonly render?:
+    | RenderProp<ComponentPropsWithoutRef<"button">, { readonly visible: boolean; readonly capsLock: boolean }>
+    | undefined;
+  readonly children?:
+    | ReactNode
+    | ((state: { readonly visible: boolean; readonly capsLock: boolean }) => ReactNode);
+}): ReactNode {
+  const scope = useContext(PasswordInputScopeContext);
+  const visible = scope?.visible ?? false;
+  const capsLock = scope?.capsLock ?? false;
+  const content =
+    typeof children === "function" ? children({ visible, capsLock }) : children ?? (visible ? "Hide" : "Show");
+  const buttonProps: ComponentPropsWithoutRef<"button"> & { "data-part": string } = {
+    type: "button",
+    "data-part": "toggle",
+    ...rest,
+    onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+      scope?.toggleVisible();
+      onClick?.(e);
+    },
+  };
+  if (typeof render === "function") {
+    return render(buttonProps, { visible, capsLock });
+  }
+  return createElement("button", buttonProps, content);
 }
 
 export {

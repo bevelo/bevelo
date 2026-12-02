@@ -2,7 +2,7 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { meterPrimitive } from "@ui-kit/core/primitives/meter";
+import { meterPrimitive } from "@bevelo/core/primitives/meter";
 import { defineStrictElement } from "../strict/element";
 
 export const UiMeterElement = defineStrictElement(meterPrimitive, {

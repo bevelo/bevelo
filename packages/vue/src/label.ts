@@ -4,7 +4,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { labelPrimitive } from "@ui-kit/core";
+import { labelPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Label = defineComponent({

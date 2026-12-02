@@ -12,7 +12,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Point, Rect } from "./geometry";
-import { rectContains } from "./geometry";
+import { intersectionArea, rectContains } from "./geometry";
 
 /** An item's place in a container: identity, position and measured rect. */
 export interface ItemRect {
@@ -320,4 +320,255 @@ function replaceItems(
   return containers.map((container) =>
     container.id === id ? { ...container, items } : container,
   );
+}
+
+/** Configuration for {@link createBoardTransferMachine}. */
+export interface BoardTransferOptions {
+  /** Initial board containers. */
+  readonly containers: readonly Container[];
+  /** Edge deadband in pixels required before switching into another container. Defaults to 8. */
+  readonly hysteresisPx?: number;
+  /** Whether to fall back to overlapping container area when the pointer is outside every container. Defaults to true. */
+  readonly fallbackToNearest?: boolean;
+}
+
+/** Lifecycle phase of a {@link BoardTransferMachine}. */
+export type BoardTransferPhase = "idle" | "dragging";
+
+/** Snapshot of an ongoing or idle cross-container board transfer. */
+export interface BoardTransferSnapshot {
+  readonly phase: BoardTransferPhase;
+  readonly activeId: string | undefined;
+  readonly originContainerId: string | undefined;
+  readonly currentContainerId: string | undefined;
+  readonly overContainerId: string | undefined;
+  readonly overIndex: number | undefined;
+  readonly containers: readonly Container[];
+  readonly lastMove: BoardMove | undefined;
+}
+
+/** Stateful cross-container transfer machine with hysteresis and cancel rollback. */
+export interface BoardTransferMachine {
+  readonly snapshot: BoardTransferSnapshot;
+  start(itemId: string, containerId?: string): BoardTransferSnapshot;
+  move(point: Point, activeRect?: Rect): BoardTransferSnapshot;
+  setContainers(containers: readonly Container[]): BoardTransferSnapshot;
+  commit(): BoardTransferSnapshot;
+  cancel(): BoardTransferSnapshot;
+}
+
+function largestOverlappingContainer(
+  containers: readonly Container[],
+  activeRect: Rect,
+): Container | undefined {
+  let best: Container | undefined;
+  let bestArea = 0;
+  for (const container of containers) {
+    const area = intersectionArea(activeRect, container.rect);
+    if (area > bestArea) {
+      best = container;
+      bestArea = area;
+    }
+  }
+  return best;
+}
+
+function passesContainerHysteresis(
+  target: Container,
+  point: Point,
+  hysteresisPx: number,
+  activeRect: Rect | undefined,
+  fromFallback: boolean,
+): boolean {
+  if (!fromFallback) {
+    if (hysteresisPx <= 0) return true;
+    const width = Math.abs(target.rect.width);
+    const height = Math.abs(target.rect.height);
+    const left = Math.min(target.rect.x, target.rect.x + target.rect.width);
+    const right = Math.max(target.rect.x, target.rect.x + target.rect.width);
+    const top = Math.min(target.rect.y, target.rect.y + target.rect.height);
+    const bottom = Math.max(target.rect.y, target.rect.y + target.rect.height);
+    const penetrationX = Math.min(point.x - left, right - point.x);
+    const penetrationY = Math.min(point.y - top, bottom - point.y);
+    const marginX = Math.min(hysteresisPx, width / 4);
+    const marginY = Math.min(hysteresisPx, height / 4);
+    return penetrationX >= marginX && penetrationY >= marginY;
+  }
+  if (activeRect === undefined) return false;
+  const activeArea = Math.abs(activeRect.width * activeRect.height);
+  if (!(activeArea > 0)) return false;
+  return intersectionArea(activeRect, target.rect) / activeArea >= 0.25;
+}
+
+/**
+ * Creates a pure cross-container transfer state machine with edge hysteresis,
+ * empty/overlapping-rect fallback, last-valid-target retention, and clean cancel rollback.
+ */
+export function createBoardTransferMachine(
+  options: BoardTransferOptions,
+): BoardTransferMachine {
+  const hysteresisPx =
+    options.hysteresisPx !== undefined && Number.isFinite(options.hysteresisPx) && options.hysteresisPx >= 0
+      ? options.hysteresisPx
+      : 8;
+  const fallbackToNearest = options.fallbackToNearest ?? true;
+
+  let initialContainers: readonly Container[] = options.containers;
+  let snapshot: BoardTransferSnapshot = {
+    phase: "idle",
+    activeId: undefined,
+    originContainerId: undefined,
+    currentContainerId: undefined,
+    overContainerId: undefined,
+    overIndex: undefined,
+    containers: options.containers,
+    lastMove: undefined,
+  };
+
+  return {
+    get snapshot(): BoardTransferSnapshot {
+      return snapshot;
+    },
+
+    start(itemId: string, containerId?: string): BoardTransferSnapshot {
+      const origin = locate(snapshot.containers, itemId, containerId ?? "");
+      if (origin === undefined) return snapshot;
+      initialContainers = snapshot.containers;
+      snapshot = {
+        phase: "dragging",
+        activeId: itemId,
+        originContainerId: origin.container.id,
+        currentContainerId: origin.container.id,
+        overContainerId: origin.container.id,
+        overIndex: origin.index,
+        containers: snapshot.containers,
+        lastMove: undefined,
+      };
+      return snapshot;
+    },
+
+    move(point: Point, activeRect?: Rect): BoardTransferSnapshot {
+      if (snapshot.phase !== "dragging" || snapshot.activeId === undefined) return snapshot;
+      const activeId = snapshot.activeId;
+      let target = containerAt(snapshot.containers, point);
+      let fromFallback = false;
+      if (target === undefined && activeRect !== undefined && fallbackToNearest) {
+        target = largestOverlappingContainer(snapshot.containers, activeRect);
+        fromFallback = target !== undefined;
+      }
+      if (target === undefined) {
+        // Preserve previous valid target over inter-column gaps.
+        return snapshot;
+      }
+
+      if (
+        snapshot.currentContainerId !== undefined &&
+        target.id !== snapshot.currentContainerId &&
+        !passesContainerHysteresis(target, point, hysteresisPx, activeRect, fromFallback)
+      ) {
+        const incumbent = snapshot.containers.find(
+          (container) => container.id === snapshot.currentContainerId,
+        );
+        if (incumbent === undefined) return snapshot;
+        target = incumbent;
+      }
+
+      const origin = locate(
+        snapshot.containers,
+        activeId,
+        snapshot.currentContainerId ?? snapshot.originContainerId ?? target.id,
+      );
+      if (origin === undefined) return snapshot;
+
+      const insertion = insertionFor(target, point, axisOf(target));
+      const nextMove: BoardMove = {
+        from: { containerId: origin.container.id, index: origin.index },
+        to: { containerId: target.id, index: insertion.index },
+      };
+
+      const nextContainers = applyBoardMove(
+        {
+          containers: snapshot.containers,
+          active: { id: activeId, containerId: origin.container.id },
+          over:
+            snapshot.overContainerId !== undefined && snapshot.overIndex !== undefined
+              ? { containerId: snapshot.overContainerId, index: snapshot.overIndex }
+              : null,
+        },
+        nextMove,
+        activeId,
+      );
+
+      const landed = locate(nextContainers, activeId, target.id);
+      const landedIndex = landed?.index ?? insertion.index;
+      const unchangedPosition =
+        origin.container.id === target.id && landedIndex === origin.index;
+
+      snapshot = {
+        phase: "dragging",
+        activeId,
+        originContainerId: snapshot.originContainerId,
+        currentContainerId: target.id,
+        overContainerId: target.id,
+        overIndex: landedIndex,
+        containers: unchangedPosition ? snapshot.containers : nextContainers,
+        lastMove: unchangedPosition ? snapshot.lastMove : nextMove,
+      };
+      return snapshot;
+    },
+
+    setContainers(containers: readonly Container[]): BoardTransferSnapshot {
+      if (snapshot.phase === "idle") {
+        initialContainers = containers;
+        snapshot = { ...snapshot, containers };
+        return snapshot;
+      }
+      const activeId = snapshot.activeId;
+      const located =
+        activeId === undefined
+          ? undefined
+          : locate(
+              containers,
+              activeId,
+              snapshot.currentContainerId ?? snapshot.originContainerId ?? "",
+            );
+      snapshot = {
+        ...snapshot,
+        containers,
+        currentContainerId: located?.container.id ?? snapshot.currentContainerId,
+      };
+      return snapshot;
+    },
+
+    commit(): BoardTransferSnapshot {
+      if (snapshot.phase === "idle") return snapshot;
+      initialContainers = snapshot.containers;
+      snapshot = {
+        phase: "idle",
+        activeId: undefined,
+        originContainerId: undefined,
+        currentContainerId: undefined,
+        overContainerId: undefined,
+        overIndex: undefined,
+        containers: snapshot.containers,
+        lastMove: undefined,
+      };
+      return snapshot;
+    },
+
+    cancel(): BoardTransferSnapshot {
+      if (snapshot.phase === "idle") return snapshot;
+      snapshot = {
+        phase: "idle",
+        activeId: undefined,
+        originContainerId: undefined,
+        currentContainerId: undefined,
+        overContainerId: undefined,
+        overIndex: undefined,
+        containers: initialContainers,
+        lastMove: undefined,
+      };
+      return snapshot;
+    },
+  };
 }

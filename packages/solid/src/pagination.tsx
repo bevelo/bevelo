@@ -14,14 +14,14 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { paginationRange } from "@ui-kit/core";
-import type { PaginationRangeItem } from "@ui-kit/core";
-import { paginationPrimitive } from "@ui-kit/core/primitives/pagination";
+import { paginationRange } from "@bevelo/core";
+import type { PaginationRangeItem } from "@bevelo/core";
+import { paginationPrimitive } from "@bevelo/core/primitives/pagination";
 import type {
   PrimitivePaginationApi,
   PrimitivePaginationOptions,
   PrimitivePaginationState,
-} from "@ui-kit/core/primitives/pagination";
+} from "@bevelo/core/primitives/pagination";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";

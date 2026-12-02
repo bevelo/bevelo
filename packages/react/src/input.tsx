@@ -24,8 +24,8 @@
 
 import { createElement, Fragment, useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { inputPrimitive } from "@ui-kit/core";
-import type { InputPartState, InputType, PrimitiveInputApi } from "@ui-kit/core";
+import { inputPrimitive } from "@bevelo/core";
+import type { InputPartState, InputType, PrimitiveInputApi } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { hostChannelProps } from "./host-channels";
@@ -56,6 +56,7 @@ export type InputProps = {
   /** Accessible name when the host has no separate label element. */
   label?: string;
   autocomplete?: string;
+  autoComplete?: string;
   inputMode?: string;
   id?: string;
   describedBy?: string;
@@ -101,6 +102,7 @@ export function Input(props: InputProps): ReactNode {
     name = "",
     label = "",
     autocomplete = "",
+    autoComplete,
     inputMode = "",
     id = "",
     describedBy = "",
@@ -117,6 +119,8 @@ export function Input(props: InputProps): ReactNode {
     ...element
   } = props;
 
+  const resolvedAutocomplete = autoComplete ?? autocomplete;
+
   const handle = usePrimitive(inputPrimitive, {
     ...(value === undefined ? {} : { value }),
     defaultValue,
@@ -129,7 +133,7 @@ export function Input(props: InputProps): ReactNode {
     valid,
     name,
     label,
-    autocomplete,
+    autocomplete: resolvedAutocomplete,
     inputMode,
     id,
     describedBy,
@@ -193,5 +197,13 @@ export function createInputController(): Controller<InputApi> {
   return createController<InputApi>();
 }
 
+export function InputClear({
+  children,
+  ...props
+}: Omit<import("react").ComponentPropsWithoutRef<"button">, "type">): ReactNode {
+  return createElement("button", { type: "button", "data-part": "clear", ...props }, children ?? "\u00d7");
+}
+
+export { InputGroup, type InputGroupProps } from "./input-group";
 export { InputRoot, InputInputWrapper } from "./input-parts";
 export type { InputRootProps } from "./input-parts";

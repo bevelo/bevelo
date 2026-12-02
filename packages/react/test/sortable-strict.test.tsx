@@ -2,7 +2,7 @@
 // normalizes DOM input and owns capture/focus/measurement, and the primitive
 // answers with state plus declarative part attributes.
 
-import { axisLock } from "@ui-kit/dnd/modifiers";
+import { axisLock } from "@bevelo/dnd/modifiers";
 import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";

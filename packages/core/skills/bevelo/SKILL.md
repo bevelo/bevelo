@@ -1,15 +1,15 @@
 ---
-name: ui-kit
-description: Builds interfaces with ui-kit (@ui-kit/*) in React, Vue, Svelte, Solid or web components. Covers composing the shipped components and their parts surfaces, reaching for the interaction behaviors (@ui-kit/core/interactions) on custom surfaces, making an interface usable by agents through snapshot/act/observe, and testing with @ui-kit/testing. Use whenever a project has @ui-kit/* installed or the user mentions ui-kit.
+name: bevelo
+description: Builds interfaces with Bevelo (@bevelo/*) in React, Vue, Svelte, Solid or web components. Covers composing the shipped components and their parts surfaces, reaching for the interaction behaviors (@bevelo/core/interactions) on custom surfaces, making an interface usable by agents through snapshot/act/observe, and testing with @bevelo/testing. Use whenever a project has @bevelo/* installed or the user mentions Bevelo or bevelo.
 ---
 
-# Build with ui-kit
+# Build with Bevelo
 
-ui-kit is a component library with the behavior layer exposed: every component is a `describe()` tree patched by identity, every gesture is a reusable `{state, api, bind, dispose}` object, and the same contract renders on the server and in five frameworks. `@ui-kit/styles` carries the optional default look.
+Bevelo (`@bevelo/*`) is a component library with the behavior layer exposed: every component is a `describe()` tree patched by identity, every gesture is a reusable `{state, api, bind, dispose}` object, and the same contract renders on the server and in five frameworks. `@bevelo/styles` carries the optional default look.
 
 ## Read first
 
-- `node_modules/@ui-kit/<framework>/README.md` or the package's `docs/` for the installed version — it matches the project, not the latest docs online.
+- `node_modules/@bevelo/<framework>/README.md` or the package's `docs/` for the installed version — it matches the project, not the latest docs online.
 - Component props are the core component's props, minus framework idioms (`v-model` in Vue, `bind:` in Svelte, properties/events in web components). When the types don't answer, write a small test that tries it — don't read compiled `dist/`.
 
 ## Pick your path
@@ -21,12 +21,12 @@ ui-kit is a component library with the behavior layer exposed: every component i
 
 ## Rules for every path
 
-- **Import from entries.** `@ui-kit/react/button`, `@ui-kit/core/interactions` — never a package root for internals, never `@ui-kit/core/internal/*`.
+- **Import from entries.** `@bevelo/react/button`, `@bevelo/core/interactions` — never a package root for internals, never `@bevelo/core/internal/*`.
 - **State shows as attributes.** Style `data-slot`, `data-state`, `data-disabled`, `aria-*` — never inline styles for state, never generated ids.
 - **SSR is free.** `describe()`/view never touch DOM; behaviors install listeners only in `mount()`/`attach()`/connect. Importing core on a server installs nothing.
 - **RTL needs no provider** — `isRtl(element)` resolves per element at bind time.
 - **Comments are rare** — a browser quirk, an APG rule or a trade-off, in one or two lines.
-- **Don't hand-roll what ships.** A `div` with `role="listbox"`, `"menu"`, `"dialog"`, `"tablist"`, `"switch"`, `"slider"` next to an installed ui-kit package is almost always a bug — look for the component first.
+- **Don't hand-roll what ships.** A `div` with `role="listbox"`, `"menu"`, `"dialog"`, `"tablist"`, `"switch"`, `"slider"` next to an installed Bevelo package is almost always a bug: look for the component first.
 
 ## When you're done
 

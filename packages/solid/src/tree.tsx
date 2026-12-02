@@ -25,13 +25,13 @@
 
 import { For, createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { TreeItem } from "@ui-kit/core";
-import { treePrimitive } from "@ui-kit/core/primitives/tree";
+import type { TreeItem } from "@bevelo/core";
+import { treePrimitive } from "@bevelo/core/primitives/tree";
 import type {
   PrimitiveTreeApi,
   PrimitiveTreeOptions,
   PrimitiveTreeState,
-} from "@ui-kit/core/primitives/tree";
+} from "@bevelo/core/primitives/tree";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 

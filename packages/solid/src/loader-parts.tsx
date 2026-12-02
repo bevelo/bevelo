@@ -8,7 +8,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { loaderPrimitive } from "@ui-kit/core/primitives/loader";
+import { loaderPrimitive } from "@bevelo/core/primitives/loader";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

@@ -7,7 +7,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import { otpInputPrimitive } from "@ui-kit/core";
+import { otpInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { hiddenInputPart } from "./form";

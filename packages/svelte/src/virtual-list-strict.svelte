@@ -1,7 +1,7 @@
 <script lang="ts">
   // Strict virtual-list proof on Svelte: Svelte owns the elements, `usePrimitive`
   // + `bindPartAction` binds Core's viewport listener, and the primitive owns windowing.
-  import { virtualListPrimitive } from "@ui-kit/core/primitives/virtual-list";
+  import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
   import { bindPartAction, partProps, usePrimitive } from "./headless.svelte";
 
   let {
@@ -20,13 +20,14 @@
     renderRow?: (index: number) => unknown;
   } = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(virtualListPrimitive as never, () => ({
     count,
     itemSize,
     overscan,
     height,
     label,
-  }));
+  }), _uid);
 
   const root = $derived(handle.part("root"));
   const spacer = $derived(handle.part("spacer"));

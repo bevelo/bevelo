@@ -13,7 +13,7 @@
 //
 // @experimental — a first cut; the overview's look is a host decision it may later take as options.
 
-import type { Camera, Point, Rect, Size } from "@ui-kit/core";
+import type { Camera, Point, Rect, Size } from "@bevelo/core";
 import { fitCamera } from "./camera-fit";
 import { unionPainted } from "./compose";
 import type { CanvasElement } from "./types";

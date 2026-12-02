@@ -373,4 +373,7 @@ export const checkboxPrimitive = definePrimitive<
       attrs: (): Record<string, AttrValue> => ({ "data-label": "" }),
     },
   }),
+  agent: {
+    actions: ["toggle", "setChecked"],
+  },
 });

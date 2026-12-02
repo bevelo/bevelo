@@ -10,7 +10,7 @@
 
 import { Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { badgePrimitive } from "@ui-kit/core";
+import { badgePrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import { hostProps } from "./headless-props";
 

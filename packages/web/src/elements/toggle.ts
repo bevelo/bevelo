@@ -3,7 +3,7 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { togglePrimitive } from "@ui-kit/core/primitives/toggle";
+import { togglePrimitive } from "@bevelo/core/primitives/toggle";
 import { defineStrictElement } from "../strict/element";
 
 export const UiToggleElement = defineStrictElement(togglePrimitive, {

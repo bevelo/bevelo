@@ -29,13 +29,13 @@
 
 import { Index, createEffect, onCleanup, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { AutocompleteFilter, Child } from "@ui-kit/core";
-import { autocompletePrimitive } from "@ui-kit/core/primitives/autocomplete";
+import type { AutocompleteFilter, Child } from "@bevelo/core";
+import { autocompletePrimitive } from "@bevelo/core/primitives/autocomplete";
 import { renderDescriptionChildren } from "./description-content";
 import type {
   PrimitiveAutocompleteApi,
   PrimitiveAutocompleteOptions,
-} from "@ui-kit/core/primitives/autocomplete";
+} from "@bevelo/core/primitives/autocomplete";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
 

@@ -7,13 +7,13 @@
 
 import {createContext, useContext, useMemo} from "react";
 import type { ReactNode, Ref } from "react";
-import { sortableBoardStrictPrimitive } from "@ui-kit/core/primitives/sortable-board-strict";
+import { sortableBoardStrictPrimitive } from "@bevelo/core/primitives/sortable-board-strict";
 import type {
   PrimitiveSortableBoardApi,
   PrimitiveSortableBoardOptions,
-  PrimitiveSortableBoardState } from "@ui-kit/core/primitives/sortable-board-strict";
-import { sortableBoardMotionOptions } from "@ui-kit/core/bindings/sortable-board";
-import type { DragOverlayMotion } from "@ui-kit/dom";
+  PrimitiveSortableBoardState } from "@bevelo/core/primitives/sortable-board-strict";
+import { sortableBoardMotionOptions } from "@bevelo/core/bindings/sortable-board";
+import type { DragOverlayMotion } from "@bevelo/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
@@ -83,7 +83,7 @@ export type SortableBoardStrictRootProps = Omit<PrimitiveSortableBoardOptions, "
   readonly autoScroll?: PrimitiveSortableBoardOptions["autoScroll"];
   /**
    * Motion for the drag copy and the rows that move aside, such as
-   * `createDragMotion()` from `@ui-kit/motion`. Without it the copy follows the
+   * `createDragMotion()` from `@bevelo/motion`. Without it the copy follows the
    * pointer exactly and rows slide on a CSS transition.
    */
   readonly motion?: DragOverlayMotion;

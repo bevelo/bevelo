@@ -2,7 +2,7 @@
   // The Svelte adapter for `DateInput` on the headless path: the primitive owns
   // the parse/validate machine; Svelte owns the field and the picker button
   // (the `▾` is the component's own content).
-  import { dateInputPrimitive } from "@ui-kit/core";
+  import { dateInputPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -14,6 +14,7 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(dateInputPrimitive, () => ({
     value, defaultValue, min, max, today, disabled, readOnly, label, locale,
     pickable, pickerLabel,
@@ -21,7 +22,7 @@
     onValueChange: onValueChange ?? onvaluechange,
     onInvalid: onInvalid ?? oninvalid,
     onOpenPicker: onOpenPicker ?? onopenpicker,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const input = $derived(handle.part("input"));

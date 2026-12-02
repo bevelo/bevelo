@@ -2,8 +2,8 @@
 // markup and panel mounting; bindTabs owns selection, the one tab stop, APG keys,
 // automatic/manual activation and tab/panel relationships.
 
-import { bindTabs } from "@ui-kit/core";
-import type { TabsBindingOptions } from "@ui-kit/core";
+import { bindTabs } from "@bevelo/core";
+import type { TabsBindingOptions } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const values = ["general", "disabled", "billing", "danger"] as const;

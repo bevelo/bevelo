@@ -17,8 +17,8 @@
 
 import { createContext, createEffect, useContext } from "solid-js";
 import type { JSX } from "solid-js";
-import { avatarPrimitive } from "@ui-kit/core";
-import type { AvatarSize, AvatarStatus, PrimitiveOptions } from "@ui-kit/core";
+import { avatarPrimitive } from "@bevelo/core";
+import type { AvatarSize, AvatarStatus, PrimitiveOptions } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 import { hostProps } from "./headless-props";

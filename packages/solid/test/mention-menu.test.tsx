@@ -6,7 +6,7 @@ import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JSX } from "solid-js";
-import type { MentionItem, MentionSelection } from "@ui-kit/core";
+import type { MentionItem, MentionSelection } from "@bevelo/core";
 import { MentionMenu } from "../src/mention-menu";
 
 const people: MentionItem[] = [
@@ -95,7 +95,7 @@ describe("Solid MentionMenu", () => {
     expect(host).not.toBeNull();
     // Solid's Portal owns one wrapper element inside the layer root, so the
     // panel is a descendant rather than a direct child.
-    expect(host?.closest("[data-example]")).not.toBeNull();
+    expect(host?.closest("[data-ui-layer-root]")).not.toBeNull();
     expect(host?.getAttribute("role")).toBe("listbox");
     expect(host?.getAttribute("aria-label")).toBe("Message suggestions");
     expect(rows()).toHaveLength(4);

@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { waterfallChartPrimitive } from "@ui-kit/core/primitives/waterfall-chart";
+import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

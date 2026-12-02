@@ -8,7 +8,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { textareaPrimitive } from "@ui-kit/core/primitives/textarea";
+import { textareaPrimitive } from "@bevelo/core/primitives/textarea";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

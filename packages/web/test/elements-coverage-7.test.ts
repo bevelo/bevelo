@@ -1,7 +1,7 @@
 // Seventh coverage pass: placement and option matrix variations — deterministic
 // branches in afterRender positioning, dismiss reasons and focus follow.
 
-import { flush } from "@ui-kit/core";
+import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { UiSelectElement } from "../src/elements/select";
 import { UiMenuElement } from "../src/elements/menu";

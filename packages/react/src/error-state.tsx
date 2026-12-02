@@ -1,7 +1,7 @@
 // An error state: what the user sees when a read failed, and the one control that
 // can help.
 //
-// The headless path: `@ui-kit/core`'s errorStatePrimitive owns the shared status
+// The headless path: `@bevelo/core`'s errorStatePrimitive owns the shared status
 // layout, the assertive live region and the retry button's contract. React owns
 // the elements, so `className`, `style` and `data-*` reach the outer element and
 // the host's icon and actions can be real kit components.
@@ -14,8 +14,8 @@
 // @experimental — the core primitive is new; the shape may change in any minor
 // release.
 
-import { errorStatePrimitive } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { errorStatePrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
 import { hostChannelProps } from "./host-channels";

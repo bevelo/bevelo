@@ -18,13 +18,13 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { MenubarItem } from "@ui-kit/core";
-import { menubarPrimitive } from "@ui-kit/core/primitives/menubar";
+import type { MenubarItem } from "@bevelo/core";
+import { menubarPrimitive } from "@bevelo/core/primitives/menubar";
 import type {
   PrimitiveMenubarApi,
   PrimitiveMenubarOptions,
   PrimitiveMenubarState,
-} from "@ui-kit/core/primitives/menubar";
+} from "@bevelo/core/primitives/menubar";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";

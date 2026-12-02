@@ -1,13 +1,35 @@
 /**
  * @stable
  */
-import { createElement, Fragment, type CSSProperties, type ReactNode, type Ref } from "react";
-import { collapsiblePrimitive, isDescriptionList } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import {
+  Children,
+  createContext,
+  createElement,
+  Fragment,
+  isValidElement,
+  useContext,
+  useMemo,
+  type ComponentPropsWithoutRef,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { collapsiblePrimitive, isDescriptionList } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { descriptionNodes } from "./describe";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
+import * as CollapsibleParts from "./collapsible-parts";
+
+export interface CollapsibleApi {
+  open(): void;
+  close(): void;
+  toggle(): void;
+  setOpen(open: boolean): void;
+}
 
 // The headless path for the collapsible: the primitive owns the open model (the
 // controlled value and the uncontrolled copy, the disabled guard, the one report
@@ -48,16 +70,35 @@ export type CollapsibleProps = {
   /** Id prefix for the trigger and panel ids. */
   id?: string;
   /** Reports the next value; the host owns what follows. */
-  onOpenChange?: (open: boolean) => void;
+  onOpenChange?: (open: boolean, details: { readonly reason: string }) => void;
+  /** Called once open/close transition completes. */
+  onOpenChangeComplete?: (open: boolean) => void;
   className?: string;
   style?: CSSProperties;
   /** Replace the root element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<CollapsiblePartState>, CollapsiblePartState>;
   /** The root element. */
   ref?: Ref<HTMLElement>;
+  controller?: Controller<CollapsibleApi> | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
+
+const CollapsibleCompoundContext = createContext<Handle | null>(null);
+
+function hasCollapsibleParts(node: ReactNode): boolean {
+  let found = false;
+  Children.forEach(node, (child) => {
+    if (found || !isValidElement(child)) return;
+    if (child.type === CollapsibleTrigger || child.type === CollapsiblePanel) {
+      found = true;
+      return;
+    }
+    const nested = (child.props as { readonly children?: ReactNode } | null)?.children;
+    if (nested !== undefined && hasCollapsibleParts(nested)) found = true;
+  });
+  return found;
+}
 
 export function Collapsible(props: CollapsibleProps): ReactNode {
   const {
@@ -68,6 +109,8 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
     label = "",
     id,
     onOpenChange,
+    onOpenChangeComplete: _onOpenChangeComplete,
+    controller,
     className,
     style,
     render,
@@ -75,6 +118,13 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
     children,
     ...element
   } = props;
+
+  const forwardedOnOpenChange = onOpenChange
+    ? (next: boolean) => {
+        if (onOpenChange.length > 1) onOpenChange(next, { reason: "press" });
+        else (onOpenChange as (open: boolean) => void)(next);
+      }
+    : undefined;
 
   const handle = usePrimitive(collapsiblePrimitive, {
     // Only the values the host actually supplied: an absent controlled prop must
@@ -85,8 +135,22 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
     variant,
     label,
     ...(id === undefined ? {} : { id }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
+    ...(forwardedOnOpenChange === undefined ? {} : { onOpenChange: forwardedOnOpenChange }),
   });
+
+  const rawApi = handle.api as unknown as { isOpen(): boolean; setOpen(next: boolean): void };
+  const controllerApi = useMemo<CollapsibleApi>(
+    () => ({
+      open: () => rawApi.setOpen(true),
+      close: () => rawApi.setOpen(false),
+      toggle: () => rawApi.setOpen(!rawApi.isOpen()),
+      setOpen: (next: boolean) => rawApi.setOpen(next),
+    }),
+    [rawApi],
+  );
+  useControllerAttach(controller, controllerApi);
+
+  const isCompound = !isDescriptionList(children) && hasCollapsibleParts(children as ReactNode);
 
   const content = isDescriptionList(children)
     ? descriptionNodes(children)
@@ -102,7 +166,7 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
   const panel = usePart<Record<string, unknown>>(
     handle as unknown as Handle,
     "panel",
-    content === undefined ? {} : { children: content },
+    isCompound || content === undefined ? {} : { children: content },
   );
   const root = usePart<CollapsiblePartState>(
     handle as unknown as Handle,
@@ -112,12 +176,91 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
       className,
       style,
       ref,
-      children: createElement(Fragment, null, trigger, panel),
+      children: isCompound ? content : createElement(Fragment, null, trigger, panel),
     },
     render,
   );
+  if (isCompound) {
+    return createElement(CollapsibleCompoundContext.Provider, { value: handle as unknown as Handle }, root);
+  }
   return root;
 }
 
-export { CollapsibleRoot, CollapsibleSurface, CollapsibleTrigger, CollapsiblePanel } from "./collapsible-parts";
+export function createCollapsibleController(): Controller<CollapsibleApi> {
+  return createController<CollapsibleApi>();
+}
+
+export function CollapsibleTrigger({
+  index: _index,
+  render,
+  children,
+  ...rest
+}: Omit<ComponentPropsWithoutRef<"button">, "children"> & {
+  readonly index?: number | undefined;
+  readonly ref?: Ref<HTMLButtonElement> | undefined;
+  readonly render?: RenderProp<PartElementProps<CollapsiblePartState>, CollapsiblePartState> | undefined;
+  readonly children?: ReactNode | ((state: CollapsiblePartState) => ReactNode) | undefined;
+}): ReactNode {
+  const handle = useContext(CollapsibleCompoundContext);
+  if (handle === null) {
+    const fallbackChildren =
+      typeof children === "function"
+        ? children({ open: false, state: "closed", disabled: false })
+        : children;
+    return CollapsibleParts.CollapsibleTrigger({ render, children: fallbackChildren, ...rest } as never);
+  }
+  const s = handle.state as { readonly open?: boolean; readonly disabled?: boolean };
+  const partState: CollapsiblePartState = {
+    open: Boolean(s.open),
+    state: s.open ? "open" : "closed",
+    disabled: Boolean(s.disabled),
+  };
+  const resolvedChildren = typeof children === "function" ? children(partState) : children;
+  return usePart(
+    handle as never,
+    "trigger",
+    resolvedChildren === undefined ? rest : { ...rest, children: resolvedChildren },
+    render as never,
+  );
+}
+
+export function CollapsiblePanel({
+  index: _index,
+  keepMounted: _keepMounted,
+  hiddenUntilFound: _hiddenUntilFound,
+  render,
+  children,
+  ...rest
+}: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
+  readonly index?: number | undefined;
+  readonly keepMounted?: boolean | undefined;
+  readonly hiddenUntilFound?: boolean | undefined;
+  readonly ref?: Ref<HTMLDivElement> | undefined;
+  readonly render?: RenderProp<PartElementProps<CollapsiblePartState>, CollapsiblePartState> | undefined;
+  readonly children?: ReactNode | ((state: CollapsiblePartState) => ReactNode) | undefined;
+}): ReactNode {
+  const handle = useContext(CollapsibleCompoundContext);
+  if (handle === null) {
+    const fallbackChildren =
+      typeof children === "function"
+        ? children({ open: false, state: "closed", disabled: false })
+        : children;
+    return CollapsibleParts.CollapsiblePanel({ render, children: fallbackChildren, ...rest } as never);
+  }
+  const s = handle.state as { readonly open?: boolean; readonly disabled?: boolean };
+  const partState: CollapsiblePartState = {
+    open: Boolean(s.open),
+    state: s.open ? "open" : "closed",
+    disabled: Boolean(s.disabled),
+  };
+  const resolvedChildren = typeof children === "function" ? children(partState) : children;
+  return usePart(
+    handle as never,
+    "panel",
+    resolvedChildren === undefined ? rest : { ...rest, children: resolvedChildren },
+    render as never,
+  );
+}
+
+export { CollapsibleRoot, CollapsibleSurface } from "./collapsible-parts";
 export type { CollapsibleRootProps } from "./collapsible-parts";

@@ -3,13 +3,13 @@
  */
 import { createContext, createElement, Fragment, useContext } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import { avatarPrimitive } from "@ui-kit/core";
+import { avatarPrimitive } from "@bevelo/core";
 import type {
   AvatarSize,
   AvatarStatus,
   PrimitiveAvatarApi,
   PrimitiveOptions,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";

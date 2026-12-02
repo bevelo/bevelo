@@ -1,9 +1,21 @@
 /**
  * @stable
  */
-import type { CSSProperties, ReactNode, Ref } from "react";
-import { hoverCardPrimitive } from "@ui-kit/core";
-import { hoverCapability } from "@ui-kit/dom";
+import {
+  Fragment,
+  cloneElement,
+  createContext,
+  isValidElement,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { hoverCardPrimitive } from "@bevelo/core";
+import { joinClassNames, pickDOMAttrs } from "./compound/_helpers";
+import { hoverCapability } from "@bevelo/dom";
 import type {
   Child,
   LayerPhase,
@@ -11,7 +23,7 @@ import type {
   PopupPlacementProps,
   PrimitiveHoverCardApi,
   Schedule,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { descriptionNodes } from "./describe";
 import { descriptionChannel } from "./slot-content";
 import { usePart, usePrimitive } from "./headless";
@@ -103,7 +115,153 @@ export type HoverCardProps = PopupPlacementProps & {
 /** Where the panel sits before the engine writes a transform. */
 const BASE_STYLE: CSSProperties = { position: "fixed", left: "0", top: "0" };
 
-export function HoverCard(props: HoverCardProps): ReactNode {
+interface HoverCardCompoundScope {
+  readonly anchorEl: HTMLElement | null;
+  readonly registerAnchor: (el: HTMLElement | null) => void;
+}
+const HoverCardCompoundContext = createContext<HoverCardCompoundScope | null>(null);
+
+function findHoverPart(node: ReactNode, type: unknown): ReactElement<Record<string, unknown>> | undefined {
+  if (Array.isArray(node)) {
+    for (const c of node) {
+      const hit = findHoverPart(c as ReactNode, type);
+      if (hit) return hit;
+    }
+    return undefined;
+  }
+  if (!isValidElement(node)) return undefined;
+  const el = node as ReactElement<Record<string, unknown>>;
+  if (el.type === type) return el;
+  if (el.type === Fragment) return findHoverPart(el.props["children"] as ReactNode, type);
+  return undefined;
+}
+
+export function HoverCardTrigger({
+  href,
+  children,
+  className,
+  style,
+  ...rest
+}: ComponentPropsWithoutRef<"span"> & {
+  readonly href?: string | undefined;
+}): ReactElement {
+  const ctx = useContext(HoverCardCompoundContext);
+  if (ctx === null) {
+    if (href !== undefined) {
+      return (
+        <a href={href} className={className} style={style} {...(rest as ComponentPropsWithoutRef<"a">)}>
+          {children}
+        </a>
+      );
+    }
+    return (
+      <span className={className} style={style} {...rest}>
+        {children}
+      </span>
+    );
+  }
+  const single =
+    isValidElement(children) && children.type !== Fragment
+      ? (children as ReactElement<Record<string, unknown>>)
+      : undefined;
+  if (single) {
+    return cloneElement(single, {
+      ...rest,
+      ...(href !== undefined ? { href } : {}),
+      ...(className ? { className: joinClassNames(className, single.props["className"] as string | undefined) } : {}),
+      ref: (el: unknown) => ctx.registerAnchor(el instanceof HTMLElement ? el : null),
+    });
+  }
+  if (href !== undefined) {
+    return (
+      <a
+        {...(rest as ComponentPropsWithoutRef<"a">)}
+        href={href}
+        className={className}
+        style={style}
+        ref={(el) => ctx.registerAnchor(el)}
+      >
+        {children}
+      </a>
+    );
+  }
+  return (
+    <span
+      {...rest}
+      className={className}
+      style={style}
+      ref={(el) => ctx.registerAnchor(el)}
+    >
+      {children}
+    </span>
+  );
+}
+HoverCardTrigger.displayName = "HoverCardTrigger";
+
+export function HoverCardContent(_props: ComponentPropsWithoutRef<"div"> & PopupPlacementProps): ReactNode {
+  return null;
+}
+HoverCardContent.displayName = "HoverCardContent";
+
+export function HoverCardArrow(props: ComponentPropsWithoutRef<"div">): ReactElement {
+  return <div data-slot="arrow" {...props} />;
+}
+HoverCardArrow.displayName = "HoverCardArrow";
+
+export function HoverCard(props: HoverCardProps): ReactElement {
+  const nodeChildren = props.children as ReactNode;
+  const triggerPart = findHoverPart(nodeChildren, HoverCardTrigger);
+  const contentPart = findHoverPart(nodeChildren, HoverCardContent);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const registerAnchor = useCallback((el: HTMLElement | null) => {
+    setAnchorEl((prev) => (prev === el ? prev : el));
+  }, []);
+  const controllerRef = useRef(createHoverCardController());
+
+  useLayoutEffect(() => {
+    if (!anchorEl) return;
+    const ctrl = controllerRef.current;
+    const show = () => ctrl.show();
+    const close = () => ctrl.close();
+    anchorEl.addEventListener("pointerenter", show);
+    anchorEl.addEventListener("pointerleave", close);
+    anchorEl.addEventListener("focusin", show);
+    anchorEl.addEventListener("focusout", close);
+    return () => {
+      anchorEl.removeEventListener("pointerenter", show);
+      anchorEl.removeEventListener("pointerleave", close);
+      anchorEl.removeEventListener("focusin", show);
+      anchorEl.removeEventListener("focusout", close);
+    };
+  }, [anchorEl]);
+
+  if (triggerPart || contentPart) {
+    const cProps = contentPart?.props;
+    const cSide = cProps?.["side"] as HoverCardProps["side"];
+    const cAlign = cProps?.["align"] as HoverCardProps["align"];
+    const cSideOffset = cProps?.["sideOffset"];
+    return (
+      <HoverCardCompoundContext.Provider value={{ anchorEl, registerAnchor }}>
+        {triggerPart}
+        <HoverCardSurface
+          {...props}
+          controller={props.controller ?? controllerRef.current}
+          anchor={props.anchor ?? (() => anchorEl ?? undefined)}
+          className={typeof cProps?.["className"] === "string" ? cProps["className"] : props.className}
+          style={(cProps?.["style"] as CSSProperties | undefined) ?? props.style}
+          {...(cSide !== undefined ? { side: cSide } : {})}
+          {...(cAlign !== undefined ? { align: cAlign } : {})}
+          {...(typeof cSideOffset === "number" ? { sideOffset: cSideOffset } : {})}
+          {...pickDOMAttrs(cProps)}
+          children={(cProps?.["children"] as ReactNode) ?? null}
+        />
+      </HoverCardCompoundContext.Provider>
+    );
+  }
+  return <HoverCardSurface {...props} />;
+}
+
+function HoverCardSurface(props: HoverCardProps): ReactElement {
   const {
     open,
     defaultOpen,
@@ -142,8 +300,6 @@ export function HoverCard(props: HoverCardProps): ReactNode {
     ...(openDelay === undefined ? {} : { openDelay }),
     ...(closeDelay === undefined ? {} : { closeDelay }),
     label,
-    // No `children` option: the kernel renders no content, and a wrapped array
-    // would be a new identity every render (see ./tooltip's note).
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
     ...(schedule === undefined ? {} : { schedule }),
     ...(anchor === undefined ? {} : { anchor }),
@@ -183,7 +339,7 @@ export function HoverCard(props: HoverCardProps): ReactNode {
         { portal: true, portalTarget: containerElement },
       )}
     </PortalTargetProvider>
-  );
+  ) as ReactElement;
 }
 
 HoverCard.displayName = "HoverCard";

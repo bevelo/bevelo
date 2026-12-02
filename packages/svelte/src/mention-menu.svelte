@@ -4,8 +4,8 @@
   // caret panel positions the list at the caret; Svelte owns the field and the
   // rows. Text flows both ways: a commit token writes the machine's text into
   // the field, a controlled host text writes back into the machine.
-  import { mentionMenuPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { mentionMenuPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -21,13 +21,14 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(mentionMenuPrimitive, () => ({
     defaultText, trigger, items, disabled, label, placeholder, field, status, text, id,
     filter, insert,
     onTextChange: onTextChange ?? ontextchange,
     onSelect: onSelect ?? onselect,
     onOpenChange: onOpenChange ?? onopenchange,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as unknown as {
     entries(): readonly { item: { id: string; label: string; description?: string; icon?: Child } }[];

@@ -9,7 +9,7 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { buttonPrimitive } from "@ui-kit/core/primitives/button";
+import { buttonPrimitive } from "@bevelo/core/primitives/button";
 import { defineStrictElement } from "../strict/element";
 
 export const UiButtonElement = defineStrictElement(buttonPrimitive, {

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Svelte adapter for `Avatar` on the headless path: the primitive owns
   // the loading machine and the initials derivation; Svelte owns the elements.
-  import { avatarPrimitive } from "@ui-kit/core";
+  import { avatarPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -10,10 +10,11 @@
     onStatusChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(avatarPrimitive, () => ({
     src, alt, name, size, status, loading,
     onStatusChange: onStatusChange ?? onstatuschange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const image = $derived(handle.part("image"));

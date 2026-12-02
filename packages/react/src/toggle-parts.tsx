@@ -14,8 +14,8 @@
 // @stable when the component does.
 
 import { createElement, type ReactNode } from "react";
-import { isDescriptionChild, togglePrimitive } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { isDescriptionChild, togglePrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 import { descriptionNodes } from "./describe";

@@ -2,7 +2,7 @@
 // normalizes DOM input and owns capture/focus/measurement, and the primitive
 // answers with state plus declarative part attributes.
 
-import { axisLock } from "@ui-kit/dnd/modifiers";
+import { axisLock } from "@bevelo/dnd/modifiers";
 import { For, createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import type { JSX } from "solid-js";

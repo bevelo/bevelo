@@ -589,4 +589,17 @@ export const radioPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: ["select", "step", "jump"],
+    contract: ({ api }) => ({
+      state: () => {
+        const current = api.value();
+        return current === "" ? undefined : current;
+      },
+      restore: (value) => {
+        api.select(value);
+        return true;
+      },
+    }),
+  },
 });

@@ -2,11 +2,11 @@
  * @stable
  */
 import type { JSX } from "solid-js";
-import type { Child, DialogInitialFocus } from "@ui-kit/core";
+import type { Child, DialogInitialFocus } from "@bevelo/core";
 import type {
   PrimitiveDialogChangeDetails,
   PrimitiveDialogDismissAttemptDetails,
-} from "@ui-kit/core/primitives/dialog";
+} from "@bevelo/core/primitives/dialog";
 import { DialogSurface } from "./dialog-view";
 import type { DialogHandle, DialogRenderState } from "./dialog-view";
 import type { HeadlessPartRender } from "./headless";

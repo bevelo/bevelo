@@ -5,7 +5,7 @@ import { act } from "react";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-import * as core from "@ui-kit/core";
+import * as core from "@bevelo/core";
 
 /**
  * A smoke mount for every generated composition surface.

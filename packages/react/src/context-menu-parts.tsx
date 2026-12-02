@@ -11,7 +11,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { contextMenuPrimitive } from "@ui-kit/core/primitives/context-menu";
+import { contextMenuPrimitive } from "@bevelo/core/primitives/context-menu";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

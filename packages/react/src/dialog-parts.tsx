@@ -16,12 +16,13 @@
 
 import { createContext, createElement, useContext } from "react";
 import type { ReactNode } from "react";
-import type { PrimitiveOptions } from "@ui-kit/core";
-import { dialogPrimitive } from "@ui-kit/core/primitives/dialog";
-import type { PrimitiveDialogPartState } from "@ui-kit/core/primitives/dialog";
+import type { PrimitiveOptions } from "@bevelo/core";
+import { dialogPrimitive } from "@bevelo/core/primitives/dialog";
+import type { PrimitiveDialogPartState } from "@bevelo/core/primitives/dialog";
 import { DialogSurfaceView, dialogSurfaceOptionsFromRecord } from "./dialog-view";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessRootPropsOf } from "./headless";
+import { renderElement } from "./primitive";
 import type { RenderProp } from "./primitive";
 
 /** Props for the composition root: the whole component's props, plus children. */
@@ -94,7 +95,7 @@ export function DialogTitle(props: Record<string, unknown>): ReactNode {
     return part;
   }
   const fallback = { ...rest, children: content } as Record<string, unknown>;
-  return render === undefined ? createElement("div", fallback) : render(fallback, handle.state);
+  return renderElement("div", fallback as never, render as never, handle.state as never);
 }
 DialogTitle.displayName = "DialogTitle";
 
@@ -113,6 +114,6 @@ export function DialogDescription(props: Record<string, unknown>): ReactNode {
     return part;
   }
   const fallback = { ...rest, children: content } as Record<string, unknown>;
-  return render === undefined ? createElement("div", fallback) : render(fallback, handle.state);
+  return renderElement("div", fallback as never, render as never, handle.state as never);
 }
 DialogDescription.displayName = "DialogDescription";

@@ -14,7 +14,7 @@ import type { CanvasTool, ElementTraits, ToolView } from "../src/tool";
 import type { CanvasRenderer } from "../src/types";
 import { recordingContext } from "./support/recorder";
 import type { Recorded } from "./support/recorder";
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 
 const CAMERA = { scale: 1, offset: { x: 0, y: 0 } };
 

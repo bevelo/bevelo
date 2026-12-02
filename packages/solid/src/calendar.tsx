@@ -18,18 +18,18 @@
 
 import { Index, createEffect, createMemo, splitProps } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
-import { calendarPrimitive } from "@ui-kit/core";
+import { calendarPrimitive } from "@bevelo/core";
 import type {
   CalendarPartState,
   PrimitiveCalendarApi,
   PrimitiveCalendarOptions,
   PrimitiveCalendarState,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 
 /**
- * A civil date. `@ui-kit/date` is not a Solid dependency, so the wrapper names the
+ * A civil date. `@bevelo/date` is not a Solid dependency, so the wrapper names the
  * shape structurally; a host's `CivilDate` from that package is the same type.
  */
 interface CalendarDate {

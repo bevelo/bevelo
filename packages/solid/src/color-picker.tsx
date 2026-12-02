@@ -27,14 +27,14 @@
 
 import { For, Show, createContext, createMemo, onCleanup, useContext,  } from "solid-js";
 import type { JSX } from "solid-js";
-import { formatColor } from "@ui-kit/core";
-import type { ColorFormat } from "@ui-kit/core";
-import { colorPickerPrimitive } from "@ui-kit/core/primitives/color-picker";
+import { formatColor } from "@bevelo/core";
+import type { ColorFormat } from "@bevelo/core";
+import { colorPickerPrimitive } from "@bevelo/core/primitives/color-picker";
 import type {
   PrimitiveColorPickerApi,
   PrimitiveColorPickerOptions,
   PrimitiveColorPickerState,
-} from "@ui-kit/core/primitives/color-picker";
+} from "@bevelo/core/primitives/color-picker";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
 import { hostProps } from "./headless-props";

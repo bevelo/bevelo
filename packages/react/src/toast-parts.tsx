@@ -17,7 +17,7 @@
 
 import { createElement } from "react";
 import type { ReactNode } from "react";
-import { toastPrimitive } from "@ui-kit/core/primitives/toast";
+import { toastPrimitive } from "@bevelo/core/primitives/toast";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

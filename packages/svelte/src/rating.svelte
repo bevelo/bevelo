@@ -1,9 +1,9 @@
 <script lang="ts">
   // The Svelte adapter for `Rating` on the headless path: the primitive owns
   // the half-star machine; the probes (`starIndexForInput`/`starFractionForPress`)
-  // are injected from @ui-kit/dom; Svelte owns the stars. Read-only stars swap
+  // are injected from @bevelo/dom; Svelte owns the stars. Read-only stars swap
   // to spans — same part, an element that cannot be activated.
-  import { ratingPrimitive } from "@ui-kit/core";
+  import { ratingPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
@@ -16,6 +16,7 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(ratingPrimitive, () => ({
     value: value ?? 0,
     max: max ?? 5,
@@ -26,7 +27,7 @@
     name: name ?? "",
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const state = $derived(handle.state as { max?: number; readOnly?: boolean });

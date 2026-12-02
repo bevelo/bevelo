@@ -3,9 +3,9 @@
   // the month machine, the grid math and the tab stop; Svelte owns the cells
   // and the focus follow (only a gesture sets `focusIso`, so a mount never
   // steals focus).
-  import { calendarPrimitive } from "@ui-kit/core";
-  import type { CivilDate } from "@ui-kit/date";
-  import { formatISODate } from "@ui-kit/date";
+  import { calendarPrimitive } from "@bevelo/core";
+  import type { CivilDate } from "@bevelo/date";
+  import { formatISODate } from "@bevelo/date";
   import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
 
   let {
@@ -18,12 +18,13 @@
     onMonthChange = undefined, onSelect = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(calendarPrimitive, () => ({
     month, defaultMonth, today, weekStartsOn, showOutsideDays, fixedWeeks,
     selected, isDateDisabled, disabled, readOnly, locale, header, min, max, label,
     onMonthChange: onMonthChange ?? onmonthchange,
     onSelect: onSelect ?? onselect,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as {
     grid(): { weeks: readonly (readonly { date: CivilDate }[])[] };

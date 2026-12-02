@@ -1,6 +1,6 @@
-// What a pointer did, for a React host: @ui-kit/dnd's recogniser, which reads the
+// What a pointer did, for a React host: @bevelo/dnd's recogniser, which reads the
 // time off the event, so a host may drive it from its own pointer handlers.
-export { createGestureRecognizer, recognize } from "@ui-kit/dnd";
+export { createGestureRecognizer, recognize } from "@bevelo/dnd";
 export type {
   GestureEvent,
   GestureKind,
@@ -8,4 +8,4 @@ export type {
   GestureRecognizer,
   GestureResult,
   SwipeDirection,
-} from "@ui-kit/dnd";
+} from "@bevelo/dnd";

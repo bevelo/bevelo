@@ -76,6 +76,8 @@ export interface RangeIndex {
   offsetOf(index: number): number;
   /** The item at `offset`, clamped to the last item. */
   indexAt(offset: number): number;
+  /** Optional O(log n) lower bound: smallest index `i` in `[0, count]` with `offsetOf(i) >= offset`. */
+  readonly lowerBound?: (offset: number) => number;
 }
 
 /**
@@ -233,7 +235,10 @@ function rangeFromIndex(input: RangeInput, count: number, index: RangeIndex): Ra
   if (firstVisible >= count) firstVisible = count - 1;
   // `indexAt` answers the row occupying the offset; a scroll exactly on a boundary belongs to
   // the row that starts there, which is the same rule the scan's binary search applies.
-  let end = firstIndexStartingAtOrAfterOffset(index, count, bottom);
+  let end =
+    index.lowerBound !== undefined
+      ? Math.min(count, Math.max(0, index.lowerBound(bottom)))
+      : firstIndexStartingAtOrAfterOffset(index, count, bottom);
   if (end <= firstVisible) end = firstVisible + 1;
   const start = Math.max(0, firstVisible - overscan);
   end = Math.min(count, end + overscan);

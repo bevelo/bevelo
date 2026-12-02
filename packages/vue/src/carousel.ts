@@ -5,12 +5,12 @@
 // @stable — follows semver.
 
 import { defineComponent, h, watchPostEffect, onBeforeUnmount } from "vue";
-import { animate, createScheduler, easeOutCubic } from "@ui-kit/motion";
-import type { Scheduler } from "@ui-kit/motion";
-import { scheduleWithTimeout } from "@ui-kit/core";
-import type { Schedule } from "@ui-kit/core";
-import { carouselPrimitive } from "@ui-kit/core/primitives/carousel";
-import type { PrimitiveCarouselOptions } from "@ui-kit/core/primitives/carousel";
+import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
+import type { Scheduler } from "@bevelo/motion";
+import { scheduleWithTimeout } from "@bevelo/core";
+import type { Schedule } from "@bevelo/core";
+import { carouselPrimitive } from "@bevelo/core/primitives/carousel";
+import type { PrimitiveCarouselOptions } from "@bevelo/core/primitives/carousel";
 import { usePrimitive, renderPart } from "./headless";
 
 /** How long one slide takes to travel, in milliseconds. */

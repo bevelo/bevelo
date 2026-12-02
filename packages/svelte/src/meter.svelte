@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Svelte adapter for `Meter` on the headless path: the primitive owns the
   // range, the clamp and the ARIA; Svelte owns the elements.
-  import { meterPrimitive } from "@ui-kit/core";
+  import { meterPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -10,9 +10,10 @@
     showLabel = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(meterPrimitive, () => ({
     value, min, max, low, high, optimum, label, valueText, showLabel,
-  } as never));
+  } as never), _uid);
   const root = $derived(handle.part("root"));
   const labelPart = $derived(handle.part("label"));
   const track = $derived(handle.part("track"));

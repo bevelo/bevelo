@@ -35,10 +35,10 @@
 // in the body after the slot, as the view-based component arranged them.
 import { Fragment, createElement } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import type { Child, LayerPhase } from "@ui-kit/core";
-import type { SheetDetent, SheetDirection } from "@ui-kit/core/foundation/popups";
-import { sheetPrimitive } from "@ui-kit/core/primitives/sheet";
-import type { PrimitiveSheetDismissReason } from "@ui-kit/core/primitives/sheet";
+import type { Child, LayerPhase } from "@bevelo/core";
+import type { SheetDetent, SheetDirection } from "@bevelo/core/foundation/popups";
+import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
+import type { PrimitiveSheetDismissReason } from "@bevelo/core/primitives/sheet";
 import { descriptionNodes } from "./describe";
 import { descriptionChannel } from "./slot-content";
 import { usePart, usePrimitive } from "./headless";
@@ -213,7 +213,7 @@ export function Sheet(props: SheetProps): ReactNode {
 Sheet.displayName = "Sheet";
 
 // The reason a sheet closed, widened with the gesture that is its own.
-export type { PrimitiveSheetDismissReason as SheetDismissReason } from "@ui-kit/core/primitives/sheet";
+export type { PrimitiveSheetDismissReason as SheetDismissReason } from "@bevelo/core/primitives/sheet";
 
 export { SheetRoot, SheetBody, SheetHandle, SheetClose } from "./sheet-parts";
 export type { SheetRootProps } from "./sheet-parts";

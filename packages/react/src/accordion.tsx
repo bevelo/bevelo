@@ -2,18 +2,38 @@
  * @stable
  */
 import {
-  createElement,
   Fragment,
+  createContext,
+  createElement,
+  isValidElement,
+  useContext,
+  useMemo,
   type CSSProperties,
+  type ReactElement,
   type ReactNode,
   type Ref,
 } from "react";
-import { accordionPrimitive } from "@ui-kit/core";
-import type { AccordionItem } from "@ui-kit/core";
+import { accordionPrimitive } from "@bevelo/core";
+import type { AccordionItem as AccordionItemData } from "@bevelo/core";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import type { PartElementProps, RenderProp } from "./primitive";
+import { renderElement, type PartElementProps, type PartHostProps, type RenderProp } from "./primitive";
+import * as AccordionParts from "./accordion-parts";
+import { nodeText } from "./compound/_helpers";
+
+export interface AccordionApi {
+  open(value: string): void;
+  close(value: string): void;
+  openAll(): void;
+  closeAll(): void;
+}
+
+export function createAccordionController(): Controller<AccordionApi> {
+  return createController<AccordionApi>();
+}
 
 // The headless path for the accordion.
 //
@@ -40,7 +60,9 @@ interface AccordionRowState {
   readonly open: boolean;
   readonly state: "open" | "closed";
   readonly disabled: boolean;
+  readonly index: number;
   readonly tabStop?: boolean;
+  readonly [key: string]: unknown;
 }
 
 type Handle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
@@ -52,6 +74,10 @@ export type AccordionProps = {
   defaultValue?: readonly string[];
   /** Whether several items may be open at once. */
   type?: "single" | "multiple";
+  /** Convenience boolean alias for `type="multiple"`. */
+  multiple?: boolean;
+  /** Allows browser find-in-page to reveal collapsed panels. */
+  hiddenUntilFound?: boolean;
   /** In single mode, whether the open item may be closed again. */
   collapsible?: boolean;
   /** Disables every trigger at once. */
@@ -61,9 +87,13 @@ export type AccordionProps = {
   /** Keeps a closed panel in the DOM, marked `hidden`, for CSS animation. */
   keepMounted?: boolean;
   /** The disclosures, in render order. */
-  items?: readonly AccordionItem[];
+  items?: readonly AccordionItemData[];
+  /** Compound accordion children (<AccordionItem>, <AccordionHeader>, <AccordionTrigger>, <AccordionPanel>). */
+  children?: ReactNode;
   /** Id prefix for the trigger and panel ids. */
   id?: string;
+  /** Imperative controller handle. */
+  controller?: Controller<AccordionApi> | undefined;
   /** Reports the next open set; the host owns what follows. */
   onChange?: (values: string[]) => void;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
@@ -82,7 +112,7 @@ export type AccordionProps = {
 function AccordionRow(props: {
   readonly handle: Handle;
   readonly index: number;
-  readonly item: AccordionItem;
+  readonly item: AccordionItemData;
 }): ReactNode {
   const { handle, index, item } = props;
   const address = { index };
@@ -120,17 +150,54 @@ function AccordionRow(props: {
   );
 }
 
+interface AccordionCompoundScope {
+  readonly handle: Handle;
+  readonly indexByValue: Map<string, number>;
+}
+const AccordionCompoundContext = createContext<AccordionCompoundScope | null>(null);
+const AccordionItemIndexContext = createContext<number | null>(null);
+
+function extractAccordionItems(children: ReactNode): AccordionItemData[] {
+  const list: AccordionItemData[] = [];
+  const walk = (node: ReactNode): void => {
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child as ReactNode);
+      return;
+    }
+    if (!isValidElement(node)) return;
+    if (node.type === Fragment) {
+      walk((node.props as { children?: ReactNode }).children);
+      return;
+    }
+    if (node.type === AccordionItem) {
+      const p = node.props as Record<string, unknown>;
+      const value = typeof p["value"] === "string" && p["value"] !== "" ? p["value"] : String(list.length);
+      list.push({
+        value,
+        label: nodeText(p["children"] as ReactNode),
+        ...(p["disabled"] === true ? { disabled: true } : {}),
+      });
+    }
+  };
+  walk(children);
+  return list;
+}
+
 export function Accordion(props: AccordionProps): ReactNode {
   const {
     value,
     defaultValue,
     type = "single",
+    multiple = false,
+    hiddenUntilFound: _hiddenUntilFound,
     collapsible = true,
     disabled = false,
     headingLevel = 3,
     keepMounted = false,
-    items = [],
+    items: itemsProp,
+    children,
     id,
+    controller,
     onChange,
     onValueChange,
     className,
@@ -140,10 +207,22 @@ export function Accordion(props: AccordionProps): ReactNode {
     ...element
   } = props;
 
+  const resolvedType = multiple ? "multiple" : type;
+  const compound = itemsProp === undefined && children !== undefined;
+  const items = useMemo(
+    () => (itemsProp !== undefined ? itemsProp : extractAccordionItems(children)),
+    [itemsProp, children],
+  );
+  const indexByValue = useMemo(() => {
+    const map = new Map<string, number>();
+    items.forEach((it, idx) => map.set(it.value, idx));
+    return map;
+  }, [items]);
+
   const handle = usePrimitive(accordionPrimitive, {
     ...(value === undefined ? {} : { value }),
     ...(defaultValue === undefined ? {} : { defaultValue }),
-    type,
+    type: resolvedType,
     collapsible,
     disabled,
     headingLevel,
@@ -154,14 +233,44 @@ export function Accordion(props: AccordionProps): ReactNode {
     ...(onValueChange === undefined ? {} : { onValueChange }),
   });
 
-  const rows = items.map((item, index) =>
-    createElement(AccordionRow, {
-      key: item.value,
-      handle: handle as unknown as Handle,
-      index,
-      item,
+  const api = handle.api as unknown as {
+    open?: (v: string) => void;
+    close?: (v: string) => void;
+    expandAll?: () => void;
+    collapseAll?: () => void;
+    setOpen?: (vals: string[]) => void;
+  };
+  const controllerApi = useMemo<AccordionApi>(
+    () => ({
+      open: (v) => api.open?.(v),
+      close: (v) => api.close?.(v),
+      openAll: () => {
+        if (api.expandAll) api.expandAll();
+        else for (const it of items) api.open?.(it.value);
+      },
+      closeAll: () => {
+        if (api.collapseAll) api.collapseAll();
+        else for (const it of items) api.close?.(it.value);
+      },
     }),
+    [api, items],
   );
+  useControllerAttach(controller, controllerApi);
+
+  const body = compound
+    ? createElement(
+        AccordionCompoundContext.Provider,
+        { value: { handle: handle as unknown as Handle, indexByValue } },
+        children,
+      )
+    : items.map((item, index) =>
+        createElement(AccordionRow, {
+          key: item.value,
+          handle: handle as unknown as Handle,
+          index,
+          item,
+        }),
+      );
 
   return usePart<Record<string, unknown>>(
     handle as unknown as Handle,
@@ -171,11 +280,88 @@ export function Accordion(props: AccordionProps): ReactNode {
       className,
       style,
       ...(hostRef === undefined ? {} : { ref: hostRef }),
-      children: rows,
+      children: body,
     },
     render,
   );
 }
 
-export { AccordionRoot, AccordionItem, AccordionTrigger, AccordionPanel, AccordionSurface } from "./accordion-parts";
+export interface AccordionItemProps extends PartHostProps<Record<string, unknown>> {
+  readonly value?: string | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly onOpenChange?:
+    | ((
+        open: boolean,
+        details: { readonly reason: string; cancel(): void },
+      ) => void)
+    | undefined;
+  readonly onOpenChangeComplete?: ((open: boolean) => void) | undefined;
+  readonly ref?: Ref<HTMLDivElement> | undefined;
+}
+
+export function AccordionItem({
+  value,
+  disabled: _disabled,
+  onOpenChange: _onOpenChange,
+  onOpenChangeComplete: _onOpenChangeComplete,
+  ...props
+}: AccordionItemProps): ReactNode {
+  const scope = useContext(AccordionCompoundContext);
+  if (scope === null) {
+    return AccordionParts.AccordionItem(props as never);
+  }
+  const index = value !== undefined ? (scope.indexByValue.get(value) ?? 0) : 0;
+  const { render, ...rest } = props;
+  const part = usePart<Record<string, unknown>>(scope.handle, "item", rest, render, { index });
+  return createElement(AccordionItemIndexContext.Provider, { value: index }, part);
+}
+
+export type AccordionPartProps<State extends Record<string, unknown> = AccordionRowState> =
+  Omit<PartHostProps<State>, "render"> & {
+    readonly render?: RenderProp<PartElementProps<State>, State> | ReactElement | undefined;
+  };
+
+export function AccordionHeader(props: AccordionPartProps<Record<string, unknown>>): ReactNode {
+  const scope = useContext(AccordionCompoundContext);
+  const index = useContext(AccordionItemIndexContext);
+  if (scope === null || index === null) {
+    const { render, ...rest } = props;
+    return renderElement("h3", { "data-part": "header", ...rest } as never, render as never);
+  }
+  const { render, ...rest } = props;
+  return usePart<Record<string, unknown>>(scope.handle, "header", rest, render as never, { index });
+}
+
+export function AccordionTrigger(props: AccordionPartProps<AccordionRowState>): ReactNode {
+  const scope = useContext(AccordionCompoundContext);
+  const index = useContext(AccordionItemIndexContext);
+  if (scope === null || index === null) {
+    return AccordionParts.AccordionTrigger(props as never);
+  }
+  const { render, ...rest } = props;
+  const wrappedRender =
+    typeof render === "function"
+      ? (partProps: PartElementProps<AccordionRowState>, rowState: AccordionRowState) =>
+          render(partProps, { ...rowState, index })
+      : render;
+  return usePart<AccordionRowState>(
+    scope.handle,
+    "trigger",
+    rest,
+    wrappedRender as never,
+    { index },
+  );
+}
+
+export function AccordionPanel(props: AccordionPartProps<Record<string, unknown>>): ReactNode {
+  const scope = useContext(AccordionCompoundContext);
+  const index = useContext(AccordionItemIndexContext);
+  if (scope === null || index === null) {
+    return AccordionParts.AccordionPanel(props as never);
+  }
+  const { render, ...rest } = props;
+  return usePart<Record<string, unknown>>(scope.handle, "panel", rest, render as never, { index });
+}
+
+export { AccordionRoot, AccordionSurface } from "./accordion-parts";
 export type { AccordionRootProps } from "./accordion-parts";

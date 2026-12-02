@@ -8,7 +8,7 @@ import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Schedule, ScheduleHandle } from "@ui-kit/core";
+import type { Schedule, ScheduleHandle } from "@bevelo/core";
 import { createManualScheduler } from "../../motion/src/index";
 import { Carousel } from "../src/carousel";
 import { ImageCropper } from "../src/image-cropper";

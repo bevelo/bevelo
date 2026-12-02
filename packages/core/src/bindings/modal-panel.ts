@@ -11,8 +11,8 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { bindDismissals, bindLayerPresence, focusFirst, pushLayer, rememberFocus, trackFocusHeld, trapFocus } from "@ui-kit/dom";
-import type { DismissReason, Layer, LayerPhase, LayerPresence } from "@ui-kit/dom";
+import { bindDismissals, bindLayerPresence, focusFirst, promoteTopLayer, pushLayer, rememberFocus, trackFocusHeld, trapFocus } from "@bevelo/dom";
+import type { DismissReason, Layer, LayerPhase, LayerPresence } from "@bevelo/dom";
 
 /** What the panel's primitive offers the binding. */
 export interface ModalPanelApi {
@@ -50,6 +50,8 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
   let layerModal: boolean | undefined;
   let releaseDismissals: (() => void) | undefined;
   let releaseTrap: (() => void) | undefined;
+  let releasePanelTopLayer: (() => void) | undefined;
+  let releaseBackdropTopLayer: (() => void) | undefined;
   let releaseFocus: ReturnType<typeof rememberFocus> | undefined;
   let tookFocus = false;
   // Whether focus is inside the panel, kept from focus events: a framework may
@@ -57,11 +59,19 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
   let focusTracker: ReturnType<typeof trackFocusHeld> | undefined;
   let reduced: (() => boolean) | undefined;
 
+  const releaseTopLayers = (): void => {
+    releasePanelTopLayer?.();
+    releasePanelTopLayer = undefined;
+    releaseBackdropTopLayer?.();
+    releaseBackdropTopLayer = undefined;
+  };
+
   const releaseLayer = (restoreFocus: boolean, focusInside?: boolean): void => {
     releaseTrap?.();
     releaseTrap = undefined;
     releaseDismissals?.();
     releaseDismissals = undefined;
+    releaseTopLayers();
     // Releasing the layer restores inertness and the scroll lock before focus is
     // handed back: a trigger that is still inert cannot take it.
     const held = focusTracker?.held() ?? false;
@@ -78,6 +88,11 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
   };
 
   const holdLayer = (node: HTMLElement, modal: boolean): void => {
+    // Promote backdrop before panel so the panel sits above its backdrop inside the native Top Layer.
+    if (modal && backdrop !== null) {
+      releaseBackdropTopLayer = promoteTopLayer(backdrop);
+    }
+    releasePanelTopLayer = promoteTopLayer(node);
     layer = pushLayer(node, { modal });
     layerModal = modal;
     releaseDismissals = bindDismissals(node, (reason, event) => api.dismiss(reason, event));
@@ -135,6 +150,7 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
         releaseTrap = undefined;
         releaseDismissals?.();
         releaseDismissals = undefined;
+        releaseTopLayers();
         layer.release();
         holdLayer(panel, options.modal);
         return;

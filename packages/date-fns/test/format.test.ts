@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { CivilDate } from "@ui-kit/date";
+import type { CivilDate } from "@bevelo/date";
 import type { DateFnsFunctions, DateFnsPort } from "../src/index";
 import {
   DateFnsUnavailableError,

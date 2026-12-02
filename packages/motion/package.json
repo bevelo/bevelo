@@ -1,7 +1,6 @@
 {
-  "name": "@ui-kit/motion",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@bevelo/motion",
+  "version": "0.1.0",
   "type": "module",
   "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
   "exports": {
@@ -14,6 +13,37 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@ui-kit/runtime": "workspace:*"
+    "@bevelo/runtime": "workspace:*"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/motion"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./scrub": {
+        "types": "./dist/timeline.d.ts",
+        "import": "./dist/timeline.js"
+      },
+      "./timeline": {
+        "types": "./dist/timeline.d.ts",
+        "import": "./dist/timeline.js"
+      }
+    }
   }
 }

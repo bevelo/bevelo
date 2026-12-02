@@ -210,6 +210,17 @@ describe("canvas: pen pressure", () => {
     if (intent?.kind !== "ink") throw new Error("no ink committed");
     expect(intent.points[0]?.pressure).toBeDefined();
     const box = intent.bounds;
-    expect(preview).toContainEqual([box.x, box.y, box.width, box.height]);
+    // Outward device-pixel alignment widens the cleared rect to whole device pixels covering `box`.
+    expect(
+      preview.some(
+        ([rx, ry, rw, rh]) =>
+          rx! <= box.x &&
+          ry! <= box.y &&
+          rx! + rw! >= box.x + box.width &&
+          ry! + rh! >= box.y + box.height &&
+          box.x - rx! <= 1 &&
+          box.y - ry! <= 1,
+      ),
+    ).toBe(true);
   });
 });

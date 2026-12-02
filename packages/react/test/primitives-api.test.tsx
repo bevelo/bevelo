@@ -16,7 +16,7 @@ import { act, cloneElement, createRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import type { Schedule } from "@ui-kit/core";
+import type { Schedule } from "@bevelo/core";
 import { Alert } from "../src/alert";
 import { AspectRatio } from "../src/aspect-ratio";
 import { Badge } from "../src/badge";

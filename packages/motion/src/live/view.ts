@@ -24,6 +24,8 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
+import { getDocumentRuntime } from "@bevelo/runtime";
+
 /** What a view transition needs from its host. */
 export interface ViewTransitionOptions {
   /** Duration applied to every pseudo-element animation, in milliseconds. */
@@ -615,6 +617,9 @@ export function animateView(
   }
 
   const transition = doc.startViewTransition(runUpdate);
+  if (getDocumentRuntime(doc).env.reducedMotion()) {
+    transition.skipTransition();
+  }
   // finished rejects on skip/abort; either way the names are done being needed.
   void transition.finished.then(releasePairs, releasePairs);
 
@@ -623,23 +628,26 @@ export function animateView(
   // replace the platform defaults for the layers they name, so they land
   // before the retime pass — which then skips those layers and leaves their
   // authored timing alone.
-  void transition.ready.then(() => {
-    injectViewCSS();
-    if (typeof doc.getAnimations !== "function") return;
-    const timing: { duration?: number; easing?: string } = {};
-    if (options?.duration !== undefined) timing.duration = options.duration;
-    if (options?.easing !== undefined) timing.easing = options.easing;
-    if (Object.keys(timing).length === 0) return;
-    for (const animation of doc.getAnimations()) {
-      const effect = animation.effect as
-        | (KeyframeEffect & { readonly pseudoElement?: string | null })
-        | null;
-      if (effect === null || typeof effect.pseudoElement !== "string") continue;
-      const key = pseudoKey(effect.pseudoElement);
-      if (key !== null && styledLayers.has(key)) continue;
-      effect.updateTiming(timing);
-    }
-  });
+  void transition.ready.then(
+    () => {
+      injectViewCSS();
+      if (typeof doc.getAnimations !== "function") return;
+      const timing: { duration?: number; easing?: string } = {};
+      if (options?.duration !== undefined) timing.duration = options.duration;
+      if (options?.easing !== undefined) timing.easing = options.easing;
+      if (Object.keys(timing).length === 0) return;
+      for (const animation of doc.getAnimations()) {
+        const effect = animation.effect as
+          | (KeyframeEffect & { readonly pseudoElement?: string | null })
+          | null;
+        if (effect === null || typeof effect.pseudoElement !== "string") continue;
+        const key = pseudoKey(effect.pseudoElement);
+        if (key === null || styledLayers.has(key)) continue;
+        effect.updateTiming(timing);
+      }
+    },
+    () => {},
+  );
 
   handle = {
     finished: transition.finished,

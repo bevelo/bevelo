@@ -17,9 +17,9 @@
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import { buttonPrimitive, isDescriptionList } from "@ui-kit/core";
-import { inputGroupPrimitive } from "@ui-kit/core/primitives/button";
-import type { Child } from "@ui-kit/core";
+import { buttonPrimitive, isDescriptionList } from "@bevelo/core";
+import { inputGroupPrimitive } from "@bevelo/core/primitives/button";
+import type { Child } from "@bevelo/core";
 import { hostChannelProps } from "./host-channels";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";

@@ -5,7 +5,7 @@
 // an inert object rather than an exception.
 
 import { describe, expect, it } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
+import { createManualFrameLoop } from "@bevelo/runtime";
 import { processFrameLoop, resetProcessFrameLoop } from "../src/live/frame";
 import { createScrollSource } from "../src/live/scroll";
 

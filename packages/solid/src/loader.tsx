@@ -18,8 +18,8 @@
 // release.
 
 import type { JSX } from "solid-js";
-import { loaderPrimitive } from "@ui-kit/core";
-import type { PrimitiveLoaderSize, Schedule } from "@ui-kit/core";
+import { loaderPrimitive } from "@bevelo/core";
+import type { PrimitiveLoaderSize, Schedule } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import { hostProps } from "./headless-props";
 

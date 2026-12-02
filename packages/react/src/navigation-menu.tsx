@@ -1,28 +1,30 @@
 /**
  * @stable
  */
-import { Fragment, createElement } from "react";
-import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import { resolvePlacement } from "@ui-kit/core";
+import { Fragment, createContext, createElement, isValidElement, useContext, useMemo } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { resolvePlacement } from "@bevelo/core";
 import type {
   ChangeDetails,
   Child,
   Placement,
   PopupPlacementProps,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import {
   navigationMenuPrimitive,
-  type NavigationMenuItem,
+  type NavigationMenuItem as NavigationMenuItemData,
   type PrimitiveNavigationMenuApi,
   type PrimitiveNavigationMenuOrientation,
-} from "@ui-kit/core/primitives/navigation-menu";
+} from "@bevelo/core/primitives/navigation-menu";
 import { descriptionNodes } from "./describe";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
-import type { PartElementProps, RenderProp } from "./primitive";
+import { renderElement, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
+import * as NavigationParts from "./navigation-menu-parts";
+import { nodeText } from "./compound/_helpers";
 
 // The headless path for the navigation menu.
 //
@@ -63,7 +65,8 @@ interface NavigationPartState {
 
 export type NavigationMenuProps = PopupPlacementProps & {
   /** The sections of the bar, in order. */
-  items?: readonly NavigationMenuItem[] | undefined;
+  items?: readonly NavigationMenuItemData[] | undefined;
+  children?: ReactNode;
   /** Which axis the bar lies on; also which arrow pair moves. */
   orientation?: PrimitiveNavigationMenuOrientation | undefined;
   /** Preferred side of an open panel; flips when there is no room. `side`/`align` compose into this. */
@@ -80,17 +83,23 @@ export type NavigationMenuProps = PopupPlacementProps & {
    * layer root; supply one to render inside a shadow root, an iframe or a
    * stacking context.
    */
-  container?: HTMLElement | DocumentFragment | (() => HTMLElement | DocumentFragment | undefined) | undefined;
+  container?: HTMLElement | DocumentFragment | null | (() => HTMLElement | DocumentFragment | null | undefined) | undefined;
   /** The arrow element, positioned along the panel's anchor-facing edge. */
   arrow?: (() => HTMLElement | undefined) | undefined;
   /** Accessible name of the navigation landmark. */
   label?: string | undefined;
+  /** Whether hovering a trigger opens its panel. */
+  openOnHover?: boolean | undefined;
   /** The host's value. A present value makes the panel controlled. */
   openId?: string | undefined;
   /** Reported whenever the open section changes; undefined for closed. */
   onOpenChange?:
     | ((id: string | undefined, details: ChangeDetails<string>) => void)
     | undefined;
+  /** Alias for `onOpenChange`. */
+  onValueChange?: ((value: string | undefined) => void) | undefined;
+  /** Fires when open/close animation completes. */
+  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   /** How long a hover waits before a panel opens, in milliseconds. */
   hoverDelay?: number | undefined;
   /** The clock hover intent runs on. Defaults to setTimeout. */
@@ -110,12 +119,12 @@ export type NavigationMenuProps = PopupPlacementProps & {
 };
 
 /** One shared empty list: the kernel compares options by identity. */
-const EMPTY_ITEMS: readonly NavigationMenuItem[] = [];
+const EMPTY_ITEMS: readonly NavigationMenuItemData[] = [];
 
 interface TriggerProps {
   readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
   readonly index: number;
-  readonly item: NavigationMenuItem;
+  readonly item: NavigationMenuItemData;
 }
 
 /** One section: its row and its trigger. */
@@ -135,7 +144,7 @@ function NavigationTrigger(props: TriggerProps): ReactNode {
 interface PanelProps {
   readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
   readonly index: number;
-  readonly item: NavigationMenuItem;
+  readonly item: NavigationMenuItemData;
   readonly open: boolean;
 }
 
@@ -157,9 +166,104 @@ function NavigationPanel(props: PanelProps): ReactNode {
 /**
  * A bar of section triggers, each opening a page-level panel.
  */
+interface NavCompoundScope {
+  readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
+  readonly openId: string | undefined;
+  readonly items: readonly NavigationMenuItemData[];
+  readonly panels: Map<number, ReactNode>;
+}
+const NavCompoundContext = createContext<NavCompoundScope | null>(null);
+const NavItemIndexContext = createContext<number | null>(null);
+
+function extractNavCompound(children: ReactNode): {
+  items: NavigationMenuItemData[];
+  panels: Map<number, ReactNode>;
+  isCompound: boolean;
+  hasViewport: boolean;
+} {
+  const items: NavigationMenuItemData[] = [];
+  const panels = new Map<number, ReactNode>();
+  let isCompound = false;
+  let hasViewport = false;
+  const walk = (node: ReactNode): void => {
+    if (Array.isArray(node)) {
+      for (const c of node) walk(c as ReactNode);
+      return;
+    }
+    if (!isValidElement(node)) return;
+    const el = node as ReactElement<Record<string, unknown>>;
+    if (el.type === Fragment || el.type === NavigationMenuList) {
+      if (el.type === NavigationMenuList) isCompound = true;
+      walk(el.props["children"] as ReactNode);
+      return;
+    }
+    if (el.type === NavigationMenuViewport) {
+      isCompound = true;
+      hasViewport = true;
+      return;
+    }
+    if (el.type === NavigationMenuItem) {
+      isCompound = true;
+      const idx = items.length;
+      const id =
+        typeof el.props["value"] === "string" && el.props["value"] !== ""
+          ? el.props["value"]
+          : `nav-${idx}`;
+      let label = id;
+      const walkItem = (inner: ReactNode): void => {
+        if (Array.isArray(inner)) {
+          for (const k of inner) walkItem(k as ReactNode);
+          return;
+        }
+        if (!isValidElement(inner)) return;
+        const innerEl = inner as ReactElement<Record<string, unknown>>;
+        if (innerEl.type === NavigationMenuTrigger || innerEl.type === NavigationMenuLink) {
+          label = nodeText(innerEl.props["children"] as ReactNode) || id;
+        } else if (innerEl.type === NavigationMenuContent) {
+          const raw = innerEl.props["children"];
+          const content =
+            typeof raw === "function"
+              ? (raw as (state: { readonly motion?: string | undefined }) => ReactNode)({
+                  motion: undefined,
+                })
+              : (raw as ReactNode);
+          panels.set(idx, content);
+        } else if (innerEl.props["children"] !== undefined) {
+          walkItem(innerEl.props["children"] as ReactNode);
+        }
+      };
+      walkItem(el.props["children"] as ReactNode);
+      items.push({ id, label });
+    }
+  };
+  walk(children);
+  return { items, panels, isCompound, hasViewport };
+}
+
+function NavPanelSlot({
+  handle,
+  index,
+  open,
+  children,
+}: {
+  readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
+  readonly index: number;
+  readonly open: boolean;
+  readonly children: ReactNode;
+}): ReactNode {
+  return usePart(
+    handle,
+    "panel",
+    { children: open ? children : undefined },
+    undefined,
+    { index },
+  );
+}
+
 export function NavigationMenu(props: NavigationMenuProps): ReactElement {
   const {
-    items = EMPTY_ITEMS,
+    items: itemsProp,
+    children,
     orientation = "horizontal",
     placement: placementProp,
     offset: offsetProp,
@@ -173,8 +277,11 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     arrowPadding,
     container,
     label = "Navigation",
+    openOnHover: _openOnHover,
     openId,
     onOpenChange,
+    onValueChange,
+    onOpenChangeComplete: _onOpenChangeComplete,
     hoverDelay,
     schedule,
     id,
@@ -185,6 +292,13 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     controller,
     ...element
   } = props;
+
+  const extracted = useMemo(
+    () => (itemsProp === undefined && children !== undefined ? extractNavCompound(children) : null),
+    [itemsProp, children],
+  );
+  const items = itemsProp ?? extracted?.items ?? EMPTY_ITEMS;
+  const isCompound = extracted?.isCompound === true;
 
   const resolved = resolvePlacement({
     placement: placementProp,
@@ -201,18 +315,22 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
   const placement = resolved.placement;
   const offset = resolved.offset ?? 8;
 
+  const handleOpenChange = (next: string | undefined, details: ChangeDetails<string>): void => {
+    onOpenChange?.(next, details);
+    onValueChange?.(next);
+  };
+
   const handle = usePrimitive(navigationMenuPrimitive, {
     items,
     orientation,
     label,
     ...(openId === undefined ? {} : { openId }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
+    ...(onOpenChange !== undefined || onValueChange !== undefined
+      ? { onOpenChange: handleOpenChange }
+      : {}),
     ...(hoverDelay === undefined ? {} : { hoverDelay }),
     ...(schedule === undefined ? {} : { schedule }),
     ...(id === undefined ? {} : { id }),
-    // The thunk matters, not laziness: the kernel's payload diff exempts
-    // function identities, and a plain object here would read as a fresh
-    // change every render.
     position: () => ({
       placement,
       offset,
@@ -226,6 +344,43 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
   const api = handle.api;
   useControllerAttach(controller, api);
   const loose = handle as unknown as HeadlessHandle<Record<string, unknown>, unknown, unknown>;
+  const open = api.visibleOpenId();
+  const rawContainer = typeof container === "function" ? container() : container;
+  const containerElement = rawContainer ?? undefined;
+
+  if (isCompound) {
+    const scope: NavCompoundScope = {
+      handle: loose,
+      openId: open,
+      items,
+      panels: extracted?.panels ?? new Map(),
+    };
+    return createElement(
+      PortalTargetProvider,
+      { container: containerElement },
+      createElement(
+        NavCompoundContext.Provider,
+        { value: scope },
+        usePart<NavigationPartState>(
+          loose,
+          "root",
+          {
+            ...element,
+            className,
+            style,
+            ref,
+            children: createElement(
+              Fragment,
+              null,
+              children,
+              extracted?.hasViewport ? null : createElement(NavigationMenuViewport),
+            ),
+          },
+          render as never,
+        ),
+      ),
+    ) as ReactElement;
+  }
 
   const rows = items.map((item, index) =>
     createElement(NavigationTrigger, {
@@ -236,7 +391,6 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     }),
   );
 
-  const open = api.visibleOpenId();
   const panelNodes = items.map((item, index) =>
     createElement(NavigationPanel, {
       key: "panel:" + item.id,
@@ -252,9 +406,6 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
   const viewport = usePart(loose, "viewport", {
     children: createElement(Fragment, null, ...panelNodes),
   });
-
-  const containerElement =
-    typeof container === "function" ? container() : container;
 
   return createElement(
     PortalTargetProvider,
@@ -281,5 +432,167 @@ export function createNavigationMenuController(): Controller<PrimitiveNavigation
   return createController<PrimitiveNavigationMenuApi>();
 }
 
-export { NavigationMenuRoot, NavigationMenuViewport, NavigationMenuIndicator, NavigationMenuItem } from "./navigation-menu-parts";
+export function NavigationMenuList({
+  children,
+  ...rest
+}: ComponentPropsWithoutRef<"ul">): ReactNode {
+  const scope = useContext(NavCompoundContext);
+  if (scope === null) return createElement("ul", rest, children);
+  return usePart(scope.handle, "list", { ...rest, children });
+}
+
+export function NavigationMenuItem({
+  value,
+  children,
+  ...rest
+}: ComponentPropsWithoutRef<"li"> & { readonly value?: string | undefined }): ReactNode {
+  const scope = useContext(NavCompoundContext);
+  if (scope === null) {
+    return NavigationParts.NavigationMenuItem({ children, ...rest } as never);
+  }
+  const index =
+    value !== undefined
+      ? Math.max(
+          0,
+          scope.items.findIndex((it) => it.id === value),
+        )
+      : 0;
+  return createElement(
+    NavItemIndexContext.Provider,
+    { value: index },
+    usePart(scope.handle, "item", { ...rest, children }, undefined, { index }),
+  );
+}
+
+export function NavigationMenuTrigger({
+  disabled = false,
+  render,
+  children,
+  ...rest
+}: ComponentPropsWithoutRef<"button"> & {
+  readonly disabled?: boolean | undefined;
+  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+}): ReactNode {
+  const scope = useContext(NavCompoundContext);
+  const index = useContext(NavItemIndexContext) ?? 0;
+  if (scope === null) {
+    return renderElement(
+      "button",
+      {
+        type: "button",
+        disabled,
+        ...(disabled ? { "aria-disabled": "true", "data-disabled": "" } : {}),
+        ...rest,
+        ...(children === undefined ? {} : { children }),
+      },
+      render as never,
+    );
+  }
+  return usePart(
+    scope.handle,
+    "trigger",
+    {
+      ...rest,
+      ...(disabled ? { disabled: true, "aria-disabled": "true", "data-disabled": "" } : {}),
+      ...(children === undefined ? {} : { children }),
+    },
+    render as never,
+    { index },
+  );
+}
+
+export function NavigationMenuContent(
+  _props: Omit<ComponentPropsWithoutRef<"div">, "children"> &
+    PopupPlacementProps & {
+      readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | ReactElement | undefined;
+      readonly children?: ReactNode | ((state: { readonly motion?: string | undefined }) => ReactNode);
+    },
+): ReactNode {
+  return null;
+}
+
+export function NavigationMenuLink({
+  current,
+  render,
+  children,
+  ...rest
+}: Omit<ComponentPropsWithoutRef<"a">, "children"> & {
+  readonly current?: boolean | undefined;
+  readonly render?:
+    | RenderProp<
+        PartElementProps<PrimitiveState & { readonly current: boolean }>,
+        PrimitiveState & { readonly current: boolean }
+      >
+    | undefined;
+  readonly children?: ReactNode;
+}): ReactNode {
+  return renderElement(
+    "a",
+    {
+      "data-slot": "navigation-menu-link",
+      ...(current ? { "aria-current": "page", "data-current": "" } : {}),
+      ...rest,
+      ...(children === undefined ? {} : { children }),
+    },
+    render as never,
+    {
+      state: "closed",
+      disabled: false,
+      pending: false,
+      busy: false,
+      open: false,
+      pressed: false,
+      checked: false,
+      selected: false,
+      expanded: false,
+      value: undefined,
+      current: current === true,
+    },
+  );
+}
+
+export function NavigationMenuLinkIcon({
+  mirror: _mirror,
+  children,
+  ...rest
+}: ComponentPropsWithoutRef<"span"> & { readonly mirror?: boolean | undefined }): ReactNode {
+  return createElement(
+    "span",
+    { "data-slot": "navigation-menu-link-icon", "aria-hidden": "true", ...rest },
+    children,
+  );
+}
+
+export function NavigationMenuViewport(
+  props: ComponentPropsWithoutRef<"div"> & PopupPlacementProps,
+): ReactNode {
+  const {
+    side: _side,
+    align: _align,
+    sideOffset: _sideOffset,
+    alignOffset: _alignOffset,
+    collisionPadding: _collisionPadding,
+    collisionBoundary: _collisionBoundary,
+    ...rest
+  } = props;
+  const scope = useContext(NavCompoundContext);
+  if (scope === null) {
+    return NavigationParts.NavigationMenuViewport(rest as never);
+  }
+  const panels = scope.items.map((item, index) =>
+    createElement(NavPanelSlot, {
+      key: "panel:" + item.id,
+      handle: scope.handle,
+      index,
+      open: item.id === scope.openId,
+      children: scope.panels.get(index),
+    }),
+  );
+  return usePart(scope.handle, "viewport", {
+    ...rest,
+    children: createElement(Fragment, null, ...panels),
+  });
+}
+
+export { NavigationMenuRoot, NavigationMenuIndicator } from "./navigation-menu-parts";
 export type { NavigationMenuRootProps } from "./navigation-menu-parts";

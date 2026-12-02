@@ -6,7 +6,7 @@ import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { TableColumn, TableRow, TableSort } from "@ui-kit/core";
+import type { TableColumn, TableRow, TableSort } from "@bevelo/core";
 import { Table } from "../src/table";
 
 let container: HTMLDivElement | undefined;

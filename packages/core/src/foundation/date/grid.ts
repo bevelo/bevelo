@@ -22,7 +22,7 @@
 // @experimental — the shape may change in any minor release; it becomes stable
 // when a component ships on it (docs/FOUNDATION-PLAN.md).
 
-import { daysInMonth, endOfMonth, fromEpochDay, startOfMonth, toEpochDay } from "@ui-kit/date";
+import { daysInMonth, endOfMonth, fromEpochDay, startOfMonth, toEpochDay } from "@bevelo/date";
 import type { DayKey } from "./day";
 import { weekOf, weekStartOf } from "./week";
 import type { WeekPolicy } from "./week";

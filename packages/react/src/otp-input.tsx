@@ -18,15 +18,17 @@
 // @stable — follows semver.
 
 import {
+  createContext,
   createElement,
   Fragment,
+  useContext,
 } from "react";
-import type { CSSProperties, ReactNode, Ref } from "react";
-import { otpInputPrimitive } from "@ui-kit/core";
-import type { OtpType } from "@ui-kit/core";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, Ref } from "react";
+import { otpInputPrimitive } from "@bevelo/core";
+import type { OtpType } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import type { PartElementProps, RenderProp } from "./primitive";
+import { renderElement, type PartElementProps, type RenderProp } from "./primitive";
 
 /** The root's part state, as a render function sees it. */
 interface OtpInputPartState {
@@ -42,19 +44,33 @@ interface OtpInputPartState {
   readonly groupSize: number;
 }
 
+export interface OtpSlotState {
+  readonly char: string | null;
+  readonly hasFakeCaret: boolean;
+  readonly isActive: boolean;
+}
+
 export type OtpInputProps = {
   /** Controlled code: a string or one character per cell. */
   value?: string | readonly string[] | undefined;
+  defaultValue?: string | undefined;
   length?: number | undefined;
+  maxLength?: number | undefined;
+  pattern?: string | RegExp | undefined;
+  inputMode?: string | undefined;
+  textAlign?: string | undefined;
   disabled?: boolean | undefined;
   readOnly?: boolean | undefined;
+  required?: boolean | undefined;
   /** Accessible name of the group. */
   label?: string | undefined;
   /** Form field name; when present a hidden input submits the code. */
   name?: string | undefined;
+  form?: string | undefined;
   type?: OtpType | undefined;
   /** Called once each time the code becomes complete. */
   onComplete?: ((value: string) => void) | undefined;
+  onValueCommit?: ((value: string) => void) | undefined;
   onChange?: ((value: string) => void) | undefined;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
   onValueChange?: ((value: string) => void) | undefined;
@@ -62,6 +78,7 @@ export type OtpInputProps = {
   id?: string | undefined;
   /** Cells per visual group; 0 renders one unbroken row. */
   groupSize?: number | undefined;
+  children?: ReactNode | ((state: { readonly slots: readonly OtpSlotState[] }) => ReactNode);
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the root's element. It receives the part's props and state. */
@@ -103,26 +120,40 @@ function OtpSeparator(props: { readonly handle: Handle; readonly index: number }
   });
 }
 
+const OtpCompoundContext = createContext<Handle | null>(null);
+
 export function OtpInput(props: OtpInputProps): ReactNode {
   const {
     value,
-    length = 6,
+    defaultValue: _dv,
+    length: lengthProp,
+    maxLength,
+    pattern: _pat,
+    inputMode: _im,
+    textAlign: _ta,
     disabled = false,
     readOnly = false,
+    required: _req,
     label = "Verification code",
     name = "",
+    form: _fm,
     type = "numeric",
     onComplete,
+    onValueCommit,
     onChange,
     onValueChange,
     id,
     groupSize = 0,
+    children,
     className,
     style,
     render,
     ref,
     ...element
   } = props;
+
+  const length = lengthProp ?? maxLength ?? 6;
+  const resolvedComplete = onComplete ?? onValueCommit;
 
   const handle = usePrimitive(otpInputPrimitive, {
     ...(value === undefined ? {} : { value }),
@@ -132,17 +163,41 @@ export function OtpInput(props: OtpInputProps): ReactNode {
     label,
     name,
     type,
-    ...(onComplete === undefined ? {} : { onComplete }),
-    // Both names go in; the kernel folds the alias and calls it once.
+    ...(resolvedComplete === undefined ? {} : { onComplete: resolvedComplete }),
     ...(onChange === undefined ? {} : { onChange }),
     ...(onValueChange === undefined ? {} : { onValueChange }),
     ...(id === undefined ? {} : { id }),
     groupSize,
   });
   const state = handle.state as unknown as OtpInputPartState;
-
-  // Every part is read unconditionally; `when`-gated ones render null.
   const carrier = usePart(handle as never, "input", {});
+
+  if (children !== undefined) {
+    const valStr = typeof state.value === "string" ? state.value : "";
+    const slots: OtpSlotState[] = Array.from({ length }, (_, idx) => ({
+      char: valStr[idx] ?? null,
+      hasFakeCaret: idx === valStr.length,
+      isActive: idx === state.focusIndex,
+    }));
+    const renderedChildren =
+      typeof children === "function" ? children({ slots }) : children;
+    return createElement(
+      OtpCompoundContext.Provider,
+      { value: handle as unknown as Handle },
+      usePart<OtpInputPartState>(
+        handle as never,
+        "root",
+        {
+          ...element,
+          className,
+          style,
+          ref,
+          children: createElement(Fragment, null, renderedChildren, carrier),
+        },
+        render,
+      ),
+    );
+  }
 
   const count = state.length;
   const cells = Array.from({ length: count }, (_, index) =>
@@ -190,6 +245,64 @@ export function OtpInput(props: OtpInputProps): ReactNode {
 }
 
 OtpInput.displayName = "otp-input";
+export const OTPInput = OtpInput;
+export type OTPInputProps = OtpInputProps;
+
+export function OTPInputGroup({
+  index = 0,
+  children,
+  ...rest
+}: ComponentPropsWithoutRef<"div"> & { readonly index?: number | undefined }): ReactNode {
+  const handle = useContext(OtpCompoundContext);
+  if (handle === null) return createElement("div", { "data-part": "group", ...rest }, children);
+  return createElement("div", { "data-part": "group", "data-index": index, ...rest }, children);
+}
+
+export function OTPInputSlot({
+  index,
+  render,
+  children,
+  ...rest
+}: Omit<ComponentPropsWithoutRef<"input">, "children"> & {
+  readonly index: number;
+  readonly render?: import("react").ReactElement | RenderProp<PartElementProps<OtpSlotState>, OtpSlotState> | undefined;
+  readonly children?: ReactNode | ((slot: OtpSlotState) => ReactNode);
+}): ReactNode {
+  const handle = useContext(OtpCompoundContext);
+  const st = (handle?.state ?? {}) as { value?: string; focusIndex?: number };
+  const valStr = typeof st.value === "string" ? st.value : "";
+  const slotState: OtpSlotState = {
+    char: valStr[index] ?? null,
+    hasFakeCaret: index === valStr.length,
+    isActive: index === st.focusIndex,
+  };
+  const body = typeof children === "function" ? children(slotState) : children;
+  if (handle === null) {
+    if (body !== undefined && render === undefined) {
+      return createElement("div", { "data-slot": "otp-slot", "data-part": "cell", ...rest }, body);
+    }
+    return renderElement("input", { "data-part": "cell", ...rest, ...(render !== undefined && body !== undefined ? { children: body } : {}) } as never, render as never, slotState);
+  }
+  const resolvedRender =
+    typeof render === "function"
+      ? (p: PartElementProps<OtpSlotState>) =>
+          (render as (props: PartElementProps<OtpSlotState>, state: OtpSlotState) => ReactNode)(p, slotState)
+      : render;
+  return usePart(
+    handle,
+    "cell",
+    { ...rest, ...(resolvedRender !== undefined && body !== undefined ? { children: body } : {}) },
+    resolvedRender as never,
+    { index },
+  );
+}
+
+export function OTPInputSeparator({
+  children,
+  ...rest
+}: ComponentPropsWithoutRef<"span">): ReactNode {
+  return createElement("span", { "data-part": "separator", "aria-hidden": "true", ...rest }, children ?? "\u2013");
+}
 
 export { OtpInputRoot, OtpInputSeparator, OtpInputGroup } from "./otp-input-parts";
 export type { OtpInputRootProps } from "./otp-input-parts";

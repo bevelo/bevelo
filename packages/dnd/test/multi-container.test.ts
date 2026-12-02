@@ -4,6 +4,7 @@ import type { BoardMove, BoardState, Container } from "../src/multi-container";
 import {
   applyBoardMove,
   containerAt,
+  createBoardTransferMachine,
   insertionFor,
   moveAcrossContainers,
 } from "../src/multi-container";
@@ -363,5 +364,59 @@ describe("multi-container drag end to end", () => {
     expect(session.state.phase).toBe("settling");
     session.settle();
     expect(session.state.phase).toBe("idle");
+  });
+});
+
+describe("createBoardTransferMachine", () => {
+  it("transfers across containers with hysteresis, empty-container fallback, gap retention, and cancel rollback", () => {
+    const machine = createBoardTransferMachine({
+      containers: [left, empty("mid", 220), right],
+      hysteresisPx: 10,
+    });
+
+    // Fix right's x past the 20px gap around mid (220..420) by building a spaced board.
+    const spacedRight = column("right", 440, ["d", "e"]);
+    machine.setContainers([left, empty("mid", 220), spacedRight]);
+
+    const started = machine.start("b");
+    expect(started.phase).toBe("dragging");
+    expect(started.originContainerId).toBe("left");
+    expect(started.currentContainerId).toBe("left");
+
+    // Hover inside left -> stays left.
+    machine.move({ x: 100, y: 120 });
+    expect(machine.snapshot.overContainerId).toBe("left");
+
+    // Move into the gap (x=210) -> preserves previous valid target "left".
+    const overGap = machine.move({ x: 210, y: 120 });
+    expect(overGap.overContainerId).toBe("left");
+
+    // Barely cross into empty "mid" (left edge x=220, point at x=224 -> 4px < hysteresisPx 10):
+    // stays in "left" instead of oscillating on the border.
+    const shallow = machine.move({ x: 224, y: 120 });
+    expect(shallow.currentContainerId).toBe("left");
+
+    // Penetrate deep into empty "mid" -> transfers to "mid" at index 0.
+    const deepMid = machine.move({ x: 280, y: 120 });
+    expect(deepMid.currentContainerId).toBe("mid");
+    expect(deepMid.overContainerId).toBe("mid");
+    expect(deepMid.overIndex).toBe(0);
+    expect(deepMid.containers.map(ids)).toEqual([["a", "c"], ["b"], ["d", "e"]]);
+
+    // Move outside containers with an activeRect mostly overlapping right column -> fallback transfers to right.
+    const rectFallback = machine.move({ x: 430, y: 60 }, rect(430, 10, 180, 50));
+    expect(rectFallback.currentContainerId).toBe("right");
+
+    // Cancel restores initial containers cleanly.
+    const cancelled = machine.cancel();
+    expect(cancelled.phase).toBe("idle");
+    expect(cancelled.containers.map(ids)).toEqual([["a", "b", "c"], [], ["d", "e"]]);
+
+    // Re-run transfer and commit -> persists moved containers.
+    machine.start("a");
+    machine.move({ x: 300, y: 50 });
+    const committed = machine.commit();
+    expect(committed.phase).toBe("idle");
+    expect(committed.containers.map(ids)).toEqual([["b", "c"], ["a"], ["d", "e"]]);
   });
 });

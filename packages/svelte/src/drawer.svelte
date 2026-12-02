@@ -3,8 +3,8 @@
   // the open graph and the swipe math; core's modal-panel binding owns the
   // layer, the focus trap and the scroll lock; Svelte owns the elements and
   // the pointer capture the swipe needs.
-  import { drawerPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { drawerPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import type { Snippet } from "svelte";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
   import Describe from "./describe.svelte";
@@ -19,6 +19,7 @@
     onopenchange = undefined, onOpenChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(drawerPrimitive, () => ({
     open, defaultOpen, modal,
     dismissible: dismissible ?? true,
@@ -27,7 +28,7 @@
     side, size, swipeToDismiss, handleLabel, closeLabel, dismissThreshold,
     reducedMotion,
     onOpenChange: onOpenChange ?? onopenchange,
-  } as never));
+  } as never), _uid);
 
   const description = $derived(
     Array.isArray(children) ? (children as readonly Child[]) : undefined,

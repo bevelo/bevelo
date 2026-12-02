@@ -18,7 +18,7 @@
 
 import { For, createEffect, onCleanup, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { listboxPrimitive } from "@ui-kit/core";
+import { listboxPrimitive } from "@bevelo/core";
 import type {
   IndexedOption,
   ListboxOption,
@@ -27,7 +27,7 @@ import type {
   PrimitiveListboxOptions,
   PrimitiveListboxState,
   ValueChange,
-} from "@ui-kit/core";
+} from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";

@@ -3,10 +3,10 @@
   // the queue, the timers and the dismissal graph; Svelte owns the region.
   // Enter and exit are the adapter's: a fresh toast begins its enter once its
   // element exists, a closing one settles when its transition ends.
-  import { toastPrimitive, toastStatusGlyph } from "@ui-kit/core";
+  import { toastPrimitive, toastStatusGlyph } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
   import Describe from "./describe.svelte";
-  import type { Child } from "@ui-kit/core";
+  import type { Child } from "@bevelo/core";
 
   const NO_MESSAGES: readonly never[] = [];
 
@@ -17,11 +17,12 @@
     onDismiss = undefined, onAction = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(toastPrimitive, () => ({
     messages, label, dismissLabel, position, schedule, now,
     onDismiss: onDismiss ?? ondismiss,
     onAction: onAction ?? onaction,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const items = $derived.by(() => {

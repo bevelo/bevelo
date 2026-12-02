@@ -2,7 +2,7 @@
   // The Svelte adapter for `Toolbar` on the headless path: the primitive owns
   // the roving tab stop and the arrow-key machine; the registry (core's roving
   // focus binding) turns the tab stop into real focus; Svelte owns the row.
-  import { toolbarPrimitive } from "@ui-kit/core";
+  import { toolbarPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import ToolbarItemNode from "./toolbar-item.svelte";
 
@@ -12,11 +12,12 @@
     onClick = undefined, onAction = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(toolbarPrimitive, () => ({
     orientation, disabled, label, items,
     onClick: onClick ?? onclick,
     onAction: onAction ?? onaction,
-  } as never));
+  } as never), _uid);
 
   const state = $derived(handle.state as { focusRequest?: number; activeValue?: string });
 

@@ -4,7 +4,7 @@
 // host disabling the control has to put the element back exactly where it was.
 //
 // The reference kit's pointer session is the same four phases, and so is this
-// kit's own engine (@ui-kit/dnd's pointer sensor): pending until the pointer
+// kit's own engine (@bevelo/dnd's pointer sensor): pending until the pointer
 // travels past a threshold, a second finger ignored, active from then on. The
 // difference is what is *in* the state. The engine's job is to turn device events
 // into drag events, so it carries the pointer and knows nothing about a

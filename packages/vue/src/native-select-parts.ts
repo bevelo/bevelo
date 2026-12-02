@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { nativeSelectPrimitive } from "@ui-kit/core/primitives/native-select";
+import { nativeSelectPrimitive } from "@bevelo/core/primitives/native-select";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

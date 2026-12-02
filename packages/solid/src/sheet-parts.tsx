@@ -24,7 +24,7 @@
 // @stable when the component does.
 
 import type { JSX } from "solid-js";
-import { sheetPrimitive } from "@ui-kit/core/primitives/sheet";
+import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

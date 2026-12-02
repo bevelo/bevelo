@@ -7,10 +7,12 @@
 
 import type { Scheduler } from "./dom";
 
-/** Plain measurements read from a vertical scroller. */
+/** Plain measurements read from a scroller along both axes. */
 export interface ViewportFacts {
   readonly scrollTop: number;
   readonly viewportHeight: number;
+  readonly scrollLeft: number;
+  readonly viewportWidth: number;
 }
 
 export interface ViewportObserverOptions {
@@ -38,6 +40,8 @@ export function observeViewport(
     options.onViewport({
       scrollTop: element.scrollTop,
       viewportHeight: element.clientHeight,
+      scrollLeft: element.scrollLeft,
+      viewportWidth: element.clientWidth,
     });
   };
 
@@ -51,7 +55,7 @@ export function observeViewport(
 
   element.addEventListener("scroll", onScroll, { passive: true });
 
-  const Observer = typeof ResizeObserver === "undefined" ? undefined : ResizeObserver;
+  const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
   const observer = Observer === undefined
     ? undefined
     : new Observer(() => {

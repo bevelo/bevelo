@@ -10,7 +10,7 @@
 // clock:
 //
 // - the motion frames. The track's `percent` is state here; the adapter runs
-//   @ui-kit/motion's `animate` from the current percent to the new index and
+//   @bevelo/motion's `animate` from the current percent to the new index and
 //   writes each frame through `api.setPercent`. A drag sets `dragging`, which is
 //   the adapter's signal to stop the motion and let the pointer own the track;
 //   clearing it is the signal to settle back to the slide on screen.
@@ -41,8 +41,8 @@ import {
   carouselReleaseProbe,
   carouselViewportProbe,
 } from "../bindings/domain-behavior";
-import { createGestureRecognizer } from "@ui-kit/dnd";
-import type { GestureEvent, SwipeDirection } from "@ui-kit/dnd";
+import { createGestureRecognizer } from "@bevelo/dnd";
+import type { GestureEvent, SwipeDirection } from "@bevelo/dnd";
 import {
   dragPoint,
   idleSession,

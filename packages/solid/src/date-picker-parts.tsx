@@ -8,7 +8,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { datePickerPrimitive } from "@ui-kit/core/primitives/date-picker";
+import { datePickerPrimitive } from "@bevelo/core/primitives/date-picker";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
@@ -16,6 +16,7 @@ const parts = createParts(datePickerPrimitive, {
   root: "div",
   clear: "button",
   hint: "span",
+  heading: "span",
   preset: "button",
 });
 
@@ -27,9 +28,11 @@ export const DatePickerRoot = parts.Root;
 export const {
   Clear: DatePickerClear,
   Hint: DatePickerHint,
+  Heading: DatePickerHeading,
   Preset: DatePickerPreset,
 } = parts;
 
 /** The `clear` part. */
 /** The `hint` part. */
+/** The `heading` part. */
 /** The `preset` part. */

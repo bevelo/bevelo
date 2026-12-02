@@ -12,10 +12,10 @@
 
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { resizablePrimitive } from "@ui-kit/core/primitives/resizable";
-import type { PrimitiveResizableOptions } from "@ui-kit/core/primitives/resizable";
-import { isDescriptionList } from "@ui-kit/core";
-import type { Child, PrimitiveOptions, ResizablePanel } from "@ui-kit/core";
+import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
+import type { PrimitiveResizableOptions } from "@bevelo/core/primitives/resizable";
+import { isDescriptionList } from "@bevelo/core";
+import type { Child, PrimitiveOptions, ResizablePanel } from "@bevelo/core";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";

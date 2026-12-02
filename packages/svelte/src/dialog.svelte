@@ -2,8 +2,8 @@
   // The Svelte adapter for `Dialog` and `AlertDialog` on the headless path:
   // Core owns the open graph, dismissal policy, focus trap, scroll lock, and
   // layer stacking via `bindPartAction`; Svelte owns the elements and portal.
-  import { alertDialogPrimitive, dialogPrimitive } from "@ui-kit/core/primitives/dialog";
-  import type { Child } from "@ui-kit/core";
+  import { alertDialogPrimitive, dialogPrimitive } from "@bevelo/core/primitives/dialog";
+  import type { Child } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -33,6 +33,7 @@
 
   const primitive = alert === true ? alertDialogPrimitive : dialogPrimitive;
   const dismissibleDefault = alert === true ? false : true;
+  const _uid = $props.id();
   const handle = usePrimitive(primitive as never, () => ({
     open,
     defaultOpen,
@@ -48,7 +49,7 @@
     onDismissAttempt: onDismissAttempt ?? ondismissattempt,
     onConfirm: onConfirm ?? onconfirm,
     onCancel: onCancel ?? oncancel,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const content = $derived(handle.part("content"));

@@ -10,8 +10,8 @@
 // release.
 
 import type { JSX } from "solid-js";
-import { cardPrimitive } from "@ui-kit/core";
-import type { Child } from "@ui-kit/core";
+import { cardPrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
 

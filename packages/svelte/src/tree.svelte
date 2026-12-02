@@ -4,7 +4,7 @@
   // owns the rows. Focus follows the machine: a prevented default on keydown
   // is the primitive saying the cursor moved, and the DOM probe puts the ring
   // on the row it names.
-  import { treePrimitive } from "@ui-kit/core";
+  import { treePrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
 
   const EMPTY_ITEMS: readonly never[] = [];
@@ -19,12 +19,13 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(treePrimitive, () => ({
     items, expanded, defaultExpanded, selected, disabled, label, indent,
     onChange: onChange ?? onchange,
     onExpandedChange: onExpandedChange ?? onexpandedchange,
     onSelect: onSelect ?? onselect,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as { visibleIds(): readonly string[] };
 

@@ -2,8 +2,8 @@
 // behavior owns validation, change/cancel policy, picker/drop/paste wiring and
 // carrier synchronization; the host owns the visible list and removal markup.
 
-import { createFileInput } from "@ui-kit/core";
-import type { FileInputBinding, FileInputChangeDetails, FileInputOptions, FileInputRejection } from "@ui-kit/core";
+import { createFileInput } from "@bevelo/core";
+import type { FileInputBinding, FileInputChangeDetails, FileInputOptions, FileInputRejection } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 function file(name: string, type = "text/plain", size = 4): File {

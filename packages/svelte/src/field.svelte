@@ -2,8 +2,8 @@
   // The Svelte adapter for `Field` on the headless path: the primitive owns
   // the wiring between label, control, hint and error; Svelte owns the layout.
   // The set variant frames grouped controls; the plain variant captions one.
-  import { fieldPrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { fieldPrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import type { Snippet } from "svelte";
   import { usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
@@ -14,9 +14,10 @@
     parts = undefined, items = undefined, children = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(fieldPrimitive, () => ({
     id, label, hint, error, required, disabled, invalid, valid, parts, items,
-  } as never));
+  } as never), _uid);
 
   interface FieldState {
     label: string;

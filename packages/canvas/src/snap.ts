@@ -9,7 +9,7 @@
 //
 // @experimental — first cut of snapping; may change in any minor release.
 
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 
 /** The default snapping distance, in screen pixels. */
 export const SNAP_THRESHOLD_PX = 6;

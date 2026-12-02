@@ -751,6 +751,7 @@ export const selectPrimitive = definePrimitive<
         attrs: (): Record<string, AttrValue> => ({
           "data-slot": "select",
           "data-state": open ? "open" : "closed",
+          "data-open": open ? "" : undefined,
           "data-disabled": options.disabled === true ? "" : undefined,
           "data-readonly": options.readOnly === true ? "" : undefined,
           "data-invalid": options.invalid === true ? "" : undefined,
@@ -801,6 +802,7 @@ export const selectPrimitive = definePrimitive<
             disabled: options.disabled === true ? true : undefined,
             "data-value": selected.length === 0 ? undefined : selected.join(" "),
             "data-state": open ? "open" : "closed",
+            "data-open": open ? "" : undefined,
             "data-disabled": options.disabled === true ? "" : undefined,
             "data-readonly": options.readOnly === true ? "" : undefined,
             "data-invalid": options.invalid === true ? "" : undefined,
@@ -833,6 +835,7 @@ export const selectPrimitive = definePrimitive<
         attrs: (): Record<string, AttrValue> => ({
           "data-select-value": "",
           "data-slot": "select-value",
+          "data-placeholder": selectedValueOf(state).length === 0 ? "" : undefined,
         }),
       },
       icon: {
@@ -1127,6 +1130,7 @@ export const selectPrimitive = definePrimitive<
           "data-select-panel": "",
           "data-slot": "select-content",
           "data-state": "open",
+          "data-open": "",
           "data-multiple": options.multiple === true ? "" : undefined,
         }),
         bind: (el, ctx) => bindSelectContent(el, ctx),
@@ -1194,5 +1198,20 @@ export const selectPrimitive = definePrimitive<
       },
     };
     return slots;
+  },
+  agent: {
+    slot: ["root", "trigger", "content"],
+    actions: ["open", "close", "toggle", "select", "clear", "setQuery"],
+    contract: ({ api }) => ({
+      state: () => api.value(),
+      restore: (value) => {
+        if (value === "") {
+          api.clear();
+          return true;
+        }
+        api.select(value);
+        return true;
+      },
+    }),
   },
 });

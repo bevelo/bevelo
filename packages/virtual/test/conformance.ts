@@ -1,4 +1,4 @@
-// Conformance suite for @ui-kit/virtual.
+// Conformance suite for @bevelo/virtual.
 //
 // docs/LIBRARY-PARITY.md §3.2: any implementation — this package, or an adapter over
 // TanStack Virtual — is "swappable" when it passes these tests. Each test pins a

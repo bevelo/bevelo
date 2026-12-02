@@ -5,7 +5,7 @@
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JSX } from "solid-js";
-import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 import { TreeGrid } from "../src/tree-grid";
 
 let container: HTMLDivElement | undefined;

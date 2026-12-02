@@ -9,7 +9,7 @@ import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Schedule } from "@ui-kit/core";
+import type { Schedule } from "@bevelo/core";
 import { ContextMenu } from "../src/context-menu";
 import { Menu } from "../src/menu";
 import { TriggerMenu } from "../src/trigger-menu";

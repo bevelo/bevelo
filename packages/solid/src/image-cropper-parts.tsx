@@ -14,7 +14,7 @@
 // @experimental — the composition surface follows the component; it becomes
 // @stable when the component does.
 
-import { imageCropperPrimitive } from "@ui-kit/core/primitives/image-cropper";
+import { imageCropperPrimitive } from "@bevelo/core/primitives/image-cropper";
 import { createParts } from "./headless";
 
 const parts = createParts(imageCropperPrimitive, {

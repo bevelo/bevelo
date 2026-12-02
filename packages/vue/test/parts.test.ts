@@ -4,7 +4,7 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { defineComponent, h } from "vue";
-import { itemPrimitive } from "@ui-kit/core/primitives/item";
+import { itemPrimitive } from "@bevelo/core/primitives/item";
 import { createVuePart, createVuePartsRoot } from "../src/parts";
 
 const ItemRoot = createVuePartsRoot(itemPrimitive);

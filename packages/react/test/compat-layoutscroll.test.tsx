@@ -6,7 +6,7 @@ import { act } from "react";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 import { motion } from "../src/compat";
-import type { LayoutSnapshot } from "@ui-kit/motion";
+import type { LayoutSnapshot } from "@bevelo/motion";
 
 let root: Root | undefined;
 afterEach(() => { act(() => { root?.unmount(); }); root = undefined; document.body.innerHTML = ""; });

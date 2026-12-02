@@ -10,7 +10,7 @@
 // @stable when the component does.
 
 import type { JSX } from "solid-js";
-import { breadcrumbPrimitive } from "@ui-kit/core";
+import { breadcrumbPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessPartProps } from "./headless";
 

@@ -2,7 +2,7 @@
 // primitive. The host owns whether the panel remains in its render tree; the
 // behavior owns trigger activation, ARIA, phase, hidden and inert.
 
-import { bindDisclosure } from "@ui-kit/core";
+import { bindDisclosure } from "@bevelo/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 function renderDisclosure(options: Parameters<typeof bindDisclosure>[2] = {}) {

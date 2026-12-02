@@ -18,8 +18,8 @@
 
 import { For, Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { nativeSelectPrimitive, nativeSelectPrompt } from "@ui-kit/core";
-import type { NativeSelectOption } from "@ui-kit/core";
+import { nativeSelectPrimitive, nativeSelectPrompt } from "@bevelo/core";
+import type { NativeSelectOption } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 

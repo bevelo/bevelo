@@ -4,8 +4,8 @@
   // Svelte owns the rows. Focus follows the machine: a prevented default on
   // keydown is the primitive saying the cursor moved, and the DOM probe puts
   // the ring on the row it names.
-  import { treeGridPrimitive, treeGridColumns, treeGridCellValue } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { treeGridPrimitive, treeGridColumns, treeGridCellValue } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -29,13 +29,14 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(treeGridPrimitive, () => ({
     columns, items, expanded, defaultExpanded, selection, selected, disabled, label, caption,
     stickyHeader, emptyLabel, indent,
     onExpandedChange: onExpandedChange ?? onexpandedchange,
     onChange: onChange ?? onchange,
     onSelectionChange: onSelectionChange ?? onselectionchange,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as { visibleIds(): readonly string[] };
 

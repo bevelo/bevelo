@@ -23,10 +23,9 @@ import type {
   PointerSignal,
   PointerTracker,
   PointerTrackerOptions,
-  RectCache,
   Size,
-} from "@ui-kit/runtime";
-import { createPointerTracker, createRectCache } from "@ui-kit/runtime";
+} from "@bevelo/runtime";
+import { createPointerTracker } from "@bevelo/runtime";
 import { computeAutoscroll } from "../autoscroll";
 import { systemClock } from "../clock";
 import type { Point, Rect } from "../geometry";
@@ -93,8 +92,9 @@ export function createDragController(options: DragControllerOptions): DragContro
   const doc = options.document ?? rootDocument();
   const ownsSpace = options.space === undefined;
   const space: DragSpace = options.space ?? createDragSpace(doc);
-  const ownsCache = options.cache === undefined;
-  const cache: RectCache = options.cache ?? createRectCache(doc);
+  const spaceCache = space.cache();
+  const externalCache =
+    options.cache !== undefined && options.cache !== spaceCache ? options.cache : undefined;
   const frame = options.frame;
   // dnd-kit's sortable default: closestCenter over the droppable rects, the
   // active item's own slot among them. The self-candidate is what keeps "still
@@ -114,6 +114,8 @@ export function createDragController(options: DragControllerOptions): DragContro
   let list: readonly DragItem[] = [];
   /** What the session collides against: the list, plus the droppable-only targets. */
   let candidates: readonly DragItem[] = [];
+  let droppableContainerById = new Map<string, string>();
+  let droppableElementById = new Map<string, Element>();
   /** The active node's id and rect as measured when the drag began. */
   let activeId: string | undefined;
   let activeRect: Rect | undefined;
@@ -180,17 +182,28 @@ export function createDragController(options: DragControllerOptions): DragContro
    * passing under the item, which is what the pinned rect exists to see.
    */
   function measureAll(): void {
-    const droppableIds = new Set(space.droppables().map((node) => node.id));
+    const droppables = space.droppables();
+    const droppableIds = new Set<string>();
+    const nextContainers = new Map<string, string>();
+    const nextElements = new Map<string, Element>();
+    for (const node of droppables) {
+      if (node.disabled === true) continue;
+      droppableIds.add(node.id);
+      if (node.containerId !== undefined) {
+        nextContainers.set(node.id, node.containerId);
+      }
+      nextElements.set(node.id, node.element);
+    }
+    droppableContainerById = nextContainers;
+    droppableElementById = nextElements;
+
     const measured: DragItem[] = [];
+    const seenIds = new Set<string>();
     knownAtMeasure = new Set(space.draggables().map((node) => node.id));
     for (const node of space.draggables()) {
+      seenIds.add(node.id);
       const fresh = space.rectOf(node.id);
       if (fresh === undefined) continue;
-      // rect is always the fresh slot — it is what the item offers as a
-      // collision candidate, its own home included. pinnedRect rides along only
-      // for the active item: the drag delta is measured against the slot the
-      // press activated on, so a scroll moving the list reads as travel through
-      // the slots instead of as the item moving with them.
       const pinned = pinnedRect(node.id);
       measured.push({
         id: node.id,
@@ -200,13 +213,10 @@ export function createDragController(options: DragControllerOptions): DragContro
       });
     }
     list = measured;
-    // A droppable that is not draggable has no place in the list's order, but it is still
-    // something the drag can be over (a bin, a board column): it joins the collision
-    // candidates and nothing else. Rejected alternative: skipping it, which silently makes
-    // every target the host registered on its own undroppable.
+
     const extra: DragItem[] = [];
-    for (const node of space.droppables()) {
-      if (measured.some((item) => item.id === node.id)) continue;
+    for (const node of droppables) {
+      if (node.disabled === true || seenIds.has(node.id)) continue;
       const rect = space.rectOf(node.id);
       if (rect === undefined) continue;
       extra.push({ id: node.id, rect, droppable: true });
@@ -259,8 +269,8 @@ export function createDragController(options: DragControllerOptions): DragContro
     stale = true;
     frame.request();
   };
-  const stopWaitingForSpace = space.cache().onChange(markStale);
-  const stopWaitingForCache = cache.onChange(markStale);
+  const stopWaitingForSpace = spaceCache.onChange(markStale);
+  const stopWaitingForCache = externalCache ? externalCache.onChange(markStale) : NOOP;
 
   const stopRemeasuring = frame.job({
     kind: "read",
@@ -367,8 +377,19 @@ export function createDragController(options: DragControllerOptions): DragContro
           }
         }
       }
+      const scrollTargets = new Set<Element>();
       for (let element = attachment.node.element.parentElement; element !== null; element = element.parentElement) {
-        if (element.scrollHeight <= element.clientHeight + 1 && element.scrollWidth <= element.clientWidth + 1) {
+        scrollTargets.add(element);
+      }
+      const overId = session.state.context.overId;
+      const overElement = overId === undefined ? undefined : droppableElementById.get(overId);
+      for (let element: Element | null = overElement ?? null; element !== null; element = element.parentElement) {
+        scrollTargets.add(element);
+      }
+      for (const element of scrollTargets) {
+        const scrollableY = isScrollableAxis(element, "y");
+        const scrollableX = isScrollableAxis(element, "x");
+        if (!scrollableY && !scrollableX) {
           continue;
         }
         const bounds = element.getBoundingClientRect();
@@ -377,8 +398,8 @@ export function createDragController(options: DragControllerOptions): DragContro
           viewport: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
         });
         if (step === undefined) continue;
-        if (element.scrollHeight > element.clientHeight + 1) element.scrollTop += step.y;
-        if (element.scrollWidth > element.clientWidth + 1) element.scrollLeft += step.x;
+        if (scrollableY) element.scrollTop += step.y;
+        if (scrollableX) element.scrollLeft += step.x;
       }
       // The scroll this tick applied (or a wheel the user applied between ticks)
       // moved every slot; the dragged row's translate has to move with them now,
@@ -469,10 +490,7 @@ export function createDragController(options: DragControllerOptions): DragContro
   /** The container the over node belongs to, as the droppables declare it. */
   function containerOf(overId: string | undefined): string | undefined {
     if (overId === undefined) return undefined;
-    for (const node of space.droppables()) {
-      if (node.id === overId) return node.containerId;
-    }
-    return undefined;
+    return droppableContainerById.get(overId);
   }
 
   function snapshotOf(state: DragState): DragSnapshot {
@@ -803,7 +821,6 @@ export function createDragController(options: DragControllerOptions): DragContro
     session.cancel();
     listeners.clear();
     endPress();
-    if (ownsCache) cache.dispose();
     if (ownsSpace) space.dispose();
   }
 
@@ -863,6 +880,20 @@ function sameOrder(first: readonly string[], second: readonly string[]): boolean
  */
 function rootDocument(): Document | undefined {
   return typeof document === "undefined" ? undefined : document;
+}
+
+/** Whether an element can scroll along the given axis and is not overflow-hidden/clip. */
+function isScrollableAxis(element: Element, axis: "x" | "y"): boolean {
+  const hasExtent =
+    axis === "y"
+      ? element.scrollHeight > element.clientHeight + 1
+      : element.scrollWidth > element.clientWidth + 1;
+  if (!hasExtent) return false;
+  const view = element.ownerDocument.defaultView;
+  if (view === null || typeof view.getComputedStyle !== "function") return true;
+  const style = view.getComputedStyle(element);
+  const overflow = axis === "y" ? style.overflowY : style.overflowX;
+  return overflow !== "hidden" && overflow !== "clip";
 }
 
 /** The viewport a modifier chain is allowed to reason about, in CSS pixels. */

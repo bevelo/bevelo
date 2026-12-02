@@ -1266,4 +1266,8 @@ export const menuPrimitive = definePrimitive<
       },
     } satisfies Record<string, SlotDefinition<PrimitiveMenuOptions, PrimitiveMenuState, PrimitiveMenuApi>>;
   },
+  agent: {
+    slot: ["root", "trigger", "submenu"],
+    actions: ["open", "close", "toggle", "activateItem", "selectItem"],
+  },
 });

@@ -370,6 +370,7 @@ export const tooltipPrimitive = definePrimitive<
           "data-slot": "tooltip-content",
           id,
           "data-state": open ? "open" : "closed",
+          "data-open": open ? "" : undefined,
           // The entry/exit hooks a stylesheet animates with. The adapter's
           // presence observer decides when they are written; this is the only
           // place that turns a phase into an attribute.

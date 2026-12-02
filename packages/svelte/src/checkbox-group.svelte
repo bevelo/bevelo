@@ -2,7 +2,7 @@
   // The Svelte adapter for `CheckboxGroup` on the headless path: the primitive
   // owns the multi-select machine and the roving tab stop; Svelte owns the rows.
   // Focus follows the active id through the DOM probe.
-  import { checkboxGroupPrimitive } from "@ui-kit/core";
+  import { checkboxGroupPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -12,11 +12,12 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(checkboxGroupPrimitive, () => ({
     value, defaultValue, label, items, orientation, disabled,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never), _uid);
 
   const root = $derived(handle.part("root"));
   const rows = $derived(items as readonly { id: string; label: string }[]);

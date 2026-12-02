@@ -13,9 +13,8 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import { createEnvironment, getClientRect } from "@ui-kit/runtime";
-import type { Environment, Rect } from "@ui-kit/runtime";
-import { processFrameLoop } from "./frame";
+import { getClientRect, getDocumentRuntime } from "@bevelo/runtime";
+import type { Rect } from "@bevelo/runtime";
 import { createLanes } from "./lane";
 import { createTrack, type TrackDeps } from "./track";
 import { createValueTrack } from "./bundle";
@@ -58,27 +57,16 @@ interface DerivedEntry {
  * matchMedia listener that nothing will read. One per module graph is the point — a media
  * query per stage would be a media query per component.
  */
-let environment: Environment | null = null;
-
-function inheritedReducedMotion(): boolean {
-  return (environment ?? (environment = createEnvironment())).reducedMotion();
-}
-
-/**
- * The loop a stage uses when it is given none.
- *
- * One per module graph, through ./frame: a second copy here is a second
- * requestAnimationFrame chain, and two chains mean the read-before-write guarantee stops
- * being one guarantee. Lazily, so importing the engine on a server builds nothing.
- */
 /** Creates a stage for an element. One stage per element; the caller owns disposal. */
 export function createStage(element: Element, options: StageOptions = {}): Stage {
-  const frame = options.frame ?? processFrameLoop();
+  const doc = element.ownerDocument;
+  const runtime = getDocumentRuntime(doc ?? undefined);
+  const frame = options.frame ?? runtime.frame;
   const label = options.name === undefined ? "stage" : "stage:" + options.name;
   const writer = createStyleWriter(element);
   // One resolver per stage, shared by every track: a stage that asked the environment
   // per sample would allocate a closure per track per frame.
-  const reducedMotion = options.reducedMotion ?? inheritedReducedMotion;
+  const reducedMotion = options.reducedMotion ?? (() => runtime.env.reducedMotion());
   const tracks: TrackEntry[] = [];
   const valueTracks: ValueTrackEntry[] = [];
   const derived: DerivedEntry[] = [];
@@ -276,7 +264,7 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
       compute: (values: Readonly<Record<string, number>>) => number | string,
     ): DerivedTrack {
       assertLive("register a derived value");
-      if (trackByName.has(name) || derivedByName.has(name)) {
+      if (trackByName.has(name) || valueTrackByName.has(name) || derivedByName.has(name)) {
         throw new Error(
           label + ': "' + name + '" is already registered; track and derived names share one namespace',
         );
@@ -334,12 +322,18 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
 
     jump(name: string, value: number | string): void {
       const names = name === "x" ? [name, "translateX"] : name === "y" ? [name, "translateY"] : [name];
-      const numeric = Number.parseFloat(String(value));
+      const numeric =
+        typeof value === "number"
+          ? value
+          : /^-?(?:\d+\.?\d*|\.\d+)$/.test(value.trim())
+            ? Number(value)
+            : Number.NaN;
       for (const channel of names) {
         if (Number.isFinite(numeric)) trackByName.get(channel)?.track.jump(numeric);
         valueTrackByName.get(channel)?.track.jump(formatDOMValue(channel, value));
       }
       flushNow();
+      if (!disposed) frame.request();
     },
 
     value(name: string): number | string | undefined {

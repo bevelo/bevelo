@@ -39,7 +39,7 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue, Description } from "../description";
-import { ENDING_STYLE_ATTRIBUTE } from "@ui-kit/runtime";
+import { ENDING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
 import {
   bindToastItem,
   bindToastRegion,

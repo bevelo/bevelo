@@ -8,7 +8,7 @@
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { kbdPrimitive } from "@ui-kit/core/primitives/kbd";
+import { kbdPrimitive } from "@bevelo/core/primitives/kbd";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 

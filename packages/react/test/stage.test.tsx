@@ -10,9 +10,9 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
-import { createTrack } from "@ui-kit/motion";
-import type { Policy } from "@ui-kit/motion";
+import { createManualFrameLoop, getDocumentRuntime } from "@bevelo/runtime";
+import { createTrack } from "@bevelo/motion";
+import type { Policy } from "@bevelo/motion";
 import { Stage } from "../src/stage";
 import type { StageHandle } from "../src/stage";
 import { useReducedMotion, useStage, useTrack } from "../src/stage-hooks";
@@ -447,6 +447,7 @@ describe("useTrack", () => {
 
 describe("useReducedMotion", () => {
   it("reads the environment's one media query and follows its change", () => {
+    getDocumentRuntime(document).dispose();
     const listeners = new Set<(event: { matches: boolean }) => void>();
     let reduced = false;
     const query = {
@@ -491,5 +492,6 @@ describe("useReducedMotion", () => {
     });
     expect(mounted.container.textContent).toBe("reducedreduced");
     mounted.unmount();
+    getDocumentRuntime(document).dispose();
   });
 });

@@ -6,13 +6,13 @@
 // @stable — follows semver.
 
 import { useContext, useRef } from "react";
-import { inertiaSegment, springSegment } from "@ui-kit/motion";
-import type { PanGestureInfo } from "@ui-kit/motion";
-import type { FrameLoop } from "@ui-kit/runtime";
-import { createDragController, createDragSpace } from "@ui-kit/dnd";
+import { inertiaSegment, springSegment } from "@bevelo/motion";
+import type { PanGestureInfo } from "@bevelo/motion";
+import type { FrameLoop } from "@bevelo/runtime";
+import { createDragController, createDragSpace } from "@bevelo/dnd";
 import { DragContext } from "./compat-dnd";
 import type { MotionValueFacade } from "./compat-facades";
-import type { Stage } from "@ui-kit/motion";
+import type { Stage } from "@bevelo/motion";
 import { compatFrame, createBrowserDriver } from "./compat-internal";
 import { useIsomorphicLayoutEffect } from "./primitive";
 

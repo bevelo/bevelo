@@ -14,8 +14,8 @@
 
 import { Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { togglePrimitive } from "@ui-kit/core";
-import type { Child, PrimitiveToggleOptions } from "@ui-kit/core";
+import { togglePrimitive } from "@bevelo/core";
+import type { Child, PrimitiveToggleOptions } from "@bevelo/core";
 import { isDescriptionContent, renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 

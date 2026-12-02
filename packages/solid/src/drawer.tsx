@@ -35,13 +35,13 @@
 
 import { createMemo } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child, LayerPhase } from "@ui-kit/core";
-import { drawerPrimitive } from "@ui-kit/core/primitives/drawer";
+import type { Child, LayerPhase } from "@bevelo/core";
+import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
 import type {
   PrimitiveDrawerApi,
   PrimitiveDrawerDismissReason,
   PrimitiveDrawerSide,
-} from "@ui-kit/core/primitives/drawer";
+} from "@bevelo/core/primitives/drawer";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes, hostProps } from "./headless-props";

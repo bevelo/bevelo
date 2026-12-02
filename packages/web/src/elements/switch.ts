@@ -3,7 +3,7 @@
 //
 // @experimental — the distribution's shape may change in any minor release.
 
-import { switchPrimitive } from "@ui-kit/core/primitives/switch";
+import { switchPrimitive } from "@bevelo/core/primitives/switch";
 import { defineStrictElement } from "../strict/element";
 
 export const UiSwitchElement = defineStrictElement(switchPrimitive, {

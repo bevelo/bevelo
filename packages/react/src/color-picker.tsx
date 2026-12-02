@@ -3,13 +3,14 @@
  */
 import { createContext, createElement, Fragment, isValidElement, useContext, useMemo,  } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import type { ColorFormat } from "@ui-kit/core";
-import { colorPickerPrimitive } from "@ui-kit/core/primitives/color-picker";
+import type { ColorFormat } from "@bevelo/core";
+import { colorPickerPrimitive } from "@bevelo/core/primitives/color-picker";
 import type {
   PrimitiveColorPickerApi,
   PrimitiveColorPickerOptions,
   PrimitiveColorPickerState,
-} from "@ui-kit/core/primitives/color-picker";
+} from "@bevelo/core/primitives/color-picker";
+import { hexToRgb, parseColor, rgbToHsv } from "./color";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
@@ -50,6 +51,11 @@ interface ColorPickerRootState {
   readonly state: "open" | "closed";
 }
 
+export type ColorPickerApi = PrimitiveColorPickerApi & {
+  setValue(value: string): void;
+  focus(): void;
+};
+
 /** Props for `ColorPicker`, including the alias prop. */
 export type ColorPickerProps = {
   /** Controlled hex colour. Left out, the picker keeps its own copy. */
@@ -58,6 +64,12 @@ export type ColorPickerProps = {
   defaultValue?: string | undefined;
   /** How the trigger and the field write the colour out. */
   format?: ColorFormat | undefined;
+  /** Colour space selector accepted by composed pickers. */
+  space?: string | undefined;
+  /** Form field metadata. */
+  name?: string | undefined;
+  form?: string | undefined;
+  required?: boolean | undefined;
   disabled?: boolean | undefined;
   /** Accessible name for the trigger, and the stem of the panel's name. */
   label?: string | undefined;
@@ -73,6 +85,8 @@ export type ColorPickerProps = {
   onChange?: ((value: string) => void) | undefined;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
   onValueChange?: ((value: string) => void) | undefined;
+  /** Fires when a colour interaction commits. */
+  onValueCommit?: ((value: string) => void) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the root's element. It receives the part's props and state. */
@@ -80,7 +94,7 @@ export type ColorPickerProps = {
   /** The root element (a composed picker owns no element, so it has none to give). */
   ref?: Ref<HTMLElement> | undefined;
   /** Receives the component's api (`open`, `close`, `value`, ...) while mounted. */
-  controller?: Controller<PrimitiveColorPickerApi> | undefined;
+  controller?: Controller<ColorPickerApi> | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
@@ -212,8 +226,22 @@ export function ColorPicker(props: ComposedColorPickerProps): ReactElement {
 ColorPicker.displayName = "ColorPicker";
 
 /** A controller for a `ColorPicker`: its api, once the picker is mounted. */
-export function createColorPickerController(): Controller<PrimitiveColorPickerApi> {
-  return createController<PrimitiveColorPickerApi>();
+function buildColorPickerApi(api: PrimitiveColorPickerApi): ColorPickerApi {
+  return {
+    ...api,
+    setValue: (next: string) => {
+      const parsed = parseColor(next);
+      const rgba = hexToRgb(parsed ?? next);
+      if (rgba) {
+        api.commit(rgbToHsv(rgba));
+      }
+    },
+    focus: () => {},
+  };
+}
+
+export function createColorPickerController(): Controller<ColorPickerApi> {
+  return createController<ColorPickerApi>();
 }
 
 /** Where the panel sits before the engine writes a transform. */
@@ -225,6 +253,10 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     value,
     defaultValue,
     format,
+    space: _space,
+    name: _name,
+    form: _form,
+    required: _required,
     disabled = false,
     label = "",
     presets,
@@ -232,6 +264,7 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     children: _children,
     onChange,
     onValueChange,
+    onValueCommit: _onValueCommit,
     className,
     style,
     render,
@@ -254,7 +287,8 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
   });
 
   const api = handle.api;
-  useControllerAttach(controller, api);
+  const controllerApi = useMemo(() => buildColorPickerApi(api), [api]);
+  useControllerAttach(controller, controllerApi);
   const state = handle.state as unknown as ColorPickerRootState;
   const open = state.open === true;
   const colors = presets ?? [];
@@ -365,9 +399,14 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
     controller,
     onChange,
     onValueChange,
+    onValueCommit: _onValueCommit,
     value,
     defaultValue,
     format,
+    space: _space,
+    name: _name,
+    form: _form,
+    required: _required,
     disabled,
     label,
   } = props;
@@ -393,7 +432,8 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
   });
 
   const api = handle.api;
-  useControllerAttach(controller, api);
+  const controllerApi = useMemo(() => buildColorPickerApi(api), [api]);
+  useControllerAttach(controller, controllerApi);
   const typed = handle as unknown as ColorPickerHandle_;
 
   useIsomorphicLayoutEffect(() => {

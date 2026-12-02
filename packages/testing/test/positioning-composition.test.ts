@@ -4,7 +4,7 @@
 // Escape and outside presses, rememberFocus hands focus back. Each behavior is
 // one import; the component is the wiring between them.
 
-import { bindDismissals, positionElement, rememberFocus } from "@ui-kit/core";
+import { bindDismissals, positionElement, rememberFocus } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 if (typeof globalThis.PointerEvent === "undefined") {

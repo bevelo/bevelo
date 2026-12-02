@@ -8,7 +8,7 @@ import { act, createRef } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Child } from "@ui-kit/core";
+import type { Child } from "@bevelo/core";
 import { Popover } from "../src/popover";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -70,7 +70,7 @@ afterEach(() => {
   }
   // The layer root is cached per document and reused, so clearing body alone
   // would leave a previous test's panel in the next test's document.
-  for (const root of document.querySelectorAll("[data-example]")) {
+  for (const root of document.querySelectorAll("[data-ui-layer-root]")) {
     root.replaceChildren();
   }
   document.body.innerHTML = "";
@@ -132,7 +132,7 @@ describe("React Popover", () => {
     expect(element?.children).toHaveLength(2);
     expect(element?.firstElementChild?.getAttribute("data-slot")).toBe("content");
     expect(element?.lastElementChild?.getAttribute("data-slot")).toBe("panel-content");
-    expect(element?.parentElement?.hasAttribute("data-example")).toBe(true);
+    expect(element?.parentElement?.hasAttribute("data-ui-layer-root")).toBe(true);
   });
 
   it("renders React children into the content slot even while closed", () => {

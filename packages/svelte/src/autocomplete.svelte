@@ -3,8 +3,8 @@
   // owns the filter machine and the option window; Svelte owns the elements.
   // The input's live value is the machine's: a rejected edit never lands in
   // the DOM. Focus leaving the wrapper entirely closes the list.
-  import { autocompletePrimitive } from "@ui-kit/core";
-  import type { Child } from "@ui-kit/core";
+  import { autocompletePrimitive } from "@bevelo/core";
+  import type { Child } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
@@ -20,6 +20,7 @@
     ...rest
   }: Record<string, unknown> = $props();
 
+  const _uid = $props.id();
   const handle = usePrimitive(autocompletePrimitive, () => ({
     value, defaultValue, query, options, label, showLabel, trigger, optionIcons,
     disabled, loading, filter, id, idSeed,
@@ -27,7 +28,7 @@
     onValueChange: onValueChange ?? onvaluechange,
     onInput: onInput ?? oninput,
     onQueryChange: onQueryChange ?? onquerychange,
-  } as never));
+  } as never), _uid);
 
   const api = handle.api as {
     visible(): readonly string[];

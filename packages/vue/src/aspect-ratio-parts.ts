@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { aspectRatioPrimitive } from "@ui-kit/core/primitives/aspect-ratio";
+import { aspectRatioPrimitive } from "@bevelo/core/primitives/aspect-ratio";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

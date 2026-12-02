@@ -4,7 +4,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Slider } from "../src/slider";
+import { Slider, SliderControl, SliderThumb, SliderTrack } from "../src/slider";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -256,6 +256,51 @@ describe("Slider", () => {
     const view = render(<Slider defaultValue={10} onValueChange={onValueChange} />);
     key(rootOf(view.container), "ArrowRight");
     expect(onValueChange).toHaveBeenLastCalledWith(11);
+    view.unmount();
+  });
+
+  it("tracks window-level pointer moves outside the slider and keeps labeled thumbs accessible", () => {
+    const view = render(
+      <Slider min={0} max={100} defaultValue={25}>
+        <SliderControl>
+          <SliderTrack>
+            <SliderThumb aria-label="Playhead" />
+          </SliderTrack>
+        </SliderControl>
+      </Slider>,
+    );
+    const root = rootOf(view.container);
+    root.getBoundingClientRect = () => ({ ...BOX, toJSON: () => ({}) }) as DOMRect;
+    const thumb = root.querySelector<HTMLElement>("[data-part=thumb]")!;
+    expect(thumb.getAttribute("aria-label")).toBe("Playhead");
+    expect(thumb.getAttribute("aria-hidden")).toBeNull();
+    expect(thumb.getAttribute("style")).toContain("inset-inline: calc(25% - 50%) calc(50% - 25%)");
+
+    pointer(thumb, "pointerdown", 25);
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 80,
+          clientY: 200,
+          pointerId: 1,
+        }),
+      );
+    });
+    expect(root.getAttribute("aria-valuenow")).toBe("80");
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointerup", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 80,
+          clientY: 200,
+          pointerId: 1,
+        }),
+      );
+    });
+    expect(root.getAttribute("data-state")).toBe("idle");
     view.unmount();
   });
 });

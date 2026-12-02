@@ -6,8 +6,8 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { bindDismissals, rememberFocus, trapFocus } from "@ui-kit/dom";
-import type { DismissReason } from "@ui-kit/dom";
+import { bindDismissals, rememberFocus, trapFocus } from "@bevelo/dom";
+import type { DismissReason } from "@bevelo/dom";
 
 export interface FocusLayerApi {
   isOpen(): boolean;

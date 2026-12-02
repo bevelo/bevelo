@@ -20,8 +20,8 @@
 //
 // @experimental — follows the tool layer; the selection colour and margins are the first cut.
 
-import { unionRect } from "@ui-kit/core";
-import type { Point, Rect } from "@ui-kit/core";
+import { unionRect } from "@bevelo/core";
+import type { Point, Rect } from "@bevelo/core";
 import type { CanvasCamera, CanvasElement, CanvasRenderer } from "./types";
 import type { CanvasTool, ToolView } from "./tool";
 import { NO_AREA } from "./geometry";
@@ -131,6 +131,7 @@ export function composeRenderer<T extends CanvasElement>(
 
   /** The outline's painted area: the selected elements' bounds, widened by the outline's reach. */
   const selectionArea = (current: ToolView<T>): Rect => {
+    if (!(current.camera.scale > 0) || !Number.isFinite(current.camera.scale)) return EMPTY;
     const boxes: Rect[] = [];
     for (const id of current.selection.ids()) {
       const element = current.document.get(id);
@@ -162,10 +163,11 @@ export function composeRenderer<T extends CanvasElement>(
     };
   };
 
-  /** The active tool's area. A tool without an overlay claims nothing. */
+  /** The active tool's area. A tool with `drawOverlay` and no `overlayBounds` claims the whole window. */
   const toolArea = (current: ToolView<T>): Rect | undefined => {
     const active = tool();
-    if (active?.drawOverlay === undefined || active.overlayBounds === undefined) return EMPTY;
+    if (active?.drawOverlay === undefined) return EMPTY;
+    if (active.overlayBounds === undefined) return undefined;
     return active.overlayBounds(current);
   };
 

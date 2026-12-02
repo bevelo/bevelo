@@ -73,7 +73,11 @@ function factoryFor(policy: Policy): ResolvedPolicy {
     withTiming(build, timing);
   switch (policy.type) {
     case "spring":
-      return { kind: "spring", build: timed((input) => springSegment(policy, input)) };
+      return {
+        kind: "spring",
+        ...(policy.restDistance === undefined ? {} : { restDistance: policy.restDistance }),
+        build: timed((input) => springSegment(policy, input)),
+      };
     case "tween":
       return { kind: "tween", build: timed((input) => tweenSegment(policy, input)) };
     case "keyframes":
@@ -123,7 +127,11 @@ export function resolvePolicy(
     timing.repeatType !== undefined ||
     timing.repeatDelayMs !== undefined;
   if (!hasTiming) return resolved;
-  return { kind: resolved.kind, build: withTiming(resolved.build, timing) };
+  return {
+    kind: resolved.kind,
+    ...(resolved.restDistance === undefined ? {} : { restDistance: resolved.restDistance }),
+    build: withTiming(resolved.build, timing),
+  };
 }
 
 /**

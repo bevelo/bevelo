@@ -7,7 +7,7 @@
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { otpInputPrimitive } from "@ui-kit/core/primitives/otp-input";
+import { otpInputPrimitive } from "@bevelo/core/primitives/otp-input";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

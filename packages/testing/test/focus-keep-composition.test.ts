@@ -2,7 +2,7 @@
 // keepFocus covers framework replacement timing; bindPressKeepsFocus covers
 // pointer focus theft in a combobox-style region.
 
-import { bindPressKeepsFocus, keepFocus } from "@ui-kit/core";
+import { bindPressKeepsFocus, keepFocus } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 afterEach(() => {
