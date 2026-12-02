@@ -152,7 +152,7 @@ export { ToggleGroup } from "./toggle-group";
 export type { ToggleGroupProps } from "./toggle-group";
 export { Toggle } from "./toggle";
 export type { ToggleProps } from "./toggle";
-export { TokenInput } from "./token-input";
+export { TokenInput, createTokenInputController } from "./token-input";
 export type { TokenInputProps } from "./token-input";
 export { Toolbar, createToolbarController } from "./toolbar";
 export type { ToolbarProps } from "./toolbar";

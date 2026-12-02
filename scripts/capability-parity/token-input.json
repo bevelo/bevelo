@@ -1,0 +1,40 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": [
+        "controller"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "submit": {
+      "react": [
+        "onSubmit"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "readOnly": {
+      "react": [
+        "readOnly"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "renderToken": {
+      "react": [
+        "renderToken"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

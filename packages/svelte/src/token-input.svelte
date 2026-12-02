@@ -15,6 +15,10 @@
         option?: Snippet<[string]> | undefined;
         /** The remove button's mark on each chip. */
         removeIcon?: string | Snippet | undefined;
+        /** Shows the tokens but refuses every add and remove, staying focusable. */
+        readOnly?: boolean | undefined;
+        /** Enter in an empty editor: the tokens, as `{ id, type, value, label }` values. */
+        onSubmit?: ((value: { id: string; type: string; value: string; label: string }[]) => void) | undefined;
       },
       HTMLDivElement
     > {}
@@ -26,6 +30,7 @@
   // Svelte owns the chips. Focus is the machine's: a prevented default inside
   // the chips is it saying where the ring goes.
   import { tokenInputPrimitive } from "@bevelo/core";
+  import type { PrimitiveTokenInputApi } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   const NO_TOKENS: readonly PrimitiveToken[] = [];
@@ -36,8 +41,13 @@
     token,
     option,
     removeIcon = "×",
+    readOnly = false,
+    onSubmit,
     ...rest
   }: TokenInputProps = $props();
+
+  const tokenValues = (tokens: readonly PrimitiveToken[]) =>
+  tokens.map((token) => ({ id: token.id, type: "token", value: token.id, label: token.label }));
 
   const split = $derived(splitOptions(tokenInputPrimitive, rest));
   const _uid = $props.id();
@@ -49,6 +59,7 @@
       tokens,
       inputValue,
       onChange: (next: readonly PrimitiveToken[]) => {
+        if (readOnly) return;
         tokens = next;
         reportTokens?.(next);
       },
@@ -58,6 +69,25 @@
       },
     };
   }, _uid);
+
+  let editorElement: HTMLInputElement | undefined = $state();
+  const kernel = handle.api as PrimitiveTokenInputApi;
+
+  /** The primitive's api plus `getValue`, `getLabel`, `removeToken` and `focus`. */
+  export function api() {
+    return {
+      ...kernel,
+      getValue: () => tokenValues(kernel.tokens()),
+      getLabel: () => kernel.tokens().map((entry) => entry.label).join(", "),
+      removeToken: (id: string) => kernel.remove(id),
+      focus: () => editorElement?.focus(),
+    };
+  }
+
+  function submitOnEnter(event: KeyboardEvent): void {
+    if (event.key !== "Enter" || event.isComposing || (editorElement?.value ?? "") !== "") return;
+    onSubmit?.(tokenValues(kernel.tokens()));
+  }
 
   const root = $derived(handle.part("root"));
   const chips = $derived(handle.part("chips"));
@@ -78,12 +108,12 @@
           {@const chip = handle.part("input-token", { index })}
           {@const remove = handle.part("input-token-remove", { index })}
           {#if chip}
-            <svelte:element this={chip.tag} {...partProps(chip)}><span data-token-label="">{#if token}{@render token(entry)}{:else}{entry.label}{/if}</span>{#if remove}<svelte:element this={remove.tag} {...partProps(remove)}>{#if typeof removeIcon === "function"}{@render removeIcon()}{:else}{removeIcon}{/if}</svelte:element>{/if}</svelte:element>
+            <svelte:element this={chip.tag} {...partProps(chip)}><span data-token-label="">{#if token}{@render token(entry)}{:else}{entry.label}{/if}</span>{#if remove}<svelte:element this={remove.tag} {...partProps(remove, readOnly ? { disabled: true } : {})}>{#if typeof removeIcon === "function"}{@render removeIcon()}{:else}{removeIcon}{/if}</svelte:element>{/if}</svelte:element>
           {/if}
         {/each}
       </svelte:element>
     {/if}
-    {#if editor}<svelte:element this={editor.tag} use:bindPartAction={{ handle, name: "input-editor", revision: handle.revision }} {...partProps(editor)}></svelte:element>{/if}
+    {#if editor}<svelte:element this={editor.tag} bind:this={editorElement} use:bindPartAction={{ handle, name: "input-editor", revision: handle.revision }} {...partProps(editor, { onkeydowncapture: submitOnEnter, ...(readOnly ? { readonly: true } : {}) })}></svelte:element>{/if}
     {#if listbox}
       <svelte:element this={listbox.tag} {...partProps(listbox)}>
         {#each visible as suggestion, index (index)}
