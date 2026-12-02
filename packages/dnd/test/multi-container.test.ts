@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { Rect } from "../src/geometry";
-import type { BoardMove, BoardState, Container } from "../src/multi-container";
+import type { Rect } from "../src/pure/geometry";
+import type { BoardMove, BoardState, Container } from "../src/pure/multi-container";
 import {
   applyBoardMove,
   containerAt,
   createBoardTransferMachine,
   insertionFor,
   moveAcrossContainers,
-} from "../src/multi-container";
-import { applySort } from "../src/sortable";
-import type { DragItem } from "../src/sortable";
-import { closestCenter } from "../src/collision";
-import { createDragSession } from "../src/session";
-import { createPointerSensor } from "../src/sensors";
+} from "../src/pure/multi-container";
+import { applySort } from "../src/pure/sortable";
+import type { DragItem } from "../src/pure/sortable";
+import { closestCenter } from "../src/pure/collision";
+import { createDragSession } from "../src/pure/session";
+import { createPointerSensor } from "../src/pure/sensors";
 
 const rect = (x: number, y: number, width: number, height: number): Rect => ({
   x,

@@ -26,18 +26,18 @@ import type {
   Size,
 } from "@bevelo/runtime";
 import { createPointerTracker } from "@bevelo/runtime";
-import { computeAutoscroll } from "../autoscroll";
-import { systemClock } from "../clock";
-import type { Point, Rect } from "../geometry";
-import type { ModifierFrame } from "../modifiers";
-import { withModifiers } from "../modifiers";
-import type { DragSession, DragState } from "../session";
-import { createDragSession } from "../session";
-import type { PointerSensorEvent, PointerSensorState } from "../sensors";
-import { createPointerSensor } from "../sensors";
-import type { DragItem } from "../sortable";
-import { applySort } from "../sortable";
-import { closestCenter } from "../collision";
+import { computeAutoscroll } from "../pure/autoscroll";
+import { systemClock } from "../pure/clock";
+import type { Point, Rect } from "../pure/geometry";
+import type { ModifierFrame } from "../pure/modifiers";
+import { withModifiers } from "../pure/modifiers";
+import type { DragSession, DragState } from "../pure/session";
+import { createDragSession } from "../pure/session";
+import type { PointerSensorEvent, PointerSensorState } from "../pure/sensors";
+import { createPointerSensor } from "../pure/sensors";
+import type { DragItem } from "../pure/sortable";
+import { applySort } from "../pure/sortable";
+import { closestCenter } from "../pure/collision";
 import { sortablePlan } from "./plan";
 import { createDragSpace } from "./space";
 import type {

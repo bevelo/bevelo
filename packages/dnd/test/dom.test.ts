@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { announceDrag, draggedPreview, measureRects, observeRects, startAutoscroll } from "../src/dom";
-import type { MeasuredSource } from "../src/dom";
+import { announceDrag, draggedPreview, measureRects, observeRects, startAutoscroll } from "../src/live/dom-helpers";
+import type { MeasuredSource } from "../src/live/dom-helpers";
 
 type Box = { x: number; y: number; width: number; height: number };
 

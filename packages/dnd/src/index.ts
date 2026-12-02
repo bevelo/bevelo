@@ -17,7 +17,7 @@ export type {
   CollisionInput,
   SpatialIndex,
   Strategy,
-} from "./collision";
+} from "./pure/collision";
 export {
   closestCenter,
   closestCorners,
@@ -28,12 +28,12 @@ export {
   pointerWithin,
   rectIntersection,
   withHysteresis,
-} from "./collision";
+} from "./pure/collision";
 
-export type { Clock } from "./clock";
-export { systemClock } from "./clock";
+export type { Clock } from "./pure/clock";
+export { systemClock } from "./pure/clock";
 
-export type { Point, Rect, Size } from "./geometry";
+export type { Point, Rect, Size } from "./pure/geometry";
 export {
   center,
   clampPoint,
@@ -43,10 +43,10 @@ export {
   intersectionArea,
   rectContains,
   translateRect,
-} from "./geometry";
+} from "./pure/geometry";
 
-export type { AutoscrollInput } from "./autoscroll";
-export { computeAutoscroll } from "./autoscroll";
+export type { AutoscrollInput } from "./pure/autoscroll";
+export { computeAutoscroll } from "./pure/autoscroll";
 
 export type {
   ActiveKeyboardState,
@@ -69,8 +69,8 @@ export type {
   PressedPointerState,
   SensorReducer,
   SensorResult,
-} from "./sensors";
-export { createDragInputSensor, createKeyboardSensor, createPointerSensor } from "./sensors";
+} from "./pure/sensors";
+export { createDragInputSensor, createKeyboardSensor, createPointerSensor } from "./pure/sensors";
 
 export type {
   DragContext,
@@ -78,8 +78,8 @@ export type {
   DragSession,
   DragSessionOptions,
   DragState,
-} from "./session";
-export { createDragSession } from "./session";
+} from "./pure/session";
+export { createDragSession } from "./pure/session";
 
 export type {
   DragItem,
@@ -87,7 +87,7 @@ export type {
   SortingInput,
   SortingStrategy,
   SortingTransform,
-} from "./sortable";
+} from "./pure/sortable";
 export {
   applyMultiSort,
   applySort,
@@ -95,9 +95,9 @@ export {
   rectSortingStrategy,
   sortingStrategy,
   verticalSortingStrategy,
-} from "./sortable";
+} from "./pure/sortable";
 
-export type { AutoscrollBindingOptions, DraggedPreview, DraggedPreviewOptions, MeasuredSource } from "./dom";
+export type { AutoscrollBindingOptions, DraggedPreview, DraggedPreviewOptions, MeasuredSource } from "./live/dom-helpers";
 export {
   announceDrag,
   startAutoscroll,
@@ -106,11 +106,11 @@ export {
   measureRects,
   observeLayoutRects,
   observeRects,
-} from "./dom";
+} from "./live/dom-helpers";
 
 // dnd.modifiers: a pure rect transform applied to the proposed position before the
 // session resolves a target, so collision, sortable order and preview all agree.
-export type { Modifier, ModifierFrame, ModifierSensorSet, ModifierState } from "./modifiers";
+export type { Modifier, ModifierFrame, ModifierSensorSet, ModifierState } from "./pure/modifiers";
 export {
   applyModifiers,
   axisLock,
@@ -118,7 +118,7 @@ export {
   restrictToWindow,
   snapToGrid,
   withModifiers,
-} from "./modifiers";
+} from "./pure/modifiers";
 
 // dnd.multi-container: which container a point is in, where the item would land in
 // it, and the board state that results. The session stays container-agnostic.
@@ -133,7 +133,7 @@ export type {
   Container,
   Insertion,
   ItemRect,
-} from "./multi-container";
+} from "./pure/multi-container";
 export {
   applyBoardMove,
   axisOf,
@@ -141,7 +141,7 @@ export {
   createBoardTransferMachine,
   insertionFor,
   moveAcrossContainers,
-} from "./multi-container";
+} from "./pure/multi-container";
 
 
 // dnd.gestures: what a pointer did — tap, long-press, swipe, drag or pinch — from
@@ -153,14 +153,14 @@ export type {
   GestureRecognizer,
   GestureResult,
   SwipeDirection,
-} from "./gestures";
-export { createGestureRecognizer, recognize } from "./gestures";
+} from "./pure/gestures";
+export { createGestureRecognizer, recognize } from "./pure/gestures";
 
 // dnd.reorder: the permutation a one-item move produces, the centre-to-centre
 // offsets that animate it, and the midpoint slot a point drops into. Pure
 // rectangles and indices, so a list can render a move without a drag session.
-export type { ReorderMove, ReorderOffset } from "./reorder";
-export { dropIndexAt, moveWithin, reorder } from "./reorder";
+export type { ReorderMove, ReorderOffset } from "./pure/reorder";
+export { dropIndexAt, moveWithin, reorder } from "./pure/reorder";
 
 // dnd.spatial: arrow keys as "the candidate in that direction", for boards and
 // maps where document order is not the visual order. Directions are physical;
@@ -170,8 +170,8 @@ export type {
   NearestInDirectionOptions,
   SpatialCandidate,
   SpatialMoveOptions,
-} from "./spatial";
-export { nearestInDirection, spatialMove } from "./spatial";
+} from "./pure/spatial";
+export { nearestInDirection, spatialMove } from "./pure/spatial";
 
 
 // dnd.live: the DOM half. A registry of the nodes that exist, one controller per drag
@@ -200,6 +200,6 @@ export type { DragSelection, DragSelectionDrop, DragSelectionOptions } from "./l
 
 // Two helpers a commit handler and a row's inline style reach for: the array move and
 // the transform string.
-export { arrayMove } from "./reorder";
-export { transformCss } from "./transform";
-export type { CssTransform } from "./transform";
+export { arrayMove } from "./pure/reorder";
+export { transformCss } from "./pure/transform";
+export type { CssTransform } from "./pure/transform";

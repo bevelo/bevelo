@@ -8,8 +8,8 @@ import {
   intersectionArea,
   rectContains,
   translateRect,
-} from "../src/geometry";
-import type { Rect } from "../src/geometry";
+} from "../src/pure/geometry";
+import type { Rect } from "../src/pure/geometry";
 
 const rect = (x: number, y: number, width: number, height: number): Rect => ({
   x,

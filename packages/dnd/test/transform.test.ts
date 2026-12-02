@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { transformCss } from "../src/transform";
+import { transformCss } from "../src/pure/transform";
 
 // transformCss is what a host writes into style.transform. The strings are asserted
 // exactly rather than parsed, because a host's inline style depends on the exact string.

@@ -5,15 +5,15 @@
   "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
   "exports": {
     ".": "./src/index.ts",
-    "./reorder": "./src/reorder.ts",
-    "./spatial": "./src/spatial.ts",
-    "./collision": "./src/collision.ts",
-    "./geometry": "./src/geometry.ts",
-    "./modifiers": "./src/modifiers.ts",
-    "./multi-container": "./src/multi-container.ts",
-    "./sensors": "./src/sensors.ts",
-    "./session": "./src/session.ts",
-    "./sortable": "./src/sortable.ts"
+    "./reorder": "./src/pure/reorder.ts",
+    "./spatial": "./src/pure/spatial.ts",
+    "./collision": "./src/pure/collision.ts",
+    "./geometry": "./src/pure/geometry.ts",
+    "./modifiers": "./src/pure/modifiers.ts",
+    "./multi-container": "./src/pure/multi-container.ts",
+    "./sensors": "./src/pure/sensors.ts",
+    "./session": "./src/pure/session.ts",
+    "./sortable": "./src/pure/sortable.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

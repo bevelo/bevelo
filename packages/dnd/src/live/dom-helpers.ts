@@ -5,11 +5,11 @@
 // @experimental — may change in any minor release.
 
 import { getTransformAgnosticClientRect } from "@bevelo/runtime";
-import { computeAutoscroll } from "./autoscroll";
-import { systemClock } from "./clock";
-import type { Clock } from "./clock";
-import type { Point, Rect } from "./geometry";
-import type { DragItem } from "./sortable";
+import { computeAutoscroll } from "../pure/autoscroll";
+import { systemClock } from "../pure/clock";
+import type { Clock } from "../pure/clock";
+import type { Point, Rect } from "../pure/geometry";
+import type { DragItem } from "../pure/sortable";
 
 /** A DOM element plus the identity the session knows it by. */
 export interface MeasuredSource {

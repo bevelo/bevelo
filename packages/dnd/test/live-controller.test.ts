@@ -2,10 +2,10 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ManualFrameLoop, RectCache, Size } from "@bevelo/runtime";
 import { createManualFrameLoop } from "@bevelo/runtime";
-import { axisLock } from "../src/modifiers";
-import { pointerWithin } from "../src/collision";
-import type { Modifier, ModifierState } from "../src/modifiers";
-import type { Point, Rect } from "../src/geometry";
+import { axisLock } from "../src/pure/modifiers";
+import { pointerWithin } from "../src/pure/collision";
+import type { Modifier, ModifierState } from "../src/pure/modifiers";
+import type { Point, Rect } from "../src/pure/geometry";
 import { createDragController } from "../src/live/controller";
 import type {
   DragController,
