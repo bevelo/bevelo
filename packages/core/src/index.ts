@@ -1396,12 +1396,18 @@ export type {
 
 export type {
   ToastApi,
+  ToastInput,
   ToastMessage,
   ToastPosition,
   ToastSchedule,
   ToastScheduleHandle,
   ToastStatus,
+  Toaster,
+  ToasterItem,
+  ToasterOptions,
+  ToasterStatus,
 } from "./primitives/toast-logic";
+export { createToaster } from "./primitives/toast-logic";
 
 // Specialised inputs.
 export {
@@ -2459,6 +2465,18 @@ export type {
   ToggleGroupBindingOptions,
   ToggleGroupBindingType,
 } from "./bindings/toggle-group";
+export { bindOverlayTrigger, connectOverlay, createOverlayController } from "./bindings/overlay-controller";
+export type {
+  OverlayConnection,
+  OverlayController,
+  OverlayControllerState,
+  OverlayHandlers,
+  OverlayHost,
+  OverlayOpenOptions,
+  OverlayResult,
+  OverlayTriggerBinding,
+  OverlayTriggerOptions,
+} from "./bindings/overlay-controller";
 export { createHoverPopup } from "./bindings/hover-popup";
 export type {
   HoverPopupBinding,
