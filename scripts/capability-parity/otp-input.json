@@ -11,8 +11,8 @@
     }
   },
   "reactOnly": {
-    "maxLength": "React's alias for `length`, which every adapter accepts",
-    "onValueCommit": "React's alias for `onComplete`, which every adapter reports",
+    "maxLength": "names the same cell count as `length`, which every adapter accepts",
+    "onValueCommit": "reports the same completed code as `onComplete`, which every adapter reports",
     "OTPInput": "an upper-case alias export of OtpInput",
     "OTPInputGroup": "arranges cells in hand-built markup; `groupSize` renders the grouped layout in every adapter, and the Vue and Solid parts layers (OtpInputGroupPart) place groups by hand",
     "OTPInputSeparator": "a dash between hand-built groups; `groupSize` renders the separators in every adapter, Svelte's `separator` snippet replaces the mark, and the Vue and Solid parts layers export OtpInputSeparatorPart",
