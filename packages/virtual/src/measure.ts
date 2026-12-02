@@ -235,8 +235,8 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
  *
  * The two differ by one fact: `total()` is a method here and a property there, and that
  * is exactly the kind of difference that silently reads a function as a size: `index.total`
- * returned `Function`, the window's arithmetic produced `NaN`, and every offset came back
- * zero. One adapter, exported, so the grid and the DOM layer cannot each get it subtly wrong.
+ * would be a function, the window's arithmetic would produce `NaN`, and every offset would
+ * come back zero. One adapter, exported, so the grid and the DOM layer cannot each get it subtly wrong.
  */
 export function toRangeIndex(index: SizeIndex | RangeIndex): RangeIndex {
   // Already a range index: `total` is a number rather than the method `SizeIndex` publishes.
