@@ -1,15 +1,17 @@
 # Architecture
 
-`ui-next` separates pure interaction/state logic from DOM effects and framework rendering across a strict dependency boundary.
+Bevelo separates pure interaction and state logic from DOM effects and framework rendering, across dependency tiers that `scripts/check-deps.mjs` enforces.
 
 ```
-@bevelo/styles / @bevelo/icons / @bevelo/runtime / @bevelo/date    (zero UI deps)
+tier 0  @bevelo/{runtime,date,icons,styles}                     foundations, no internal deps
           │
-@bevelo/virtual / @bevelo/dnd / @bevelo/motion / @bevelo/dom         (pure logic + live DOM bindings)
+tier 1  @bevelo/{motion,virtual,dnd,date-fns,dom,canvas}        engines, usable on their own
           │
-@bevelo/core                                                         (kernel, primitives, bindings, agent)
+tier 2  @bevelo/core                                            kernel, primitives, bindings, agent
           │
-@bevelo/{react,vue,solid,svelte,web}                                 (thin framework adapters)
+tier 3  @bevelo/{web,shortcuts,testing}                         above the kernel
+          │
+tier 4  @bevelo/{react,vue,solid,svelte}                        framework adapters
 ```
 
 ---
@@ -44,13 +46,16 @@ Every component behavior is authored once with `definePrimitive(...)`:
 
 ## 3. Agent Surface (`@bevelo/core/agent`)
 
-`bindPart` automatically registers every mounted primitive host with `registerAgentComponent`, tracks kit-owned form/input elements via `registerAgentElement`, and notifies `observe()` subscribers via `notifyAgentCommit` on commits and `live` updates. `snapshot`, `query`, `act`, `observe`, `createHistory`, and `agentTools` operate uniformly over any `definePrimitive` instance without a separate compatibility renderer.
+`bindPart` automatically registers every mounted primitive host with `registerAgentComponent`, tracks kit-owned form/input elements via `registerAgentElement`, and notifies `observe()` subscribers via `notifyAgentCommit` on commits and `live` updates. `snapshot`, `query`, `act`, `observe`, `createHistory`, and `agentTools` operate uniformly over any `definePrimitive` instance.
 
 ---
 
 ## 4. Verification Gates (`pnpm verify`)
 
-1. `pnpm typecheck` — workspace-wide TypeScript check across all 20 packages and apps.
-2. `pnpm test` — unit, integration, render-count, SSR, and DOM tests across `@bevelo/*`.
-3. Static & architectural gates: `check:deps`, `check:purity`, `check:migration` (strict primitive boundary), `check:stability`, `check:parts`, `check:parity`, `check:exports`, `check:framework-exports`, `check:css`, `check:size`.
-4. Runtime & browser gates: `check:ssr`, `check:a11y`, `check:examples`, `check:browser`, `check:reorder`, and `coverage`.
+1. `pnpm typecheck` — every package and app.
+2. `pnpm check:hygiene` — comments and docs describe the current code, not its history.
+3. `pnpm test` — unit, integration, render-count, SSR and DOM tests, including per-adapter schema-coverage tests that require every component to accept every option its primitive declares.
+4. Static and architectural gates: `check:deps`, `check:purity`, `check:svelte-bindings`, `check:svelte-part-names`, `check:payload-fallbacks`, `check:stability`, `check:parts`, `check:parity`, `check:exports`, `check:framework-exports`, `check:size`, `check:css`.
+5. Server and accessibility gates: `check:ssr`, `check:a11y`.
+6. Packaging: `build:packages` builds every package to `dist/`, and `check:packed-types` installs the packed tarballs into a scratch project and type-checks every published subpath as a strict consumer.
+7. Browser gates: `check:examples`, `check:browser`, `check:reorder`, then `coverage`.
