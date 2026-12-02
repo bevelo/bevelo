@@ -4,7 +4,7 @@ export function mount(root: HTMLElement) {
   const link = document.createElement("a");
   link.href = "#profile";
   link.textContent = "@ada";
-  const card = document.createElement("ui-hover-card");
+  const card = document.createElement("bevelo-hover-card");
   card.label = "Ada Lovelace";
   card.anchor = () => link;
   card.innerHTML = "<strong>Ada Lovelace</strong><p>Wrote the first published program.</p>";

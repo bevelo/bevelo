@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type RadioRootProps = HeadlessRootPropsOf<typeof radioPrimitive>;
+export type RadioRootPartProps = HeadlessRootPropsOf<typeof radioPrimitive>;
 
 const parts = createParts(radioPrimitive, {
   root: "div",
@@ -27,14 +27,14 @@ const parts = createParts(radioPrimitive, {
   input: "input",
 });
 
-export const RadioRoot = parts.Root;
+export const RadioRootPart = parts.Root;
 
 export const {
   Group: RadioGroupPart,
-  Label: RadioLabel,
-  Radio: RadioSurface,
-  Indicator: RadioIndicator,
-  Input: RadioInput,
+  Label: RadioLabelPart,
+  Radio: RadioSurfacePart,
+  Indicator: RadioIndicatorPart,
+  Input: RadioInputPart,
 } = parts;
 
 /** The `group` part. */

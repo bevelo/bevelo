@@ -173,12 +173,13 @@ function itemsOf(options: PrimitiveNavigationMenuOptions): readonly NavigationMe
   return options.items ?? [];
 }
 
-/** The open value in effect: the host's, or the uncontrolled copy. */
+/** The open value in effect: the host's, or the uncontrolled copy. An empty id is closed. */
 function openOf(
   state: PrimitiveNavigationMenuState,
   options: PrimitiveNavigationMenuOptions,
 ): string | undefined {
-  return options.openId ?? state.openId;
+  const id = options.openId ?? state.openId;
+  return id === "" ? undefined : id;
 }
 
 /** The open section the viewport can actually show. */
@@ -232,7 +233,10 @@ export const navigationMenuPrimitive = definePrimitive<
   },
   controlled: ["openId"],
   state: (options) => ({
-    openId: options.openId,
+    // The uncontrolled copy. A host's `openId` is never copied here: the latch
+    // keeps the copy unwritten while the host controls, so a copied value would
+    // stay open after the host sent `undefined` to close.
+    openId: undefined,
     tabStop: itemsOf(options)[0]?.id,
     focusToken: 0,
     focusTarget: undefined,
@@ -242,6 +246,9 @@ export const navigationMenuPrimitive = definePrimitive<
   }),
   api: ({ get, set, options, emit }) => {
     const open = (): string | undefined => openOf(get(), options());
+    // Controlled from the first `openId` the host sends; `undefined` afterwards
+    // means closed, not uncontrolled.
+    let controlled = options().openId !== undefined;
 
     // One pending hover open at a time. A second trigger replaces the first, and
     // leaving the one that scheduled it calls it off. The generation counter is
@@ -273,7 +280,8 @@ export const navigationMenuPrimitive = definePrimitive<
       const details = createDetails({ reason, ...(event === undefined ? {} : { event }) });
       emit("onOpenChange", next, details);
       // A controlled bar reports and nothing else; its open comes from props.
-      if (options().openId !== undefined || details.canceled) {
+      if (options().openId !== undefined) controlled = true;
+      if (controlled || details.canceled) {
         return;
       }
       cancelPending();

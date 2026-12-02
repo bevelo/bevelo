@@ -133,8 +133,6 @@ export type PrimitiveSelectOptions = {
   defaultOpen?: boolean;
   /** Reports a new selection. */
   onChange?: PrimitiveSelectValueChange;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: PrimitiveSelectValueChange;
   /** Reports a panel state change. */
   onOpenChange?: (open: boolean) => void;
   /** Reports that the clear button cleared the selection. */
@@ -490,7 +488,6 @@ export const selectPrimitive = definePrimitive<
     open: "boolean",
     defaultOpen: "boolean",
     onChange: "callback",
-    onValueChange: "callback",
     onOpenChange: "callback",
     onClear: "callback",
     id: "id",
@@ -498,7 +495,6 @@ export const selectPrimitive = definePrimitive<
   },
   live: ["active"],
   controlled: ["value", "open"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     open: (options.open ?? options.defaultOpen === true) === true && options.disabled !== true,
     value: options.value !== undefined ? options.value : options.defaultValue,

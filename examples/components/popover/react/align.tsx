@@ -18,7 +18,7 @@ function Example() {
       {aligns.map((align) => (
         <Popover key={align.value}>
           <PopoverTrigger>{align.label}</PopoverTrigger>
-          <PopoverContent align={align.value} sideOffset={8}>
+          <PopoverContent align={align.value} offset={8}>
             <PopoverTitle>Delivery window</PopoverTitle>
             <PopoverDescription>
               Arrives Tuesday between 9 AM and noon.

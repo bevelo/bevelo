@@ -9,24 +9,24 @@ Input is a single-line text field. The browser already owns typing, selection an
 
 ## Usage
 
-`label` becomes `aria-label` — for a visible caption use [`Field`](/docs/components/field) and pass the `id` and `describedBy` it hands out. `type` is one of `text`, `email`, `password`, `search`, `tel`, `url`; `autocomplete` and `inputMode` are forwarded verbatim. `onValueChange` reports every edit; `onEnter` fires on Enter without preventing the default, so a surrounding form still submits.
+`label` becomes `aria-label` — for a visible caption use [`Field`](/docs/components/field) and pass the `id` and `describedBy` it hands out. `type` is one of `text`, `email`, `password`, `search`, `tel`, `url`; `autocomplete` and `inputMode` are forwarded verbatim. `onChange` reports every edit; `onEnter` fires on Enter without preventing the default, so a surrounding form still submits.
 
 ```html
-<ui-input
+<bevelo-input
   label="Search"
   type="search"
   placeholder="Type and press Enter"
   autocomplete="off"
-></ui-input>
+></bevelo-input>
 ```
 
 ```ts
-input.addEventListener("ui-change", (event) => console.log((event as CustomEvent).detail));
-input.addEventListener("ui-enter", (event) => console.log("submitted", (event as CustomEvent).detail));
+input.addEventListener("bevelo-change", (event) => console.log((event as CustomEvent).detail));
+input.addEventListener("bevelo-enter", (event) => console.log("submitted", (event as CustomEvent).detail));
 ```
 
 <ComponentExample name="input/basic"
-  caption={"Uncontrolled: defaultValue starts it, onValueChange reports every keystroke, and Enter reports the value the host would submit."} />
+  caption={"Uncontrolled: defaultValue starts it, onChange reports every keystroke, and Enter reports the value the host would submit."} />
 
 ## Controlled and Uncontrolled
 
@@ -34,7 +34,7 @@ input.addEventListener("ui-enter", (event) => console.log("submitted", (event as
 
 ```ts
 input.value = "";
-input.addEventListener("ui-change", (event) => {
+input.addEventListener("bevelo-change", (event) => {
   input.value = (event as CustomEvent).detail as string;
 });
 ```
@@ -46,11 +46,11 @@ input.addEventListener("ui-change", (event) => {
 The root is always a wrapper `div` with the control inside it — an `input` cannot contain a button — which is also why `clearable` can be toggled after mount without losing the value or caret.
 
 ```html
-<ui-input label="Tags" clearable></ui-input>
+<bevelo-input label="Tags" clearable></bevelo-input>
 ```
 
 ```ts
-input.addEventListener("ui-clear", () => console.log("cleared"));
+input.addEventListener("bevelo-clear", () => console.log("cleared"));
 ```
 
 ## Validation and Field

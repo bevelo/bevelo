@@ -1,4 +1,4 @@
-// <ui-separator> — strict custom element: the primitive owns the role,
+// <bevelo-separator> — strict custom element: the primitive owns the role,
 // orientation and name; the element owns the one node.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -7,7 +7,7 @@ import { separatorPrimitive } from "@bevelo/core/primitives/separator";
 import { defineStrictElement } from "../strict/element";
 
 export const UiSeparatorElement = defineStrictElement(separatorPrimitive, {
-  tag: "ui-separator",
+  tag: "bevelo-separator",
   bindings: {
     orientation: "text",
     decorative: "boolean",
@@ -19,6 +19,6 @@ export const UiSeparatorElement = defineStrictElement(separatorPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-separator": InstanceType<typeof UiSeparatorElement>;
+    "bevelo-separator": InstanceType<typeof UiSeparatorElement>;
   }
 }

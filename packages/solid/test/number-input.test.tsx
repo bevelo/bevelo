@@ -142,7 +142,7 @@ describe("Solid NumberInput", () => {
     expect(carrier?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("keeps a controlled value and reports through a lone alias", () => {
+  it("keeps a controlled value and reports the step", () => {
     const onChange = vi.fn();
     const [value, setValue] = createSignal(3);
     const view = renderView(() => (
@@ -153,28 +153,18 @@ describe("Solid NumberInput", () => {
     expect(controlOf(view).value).toBe("3");
     setValue(4);
     expect(controlOf(view).value).toBe("4");
-
-    const onValueChange = vi.fn();
-    dispose?.();
-    dispose = undefined;
-    document.body.innerHTML = "";
-    const aliased = renderView(() => (
-      <NumberInput defaultValue={1} onValueChange={onValueChange} />
-    ));
-    clickWithDetail(aliased.querySelector('[data-step="up"]')!, 0);
-    expect(onValueChange).toHaveBeenCalledWith(2);
   });
 
   it("locks a readOnly field against gestures", () => {
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     const view = renderView(() => (
-      <NumberInput readOnly defaultValue={3} onValueChange={onValueChange} />
+      <NumberInput readOnly defaultValue={3} onChange={onChange} />
     ));
     const control = controlOf(view);
     expect(control.readOnly).toBe(true);
     key(control, "ArrowUp");
     clickWithDetail(view.querySelector('[data-step="up"]')!, 0);
-    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
     expect(controlOf(view).value).toBe("3");
   });
 });

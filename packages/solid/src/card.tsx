@@ -93,10 +93,10 @@ export function Card(props: CardProps): JSX.Element {
 }
 
 export {
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardRoot,
-  CardTitle,
+  CardActionPart,
+  CardContentPart,
+  CardDescriptionPart,
+  CardFooterPart,
+  CardRootPart,
+  CardTitlePart,
 } from "./card-parts";

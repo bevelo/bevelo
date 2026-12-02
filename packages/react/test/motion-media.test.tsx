@@ -250,12 +250,12 @@ describe("ImageCropper", () => {
     view.unmount();
   });
 
-  it("keeps a controlled zoom while reporting the gesture", () => {
+  it("keeps a controlled zoom while reporting the zoom the gesture applies", () => {
     const onChange = vi.fn();
     const view = render(<ImageCropper zoom={2} onChange={onChange} />);
     click(query(view.container, "[data-zoom=in]"));
     expect(query(view.container, "[data-slot=image-cropper]").getAttribute("data-zoom")).toBe("2");
-    expect(onChange.mock.calls.at(-1)?.[0]).toMatchObject({ zoom: 2 });
+    expect(onChange.mock.calls.at(-1)?.[0]).toMatchObject({ zoom: 2.25 });
     view.rerender(<ImageCropper zoom={2.5} onChange={onChange} />);
     expect(query(view.container, "[data-slot=image-cropper]").getAttribute("data-zoom")).toBe("2.5");
     view.unmount();
@@ -313,7 +313,7 @@ describe("Carousel", () => {
   it("advances on the next button and the arrow keys", () => {
     const onChange = vi.fn();
     const view = render(
-      <Carousel label="Gallery" reducedMotion onIndexChange={onChange}>
+      <Carousel label="Gallery" reducedMotion onChange={onChange}>
         {SLIDES}
       </Carousel>,
     );

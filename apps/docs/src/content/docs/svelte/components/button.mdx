@@ -1,6 +1,6 @@
 ---
 title: "Button"
-description: "A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. A promise returned from onPress turns the button pending and refuses further presses until it settles."
+description: "A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. A promise returned from onClick turns the button pending and refuses further presses until it settles."
 ---
 
 <ComponentMeta component="button" />
@@ -9,10 +9,10 @@ Button renders a native `button` and adds what it doesn't do on its own: it stay
 
 ## Usage
 
-Pass `label` for the text, or `children` when the content is richer than a string. `onPress` runs on activation and receives the event plus a details object whose `source` is `"mouse"`, `"keyboard"` or `"programmatic"`. Bind it with `onPress`.
+Pass `label` for the text, or `children` when the content is richer than a string. `onClick` runs on activation and receives the event plus a details object whose `source` is `"mouse"`, `"keyboard"` or `"programmatic"`. Bind it with `onClick`.
 
 ```svelte
-<Button label="Save" onPress={(event, details) => save(details.source)} />
+<Button label="Save" onClick={(event, details) => save(details.source)} />
 ```
 
 <ComponentExample name="button/basic"
@@ -22,7 +22,7 @@ Pass `label` for the text, or `children` when the content is richer than a strin
   caption={"The first button leaves the tab order; the second keeps it with aria-disabled so a keyboard user can reach it and hear why it cannot run."} />
 
 <ComponentExample name="button/pending"
-  caption={"A promise from onPress keeps the button busy for its duration; the log counts the saves, and every press meanwhile is ignored."} />
+  caption={"A promise from onClick keeps the button busy for its duration; the log counts the saves, and every press meanwhile is ignored."} />
 
 <ComponentExample name="button/children"
   caption={"children replaces label. The Svelte adapter accepts it as the `children` prop, a description list; a framework element is not a valid Child."} />
@@ -32,12 +32,12 @@ Pass `label` for the text, or `children` when the content is richer than a strin
 
 ## Pending
 
-Return a Promise from `onPress` and the button stays pending until it settles: `aria-busy`, `data-state="pending"`, and further presses are refused by the state machine rather than by a guard in your handler. It keeps focus the whole time.
+Return a Promise from `onClick` and the button stays pending until it settles: `aria-busy`, `data-state="pending"`, and further presses are refused by the state machine rather than by a guard in your handler. It keeps focus the whole time.
 
 ```svelte
 <Button
   label="Save"
-  onPress={() => new Promise((resolve) => setTimeout(resolve, 1500))}
+  onClick={() => new Promise((resolve) => setTimeout(resolve, 1500))}
 />
 ```
 
@@ -64,7 +64,7 @@ After one second it announces "Loading" through a polite live region; quick acti
 <Button label="Reset" type="reset" />
 ```
 
-The button tracks the Promise returned by its own `onPress`, not one from the form's submit handler. For an async submit handler, keep your own pending flag and set `disabled` while it runs, with `focusableWhenDisabled` so the button keeps focus.
+The button tracks the Promise returned by its own `onClick`, not one from the form's submit handler. For an async submit handler, keep your own pending flag and set `disabled` while it runs, with `focusableWhenDisabled` so the button keeps focus.
 
 ## Keyboard
 

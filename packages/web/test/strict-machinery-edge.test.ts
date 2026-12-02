@@ -31,7 +31,7 @@ describe("host callback properties", () => {
     flush();
     expect(calls.length).toBeGreaterThan(0);
     const events: unknown[] = [];
-    element.addEventListener("ui-open-change", (event) => events.push((event as CustomEvent).detail));
+    element.addEventListener("bevelo-open-change", (event) => events.push((event as CustomEvent).detail));
     (element as unknown as { api: { close(): void } }).api.close();
     flush();
     expect(events.length).toBeGreaterThan(0);
@@ -59,14 +59,14 @@ describe("hydration focus restoration edge cases", () => {
   it("hydrates without throwing when the client tree has no node at the focused position", async () => {
     const { defineStrictElement } = await import("../src/strict/element");
     const { buttonPrimitive } = await import("@bevelo/core/primitives/button");
-    document.body.innerHTML = '<ui-edge-probe hydrate><div><span><button type="button">deep</button></span></div></ui-edge-probe>';
-    const host = document.body.querySelector("ui-edge-probe") as HTMLElement;
+    document.body.innerHTML = '<bevelo-edge-probe hydrate><div><span><button type="button">deep</button></span></div></bevelo-edge-probe>';
+    const host = document.body.querySelector("bevelo-edge-probe") as HTMLElement;
     const deep = host.querySelector("button") as HTMLButtonElement;
     deep.focus();
     expect(document.activeElement).toBe(deep);
 
     defineStrictElement(buttonPrimitive, {
-      tag: "ui-edge-probe",
+      tag: "bevelo-edge-probe",
       bindings: { label: "text" },
       events: {},
       compose: ({ part }) => [part("root", ["flat"])],

@@ -74,7 +74,7 @@ function Example() {
   return (
     <NavigationMenu
       aria-label="Main"
-      onValueChange={(value) => log(value ? `Showing ${value}` : "Closing")}
+      onOpenChange={(value) => log(value ? `Showing ${value}` : "Closing")}
     >
       <NavigationMenuList>
         <NavigationMenuItem value="guides">
@@ -114,7 +114,7 @@ function Example() {
           </NavigationMenuContent>
         </NavigationMenuItem>
       </NavigationMenuList>
-      <NavigationMenuViewport sideOffset={8} data-variant="slide" />
+      <NavigationMenuViewport offset={8} data-variant="slide" />
     </NavigationMenu>
   )
 }

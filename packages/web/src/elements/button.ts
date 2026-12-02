@@ -1,4 +1,4 @@
-// <ui-button> — the button as a strict custom element: the headless primitive
+// <bevelo-button> — the button as a strict custom element: the headless primitive
 // owns the press machine, the attributes and the parts; the element owns every
 // node. The composition renders once into light DOM and patches in place, so a
 // label edit does not recreate the button and steal its focus.
@@ -13,8 +13,8 @@ import { buttonPrimitive } from "@bevelo/core/primitives/button";
 import { defineStrictElement } from "../strict/element";
 import type { StrictElementClass } from "../strict/element";
 
-export const UiButtonElement: StrictElementClass<typeof buttonPrimitive, { onClick: "ui-click" }> = defineStrictElement(buttonPrimitive, {
-  tag: "ui-button",
+export const UiButtonElement: StrictElementClass<typeof buttonPrimitive, { onClick: "bevelo-click" }> = defineStrictElement(buttonPrimitive, {
+  tag: "bevelo-button",
   bindings: {
     disabled: "boolean",
     focusableWhenDisabled: "boolean",
@@ -23,7 +23,7 @@ export const UiButtonElement: StrictElementClass<typeof buttonPrimitive, { onCli
     label: "text",
   },
   events: {
-    onClick: "ui-click",
+    onClick: "bevelo-click",
   },
   compose: ({ part, slot, options }) => {
     const label = typeof options.label === "string" ? options.label : "";
@@ -35,6 +35,6 @@ export const UiButtonElement: StrictElementClass<typeof buttonPrimitive, { onCli
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-button": InstanceType<typeof UiButtonElement>;
+    "bevelo-button": InstanceType<typeof UiButtonElement>;
   }
 }

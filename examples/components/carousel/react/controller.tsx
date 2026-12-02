@@ -29,7 +29,7 @@ function Example() {
           Show the Last Slide
         </button>
       </div>
-      <Carousel aria-label="Featured" controller={carousel} drag={false}>
+      <Carousel aria-label="Featured" controller={carousel} swipe={false}>
         <CarouselViewport>
           <CarouselContent>
             {slides.map((slide) => (

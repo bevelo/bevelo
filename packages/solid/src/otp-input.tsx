@@ -48,8 +48,6 @@ export type OtpInputProps = {
   /** Called once each time the code becomes complete. */
   onComplete?: ((value: string) => void) | undefined;
   onChange?: ((value: string) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: string) => void) | undefined;
   /** Id prefix for the cells (`${id}-cell-<index>`); none is generated. */
   id?: string | undefined;
   /** Cells per visual group; 0 renders one unbroken row. */
@@ -76,7 +74,6 @@ const OPTION_KEYS = [
   "type",
   "onComplete",
   "onChange",
-  "onValueChange",
   "id",
   "groupSize",
   "render",
@@ -123,9 +120,7 @@ export function OtpInput(props: OtpInputProps): JSX.Element {
     name: local.name ?? "",
     type: local.type ?? "numeric",
     ...(local.onComplete === undefined ? {} : { onComplete: local.onComplete }),
-    // Both names go in; the kernel folds the alias and calls it once.
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
     ...(local.id === undefined ? {} : { id: local.id }),
     groupSize: local.groupSize ?? 0,
   }));

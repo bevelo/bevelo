@@ -81,8 +81,6 @@ export type TreeGridProps = {
   onExpandedChange?: (ids: string[]) => void;
   /** Reports the next selected ids; the host owns what follows. */
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onSelectionChange?: (ids: string[]) => void;
   class?: string;
   /** The React spelling, accepted for hosts porting a wrapper. */
   className?: string;
@@ -109,7 +107,6 @@ const OWNED = [
   "indent",
   "onExpandedChange",
   "onChange",
-  "onSelectionChange",
   "render",
   "ref",
 ] as const;
@@ -242,9 +239,6 @@ export function TreeGrid(props: TreeGridProps): JSX.Element {
       ? {}
       : { onExpandedChange: local.onExpandedChange }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onSelectionChange === undefined
-      ? {}
-      : { onSelectionChange: local.onSelectionChange }),
   });
 
   const handle = usePrimitive(treeGridPrimitive, options);
@@ -339,5 +333,5 @@ export function TreeGrid(props: TreeGridProps): JSX.Element {
   );
 }
 
-export { TreeGridRoot, TreeGridCaption, TreeGridHead, TreeGridBody } from "./tree-grid-parts";
-export type { TreeGridRootProps } from "./tree-grid-parts";
+export { TreeGridRootPart, TreeGridCaptionPart, TreeGridHeadPart, TreeGridBodyPart } from "./tree-grid-parts";
+export type { TreeGridRootPartProps } from "./tree-grid-parts";

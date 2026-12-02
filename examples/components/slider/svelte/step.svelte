@@ -16,6 +16,6 @@
 </script>
 
 <div class="stack">
-  <Slider label="Completion" min={0} max={1} step={0.1} value={value} onValueChange={changed} />
+  <Slider label="Completion" min={0} max={1} step={0.1} value={value} onChange={changed} />
   <p data-log>value: {value.toFixed(1)}</p>
 </div>

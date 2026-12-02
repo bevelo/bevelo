@@ -20,7 +20,7 @@ function Example() {
       {sides.map(({ side, label }) => (
         <Tooltip key={side}>
           <TooltipTrigger>{label}</TooltipTrigger>
-          <TooltipContent side={side} align="start" sideOffset={8}>
+          <TooltipContent side={side} align="start" offset={8}>
             <TooltipArrow />
             أضف إلى المكتبة
           </TooltipContent>

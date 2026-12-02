@@ -12,8 +12,6 @@
         children?: Snippet | readonly Child[] | undefined;
         /** The trailing button was pressed. */
         onButtonClick?: ((event: Event | undefined) => void) | undefined;
-        /** Svelte's lowercase spelling of `onButtonClick`. */
-        onbuttonclick?: ((event: Event | undefined) => void) | undefined;
       },
       HTMLDivElement
     > {}
@@ -28,7 +26,7 @@
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
-  let { onButtonClick, onbuttonclick, children, ...rest }: InputGroupProps = $props();
+  let { onButtonClick, children, ...rest }: InputGroupProps = $props();
 
   let disposed = false;
   onDestroy(() => {
@@ -47,7 +45,7 @@
       contentSlot: false,
       onClick: (event: unknown) => {
         if (disposed) return;
-        const handler = onButtonClick ?? onbuttonclick;
+        const handler = onButtonClick;
         if (handler === undefined) return;
         handler(typeof Event !== "undefined" && event instanceof Event ? event : undefined);
       },

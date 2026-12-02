@@ -18,6 +18,6 @@
 </script>
 
 <div class="stack">
-  <Input label="Quantity" inputMode="numeric" value={value} onValueChange={changed} />
+  <Input label="Quantity" inputMode="numeric" value={value} onChange={changed} />
   <p class="muted" data-log>value prop "{value}"</p>
 </div>

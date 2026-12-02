@@ -1,4 +1,4 @@
-// <ui-checkbox-group> — strict custom element: one checkbox per item with a
+// <bevelo-checkbox-group> — strict custom element: one checkbox per item with a
 // shared group label and roving focus. Form-associated: each checked item's
 // id is one entry under the host's `name`.
 //
@@ -10,10 +10,10 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiCheckboxGroupElement = defineStrictElement(checkboxGroupPrimitive, {
-  tag: "ui-checkbox-group",
+  tag: "bevelo-checkbox-group",
   form: formField("value", "selected"),
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, options }) => {
     const items = (options.items ?? []) as readonly CheckboxGroupItem[];
@@ -28,6 +28,6 @@ export const UiCheckboxGroupElement = defineStrictElement(checkboxGroupPrimitive
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-checkbox-group": InstanceType<typeof UiCheckboxGroupElement>;
+    "bevelo-checkbox-group": InstanceType<typeof UiCheckboxGroupElement>;
   }
 }

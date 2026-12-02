@@ -40,7 +40,7 @@ function Example() {
           Focus
         </button>
       </div>
-      <Command controller={palette} onAction={(value) => log(`Ran ${value}`)}>
+      <Command controller={palette} onRun={(value) => log(`Ran ${value}`)}>
         <CommandInput aria-label="Search commands" />
         <CommandList>
           <CommandPage>

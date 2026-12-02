@@ -80,35 +80,17 @@ describe("Solid NativeSelect", () => {
     expect(colliding.querySelector("option")?.textContent).toBe("Any");
   });
 
-  it("keeps its own value and reports the choice through either alias", () => {
+  it("keeps its own value and reports the choice once", () => {
     const onChange = vi.fn();
-    const onValueChange = vi.fn();
     const view = renderView(() => (
-      <NativeSelect
-        options={countries}
-        defaultValue="gb"
-        onChange={onChange}
-        onValueChange={onValueChange}
-      />
+      <NativeSelect options={countries} defaultValue="gb" onChange={onChange} />
     ));
     const select = selectOf(view);
     expect(select.value).toBe("gb");
     choose(select, "fr");
-    // The canonical name wins when the host passes both: one gesture, one call.
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith("fr");
-    expect(onValueChange).not.toHaveBeenCalled();
     expect(selectOf(view).value).toBe("fr");
-
-    const aliasOnly = vi.fn();
-    dispose?.();
-    dispose = undefined;
-    document.body.innerHTML = "";
-    const aliased = renderView(() => (
-      <NativeSelect options={countries} onValueChange={aliasOnly} />
-    ));
-    choose(selectOf(aliased), "gb");
-    expect(aliasOnly).toHaveBeenCalledWith("gb");
   });
 
   it("keeps a controlled value the host did not accept", () => {

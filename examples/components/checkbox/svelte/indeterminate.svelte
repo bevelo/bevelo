@@ -29,14 +29,14 @@
     label="All permissions"
     checked={all}
     indeterminate={mixed}
-    onCheckedChange={parentChanged}
+    onChange={parentChanged}
   />
   <div class="stack">
     {#each permissions as permission (permission)}
       <Checkbox
         label={permission}
         checked={selected.includes(permission)}
-        onCheckedChange={(next) => childChanged(permission, next)}
+        onChange={(next) => childChanged(permission, next)}
       />
     {/each}
   </div>

@@ -352,7 +352,6 @@ const PART_INTERNALS = new Set([
   "children",
   "render",
   "handle",
-  "as",
   "index",
   "scope",
   "tag",
@@ -924,8 +923,6 @@ export type HeadlessRootProps<Options extends PrimitiveOptions> = PrimitiveInput
   render?: HeadlessPartRender<Record<string, unknown>>;
   /** Render the root as this tag instead of the primitive's. */
   tag?: string;
-  /** Solid-spelling alias for `tag`. */
-  as?: string;
   /** Render the root under the layer root (an overlay's own root). */
   portal?: boolean;
   // The tag is the host's choice, so the ref's element type is not knowable
@@ -949,8 +946,6 @@ export type HeadlessPartProps = {
   scope?: string;
   /** Render the part as this tag instead of the primitive's. */
   tag?: string;
-  /** Solid-spelling alias for `tag`. */
-  as?: string;
   /** Render the part under the layer root. */
   portal?: boolean;
   ref?: unknown;
@@ -986,7 +981,7 @@ export type HeadlessParts<
  * and listeners on it.
  *
  * A tag is either a string or `{ tag?, portal? }`; a part prop of the same name
- * (`tag`/`as`, `portal`) wins over the definition, and `index`/`scope` select a
+ * (`tag`, `portal`) wins over the definition, and `index`/`scope` select a
  * repetition. `Root` routes props by `primitive.optionNames`: anything else is
  * an element prop, so `aria-*`, `class`, `ref` and data attributes reach the
  * element rather than the primitive.
@@ -1031,7 +1026,6 @@ export function createParts<
       "children",
       "render",
       "handle",
-      "as",
       "index",
       "scope",
       "tag",
@@ -1047,7 +1041,7 @@ export function createParts<
     const definition = definitions["root"];
     const partOptions: PartOptions = {
       get tag() {
-        const value = specials["tag"] ?? specials["as"];
+        const value = specials["tag"];
         return typeof value === "string" ? value : definitionTag(definition);
       },
       get portal() {
@@ -1094,7 +1088,6 @@ export function createParts<
         "children",
         "render",
         "handle",
-        "as",
         "index",
         "scope",
         "tag",
@@ -1116,7 +1109,7 @@ export function createParts<
           return typeof specials["scope"] === "string" ? specials["scope"] : undefined;
         },
         get tag() {
-          const value = specials["tag"] ?? specials["as"];
+          const value = specials["tag"];
           return typeof value === "string" ? value : definitionTag(definition);
         },
         get portal() {

@@ -52,7 +52,7 @@ function Example() {
   const log = useLog()
   return (
     <div data-slot="stack">
-      <Command items={commands} onAction={(value) => log(`Ran ${value}`)}>
+      <Command items={commands} onRun={(value) => log(`Ran ${value}`)}>
         <CommandInput
           aria-label="Search commands"
           placeholder="Type a command…"

@@ -9,7 +9,7 @@ ToggleGroup is a row of toggle buttons that are each pressed or not, with one ta
 
 ## Usage
 
-`items` is the button list — `{ value, label }` rows with optional `disabled` and `icon`. `type` is `"single"` (the default — one pressed at a time, like a radio set but announced as toggles) or `"multiple"` (any combination stays pressed). `defaultValue` seeds the pressed list, `value` makes it controlled, `onValueChange` reports the next list, `orientation` picks the arrow axis, and `label` names the group.
+`items` is the button list — `{ value, label }` rows with optional `disabled` and `icon`. `type` is `"single"` (the default — one pressed at a time, like a radio set but announced as toggles) or `"multiple"` (any combination stays pressed). `defaultValue` seeds the pressed list, `value` makes it controlled, `onChange` reports the next list, `orientation` picks the arrow axis, and `label` names the group.
 
 ```tsx
 <ToggleGroup
@@ -20,7 +20,7 @@ ToggleGroup is a row of toggle buttons that are each pressed or not, with one ta
     { value: "underline", label: "Underline" },
   ]}
   defaultValue={["bold"]}
-  onValueChange={(values) => console.log(values)}
+  onChange={(values) => console.log(values)}
 />
 ```
 

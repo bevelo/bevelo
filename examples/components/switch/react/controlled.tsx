@@ -21,7 +21,7 @@ function Example() {
         Wi-Fi
         <Switch
           checked={checked}
-          onCheckedChange={(next) => {
+          onChange={(next) => {
             setChecked(next)
             log(`${next ? "On" : "Off"}`)
           }}

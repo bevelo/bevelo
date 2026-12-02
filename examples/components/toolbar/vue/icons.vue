@@ -38,7 +38,7 @@
 
 <template>
   <div class="stack">
-    <Toolbar label="Zoom and history" :items="items" @action="changed" />
+    <Toolbar label="Zoom and history" :items="items" @click="changed" />
     <p class="muted" data-log>last action: {{ log }}</p>
   </div>
 </template>

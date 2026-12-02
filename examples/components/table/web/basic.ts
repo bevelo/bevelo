@@ -2,7 +2,7 @@ import "@bevelo/web/elements/table";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
-  const table = document.createElement("ui-table");
+  const table = document.createElement("bevelo-table");
   table.label = "Invoices";
   table.caption = "Invoices this month";
   table.selection = "multiple";
@@ -16,8 +16,8 @@ export function mount(root: HTMLElement) {
     { id: "2", cells: ["INV-002", "Globex", "860"] },
     { id: "3", cells: ["INV-003", "Initech", "2,400"] },
   ];
-  table.addEventListener("ui-sort-change", (event) => log(root, "sort: " + JSON.stringify(event.detail)));
-  table.addEventListener("ui-change", (event) => {
+  table.addEventListener("bevelo-sort-change", (event) => log(root, "sort: " + JSON.stringify(event.detail)));
+  table.addEventListener("bevelo-change", (event) => {
     table.selected = event.detail;
     log(root, "selected: " + event.detail.join(", "));
   });

@@ -1,11 +1,11 @@
 ---
 title: "Popover"
-description: "A floating panel anchored to a trigger, for content that is more than a tooltip but less than a dialog. The panel is portalled and positioned; open makes it controlled, defaultOpen seeds the uncontrolled state, and onOpenChange reports every request to change it."
+description: "A floating panel anchored to a trigger, for content that is more than a tooltip but less than a dialog. The panel is portalled and positioned; open makes it controlled, defaultOpen seeds the uncontrolled state, and @open-change reports every request to change it."
 ---
 
 <ComponentMeta component="popover" />
 
-Popover is a floating panel anchored to a trigger, for content that is more than a [tooltip](/docs/components/tooltip) but less than a [dialog](/docs/components/dialog). The panel is portalled and positioned so it escapes clipping ancestors, and its content is a `Child[]` description tree rather than JSX — plain elements convert, components do not mount inside it; `open` makes it controlled, `defaultOpen` seeds the uncontrolled state, and `onOpenChange` reports every request to change it.
+Popover is a floating panel anchored to a trigger, for content that is more than a [tooltip](/docs/components/tooltip) but less than a [dialog](/docs/components/dialog). The panel is portalled and positioned so it escapes clipping ancestors, and its content is a `Child[]` description tree rather than JSX — plain elements convert, components do not mount inside it; `open` makes it controlled, `defaultOpen` seeds the uncontrolled state, and `@open-change` reports every request to change it.
 
 ## Usage
 
@@ -38,7 +38,7 @@ A popover does not trap focus or block the page: `modal={false}` (the default) l
   caption={"placement asks for a side and offset sets the gap to the anchor in pixels. The engine flips the panel to the opposite side when there is no room, so placement is a preference rather than a promise."} />
 
 <ComponentExample name="popover/disabled"
-  caption={"disabled refuses the open instead of toggling it: the trigger still runs its own handler, the panel stays hidden, and onOpenChange is never called."} />
+  caption={"disabled refuses the open instead of toggling it: the trigger still runs its own handler, the panel stays hidden, and @open-change is never called."} />
 
 ## Keyboard
 

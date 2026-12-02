@@ -13,9 +13,6 @@
   }
 
   /* A comment box at the bottom, like a chat composer, with room above it for the list. */
-  :scope[data-example="trigger-menu/positioning"] {
-    justify-content: flex-end;
-  }
 
   [data-slot="trigger-menu-input"] {
     box-sizing: border-box;

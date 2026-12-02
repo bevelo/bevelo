@@ -48,7 +48,7 @@ function Example() {
       aria-label="Brand color"
       format={format}
       value={value}
-      onValueChange={setValue}
+      onChange={setValue}
     >
       <ColorPickerArea>
         <ColorPickerAreaThumb />

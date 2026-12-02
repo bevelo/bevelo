@@ -23,7 +23,7 @@ export function Example() {
         options={produce}
         placeholder="Pick one"
         placement="bottom-start"
-        onValueChange={(value) => setLog(value === undefined ? "nothing chosen" : String(value))}
+        onChange={(value) => setLog(value === undefined ? "nothing chosen" : String(value))}
       />
       <p data-log>{log()}</p>
     </div>

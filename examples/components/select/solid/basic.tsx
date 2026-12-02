@@ -22,7 +22,7 @@ export function Example() {
         options={sizes}
         defaultValue="medium"
         clearable
-        onValueChange={(value) => setLog("value: " + (value === null || value === undefined ? "cleared" : String(value)))}
+        onChange={(value) => setLog("value: " + (value === null || value === undefined ? "cleared" : String(value)))}
         onOpenChange={(open) => setLog(open ? "panel opened" : "panel closed")}
         onClear={() => setLog("cleared through the clear button")}
       />

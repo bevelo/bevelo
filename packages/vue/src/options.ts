@@ -10,8 +10,7 @@
 //   host leaves it out.
 // - **Event options become emits.** `onOpenChange` is the `openChange` event
 //   (`@open-change` in a template), with the primitive's payload as the event's
-//   arguments. An option and the aliases it answers to (`onChange` and
-//   `onValueChange`) all emit on the same gesture.
+//   arguments.
 // - **Models.** `{ modelValue: ["value", "onChange"] }` makes `v-model` drive the
 //   `value` option and emit `update:modelValue` with the event's first argument;
 //   `{ open: ["open", "onOpenChange"] }` makes `v-model:open` work. The option's
@@ -25,8 +24,8 @@
 
 import { getCurrentInstance, onBeforeUpdate, shallowRef } from "vue";
 import type { PropType } from "vue";
-import { canonicalEventName, propKindOf, unwatched } from "@bevelo/core";
-import type { PrimitiveFactory, PrimitiveInput, PrimitiveOptions, PropSpec } from "@bevelo/core";
+import { propKindOf } from "@bevelo/core";
+import type { PrimitiveFactory, PrimitiveOptions, PropSpec } from "@bevelo/core";
 
 type AnyFunction = (...args: never[]) => unknown;
 
@@ -122,24 +121,6 @@ function isEventOption(name: string, spec: PropSpec): boolean {
   return propKindOf(spec) === "callback" && /^on[A-Z]/u.test(name);
 }
 
-/**
- * Whether the primitive folds `alias` onto `canonical`. The schema lists both
- * names either way, and a primitive may keep an alias as its own event (a tree
- * grid's `onExpandedChange` is expansion, its `onChange` is selection), so the
- * answer comes from a throwaway instance rather than the shared name table.
- */
-function folds<Options extends PrimitiveOptions, State, Api>(
-  primitive: PrimitiveFactory<Options, State, Api>,
-  alias: string,
-  canonical: string,
-): boolean {
-  const marker = (): void => {};
-  const probe = unwatched(() => primitive({ [alias]: marker } as PrimitiveInput<Options>));
-  const folded = (probe.options() as Record<string, unknown>)[canonical] === marker;
-  probe.dispose();
-  return folded;
-}
-
 /** The vnode prop names Vue's `emit` reads for one event. */
 function listenerKeys(event: string): string[] {
   const keys = new Set([`on${capitalize(event)}`, `on${capitalize(hyphenate(event))}`]);
@@ -163,17 +144,13 @@ export function vueOptions<
   const props: Record<string, { type: unknown; default: undefined }> = {};
   const emits: Record<string, () => true> = {};
   const valueKeys: string[] = [];
-  // Canonical event name -> the event options of this primitive in its group.
-  const groups = new Map<string, string[]>();
+  const eventOptions: string[] = [];
 
   for (const [name, spec] of Object.entries(schema)) {
     if (name === "children" || name === "idSeed") continue;
     if (isEventOption(name, spec)) {
       emits[eventName(name)] = () => true;
-      const canonical = canonicalEventName(name);
-      const key =
-        canonical !== undefined && canonical in schema && folds(primitive, name, canonical) ? canonical : name;
-      groups.set(key, [...(groups.get(key) ?? []), name]);
+      eventOptions.push(name);
       continue;
     }
     valueKeys.push(name);
@@ -193,18 +170,15 @@ export function vueOptions<
       (instance?.emit as ((event: string, ...args: unknown[]) => void) | undefined)?.(event, ...args);
     };
 
-    // One emitter per event group: every name in the group, plus the models the
-    // group reports.
+    // One emitter per event option: its own event, plus the models it reports.
     const emitters = new Map<string, (...args: unknown[]) => void>();
-    const groupEvents = new Map<string, string[]>();
-    for (const [key, members] of groups) {
-      const events = members.map(eventName);
-      const updates = modelEntries
-        .filter(([, [, event]]) => members.includes(event))
-        .map(([name]) => `update:${name}`);
-      groupEvents.set(key, [...events, ...updates]);
-      emitters.set(key, (...args: unknown[]) => {
-        for (const event of events) emit(event, ...args);
+    const optionEvents = new Map<string, string[]>();
+    for (const option of eventOptions) {
+      const event = eventName(option);
+      const updates = modelEntries.filter(([, [, reports]]) => reports === option).map(([name]) => `update:${name}`);
+      optionEvents.set(option, [event, ...updates]);
+      emitters.set(option, (...args: unknown[]) => {
+        emit(event, ...args);
         for (const update of updates) emit(update, args[0]);
       });
     }
@@ -212,9 +186,9 @@ export function vueOptions<
     const listening = (): string => {
       const vnodeProps = (instance?.vnode.props ?? {}) as Record<string, unknown>;
       const heard: string[] = [];
-      for (const [key, events] of groupEvents) {
+      for (const [option, events] of optionEvents) {
         if (events.some((event) => listenerKeys(event).some((prop) => vnodeProps[prop] != null))) {
-          heard.push(key);
+          heard.push(option);
         }
       }
       return heard.join(",");
@@ -233,9 +207,8 @@ export function vueOptions<
       for (const [name, [option]] of modelEntries) {
         if (name !== option && values[name] !== undefined) options[option] = values[name];
       }
-      for (const key of heard.value === "" ? [] : heard.value.split(",")) {
-        const emitter = emitters.get(key);
-        for (const member of groups.get(key) ?? []) options[member] = emitter;
+      for (const option of heard.value === "" ? [] : heard.value.split(",")) {
+        options[option] = emitters.get(option);
       }
       return extra === undefined ? options : { ...options, ...extra() };
     };

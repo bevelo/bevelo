@@ -75,7 +75,7 @@ export const doc: ComponentDoc = {
             <DatePicker
               label="Start date"
               defaultValue={{ year: 2026, month: 3, day: 18 }}
-              onValueChange={(date) => setLast(iso(date))}
+              onChange={(date) => setLast(iso(date))}
             />
             <p className="muted" data-log>
               reported: {last}
@@ -102,7 +102,7 @@ export const doc: ComponentDoc = {
                 setOpen(next);
                 setLast("panel " + (next ? "opened" : "closed"));
               }}
-              onValueChange={(date) => setLast("value: " + iso(date))}
+              onChange={(date) => setLast("value: " + iso(date))}
             />
             <p className="muted" data-log>
               {last}
@@ -132,7 +132,7 @@ export const doc: ComponentDoc = {
               isDateDisabled={(date) =>
                 date.month === 12 && date.day >= 24 && date.day <= 26
               }
-              onValueChange={(date) => setLast(iso(date))}
+              onChange={(date) => setLast(iso(date))}
             />
             <p className="muted" data-log>
               reported: {last}

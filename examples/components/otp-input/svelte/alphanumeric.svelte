@@ -16,6 +16,6 @@
 </script>
 
 <div class="stack">
-  <OtpInput type="alphanumeric" label="Backup code" onValueChange={changed} />
+  <OtpInput type="alphanumeric" label="Backup code" onChange={changed} />
   <p data-log>value: {code === "" ? "(empty)" : code}</p>
 </div>

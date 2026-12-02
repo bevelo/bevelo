@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PRESENCE_TIMEOUT } from "@bevelo/core";
 import { Toast } from "../src/toast";
 import type { ToastHandle } from "../src/toast";
-import { ToastClose, ToastRoot, ToastTitle } from "../src/toast-parts";
+import { ToastClosePart, ToastRootPart, ToastTitlePart } from "../src/toast-parts";
 import type { ToastMessage, ToastSchedule } from "@bevelo/core/primitives/toast";
 
 let container: HTMLDivElement | undefined;
@@ -267,10 +267,10 @@ describe("Solid Toast", () => {
 
   it("composes the region from the exported parts", () => {
     renderView(() => (
-      <ToastRoot messages={[message()]} label="Alerts">
-        <ToastTitle />
-        <ToastClose />
-      </ToastRoot>
+      <ToastRootPart messages={[message()]} label="Alerts">
+        <ToastTitlePart />
+        <ToastClosePart />
+      </ToastRootPart>
     ));
     expect(region()?.getAttribute("aria-label")).toBe("Alerts");
     expect(document.querySelector('[data-part="title"]')).not.toBeNull();

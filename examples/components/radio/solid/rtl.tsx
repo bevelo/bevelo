@@ -22,7 +22,7 @@ export function Example() {
         orientation="horizontal"
         value={value()}
         items={plans}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>selected: {value()}</p>
     </div>

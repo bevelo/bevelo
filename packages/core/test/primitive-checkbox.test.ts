@@ -181,18 +181,6 @@ describe("checkbox primitive contract", () => {
     expect(instance.get().checked).toBe(true);
   });
 
-  it("folds the older callback name onto onChange", () => {
-    const onChange = vi.fn();
-    const onCheckedChange = vi.fn();
-    const both = checkboxPrimitive({ renderAsButton: true, onChange, onCheckedChange });
-    both.emit("onCheckedChange", true);
-    expect(onChange).toHaveBeenCalledTimes(1);
-
-    const aliasOnly = checkboxPrimitive({ onCheckedChange });
-    aliasOnly.api.toggle();
-    expect(onCheckedChange).toHaveBeenCalledWith(true);
-  });
-
   it("refuses a disabled box", () => {
     const onChange = vi.fn();
     const instance = checkboxPrimitive({ disabled: true, onChange });

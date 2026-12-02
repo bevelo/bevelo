@@ -9,10 +9,10 @@ DateInput is a text field that parses and validates a date as the user types —
 
 ## Usage
 
-`value`/`defaultValue` hold the `CivilDate`, `onValueChange` reports it (or `undefined`), and `onInvalid` reports text that does not parse so the host can show why. `min`/`max` bound the range, `pickable` enables a calendar button that opens the picker (`onOpenPicker` reports the request), `readOnly` keeps the text but refuses edits, `locale` and `today` localize, `pickerLabel` names the button, and `label` names the field.
+`value`/`defaultValue` hold the `CivilDate`, `onChange` reports it (or `undefined`), and `onInvalid` reports text that does not parse so the host can show why. `min`/`max` bound the range, `pickable` enables a calendar button that opens the picker (`onOpenPicker` reports the request), `readOnly` keeps the text but refuses edits, `locale` and `today` localize, `pickerLabel` names the button, and `label` names the field.
 
 ```svelte
-<DateInput label="Start date" min={today} onValueChange={pick} onInvalid={bad} />
+<DateInput label="Start date" min={today} onChange={pick} onInvalid={bad} />
 ```
 
 <Callout>
@@ -26,7 +26,7 @@ The field keeps the user's text while typing; the parse happens on commit (blur 
 `readOnly` displays the formatted date but refuses edits; `disabled` takes it out of the tab order.
 
 <ComponentExample name="date-input/basic"
-  caption={"An uncontrolled field with a starting date. Step it with the arrows or type an ISO date and press Enter; onValueChange reports the committed value."} />
+  caption={"An uncontrolled field with a starting date. Step it with the arrows or type an ISO date and press Enter; onChange reports the committed value."} />
 
 ## Keyboard
 

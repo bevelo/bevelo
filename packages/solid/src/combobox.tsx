@@ -77,13 +77,7 @@ export interface ComboboxProps {
   onChange?:
     | ((value: string | undefined, details: ChangeDetails<string>) => void)
     | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?:
-    | ((value: string | undefined, details: ChangeDetails<string>) => void)
-    | undefined;
   onInput?: PrimitiveComboboxValueChange | undefined;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onInputChange?: PrimitiveComboboxValueChange | undefined;
   onOpenChange?:
     | ((open: boolean, details: ChangeDetails<string>) => void)
     | undefined;
@@ -131,9 +125,7 @@ const OWNED = [
   "options",
   "filter",
   "onChange",
-  "onValueChange",
   "onInput",
-  "onInputChange",
   "onOpenChange",
   "id",
   "render",
@@ -239,9 +231,7 @@ export function Combobox(props: ComboboxProps): JSX.Element {
     options: local.options ?? EMPTY_OPTIONS,
     ...(local.filter === undefined ? {} : { filter: local.filter }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
     ...(local.onInput === undefined ? {} : { onInput: local.onInput }),
-    ...(local.onInputChange === undefined ? {} : { onInputChange: local.onInputChange }),
     ...(local.onOpenChange === undefined ? {} : { onOpenChange: local.onOpenChange }),
     ...(local.id === undefined ? {} : { id: local.id }),
   }));
@@ -397,13 +387,13 @@ export function Combobox(props: ComboboxProps): JSX.Element {
 }
 
 export {
-  ComboboxRoot,
-  ComboboxCreate,
-  ComboboxIcon,
-  ComboboxLabel,
-  ComboboxIndicator,
-  ComboboxStatus,
-  ComboboxTrigger,
-  ComboboxClear,
+  ComboboxRootPart,
+  ComboboxCreatePart,
+  ComboboxIconPart,
+  ComboboxLabelPart,
+  ComboboxIndicatorPart,
+  ComboboxStatusPart,
+  ComboboxTriggerPart,
+  ComboboxClearPart,
 } from "./combobox-parts";
-export type { ComboboxRootProps } from "./combobox-parts";
+export type { ComboboxRootPartProps } from "./combobox-parts";

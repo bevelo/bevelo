@@ -2,7 +2,7 @@ import "@bevelo/web/elements/command";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
-  const palette = document.createElement("ui-command");
+  const palette = document.createElement("bevelo-command");
   palette.label = "Command palette";
   palette.placeholder = "Type a command";
   palette.groups = [
@@ -22,10 +22,10 @@ export function mount(root: HTMLElement) {
   button.addEventListener("click", () => {
     palette.open = true;
   });
-  palette.addEventListener("ui-open-change", (event) => {
+  palette.addEventListener("bevelo-open-change", (event) => {
     palette.open = event.detail[0];
   });
-  palette.addEventListener("ui-run", (event) => {
+  palette.addEventListener("bevelo-run", (event) => {
     palette.open = false;
     log(root, "ran " + event.detail);
   });

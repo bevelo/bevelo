@@ -195,16 +195,4 @@ describe("checkbox-group primitive", () => {
     expect(instance.get().activeId).toBe("sms");
   });
 
-  it("folds the older callback name onto onChange", () => {
-    const onChange = vi.fn();
-    const onValueChange = vi.fn();
-    const both = checkboxGroupPrimitive({ items: ITEMS, onChange, onValueChange });
-    both.emit("onValueChange", ["email"]);
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).not.toHaveBeenCalled();
-
-    const aliasOnly = checkboxGroupPrimitive({ items: ITEMS, onValueChange });
-    aliasOnly.api.toggle("email");
-    expect(onValueChange).toHaveBeenCalledWith(["email"]);
-  });
 });

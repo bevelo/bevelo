@@ -1,4 +1,4 @@
-// The composition surface for `Breadcrumb` on Solid: `BreadcrumbRoot` creates the
+// The composition surface for `Breadcrumb` on Solid: `BreadcrumbRootPart` creates the
 // instance and provides it; each part renders the element the primitive describes
 // for its role, borrowed onto the host's own tag.
 //
@@ -27,22 +27,22 @@ const parts = createParts(breadcrumbPrimitive, {
  * The composition root: it creates the instance and renders the element the
  * primitive describes as its root, with the host's children inside it.
  */
-export const BreadcrumbRoot = parts.Root;
+export const BreadcrumbRootPart = parts.Root;
 
 /** The `item` part: one `<li>` of the trail, addressed by position. */
-export const BreadcrumbItem = parts.Item;
+export const BreadcrumbItemPart = parts.Item;
 
 /** The `link` part: a followed crumb, addressed by position. */
-export const BreadcrumbLink = parts.Link;
+export const BreadcrumbLinkPart = parts.Link;
 
 /** The `page` part: the current crumb, addressed by position. */
-export const BreadcrumbPage = parts.Page;
+export const BreadcrumbPagePart = parts.Page;
 
 /** The `text` part: a crumb without a link, addressed by position. */
-export const BreadcrumbText = parts.Text;
+export const BreadcrumbTextPart = parts.Text;
 
 /** The `separator` part: the decorative divider, addressed by position. */
-export const BreadcrumbSeparator = parts.Separator;
+export const BreadcrumbSeparatorPart = parts.Separator;
 
 /**
  * The `ellipsis` part: the gap marker, announced as nothing.
@@ -50,6 +50,6 @@ export const BreadcrumbSeparator = parts.Separator;
  * The gap's character is the component's own content, which a slot cannot carry,
  * so it is supplied here unless the host wrote its own.
  */
-export function BreadcrumbEllipsis(props: HeadlessPartProps): JSX.Element {
+export function BreadcrumbEllipsisPart(props: HeadlessPartProps): JSX.Element {
   return parts.Ellipsis({ ...props, children: props.children ?? "\u2026" });
 }

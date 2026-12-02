@@ -22,6 +22,6 @@
 </script>
 
 <div class="stack">
-  <CheckboxGroup label="Abilities" {items} {value} onValueChange={changed} />
+  <CheckboxGroup label="Abilities" {items} {value} onChange={changed} />
   <p data-log>value: {value.join(", ") || "nothing chosen"}</p>
 </div>

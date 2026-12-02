@@ -70,10 +70,10 @@ describe("svelte autocomplete", () => {
   });
 
   it("filters as the user types and reports the query", () => {
-    const onQueryChange = vi.fn();
-    const view = mountAutocomplete({ options: SUGGESTIONS, onQueryChange });
+    const onInput = vi.fn();
+    const view = mountAutocomplete({ options: SUGGESTIONS, onInput });
     type(field(view), "apr");
-    expect(onQueryChange).toHaveBeenCalledWith("apr");
+    expect(onInput).toHaveBeenCalledWith("apr");
     expect(rowTexts(view)).toEqual(["Apricot"]);
     type(field(view), "zzz");
     expect(view.querySelector("[role='status']")?.textContent).toBe("No suggestions");
@@ -81,11 +81,11 @@ describe("svelte autocomplete", () => {
   });
 
   it("commits a clicked suggestion and reports it", () => {
-    const onValueChange = vi.fn();
-    const view = mountAutocomplete({ options: SUGGESTIONS, onValueChange });
+    const onChange = vi.fn();
+    const view = mountAutocomplete({ options: SUGGESTIONS, onChange });
     type(field(view), "blue");
     click(rows(view)[0]!);
-    expect(onValueChange).toHaveBeenCalledWith("Blueberry");
+    expect(onChange).toHaveBeenCalledWith("Blueberry");
     expect(field(view).value).toBe("Blueberry");
     expect(popup(view).hasAttribute("hidden")).toBe(true);
   });
@@ -124,18 +124,18 @@ describe("svelte autocomplete", () => {
   });
 
   it("writes typing back through bind:query and keeps a refused query", () => {
-    const onQueryChange = vi.fn();
-    const view = mountAutocomplete({ options: SUGGESTIONS, onQueryChange }, BindHarness);
+    const onInput = vi.fn();
+    const view = mountAutocomplete({ options: SUGGESTIONS, onInput }, BindHarness);
     focus(field(view));
     expect(rowTexts(view)).toEqual(["Apple", "Apricot"]);
     type(field(view), "ban");
-    expect(onQueryChange).toHaveBeenCalledWith("ban");
+    expect(onInput).toHaveBeenCalledWith("ban");
     expect(view.querySelector("output")?.textContent).toBe("ban");
     expect(rowTexts(view)).toEqual(["Banana"]);
 
-    const refused = mountAutocomplete({ refuse: true, options: SUGGESTIONS, onQueryChange }, BindHarness);
+    const refused = mountAutocomplete({ refuse: true, options: SUGGESTIONS, onInput }, BindHarness);
     type(field(refused), "ban");
-    expect(onQueryChange).toHaveBeenLastCalledWith("ban");
+    expect(onInput).toHaveBeenLastCalledWith("ban");
     expect(field(refused).value).toBe("ap");
   });
 

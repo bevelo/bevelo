@@ -30,7 +30,7 @@ export const doc: ComponentDoc = {
     },
     {
       keys: "Enter",
-      does: "Commits the text: parses it, normalises it to ISO and reports onValueChange. Empty text clears the value; text that cannot be parsed is reported through onInvalid and left in place.",
+      does: "Commits the text: parses it, normalises it to ISO and reports onChange. Empty text clears the value; text that cannot be parsed is reported through onInvalid and left in place.",
     },
     {
       keys: "Tab",
@@ -42,9 +42,9 @@ export const doc: ComponentDoc = {
     },
   ],
   notes: [
-    "The panel is not part of this component. pickable renders a button whose only job is to call onOpenPicker; the overlay, the month and the grid belong to the picker, which can receive the field's value through onValueChange.",
+    "The panel is not part of this component. pickable renders a button whose only job is to call onOpenPicker; the overlay, the month and the grid belong to the picker, which can receive the field's value through onChange.",
     "The text is raw until a commit. An unparseable or out-of-range string is reported through onInvalid, kept in the field and marked aria-invalid; it is never silently corrected.",
-    "A present value makes the field controlled. onValueChange fires on a commit — Enter, blur, or an arrow step — so typing alone does not reach the host; an unchanged date does not rewrite the text, which keeps the caret where the user left it.",
+    "A present value makes the field controlled. onChange fires on a commit — Enter, blur, or an arrow step — so typing alone does not reach the host; an unchanged date does not rewrite the text, which keeps the caret where the user left it.",
     "The value the host receives is a CivilDate, never a Date. The text shown is ISO (formatISODate) and parseDate accepts ISO as well as the locale's numeric order, which is what the locale prop selects.",
     "readOnly stops commits and arrow stepping but keeps the field focusable, selectable and pickable: the picker button still reports onOpenPicker. disabled removes the field and the picker button from the tab order and stops both.",
     "label is an aria-label; the component renders no visible label text of its own.",
@@ -54,7 +54,7 @@ export const doc: ComponentDoc = {
       id: "date-input-basic",
       title: "Basic",
       description:
-        "An uncontrolled field with a starting date. Step it with the arrows or type an ISO date and press Enter; onValueChange reports the committed value.",
+        "An uncontrolled field with a starting date. Step it with the arrows or type an ISO date and press Enter; onChange reports the committed value.",
       render() {
         const [last, setLast] = useState("2026-03-18");
         return (
@@ -63,7 +63,7 @@ export const doc: ComponentDoc = {
               label="Start date"
               defaultValue={{ year: 2026, month: 3, day: 18 }}
               pickable={false}
-              onValueChange={(date) => setLast(iso(date))}
+              onChange={(date) => setLast(iso(date))}
             />
             <p className="muted" data-log>
               reported: {last}
@@ -76,7 +76,7 @@ export const doc: ComponentDoc = {
       id: "date-input-controlled",
       title: "Controlled",
       description:
-        "value is the host's date and onValueChange writes it back. The clear button sets value to undefined, which the field applies as empty text.",
+        "value is the host's date and onChange writes it back. The clear button sets value to undefined, which the field applies as empty text.",
       render() {
         const [date, setDate] = useState<DateValue | undefined>({
           year: 2026,
@@ -85,7 +85,7 @@ export const doc: ComponentDoc = {
         });
         return (
           <div className="stack">
-            <DateInput label="Start date" value={date} pickable={false} onValueChange={setDate} />
+            <DateInput label="Start date" value={date} pickable={false} onChange={setDate} />
             <p className="muted" data-log>
               value: {iso(date)}
             </p>
@@ -111,7 +111,7 @@ export const doc: ComponentDoc = {
               max={{ year: 2026, month: 3, day: 20 }}
               today={{ year: 2026, month: 3, day: 15 }}
               pickable={false}
-              onValueChange={(date) => setLast("value: " + iso(date))}
+              onChange={(date) => setLast("value: " + iso(date))}
               onInvalid={(text) => setLast('invalid: "' + text + '"')}
             />
             <p className="muted" data-log>

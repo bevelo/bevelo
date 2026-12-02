@@ -34,7 +34,6 @@ export type PasswordInputProps = {
    * ignored: the toggle belongs to the user once the component exists. */
   visible?: boolean;
   onChange?: (value: string) => void;
-  onValueChange?: (value: string) => void;
   /** Id prefix for the visually hidden hint that describes the input. */
   id?: string;
   /** Draws the strength meter under the field. */
@@ -62,7 +61,6 @@ const OWNED = [
   "label",
   "visible",
   "onChange",
-  "onValueChange",
   "id",
   "showStrength",
   "idSeed",
@@ -81,7 +79,6 @@ export function PasswordInput(props: PasswordInputProps): JSX.Element {
     label: local.label ?? "Password",
     visible: local.visible === true,
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
     id: local.id ?? "",
     showStrength: local.showStrength !== false,
     ...(local.idSeed === undefined ? {} : { idSeed: local.idSeed }),

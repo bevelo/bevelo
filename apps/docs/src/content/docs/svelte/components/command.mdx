@@ -9,7 +9,7 @@ Command is a command palette — a searchable list of actions inside a dialog la
 
 ## Usage
 
-`groups` is the `CommandGroup` list — each holds items with ids, labels, shortcuts and optional icons. `query` is the search text (controlled), `open`/`defaultOpen` manage the layer, `onQueryChange` reports typing, `onRun` fires with the chosen id, and `onOpenChange` reports `(open, reason)` so the host can tell Escape from a selection. `placeholder` and `label` name the field and panel, `filter` replaces the default matching, `openShortcut` registers a global key (e.g. `"Mod+K"`), and `shortcuts` is the registrar data prop for hosts that manage shortcuts themselves.
+`groups` is the `CommandGroup` list — each holds items with ids, labels, shortcuts and optional icons. `query` is the search text (controlled), `open`/`defaultOpen` manage the layer, `onInput` reports typing, `onRun` fires with the chosen id, and `onOpenChange` reports `(open, reason)` so the host can tell Escape from a selection. `placeholder` and `label` name the field and panel, `filter` replaces the default matching, `openShortcut` registers a global key (e.g. `"Mod+K"`), and `shortcuts` is the registrar data prop for hosts that manage shortcuts themselves.
 
 ```svelte
 <Command
@@ -17,7 +17,7 @@ Command is a command palette — a searchable list of actions inside a dialog la
   {groups}
   openShortcut="Mod+K"
   onRun={run}
-  onQueryChange={typed}
+  onInput={typed}
   onOpenChange={changed}
 />
 ```

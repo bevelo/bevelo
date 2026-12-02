@@ -170,55 +170,34 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
 
 /**
  * Splits a component's remaining props into the primitive's options and the
- * attributes for its root element. An event option also arrives under Svelte's
- * lowercase spelling (`onchange` for `onChange`); the schema spelling wins when
- * a host passes both. Older event names pass through as options, and the kernel
- * folds them onto their canonical name.
+ * attributes for its root element.
  */
 export function splitOptions<Options extends PrimitiveOptions>(
   primitive: PrimitiveFactory<Options, unknown, unknown>,
   props: Record<string, unknown>,
 ): { readonly options: PrimitiveInput<Options>; readonly attrs: Record<string, unknown> } {
-  const { names, lowercase } = optionIndex(primitive);
+  const names = optionNames(primitive);
   const options: Record<string, unknown> = {};
   const attrs: Record<string, unknown> = {};
   for (const key of Object.keys(props)) {
-    const value = props[key];
     if (names.has(key)) {
-      options[key] = value;
-      continue;
-    }
-    const event = lowercase.get(key);
-    if (event === undefined) {
-      attrs[key] = value;
-    } else if (value !== undefined && props[event] === undefined) {
-      options[event] = value;
+      options[key] = props[key];
+    } else {
+      attrs[key] = props[key];
     }
   }
   return { options: options as PrimitiveInput<Options>, attrs };
 }
 
-interface OptionIndex {
-  readonly names: ReadonlySet<string>;
-  /** Svelte's lowercase event spelling -> the schema's event option. */
-  readonly lowercase: ReadonlyMap<string, string>;
-}
+const optionNameSets = new WeakMap<object, ReadonlySet<string>>();
 
-const optionIndexes = new WeakMap<object, OptionIndex>();
-
-function optionIndex(primitive: { readonly optionNames: readonly string[] }): OptionIndex {
-  let index = optionIndexes.get(primitive);
-  if (index === undefined) {
-    const lowercase = new Map<string, string>();
-    for (const name of primitive.optionNames) {
-      if (name.startsWith("on") && name !== name.toLowerCase()) {
-        lowercase.set(name.toLowerCase(), name);
-      }
-    }
-    index = { names: new Set(primitive.optionNames), lowercase };
-    optionIndexes.set(primitive, index);
+function optionNames(primitive: { readonly optionNames: readonly string[] }): ReadonlySet<string> {
+  let names = optionNameSets.get(primitive);
+  if (names === undefined) {
+    names = new Set(primitive.optionNames);
+    optionNameSets.set(primitive, names);
   }
-  return index;
+  return names;
 }
 
 /** Svelte's event prop for one of the kernel's lowercase event names. */

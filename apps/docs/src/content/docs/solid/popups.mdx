@@ -32,6 +32,6 @@ export function DeleteDialog() {
 
 `open` + `onOpenChange` is the controlled contract: the trigger's request and the panel's own closes — Escape, outside presses, and the pattern's other dismissals — all report through the same callback with a reason. `defaultOpen` leaves the state inside.
 
-For markup the data props cannot express — a custom panel body, your own trigger element — the composition parts project behaviour onto your elements: `DialogRoot` provides the instance, `DialogTitle` and `DialogDescription` borrow their part's attributes and listeners. See [State and events](/docs/solid/state-and-events).
+For markup the data props cannot express — a custom panel body, your own trigger element — the composition parts project behaviour onto your elements: `DialogRootPart` provides the instance, `DialogTitlePart` and `DialogDescriptionPart` borrow their part's attributes and listeners. See [State and events](/docs/solid/state-and-events).
 
 One SSR note that matters here: portalled panels are client-mounted like everything else — see [Server rendering](/docs/solid/server-rendering).

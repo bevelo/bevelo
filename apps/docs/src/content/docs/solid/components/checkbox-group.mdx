@@ -9,14 +9,14 @@ CheckboxGroup is a set of checkboxes that reports the selected ids as one array 
 
 ## Usage
 
-`items` is the `CheckboxGroupItem` list — each holds `id`, `label` and optional `description`. `value`/`defaultValue` hold the selected id array, `onValueChange` reports the whole array on each toggle. `orientation` is `"vertical"` or `"horizontal"`, `disabled` disables every box, and `label` names the group.
+`items` is the `CheckboxGroupItem` list — each holds `id`, `label` and optional `description`. `value`/`defaultValue` hold the selected id array, `onChange` reports the whole array on each toggle. `orientation` is `"vertical"` or `"horizontal"`, `disabled` disables every box, and `label` names the group.
 
 ```tsx
 <CheckboxGroup
   label="Permissions"
   items={permissions}
   defaultValue={["read"]}
-  onValueChange={(ids) => console.log(ids)}
+  onChange={(ids) => console.log(ids)}
 />
 ```
 
@@ -32,7 +32,7 @@ Each checkbox toggles independently but the group reports the full selected-id a
   caption={"Uncontrolled with a default selection. The reported array is always in item order, and every box has a description beside it."} />
 
 <ComponentExample name="checkbox-group/controlled"
-  caption={"The host owns the value and applies what onValueChange reports. The buttons exercise the same report path the boxes use."} />
+  caption={"The host owns the value and applies what onChange reports. The buttons exercise the same report path the boxes use."} />
 
 <ComponentExample name="checkbox-group/disabled"
   caption={"A disabled item is skipped by the arrows and cannot be toggled; the group-level disabled switch disables every box at once."} />

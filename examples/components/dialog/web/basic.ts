@@ -10,7 +10,7 @@ export function mount(root: HTMLElement) {
     '<div class="stack"><p>Theme, notifications and storage live here.</p><button type="button" id="dialog-close">Close</button></div>';
   const close = dialog.querySelector<HTMLButtonElement>("#dialog-close");
   close?.addEventListener("click", () => dialog.api.close());
-  dialog.addEventListener("ui-open-change", (event) => {
+  dialog.addEventListener("bevelo-open-change", (event) => {
     const [open, reason] = (event as CustomEvent).detail as [boolean, string];
     log(root, "onOpenChange(" + open + ', "' + reason + '")');
   });

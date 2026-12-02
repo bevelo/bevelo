@@ -30,7 +30,7 @@
   const split = $derived(splitOptions(colorPickerPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(colorPickerPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onValueChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       value,
@@ -38,7 +38,6 @@
         value = next;
         report?.(next);
       },
-      onValueChange: undefined,
     };
   }, _uid);
 

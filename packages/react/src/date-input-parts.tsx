@@ -16,17 +16,17 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type DateInputRootProps = HeadlessRootPropsOf<typeof dateInputPrimitive>;
+export type DateInputRootPartProps = HeadlessRootPropsOf<typeof dateInputPrimitive>;
 
 const parts = createParts(dateInputPrimitive, {
   root: "div",
   input: "div",
 });
 
-export const DateInputRoot = parts.Root;
+export const DateInputRootPart = parts.Root;
 
 export const {
-  Input: DateInputInput,
+  Input: DateInputInputPart,
 } = parts;
 
 /** The `input` part. */

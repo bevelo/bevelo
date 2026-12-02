@@ -130,7 +130,7 @@ A partly typed date stops the form too, with "Enter a valid date." Set `form` to
 
 ## Controlled
 
-Pass `value` and update it in `onValueChange`. The callback runs with each whole date, and with `null` once any part of it is erased. A half-typed date already reads `null`, so setting the value to `null` leaves it as typed. Call `clear()` on a [controller](#controller) to empty every segment.
+Pass `value` and update it in `onChange`. The callback runs with each whole date, and with `null` once any part of it is erased. A half-typed date already reads `null`, so setting the value to `null` leaves it as typed. Call `clear()` on a [controller](#controller) to empty every segment.
 
 <ComponentExample
   name="date-input/controlled"

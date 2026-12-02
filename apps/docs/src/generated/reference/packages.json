@@ -62,9 +62,9 @@
       "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
       "path": "packages/core",
       "description": null,
-      "entryPoints": 212,
-      "modules": 371,
-      "lines": 93890,
+      "entryPoints": 211,
+      "modules": 363,
+      "lines": 91771,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -141,9 +141,9 @@
       "role": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
       "path": "packages/react",
       "description": null,
-      "entryPoints": 172,
-      "modules": 195,
-      "lines": 44742,
+      "entryPoints": 169,
+      "modules": 196,
+      "lines": 43749,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -164,7 +164,7 @@
       "description": null,
       "entryPoints": 89,
       "modules": 166,
-      "lines": 21234,
+      "lines": 21011,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -180,9 +180,9 @@
       "role": "The Svelte adapter, generated from the same definitions.",
       "path": "packages/svelte",
       "description": null,
-      "entryPoints": 89,
-      "modules": 100,
-      "lines": 6594,
+      "entryPoints": 90,
+      "modules": 101,
+      "lines": 8289,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
@@ -198,8 +198,8 @@
       "path": "packages/vue",
       "description": null,
       "entryPoints": 88,
-      "modules": 166,
-      "lines": 11182,
+      "modules": 169,
+      "lines": 11497,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
@@ -214,12 +214,14 @@
       "role": "The custom-element adapter: attributes and properties in, a component instance out.",
       "path": "packages/web",
       "description": null,
-      "entryPoints": 28,
-      "modules": 37,
-      "lines": 3576,
+      "entryPoints": 91,
+      "modules": 101,
+      "lines": 6851,
       "dependsOn": [
         "@bevelo/core",
-        "@bevelo/dom"
+        "@bevelo/dom",
+        "@bevelo/icons",
+        "@bevelo/motion"
       ]
     },
     {
@@ -279,7 +281,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 125,
-      "lines": 19886,
+      "lines": 19802,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/examples",
@@ -295,8 +297,8 @@
       "path": "examples",
       "description": null,
       "entryPoints": 4,
-      "modules": 100,
-      "lines": 12841,
+      "modules": 92,
+      "lines": 12508,
       "dependsOn": [
         "@bevelo/canvas",
         "@bevelo/core",

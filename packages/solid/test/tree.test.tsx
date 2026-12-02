@@ -1,7 +1,6 @@
 // The Solid tree, on the headless primitive: the flat row run, the expansion
-// reports (including the older onExpandedChange name), the controlled expanded
-// prop, the roving cursor and the DOM focus the adapter moves, and the disabled
-// guard.
+// report, the controlled expanded prop, the roving cursor and the DOM focus the
+// adapter moves, and the disabled guard.
 
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -83,16 +82,16 @@ describe("Solid Tree", () => {
     expect(row(host, "readme")?.querySelector('[data-part="label"]')?.textContent).toBe("README.md");
   });
 
-  it("expands on a click and reports through the older onExpandedChange name", () => {
-    const onExpandedChange = vi.fn<(ids: string[]) => void>();
+  it("expands on a click and reports the expanded set", () => {
+    const onChange = vi.fn<(ids: string[]) => void>();
     const onSelect = vi.fn<(id: string) => void>();
     const host = renderView(() => (
-      <Tree items={ITEMS} onExpandedChange={onExpandedChange} onSelect={onSelect} />
+      <Tree items={ITEMS} onChange={onChange} onSelect={onSelect} />
     ));
     click(row(host, "src") as HTMLElement);
     expect(row(host, "src")?.getAttribute("aria-expanded")).toBe("true");
     expect(row(host, "index")).not.toBeNull();
-    expect(onExpandedChange).toHaveBeenLastCalledWith(["docs", "src"]);
+    expect(onChange).toHaveBeenLastCalledWith(["docs", "src"]);
     expect(onSelect).toHaveBeenLastCalledWith("src");
   });
 

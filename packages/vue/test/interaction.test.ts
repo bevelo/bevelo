@@ -12,14 +12,14 @@ import { Collapsible } from "../src/collapsible";
 
 describe("uncontrolled interaction", () => {
   it("switch toggles on click without a controlled prop", async () => {
-    const onCheckedChange = vi.fn();
-    const wrapper = mount(Switch, { props: { onCheckedChange } });
+    const onChange = vi.fn();
+    const wrapper = mount(Switch, { props: { onChange } });
     const control = wrapper.element as HTMLElement;
     expect(control.getAttribute("data-state") ?? control.getAttribute("aria-checked")).not.toBe("true");
     control.click();
     await wrapper.vm.$nextTick();
     expect(control.getAttribute("aria-checked")).toBe("true");
-    expect(onCheckedChange).toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalled();
     wrapper.unmount();
   });
 
@@ -59,14 +59,14 @@ describe("uncontrolled interaction", () => {
   });
 
   it("a controlled switch does not toggle itself, only reports", async () => {
-    const onCheckedChange = vi.fn();
-    const wrapper = mount(Switch, { props: { checked: false, onCheckedChange } });
+    const onChange = vi.fn();
+    const wrapper = mount(Switch, { props: { checked: false, onChange } });
     const control = wrapper.element as HTMLElement;
     control.click();
     await wrapper.vm.$nextTick();
     // The host never answered: the state stays as the host wrote it.
     expect(control.getAttribute("aria-checked")).toBe("false");
-    expect(onCheckedChange).toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalled();
     wrapper.unmount();
   });
 });

@@ -463,7 +463,7 @@ export const ToastTitle = defineComponent({
     const scope = inject(ITEM_SCOPE, null);
     return () =>
       scope === null
-        ? h(Parts.ToastTitle, attrs, slots)
+        ? h(Parts.ToastTitlePart, attrs, slots)
         : h("div", { "data-part": "title", ...attrs }, slots["default"]?.() ?? scope.item.title);
   },
 });
@@ -475,7 +475,7 @@ export const ToastDescription = defineComponent({
   setup(_props, { attrs, slots }) {
     const scope = inject(ITEM_SCOPE, null);
     return () => {
-      if (scope === null) return h(Parts.ToastDescription, attrs, slots);
+      if (scope === null) return h(Parts.ToastDescriptionPart, attrs, slots);
       const text = slots["default"]?.() ?? scope.item.description;
       return text === undefined ? null : h("p", { "data-part": "description", ...attrs }, text);
     };
@@ -491,7 +491,7 @@ export const ToastClose = defineComponent({
     const scope = inject(ITEM_SCOPE, null);
     return () =>
       scope === null
-        ? h(Parts.ToastClose, attrs, slots)
+        ? h(Parts.ToastClosePart, attrs, slots)
         : h(
             "button",
             {
@@ -528,7 +528,7 @@ export const ToastAction = defineComponent({
     const pending = shallowRef(false);
     const error = shallowRef<unknown>(null);
     return () => {
-      if (scope === null) return h(Parts.ToastAction, attrs, slots);
+      if (scope === null) return h(Parts.ToastActionPart, attrs, slots);
       const label = slots.default?.({ pending: pending.value, error: error.value }) ?? scope.item.action?.label;
       if (label === undefined) return null;
       return h(

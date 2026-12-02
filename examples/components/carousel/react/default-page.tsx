@@ -14,7 +14,7 @@ const slides = [1, 2, 3, 4, 5]
 
 function Example() {
   return (
-    <Carousel aria-label="Featured" defaultPage={3}>
+    <Carousel aria-label="Featured" defaultIndex={2}>
       <div data-slot="row">
         <CarouselPrevious aria-label="Previous slide">
           <ChevronLeftIcon />

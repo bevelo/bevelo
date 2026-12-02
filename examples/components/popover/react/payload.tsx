@@ -72,7 +72,7 @@ function Example() {
           }
         }}
       >
-        <PopoverContent<Member> align="end" sideOffset={8}>
+        <PopoverContent<Member> align="end" offset={8}>
           {(state) => {
             const member = state.payload
             return (

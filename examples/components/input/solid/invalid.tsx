@@ -18,7 +18,7 @@ export function Example() {
         value={value()}
         invalid={invalid()}
         describedBy={invalid() ? "contact-email-error" : ""}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       {invalid() ? (
         <p class="muted" id="contact-email-error">

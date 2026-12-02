@@ -28,8 +28,7 @@ import { renderElement, type PartElementProps, type PrimitiveState, type RenderP
 // `pagination-item` row per control, the `pagination-link` page button, the
 // `pagination-ellipsis` row with its aria-hidden mark, the four step controls and
 // their `data-part` names), only the page numbers are in the roving group, and
-// Previous/Next stay ordinary tab stops. `onPageChange` is still the older name
-// for `onChange`.
+// Previous/Next stay ordinary tab stops.
 //
 // `ref` is the nav element. A host that needs the imperative surface (`goTo`,
 // `focusPage`, `page`) passes a controller from `createPaginationController()` as
@@ -57,8 +56,6 @@ export type PaginationProps = {
   children?: ReactNode;
   /** Reports a page the user asked for, already clamped. */
   onChange?: (page: number, details: { readonly reason: string }) => void;
-  /** Older name for `onChange`; folded by the primitive, one call per gesture. */
-  onPageChange?: (page: number, details: { readonly reason: string }) => void;
   /** Replace the nav's element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>;
   /** The nav's element. */
@@ -168,7 +165,6 @@ export function Pagination(props: PaginationProps): ReactElement | null {
     label = "Pagination",
     children,
     onChange,
-    onPageChange,
     render,
     ref: hostRef,
     controller,
@@ -187,10 +183,6 @@ export function Pagination(props: PaginationProps): ReactElement | null {
       if (onChange.length > 1) onChange(next, details);
       else (onChange as (p: number) => void)(next);
     }
-    if (onPageChange) {
-      if (onPageChange.length > 1) onPageChange(next, details);
-      else (onPageChange as (p: number) => void)(next);
-    }
   };
   const handle = usePrimitive(paginationPrimitive, {
     ...(page === undefined ? {} : { page }),
@@ -199,7 +191,7 @@ export function Pagination(props: PaginationProps): ReactElement | null {
     ...(siblingCount === undefined ? {} : { siblingCount }),
     ...(disabled === undefined ? {} : { disabled }),
     ...(label === undefined ? {} : { label }),
-    ...(onChange === undefined && onPageChange === undefined ? {} : { onChange: emitPageChange }),
+    ...(onChange === undefined ? {} : { onChange: emitPageChange }),
   });
 
   const state = handle.state as unknown as PaginationRootState;

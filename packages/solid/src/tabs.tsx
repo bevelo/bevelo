@@ -14,7 +14,7 @@
 //   `items`.
 // - `Tabs` with children is the composition root: it creates the instance and
 //   publishes it, and renders nothing of its own. `TabsList` places the
-//   tablist, `TabsTab`/`TabsTrigger` one tab each and `TabsPanel` one panel each.
+//   tablist, `TabsTab` one tab each and `TabsPanel` one panel each.
 //
 // The composition root takes `items`, the same prop the whole component takes:
 // Solid has no descriptor tree to inspect (its children are already created nodes
@@ -42,11 +42,6 @@ import { renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
 
-/**
- * `onChange` is the canonical schema name; the kit's older `onValueChange` still
- * works as an alias. The kernel folds the alias, so a host writes either name and
- * gets one call per gesture.
- */
 export type TabsProps = {
   /** The host's selected value. A present value makes the tabs controlled. */
   value?: string | undefined;
@@ -60,8 +55,6 @@ export type TabsProps = {
   disabled?: boolean;
   /** Reports the next value; the host owns what follows. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string) => void;
   /** The tabs, in render order. */
   items?: readonly PrimitiveTabsItem[];
   /** Id prefix for the tab and panel ids; a generated one is used when absent. */
@@ -92,8 +85,6 @@ export type TabsPartProps = {
   render?: HeadlessPartRender<Record<string, unknown>>;
   /** Render the part as this tag instead of the primitive's. */
   tag?: string;
-  /** Solid-spelling alias for `tag`. */
-  as?: string;
   class?: string;
   className?: string;
   style?: JSX.CSSProperties | string;
@@ -124,7 +115,6 @@ const OPTION_KEYS = [
   "mountAllPanels",
   "disabled",
   "onChange",
-  "onValueChange",
   "items",
   "id",
   "label",
@@ -149,20 +139,19 @@ function tabsOptions(
     label: props.label ?? "",
     indicator: props.indicator === true,
     ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
-    ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
   };
 }
 
 /** The part options a part prop object supplies: a tag override and an address. */
 function partOptions(
-  props: { tag?: string; as?: string },
+  props: { tag?: string },
   address?: { readonly index?: number },
 ): PartOptions {
   // Getters, so a row that reorders (its index changes under it) and a host that
-  // swaps `tag`/`as` are read when the adapter asks, not when this ran.
+  // swaps `tag` are read when the adapter asks, not when this ran.
   return {
     get tag() {
-      return typeof props.tag === "string" ? props.tag : props.as;
+      return props.tag;
     },
     get index() {
       return address?.index;
@@ -370,7 +359,7 @@ function itemIndexOf(
  * should read them.
  */
 export function TabsList(props: TabsPartProps): JSX.Element {
-  const [local, rest] = splitProps(props, ["render", "tag", "as"]);
+  const [local, rest] = splitProps(props, ["render", "tag"]);
   const scope = useTabsScope("TabsList");
   return usePart(scope.handle, "list", () => rest, local.render, partOptions(local));
 }
@@ -384,7 +373,7 @@ export function TabsList(props: TabsPartProps): JSX.Element {
  * primitive cannot make, after the primitive's own key handler.
  */
 export function TabsTab(props: TabsNamedPartProps): JSX.Element {
-  const [local, rest] = splitProps(props, ["value", "render", "tag", "as", "children"]);
+  const [local, rest] = splitProps(props, ["value", "render", "tag", "children"]);
   const scope = useTabsScope("TabsTab");
   const index = createMemo(() => itemIndexOf("TabsTab", scope.items, local.value));
   // A host that names its tabs in `items` and leaves the part empty still gets
@@ -407,14 +396,6 @@ export function TabsTab(props: TabsNamedPartProps): JSX.Element {
 }
 
 /**
- * A tab, under the name the component's prose uses.
- *
- * The reference calls the part `TabsTab`; `TabsTrigger` is the same component,
- * for a host that reads the tablist as a trigger. One element, two import names.
- */
-export const TabsTrigger = TabsTab;
-
-/**
  * The panel of the tab with the same `value`, shown while that tab is selected.
  *
  * The host's children are the content. Every panel is mounted by default (the
@@ -424,7 +405,7 @@ export const TabsTrigger = TabsTab;
  * composed panel for another tab is refused with a message that says so.
  */
 export function TabsPanel(props: TabsNamedPartProps): JSX.Element {
-  const [local, rest] = splitProps(props, ["value", "render", "tag", "as", "children"]);
+  const [local, rest] = splitProps(props, ["value", "render", "tag", "children"]);
   const scope = useTabsScope("TabsPanel");
   const index = createMemo(() => itemIndexOf("TabsPanel", scope.items, local.value));
   if (scope.handle.part("panel", { index: index() }) === undefined) {

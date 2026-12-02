@@ -257,8 +257,7 @@
 
   /* Labeled scroll areas side by side, two to a row. */
   :scope:is(
-    [data-example="scroll-area/type"],
-    [data-example="scroll-area/hide-delay"]
+    [data-example="scroll-area/type"]
   ) {
     & [data-slot="grid"] {
       align-items: end;

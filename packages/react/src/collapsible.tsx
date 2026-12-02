@@ -190,7 +190,7 @@ export function CollapsibleTrigger({
       typeof children === "function"
         ? children({ open: false, state: "closed", disabled: false })
         : children;
-    return CollapsibleParts.CollapsibleTrigger({ render, children: fallbackChildren, ...rest } as never);
+    return CollapsibleParts.CollapsibleTriggerPart({ render, children: fallbackChildren, ...rest } as never);
   }
   const s = handle.state as { readonly open?: boolean; readonly disabled?: boolean };
   const partState: CollapsiblePartState = {
@@ -222,7 +222,7 @@ export function CollapsiblePanel({
       typeof children === "function"
         ? children({ open: false, state: "closed", disabled: false })
         : children;
-    return CollapsibleParts.CollapsiblePanel({ render, children: fallbackChildren, ...rest } as never);
+    return CollapsibleParts.CollapsiblePanelPart({ render, children: fallbackChildren, ...rest } as never);
   }
   const s = handle.state as { readonly open?: boolean; readonly disabled?: boolean };
   const partState: CollapsiblePartState = {

@@ -22,7 +22,7 @@ import { renderElement } from "./primitive";
 import type { RenderProp } from "./primitive";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type AlertDialogRootProps = HeadlessRootPropsOf<typeof alertDialogPrimitive>;
+export type AlertDialogRootPartProps = HeadlessRootPropsOf<typeof alertDialogPrimitive>;
 
 const AlertDialogContext = createContext<
   HeadlessHandle<PrimitiveOptions, unknown, unknown> | null
@@ -33,7 +33,7 @@ const optionNames = new Set<string>(alertDialogPrimitive.optionNames);
 function rootHandle(name: string): HeadlessHandle<PrimitiveOptions, unknown, unknown> {
   const handle = useContext(AlertDialogContext);
   if (handle === null) {
-    throw new Error(`<${name}> must be rendered inside <AlertDialogRoot>.`);
+    throw new Error(`<${name}> must be rendered inside <AlertDialogRootPart>.`);
   }
   return handle;
 }
@@ -42,8 +42,8 @@ function rootHandle(name: string): HeadlessHandle<PrimitiveOptions, unknown, unk
  * The composition root: it creates the instance and renders the panel the
  * primitive describes, with the host's children inside it.
  */
-export function AlertDialogRoot(props: AlertDialogRootProps): ReactNode {
-  const { children, render, handle: _handle, ...rest } = props as AlertDialogRootProps & {
+export function AlertDialogRootPart(props: AlertDialogRootPartProps): ReactNode {
+  const { children, render, handle: _handle, ...rest } = props as AlertDialogRootPartProps & {
     render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
     handle?: unknown;
   };
@@ -69,14 +69,14 @@ export function AlertDialogRoot(props: AlertDialogRootProps): ReactNode {
   });
   return createElement(AlertDialogContext.Provider, { value: handle }, panel);
 }
-AlertDialogRoot.displayName = "AlertDialogRoot";
+AlertDialogRootPart.displayName = "AlertDialogRootPart";
 
 /** One part whose content falls back to the primitive's own label. */
 function labelledPart(
   name: string,
   props: Record<string, unknown>,
 ): ReactNode {
-  const handle = rootHandle(name === "cancel" ? "AlertDialogCancel" : "AlertDialogConfirm");
+  const handle = rootHandle(name === "cancel" ? "AlertDialogCancelPart" : "AlertDialogConfirmPart");
   const { children, render, ...rest } = props as {
     children?: ReactNode;
     render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
@@ -92,8 +92,8 @@ function labelledPart(
 }
 
 /** The `title` part: the decision's headline, which names the panel. */
-export function AlertDialogTitle(props: Record<string, unknown>): ReactNode {
-  const handle = rootHandle("AlertDialogTitle");
+export function AlertDialogTitlePart(props: Record<string, unknown>): ReactNode {
+  const handle = rootHandle("AlertDialogTitlePart");
   const { children, render, ...rest } = props as {
     children?: ReactNode;
     render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
@@ -105,11 +105,11 @@ export function AlertDialogTitle(props: Record<string, unknown>): ReactNode {
   const fallback = { ...rest, children } as Record<string, unknown>;
   return renderElement("h2", fallback as never, render as never, handle.state as never);
 }
-AlertDialogTitle.displayName = "AlertDialogTitle";
+AlertDialogTitlePart.displayName = "AlertDialogTitlePart";
 
 /** The `description` part: the supporting paragraph, wired through aria-describedby. */
-export function AlertDialogDescription(props: Record<string, unknown>): ReactNode {
-  const handle = rootHandle("AlertDialogDescription");
+export function AlertDialogDescriptionPart(props: Record<string, unknown>): ReactNode {
+  const handle = rootHandle("AlertDialogDescriptionPart");
   const { children, render, ...rest } = props as {
     children?: ReactNode;
     render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
@@ -121,11 +121,11 @@ export function AlertDialogDescription(props: Record<string, unknown>): ReactNod
   const fallback = { ...rest, children } as Record<string, unknown>;
   return renderElement("p", fallback as never, render as never, handle.state as never);
 }
-AlertDialogDescription.displayName = "AlertDialogDescription";
+AlertDialogDescriptionPart.displayName = "AlertDialogDescriptionPart";
 
 /** The `actions` part: the decision's row. */
-export function AlertDialogActions(props: Record<string, unknown>): ReactNode {
-  const handle = rootHandle("AlertDialogActions");
+export function AlertDialogActionsPart(props: Record<string, unknown>): ReactNode {
+  const handle = rootHandle("AlertDialogActionsPart");
   const { children, render, ...rest } = props as {
     children?: ReactNode;
     render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
@@ -137,16 +137,16 @@ export function AlertDialogActions(props: Record<string, unknown>): ReactNode {
   const fallback = { ...rest, children } as Record<string, unknown>;
   return renderElement("div", fallback as never, render as never, handle.state as never);
 }
-AlertDialogActions.displayName = "AlertDialogActions";
+AlertDialogActionsPart.displayName = "AlertDialogActionsPart";
 
 /** The `cancel` part: the negative answer, which closes with close-press. */
-export function AlertDialogCancel(props: Record<string, unknown>): ReactNode {
+export function AlertDialogCancelPart(props: Record<string, unknown>): ReactNode {
   return labelledPart("cancel", props);
 }
-AlertDialogCancel.displayName = "AlertDialogCancel";
+AlertDialogCancelPart.displayName = "AlertDialogCancelPart";
 
 /** The `confirm` part: the affirmative answer, which closes and reports. */
-export function AlertDialogConfirm(props: Record<string, unknown>): ReactNode {
+export function AlertDialogConfirmPart(props: Record<string, unknown>): ReactNode {
   return labelledPart("confirm", props);
 }
-AlertDialogConfirm.displayName = "AlertDialogConfirm";
+AlertDialogConfirmPart.displayName = "AlertDialogConfirmPart";

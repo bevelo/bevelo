@@ -1,4 +1,4 @@
-// <ui-slider> — strict custom element: track with fill, thumb and hidden input;
+// <bevelo-slider> — strict custom element: track with fill, thumb and hidden input;
 // the pointer geometry is the root slot's own binding, wired by the kernel.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -8,7 +8,7 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiSliderElement = defineStrictElement(sliderPrimitive, {
-  tag: "ui-slider",
+  tag: "bevelo-slider",
   form: formField("value"),
   bindings: {
     min: "number",
@@ -25,7 +25,7 @@ export const UiSliderElement = defineStrictElement(sliderPrimitive, {
     name: "text",
   },
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part }) => [
     part("root", [
@@ -38,6 +38,6 @@ export const UiSliderElement = defineStrictElement(sliderPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-slider": InstanceType<typeof UiSliderElement>;
+    "bevelo-slider": InstanceType<typeof UiSliderElement>;
   }
 }

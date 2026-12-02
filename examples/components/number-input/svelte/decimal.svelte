@@ -24,7 +24,7 @@
     step={0.1}
     min={0}
     max={1}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log class="muted">{log}</p>
 </div>

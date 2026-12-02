@@ -16,6 +16,6 @@
 </script>
 
 <div class="stack">
-  <Rating {value} allowHalf label="Quality" onValueChange={changed} />
+  <Rating {value} allowHalf label="Quality" onChange={changed} />
   <p data-log>{value + " of 5"}</p>
 </div>

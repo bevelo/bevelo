@@ -36,6 +36,20 @@ function exportedNames(text) {
   return names;
 }
 
+/** A module's exported names, following `export * from "./relative"` re-exports. */
+function reachableNames(file, seen = new Set()) {
+  if (seen.has(file)) return new Set();
+  seen.add(file);
+  const text = readFileSync(file, "utf8");
+  const names = exportedNames(text);
+  for (const match of text.matchAll(/^export\s*\*\s*from\s*"(\.[^"]+)"/gm)) {
+    const base = join(dirname(file), match[1]);
+    const target = [base + ".ts", base + ".tsx", join(base, "index.ts")].find((candidate) => existsSync(candidate));
+    if (target !== undefined) for (const name of reachableNames(target, seen)) names.add(name);
+  }
+  return names;
+}
+
 // `./switch` exports the component under its own name while the root calls it switchControl
 // because `switch` is reserved.
 const RENAMED_SUBPATHS = new Set(["core:./switch"]);
@@ -61,7 +75,7 @@ for (const name of packages) {
     problems.push(`${name}: root export "${entry}" does not exist`);
     continue;
   }
-  const rootNames = exportedNames(readFileSync(entryPath, "utf8"));
+  const rootNames = reachableNames(entryPath);
 
   for (const [subpath, target] of Object.entries(manifest.exports ?? {})) {
     if (subpath === "." || !subpath.startsWith("./")) {
@@ -77,12 +91,6 @@ for (const name of packages) {
       continue;
     }
     if (RENAMED_SUBPATHS.has(name + ":" + subpath)) {
-      continue;
-    }
-    // `./<component>/parts` is the headless parts layer. It is published beside
-    // the component on purpose and stays off the root entry, so its part names
-    // never compete with the component's compound parts there.
-    if (subpath.endsWith("/parts")) {
       continue;
     }
     const subNames = exportedNames(readFileSync(file, "utf8"));

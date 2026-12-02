@@ -1,4 +1,4 @@
-// <ui-color-picker> — strict custom element: a swatch trigger and the value
+// <bevelo-color-picker> — strict custom element: a swatch trigger and the value
 // text in the host, and a panel portalled to the layer root with the
 // saturation area, hue slider, text input, presets and preview. Light-DOM
 // children render at the end of the panel. Form-associated: the color is
@@ -14,10 +14,10 @@ import { formField } from "../strict/form-value";
 const PANEL_STYLE = "position: fixed; left: 0; top: 0;";
 
 export const UiColorPickerElement = defineStrictElement(colorPickerPrimitive, {
-  tag: "ui-color-picker",
+  tag: "bevelo-color-picker",
   form: formField("value"),
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, slot, instance, options }) => {
     const open = (instance.get() as { open?: boolean }).open === true;
@@ -40,6 +40,6 @@ export const UiColorPickerElement = defineStrictElement(colorPickerPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-color-picker": InstanceType<typeof UiColorPickerElement>;
+    "bevelo-color-picker": InstanceType<typeof UiColorPickerElement>;
   }
 }

@@ -45,9 +45,6 @@ import type { PartElementProps, RenderProp } from "./primitive";
 // per column with a sort button inside a sortable one, the selection column's
 // `span[role=checkbox]` controls, and the `role=status` empty cell.
 //
-// `onChange` and the older `onSelectionChange` are folded by the kernel, so a
-// host writes either and gets one call per gesture.
-//
 // `ref` receives the table element (the primitive has no instance to hand out);
 // `render` replaces the root's element.
 
@@ -79,8 +76,6 @@ export type TableProps = {
   selected?: readonly string[];
   /** Reports the next selection, in row order. */
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onSelectionChange?: (ids: string[]) => void;
   /** What the empty state says. */
   emptyLabel?: string;
   /** Accessible name of the table. Hosts should pass one. */
@@ -256,7 +251,6 @@ export function Table(props: TableProps): ReactElement {
     selection = "none",
     selected = EMPTY_IDS,
     onChange,
-    onSelectionChange,
     emptyLabel = "No rows",
     label = "",
     caption = "",
@@ -283,7 +277,6 @@ export function Table(props: TableProps): ReactElement {
     stickyHeader,
     ...(onSortChange === undefined ? {} : { onSortChange }),
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onSelectionChange === undefined ? {} : { onSelectionChange }),
     ...(onActivate === undefined ? {} : { onActivate }),
     ...(selectionLabel === undefined ? {} : { selectionLabel }),
   });

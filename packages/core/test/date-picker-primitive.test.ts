@@ -171,15 +171,6 @@ describe("date-picker primitive selection", () => {
     disabled.dispose();
   });
 
-  it("folds the older callback name onto onChange", () => {
-    const onChange = vi.fn();
-    const onValueChange = vi.fn();
-    const picker = datePickerPrimitive({ ...january, onChange, onValueChange });
-    picker.api.choose(date(2024, 1, 20));
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).not.toHaveBeenCalled();
-    picker.dispose();
-  });
 });
 
 describe("date-picker primitive controlled state", () => {

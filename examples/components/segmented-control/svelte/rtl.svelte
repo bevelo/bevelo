@@ -23,6 +23,6 @@
 </script>
 
 <div dir="rtl" class="stack">
-  <SegmentedControl label="Size" defaultValue="small" items={sizes} onValueChange={changed} />
+  <SegmentedControl label="Size" defaultValue="small" items={sizes} onChange={changed} />
   <p data-log>selected: {log}</p>
 </div>

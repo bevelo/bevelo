@@ -9,23 +9,23 @@ Collections in this kit are data-driven: you hand the component rows, it owns fi
 
 `Select`, `Combobox` and `Listbox` take `options: ListboxOption[]` — `{ value, label, disabled?, group?, icon? }`. `Autocomplete` takes `options: string[]` — plain suggestion strings, with per-value icons through `optionIcons`. Groups are consecutive equal `group` strings; `icon` is a description `Child`. `Menu` takes `items: MenuItem[]` — `{ id, label, kind, disabled?, shortcut, checked, icon, children }` — and `Tree` takes `items: TreeItem[]`, nested through each item's `children`.
 
-`list` and `fn` kinds get no attribute by default, so `options` and `items` arrive as property assignments — unless the element's `bindings` table binds them (`ui-accordion` reads `value` as a list attribute):
+`list` and `fn` kinds get no attribute by default, so `options` and `items` arrive as property assignments — unless the element's `bindings` table binds them (`bevelo-accordion` reads `value` as a list attribute):
 
 ```html
-<ui-select label="Fruit"></ui-select>
+<bevelo-select label="Fruit"></bevelo-select>
 
 <script>
-  const select = document.querySelector("ui-select");
+  const select = document.querySelector("bevelo-select");
   select.options = [
     { value: "apple", label: "Apple" },
     { value: "banana", label: "Banana", disabled: true },
     { value: "pear", label: "Pear", group: "Orchard" },
   ];
-  select.addEventListener("ui-change", (event) => save(event.detail));
+  select.addEventListener("bevelo-change", (event) => save(event.detail));
 </script>
 ```
 
-`ui-select` is one of the pre-defined elements; `ui-menu` covers the item tree. The option model itself is shared: `indexOptions`, `enabledValues`, `firstEnabled` and friends are exported from `@bevelo/core`.
+`bevelo-select` is one of the pre-defined elements; `bevelo-menu` covers the item tree. The option model itself is shared: `indexOptions`, `enabledValues`, `firstEnabled` and friends are exported from `@bevelo/core`.
 
 ## Async options
 

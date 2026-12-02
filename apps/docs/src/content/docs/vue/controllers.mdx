@@ -8,7 +8,7 @@ The Vue adapter creates each component's instance inside the wrapper and does no
 ## What you use instead
 
 - **Controlled props.** `open`, `value`, `defaultOpen` and friends are ordinary props — bind them and the component follows.
-- **Events.** `onOpenChange`-style callbacks (written `:on-open-change` in templates) report every transition the machine makes, whoever caused it.
+- **Events.** Component events such as `@open-change` (or `v-model:open`) report every transition the machine makes, whoever caused it.
 - **The DOM contract.** `data-state`, `data-part`, `aria-*` and `data-*` attributes on the rendered element are readable and observable — a `MutationObserver` or a test can read exactly what the machine believes.
 - **Composition.** `XxxRoot`/`XxxPart` give you the instance's *shape* — which parts exist and what they carry — without handing you the instance.
 

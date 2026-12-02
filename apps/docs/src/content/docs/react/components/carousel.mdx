@@ -133,7 +133,7 @@ A gallery and a strip of thumbnails share the selected page. The thumbnail carou
 
 ## Autoplay
 
-`defaultPlaying` starts rotating, every `interval` milliseconds (5000 by default). `CarouselPlayToggle`
+`defaultPlaying` starts rotating, every `autoplayMs` milliseconds (5000 by default). `CarouselPlayToggle`
 starts and stops it; label it from `playing` in its state.
 
 As the carousel pattern asks, rotation stops when keyboard focus moves in and doesn't restart until the user asks, and pauses while the mouse is over it. It also pauses while the tab is hidden, while the carousel is scrolled out of view and while a finger is down. Changing slides yourself stops it. The slides are a polite live region only while it isn't rotating, so screen readers aren't interrupted every few seconds. It doesn't start on its own when the user prefers reduced motion.
@@ -161,7 +161,7 @@ Start work there that would stutter the motion, like loading the next slides' im
 
 ## Controlled
 
-Pass `page` and `onPageChange` to control the page, from 1. The root's state has `pageCount`, which is null
+Pass `index` and `onChange` to control the slide, from 0. The root's state has `pageCount`, which is null
 until the slides are measured.
 
 Every change carries a [reason](#reasons): `next-press` and `previous-press` for the parts, `item-press` for an indicator or a slide peeking in, `list-navigation` for arrow keys, `swipe` for a finger or a mouse drag, `scroll` for a wheel or trackpad, `timeout` for rotation and `imperative` from a [controller](#controller). Call `details.cancel()` to stay on the page: a swipe or drag springs back. A controlled page that doesn't change scrolls back too.

@@ -1,5 +1,5 @@
-// <ui-error-state> — strict custom element: icon, heading, body, description,
-// a retry button that reports `ui-retry`, and an action region. Light-DOM children are the body; `slot="icon"` and
+// <bevelo-error-state> — strict custom element: icon, heading, body, description,
+// a retry button that reports `bevelo-retry`, and an action region. Light-DOM children are the body; `slot="icon"` and
 // `slot="action"` children (or the matching properties) fill those regions.
 // The retry button renders when the host carries `retry-label`.
 //
@@ -10,9 +10,9 @@ import type { Child } from "@bevelo/core";
 import { asChildren, defineStrictElement, hasContent } from "../strict/element";
 
 export const UiErrorStateElement = defineStrictElement(errorStatePrimitive, {
-  tag: "ui-error-state",
+  tag: "bevelo-error-state",
   events: {
-    onRetry: "ui-retry",
+    onRetry: "bevelo-retry",
   },
   slots: { icon: "icon", action: "action" },
   compose: ({ part, slot, options, host }) => {
@@ -35,6 +35,6 @@ export const UiErrorStateElement = defineStrictElement(errorStatePrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-error-state": InstanceType<typeof UiErrorStateElement>;
+    "bevelo-error-state": InstanceType<typeof UiErrorStateElement>;
   }
 }

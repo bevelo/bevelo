@@ -17,7 +17,7 @@ export function Example() {
         max={1}
         step={0.1}
         value={value()}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>value: {value().toFixed(1)}</p>
     </div>

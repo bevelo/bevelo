@@ -21,7 +21,7 @@ import type { HeadlessHandle, HeadlessPartRender, HeadlessRootPropsOf } from "./
 import { hostProps } from "./headless-props";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type DialogRootProps = HeadlessRootPropsOf<typeof dialogPrimitive>;
+export type DialogRootPartProps = HeadlessRootPropsOf<typeof dialogPrimitive>;
 
 const DialogContext = createContext<HeadlessHandle<PrimitiveOptions, unknown, unknown>>();
 
@@ -44,7 +44,7 @@ function optionProps(props: Record<string, unknown>): Record<string, unknown> {
 function rootHandle(name: string): HeadlessHandle<PrimitiveOptions, unknown, unknown> {
   const handle = useContext(DialogContext);
   if (handle === undefined) {
-    throw new Error(`<${name}> must be rendered inside <DialogRoot>.`);
+    throw new Error(`<${name}> must be rendered inside <DialogRootPart>.`);
   }
   return handle;
 }
@@ -58,7 +58,7 @@ function rootHandle(name: string): HeadlessHandle<PrimitiveOptions, unknown, unk
  * `Dialog` from the wrapper.
 
  */
-export function DialogRoot(props: DialogRootProps): JSX.Element {
+export function DialogRootPart(props: DialogRootPartProps): JSX.Element {
   const handle = usePrimitive(dialogPrimitive, () => optionProps(props as Record<string, unknown>));
   return (
     <DialogContext.Provider value={handle}>
@@ -86,8 +86,8 @@ function titleContent(
 }
 
 /** The `title` part: a heading the host places, with the primitive's hooks. */
-export function DialogTitle(props: Record<string, unknown>): JSX.Element {
-  const handle = rootHandle("DialogTitle");
+export function DialogTitlePart(props: Record<string, unknown>): JSX.Element {
+  const handle = rootHandle("DialogTitlePart");
   const render = props["render"] as HeadlessPartRender<Record<string, unknown>> | undefined;
   const content = (): JSX.Element | string | undefined =>
     titleContent(handle, props["children"] as JSX.Element | undefined);
@@ -112,8 +112,8 @@ export function DialogTitle(props: Record<string, unknown>): JSX.Element {
 }
 
 /** The `description` part: the supporting paragraph, wired by the primitive. */
-export function DialogDescription(props: Record<string, unknown>): JSX.Element {
-  const handle = rootHandle("DialogDescription");
+export function DialogDescriptionPart(props: Record<string, unknown>): JSX.Element {
+  const handle = rootHandle("DialogDescriptionPart");
   const render = props["render"] as HeadlessPartRender<Record<string, unknown>> | undefined;
   const content = (): JSX.Element | string | undefined => {
     const given = props["children"] as JSX.Element | undefined;

@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type RatingRootProps = HeadlessRootPropsOf<typeof ratingPrimitive>;
+export type RatingRootPartProps = HeadlessRootPropsOf<typeof ratingPrimitive>;
 
 const parts = createParts(ratingPrimitive, {
   root: "div",
@@ -25,12 +25,12 @@ const parts = createParts(ratingPrimitive, {
   input: "input",
 });
 
-export const RatingRoot = parts.Root;
+export const RatingRootPart = parts.Root;
 
 export const {
-  Rating: RatingSurface,
-  Star: RatingStar,
-  Input: RatingInput,
+  Rating: RatingSurfacePart,
+  Star: RatingStarPart,
+  Input: RatingInputPart,
 } = parts;
 
 /** The `rating` part. */

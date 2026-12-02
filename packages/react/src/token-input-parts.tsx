@@ -1,6 +1,6 @@
 // The composition surface for `TokenInput`, on the headless primitive.
 //
-// `TokenInputRoot` creates the instance and publishes it; every part reads it
+// `TokenInputRootPart` creates the instance and publishes it; every part reads it
 // from context. The root and the chips row are divs, each token is a span with a
 // button remove control, the editor is an input, and the suggestion list is a
 // ul of li rows. Repeated tokens and options name their position with `index`.
@@ -24,13 +24,13 @@ const parts = createParts(tokenInputPrimitive, {
 });
 
 /** Props for the composition root: the component's props, plus children. */
-export type TokenInputRootProps = HeadlessRootPropsOf<typeof tokenInputPrimitive>;
+export type TokenInputRootPartProps = HeadlessRootPropsOf<typeof tokenInputPrimitive>;
 
-export const TokenInputRoot = parts.Root;
-export const TokenInputInput = parts.Input;
-export const TokenInputChips = parts.Chips;
-export const TokenInputInputToken = parts.InputToken;
-export const TokenInputInputTokenRemove = parts.InputTokenRemove;
-export const TokenInputInputEditor = parts.InputEditor;
-export const TokenInputListbox = parts.Listbox;
-export const TokenInputOption = parts.Option;
+export const TokenInputRootPart = parts.Root;
+export const TokenInputInputPart = parts.Input;
+export const TokenInputChipsPart = parts.Chips;
+export const TokenInputInputTokenPart = parts.InputToken;
+export const TokenInputInputTokenRemovePart = parts.InputTokenRemove;
+export const TokenInputInputEditorPart = parts.InputEditor;
+export const TokenInputListboxPart = parts.Listbox;
+export const TokenInputOptionPart = parts.Option;

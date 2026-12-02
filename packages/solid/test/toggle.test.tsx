@@ -1,4 +1,4 @@
-// The Solid toggle, on the headless primitive: the button, the alias, the
+// The Solid toggle, on the headless primitive: the button, the report, the
 // controlled value, the disabled guard and the icon channel.
 
 import { createSignal } from "solid-js";
@@ -50,16 +50,6 @@ describe("Toggle", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenLastCalledWith(true);
     expect(button(root).getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("accepts onPressedChange as the same event", () => {
-    const onPressedChange = vi.fn();
-    const root = renderView(() => (
-      <Toggle label="Bold" onPressedChange={onPressedChange} />
-    ));
-    button(root).click();
-    expect(onPressedChange).toHaveBeenCalledWith(true);
-    expect(button(root).getAttribute("data-state")).toBe("on");
   });
 
   it("renders the host's controlled value and reports without applying", () => {

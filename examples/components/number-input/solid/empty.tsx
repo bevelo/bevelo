@@ -14,7 +14,7 @@ export function Example() {
       <NumberInput
         label="Optional width"
         min={0}
-        onValueChange={(next) => {
+        onChange={(next) => {
           setLog("reported: " + (next === undefined ? "no value" : String(next)));
         }}
       />

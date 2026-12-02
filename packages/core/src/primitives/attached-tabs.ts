@@ -95,8 +95,6 @@ export type PrimitiveAttachedTabsOptions = {
   idSeed?: string;
   /** Reports the next value; the host owns what follows. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string) => void;
 };
 
 export type PrimitiveAttachedTabsState = {
@@ -205,10 +203,8 @@ export const attachedTabsPrimitive = definePrimitive<
     id: "id",
     idSeed: "id",
     onChange: "callback",
-    onValueChange: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     focused: "",
     autoId: generateId("attached-tabs", options.idSeed),

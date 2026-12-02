@@ -12,7 +12,7 @@
 </script>
 
 <div class="stack">
-  <Checkbox renderAsButton label="Pin to top" checked={pinned} onCheckedChange={(next) => (pinned = next)} />
+  <Checkbox renderAsButton label="Pin to top" checked={pinned} onChange={(next) => (pinned = next)} />
   <Checkbox renderAsButton label="Unavailable pin" disabled />
   <p class="muted" data-log>pinned: {String(pinned)}</p>
 </div>

@@ -20,6 +20,6 @@
 </script>
 
 <div class="stack">
-  <FileInput label="Attachment" onFilesChange={chosen} onReject={rejected} />
+  <FileInput label="Attachment" onChange={chosen} onReject={rejected} />
   <p class="muted" data-log>{log}</p>
 </div>

@@ -12,7 +12,7 @@ export function mount(root: HTMLElement) {
   popover.innerHTML =
     '<p>Dispatched on Tuesday. Two of the three parcels are on the van.</p><a href="#popover-basic">Track it</a>';
   trigger.addEventListener("click", () => popover.api.toggle());
-  popover.addEventListener("ui-open-change", (event) => {
+  popover.addEventListener("bevelo-open-change", (event) => {
     log(root, "panel: " + ((event as CustomEvent).detail as boolean ? "open" : "closed by the user"));
   });
   root.append(trigger, popover);

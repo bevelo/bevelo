@@ -8,11 +8,11 @@ description: "One choice out of a short list, as a single labelled radiogroup. A
 Radio is one choice out of a short list, as a single labelled `radiogroup`. Arrows move focus and choose at the same time, Home and End move focus without choosing, and the group keeps one tab stop however many radios it holds.
 
 <ComponentExample name="radio/basic"
-  caption={"A delivery choice with descriptions and one disabled option; ui-change reports the chosen value, and the group submits it under its name."} />
+  caption={"A delivery choice with descriptions and one disabled option; bevelo-change reports the chosen value, and the group submits it under its name."} />
 
 ## Usage
 
-`items` is the list — `{ value, label }` rows with optional `disabled`, `icon` and `description`. `label` names the group, `defaultValue` seeds it, and `onValueChange` reports the chosen value.
+`items` is the list — `{ value, label }` rows with optional `disabled`, `icon` and `description`. `label` names the group, `defaultValue` seeds it, and `onChange` reports the chosen value.
 
 ## The Keyboard Model
 
@@ -24,7 +24,7 @@ Tab enters the group at the checked radio, or at the first enabled one when noth
 
 ## Controlled
 
-A present `value` makes the group controlled: arrows still move focus and report through `onValueChange`, but the check mark only moves when the host writes `value` back. `defaultValue` seeds the uncontrolled case.
+A present `value` makes the group controlled: arrows still move focus and report through `onChange`, but the check mark only moves when the host writes `value` back. `defaultValue` seeds the uncontrolled case.
 
 ## Items, Icons and Forms
 

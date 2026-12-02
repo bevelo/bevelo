@@ -14,15 +14,15 @@ import { PRESENCE_TIMEOUT } from "@bevelo/core";
 import { AlertDialog } from "../src/alert-dialog";
 import { Dialog } from "../src/dialog-surface";
 import {
-  DialogDescription as DialogRootDescription,
-  DialogRoot,
-  DialogTitle as DialogRootTitle,
+  DialogDescriptionPart as DialogRootDescription,
+  DialogRootPart,
+  DialogTitlePart as DialogRootTitle,
 } from "../src/dialog-parts";
 import {
-  AlertDialogActions,
-  AlertDialogCancel,
-  AlertDialogConfirm,
-  AlertDialogRoot,
+  AlertDialogActionsPart,
+  AlertDialogCancelPart,
+  AlertDialogConfirmPart,
+  AlertDialogRootPart,
 } from "../src/alert-dialog-parts";
 import { Button } from "../src/button";
 
@@ -488,12 +488,12 @@ describe("AlertDialog", () => {
 });
 
 describe("composition parts", () => {
-  it("renders DialogRoot with the host's own title and description", async () => {
+  it("renders DialogRootPart with the host's own title and description", async () => {
     const view = render(
-      <DialogRoot defaultOpen label="Composed">
+      <DialogRootPart defaultOpen label="Composed">
         <DialogRootTitle>Composed title</DialogRootTitle>
         <DialogRootDescription>Composed description</DialogRootDescription>
-      </DialogRoot>,
+      </DialogRootPart>,
     );
     await settle();
     const element = panel();
@@ -507,9 +507,9 @@ describe("composition parts", () => {
     openerButton.focus();
     const onOpenChange = vi.fn();
     const view = render(
-      <DialogRoot defaultOpen label="Composed" onOpenChange={onOpenChange}>
+      <DialogRootPart defaultOpen label="Composed" onOpenChange={onOpenChange}>
         <button data-compose-control="">Inside</button>
-      </DialogRoot>,
+      </DialogRootPart>,
     );
     await settle();
     expect(panel().hasAttribute("hidden")).toBe(false);
@@ -524,16 +524,16 @@ describe("composition parts", () => {
     view.unmount();
   });
 
-  it("closes an AlertDialogRoot from its own Cancel part", async () => {
+  it("closes an AlertDialogRootPart from its own Cancel part", async () => {
     const onCancel = vi.fn();
     const onOpenChange = vi.fn();
     const view = render(
-      <AlertDialogRoot defaultOpen onCancel={onCancel} onOpenChange={onOpenChange}>
-        <AlertDialogActions>
-          <AlertDialogCancel />
-          <AlertDialogConfirm />
-        </AlertDialogActions>
-      </AlertDialogRoot>,
+      <AlertDialogRootPart defaultOpen onCancel={onCancel} onOpenChange={onOpenChange}>
+        <AlertDialogActionsPart>
+          <AlertDialogCancelPart />
+          <AlertDialogConfirmPart />
+        </AlertDialogActionsPart>
+      </AlertDialogRootPart>,
     );
     await settle();
     const cancel = panel("alertdialog").querySelector('[data-part="cancel"]');
@@ -547,7 +547,7 @@ describe("composition parts", () => {
 
   it("throws when a part is used outside its root", () => {
     expect(() => render(<DialogRootTitle>Loose</DialogRootTitle>)).toThrow(
-      "<DialogTitle> must be rendered inside <DialogRoot>.",
+      "<DialogTitlePart> must be rendered inside <DialogRootPart>.",
     );
   });
 });

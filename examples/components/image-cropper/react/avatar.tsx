@@ -41,10 +41,10 @@ function Example() {
     <ImageCropper
       aria-label="Profile photo"
       src={photo}
-      aspectRatio={1}
+      aspect={1}
       shape="circle"
       maxZoom={4}
-      onCropChange={setCrop}
+      onChange={setCrop}
     >
       <ImageCropperViewport>
         <ImageCropperImage alt="Mountains at sunset" />

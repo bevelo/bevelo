@@ -1,4 +1,4 @@
-// <ui-textarea> — strict custom element: control, counter and clear composed
+// <bevelo-textarea> — strict custom element: control, counter and clear composed
 // in light DOM.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -8,7 +8,7 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiTextareaElement = defineStrictElement(textareaPrimitive, {
-  tag: "ui-textarea",
+  tag: "bevelo-textarea",
   form: formField("value"),
   bindings: {
     value: "text",
@@ -35,9 +35,9 @@ export const UiTextareaElement = defineStrictElement(textareaPrimitive, {
     clearLabel: "text",
   },
   events: {
-    onChange: "ui-change",
-    onEnter: "ui-enter",
-    onClear: "ui-clear",
+    onChange: "bevelo-change",
+    onEnter: "bevelo-enter",
+    onClear: "bevelo-clear",
   },
   compose: ({ part, instance }) => {
     const counterState = instance.part("counter")?.state as { readonly text?: string } | undefined;
@@ -53,6 +53,6 @@ export const UiTextareaElement = defineStrictElement(textareaPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-textarea": InstanceType<typeof UiTextareaElement>;
+    "bevelo-textarea": InstanceType<typeof UiTextareaElement>;
   }
 }

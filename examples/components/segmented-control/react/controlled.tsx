@@ -24,7 +24,7 @@ function Example() {
       <SegmentedControl
         aria-label="Range"
         value={value}
-        onValueChange={(next) => {
+        onChange={(next) => {
           setValue(next)
           log(`value: ${next}`)
         }}

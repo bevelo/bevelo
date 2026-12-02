@@ -25,7 +25,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";
 
 /** Props for the composition root: the whole component's options, plus children. */
-export type EmptyStateRootProps = HeadlessRootProps<PrimitiveEmptyStateOptions> & {
+export type EmptyStateRootPartProps = HeadlessRootProps<PrimitiveEmptyStateOptions> & {
   readonly children?: JSX.Element;
 };
 
@@ -38,14 +38,14 @@ const parts = createParts(emptyStatePrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const EmptyStateRoot = parts.Root;
+export const EmptyStateRootPart = parts.Root;
 
 export const {
-  Icon: EmptyStateIcon,
-  Title: EmptyStateTitle,
-  Description: EmptyStateDescription,
-  Action: EmptyStateAction,
-  Empty: EmptyStateEmpty,
+  Icon: EmptyStateIconPart,
+  Title: EmptyStateTitlePart,
+  Description: EmptyStateDescriptionPart,
+  Action: EmptyStateActionPart,
+  Empty: EmptyStateEmptyPart,
 } = parts;
 /** The `icon` part. */
 /** The `title` part. */

@@ -6,7 +6,7 @@
 // itself.
 //
 // `container` is the component's own name for the root element, so
-// `WaterfallContainer` renders the same element `WaterfallRoot` does — which is
+// `WaterfallContainerPart` renders the same element `WaterfallRootPart` does — which is
 // what the generated surface exported.
 //
 // @experimental — the composition surface follows the component; it becomes
@@ -18,7 +18,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type WaterfallRootProps = HeadlessRootPropsOf<typeof waterfallPrimitive>;
+export type WaterfallRootPartProps = HeadlessRootPropsOf<typeof waterfallPrimitive>;
 
 const parts = createParts(waterfallPrimitive, {
   root: "div",
@@ -31,15 +31,15 @@ const parts = createParts(waterfallPrimitive, {
  * The composition root: it creates the instance and renders the element the
  * primitive describes as its root, with the host's children inside it.
  */
-export const WaterfallRoot = Object.assign(parts.Root, {
-  displayName: "WaterfallRoot",
-}) as (props: WaterfallRootProps) => ReactNode;
+export const WaterfallRootPart = Object.assign(parts.Root, {
+  displayName: "WaterfallRootPart",
+}) as (props: WaterfallRootPartProps) => ReactNode;
 
 /** The `container` part: the root element under the component's own name. */
-export const WaterfallContainer = parts.Container;
+export const WaterfallContainerPart = parts.Container;
 
 /** The `item` part. */
-export const WaterfallItem = parts.Item;
+export const WaterfallItemPart = parts.Item;
 
 /** The `spacer` part: the element that carries the content height. */
-export const WaterfallSpacer = parts.Spacer;
+export const WaterfallSpacerPart = parts.Spacer;

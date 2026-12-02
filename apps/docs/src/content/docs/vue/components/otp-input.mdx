@@ -1,15 +1,15 @@
 ---
 title: "OTP input"
-description: "A one-time code entered in a row of single-character cells that behave as one control. Typing advances, Backspace walks back through empty cells, a pasted code is spread across the cells, and the whole group is a single tab stop. Completion is reported once per code through onComplete."
+description: "A one-time code entered in a row of single-character cells that behave as one control. Typing advances, Backspace walks back through empty cells, a pasted code is spread across the cells, and the whole group is a single tab stop. Completion is reported once per code through @complete."
 ---
 
 <ComponentMeta component="otp-input" />
 
-OTPInput is a one-time code entered in a row of single-character cells that behave as one control. Typing advances, Backspace walks back through empty cells, a pasted code is spread across the cells, and the whole group is a single tab stop. Completion is reported once per code through `onComplete`.
+OTPInput is a one-time code entered in a row of single-character cells that behave as one control. Typing advances, Backspace walks back through empty cells, a pasted code is spread across the cells, and the whole group is a single tab stop. Completion is reported once per code through `@complete`.
 
 ## Usage
 
-`length` is the cell count (default 6), `type` picks `"numeric"` or alphanumeric entry, `groupSize` splits the row visually into groups. `defaultValue` seeds an uncontrolled code, `value` makes it controlled, `onValueChange` reports the code as it grows, `label` names the group and `name` puts it in a form. `onComplete` fires once per finished code — not on every keystroke that happens to complete it.
+`length` is the cell count (default 6), `type` picks `"numeric"` or alphanumeric entry, `groupSize` splits the row visually into groups. `defaultValue` seeds an uncontrolled code, `value` makes it controlled, `@change` reports the code as it grows, `label` names the group and `name` puts it in a form. `@complete` fires once per finished code — not on every keystroke that happens to complete it.
 
 ```vue
 <OTPInput label="Verification code" :length="6" @change="changed" @complete="verify" />
@@ -30,7 +30,7 @@ The cells are presentation: focus, typing, paste and Backspace are the group's. 
   caption={"type=alphanumeric accepts letters as well as digits, which is what a backup code printed on paper usually is. A numeric code would refuse the letters instead of storing them."} />
 
 <ComponentExample name="otp-input/controlled"
-  caption={"With value the host is the source of truth: the cells render whatever the host passes, and a host that ignores onValueChange keeps the old code. The buttons write the value from outside the component."} />
+  caption={"With value the host is the source of truth: the cells render whatever the host passes, and a host that ignores @change keeps the old code. The buttons write the value from outside the component."} />
 
 <ComponentExample name="otp-input/readonly"
   caption={"readOnly shows a code the user cannot edit — a code already sent, for example — while keeping the cells focusable so the value can still be read out with the keyboard."} />

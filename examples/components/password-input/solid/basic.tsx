@@ -11,7 +11,7 @@ export function Example() {
   const [length, setLength] = createSignal(0);
   return (
     <div class="stack">
-      <PasswordInput onValueChange={(next) => setLength(next.length)} />
+      <PasswordInput onChange={(next) => setLength(next.length)} />
       <p data-log>{length() === 0 ? "empty" : length() + " characters typed"}</p>
       <p class="muted">
         The Show/Hide button is part of the component; pressing it keeps the caret in the field.

@@ -250,9 +250,9 @@ const MODULES: Record<string, Record<string, unknown>> = {
 
 describe("generated composition surfaces", () => {
   const entries = Object.entries(MODULES);
-  // `ToggleSurface` is an alias of the button `ToggleRoot` already renders, not
+  // `ToggleSurfacePart` is the button `ToggleRootPart` already renders, not
   // a child of it. Nesting the two produced a button inside a button.
-  const aliases = new Set(["toggle:ToggleSurface"]);
+  const aliases = new Set(["toggle:ToggleSurfacePart"]);
 
   it("there is a surface for every component that has parts", () => {
     expect(entries.length).toBeGreaterThan(50);
@@ -262,8 +262,8 @@ describe("generated composition surfaces", () => {
     const name = path.replace(/^.*\//u, "").replace(/-parts\.tsx$/u, "");
     it(name + " mounts its root and a part", () => {
       const names = Object.keys(module);
-      const RootName = names.find((key) => key.endsWith("Root"));
-      expect(RootName, name + " exports no *Root").toBeDefined();
+      const RootName = names.find((key) => key.endsWith("RootPart"));
+      expect(RootName, name + " exports no *RootPart").toBeDefined();
       const Root = module[RootName as string] as (props: unknown) => React.ReactElement;
       const props = PROPS[name] ?? {};
       // Every part the surface publishes is rendered inside the provider. One part would
@@ -272,7 +272,7 @@ describe("generated composition surfaces", () => {
       // host would reach for and find broken.
       const partNames = names.filter(
         (key) =>
-          !key.endsWith("Root") &&
+          !key.endsWith("RootPart") &&
           !key.endsWith("Props") &&
           !aliases.has(name + ":" + key) &&
           typeof module[key] === "function",

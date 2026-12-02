@@ -31,7 +31,7 @@
   const split = $derived(splitOptions(switchPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(switchPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onCheckedChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       checked,
@@ -40,7 +40,6 @@
         checked = next;
         report?.(next);
       },
-      onCheckedChange: undefined,
     };
   }, _uid);
 

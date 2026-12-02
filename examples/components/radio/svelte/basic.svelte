@@ -22,6 +22,6 @@
 </script>
 
 <div class="stack">
-  <Radio label="Plan" defaultValue="standard" items={plans} onValueChange={changed} />
+  <Radio label="Plan" defaultValue="standard" items={plans} onChange={changed} />
   <p data-log>{log}</p>
 </div>

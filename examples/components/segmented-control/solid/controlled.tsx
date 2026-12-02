@@ -22,10 +22,10 @@ export function Example() {
         label="Granularity"
         value={value()}
         items={items}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <div class="row">
-        <Button label="Reset to day" onPress={() => setValue("day")} />
+        <Button label="Reset to day" onClick={() => setValue("day")} />
         <span class="muted">value: {value()}</span>
       </div>
     </div>

@@ -33,7 +33,7 @@
     label="Screenshot"
     accept=".png,.jpg,.jpeg,image/webp"
     maxSize={150000}
-    onFilesChange={chosen}
+    onChange={chosen}
     onReject={rejected}
   />
   <p class="muted" data-log>{log}</p>

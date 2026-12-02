@@ -11,7 +11,7 @@ export function Example() {
   const [code, setCode] = createSignal("");
   return (
     <div class="stack">
-      <OtpInput type="alphanumeric" label="Backup code" onValueChange={setCode} />
+      <OtpInput type="alphanumeric" label="Backup code" onChange={setCode} />
       <p data-log>value: {code() === "" ? "(empty)" : code()}</p>
     </div>
   );

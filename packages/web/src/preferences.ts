@@ -1,4 +1,4 @@
-// `<ui-preferences>` for a web-components host: shows `createAttributePreference`
+// `<bevelo-preferences>` for a web-components host: shows `createAttributePreference`
 // values on `data-*` attributes so CSS styles by them — global ones on `<html>`,
 // the rest on the element itself, which has `display: contents`. Set the
 // `preferences` property to the list. For the first paint, render
@@ -10,12 +10,12 @@
 
 import type { AttributePreference } from "@bevelo/core";
 
-/** `<ui-preferences>`: an element that keeps `data-*` attributes in step with a preference list. */
+/** `<bevelo-preferences>`: an element that keeps `data-*` attributes in step with a preference list. */
 export interface UiPreferencesElement extends HTMLElement {
   preferences: readonly AttributePreference<string>[];
 }
 
-const TAG = "ui-preferences";
+const TAG = "bevelo-preferences";
 
 function definePreferencesElements() {
   if (typeof customElements === "undefined" || customElements.get(TAG) !== undefined) {

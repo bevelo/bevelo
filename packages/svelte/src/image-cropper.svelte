@@ -2,11 +2,7 @@
   import type { PrimitiveImageCropperOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
-  /**
-   * Props for `ImageCropper`. `zoom`, `offsetX` and `offsetY` are not bindable:
-   * while one is set, the primitive reports the host's value rather than the
-   * proposed one, so a binding would hold the crop still.
-   */
+  /** Props for `ImageCropper`. `zoom`, `offsetX` and `offsetY` are bindable. */
   export interface ImageCropperProps
     extends PrimitiveProps<PrimitiveImageCropperOptions, object, HTMLDivElement> {}
 </script>
@@ -16,13 +12,28 @@
   // owns the crop machine; the dom probes measure the viewport, capture the
   // pointer and settle drags; Svelte owns the elements.
   import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@bevelo/core";
+  import type { CropChange } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
-  let { ...rest }: ImageCropperProps = $props();
+  let { zoom = $bindable(), offsetX = $bindable(), offsetY = $bindable(), ...rest }: ImageCropperProps = $props();
 
   const split = $derived(splitOptions(imageCropperPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(imageCropperPrimitive, () => split.options, _uid);
+  const handle = usePrimitive(imageCropperPrimitive, () => {
+    const report = split.options.onChange;
+    return {
+      ...split.options,
+      zoom,
+      offsetX,
+      offsetY,
+      onChange: (change: CropChange) => {
+        zoom = change.zoom;
+        offsetX = change.offsetX;
+        offsetY = change.offsetY;
+        report?.(change);
+      },
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
   const viewport = $derived(handle.part("viewport"));

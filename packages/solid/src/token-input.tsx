@@ -1,10 +1,10 @@
 // The Solid adapter for the token-input primitive.
 //
-// The host owns the token list: `tokens` is what renders, and `onChange` (the older
-// `onTokensChange`) says what the host should put there next. The primitive owns the
-// text, the suggestion listbox (open, highlight, the arrows), the commit and remove
-// rules and the chip tab stop. Solid owns every element, and the three things a
-// DOM-free kernel cannot do are here:
+// The host owns the token list: `tokens` is what renders, and `onChange` says what
+// the host should put there next. The primitive owns the text, the suggestion
+// listbox (open, highlight, the arrows), the commit and remove rules and the chip
+// tab stop. Solid owns every element, and the three things a DOM-free kernel
+// cannot do are here:
 //
 // - after the primitive moves the chip tab stop, this wrapper focuses that chip;
 // - after a chip is removed, focus goes to the input, the one element that always
@@ -41,12 +41,8 @@ export type TokenInputProps = {
   suggestions?: readonly string[];
   /** Reports the next token list; the host owns what follows. */
   onChange?: ((tokens: readonly PrimitiveToken[]) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onTokensChange?: ((tokens: readonly PrimitiveToken[]) => void) | undefined;
   /** Reports the input text on every edit. */
   onInput?: ((value: string) => void) | undefined;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onInputValueChange?: ((value: string) => void) | undefined;
   /** Reports the same text as `onInput`, for hosts that only want the query. */
   onQueryChange?: ((query: string) => void) | undefined;
   /** Replace the field's element. It receives the part's props and state. */
@@ -74,9 +70,7 @@ const OPTION_KEYS = [
   "placeholder",
   "suggestions",
   "onChange",
-  "onTokensChange",
   "onInput",
-  "onInputValueChange",
   "onQueryChange",
   "render",
 ] as const;
@@ -165,11 +159,7 @@ export function TokenInput(props: TokenInputProps): JSX.Element {
     suggestions: local.suggestions ?? NO_SUGGESTIONS,
     ...(local.inputValue === undefined ? {} : { inputValue: local.inputValue }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onTokensChange === undefined ? {} : { onTokensChange: local.onTokensChange }),
     ...(local.onInput === undefined ? {} : { onInput: local.onInput }),
-    ...(local.onInputValueChange === undefined
-      ? {}
-      : { onInputValueChange: local.onInputValueChange }),
     ...(local.onQueryChange === undefined ? {} : { onQueryChange: local.onQueryChange }),
   });
 

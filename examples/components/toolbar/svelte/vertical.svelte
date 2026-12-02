@@ -21,6 +21,6 @@
 </script>
 
 <div class="stack">
-  <Toolbar label="History" orientation="vertical" {items} onAction={changed} />
+  <Toolbar label="History" orientation="vertical" {items} onClick={changed} />
   <p class="muted" data-log>last action: {log}</p>
 </div>

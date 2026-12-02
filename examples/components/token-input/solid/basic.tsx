@@ -21,7 +21,7 @@ export function Example() {
         label="Labels"
         placeholder="Type a label and press Enter"
         tokens={tokens()}
-        onTokensChange={(next) => setTokens([...next])}
+        onChange={(next) => setTokens([...next])}
       />
       <p class="muted" data-log>{summary()}</p>
     </div>

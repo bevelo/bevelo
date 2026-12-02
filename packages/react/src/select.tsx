@@ -36,7 +36,7 @@ import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { flattenListData, nodeText } from "./compound-helpers";
+import { nodeText } from "./compound-helpers";
 import { useEntryRegistry, useRegisterEntry } from "./compound-registry";
 import type { ListData } from "./listbox";
 export type { ListData } from "./listbox";
@@ -71,10 +71,6 @@ export type SelectApi = PrimitiveSelectApi & {
   getValue(): string | string[] | undefined;
 };
 
-function flattenSelectItems(rawItems: ListData | undefined): readonly ListboxOption[] {
-  return rawItems === undefined ? EMPTY_OPTIONS : flattenListData(rawItems);
-}
-
 export type SelectProps = PopupPlacementProps & {
   value?: string | readonly string[] | null | undefined;
   defaultValue?: string | readonly string[] | null | undefined;
@@ -84,8 +80,6 @@ export type SelectProps = PopupPlacementProps & {
   invalid?: boolean | undefined;
   label?: string | undefined;
   options?: readonly ListboxOption[] | undefined;
-  /** Alias for `options` (supports nested groups and separators). */
-  items?: ListData | undefined;
   placeholder?: string | undefined;
   clearable?: boolean | undefined;
   searchable?: boolean | undefined;
@@ -117,8 +111,6 @@ export type SelectProps = PopupPlacementProps & {
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   onChange?: PrimitiveSelectValueChange | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: PrimitiveSelectValueChange | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
   onClear?: (() => void) | undefined;
   id?: string | undefined;
@@ -334,7 +326,6 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     label = "",
     extractedOptions,
     options: _optionsProp,
-    items: itemsProp,
     placeholder = "Select",
     clearable = false,
     searchable = false,
@@ -350,17 +341,16 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     placement: placementProp,
     side,
     align,
-    sideOffset,
+    offset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     arrow,
     arrowPadding,
     container,
     open,
     defaultOpen,
     onChange,
-    onValueChange,
     onOpenChange,
     onClear,
     id,
@@ -382,8 +372,8 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
   );
   const resolvedOptions = useMemo(() => {
     const collected = withRegistered(extractedOptions);
-    return collected.length > 0 ? collected : flattenSelectItems(itemsProp);
-  }, [withRegistered, extractedOptions, itemsProp]);
+    return collected;
+  }, [withRegistered, extractedOptions]);
   const resolvedDefaultValue = defaultValue === null ? undefined : defaultValue;
 
   // `SelectContent`'s placement props win over the root's, prop by prop.
@@ -392,10 +382,10 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     placement: contentPlacement?.side !== undefined || contentPlacement?.align !== undefined ? undefined : placementProp,
     side: contentPlacement?.side ?? side,
     align: contentPlacement?.align ?? align,
-    sideOffset: contentPlacement?.sideOffset ?? sideOffset,
+    offset: contentPlacement?.offset ?? offset,
     alignOffset: contentPlacement?.alignOffset ?? alignOffset,
-    collisionPadding: contentPlacement?.collisionPadding ?? collisionPadding,
-    collisionBoundary: contentPlacement?.collisionBoundary ?? collisionBoundary,
+    padding: contentPlacement?.padding ?? padding,
+    boundary: contentPlacement?.boundary ?? boundary,
     defaultPlacement: "bottom",
     defaultOffset: 8,
   });
@@ -429,7 +419,6 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     ...(open === undefined ? {} : { open }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
     ...(onClear === undefined ? {} : { onClear }),
     ...(id === undefined ? {} : { id }),
@@ -469,7 +458,6 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     <SelectCarrier key={"carrier:" + v + ":" + String(index)} handle={handle} index={index} />
   ));
   const rawItems: ListData =
-    itemsProp ??
     sections.flatMap((s) =>
       s.options.map((e) => ({
         value: e.option.value,
@@ -535,7 +523,6 @@ export function Select(props: SelectProps): ReactNode {
     invalid = false,
     label = "",
     options,
-    items: itemsProp,
     placeholder = "Select",
     clearable = false,
     searchable = false,
@@ -551,17 +538,16 @@ export function Select(props: SelectProps): ReactNode {
     placement: placementProp,
     side,
     align,
-    sideOffset,
+    offset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     arrow,
     arrowPadding,
     container,
     open,
     defaultOpen,
     onChange,
-    onValueChange,
     onOpenChange,
     onClear,
     id,
@@ -573,25 +559,22 @@ export function Select(props: SelectProps): ReactNode {
     ...element
   } = props;
 
-  const resolvedOptions = useMemo(
-    () => options ?? flattenSelectItems(itemsProp),
-    [options, itemsProp],
-  );
+  const resolvedOptions = options ?? EMPTY_OPTIONS;
   const resolvedDefaultValue = defaultValue === null ? undefined : defaultValue;
 
   const resolved = resolvePlacement({
     placement: placementProp,
     side,
     align,
-    sideOffset,
+    offset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     defaultPlacement: "bottom",
     defaultOffset: 8,
   });
   const placement = resolved.placement;
-  const offset = resolved.offset ?? 8;
+  const resolvedOffset = resolved.offset ?? 8;
 
   const handle = usePrimitive(selectPrimitive, {
     ...(value === undefined ? {} : { value }),
@@ -613,7 +596,7 @@ export function Select(props: SelectProps): ReactNode {
     ...(form === undefined ? {} : { form }),
     required,
     placement,
-    offset,
+    offset: resolvedOffset,
     ...(alignOffset === undefined ? {} : { alignOffset }),
     ...(resolved.padding === undefined ? {} : { padding: resolved.padding }),
     ...(resolved.boundary === undefined ? {} : { boundary: resolved.boundary }),
@@ -622,7 +605,6 @@ export function Select(props: SelectProps): ReactNode {
     ...(open === undefined ? {} : { open }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
     ...(onClear === undefined ? {} : { onClear }),
     ...(id === undefined ? {} : { id }),
@@ -776,7 +758,7 @@ export function SelectTrigger({
         ),
       );
     }
-    return SelectParts.SelectButton({ render, children, onClick, ...rest } as never);
+    return SelectParts.SelectButtonPart({ render, children, onClick, ...rest } as never);
   }
   return usePart(
     scope.handle as never,
@@ -793,7 +775,6 @@ export function SelectTrigger({
   );
 }
 
-export const SelectButton = SelectTrigger;
 
 export function SelectClear({
   render,
@@ -806,7 +787,7 @@ export function SelectClear({
 }): ReactNode {
   const scope = useContext(SelectCompoundContext);
   if (scope === null) {
-    return SelectParts.SelectClear({ render, children, ...rest } as never);
+    return SelectParts.SelectClearPart({ render, children, ...rest } as never);
   }
   return usePart(
     scope.handle as never,
@@ -857,7 +838,7 @@ export function SelectValue({
         content,
       );
     }
-    return SelectParts.SelectValue({ children, ...rest } as never);
+    return SelectParts.SelectValuePart({ children, ...rest } as never);
   }
   const hasSelection = scope.state.values.length > 0;
   const labels = scope.state.values.map((v) => scope.labelByValue.get(v) ?? v);
@@ -893,23 +874,23 @@ export function SelectContent({
   style,
   side,
   align,
-  sideOffset,
+  offset,
   alignOffset,
-  collisionPadding,
-  collisionBoundary,
+  padding,
+  boundary,
   ...domProps
 }: ComponentPropsWithoutRef<"div"> & PopupPlacementProps): ReactNode {
   const scope = useContext(SelectCompoundContext);
   const setContentPlacement = scope?.setContentPlacement;
   useIsomorphicLayoutEffect(() => {
     if (setContentPlacement === undefined) return;
-    const placement = { side, align, sideOffset, alignOffset, collisionPadding, collisionBoundary };
+    const placement = { side, align, offset, alignOffset, padding, boundary };
     if (Object.values(placement).every((entry) => entry === undefined)) return;
     setContentPlacement(placement);
     return () => setContentPlacement(undefined);
-  }, [setContentPlacement, side, align, sideOffset, alignOffset, collisionPadding, collisionBoundary]);
+  }, [setContentPlacement, side, align, offset, alignOffset, padding, boundary]);
   if (scope === null) {
-    return SelectParts.SelectContent({ children, style, ...domProps } as never);
+    return SelectParts.SelectContentPart({ children, style, ...domProps } as never);
   }
   const listbox = usePart(scope.handle as never, "listbox", { children });
   return usePart(
@@ -1126,7 +1107,7 @@ export function SelectSelectAll({
 export function SelectLabel({ children, ...rest }: ComponentPropsWithoutRef<"label">): ReactNode {
   const scope = useContext(SelectCompoundContext);
   if (scope === null) {
-    return SelectParts.SelectLabel({ children, ...rest } as never);
+    return SelectParts.SelectLabelPart({ children, ...rest } as never);
   }
   return createElement("span", { "data-part": "label", ...rest }, children);
 }
@@ -1138,7 +1119,7 @@ export function SelectGroup({
 }: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {
   const scope = useContext(SelectCompoundContext);
   if (scope === null) {
-    return SelectParts.SelectGroup({ children, ...rest } as never);
+    return SelectParts.SelectGroupPart({ children, ...rest } as never);
   }
   return createElement("div", { role: "group", "data-part": "group", ...rest }, children);
 }

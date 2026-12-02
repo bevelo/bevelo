@@ -11,11 +11,11 @@ ButtonGroup is several buttons as one labelled unit — an attached row or colum
 
 `label` is required — it is the group's accessible name, and the component cannot invent one. `orientation` is `"horizontal"` or `"vertical"`, `spaced` separates the buttons, `attached` draws them as one unit. Children are the `Button`s; `render` replaces the container element while keeping the group's attributes.
 
-```tsx
+```vue
 <ButtonGroup label="Document actions" orientation="horizontal">
-  <Button label="Save draft" onClick={save} />
-  <Button label="Preview" onClick={preview} />
-  <Button label="Publish" onClick={publish} />
+  <Button label="Save draft" @click="save" />
+  <Button label="Preview" @click="preview" />
+  <Button label="Publish" @click="publish" />
 </ButtonGroup>
 ```
 

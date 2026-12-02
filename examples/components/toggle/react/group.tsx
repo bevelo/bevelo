@@ -3,7 +3,7 @@ import { BoldIcon, ItalicIcon, UnderlineIcon } from "lucide-react"
 
 function Example() {
   return (
-    <ToggleGroup multiple aria-label="Text formatting">
+    <ToggleGroup type="multiple" aria-label="Text formatting">
       <Toggle value="bold" aria-label="Bold">
         <ToggleIcon>
           <BoldIcon />

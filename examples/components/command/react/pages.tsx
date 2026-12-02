@@ -35,7 +35,7 @@ function Example() {
       controller={command}
       pages={pages}
       onPagesChange={setPages}
-      onAction={(value) => {
+      onRun={(value) => {
         if (value === "back") {
           command.pop()
         }

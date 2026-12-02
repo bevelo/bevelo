@@ -2,7 +2,7 @@ import "@bevelo/web/elements/combobox";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
-  const combobox = document.createElement("ui-combobox");
+  const combobox = document.createElement("bevelo-combobox");
   combobox.label = "Framework";
   combobox.showLabel = true;
   combobox.clearable = true;
@@ -14,7 +14,7 @@ export function mount(root: HTMLElement) {
     { value: "svelte", label: "Svelte" },
     { value: "vue", label: "Vue", disabled: true },
   ];
-  combobox.addEventListener("ui-change", (event) => {
+  combobox.addEventListener("bevelo-change", (event) => {
     const [value] = event.detail;
     log(root, "value: " + (value ?? "cleared"));
   });

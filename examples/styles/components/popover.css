@@ -3,17 +3,13 @@
   :scope:is(
     [data-example="popover/basic"],
     [data-example="popover/form"],
-    [data-example="popover/draft"],
     [data-example="popover/modal"],
-    [data-example="popover/focus"],
-    [data-example="popover/hover"],
     [data-example="popover/controlled"],
     [data-example="popover/shortcut"],
     [data-example="popover/payload"],
     [data-example="popover/animation"],
     [data-example="popover/custom-rendering"],
     [data-example="popover/offsets"],
-    [data-example="popover/align"],
     [data-example="popover/anchor"]
   ) {
     justify-content: flex-start;
@@ -23,7 +19,6 @@
   :scope:is(
     [data-example="popover/basic"],
     [data-example="popover/form"],
-    [data-example="popover/focus"],
     [data-example="popover/controlled"],
     [data-example="popover/shortcut"],
     [data-example="popover/anchor"]
@@ -31,7 +26,7 @@
     min-height: 20rem;
   }
 
-  :scope:is([data-example="popover/draft"], [data-example="popover/modal"]) {
+  :scope:is( [data-example="popover/modal"]) {
     min-height: 23rem;
   }
 
@@ -144,10 +139,6 @@
   }
 
   /* The arrow takes the popover's fill and border. */
-  [data-slot="popover-arrow"] {
-    background: var(--surface-2);
-    border-color: var(--line);
-  }
 
   /* Room around the trigger for the popover on any side. */
   :scope[data-example="popover/arrow"] [data-slot="popover-trigger"] {
@@ -210,28 +201,6 @@
     & > input {
       flex: 1;
       width: auto;
-    }
-  }
-
-  [data-slot="popover-frame"] {
-    position: relative;
-    box-sizing: border-box;
-    width: min(28rem, 100%);
-    height: 16rem;
-    overflow: hidden;
-    border-radius: var(--radius-surface);
-    box-shadow: inset 0 0 0 1px var(--line);
-  }
-
-  [data-slot="popover-corner"] {
-    position: absolute;
-    right: var(--space-4);
-    bottom: var(--space-4);
-
-    & [data-slot="popover-content"] {
-      position: absolute;
-      right: 0;
-      bottom: calc(100% + var(--space-2));
     }
   }
 }

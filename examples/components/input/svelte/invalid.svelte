@@ -23,7 +23,7 @@
     value={value}
     invalid={invalid}
     describedBy={invalid ? "contact-email-error" : ""}
-    onValueChange={changed}
+    onChange={changed}
   />
   {#if invalid}
     <p class="muted" id="contact-email-error">Enter an address containing @.</p>

@@ -44,13 +44,7 @@ export type ButtonVariant =
 export type ButtonType = "button" | "submit" | "reset";
 export type ButtonStatus = "idle" | "pending";
 
-/**
- * The options every button-shaped control shares.
- *
- * `onClick` is the canonical name and `onPress` is its alias; the primitive's
- * `aliasedAs` folds them, so `options().onClick` is the one function to call and
- * a host that passed both names still gets one call.
- */
+/** The options every button-shaped control shares. */
 export type ButtonLikeOptions = {
   disabled?: boolean;
   /** Keeps a disabled button focusable and announced via aria-disabled. */
@@ -61,7 +55,6 @@ export type ButtonLikeOptions = {
   /** Text an adapter renders when it has no host content. */
   label?: string;
   onClick?: (event: unknown, details: Omit<PressDetails, "event"> & { event: unknown }) => unknown;
-  onPress?: (event: unknown, details: Omit<PressDetails, "event"> & { event: unknown }) => unknown;
 };
 
 export interface ButtonLikeState {
@@ -155,8 +148,7 @@ export function createButtonApi(context: ButtonApiContext): ButtonLikeApi {
       context.set({ status: "pending", pending: true, pressed: true, error: undefined });
       let result: unknown;
       try {
-        // The alias is folded by the kernel, so the canonical name is the whole
-        // event surface. The return value is what makes a button pending, which
+        // The return value is what makes a button pending, which
         // is why the handler is called rather than emitted: `emit` reports
         // whether a handler existed, not what it returned.
         result = options.onClick?.(event, {

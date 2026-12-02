@@ -3,7 +3,8 @@
 // src/elements.ts re-exports every element module, src/index.ts names each
 // module's exports in its element block, and package.json carries one
 // `./elements/<name>` subpath per module in both `exports` and
-// `publishConfig.exports`.
+// `publishConfig.exports`. It also fails when a tag or event name the package
+// declares lacks the `bevelo-` prefix.
 //
 // Run: node scripts/sync-elements.mjs [--check]
 //   --check  compare instead of write; exits 1 when an entry point is stale.
@@ -95,6 +96,25 @@ const outputs = new Map([
   [indexPath, index],
   [manifestPath, JSON.stringify(manifest, null, 2) + "\n"],
 ]);
+
+// Every tag and CustomEvent name the package declares carries the `bevelo-` prefix.
+const TAG_PREFIX = "bevelo-";
+const unprefixed = [];
+for (const file of [
+  ...names.map((name) => path.join(elementsDir, name + ".ts")),
+  path.join(packageDir, "src", "preferences.ts"),
+  path.join(packageDir, "src", "sortable-board-strict.ts"),
+  path.join(packageDir, "src", "virtual-list-strict.ts"),
+]) {
+  const source = fs.readFileSync(file, "utf8");
+  for (const match of source.matchAll(/(?:\btag\s*[:=]|\bTAG\s*=|\bon[A-Z][A-Za-z]*\s*:)\s*["'`]([a-z][a-z0-9]*-[a-z0-9-]*)["'`]/g)) {
+    if (!match[1].startsWith(TAG_PREFIX)) unprefixed.push(`${path.relative(packageDir, file)}: "${match[1]}"`);
+  }
+}
+if (unprefixed.length > 0) {
+  console.error(`tag or event names without the "${TAG_PREFIX}" prefix:\n  ` + unprefixed.join("\n  "));
+  process.exit(1);
+}
 
 const check = process.argv.includes("--check");
 let stale = 0;

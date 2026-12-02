@@ -55,8 +55,6 @@ export type PrimitiveOtpInputOptions = {
   /** Called once each time the code becomes complete. */
   onComplete?: (value: string) => void;
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string) => void;
   /** Id prefix for the cells (`${id}-cell-<index>`); none is generated. */
   id?: string;
   /** Cells per visual group; 0 renders one unbroken row. */
@@ -167,11 +165,9 @@ export const otpInputPrimitive = definePrimitive<
     type: "string",
     onComplete: "callback",
     onChange: "callback",
-    onValueChange: "callback",
     id: "id",
     groupSize: "number",
   },
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
     const length = cellCount(options.length);
     const groupSize = groupSizeOf(options.groupSize);

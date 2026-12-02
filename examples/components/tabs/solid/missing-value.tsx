@@ -16,7 +16,7 @@ export function Example() {
   const [value, setValue] = createSignal("archived");
   return (
     <div class="stack">
-      <Tabs label="Messages" value={value()} onValueChange={setValue} items={items} />
+      <Tabs label="Messages" value={value()} onChange={setValue} items={items} />
       <p data-log>host value: {value()}</p>
       <button type="button" onClick={() => setValue("inbox")}>
         Point the value at a real tab

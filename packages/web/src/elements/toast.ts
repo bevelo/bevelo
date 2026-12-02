@@ -1,4 +1,4 @@
-// <ui-toast> — strict custom element: the region portals into the layer root,
+// <bevelo-toast> — strict custom element: the region portals into the layer root,
 // per-item enter/exit watchers run in afterRender against the keyed nodes —
 // patching preserves them, so a toast's transition is never restarted by a
 // sibling arriving.
@@ -24,15 +24,15 @@ interface ToastItem {
 }
 
 export const UiToastElement = defineStrictElement(toastPrimitive, {
-  tag: "ui-toast",
+  tag: "bevelo-toast",
   bindings: {
     label: "text",
     dismissLabel: "text",
     position: "text",
   },
   events: {
-    onDismiss: "ui-dismiss",
-    onAction: "ui-action",
+    onDismiss: "bevelo-dismiss",
+    onAction: "bevelo-action",
   },
   compose: ({ part, instance }) => {
     // The item list is the root part's computed state, not instance state:
@@ -80,6 +80,6 @@ export const UiToastElement = defineStrictElement(toastPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-toast": InstanceType<typeof UiToastElement>;
+    "bevelo-toast": InstanceType<typeof UiToastElement>;
   }
 }

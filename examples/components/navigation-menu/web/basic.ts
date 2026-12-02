@@ -1,7 +1,7 @@
 import "@bevelo/web/elements/navigation-menu";
 
 export function mount(root: HTMLElement) {
-  const nav = document.createElement("ui-navigation-menu");
+  const nav = document.createElement("bevelo-navigation-menu");
   nav.label = "Main";
   nav.items = [
     {

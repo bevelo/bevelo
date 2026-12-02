@@ -52,8 +52,8 @@ const [open, setOpen] = useState(false);
 </Dialog>;
 ```
 
-For custom overlay markup, the headless parts layer projects each part's attributes and listeners onto your own elements. `@bevelo/react` and `@bevelo/react/dialog` export the component and its compound parts; `@bevelo/react/dialog/parts` exports the headless layer (`DialogRoot`, plus its own `DialogTitle` and `DialogDescription`, which project attributes rather than act as compound markers). Every component's parts layer follows the same `@bevelo/react/<name>/parts` path — see [Parts and composition](/docs/react/parts-and-composition).
+For custom overlay markup, the headless parts layer projects each part's attributes and listeners onto your own elements. `@bevelo/react` and `@bevelo/react/dialog` export the component and its compound parts; `@bevelo/react/dialog/parts` exports the headless layer (`DialogRootPart`, plus `DialogTitlePart` and `DialogDescriptionPart`, which project attributes rather than act as compound markers). Every component's parts layer follows the same `@bevelo/react/<name>/parts` path — see [Parts and composition](/docs/react/parts-and-composition).
 
 ```tsx
-import { DialogRoot, DialogTitle } from "@bevelo/react/dialog/parts";
+import { DialogRootPart, DialogTitlePart } from "@bevelo/react/dialog/parts";
 ```

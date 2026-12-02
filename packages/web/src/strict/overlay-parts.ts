@@ -1,7 +1,7 @@
 // Declarative companion elements for strict overlay custom elements:
-// - `<ui-*-trigger for="overlay-id">`: opens or toggles a target/ancestor overlay
-// - `<ui-*-close action="confirm">`: closes a target/ancestor overlay or emits a
-//   cancelable `ui-action` with `event.detail.waitUntil(promise)` so async work
+// - `<bevelo-*-trigger for="overlay-id">`: opens or toggles a target/ancestor overlay
+// - `<bevelo-*-close action="confirm">`: closes a target/ancestor overlay or emits a
+//   cancelable `bevelo-action` with `event.detail.waitUntil(promise)` so async work
 //   keeps the panel open and marks the button pending until settled.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -118,7 +118,7 @@ export interface OverlayCompanionElementConstructor {
   render(props?: Record<string, unknown>, options?: { hydrate?: boolean }): string;
 }
 
-/** Creates and registers a declarative `<ui-*-trigger>` custom element. */
+/** Creates and registers a declarative `<bevelo-*-trigger>` custom element. */
 export function defineOverlayTriggerElement(
   options: DefineOverlayTriggerOptions,
 ): OverlayCompanionElementConstructor {
@@ -136,11 +136,11 @@ export function defineOverlayTriggerElement(
     private readonly syncAria = (): void => {
       const target = resolveOverlayTarget(this, options.targetSelector);
       if (target !== this.trackedTarget) {
-        this.trackedTarget?.removeEventListener("ui-open-change", this.syncAria);
+        this.trackedTarget?.removeEventListener("bevelo-open-change", this.syncAria);
         this.stopTargetSub?.();
         this.stopTargetSub = undefined;
         this.trackedTarget = target;
-        this.trackedTarget?.addEventListener("ui-open-change", this.syncAria);
+        this.trackedTarget?.addEventListener("bevelo-open-change", this.syncAria);
         if (target?.instance?.subscribe !== undefined) {
           this.stopTargetSub = target.instance.subscribe(this.syncAria);
         }
@@ -186,7 +186,7 @@ export function defineOverlayTriggerElement(
       this.stopActivation = undefined;
       this.stopTargetSub?.();
       this.stopTargetSub = undefined;
-      this.trackedTarget?.removeEventListener("ui-open-change", this.syncAria);
+      this.trackedTarget?.removeEventListener("bevelo-open-change", this.syncAria);
       this.trackedTarget = null;
     }
   }
@@ -200,7 +200,7 @@ export interface DefineOverlayCloseOptions {
   readonly targetSelector: string;
 }
 
-/** Creates and registers a declarative `<ui-*-close>` custom element with `action` + `waitUntil`. */
+/** Creates and registers a declarative `<bevelo-*-close>` custom element with `action` + `waitUntil`. */
 export function defineOverlayCloseElement(
   options: DefineOverlayCloseOptions,
 ): OverlayCompanionElementConstructor {
@@ -238,7 +238,7 @@ export function defineOverlayCloseElement(
             pending.push(Promise.resolve(promise));
           },
         };
-        const event = new CustomEvent("ui-action", {
+        const event = new CustomEvent("bevelo-action", {
           bubbles: true,
           composed: true,
           cancelable: true,

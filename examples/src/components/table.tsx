@@ -107,7 +107,7 @@ export const doc: ComponentDoc = {
   ],
   notes: [
     "Sorting is reported, never performed: a press on a sortable header reports the sort it wants, and aria-sort is written from sortedBy and sortDirection. A table that showed aria-sort without being reordered by the host would be announcing an order it does not have.",
-    "Selection is the host's too. selected is what renders, onSelectionChange is what the next press asks for, and the ids arrive in row order — including the ids the host selected that are not on screen.",
+    "Selection is the host's too. selected is what renders, onChange is what the next press asks for, and the ids arrive in row order — including the ids the host selected that are not on screen.",
     "The select-all checkbox is derived from the enabled rows only: a disabled row is never selected by it, and a selection the host already had on a disabled row survives both select-all and clear-all. In single selection the checkbox renders unavailable rather than producing several ids for a single-select host.",
     "The row is both the selection target and the activation target, so the table renders role=grid. A table with selection=\"none\" and no onActivate has no interactive rows, so it stays role=table and keeps screen reader table navigation.",
     "A control inside a cell keeps its own press: clicking a button in an actions column does not move the row cursor, and a double click on it does not activate the row.",
@@ -164,7 +164,7 @@ export const doc: ComponentDoc = {
               rows={rows}
               selection="multiple"
               selected={selected}
-              onSelectionChange={(ids) => setSelected(ids)}
+              onChange={(ids) => setSelected(ids)}
             />
             <p className="muted" data-log>
               selected: {selected.length === 0 ? "none" : selected.join(", ")}
@@ -233,7 +233,7 @@ export const doc: ComponentDoc = {
               rows={invoiceRows(invoices)}
               selection="single"
               selected={selected}
-              onSelectionChange={(ids) => setSelected(ids)}
+              onChange={(ids) => setSelected(ids)}
               onActivate={(id) => setLog("opened " + id)}
             />
             <p className="muted" data-log>

@@ -42,8 +42,6 @@ export type ImageCropperProps = {
   preview?: boolean;
   /** Reports every change with the crop the component would produce. */
   onChange?: (change: CropChange) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per change. */
-  onCropChange?: (change: CropChange) => void;
   class?: string;
   className?: string;
   style?: JSX.CSSProperties | string;
@@ -71,7 +69,6 @@ const OWNED = [
   "shape",
   "preview",
   "onChange",
-  "onCropChange",
 ] as const;
 
 /** One corner/edge grip; repeated, so it is its own component. */
@@ -98,7 +95,6 @@ export function ImageCropper(props: ImageCropperProps): JSX.Element {
     if (props.offsetX !== undefined) options.offsetX = props.offsetX;
     if (props.offsetY !== undefined) options.offsetY = props.offsetY;
     if (props.onChange !== undefined) options.onChange = props.onChange;
-    if (props.onCropChange !== undefined) options.onCropChange = props.onCropChange;
     return options;
   });
   const presented = handle as unknown as ImageCropperHandle;
@@ -157,4 +153,4 @@ export function ImageCropper(props: ImageCropperProps): JSX.Element {
   );
 }
 
-export { ImageCropperGrid, ImageCropperHandle, ImageCropperPreview } from "./image-cropper-parts";
+export { ImageCropperGridPart, ImageCropperHandlePart, ImageCropperPreviewPart } from "./image-cropper-parts";

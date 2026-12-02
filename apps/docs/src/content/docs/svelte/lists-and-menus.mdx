@@ -20,7 +20,7 @@ Collections in this kit are data-driven: you hand the component rows, it owns fi
   ];
 </script>
 
-<Select label="Fruit" {options} onValueChange={save} />
+<Select label="Fruit" {options} onChange={save} />
 ```
 
 The option model itself is shared: `indexOptions`, `enabledValues`, `firstEnabled` and friends are exported from `@bevelo/core` for hosts building their own collection.

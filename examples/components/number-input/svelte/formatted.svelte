@@ -35,7 +35,7 @@
     min={0}
     {format}
     {parse}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log class="muted">{log}</p>
 </div>

@@ -42,13 +42,13 @@ describe("server safety", () => {
       "composed",
       "content-slot",
     ]);
-    expect(elements.UiButtonElement.events).toEqual({ onClick: "ui-click" });
-    expect(elements.UiDialogElement.tag).toBe("ui-dialog");
+    expect(elements.UiButtonElement.events).toEqual({ onClick: "bevelo-click" });
+    expect(elements.UiDialogElement.tag).toBe("bevelo-dialog");
   });
 
   it("renders the host markup a client will hydrate, with no document involved", () => {
     const markup = elements.UiButtonElement.render({ label: "Save", disabled: true });
-    expect(markup.startsWith('<ui-button disabled label="Save">')).toBe(true);
+    expect(markup.startsWith('<bevelo-button disabled label="Save">')).toBe(true);
     expect(markup).toContain("<button");
     expect(markup).toContain("Save");
     expect(markup).not.toContain("hydrate");

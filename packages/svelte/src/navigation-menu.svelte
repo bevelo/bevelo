@@ -14,7 +14,7 @@
   export interface NavigationMenuProps
     extends PrimitiveProps<
       PrimitiveNavigationMenuOptions,
-      Omit<Parameters<typeof resolvePlacement>[0], "defaultPlacement" | "defaultOffset" | "padding" | "boundary"> & {
+      Omit<Parameters<typeof resolvePlacement>[0], "defaultPlacement" | "defaultOffset"> & {
         /** Probe returning the arrow element inside the viewport. */
         arrow?: (() => unknown) | undefined;
         /** Renders a trigger's content; the item's label when left out. */
@@ -39,8 +39,8 @@
 
   let {
     openId = $bindable(), item: itemContent, panel: panelContent,
-    placement, side, align, offset, sideOffset, alignOffset,
-    collisionPadding, collisionBoundary, arrow, ...rest
+    placement, side, align, offset, alignOffset,
+    padding, boundary, arrow, ...rest
   }: NavigationMenuProps = $props();
 
   const split = $derived(splitOptions(navigationMenuPrimitive, rest));
@@ -50,25 +50,20 @@
       side,
       align,
       offset,
-      sideOffset,
       alignOffset,
-      collisionPadding,
-      collisionBoundary,
+      padding,
+      boundary,
       defaultPlacement: "bottom-start",
       defaultOffset: 8,
     }),
   );
 
-  // Once the open section has been controlled, the primitive keeps it
-  // controlled; a closed binding reaches it as an id that names no section.
-  let controlled = false;
   const _uid = $props.id();
   const handle = usePrimitive(navigationMenuPrimitive, () => {
     const report = split.options.onOpenChange;
-    if (openId !== undefined) controlled = true;
     return {
       ...split.options,
-      openId: openId ?? (controlled ? "" : undefined),
+      openId,
       onOpenChange: (next, details) => {
         report?.(next, details);
         if (!details.canceled) openId = next;

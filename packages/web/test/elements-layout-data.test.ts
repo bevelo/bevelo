@@ -11,7 +11,7 @@ afterEach(() => {
 
 describe("data and layout elements", () => {
   it("table renders one row per record and reports a sort", () => {
-    const table = document.createElement("ui-table");
+    const table = document.createElement("bevelo-table");
     table.label = "Orders";
     table.columns = [
       { id: "id", header: "Order", sortable: true },
@@ -22,7 +22,7 @@ describe("data and layout elements", () => {
       { id: "b", cells: ["B-2", "20"] },
     ];
     const sorts: unknown[] = [];
-    table.addEventListener("ui-sort-change", (event) => sorts.push(event.detail));
+    table.addEventListener("bevelo-sort-change", (event) => sorts.push(event.detail));
     document.body.append(table);
     flush();
     expect(table.querySelectorAll("tbody tr").length).toBe(2);
@@ -33,7 +33,7 @@ describe("data and layout elements", () => {
   });
 
   it("tree shows children after expanding a parent", () => {
-    const tree = document.createElement("ui-tree");
+    const tree = document.createElement("bevelo-tree");
     tree.label = "Files";
     tree.items = [{ id: "src", label: "src", children: [{ id: "main", label: "main.ts" }] }];
     document.body.append(tree);
@@ -45,7 +45,7 @@ describe("data and layout elements", () => {
   });
 
   it("carousel counts its children as slides and advances with next", () => {
-    const carousel = document.createElement("ui-carousel");
+    const carousel = document.createElement("bevelo-carousel");
     carousel.label = "Photos";
     carousel.reducedMotion = true;
     for (const name of ["One", "Two", "Three"]) {
@@ -54,7 +54,7 @@ describe("data and layout elements", () => {
       carousel.append(slide);
     }
     const changes: unknown[] = [];
-    carousel.addEventListener("ui-change", (event) => changes.push(event.detail));
+    carousel.addEventListener("bevelo-change", (event) => changes.push(event.detail));
     document.body.append(carousel);
     flush();
     const slides = carousel.querySelectorAll("[data-part='slide'], [data-slot='carousel-item']");
@@ -65,7 +65,7 @@ describe("data and layout elements", () => {
   });
 
   it("virtual list renders rows through renderRow", () => {
-    const list = document.createElement("ui-virtual-list");
+    const list = document.createElement("bevelo-virtual-list");
     list.count = 100;
     list.itemSize = 20;
     list.height = 100;
@@ -76,7 +76,7 @@ describe("data and layout elements", () => {
   });
 
   it("item places slotted leading and trailing content", () => {
-    const item = document.createElement("ui-item");
+    const item = document.createElement("bevelo-item");
     item.title = "Invoice";
     item.innerHTML = '<span slot="leading">L</span><span slot="trailing">T</span>';
     document.body.append(item);

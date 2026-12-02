@@ -8,7 +8,7 @@
 //
 // Three decisions are worth naming.
 //
-// 1. **The name is namespaced.** `onChange` becomes `ui-change`, not `change`,
+// 1. **The name is namespaced.** `onChange` becomes `bevelo-change`, not `change`,
 //    because the component's own inner control is inside the host: a native
 //    `change` from the <input> the input component renders bubbles through the
 //    same element, so a host listening for `change` would be called twice — once
@@ -28,11 +28,11 @@
 //
 // @experimental — the web distribution's shape may change in any minor release.
 
-/** `onClick` -> `ui-click`, `onOpenChange` -> `ui-open-change`. */
+/** `onClick` -> `bevelo-click`, `onOpenChange` -> `bevelo-open-change`. */
 export function eventNameFor(propName: string): string {
   const withoutOn = propName.startsWith("on") ? propName.slice(2) : propName;
   const kebab = withoutOn.replace(/([a-z0-9])([A-Z])/gu, "$1-$2").toLowerCase();
-  return "ui-" + kebab;
+  return "bevelo-" + kebab;
 }
 
 /** The `detail` a report carries. */

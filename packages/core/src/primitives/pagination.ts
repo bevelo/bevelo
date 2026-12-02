@@ -60,8 +60,6 @@ export type PrimitivePaginationOptions = {
   directionForKey?: ReadingDirectionProbe;
   /** Reports a page the user asked for, already clamped. */
   onChange?: (page: number) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onPageChange?: (page: number) => void;
 };
 
 export type PrimitivePaginationState = {
@@ -213,10 +211,8 @@ export const paginationPrimitive = definePrimitive<
     label: "string",
     directionForKey: "callback",
     onChange: "callback",
-    onPageChange: "callback",
   },
   controlled: ["page"],
-  aliasedAs: { onChange: ["onPageChange"] },
   state: (options) => {
     const page = clampPage(
       options.page ?? options.defaultPage ?? 1,

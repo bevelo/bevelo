@@ -13,7 +13,7 @@
 </script>
 
 <div class="row">
-  <Button onPress={() => (log = "downloaded")} children={[icon("download"), " Download"]} />
-  <Button onPress={() => (log = "opened")} children={["Open ", icon("external-link")]} />
+  <Button onClick={() => (log = "downloaded")} children={[icon("download"), " Download"]} />
+  <Button onClick={() => (log = "opened")} children={["Open ", icon("external-link")]} />
   <p data-log>last: {log}</p>
 </div>

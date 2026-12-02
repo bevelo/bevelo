@@ -11,7 +11,7 @@ export function Example() {
   const [pressed, setPressed] = createSignal(false);
   return (
     <div class="stack">
-      <Toggle label="Show outlines" pressed={pressed()} onPressedChange={setPressed} />
+      <Toggle label="Show outlines" pressed={pressed()} onChange={setPressed} />
       <p data-log>host state: pressed={String(pressed())}</p>
       <button type="button" onClick={() => setPressed((current) => !current)}>
         Change it from the host

@@ -11,9 +11,6 @@
 //   listener did. The host's `onClick` chains after the primitive's, so the focus
 //   lands after the step has been applied.
 //
-// `onChange` and `onValueChange` are one option with two names: the kernel folds
-// them, so either spelling reaches the same handler and a gesture calls it once.
-//
 // @stable — follows semver.
 
 import { createContext, createElement, Fragment, useContext, useMemo, useRef, useState } from "react";
@@ -70,8 +67,6 @@ export type NumberInputProps = {
   /** Accessible name when the host has no separate label element. */
   label?: string | undefined;
   onChange?: ((value: number | undefined) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: number | undefined) => void) | undefined;
   /** Formats the committed value (`Intl.NumberFormatOptions` or function). */
   format?: Intl.NumberFormatOptions | ((value: number) => string) | undefined;
   /** Parses typed text; returning undefined reports "no value". */
@@ -107,7 +102,6 @@ export function NumberInput(props: NumberInputProps): ReactNode {
     readOnly = false,
     label = "",
     onChange,
-    onValueChange,
     format: formatProp,
     parse,
     name = "",
@@ -146,7 +140,6 @@ export function NumberInput(props: NumberInputProps): ReactNode {
     label,
     name,
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
     ...(format === undefined ? {} : { format }),
     ...(parse === undefined ? {} : { parse }),
   });
@@ -217,7 +210,7 @@ NumberInput.displayName = "number-input";
 
 export function NumberInputGroup(props: ComponentPropsWithoutRef<"div">): ReactNode {
   const handle = useContext(NumberInputCompoundContext);
-  if (handle === null) return NumberInputParts.NumberInputGroup(props as never);
+  if (handle === null) return NumberInputParts.NumberInputGroupPart(props as never);
   return usePart(handle, "group", props);
 }
 

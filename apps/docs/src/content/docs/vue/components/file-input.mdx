@@ -9,7 +9,7 @@ FileInput is a hidden native file input behind a labelled picker button, plus th
 
 ## Usage
 
-`label` names the picker button; `accept` and `multiple` are forwarded to the native input; `maxSize` (bytes, 0 = no limit) and `dropzone` add constraints and the drop area. `onFilesChange` reports the accepted `File[]` and `onReject` reports each refused file with its reason — type, size, or count — so the host can say why.
+`label` names the picker button; `accept` and `multiple` are forwarded to the native input; `maxSize` (bytes, 0 = no limit) and `dropzone` add constraints and the drop area. `@change` reports the accepted `File[]` and `@reject` reports each refused file with its reason — type, size, or count — so the host can say why.
 
 ```vue
 <FileInput
@@ -28,13 +28,13 @@ Web components do not ship a file-input element yet; the snippets cover React, V
 
 ## One Validation Path
 
-The drop zone and the picker button feed the same validator: `accept` filters by type, `maxSize` by bytes, `multiple` by count. A rejected file never enters the list and is reported through `onReject` with its reason — the host owns the message ("PDF only", "Under 5 MB"). `disabled` disables both the button and the drop zone.
+The drop zone and the picker button feed the same validator: `accept` filters by type, `maxSize` by bytes, `multiple` by count. A rejected file never enters the list and is reported through `@reject` with its reason — the host owns the message ("PDF only", "Under 5 MB"). `disabled` disables both the button and the drop zone.
 
 <ComponentExample name="file-input/basic"
   caption={"The picker opens the OS file dialog and the chosen name and size appear both in the component's own list and in the host's log."} />
 
 <ComponentExample name="file-input/constraints"
-  caption={"accept and maxSize are one rule for both paths. Try a text file or a large image: the picker and the drop zone both refuse it through onReject instead of throwing."} />
+  caption={"accept and maxSize are one rule for both paths. Try a text file or a large image: the picker and the drop zone both refuse it through @reject instead of throwing."} />
 
 <ComponentExample name="file-input/multiple-dropzone"
   caption={"multiple keeps every accepted file and shows a Remove button per row; dropzone adds the drag target and its data-state becomes dragover while a file is over it. A host button clears the selection through the api."} />

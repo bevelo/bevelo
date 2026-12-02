@@ -2,7 +2,7 @@
 
 import { Toggle, ToggleGroup, ToggleIcon } from "@bevelo/react/toggle"
 import { Toolbar } from "@bevelo/react/toolbar";
-import { ToolbarButton, ToolbarSeparator } from "@bevelo/react/toolbar/parts";
+import { ToolbarButtonPart, ToolbarSeparatorPart } from "@bevelo/react/toolbar/parts";
 import {
   MousePointer2Icon,
   PencilIcon,
@@ -27,7 +27,7 @@ function Example() {
         defaultValue={["select"]}
         orientation="vertical"
         aria-label="Tool"
-        onValueChange={([value]) =>
+        onChange={([value]) =>
           log(`${tools.find((tool) => tool.value === value)?.label} tool`)
         }
       >
@@ -39,13 +39,13 @@ function Example() {
           </Toggle>
         ))}
       </ToggleGroup>
-      <ToolbarSeparator />
-      <ToolbarButton
+      <ToolbarSeparatorPart />
+      <ToolbarButtonPart
         aria-label="Delete"
         onClick={() => log("Deleted selection")}
       >
         <Trash2Icon aria-hidden="true" />
-      </ToolbarButton>
+      </ToolbarButtonPart>
     </Toolbar>
   )
 }

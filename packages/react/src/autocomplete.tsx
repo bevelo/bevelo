@@ -124,12 +124,8 @@ export type AutocompleteProps = {
   required?: boolean | undefined;
   /** Reports a committed value. */
   onChange?: ((value: string) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: string) => void) | undefined;
   /** Reports every keystroke, including text the host controls. */
   onInput?: ((query: string) => void) | undefined;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onQueryChange?: ((query: string) => void) | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
   /** Overrides the case-insensitive substring match. */
@@ -285,9 +281,7 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
     form,
     required,
     onChange,
-    onValueChange,
     onInput,
-    onQueryChange,
     onOpenChange,
     onHighlight,
     filter: filterProp,
@@ -330,11 +324,9 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
         setUncontrolledValue(next);
       }
       onInput?.(next);
-      onQueryChange?.(next);
       onChange?.(next);
-      onValueChange?.(next);
     },
-    [disabled, readOnly, queryProp, valueProp, onInput, onQueryChange, onChange, onValueChange],
+    [disabled, readOnly, queryProp, valueProp, onInput, onChange],
   );
 
   const setActiveValue = useCallback(
@@ -354,11 +346,10 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
         setUncontrolledValue(next);
       }
       onChange?.(next);
-      onValueChange?.(next);
       setOpen(false);
       if (submitOnSelect) onSubmit?.(next);
     },
-    [disabled, readOnly, queryProp, valueProp, onChange, onValueChange, setOpen, submitOnSelect, onSubmit],
+    [disabled, readOnly, queryProp, valueProp, onChange, setOpen, submitOnSelect, onSubmit],
   );
 
   const clear = useCallback(() => {
@@ -540,9 +531,7 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
     form,
     required,
     onChange,
-    onValueChange,
     onInput,
-    onQueryChange,
     onOpenChange: _ooc,
     onHighlight: _ohl,
     filter,
@@ -570,12 +559,8 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
     ...(optionIcons === undefined ? {} : { optionIcons }),
     disabled,
     loading,
-    // Both names go in: the kernel folds an alias onto its canonical name and
-    // calls it once, so the host's spelling reaches the same handler.
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
     ...(onInput === undefined ? {} : { onInput }),
-    ...(onQueryChange === undefined ? {} : { onQueryChange }),
     ...(normalizedFilter === undefined ? {} : { filter: normalizedFilter }),
     id,
     ...(idSeed === undefined ? {} : { idSeed }),
@@ -674,7 +659,7 @@ export function AutocompleteList({
 export function AutocompleteInput(props: ComponentPropsWithoutRef<"input">): ReactNode {
   const ctx = useContext(AutocompleteCompoundContext);
   if (ctx === null) {
-    return AutocompleteParts.AutocompleteInput(props as never);
+    return AutocompleteParts.AutocompleteInputPart(props as never);
   }
   const { onChange, onFocus, ...rest } = props;
   return createElement("input", {
@@ -705,7 +690,7 @@ export function AutocompleteTrigger({
 }: ComponentPropsWithoutRef<"button">): ReactNode {
   const ctx = useContext(AutocompleteCompoundContext);
   if (ctx === null) {
-    return AutocompleteParts.AutocompleteTrigger({ onClick, children, ...rest } as never);
+    return AutocompleteParts.AutocompleteTriggerPart({ onClick, children, ...rest } as never);
   }
   return createElement(
     "button",
@@ -729,7 +714,7 @@ export function AutocompleteClear({
 }: ComponentPropsWithoutRef<"button">): ReactNode {
   const ctx = useContext(AutocompleteCompoundContext);
   if (ctx === null) {
-    return AutocompleteParts.AutocompleteClear({ onClick, children, ...rest } as never);
+    return AutocompleteParts.AutocompleteClearPart({ onClick, children, ...rest } as never);
   }
   return createElement(
     "button",
@@ -749,7 +734,7 @@ export function AutocompleteClear({
 export function AutocompleteLabel(props: ComponentPropsWithoutRef<"label">): ReactNode {
   const ctx = useContext(AutocompleteCompoundContext);
   if (ctx === null) {
-    return AutocompleteParts.AutocompleteLabel(props as never);
+    return AutocompleteParts.AutocompleteLabelPart(props as never);
   }
   return createElement("span", { "data-part": "label", ...props });
 }
@@ -773,7 +758,7 @@ export function AutocompleteEmpty({
       typeof children === "function"
         ? children({ empty: false, loading: false, count: 0, query: "", status: "idle" })
         : children;
-    return AutocompleteParts.AutocompleteEmpty({ ...rest, children: content } as never);
+    return AutocompleteParts.AutocompleteEmptyPart({ ...rest, children: content } as never);
   }
   const empty = ctx.matchingCount === 0;
   if (typeof children === "function") {

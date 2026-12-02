@@ -213,11 +213,11 @@ describe("icon button", () => {
     view.unmount();
   });
 
-  it("takes the old onPress name as one gesture, not two", () => {
-    const onPress = vi.fn();
-    const view = render(<IconButton label="Copy" onPress={onPress} />);
+  it("takes the old onClick name as one gesture, not two", () => {
+    const onClick = vi.fn();
+    const view = render(<IconButton label="Copy" onClick={onClick} />);
     click(element('[data-slot="icon-button-wrapper"] button'));
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
     view.unmount();
   });
 

@@ -7,7 +7,7 @@ import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JSX } from "solid-js";
 import type { Child } from "@bevelo/core";
-import { Sidebar, SidebarNav, SidebarRoot } from "../src/sidebar";
+import { Sidebar, SidebarNavPart, SidebarRootPart } from "../src/sidebar";
 
 let container: HTMLDivElement | undefined;
 let dispose: (() => void) | undefined;
@@ -111,9 +111,9 @@ describe("Solid Sidebar", () => {
 
   it("renders the composition parts with the instance's attributes", () => {
     const view = renderView(() => (
-      <SidebarRoot label="Parts">
-        <SidebarNav />
-      </SidebarRoot>
+      <SidebarRootPart label="Parts">
+        <SidebarNavPart />
+      </SidebarRootPart>
     ));
     expect(view.querySelector("aside[data-part=sidebar]")).not.toBeNull();
     expect(view.querySelector("nav[data-part=nav]")?.getAttribute("aria-label")).toBe("Parts");

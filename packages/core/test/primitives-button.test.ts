@@ -50,22 +50,6 @@ describe("buttonPrimitive: the machine", () => {
     expect(instance.part("root")?.attrs["data-state"]).toBe("idle");
   });
 
-  it("folds onPress onto onClick: either name is one call, and both names call once", () => {
-    const onPress = vi.fn();
-    const pressed = buttonPrimitive({ onPress });
-    pressed.part("root")!.on.click!(click());
-    expect(onPress).toHaveBeenCalledTimes(1);
-
-    const onClick = vi.fn();
-    const both = vi.fn();
-    const instance = buttonPrimitive({ onClick, onPress: both });
-    instance.part("root")!.on.click!(click());
-    expect(onClick).toHaveBeenCalledTimes(1);
-    expect(both).not.toHaveBeenCalled();
-    // The alias holds the canonical handler, which is what the kernel's fold promises.
-    expect(instance.options().onPress).toBe(onClick);
-  });
-
   it("reports a keyboard press and claims the key on a plain button", () => {
     const onClick = vi.fn();
     const instance = buttonPrimitive({ onClick });
@@ -290,13 +274,13 @@ describe("iconButtonPrimitive", () => {
     expect(iconButtonPrimitive({}).part("button")?.attrs["aria-label"]).toBeUndefined();
   });
 
-  it("presses through the shared machine, alias included", () => {
-    const onPress = vi.fn();
-    const instance = iconButtonPrimitive({ label: "Copy", onPress });
+  it("presses through the shared machine", () => {
+    const onClick = vi.fn();
+    const instance = iconButtonPrimitive({ label: "Copy", onClick });
     instance.part("button")!.on.click!(click());
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
     instance.api.press();
-    expect(onPress).toHaveBeenCalledTimes(2);
+    expect(onClick).toHaveBeenCalledTimes(2);
   });
 
   it("pends the hosted button, not a copy of it", async () => {

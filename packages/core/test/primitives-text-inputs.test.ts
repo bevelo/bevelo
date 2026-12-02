@@ -56,14 +56,6 @@ describe("inputPrimitive", () => {
     expect(instance.get().value).toBe("next");
   });
 
-  it("folds onValueChange onto onChange, one call per change", () => {
-    const alias = vi.fn();
-    const instance = inputPrimitive({ onValueChange: alias });
-    instance.part("control")?.on.input?.(inputEvent("x"));
-    expect(alias).toHaveBeenCalledTimes(1);
-    expect(alias).toHaveBeenCalledWith("x");
-  });
-
   it("reports Enter and clears on Escape only when clearable", () => {
     const onEnter = vi.fn();
     const onClear = vi.fn();
@@ -268,16 +260,6 @@ describe("passwordInputPrimitive", () => {
     expect(seeded.part("control")?.attrs["aria-describedby"]).toBe("password-input-hint-R1");
   });
 
-  it("reports typing under both names", () => {
-    const onChange = vi.fn();
-    const onValueChange = vi.fn();
-    const instance = passwordInputPrimitive({ onChange, onValueChange });
-    instance.part("control")?.on.input?.(inputEvent("hunter2"));
-    // The canonical name wins when both are passed, and one gesture is one call.
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).not.toHaveBeenCalled();
-    expect(onChange).toHaveBeenCalledWith("hunter2");
-  });
 });
 
 function event(): Event {
@@ -562,14 +544,4 @@ describe("fileInputPrimitive", () => {
     expect(many.part("root")?.attrs["data-multiple"]).toBe("");
   });
 
-  it("folds onFilesChange onto onChange", () => {
-    const alias = vi.fn();
-    const instance = fileInputPrimitive({ onFilesChange: alias });
-    instance.api.add([file("a.txt")]);
-    expect(alias).toHaveBeenCalledTimes(1);
-    expect(alias).toHaveBeenCalledWith(
-      [expect.objectContaining({ name: "a.txt" })],
-      expect.objectContaining({ reason: "imperative" }),
-    );
-  });
 });

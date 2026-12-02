@@ -283,7 +283,7 @@ function ColorSchemeSwitcher() {
       aria-label="Color scheme"
       items={items}
       value={scheme}
-      onValueChange={(next) => colorScheme.set(next as typeof scheme)}
+      onChange={(next) => colorScheme.set(next as typeof scheme)}
     />
   );
 }
@@ -345,7 +345,7 @@ function choose(next: string) {
   aria-label="Color scheme"
   {items}
   value={scheme}
-  onValueChange={(next) => colorScheme.set(next)}
+  onChange={(next) => colorScheme.set(next)}
 />
 ```
 
@@ -372,7 +372,7 @@ function ColorSchemeSwitcher() {
       aria-label="Color scheme"
       items={items}
       value={scheme()}
-      onValueChange={(next) => colorScheme.set(next)}
+      onChange={(next) => colorScheme.set(next)}
     />
   );
 }

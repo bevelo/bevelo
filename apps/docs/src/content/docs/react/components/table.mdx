@@ -9,7 +9,7 @@ Table is a data table with sortable columns, row selection and a sticky header â
 
 ## Usage
 
-`columns` defines the header and cell accessors; `rows` is the data. `sortedBy` + `sortDirection` control the sort (header clicks cycle through), `onSortChange` reports it. `selection` is `"none"`, `"single"` or `"multiple"`; `selected` holds the chosen row ids and `onSelectionChange` reports them. `onActivate` fires on row activation (Enter/double-click), `stickyHeader` keeps the header visible while scrolling, `emptyLabel` names the empty state, `caption` and `label` provide the accessible name, and `onLabel` customizes a row's announcement.
+`columns` defines the header and cell accessors; `rows` is the data. `sortedBy` + `sortDirection` control the sort (header clicks cycle through), `onSortChange` reports it. `selection` is `"none"`, `"single"` or `"multiple"`; `selected` holds the chosen row ids and `onChange` reports them. `onActivate` fires on row activation (Enter/double-click), `stickyHeader` keeps the header visible while scrolling, `emptyLabel` names the empty state, `caption` and `label` provide the accessible name, and `onLabel` customizes a row's announcement.
 
 ```tsx
 <Table
@@ -18,7 +18,7 @@ Table is a data table with sortable columns, row selection and a sticky header â
   rows={rows}
   selection="multiple"
   selected={selected}
-  onSelectionChange={setSelected}
+  onChange={setSelected}
   onSortChange={setSort}
   onActivate={(id) => openOrder(id)}
 />

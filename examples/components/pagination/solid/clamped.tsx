@@ -11,7 +11,7 @@ export function Example() {
   const [page, setPage] = createSignal(999);
   return (
     <div class="stack">
-      <Pagination page={page()} pageCount={5} onPageChange={setPage} />
+      <Pagination page={page()} pageCount={5} onChange={setPage} />
       <p data-log>page held by the host: {page()}</p>
     </div>
   );

@@ -9,7 +9,7 @@ Image is an image with loading states, a fallback and fit control — the kit's 
 
 ## Usage
 
-`src` is the URL, `alt` its description (empty for decorative), `width`/`height` reserve the box, `fit` is `"cover"`, `"contain"` or `"fill"`, `loading` defers off-screen images, `srcset`/`sizes` pass through for responsive sources, `fallback` is the `Child[]` shown while loading or on error, `status` reports load state, and `onStatusChange` lets the host react.
+`src` is the URL, `alt` its description (empty for decorative), `width`/`height` reserve the box, `fit` is `"cover"`, `"contain"` or `"fill"`, `loading` defers off-screen images, `srcset`/`sizes` pass through for responsive sources, `fallback` is the `Child[]` shown while loading or on error, `status` reports load state, and `@status-change` lets the host react.
 
 ```tsx
 <Image
@@ -28,7 +28,7 @@ Image is React-only today; the snippet shows the React API.
 
 ## Degrade, Don't Break
 
-While the image loads — or if it fails — `fallback` renders instead, so the layout never shows a broken glyph. `status` tracks `"loading"`, `"loaded"`, `"error"`; `onStatusChange` reports transitions. `width`/`height` reserve the aspect so text below does not jump; `fit` controls how the source fills the box.
+While the image loads — or if it fails — `fallback` renders instead, so the layout never shows a broken glyph. `status` tracks `"loading"`, `"loaded"`, `"error"`; `@status-change` reports transitions. `width`/`height` reserve the aspect so text below does not jump; `fit` controls how the source fills the box.
 
 `srcset`/`sizes` pass straight to the underlying `img` for responsive art direction.
 

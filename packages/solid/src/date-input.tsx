@@ -49,8 +49,6 @@ export type DateInputProps = {
   /** Overrides the picker button's accessible name. */
   pickerLabel?: string;
   onChange?: (date: CivilDate | undefined) => void;
-  /** Older name for `onChange`; one call per commit either way. */
-  onValueChange?: (date: CivilDate | undefined) => void;
   /** Called with the raw text when a commit cannot be parsed or is out of range. */
   onInvalid?: (text: string) => void;
   /** The picker button's only job: say that a panel was requested. */
@@ -80,7 +78,6 @@ const OPTION_KEYS = [
   "pickable",
   "pickerLabel",
   "onChange",
-  "onValueChange",
   "onInvalid",
   "onOpenPicker",
   "id",
@@ -105,9 +102,7 @@ export function DateInput(props: DateInputProps): JSX.Element {
     locale: local.locale ?? "en-US",
     pickable: local.pickable !== false,
     pickerLabel: local.pickerLabel ?? "",
-    // Both names go in; the kernel folds the alias and calls it once.
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
     ...(local.onInvalid === undefined ? {} : { onInvalid: local.onInvalid }),
     ...(local.onOpenPicker === undefined ? {} : { onOpenPicker: local.onOpenPicker }),
   });

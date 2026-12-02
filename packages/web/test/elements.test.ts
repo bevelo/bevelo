@@ -99,7 +99,7 @@ describe("the generated table", () => {
   it("registers twenty-one tags, one class each", () => {
     expect(ELEMENTS).toHaveLength(21);
     for (const definition of ELEMENTS) {
-      expect(definition.tag.startsWith("ui-")).toBe(true);
+      expect(definition.tag.startsWith("bevelo-")).toBe(true);
       expect(customElements.get(definition.tag)).toBe(definition);
     }
   });
@@ -127,12 +127,12 @@ describe("the generated table", () => {
   });
 
   it("publishes the events its callbacks become", () => {
-    expect(UiButtonElement.events).toEqual({ onClick: "ui-click" });
-    expect(UiMenuElement.events).toEqual({ onSelect: "ui-select", onOpenChange: "ui-open-change" });
+    expect(UiButtonElement.events).toEqual({ onClick: "bevelo-click" });
+    expect(UiMenuElement.events).toEqual({ onSelect: "bevelo-select", onOpenChange: "bevelo-open-change" });
     expect(UiInputElement.events).toEqual({
-      onChange: "ui-change",
-      onEnter: "ui-enter",
-      onClear: "ui-clear",
+      onChange: "bevelo-change",
+      onEnter: "bevelo-enter",
+      onClear: "bevelo-clear",
     });
     expect(UiProgressElement.events).toEqual({});
     expect(UiMeterElement.events).toEqual({});
@@ -149,7 +149,7 @@ describe("the generated table", () => {
 
 describe("button: a boolean attribute and a report", () => {
   it("maps presence to the prop and reflects a property back onto the attribute", () => {
-    const element = mount("ui-button", { label: "Save" }) as InstanceType<typeof UiButtonElement>;
+    const element = mount("bevelo-button", { label: "Save" }) as InstanceType<typeof UiButtonElement>;
     const inner = query(element, "button", HTMLButtonElement);
     expect(inner.textContent).toBe("Save");
     expect(inner.getAttribute("data-state")).toBe("idle");
@@ -166,7 +166,7 @@ describe("button: a boolean attribute and a report", () => {
   });
 
   it("reflects a camelCase prop under its kebab-case attribute", () => {
-    const element = mount("ui-button", { disabled: "" }) as InstanceType<typeof UiButtonElement>;
+    const element = mount("bevelo-button", { disabled: "" }) as InstanceType<typeof UiButtonElement>;
     element.focusableWhenDisabled = true;
     const inner = query(element, "button", HTMLButtonElement);
     expect(element.getAttribute("focusable-when-disabled")).toBe("");
@@ -175,16 +175,16 @@ describe("button: a boolean attribute and a report", () => {
     expect(inner.getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("reports a press as a ui-click whose detail is the call's arguments", () => {
-    const element = mount("ui-button") as InstanceType<typeof UiButtonElement>;
-    const details = detailsOf(element, "ui-click");
-    const onPress = vi.fn();
-    element.onClick = onPress;
+  it("reports a press as a bevelo-click whose detail is the call's arguments", () => {
+    const element = mount("bevelo-button") as InstanceType<typeof UiButtonElement>;
+    const details = detailsOf(element, "bevelo-click");
+    const onClick = vi.fn();
+    element.onClick = onClick;
 
     query(element, "button", HTMLButtonElement).click();
     flush();
 
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
     expect(details).toHaveLength(1);
     const detail = details[0];
     expect(Array.isArray(detail)).toBe(true);
@@ -194,7 +194,7 @@ describe("button: a boolean attribute and a report", () => {
   });
 
   it("delivers one update per write: the reflected attribute does not re-enter", () => {
-    const element = mount("ui-button") as InstanceType<typeof UiButtonElement>;
+    const element = mount("bevelo-button") as InstanceType<typeof UiButtonElement>;
     const update = vi.spyOn(element.instance, "update");
     element.disabled = true;
     expect(update).toHaveBeenCalledTimes(1);
@@ -207,13 +207,13 @@ describe("button: a boolean attribute and a report", () => {
 
 describe("switch: a data<boolean> prop", () => {
   it("reads checked by presence and reports the toggle", () => {
-    const element = mount("ui-switch", { checked: "" }) as InstanceType<typeof UiSwitchElement>;
+    const element = mount("bevelo-switch", { checked: "" }) as InstanceType<typeof UiSwitchElement>;
     const control = query(element, "[role=switch]", HTMLElement);
     expect(control.getAttribute("role")).toBe("switch");
     expect(control.getAttribute("aria-checked")).toBe("true");
     expect(element.checked).toBe(true);
 
-    const details = detailsOf(element, "ui-change");
+    const details = detailsOf(element, "bevelo-change");
     control.click();
     flush();
 
@@ -230,11 +230,11 @@ describe("switch: a data<boolean> prop", () => {
 
 describe("input: a text prop and the namespaced report", () => {
   it("reads value and placeholder, reports typing, and cannot be confused with the native event", () => {
-    const element = mount("ui-input", { placeholder: "Type" }) as InstanceType<typeof UiInputElement>;
+    const element = mount("bevelo-input", { placeholder: "Type" }) as InstanceType<typeof UiInputElement>;
     const input = query(element, "input", HTMLInputElement);
     expect(input.getAttribute("placeholder")).toBe("Type");
 
-    const reports = detailsOf(element, "ui-change");
+    const reports = detailsOf(element, "bevelo-change");
     const natives = detailsOf(element, "input");
 
     input.value = "typed";
@@ -245,13 +245,13 @@ describe("input: a text prop and the namespaced report", () => {
     // The inner control's own `input` event reaches the host too, with no
     // detail at all (it is the browser's event, not a report). An unnamespaced
     // name would have made one host listener answer two different things;
-    // `ui-change` is only the kit's report.
+    // `bevelo-change` is only the kit's report.
     expect(natives).toEqual([undefined]);
     expect(element.instance.api.value()).toBe("typed");
   });
 
   it("reflects a property onto the attribute the markup channel reads", () => {
-    const element = mount("ui-input") as InstanceType<typeof UiInputElement>;
+    const element = mount("bevelo-input") as InstanceType<typeof UiInputElement>;
     element.value = "set";
     expect(element.getAttribute("value")).toBe("set");
     flush();
@@ -259,9 +259,9 @@ describe("input: a text prop and the namespaced report", () => {
   });
 
   it("snaps a controlled value back until the host accepts the report", () => {
-    const element = mount("ui-input", { value: "start" }) as InstanceType<typeof UiInputElement>;
+    const element = mount("bevelo-input", { value: "start" }) as InstanceType<typeof UiInputElement>;
     const input = query(element, "input", HTMLInputElement);
-    const reports = detailsOf(element, "ui-change");
+    const reports = detailsOf(element, "bevelo-change");
     expect(input.value).toBe("start");
 
     input.value = "typed";
@@ -282,7 +282,7 @@ describe("input: a text prop and the namespaced report", () => {
 
 describe("slider: a number attribute and a number report", () => {
   it("reads numbers, falls back to the default for junk, and reports a step", () => {
-    const element = mount("ui-slider", { min: "10", max: "90", step: "5" }) as InstanceType<
+    const element = mount("bevelo-slider", { min: "10", max: "90", step: "5" }) as InstanceType<
       typeof UiSliderElement
     >;
     const root = query(element, '[role="slider"]', HTMLElement);
@@ -297,7 +297,7 @@ describe("slider: a number attribute and a number report", () => {
     element.max = 50;
     expect(element.getAttribute("max")).toBe("50");
 
-    const details = detailsOf(element, "ui-change");
+    const details = detailsOf(element, "bevelo-change");
     root.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     flush();
     expect(details).toHaveLength(1);
@@ -307,9 +307,9 @@ describe("slider: a number attribute and a number report", () => {
 
 describe("checkbox: a boolean report from the native control", () => {
   it("reports the new checked state when the input changes", () => {
-    const element = mount("ui-checkbox") as InstanceType<typeof UiCheckboxElement>;
+    const element = mount("bevelo-checkbox") as InstanceType<typeof UiCheckboxElement>;
     const input = query(element, "input", HTMLInputElement);
-    const details = detailsOf(element, "ui-change");
+    const details = detailsOf(element, "bevelo-change");
 
     input.click();
     flush();
@@ -321,7 +321,7 @@ describe("checkbox: a boolean report from the native control", () => {
 
 describe("progress and meter: a value that is also a number", () => {
   it("reads data<number> value, treats an unparseable one as absent, and keeps zero", () => {
-    const element = mount("ui-progress", { value: "40" }) as InstanceType<typeof UiProgressElement>;
+    const element = mount("bevelo-progress", { value: "40" }) as InstanceType<typeof UiProgressElement>;
     const root = query(element, '[data-slot="progress"]', HTMLElement);
     expect(root.getAttribute("aria-valuenow")).toBe("40");
 
@@ -338,7 +338,7 @@ describe("progress and meter: a value that is also a number", () => {
   });
 
   it("reads a meter's thresholds as numbers", () => {
-    const element = mount("ui-meter", { value: "30", low: "20", high: "80", optimum: "90" }) as InstanceType<
+    const element = mount("bevelo-meter", { value: "30", low: "20", high: "80", optimum: "90" }) as InstanceType<
       typeof UiMeterElement
     >;
     const root = query(element, '[role="meter"]', HTMLElement);
@@ -351,7 +351,7 @@ describe("progress and meter: a value that is also a number", () => {
 
 describe("accordion: a data<readonly string[]> prop", () => {
   it("reads a comma list and writes it back, and an empty list removes the attribute", () => {
-    const element = mount("ui-accordion", { value: "a,b" }) as InstanceType<typeof UiAccordionElement>;
+    const element = mount("bevelo-accordion", { value: "a,b" }) as InstanceType<typeof UiAccordionElement>;
     expect(element.value).toEqual(["a", "b"]);
     expect(element.instance.options().value).toEqual(["a", "b"]);
 
@@ -365,8 +365,8 @@ describe("accordion: a data<readonly string[]> prop", () => {
 
 describe("toggle: a second on/off control", () => {
   it("reports a press and reflects the controlled value", () => {
-    const element = mount("ui-toggle") as InstanceType<typeof UiToggleElement>;
-    const details = detailsOf(element, "ui-change");
+    const element = mount("bevelo-toggle") as InstanceType<typeof UiToggleElement>;
+    const details = detailsOf(element, "bevelo-change");
     query(element, "button", HTMLButtonElement).click();
     flush();
     expect(details).toEqual([true]);
@@ -380,8 +380,8 @@ describe("toggle: a second on/off control", () => {
 
 describe("dialog: a report with two arguments", () => {
   it("carries both the open value and the reason", () => {
-    const element = mount("ui-dialog", { label: "Hello" }) as InstanceType<typeof UiDialogElement>;
-    const details = detailsOf(element, "ui-open-change");
+    const element = mount("bevelo-dialog", { label: "Hello" }) as InstanceType<typeof UiDialogElement>;
+    const details = detailsOf(element, "bevelo-open-change");
     element.api.open();
     flush();
     expect(element.api.isOpen()).toBe(true);
@@ -393,8 +393,8 @@ describe("dialog: a report with two arguments", () => {
 });
 
 describe("sheet: the portalled panel and its scroll body", () => {
-  it("defines ui-sheet with the family's attributes and the sheet's own", () => {
-    expect(UiSheetElement.tag).toBe("ui-sheet");
+  it("defines bevelo-sheet with the family's attributes and the sheet's own", () => {
+    expect(UiSheetElement.tag).toBe("bevelo-sheet");
     // The spread from the dialog family is resolved, so the family's props are
     // attributes here too, and the body content is the property-only list.
     expect([...UiSheetElement.observedAttributes]).toContain("open");
@@ -403,14 +403,14 @@ describe("sheet: the portalled panel and its scroll body", () => {
     expect([...UiSheetElement.observedAttributes]).not.toContain("detents");
     expect([...UiSheetElement.observedAttributes]).not.toContain("children");
     expect(UiSheetElement.events).toEqual({
-      onOpenChange: "ui-open-change",
-      onDetentChange: "ui-detent-change",
-      onDismiss: "ui-dismiss",
+      onOpenChange: "bevelo-open-change",
+      onDetentChange: "bevelo-detent-change",
+      onDismiss: "bevelo-dismiss",
     });
   });
 
   it("adopts authored children into the body scroll region, inside the portalled panel", () => {
-    const element = document.createElement("ui-sheet") as InstanceType<typeof UiSheetElement>;
+    const element = document.createElement("bevelo-sheet") as InstanceType<typeof UiSheetElement>;
     element.setAttribute("open", "");
     element.setAttribute("label", "Filters");
     element.append("Body copy");
@@ -431,12 +431,12 @@ describe("sheet: the portalled panel and its scroll body", () => {
     expect(element.textContent).toBe("Body copy");
   });
 
-  it("reports the reason a sheet closed as a ui-dismiss", () => {
+  it("reports the reason a sheet closed as a bevelo-dismiss", () => {
     // Uncontrolled: no `open` attribute, so the api owns the state and the close
     // actually moves the machine. A controlled `open` would only be reported.
-    const element = mount("ui-sheet", { label: "Filters" }) as InstanceType<typeof UiSheetElement>;
-    const changes = detailsOf(element, "ui-open-change");
-    const dismissals = detailsOf(element, "ui-dismiss");
+    const element = mount("bevelo-sheet", { label: "Filters" }) as InstanceType<typeof UiSheetElement>;
+    const changes = detailsOf(element, "bevelo-open-change");
+    const dismissals = detailsOf(element, "bevelo-dismiss");
     element.api.open();
     flush();
     const panel = query(document, '[data-slot="sheet-content"]', HTMLElement);
@@ -456,7 +456,7 @@ describe("sheet: the portalled panel and its scroll body", () => {
 
 describe("slots: light DOM in, the component's own element out", () => {
   it("moves authored children into the content slot and back on disconnect", () => {
-    const element = document.createElement("ui-button");
+    const element = document.createElement("bevelo-button");
     element.append("Save");
     document.body.append(element);
     flush();
@@ -472,7 +472,7 @@ describe("slots: light DOM in, the component's own element out", () => {
   });
 
   it("renders authored children as the checkbox mark", () => {
-    const element = document.createElement("ui-checkbox");
+    const element = document.createElement("bevelo-checkbox");
     const tick = document.createElement("span");
     tick.setAttribute("data-icon", "tick");
     element.append(tick);
@@ -489,7 +489,7 @@ describe("hydration", () => {
     document.body.innerHTML = markup;
     flush();
 
-    const element = document.body.querySelector("ui-button");
+    const element = document.body.querySelector("bevelo-button");
     expect(element).toBeInstanceOf(UiButtonElement);
     const typed = element as InstanceType<typeof UiButtonElement>;
     expect(typed.hydrated).toBe(true);
@@ -500,7 +500,7 @@ describe("hydration", () => {
   });
 
   it("mounts normally when the server rendered nothing", () => {
-    const element = mount("ui-button", { label: "Client" }) as InstanceType<typeof UiButtonElement>;
+    const element = mount("bevelo-button", { label: "Client" }) as InstanceType<typeof UiButtonElement>;
     expect(element.hydrated).toBe(false);
     expect(element.textContent).toBe("Client");
   });

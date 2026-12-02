@@ -807,7 +807,7 @@ export function CalendarHeading({
 }): ReactNode {
   const scope = useContext(CalendarCompoundContext);
   if (scope === null) {
-    return CalendarParts.CalendarHeading({
+    return CalendarParts.CalendarHeadingPart({
       children: typeof children === "function" ? undefined : children,
       ...rest,
     } as never);
@@ -973,7 +973,7 @@ export function CalendarGrid({
 }): ReactNode {
   const scope = useContext(CalendarCompoundContext);
   if (scope === null) {
-    return CalendarParts.CalendarGrid({
+    return CalendarParts.CalendarGridPart({
       children: typeof children === "function" ? undefined : children,
       ...rest,
     } as never);
@@ -1213,7 +1213,7 @@ export function CalendarDay({
   const scope = useContext(CalendarCompoundContext);
   const ctxDay = useContext(CalendarDayIndexContext);
   if (scope === null) {
-    return CalendarParts.CalendarDay({
+    return CalendarParts.CalendarDayPart({
       children: typeof children === "function" ? undefined : children,
       ...rest,
     } as never);

@@ -62,8 +62,6 @@ export type InputProps = {
   describedBy?: string;
   clearable?: boolean;
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; one call per change either way. */
-  onValueChange?: (value: string) => void;
   onEnter?: (value: string) => void;
   onClear?: () => void;
   className?: string;
@@ -108,7 +106,6 @@ export function Input(props: InputProps): ReactNode {
     describedBy = "",
     clearable = false,
     onChange,
-    onValueChange,
     onEnter,
     onClear,
     className,
@@ -138,9 +135,7 @@ export function Input(props: InputProps): ReactNode {
     id,
     describedBy,
     clearable,
-    // Both names go in; the kernel folds the alias and calls it once.
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
     ...(onEnter === undefined ? {} : { onEnter }),
     ...(onClear === undefined ? {} : { onClear }),
   });

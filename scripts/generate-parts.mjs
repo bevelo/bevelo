@@ -1,6 +1,14 @@
 #!/usr/bin/env node
-// Generate the composition surface for a component: `XRoot` plus one part
+// Generate the composition surface for a component: `XRootPart` plus one part
 // component per `data-part` the component renders.
+//
+// Naming rule for the parts layer, in every framework and in hand-written
+// surfaces alike: every export ends in `Part`. The root is `<Title>RootPart`
+// (its props `<Title>RootPartProps`), a part is `<Title><PascalPart>Part`
+// (`DialogTitlePart` for `data-part="title"`), and the part named after its own
+// component is `<Title>SurfacePart`. The suffix keeps every parts-layer name
+// distinct from the compound components (`DialogTitle`, `SelectTrigger`) a
+// package root exports, so both layers can sit in one namespace.
 //
 // Why generate. The React wrapper for a plain component is three lines because
 // the adapter does everything. A *composable* wrapper needs one exported component
@@ -10,8 +18,8 @@
 //
 // What this writes, for a component with parts track/bar/value/label:
 //
-//   export const { track: ProgressTrack, bar: ProgressBar, ... } = createParts({...})
-//   export const ProgressRoot = ...presentIn(handle)...
+//   export const { Track: ProgressTrackPart, Bar: ProgressBarPart, ... } = parts
+//   export const ProgressRootPart = parts.Root
 //
 // It writes a whole file, so it refuses to touch one that has been hand-written
 // (the marker is `@generated`): the composition surface follows the component, and
@@ -152,14 +160,14 @@ const HAND_WRITTEN_ALLOW = new Map([
 
   // The two parts a component puts on its own root element. The primitive's root
   // slot carries the marker, and the surface projects the root as `parts.Root` — the
-  // element a host places as `<CarouselRoot>` / `<ResizableRoot>` — so there is no
+  // element a host places as `<CarouselRootPart>` / `<ResizableRootPart>` — so there is no
   // second element to name and no separate part to export.
   [
     "react:carousel",
     new Map([
       [
         "region",
-        "the primitive's root slot carries data-part=region (primitives/carousel.ts); the surface projects it as CarouselRoot, exported again as CarouselRegion",
+        "the primitive's root slot carries data-part=region (primitives/carousel.ts); the surface projects it as CarouselRootPart, exported again as CarouselRegionPart",
       ],
     ]),
   ],
@@ -168,7 +176,7 @@ const HAND_WRITTEN_ALLOW = new Map([
     new Map([
       [
         "region",
-        "the primitive's root slot carries data-part=region (primitives/carousel.ts); the surface projects it as CarouselRoot, exported again as CarouselRegion",
+        "the primitive's root slot carries data-part=region (primitives/carousel.ts); the surface projects it as CarouselRootPart, exported again as CarouselRegionPart",
       ],
     ]),
   ],
@@ -177,7 +185,7 @@ const HAND_WRITTEN_ALLOW = new Map([
     new Map([
       [
         "resizable",
-        "the primitive's root slot carries data-part=resizable (primitives/resizable.ts); the surface projects it as ResizableRoot, exported again as ResizableSurface",
+        "the primitive's root slot carries data-part=resizable (primitives/resizable.ts); the surface projects it as ResizableRootPart, exported again as ResizableSurfacePart",
       ],
     ]),
   ],
@@ -186,7 +194,7 @@ const HAND_WRITTEN_ALLOW = new Map([
     new Map([
       [
         "resizable",
-        "the primitive's root slot carries data-part=resizable (primitives/resizable.ts); the surface projects it as ResizableRoot, exported again as ResizableSurface",
+        "the primitive's root slot carries data-part=resizable (primitives/resizable.ts); the surface projects it as ResizableRootPart, exported again as ResizableSurfacePart",
       ],
     ]),
   ],
@@ -292,11 +300,11 @@ function surfaceRoles(source, title) {
     for (const match of source.matchAll(/export\s+(?:const|function)\s+([A-Z][\w$]*)/gu)) {
       const name = match[1];
       if (!name.startsWith(title) || name.length === title.length) continue;
-      const rest = name.slice(title.length);
+      const rest = name.slice(title.length).replace(/Part$/u, "");
       // `ColumnHeader` spells the `column-header` part: the role is the
       // remainder in the part's own kebab-case.
-      // `XxxSurface` is the kit's alias convention: the root element exported
-      // under the component's own name, not a role of its own.
+      // `XxxSurfacePart` is the root element exported under the component's
+      // own name, not a role of its own.
       if (/^[A-Z]/u.test(rest) && rest !== "Surface") {
         roles.push(rest.replace(/([a-z0-9])([A-Z])/gu, "$1-$2").toLowerCase());
       }
@@ -367,28 +375,18 @@ function primitiveOf(source, filePath, index) {
 }
 
 /**
- * The exported name for a part.
+ * The exported name for a part, per the naming rule in the header.
  *
  * A part named after its own component ("rating" in rating, "skeleton" in
  * skeleton) is the element the component renders around everything else — its
- * surface. Naming it `RatingRating` says nothing; `RatingSurface` says what it is
- * and cannot collide with the composition root.
+ * surface. Naming it `RatingRatingPart` says nothing; `RatingSurfacePart` says
+ * what it is and cannot collide with the composition root.
  */
-/**
- * Names a part must not take because the package already publishes them.
- *
- * `RadioGroup` is the alias a React host reaches for when it means the whole
- * component, so a part called `group` cannot have it. A part that would collide
- * keeps its own meaning in the name: `RadioGroupPart` says which part it is.
- */
-const RESERVED = new Set(["RadioGroup", "RadioGroupProps"]);
-
 function partExport(title, name) {
   if (name === title.toLowerCase() || name === title.replace(/[A-Z]/gu, (c) => "-" + c.toLowerCase()).replace(/^-/u, "")) {
-    return title + "Surface";
+    return title + "SurfacePart";
   }
-  const candidate = title + pascal(name);
-  return RESERVED.has(candidate) ? candidate + "Part" : candidate;
+  return title + pascal(name) + "Part";
 }
 
 /** `track` -> `Track`, `area-canvas` -> `AreaCanvas`. */
@@ -489,14 +487,14 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type ${title}RootProps = HeadlessRootPropsOf<typeof ${facts.primitive.factory}>;
+export type ${title}RootPartProps = HeadlessRootPropsOf<typeof ${facts.primitive.factory}>;
 
 const parts = createParts(${facts.primitive.factory}, {
   root: ${rootDefinition},
 ${entries}
 });
 
-export const ${title}Root = parts.Root;
+export const ${title}RootPart = parts.Root;
 
 export const {
 ${destructured}
@@ -560,7 +558,7 @@ function fileForSolid({ title }, file, facts) {
   return `// @generated by scripts/generate-parts.mjs — edit the component or the generator, not this file.
 //
 // The composition surface for \`${title}\` on Solid, on the headless primitive.
-// \`${title}Root\` creates the instance and publishes it; every part reads it from
+// \`${title}RootPart\` creates the instance and publishes it; every part reads it from
 // context. The tags are the primitive's own; a host may replace one through the
 // part's \`tag\` prop.
 //
@@ -577,9 +575,9 @@ ${entries}
 });
 
 /** Props for the composition root: the component's props, plus children. */
-export type ${title}RootProps = HeadlessRootPropsOf<typeof ${facts.primitive.factory}>;
+export type ${title}RootPartProps = HeadlessRootPropsOf<typeof ${facts.primitive.factory}>;
 
-export const ${title}Root = parts.Root;
+export const ${title}RootPart = parts.Root;
 
 export const {
 ${destructured}
@@ -612,7 +610,7 @@ function fileForVue({ title }, file, facts) {
 
   return `// @generated by scripts/generate-parts.mjs — edit the component or the generator, not this file.
 //
-// The composition surface for \`${title}\` on Vue: \`${title}Root\` creates the
+// The composition surface for \`${title}\` on Vue: \`${title}RootPart\` creates the
 // primitive instance and provides it; each part renders the primitive's own
 // attributes and listeners on the host's element through \`renderPart\`.
 //
@@ -626,7 +624,7 @@ import { createVuePart, createVuePartsRoot } from "./parts";
  * The composition root: it creates the instance and renders the root part's
  * element with the host's attrs and slot children inside it.
  */
-export const ${title}Root = createVuePartsRoot(${facts.primitive.factory}${portal});
+export const ${title}RootPart = createVuePartsRoot(${facts.primitive.factory}${portal});
 
 ${parts}
 `;

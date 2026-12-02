@@ -1,7 +1,7 @@
 // Behavioral tests for Vue overlays, menus, and navigation widgets:
 // Accordion, AlertDialog, Autocomplete, Command,
 // Drawer, Listbox, MentionMenu, NavigationMenu, Tabs, Toolbar, Tooltip,
-// ContextMenuRoot (context-menu-parts), and SheetRoot (sheet-parts).
+// ContextMenuRootPart (context-menu-parts), and SheetRootPart (sheet-parts).
 
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -10,13 +10,13 @@ import { Accordion } from "../src/accordion";
 import { AlertDialog } from "../src/alert-dialog";
 import { Autocomplete } from "../src/autocomplete";
 import { Command } from "../src/command";
-import { ContextMenuAnchor, ContextMenuRoot } from "../src/context-menu-parts";
+import { ContextMenuAnchorPart, ContextMenuRootPart } from "../src/context-menu-parts";
 
 import { Drawer } from "../src/drawer";
 import { Listbox } from "../src/listbox";
 import { MentionMenu } from "../src/mention-menu";
 import { NavigationMenu } from "../src/navigation-menu";
-import { SheetBody, SheetRoot } from "../src/sheet-parts";
+import { SheetBodyPart, SheetRootPart } from "../src/sheet-parts";
 import { Tabs } from "../src/tabs";
 import { Toolbar } from "../src/toolbar";
 import { Tooltip } from "../src/tooltip";
@@ -172,8 +172,8 @@ describe("Vue overlays, menus, and navigation", () => {
 
     const SheetHost = defineComponent({
       render: () =>
-        h(SheetRoot, { open: true, label: "Sheet" }, {
-          default: () => h(SheetBody, {}, () => "Sheet body"),
+        h(SheetRootPart, { open: true, label: "Sheet" }, {
+          default: () => h(SheetBodyPart, {}, () => "Sheet body"),
         }),
     });
     const sheet = mount(SheetHost, { attachTo: document.body });
@@ -183,8 +183,8 @@ describe("Vue overlays, menus, and navigation", () => {
 
     const CtxHost = defineComponent({
       render: () =>
-        h(ContextMenuRoot, {}, {
-          default: () => h(ContextMenuAnchor, {}, () => "Right click"),
+        h(ContextMenuRootPart, {}, {
+          default: () => h(ContextMenuAnchorPart, {}, () => "Right click"),
         }),
     });
     const ctx = mount(CtxHost);

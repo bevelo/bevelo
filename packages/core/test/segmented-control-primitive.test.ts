@@ -136,22 +136,6 @@ describe("segmented-control primitive selection", () => {
     control.dispose();
   });
 
-  it("folds onValueChange onto onChange", () => {
-    const aliasOnly = vi.fn();
-    const first = segmentedControlPrimitive({ items, onValueChange: aliasOnly });
-    first.part("control-item", { index: 1 })?.on["click"]?.(click());
-    expect(aliasOnly).toHaveBeenCalledWith("week");
-
-    const onChange = vi.fn();
-    const both = segmentedControlPrimitive({ items, onChange, onValueChange: aliasOnly });
-    both.part("control-item", { index: 1 })?.on["click"]?.(click());
-    expect(onChange).toHaveBeenCalledTimes(1);
-    // Both names passed: the canonical callback wins and the alias is never called.
-    expect(aliasOnly).toHaveBeenCalledTimes(1);
-    first.dispose();
-    both.dispose();
-  });
-
   it("refuses a disabled segment and a disabled control", () => {
     const onChange = vi.fn();
     const mixed = segmentedControlPrimitive({

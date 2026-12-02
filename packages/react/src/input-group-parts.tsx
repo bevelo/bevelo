@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type InputGroupRootProps = HeadlessRootPropsOf<typeof inputGroupPrimitive>;
+export type InputGroupRootPartProps = HeadlessRootPropsOf<typeof inputGroupPrimitive>;
 
 const parts = createParts(inputGroupPrimitive, {
   root: "div",
@@ -26,13 +26,13 @@ const parts = createParts(inputGroupPrimitive, {
   button: "span",
 });
 
-export const InputGroupRoot = parts.Root;
+export const InputGroupRootPart = parts.Root;
 
 export const {
-  AddonStart: InputGroupAddonStart,
-  Control: InputGroupControl,
-  AddonEnd: InputGroupAddonEnd,
-  Button: InputGroupButton,
+  AddonStart: InputGroupAddonStartPart,
+  Control: InputGroupControlPart,
+  AddonEnd: InputGroupAddonEndPart,
+  Button: InputGroupButtonPart,
 } = parts;
 
 /** The `addon-start` part. */

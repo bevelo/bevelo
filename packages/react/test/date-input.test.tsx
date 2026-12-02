@@ -87,15 +87,13 @@ describe("DateInput", () => {
 
   it("keeps raw text while typing and commits on blur", () => {
     const onChange = vi.fn();
-    const onValueChange = vi.fn();
-    const view = render(<DateInput onChange={onChange} onValueChange={onValueChange} />);
+    const view = render(<DateInput onChange={onChange} />);
     const field = fieldOf(view.container);
     type(field, "3/5/2024");
     expect(onChange).not.toHaveBeenCalled();
     expect(field.value).toBe("3/5/2024");
     blur(field);
     expect(onChange).toHaveBeenCalledWith(date(2024, 3, 5));
-    expect(onValueChange).not.toHaveBeenCalled();
     expect(fieldOf(view.container).value).toBe("2024-03-05");
     view.unmount();
   });

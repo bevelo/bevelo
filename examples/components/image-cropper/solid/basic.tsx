@@ -30,7 +30,7 @@ export function Example() {
         src={photo}
         aspect={1}
         label="Portrait crop"
-        onCropChange={(change) => {
+        onChange={(change) => {
           if (ready) {
             setLog(
               "zoom " + change.zoom.toFixed(2) + ", crop " +

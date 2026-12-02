@@ -21,7 +21,7 @@ export const doc: ComponentDoc = {
   ],
   notes: [
     "The shape is fixed when the instance is created: renderAsButton draws button[role=checkbox]; anything else draws label > input[type=checkbox]. The runtime replaces an element whose root tag changes, so passing renderAsButton later does not convert one shape into the other.",
-    "A present checked makes the checkbox controlled and wins outright. A press still reports the next value through onCheckedChange, but the box only moves when the host writes checked back.",
+    "A present checked makes the checkbox controlled and wins outright. A press still reports the next value through onChange, but the box only moves when the host writes checked back.",
     "indeterminate is a DOM property, not an attribute. A press from the mixed state becomes checked and clears it; a stylesheet can see the state through data-state=\"indeterminate\" on the root and on the indicator.",
     "disabled on the native shape is the native attribute: no tab stop, no change event. On the button shape the trigger keeps tabindex=-1 with aria-disabled=\"true\", so a disabled checkbox that had focus does not drop focus to the document body.",
     "No ids are owned or generated, and label is the only visible text; there is no way to render arbitrary content inside the label from the props.",
@@ -32,7 +32,7 @@ export const doc: ComponentDoc = {
       id: "checkbox-basic",
       title: "Basic",
       description:
-        "An uncontrolled checkbox marked checked by default, with onCheckedChange reporting what the box became.",
+        "An uncontrolled checkbox marked checked by default, with onChange reporting what the box became.",
       render() {
         const [last, setLast] = useState("checked");
         return (
@@ -40,7 +40,7 @@ export const doc: ComponentDoc = {
             <Checkbox
               label="Email me a weekly summary"
               defaultChecked
-              onCheckedChange={(checked) => setLast(checked ? "checked" : "unchecked")}
+              onChange={(checked) => setLast(checked ? "checked" : "unchecked")}
             />
             <p className="muted" data-log>
               Last reported: {last}
@@ -61,7 +61,7 @@ export const doc: ComponentDoc = {
             <Checkbox
               label="I accept the terms"
               checked={accepted}
-              onCheckedChange={setAccepted}
+              onChange={setAccepted}
             />
             <p className="muted" data-log>
               accepted: {String(accepted)}
@@ -87,7 +87,7 @@ export const doc: ComponentDoc = {
               label="All permissions"
               checked={all}
               indeterminate={mixed}
-              onCheckedChange={(checked) => setSelected(checked ? [...permissions] : [])}
+              onChange={(checked) => setSelected(checked ? [...permissions] : [])}
             />
             <div className="stack">
               {permissions.map((permission) => (
@@ -95,7 +95,7 @@ export const doc: ComponentDoc = {
                   key={permission}
                   label={permission}
                   checked={selected.includes(permission)}
-                  onCheckedChange={(checked) =>
+                  onChange={(checked) =>
                     setSelected((current) =>
                       checked
                         ? [...current, permission]
@@ -138,7 +138,7 @@ export const doc: ComponentDoc = {
             <Checkbox
               renderAsButton
               label="Pin to top"
-              onCheckedChange={setPinned}
+              onChange={setPinned}
             />
             <Checkbox renderAsButton label="Unavailable pin" disabled />
             <p className="muted" data-log>
@@ -161,7 +161,7 @@ export const doc: ComponentDoc = {
               label="Watch this repository"
               indicator={[icon("star")]}
               checked={watched}
-              onCheckedChange={setWatched}
+              onChange={setWatched}
             />
             <Checkbox label="Watch releases" indicator={[icon("star")]} defaultChecked />
             <p className="muted" data-log>

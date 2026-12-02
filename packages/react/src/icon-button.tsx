@@ -2,8 +2,8 @@
 //
 // It is core's icon button: the press machine, the pending state, form submission
 // and keyboard activation are the icon-button primitive's, which shares them with
-// the button (`./button-core`); `onClick` is canonical here and `onPress` remains
-// its alias (derived from the schema, so this wrapper declares no event map).
+// the button (`./button-core`). Its events come from the schema, so this wrapper
+// declares no event map.
 //
 // `children` is React content and lands in the button's content slot, so an
 // <Icon> written as JSX ends up inside the button rather than being converted to
@@ -53,7 +53,6 @@ export type IconButtonProps = {
   disabled?: boolean;
   type?: "button" | "submit" | "reset";
   onClick?: IconPressHandler;
-  onPress?: IconPressHandler;
   children?: ReactNode | readonly Child[];
   className?: string;
   style?: CSSProperties;
@@ -81,7 +80,6 @@ export function IconButton(props: IconButtonProps): ReactElement {
     disabled = false,
     type,
     onClick,
-    onPress,
     children,
     className,
     style,
@@ -98,7 +96,6 @@ export function IconButton(props: IconButtonProps): ReactElement {
     ...(active === undefined ? {} : { active }),
     ...(type === undefined ? {} : { type }),
     ...(onClick === undefined ? {} : { onClick: primitivePressHandler(onClick) }),
-    ...(onPress === undefined ? {} : { onPress: primitivePressHandler(onPress) }),
   });
 
   const description = isDescriptionList(children) ? children : undefined;

@@ -50,8 +50,6 @@ export type CheckboxGroupProps = {
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (ids: string[]) => void;
   children?: ReactNode;
   id?: string;
   className?: string;
@@ -114,7 +112,6 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
     orientation = "vertical",
     disabled = false,
     onChange,
-    onValueChange,
     children,
     className,
     style,
@@ -133,7 +130,6 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
       setUncontrolledIds(next);
     }
     onChange?.(next);
-    onValueChange?.(next);
   };
 
   const scope = useMemo(
@@ -170,7 +166,6 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
     orientation,
     disabled,
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
   });
 
   const rows =

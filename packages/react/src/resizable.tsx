@@ -46,8 +46,6 @@ export function createResizableController(): Controller<ResizableController> {
 export type ResizableProps = {
   /** Axis the panels are laid out along. */
   direction?: "horizontal" | "vertical";
-  /** Alias for `direction`. */
-  orientation?: "horizontal" | "vertical";
   /** The panels, in render order. At least two makes separators meaningful. */
   panels?: readonly ResizablePanelData[];
   controller?: Controller<ResizableController>;
@@ -132,8 +130,7 @@ function toNumericSize(val: unknown): number | undefined {
 
 export function Resizable(props: ResizableProps): ReactNode {
   const {
-    direction: directionProp = "horizontal",
-    orientation,
+    direction = "horizontal",
     panels: panelsProp,
     disabled = false,
     label = "",
@@ -148,7 +145,6 @@ export function Resizable(props: ResizableProps): ReactNode {
     style,
     ...element
   } = props;
-  const direction = orientation ?? directionProp;
 
   // Without `panels` the children are the parts. The panel list the instance
   // needs at its first render is read off the direct `ResizablePanel` children.
@@ -372,7 +368,7 @@ export function ResizablePanel(
   const { defaultSize: _d, minSize: _mn, maxSize: _mx, children, ...rest } = props;
   const ctx = useContext(ResizableCompoundContext);
   if (ctx === null) {
-    return ResizableParts.ResizablePanel({
+    return ResizableParts.ResizablePanelPart({
       ...rest,
       children: typeof children === "function" ? children({ size: 50, collapsed: false }) : children,
     } as never);

@@ -9,7 +9,7 @@ Tree is a hierarchical list — files, org charts, nested settings — with expa
 
 ## Usage
 
-`items` is the `TreeItem` hierarchy — each node can hold `children`. `selected`/`defaultExpanded` control the state: `selected` is the chosen node's id, `expanded` is the list of open node ids, and `onSelect`/`onExpandedChange` report changes. `indent` sets the per-level offset, `disabled` disables the whole tree, and `label` names it.
+`items` is the `TreeItem` hierarchy — each node can hold `children`. `selected`/`defaultExpanded` control the state: `selected` is the chosen node's id, `expanded` is the list of open node ids, and `onSelect`/`onChange` report changes. `indent` sets the per-level offset, `disabled` disables the whole tree, and `label` names it.
 
 ```svelte
 <Tree
@@ -18,7 +18,7 @@ Tree is a hierarchical list — files, org charts, nested settings — with expa
   {selected}
   defaultExpanded={["src"]}
   onSelect={pick}
-  onExpandedChange={expanded}
+  onChange={expanded}
 />
 ```
 
@@ -28,7 +28,7 @@ Web components do not ship a tree element yet; the snippets cover React, Vue, Sv
 
 ## Expanded and Selected Are Different Sets
 
-`expanded` and `selected` answer different questions: which branches are open, and which node is chosen. A node can be expanded without being selected, and selection does not auto-expand — the host decides whether picking a deep node should open its ancestors. `onExpandedChange` receives the full id list, so a controlled host owns the whole set.
+`expanded` and `selected` answer different questions: which branches are open, and which node is chosen. A node can be expanded without being selected, and selection does not auto-expand — the host decides whether picking a deep node should open its ancestors. `onChange` receives the full id list, so a controlled host owns the whole set.
 
 Arrow keys move between visible nodes — Right expands or moves to the first child, Left collapses or moves to the parent, Up/Down walk the visible order.
 

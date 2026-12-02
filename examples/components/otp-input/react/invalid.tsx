@@ -13,7 +13,7 @@ function Example() {
       <FieldLabel>Verification code</FieldLabel>
       <OTPInput
         value={code}
-        onValueChange={(next) => {
+        onChange={(next) => {
           setCode(next)
           setInvalid(false)
         }}

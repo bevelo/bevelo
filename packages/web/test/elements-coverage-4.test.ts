@@ -81,7 +81,7 @@ describe("strict element machinery", () => {
 
   it("hydration consumes server markup and restores focus", () => {
     const wrapper = document.createElement("div");
-    wrapper.innerHTML = `<ui-tabs hydrate><div data-part="root"><button data-part="trigger" tabindex="0">one</button><button data-part="trigger" tabindex="-1">two</button></div></ui-tabs>`;
+    wrapper.innerHTML = `<bevelo-tabs hydrate><div data-part="root"><button data-part="trigger" tabindex="0">one</button><button data-part="trigger" tabindex="-1">two</button></div></bevelo-tabs>`;
     const element = wrapper.firstElementChild as HTMLElement;
     const trigger = element.querySelector("button") as HTMLElement;
     document.body.append(element);
@@ -143,7 +143,7 @@ describe("small composition branches", () => {
     const element = mount(new UiAvatarElement());
     expect(element.querySelector('[data-part="initials"]')).not.toBeNull();
     const statusEvents: string[] = [];
-    element.addEventListener("ui-status-change", () => statusEvents.push("fired"));
+    element.addEventListener("bevelo-status-change", () => statusEvents.push("fired"));
     flush();
   });
 

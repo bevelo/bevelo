@@ -11,7 +11,7 @@ export function Example() {
   const [page, setPage] = createSignal(12);
   return (
     <div class="stack">
-      <Pagination page={page()} pageCount={24} onPageChange={setPage} />
+      <Pagination page={page()} pageCount={24} onChange={setPage} />
       <p class="muted">
         siblingCount defaults to 1; the range is a pure function of page, pageCount and
         siblingCount.

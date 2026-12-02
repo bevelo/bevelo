@@ -35,7 +35,7 @@
   const _uid = $props.id();
   const indicatorContent = $derived(indicator !== undefined && indicator.length > 0 ? indicator : undefined);
   const handle = usePrimitive(radioPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onValueChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       value,
@@ -44,7 +44,6 @@
         value = next;
         report?.(next);
       },
-      onValueChange: undefined,
     };
   }, _uid);
 

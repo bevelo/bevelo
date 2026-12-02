@@ -19,7 +19,7 @@ function Example() {
     <Pagination
       aria-label="Pagination"
       pageCount={10}
-      onPageChange={(page, details) => log(`Page ${page} (${details.reason})`)}
+      onChange={(page, details) => log(`Page ${page} (${details.reason})`)}
     >
       <PaginationList>
         {({ items }) => (

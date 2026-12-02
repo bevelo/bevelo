@@ -15,7 +15,7 @@ export function Example() {
   const [value, setValue] = createSignal<number | undefined>(3);
   return (
     <div class="stack">
-      <NumberInput label="Seats" defaultValue={3} min={1} max={8} onValueChange={setValue} />
+      <NumberInput label="Seats" defaultValue={3} min={1} max={8} onChange={setValue} />
       <p data-log class="muted">reported: {show(value())}</p>
     </div>
   );

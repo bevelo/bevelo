@@ -1,6 +1,6 @@
-// <ui-calendar> — strict custom element: a month grid with weekday headers and
+// <bevelo-calendar> — strict custom element: a month grid with weekday headers and
 // roving focus across days; with `header`, a heading and month and year
-// selects above it. `ui-select` reports a chosen date and `ui-month-change`
+// selects above it. `bevelo-select` reports a chosen date and `bevelo-month-change`
 // the visible month.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -19,10 +19,10 @@ const iso = (date: CivilDay): string =>
   `${String(date.year).padStart(4, "0")}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
 
 export const UiCalendarElement = defineStrictElement(calendarPrimitive, {
-  tag: "ui-calendar",
+  tag: "bevelo-calendar",
   events: {
-    onMonthChange: "ui-month-change",
-    onSelect: "ui-select",
+    onMonthChange: "bevelo-month-change",
+    onSelect: "bevelo-select",
   },
   compose: ({ part, instance, options }) => {
     const api = instance.api as {
@@ -59,6 +59,6 @@ export const UiCalendarElement = defineStrictElement(calendarPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-calendar": InstanceType<typeof UiCalendarElement>;
+    "bevelo-calendar": InstanceType<typeof UiCalendarElement>;
   }
 }

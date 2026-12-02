@@ -2,7 +2,7 @@
 
 import { Toggle, ToggleIcon } from "@bevelo/react/toggle"
 import { Toolbar } from "@bevelo/react/toolbar";
-import { ToolbarButton, ToolbarSeparator } from "@bevelo/react/toolbar/parts";
+import { ToolbarButtonPart, ToolbarSeparatorPart } from "@bevelo/react/toolbar/parts";
 import { BoldIcon, ItalicIcon, LinkIcon } from "lucide-react"
 
 function Example() {
@@ -19,10 +19,10 @@ function Example() {
             <ItalicIcon />
           </ToggleIcon>
         </Toggle>
-        <ToolbarSeparator />
-        <ToolbarButton aria-label="إدراج رابط">
+        <ToolbarSeparatorPart />
+        <ToolbarButtonPart aria-label="إدراج رابط">
           <LinkIcon aria-hidden="true" />
-        </ToolbarButton>
+        </ToolbarButtonPart>
       </Toolbar>
     </div>
   )

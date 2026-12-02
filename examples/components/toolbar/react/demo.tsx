@@ -2,7 +2,7 @@
 
 import { Toggle, ToggleIcon } from "@bevelo/react/toggle"
 import { Toolbar } from "@bevelo/react/toolbar";
-import { ToolbarButton, ToolbarSeparator } from "@bevelo/react/toolbar/parts";
+import { ToolbarButtonPart, ToolbarSeparatorPart } from "@bevelo/react/toolbar/parts";
 import { BoldIcon, ItalicIcon, LinkIcon, UnderlineIcon } from "lucide-react"
 import { useLog } from "../../../shared/react/log"
 
@@ -20,7 +20,7 @@ function Example() {
         <Toggle
           key={label}
           aria-label={label}
-          onPressedChange={(pressed) =>
+          onChange={(pressed) =>
             log(`${label} ${pressed ? "on" : "off"}`)
           }
         >
@@ -29,13 +29,13 @@ function Example() {
           </ToggleIcon>
         </Toggle>
       ))}
-      <ToolbarSeparator />
-      <ToolbarButton
+      <ToolbarSeparatorPart />
+      <ToolbarButtonPart
         aria-label="Insert link"
         onClick={() => log("Insert link")}
       >
         <LinkIcon aria-hidden="true" />
-      </ToolbarButton>
+      </ToolbarButtonPart>
     </Toolbar>
   )
 }

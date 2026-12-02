@@ -56,7 +56,7 @@ function Example() {
       </Field>
       <Select
         controller={status}
-        items={statuses}
+        options={statuses}
         placeholder="Select a status"
       >
         <SelectContent>

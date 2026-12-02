@@ -98,24 +98,6 @@ describe("Toolbar", () => {
     view.unmount();
   });
 
-  it("reports a click, and the older onAction name too", () => {
-    const onClick = vi.fn();
-    const onAction = vi.fn();
-    const view = render(<Toolbar items={items} onClick={onClick} onAction={onAction} />);
-    const root = rootOf(view);
-    act(() => byValue(root, "italic")?.click());
-    expect(onClick).toHaveBeenLastCalledWith("italic");
-    // Both names were given: the canonical wins and the gesture is one call.
-    expect(onAction).not.toHaveBeenCalled();
-
-    const aliasOnly = vi.fn();
-    const aliased = render(<Toolbar items={items} onAction={aliasOnly} />);
-    act(() => byValue(rootOf(aliased), "bold")?.click());
-    expect(aliasOnly).toHaveBeenLastCalledWith("bold");
-    view.unmount();
-    aliased.unmount();
-  });
-
   it("activates with Enter and Space, but a link keeps its own Enter", () => {
     const onClick = vi.fn();
     const view = render(<Toolbar items={items} onClick={onClick} />);

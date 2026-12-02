@@ -16,7 +16,7 @@ export function Example() {
         type="search"
         placeholder="Type and press Enter"
         autocomplete="off"
-        onValueChange={(value) => setLog(value === "" ? "empty" : value)}
+        onChange={(value) => setLog(value === "" ? "empty" : value)}
         onEnter={(value) => setLog("submitted " + value)}
       />
       <p class="muted" data-log>{log()}</p>

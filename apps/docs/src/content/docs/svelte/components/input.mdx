@@ -9,7 +9,7 @@ Input is a single-line text field. The browser already owns typing, selection an
 
 ## Usage
 
-`label` becomes `aria-label` — for a visible caption use [`Field`](/docs/components/field) and pass the `id` and `describedBy` it hands out. `type` is one of `text`, `email`, `password`, `search`, `tel`, `url`; `autocomplete` and `inputMode` are forwarded verbatim. `onValueChange` reports every edit; `onEnter` fires on Enter without preventing the default, so a surrounding form still submits.
+`label` becomes `aria-label` — for a visible caption use [`Field`](/docs/components/field) and pass the `id` and `describedBy` it hands out. `type` is one of `text`, `email`, `password`, `search`, `tel`, `url`; `autocomplete` and `inputMode` are forwarded verbatim. `onChange` reports every edit; `onEnter` fires on Enter without preventing the default, so a surrounding form still submits.
 
 ```svelte
 <Input
@@ -17,13 +17,13 @@ Input is a single-line text field. The browser already owns typing, selection an
   type="search"
   placeholder="Type and press Enter"
   autocomplete="off"
-  onValueChange={changed}
+  onChange={changed}
   onEnter={entered}
 />
 ```
 
 <ComponentExample name="input/basic"
-  caption={"Uncontrolled: defaultValue starts it, onValueChange reports every keystroke, and Enter reports the value the host would submit."} />
+  caption={"Uncontrolled: defaultValue starts it, onChange reports every keystroke, and Enter reports the value the host would submit."} />
 
 ## Controlled and Uncontrolled
 
@@ -34,7 +34,7 @@ Input is a single-line text field. The browser already owns typing, selection an
   let value = $state("");
 </script>
 
-<Input bind:value onValueChange={(next) => (value = next)} label="Name" />
+<Input bind:value onChange={(next) => (value = next)} label="Name" />
 ```
 
 <ComponentExample name="input/controlled"

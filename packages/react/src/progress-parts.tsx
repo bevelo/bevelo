@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type ProgressRootProps = HeadlessRootPropsOf<typeof progressPrimitive>;
+export type ProgressRootPartProps = HeadlessRootPropsOf<typeof progressPrimitive>;
 
 const parts = createParts(progressPrimitive, {
   root: "div",
@@ -26,13 +26,13 @@ const parts = createParts(progressPrimitive, {
   value: "span",
 });
 
-export const ProgressRoot = parts.Root;
+export const ProgressRootPart = parts.Root;
 
 export const {
-  Label: ProgressLabel,
-  Track: ProgressTrack,
-  Bar: ProgressBar,
-  Value: ProgressValue,
+  Label: ProgressLabelPart,
+  Track: ProgressTrackPart,
+  Bar: ProgressBarPart,
+  Value: ProgressValuePart,
 } = parts;
 
 /** The `label` part. */

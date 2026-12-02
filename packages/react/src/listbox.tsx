@@ -20,7 +20,7 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { mergeRefs, renderElement } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { flattenListData, nodeText } from "./compound-helpers";
+import { nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import { useEntryRegistry, useRegisterEntry } from "./compound-registry";
 
@@ -31,8 +31,7 @@ import { useEntryRegistry, useRegisterEntry } from "./compound-registry";
 // with one `div[role=option][data-slot=listbox-item]` per host-array position,
 // wrapped in `div[role=group][data-slot=listbox-group]` for a run of consecutive
 // rows that share a heading, with the optional icon and indicator spans inside
-// the row. `onChange` and the older `onValueChange` are folded by the kernel, so
-// a host writes either and gets one call per gesture.
+// the row.
 //
 // What stays here: rendering the rows (the kernel has no children — plan
 // W1-14), focusing the root after a row press (the kernel has no element —
@@ -70,13 +69,9 @@ export type ListboxProps = {
   /** Accessible name of the listbox. */
   label?: string | undefined;
   options?: readonly ListboxOption[] | undefined;
-  /** Alias for `options`. */
-  items?: ListData | undefined;
   /** Renders the selected-state indicator in each selected row. */
   indicator?: boolean | undefined;
   onChange?: ValueChange | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ValueChange | undefined;
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
   children?: ReactNode;
   /** Id prefix for the option ids. */
@@ -228,10 +223,8 @@ export function Listbox(props: ListboxProps): ReactNode {
     orientation,
     label = "",
     options,
-    items,
     indicator = false,
     onChange,
-    onValueChange,
     onHighlight,
     children,
     id,
@@ -247,10 +240,6 @@ export function Listbox(props: ListboxProps): ReactNode {
     () => (options === undefined && children !== undefined ? extractListboxOptions(children) : EMPTY_OPTIONS),
     [options, children],
   );
-  const flattenedItems = useMemo(
-    () => (items === undefined ? undefined : flattenListData(items)),
-    [items],
-  );
   // Items the walk cannot see (inside another component) register once mounted.
   const registry = useEntryRegistry<ListboxOption>();
   const { withRegistered } = registry;
@@ -262,8 +251,8 @@ export function Listbox(props: ListboxProps): ReactNode {
     () => new Set(extracted.map((option) => option.value)),
     [extracted],
   );
-  const isCompound = children !== undefined && (options === undefined || items !== undefined);
-  const resolvedOptions = options ?? flattenedItems ?? (isCompound ? compoundOptions : EMPTY_OPTIONS);
+  const isCompound = children !== undefined && options === undefined;
+  const resolvedOptions = options ?? (isCompound ? compoundOptions : EMPTY_OPTIONS);
   const resolvedValue = value === null ? undefined : value;
   const resolvedDefaultValue = defaultValue === null ? undefined : defaultValue;
   const effectiveValue =
@@ -283,9 +272,7 @@ export function Listbox(props: ListboxProps): ReactNode {
     label: resolvedLabel,
     options: resolvedOptions,
     indicator,
-    // Both names go in: the kernel folds the alias and calls it once.
     ...(readOnly || onChange === undefined ? {} : { onChange }),
-    ...(readOnly || onValueChange === undefined ? {} : { onValueChange }),
     ...(id === undefined ? {} : { id }),
   });
 

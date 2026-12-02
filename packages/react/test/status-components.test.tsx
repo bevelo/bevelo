@@ -6,18 +6,18 @@ import { act } from "react";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 import { Alert } from "../src/alert";
-import { AlertClose, AlertDescription, AlertIcon, AlertRoot, AlertTitle } from "../src/alert-parts";
+import { AlertClosePart, AlertDescriptionPart, AlertIconPart, AlertRootPart, AlertTitlePart } from "../src/alert-parts";
 import { AspectRatio } from "../src/aspect-ratio";
-import { AspectRatioFrame, AspectRatioRoot } from "../src/aspect-ratio-parts";
+import { AspectRatioFramePart, AspectRatioRootPart } from "../src/aspect-ratio-parts";
 import { Direction } from "../src/direction";
-import { DirectionRoot, DirectionSurface } from "../src/direction-parts";
+import { DirectionRootPart, DirectionSurfacePart } from "../src/direction-parts";
 import { EmptyState } from "../src/empty-state";
-import { EmptyStateAction, EmptyStateDescription, EmptyStateIcon, EmptyStateRoot, EmptyStateTitle } from "../src/empty-state-parts";
+import { EmptyStateActionPart, EmptyStateDescriptionPart, EmptyStateIconPart, EmptyStateRootPart, EmptyStateTitlePart } from "../src/empty-state-parts";
 import { ErrorState } from "../src/error-state";
-import { ErrorStateError, ErrorStateRetry, ErrorStateRoot } from "../src/error-state-parts";
+import { ErrorStateErrorPart, ErrorStateRetryPart, ErrorStateRootPart } from "../src/error-state-parts";
 import { Image } from "../src/image";
-import { ImageFallback, ImageFrame } from "../src/image-parts";
-import { ImageRoot, ImageSurface } from "../src/image-parts";
+import { ImageFallbackPart, ImageFramePart } from "../src/image-parts";
+import { ImageRootPart, ImageSurfacePart } from "../src/image-parts";
 
 let root: Root | undefined;
 afterEach(() => {
@@ -131,15 +131,15 @@ describe("Alert", () => {
     expect(alert.classList.contains("host-alert")).toBe(true);
   });
 
-  it("composes through AlertRoot and its parts", () => {
+  it("composes through AlertRootPart and its parts", () => {
     const host = mount(
       createElement(
-        AlertRoot,
+        AlertRootPart,
         { title: "Heads up", dismissible: true },
-        createElement(AlertIcon, null, createElement("svg")),
-        createElement(AlertTitle, null, "Heads up"),
-        createElement(AlertDescription, null, "Something happened."),
-        createElement(AlertClose, null, "close"),
+        createElement(AlertIconPart, null, createElement("svg")),
+        createElement(AlertTitlePart, null, "Heads up"),
+        createElement(AlertDescriptionPart, null, "Something happened."),
+        createElement(AlertClosePart, null, "close"),
       ),
     );
     expect(host.querySelector("[data-part=icon] svg")).not.toBeNull();
@@ -180,12 +180,12 @@ describe("AspectRatio", () => {
     expect(host.querySelector("[data-slot=content]")?.textContent).toBe("inside");
   });
 
-  it("composes through AspectRatioRoot and AspectRatioFrame", () => {
+  it("composes through AspectRatioRootPart and AspectRatioFramePart", () => {
     const host = mount(
       createElement(
-        AspectRatioRoot,
+        AspectRatioRootPart,
         { ratio: 3 },
-        createElement(AspectRatioFrame, { "data-testid": "f" }),
+        createElement(AspectRatioFramePart, { "data-testid": "f" }),
       ),
     );
     const frame = host.querySelector("[data-testid=f]") as HTMLElement;
@@ -210,9 +210,9 @@ describe("Direction", () => {
     expect((host.firstElementChild as HTMLElement).getAttribute("dir")).toBe("rtl");
   });
 
-  it("composes through DirectionRoot and DirectionSurface", () => {
+  it("composes through DirectionRootPart and DirectionSurfacePart", () => {
     const host = mount(
-      createElement(DirectionRoot, { direction: "rtl" }, createElement(DirectionSurface, null)),
+      createElement(DirectionRootPart, { direction: "rtl" }, createElement(DirectionSurfacePart, null)),
     );
     const parts = host.querySelectorAll("[dir=rtl]");
     expect(parts.length).toBeGreaterThan(0);
@@ -268,15 +268,15 @@ describe("EmptyState", () => {
     ]);
   });
 
-  it("composes through EmptyStateRoot and its parts", () => {
+  it("composes through EmptyStateRootPart and its parts", () => {
     const host = mount(
       createElement(
-        EmptyStateRoot,
+        EmptyStateRootPart,
         { title: "Nothing", headingLevel: 3, action: ["go"] },
-        createElement(EmptyStateIcon, null, createElement("svg")),
-        createElement(EmptyStateTitle, null, "Nothing"),
-        createElement(EmptyStateDescription, null, "Yet."),
-        createElement(EmptyStateAction, null, createElement("button", null, "Go")),
+        createElement(EmptyStateIconPart, null, createElement("svg")),
+        createElement(EmptyStateTitlePart, null, "Nothing"),
+        createElement(EmptyStateDescriptionPart, null, "Yet."),
+        createElement(EmptyStateActionPart, null, createElement("button", null, "Go")),
       ),
     );
     expect(host.querySelector("[data-part=title]")?.tagName).toBe("H3");
@@ -337,14 +337,14 @@ describe("ErrorState", () => {
     expect(action?.querySelector("a")?.textContent).toBe("Docs");
   });
 
-  it("composes through ErrorStateRoot and its parts", () => {
+  it("composes through ErrorStateRootPart and its parts", () => {
     const onRetry = vi.fn();
     const host = mount(
       createElement(
-        ErrorStateRoot,
+        ErrorStateRootPart,
         { onRetry, retryLabel: "Again", title: "Failed" },
-        createElement(ErrorStateRetry, null, "Again"),
-        createElement(ErrorStateError, null),
+        createElement(ErrorStateRetryPart, null, "Again"),
+        createElement(ErrorStateErrorPart, null),
       ),
     );
     expect(host.querySelector("[data-part=error]")?.getAttribute("role")).toBe("alert");
@@ -437,14 +437,14 @@ describe("Image", () => {
     expect(host.querySelector("img")).not.toBeNull();
   });
 
-  it("composes through ImageRoot and its parts", () => {
+  it("composes through ImageRootPart and its parts", () => {
     const host = mount(
       createElement(
-        ImageRoot,
+        ImageRootPart,
         { src: "", alt: "Missing", status: "error" },
-        createElement(ImageFrame, null),
-        createElement(ImageSurface, null),
-        createElement(ImageFallback, null, "No picture"),
+        createElement(ImageFramePart, null),
+        createElement(ImageSurfacePart, null),
+        createElement(ImageFallbackPart, null, "No picture"),
       ),
     );
     expect(host.querySelector("[data-part=frame]")).not.toBeNull();

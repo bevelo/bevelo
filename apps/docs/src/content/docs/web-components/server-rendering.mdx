@@ -12,7 +12,7 @@ const html = UiToggleElement.render(
   { label: "Mute", pressed: true },
   { hydrate: true },
 );
-// <ui-toggle label="Mute" pressed hydrate>...the composition inside...</ui-toggle>
+// <bevelo-toggle label="Mute" pressed hydrate>...the composition inside...</bevelo-toggle>
 ```
 
 Write that string into your template. The props become attributes through the same binding table the element reads on the client; inside the tag is the serialized composition — the parts' real markup, with roles, `aria-*` and `data-*` state already in place.
@@ -21,7 +21,7 @@ When the element upgrades in the browser, the `hydrate` attribute tells the conn
 
 ## What the markup contains
 
-Everything the parts declare: roles, `aria-*`, `data-*` state, the visible control — and the form carriers. A `ui-select`'s hidden input is in the HTML before upgrade, so a form posted early submits the component's value.
+Everything the parts declare: roles, `aria-*`, `data-*` state, the visible control — and the form carriers. A `bevelo-select`'s hidden input is in the HTML before upgrade, so a form posted early submits the component's value.
 
 ## The limits
 

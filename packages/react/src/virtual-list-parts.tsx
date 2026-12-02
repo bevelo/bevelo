@@ -4,7 +4,7 @@
 // component renders. A host that wants the kit's whole element uses `VirtualList`
 // from its wrapper; this file is for the host that places the pieces itself.
 //
-// `VirtualListRows` is the collection half of composition: it reads the window
+// `VirtualListRowsPart` is the collection half of composition: it reads the window
 // from the instance and renders one row part per visible index. Row content is a
 // prop of Rows, not a primitive option; the primitive only decides which rows
 // exist and how they are positioned.
@@ -24,7 +24,7 @@ import { createParts, usePart } from "./headless";
 import type { HeadlessHandle, HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type VirtualListRootProps = HeadlessRootPropsOf<typeof virtualListPrimitive>;
+export type VirtualListRootPartProps = HeadlessRootPropsOf<typeof virtualListPrimitive>;
 
 const parts = createParts(virtualListPrimitive, {
   root: "div",
@@ -35,9 +35,9 @@ const parts = createParts(virtualListPrimitive, {
  * The composition root: it creates the instance and renders the element the
  * primitive describes as its root, with the host's children inside it.
  */
-export const VirtualListRoot = Object.assign(parts.Root, {
-  displayName: "VirtualListRoot",
-}) as (props: VirtualListRootProps) => ReactNode;
+export const VirtualListRootPart = Object.assign(parts.Root, {
+  displayName: "VirtualListRootPart",
+}) as (props: VirtualListRootPartProps) => ReactNode;
 
 type VirtualListHandle = HeadlessHandle<
   PrimitiveVirtualListOptions,
@@ -59,13 +59,13 @@ function VirtualListRow(props: {
   );
 }
 
-export interface VirtualListRowsProps {
+export interface VirtualListRowsPartProps {
   /** Row content, by data index. */
   readonly renderRow?: (index: number) => ReactNode;
 }
 
 /** The visible rows inside a composition root. */
-export function VirtualListRows(props: VirtualListRowsProps): ReactNode {
+export function VirtualListRowsPart(props: VirtualListRowsPartProps): ReactNode {
   const handle = parts.useHandle() as VirtualListHandle;
   const state = handle.state;
   const start = Number(state["start"] ?? 0);
@@ -85,4 +85,4 @@ export function VirtualListRows(props: VirtualListRowsProps): ReactNode {
 }
 
 /** The `spacer` part: the element that reserves the data set's height. */
-export const VirtualListSpacer = parts.Spacer;
+export const VirtualListSpacerPart = parts.Spacer;

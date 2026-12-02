@@ -3,13 +3,13 @@ title: Parts and composition
 description: Assemble a component's parts and choose what each one renders.
 ---
 
-Components with structure expose their pieces as named exports, in two flavors. `Menu`, `Dialog`, `Popover`, `Tabs` and `Tooltip` ship hand-written compound markers — `MenuTrigger`, `MenuContent`, `MenuItem` — that find their root through React context, so your own components and layout elements can sit between them. Most components also have a generated headless parts layer: `AutocompleteRoot` plus `AutocompleteInput`, `AutocompleteOption` and one named export per `data-part` the component renders.
+Components with structure expose their pieces as named exports, in two flavors. `Menu`, `Dialog`, `Popover`, `Tabs` and `Tooltip` ship hand-written compound markers — `MenuTrigger`, `MenuContent`, `MenuItem` — that find their root through React context, so your own components and layout elements can sit between them. Most components also have a generated headless parts layer: `AutocompleteRootPart` plus `AutocompleteInputPart`, `AutocompleteOptionPart` and one named export per `data-part` the component renders. Every parts-layer export ends in `Part` (`<Name>RootPart`, `<Name><Part>Part`), so it never shares a name with a compound part.
 
 The two flavors live at different import paths. `@bevelo/react` and `@bevelo/react/<name>` export the component and its compound parts; `@bevelo/react/<name>/parts` exports the headless parts layer.
 
 ```tsx
 import { Autocomplete } from "@bevelo/react/autocomplete";
-import { AutocompleteInput, AutocompleteRoot } from "@bevelo/react/autocomplete/parts";
+import { AutocompleteInputPart, AutocompleteRootPart } from "@bevelo/react/autocomplete/parts";
 ```
 
 ```tsx

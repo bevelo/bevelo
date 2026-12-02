@@ -47,11 +47,6 @@ import { useAnnounce, usePresence } from "./compound-registry";
 // indicator, an item's icon) and binds the hidden form carriers' `checked` live,
 // because React reads `checked` as initial state.
 
-/**
- * `onChange` is the canonical schema name; the kit's older `onValueChange` still
- * works as an alias. The kernel folds the alias, so a host writes either name and
- * gets one call per gesture.
- */
 // Shared with every omitting render: the kernel diffs payloads by identity,
 // so a fresh fallback array would resynchronize state every pass.
 const EMPTY_ITEMS: readonly never[] = [];
@@ -91,8 +86,6 @@ export type RadioProps = {
   form?: string;
   controller?: Controller<RadioGroupApi> | undefined;
   onChange?: ((value: string) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: string) => void) | undefined;
   /** Replace the group element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   /** The group element. */
@@ -126,7 +119,6 @@ function radioOptions(props: RadioProps, indicator: boolean): Partial<PrimitiveR
     name: props.name ?? "",
     ...(props.value === undefined ? {} : { value: props.value ?? "" }),
     ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
-    ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
   };
 }
 
@@ -287,7 +279,6 @@ export function RadioGroup(props: RadioProps): ReactElement {
     name: _name,
     form,
     onChange: _onChange,
-    onValueChange: _onValueChange,
     controller,
     render,
     ref: hostRef,
@@ -524,7 +515,7 @@ export function RadioIndicator(
   const ctx = useContext(RadioItemIndicatorContext);
   useAnnounce(ctx?.claim);
   if (ctx === null) {
-    return RadioParts.RadioIndicator(props as never);
+    return RadioParts.RadioIndicatorPart(props as never);
   }
   const { render, keepMounted = false, children, ...rest } = props;
   return usePart<{ checked: boolean; state: string }>(

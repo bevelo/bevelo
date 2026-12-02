@@ -22,7 +22,7 @@ export function Example() {
         label="Permissions"
         items={permissions}
         defaultValue={["read"]}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>value: {value().length === 0 ? "nothing chosen" : value().join(", ")}</p>
     </div>

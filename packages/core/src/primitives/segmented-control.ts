@@ -10,7 +10,7 @@
 // - `value` is controlled when the host supplies it; the uncontrolled copy is
 //   `selected` and is written only while `value` is absent, so a controlled
 //   control never renders a value the host did not send. Both paths report
-//   through `onChange` (the older `onValueChange` is folded by the kernel).
+//   through `onChange`.
 // - `activeValue` is the segment carrying `tabindex=0`. It starts at the checked
 //   segment, follows a pointer focus or a key, and falls back to the first enabled
 //   segment when the segment it names disappears or becomes disabled. When the
@@ -71,8 +71,6 @@ export type PrimitiveSegmentedControlOptions = {
   directionForKey?: ReadingDirectionProbe;
   /** Reports a new selection. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string) => void;
 };
 
 export type PrimitiveSegmentedControlState = {
@@ -154,10 +152,8 @@ export const segmentedControlPrimitive = definePrimitive<
     items: "value",
     directionForKey: "callback",
     onChange: "callback",
-    onValueChange: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
     const items = options.items ?? [];
     const disabled = options.disabled === true;

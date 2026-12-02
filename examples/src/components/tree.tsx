@@ -139,7 +139,7 @@ export const doc: ComponentDoc = {
               label="Project files"
               items={project}
               expanded={expanded}
-              onExpandedChange={(ids) => setExpanded([...ids])}
+              onChange={(ids) => setExpanded([...ids])}
             />
             <p className="muted" data-log>
               expanded: {expanded.length === 0 ? "none" : expanded.join(", ")}

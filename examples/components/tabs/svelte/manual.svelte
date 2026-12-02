@@ -23,7 +23,7 @@
     label="Mailboxes"
     activationMode="manual"
     value={value}
-    onValueChange={(next) => (value = next)}
+    onChange={(next) => (value = next)}
     items={items}
   />
   <p data-log>selected: {value}</p>

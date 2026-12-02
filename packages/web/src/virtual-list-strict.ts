@@ -44,7 +44,7 @@ function writeAttrs(element: HTMLElement, next: Record<string, string>, owned: S
 /** The strict proof element. Row text is deliberately minimal; the proof is the
  * measurement/state/effect boundary, not a content templating system. */
 export class StrictVirtualListElement extends elementBase() {
-  static readonly tag = "ui-strict-virtual-list";
+  static readonly tag = "bevelo-strict-virtual-list";
   static get observedAttributes(): readonly string[] {
     return ["count", "item-size", "overscan", "height", "label"];
   }
@@ -59,7 +59,7 @@ export class StrictVirtualListElement extends elementBase() {
   private spacer: HTMLElement | undefined;
 
   get api(): PrimitiveVirtualListApi {
-    if (this.instance === undefined) throw new Error("ui-strict-virtual-list is not connected");
+    if (this.instance === undefined) throw new Error("bevelo-strict-virtual-list is not connected");
     return this.instance.api;
   }
 
@@ -172,6 +172,6 @@ if (hasElementRegistry()) {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-strict-virtual-list": StrictVirtualListElement;
+    "bevelo-strict-virtual-list": StrictVirtualListElement;
   }
 }

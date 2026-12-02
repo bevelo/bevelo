@@ -12,7 +12,7 @@ function Example() {
   return (
     <Slider id="volume" defaultValue={75}>
       <div data-slot="row">
-        <Label htmlFor="volume">Volume</Label>
+        <Label for="volume">Volume</Label>
         <SliderValue />
       </div>
       <SliderControl>

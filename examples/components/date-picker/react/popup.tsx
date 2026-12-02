@@ -39,8 +39,8 @@ function Example() {
         <DatePickerHint />
         <DatePickerContent
           anchor={anchor}
-          sideOffset={6}
-          collisionPadding={16}
+          offset={6}
+          padding={16}
         >
           <div data-slot="row">
             <CalendarPrevious data-variant="ghost">

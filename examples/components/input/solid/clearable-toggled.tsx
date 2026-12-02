@@ -21,7 +21,7 @@ export function Example() {
         label="Nickname"
         defaultValue="ada"
         clearable={clearable()}
-        onValueChange={(value) => setLog(value === "" ? "empty" : value)}
+        onChange={(value) => setLog(value === "" ? "empty" : value)}
         onClear={() => setLog("cleared by button or Escape")}
       />
       <p class="muted" data-log>{log()}</p>

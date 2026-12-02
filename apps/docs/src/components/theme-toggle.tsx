@@ -28,7 +28,7 @@ function ThemeToggle() {
     <ToggleGroup
       aria-label="Theme"
       value={hydrated ? [value] : []}
-      onValueChange={(next) => {
+      onChange={(next) => {
         // A pressed toggle stays pressed: there's always a theme.
         if (!next.length) {
           return;

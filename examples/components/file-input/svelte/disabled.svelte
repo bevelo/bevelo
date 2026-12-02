@@ -13,4 +13,4 @@
   }
 </script>
 
-<FileInput label="Read-only receipt" disabled dropzone onFilesChange={chosen} />
+<FileInput label="Read-only receipt" disabled dropzone onChange={chosen} />

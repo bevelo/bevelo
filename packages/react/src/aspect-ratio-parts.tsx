@@ -25,7 +25,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";
 
 /** Props for the composition root: the whole component's options, plus children. */
-export type AspectRatioRootProps = HeadlessRootProps<PrimitiveAspectRatioOptions> & {
+export type AspectRatioRootPartProps = HeadlessRootProps<PrimitiveAspectRatioOptions> & {
   readonly children?: ReactNode;
 };
 
@@ -34,8 +34,8 @@ const parts = createParts(aspectRatioPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const AspectRatioRoot = parts.Root;
+export const AspectRatioRootPart = parts.Root;
 
-export const { Frame: AspectRatioFrame } = parts;
+export const { Frame: AspectRatioFramePart } = parts;
 
 /** The `frame` part. */

@@ -1,4 +1,4 @@
-// <ui-dialog> — strict custom element: the panel and backdrop auto-portal
+// <bevelo-dialog> — strict custom element: the panel and backdrop auto-portal
 // per instance via `slot.portal` + `portalContainerOf(host)`, while Core's
 // dialog binding owns the modal layer, focus trap, inert page, and scroll lock.
 //
@@ -46,28 +46,28 @@ const REASON_MAP = (_callback: string, args: readonly unknown[]): unknown[] =>
   );
 
 export const UiDialogElement = defineStrictElement(dialogPrimitive, {
-  tag: "ui-dialog",
+  tag: "bevelo-dialog",
   events: {
-    onOpenChange: "ui-open-change",
+    onOpenChange: "bevelo-open-change",
   },
   mapReport: REASON_MAP,
   compose: (context) => composeDialogParts(context, { defaultLabel: "Dialog" }),
 });
 
 export const UiDialogTriggerElement = defineOverlayTriggerElement({
-  tag: "ui-dialog-trigger",
-  targetSelector: "ui-dialog",
+  tag: "bevelo-dialog-trigger",
+  targetSelector: "bevelo-dialog",
 });
 
 export const UiDialogCloseElement = defineOverlayCloseElement({
-  tag: "ui-dialog-close",
-  targetSelector: "ui-dialog",
+  tag: "bevelo-dialog-close",
+  targetSelector: "bevelo-dialog",
 });
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-dialog": InstanceType<typeof UiDialogElement>;
-    "ui-dialog-trigger": InstanceType<typeof UiDialogTriggerElement>;
-    "ui-dialog-close": InstanceType<typeof UiDialogCloseElement>;
+    "bevelo-dialog": InstanceType<typeof UiDialogElement>;
+    "bevelo-dialog-trigger": InstanceType<typeof UiDialogTriggerElement>;
+    "bevelo-dialog-close": InstanceType<typeof UiDialogCloseElement>;
   }
 }

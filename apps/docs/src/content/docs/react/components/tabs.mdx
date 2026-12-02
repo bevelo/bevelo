@@ -134,7 +134,7 @@ Put decorative icons in `TabsTabIcon` so they stay out of the tab’s accessible
 Set `activation="manual"` when opening a panel takes time, such as a view that fetches data. Arrow keys move focus; Enter or Space selects the focused tab.
 
 ```tsx
-<Tabs activation="manual" />
+<Tabs activationMode="manual" />
 ```
 
 A panel becomes a tab stop only when it has no focusable content. A panel with a field lets Tab go straight to the field.
@@ -199,9 +199,9 @@ Use `data-activation-direction` to choose a slide direction. Put the panels in t
 
 ## Controlled
 
-Use `value` and `onValueChange` to own the selected tab. [State and Events](../state-and-events) covers the shared pattern. Call `details.cancel()` in the change callback to reject a change.
+Use `value` and `onChange` to own the selected tab. [State and Events](../state-and-events) covers the shared pattern. Call `details.cancel()` in the change callback to reject a change.
 
-`onValueChange` receives the new value and a [reason](#reasons), such as `item-press`, `list-navigation`, or `imperative`. It does not run for the initial selection. A [controller](../controllers) lets another control select a tab too.
+`onChange` receives the new value and a [reason](#reasons), such as `item-press`, `list-navigation`, or `imperative`. It does not run for the initial selection. A [controller](../controllers) lets another control select a tab too.
 
 <ComponentExample
   name="tabs/controlled"
@@ -239,7 +239,7 @@ function saveSelectedTab(value: string | null) {
 }
 ```
 
-Call this from `onValueChange` after accepting the value. Read it again on `popstate` if your page uses browser history directly; remove that listener when the view unmounts.
+Call this from `onChange` after accepting the value. Read it again on `popstate` if your page uses browser history directly; remove that listener when the view unmounts.
 
 ## URL Hash
 

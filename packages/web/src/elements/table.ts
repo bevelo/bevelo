@@ -1,7 +1,7 @@
-// <ui-table> — strict custom element: a data table with an optional caption,
+// <bevelo-table> — strict custom element: a data table with an optional caption,
 // sortable column headers, row selection checkboxes and an empty row. Cells
-// are strings or description lists; `ui-sort-change`, `ui-change` (the
-// selection) and `ui-activate` report what the user did.
+// are strings or description lists; `bevelo-sort-change`, `bevelo-change` (the
+// selection) and `bevelo-activate` report what the user did.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -10,11 +10,11 @@ import type { Child, TableColumn, TableRow } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
 
 export const UiTableElement = defineStrictElement(tablePrimitive, {
-  tag: "ui-table",
+  tag: "bevelo-table",
   events: {
-    onSortChange: "ui-sort-change",
-    onChange: "ui-change",
-    onActivate: "ui-activate",
+    onSortChange: "bevelo-sort-change",
+    onChange: "bevelo-change",
+    onActivate: "bevelo-activate",
   },
   compose: ({ part, options }) => {
     const columns = (options.columns ?? []) as readonly TableColumn[];
@@ -41,6 +41,6 @@ export const UiTableElement = defineStrictElement(tablePrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-table": InstanceType<typeof UiTableElement>;
+    "bevelo-table": InstanceType<typeof UiTableElement>;
   }
 }

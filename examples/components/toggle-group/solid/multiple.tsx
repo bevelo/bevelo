@@ -22,7 +22,7 @@ export function Example() {
         type="multiple"
         items={formatting}
         defaultValue={["bold", "underline"]}
-        onValueChange={(values) =>
+        onChange={(values) =>
           setLog(values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed")
         }
       />

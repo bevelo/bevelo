@@ -124,12 +124,8 @@ export type PrimitiveComboboxOptions = {
    * `"input-commit"` for the create row's typed text, `"imperative"` — and
    * `details.cancel()` keeps the current value when the combobox owns it. */
   onChange?: (value: string | undefined, details: ChangeDetails<string>) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string | undefined, details: ChangeDetails<string>) => void;
   /** Reports the text the user typed or chose. */
   onInput?: PrimitiveComboboxValueChange;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onInputChange?: PrimitiveComboboxValueChange;
   /** Reports a panel state change. `details.reason` names the cause —
    * `"escape-key"`, `"outside-press"`, `"tab"`, `"clear-press"`,
    * `"item-press"`, `"imperative"`, `"input-change"` or `"focus-out"` — and
@@ -482,19 +478,13 @@ export const comboboxPrimitive = definePrimitive<
     arrow: "callback",
     arrowPadding: "number",
     onChange: "callback",
-    onValueChange: "callback",
     onInput: "callback",
-    onInputChange: "callback",
     onOpenChange: "callback",
     id: "id",
     idSeed: "id",
   },
   live: ["active"],
   controlled: ["value", "open"],
-  aliasedAs: {
-    onChange: ["onValueChange"],
-    onInput: ["onInputChange"],
-  },
   state: (options) => {
     const initialValue = options.value !== undefined ? options.value : options.defaultValue;
     return {

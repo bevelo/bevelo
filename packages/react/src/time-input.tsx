@@ -68,8 +68,6 @@ export type TimeInputProps = {
   /** Render one "HH:MM" text field instead of two spinbuttons. */
   singleField?: boolean | undefined;
   onChange?: ((value: any) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: any) => void) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the root's element. It receives the part's props and state. */
@@ -100,7 +98,6 @@ export function TimeInput(props: TimeInputProps): ReactNode {
     granularity,
     singleField = false,
     onChange,
-    onValueChange,
     className,
     style,
     render,
@@ -119,15 +116,11 @@ export function TimeInput(props: TimeInputProps): ReactNode {
   const defaultValue = useMemo(() => toTimeValue(defaultValueInput), [defaultValueKey]);
   const hour12 = hour12Prop ?? (hourCycle === 12);
 
-  const changeStateRef = useRef({ isStringMode, withSeconds, onChange, onValueChange });
-  changeStateRef.current = { isStringMode, withSeconds, onChange, onValueChange };
+  const changeStateRef = useRef({ isStringMode, withSeconds, onChange });
+  changeStateRef.current = { isStringMode, withSeconds, onChange };
   const stableOnChange = useCallback((next: TimeValue | undefined) => {
     const s = changeStateRef.current;
     s.onChange?.(s.isStringMode ? (next ? toTimeString(next, s.withSeconds) : null) : next);
-  }, []);
-  const stableOnValueChange = useCallback((next: TimeValue | undefined) => {
-    const s = changeStateRef.current;
-    s.onValueChange?.(s.isStringMode ? (next ? toTimeString(next, s.withSeconds) : null) : next);
   }, []);
 
   const handle = usePrimitive(timeInputPrimitive, {
@@ -139,9 +132,7 @@ export function TimeInput(props: TimeInputProps): ReactNode {
     label,
     hour12,
     singleField,
-    // Both names go in; the kernel folds the alias and calls it once.
     ...(onChange === undefined ? {} : { onChange: stableOnChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange: stableOnValueChange }),
   });
   const state = handle.state as unknown as TimeInputPartState;
 

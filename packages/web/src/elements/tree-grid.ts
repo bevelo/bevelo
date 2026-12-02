@@ -1,4 +1,4 @@
-// <ui-tree-grid> — strict custom element: a table whose first column is a
+// <bevelo-tree-grid> — strict custom element: a table whose first column is a
 // tree, with expand toggles and indentation, row selection and an empty row.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -8,9 +8,9 @@ import type { Child, TreeGridColumn, TreeItem } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
 
 export const UiTreeGridElement = defineStrictElement(treeGridPrimitive, {
-  tag: "ui-tree-grid",
+  tag: "bevelo-tree-grid",
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, instance, options }) => {
     const columns = treeGridColumns({
@@ -39,6 +39,6 @@ export const UiTreeGridElement = defineStrictElement(treeGridPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-tree-grid": InstanceType<typeof UiTreeGridElement>;
+    "bevelo-tree-grid": InstanceType<typeof UiTreeGridElement>;
   }
 }

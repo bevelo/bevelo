@@ -24,7 +24,7 @@ export const doc: ComponentDoc = {
     "A hidden native file input behind a labelled picker button, plus the list of files chosen so far and an optional drop zone. The native input still carries accept and multiple for a form, but validation happens once for both paths, so a dropped file and a picked file are refused for exactly the same reasons.",
   notes: [
     "The native input is hidden and aria-hidden, so the picker button is the control a user and a screen reader meet; the root is role=group named by label.",
-    "Validation never throws: a refused file is reported through onReject as one batch, each file with every reason it failed, and onFilesChange only ever carries accepted files.",
+    "Validation never throws: a refused file is reported through onReject as one batch, each file with every reason it failed, and onChange only ever carries accepted files.",
     "accept uses HTML syntax — extensions (.png), exact types (image/png) or wildcards (image/*) — and maxSize/minSize are in bytes; 0 means no limit. maxFiles limits the list; 0 means no limit.",
     "The component owns the file list and its Remove buttons unless value is supplied: then every change is reported and the host's prop is the list. api.clear() clears it from outside, and api.files() reads it.",
     "The component implements no keyboard handling of its own: the picker, each Remove button and the drop zone's pointer gestures are separate, and the first two are native buttons.",
@@ -42,7 +42,7 @@ export const doc: ComponentDoc = {
           <div className="stack">
             <FileInput
               label="Attachment"
-              onFilesChange={(files) => setLog(describe(files))}
+              onChange={(files) => setLog(describe(files))}
               onReject={(rejected) => setLog(rejectedText(rejected))}
             />
             <p className="muted" data-log>
@@ -65,7 +65,7 @@ export const doc: ComponentDoc = {
               label="Screenshot"
               accept=".png,.jpg,.jpeg,image/webp"
               maxSize={150000}
-              onFilesChange={(files) => setLog(files.length === 0 ? "nothing chosen yet" : describe(files))}
+              onChange={(files) => setLog(files.length === 0 ? "nothing chosen yet" : describe(files))}
               onReject={(rejected) =>
                 setLog(
                   rejected
@@ -110,7 +110,7 @@ export const doc: ComponentDoc = {
               label="Evidence"
               multiple
               dropzone
-              onFilesChange={(files) => setLog(describe(files))}
+              onChange={(files) => setLog(describe(files))}
             />
             <p className="muted" data-log>
               {log}
@@ -130,7 +130,7 @@ export const doc: ComponentDoc = {
             label="Read-only receipt"
             disabled
             dropzone
-            onFilesChange={() => {
+            onChange={() => {
               // Refused before this can run; kept here so the callback is a real one.
             }}
           />

@@ -1,4 +1,4 @@
-// <ui-field> — strict custom element: label, hint and error captions around
+// <bevelo-field> — strict custom element: label, hint and error captions around
 // the host's control (the light-DOM children), the set/whole modes the
 // primitive composes.
 //
@@ -22,7 +22,7 @@ function shown(state: FieldState, text: string): boolean {
 }
 
 export const UiFieldElement = defineStrictElement(fieldPrimitive, {
-  tag: "ui-field",
+  tag: "bevelo-field",
   bindings: {
     label: "text",
     hint: "text",
@@ -73,6 +73,6 @@ export const UiFieldElement = defineStrictElement(fieldPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-field": InstanceType<typeof UiFieldElement>;
+    "bevelo-field": InstanceType<typeof UiFieldElement>;
   }
 }

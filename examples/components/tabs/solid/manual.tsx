@@ -22,7 +22,7 @@ export function Example() {
         label="Mailboxes"
         activationMode="manual"
         value={value()}
-        onValueChange={setValue}
+        onChange={setValue}
         items={items}
       />
       <p data-log>selected: {value()}</p>

@@ -374,7 +374,7 @@ function Code({
   return (
     <Tabs
       value={framework}
-      onValueChange={(value) => onFrameworkChange(String(value))}
+      onChange={(value) => onFrameworkChange(String(value))}
       className={cn("flex min-w-0 flex-col bg-background", ink)}
     >
       <TabsList className="flex overflow-x-auto border-b border-foreground [scrollbar-width:none]">

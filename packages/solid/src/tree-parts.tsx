@@ -5,8 +5,8 @@
 // uses `Tree` from its wrapper; this file is for the host that places the pieces
 // itself.
 //
-// The exported names and tags are the generated surface's: `TreeRoot`,
-// `TreeIndicator` and `TreeLabel`. `indicator` and `label` are repeated parts —
+// The exported names and tags are the generated surface's: `TreeRootPart`,
+// `TreeIndicatorPart` and `TreeLabelPart`. `indicator` and `label` are repeated parts —
 // one per visible row — so a composed host passes `index` to place a row's part;
 // without one they render the first row's. The tags come from the primitive's
 // slots now, so the markup a part renders is the markup the composed wrapper
@@ -20,7 +20,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type TreeRootProps = HeadlessRootPropsOf<typeof treePrimitive>;
+export type TreeRootPartProps = HeadlessRootPropsOf<typeof treePrimitive>;
 
 const parts = createParts(treePrimitive, {
   root: "ul",
@@ -30,10 +30,10 @@ const parts = createParts(treePrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const TreeRoot = parts.Root;
+export const TreeRootPart = parts.Root;
 
 /** The `indicator` part, one per branch; pass `index` to place a row's. */
-export const TreeIndicator = parts.Indicator;
+export const TreeIndicatorPart = parts.Indicator;
 
 /** The `label` part, one per row; pass `index` to place a row's. */
-export const TreeLabel = parts.Label;
+export const TreeLabelPart = parts.Label;

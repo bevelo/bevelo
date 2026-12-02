@@ -30,7 +30,7 @@ function Example() {
         <FieldLabel>Servings</FieldLabel>
         <NumberInput
           value={value}
-          onValueChange={(next) => {
+          onChange={(next) => {
             setValue(next ?? null)
             log(`Value ${next ?? "empty"}`)
           }}

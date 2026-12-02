@@ -22,7 +22,7 @@ export function Example() {
       <TimeInput
         label="Starts at"
         defaultValue={{ hour: 9, minute: 30 }}
-        onValueChange={(value) => setLog(format(value))}
+        onChange={(value) => setLog(format(value))}
       />
       <p data-log>reported: {log()}</p>
     </div>

@@ -16,17 +16,17 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type SeparatorRootProps = HeadlessRootPropsOf<typeof separatorPrimitive>;
+export type SeparatorRootPartProps = HeadlessRootPropsOf<typeof separatorPrimitive>;
 
 const parts = createParts(separatorPrimitive, {
   root: "div",
   separator: "div",
 });
 
-export const SeparatorRoot = parts.Root;
+export const SeparatorRootPart = parts.Root;
 
 export const {
-  Separator: SeparatorSurface,
+  Separator: SeparatorSurfacePart,
 } = parts;
 
 /** The `separator` part. */

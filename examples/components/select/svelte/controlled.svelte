@@ -22,7 +22,7 @@
     label="Controlled size"
     options={sizes}
     value={value ?? undefined}
-    onValueChange={(next) => (value = next ?? null)}
+    onChange={(next) => (value = next ?? null)}
   />
   <p data-log>value: {value === null ? "nothing selected" : String(value)}</p>
 </div>

@@ -3,7 +3,7 @@ title: State and events
 description: The barrel or a subpath, event aliases, JSX content, compound overlays, and which grouping component to use.
 ---
 
-The wrapper never re-implements behaviour: it places the component's element and forwards props. Where the schema takes content it accepts JSX, and where the schema names a callback the wrapper offers the DOM event name as an alias. Import from the barrel when you use many components, or from the component's own subpath when you want only that wrapper and its props type.
+The wrapper never re-implements behaviour: it places the component's element and forwards props. Where the schema takes content it accepts JSX, and where the schema names a callback the wrapper takes it under that one name. Import from the barrel when you use many components, or from the component's own subpath when you want only that wrapper and its props type.
 
 ```tsx
 import { Button } from "@bevelo/react";
@@ -17,17 +17,14 @@ const save: ButtonProps = { label: "Save", onClick: () => saveIt() };
 <Button {...save} />
 ```
 
-## Event aliases
+## Event names
 
-The schema names callbacks the DOM-idiom way — `onClick`, `onChange`, `onInput` — and the wrapper offers the kit's name as an alias of the same type: `onPress` feeds `onClick`, `onValueChange` or `onCheckedChange` feed the value callbacks. Pass either, or pass both — the canonical name wins and the alias is ignored, so one press can never call two handlers.
+The schema names callbacks the DOM-idiom way, and each concept has one name: `onClick` for an activation, `onChange` for a value the user changed (a slider's number, a checkbox's checked state, a select's value), `onInput` for text typed into a field.
 
 ```tsx
-<Button onPress={run} />   // the kit's name
-<Button onClick={run} />   // the same handler type
-<Slider onChange={setLevel} /> // onValueChange
-
-// both: onClick runs, onPress is ignored
-<Button onPress={one} onClick={two} />
+<Button onClick={run} />
+<Slider onChange={setLevel} />
+<Checkbox onChange={setChecked} />
 ```
 
 ## JSX children: portalled or converted

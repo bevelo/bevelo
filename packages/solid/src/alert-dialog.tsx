@@ -80,9 +80,9 @@ export function AlertDialog(props: AlertDialogProps): JSX.Element {
 Object.defineProperty(AlertDialog, "name", { value: "alert-dialog", configurable: true });
 
 export {
-  AlertDialogRoot,
-  AlertDialogActions,
-  AlertDialogCancel,
-  AlertDialogConfirm,
+  AlertDialogRootPart,
+  AlertDialogActionsPart,
+  AlertDialogCancelPart,
+  AlertDialogConfirmPart,
 } from "./alert-dialog-parts";
-export type { AlertDialogRootProps } from "./alert-dialog-parts";
+export type { AlertDialogRootPartProps } from "./alert-dialog-parts";

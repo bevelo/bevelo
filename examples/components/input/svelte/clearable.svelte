@@ -24,7 +24,7 @@
     label="Nickname"
     defaultValue="ada"
     clearable
-    onValueChange={changed}
+    onChange={changed}
     onClear={cleared}
   />
   <p class="muted" data-log>{log}</p>

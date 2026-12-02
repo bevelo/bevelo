@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type OtpInputRootProps = HeadlessRootPropsOf<typeof otpInputPrimitive>;
+export type OtpInputRootPartProps = HeadlessRootPropsOf<typeof otpInputPrimitive>;
 
 const parts = createParts(otpInputPrimitive, {
   root: "div",
@@ -25,12 +25,12 @@ const parts = createParts(otpInputPrimitive, {
   input: "input",
 });
 
-export const OtpInputRoot = parts.Root;
+export const OtpInputRootPart = parts.Root;
 
 export const {
-  Group: OtpInputGroup,
-  Separator: OtpInputSeparator,
-  Input: OtpInputInput,
+  Group: OtpInputGroupPart,
+  Separator: OtpInputSeparatorPart,
+  Input: OtpInputInputPart,
 } = parts;
 
 /** The `group` part. */

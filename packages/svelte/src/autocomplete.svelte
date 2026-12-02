@@ -56,8 +56,8 @@
 
   const _uid = $props.id();
   const handle = usePrimitive(autocompletePrimitive, () => {
-    const report = split.options.onChange ?? split.options.onValueChange;
-    const reportInput = split.options.onInput ?? split.options.onQueryChange;
+    const report = split.options.onChange;
+    const reportInput = split.options.onInput;
     return {
       ...split.options,
       value: valueBound.option(value),
@@ -68,13 +68,11 @@
         value = next;
         report?.(next);
       },
-      onValueChange: undefined,
       onInput: (text: string) => {
         queryBound.reported(text);
         query = text;
         reportInput?.(text);
       },
-      onQueryChange: undefined,
     };
   }, _uid);
 

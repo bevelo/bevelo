@@ -59,12 +59,12 @@ const CONTRACT: readonly { name: string; type: string; text: string }[] = [
   {
     name: "bindings",
     type: "Record<string, Coercion>",
-    text: "Per-prop attribute coercion. Omit it and the schema derives one: boolean, number, text, choice and data kinds get attributes; list and fn stay property-only. A preset can bind what the default leaves out — ui-accordion reads value as a list attribute.",
+    text: "Per-prop attribute coercion. Omit it and the schema derives one: boolean, number, text, choice and data kinds get attributes; list and fn stay property-only. A preset can bind what the default leaves out — bevelo-accordion reads value as a list attribute.",
   },
   {
     name: "events",
     type: "Record<string, string>",
-    text: "Which callback props also dispatch a ui-* CustomEvent, and under what name: onClick reports as ui-click. The assigned property still runs first; the event is a report, not a request — it does not bubble and cannot be cancelled, but it is composed.",
+    text: "Which callback props also dispatch a bevelo-* CustomEvent, and under what name: onClick reports as bevelo-click. The assigned property still runs first; the event is a report, not a request — it does not bubble and cannot be cancelled, but it is composed.",
   },
   {
     name: "hydrate",
@@ -107,9 +107,9 @@ const CONTRACT: readonly { name: string; type: string; text: string }[] = [
     text: "Two views of one value: a property setter reflects onto the attribute, so markup, CSS and script cannot disagree. A value with no faithful string form — a callback, an object — is kept as a property-only override that wins until it is set back to undefined.",
   },
   {
-    name: "ui-* events",
+    name: "bevelo-* events",
     type: "-",
-    text: "A callback the definition maps in events dispatches a ui-* CustomEvent after the property runs: ui-click, ui-open-change. detail is null for no arguments, the value for one, an array for several. Unmapped callbacks stay property-only.",
+    text: "A callback the definition maps in events dispatches a bevelo-* CustomEvent after the property runs: bevelo-click, bevelo-open-change. detail is null for no arguments, the value for one, an array for several. Unmapped callbacks stay property-only.",
   },
   {
     name: "light-DOM children",
@@ -122,13 +122,13 @@ const MARKUP = String.raw`<script type="module">
   import { defineElement } from "@bevelo/web";
   import { button } from "@bevelo/core/button";
 
-  defineElement(button, { tag: "ui-button" });
+  defineElement(button, { tag: "bevelo-button" });
 </script>
 
-<ui-button label="Save" type="submit"></ui-button>
+<bevelo-button label="Save" type="submit"></bevelo-button>
 
 <script type="module">
-  const save = document.querySelector("ui-button");
+  const save = document.querySelector("bevelo-button");
   save.onClick = (event, details) => console.log(details.source);
   save.label = "Save";             // a property outranks the attribute
   save.removeAttribute("label");   // the property still wins until it is unset
@@ -141,7 +141,7 @@ export function WebElementsTable({ framework = "web-components" }: { framework?:
     return {
       name: doc.name,
       title: doc.title,
-      tag: "ui-" + doc.name,
+      tag: "bevelo-" + doc.name,
       attributes: props.filter(asAttribute),
       properties: props,
     };
@@ -205,9 +205,9 @@ export function WebElementsTable({ framework = "web-components" }: { framework?:
         <h2>Tags, attributes and properties</h2>
         <p className="docs-muted">
           One row per component. Attributes are the props the schema-default bindings give an
-          attribute, named in kebab case; a preset's own bindings table can bind more (ui-accordion
+          attribute, named in kebab case; a preset's own bindings table can bind more (bevelo-accordion
           takes value as a list attribute). Every prop is also a property on the element, which is
-          the only channel for an unmapped callback — mapped ones also report as ui-* events.
+          the only channel for an unmapped callback — mapped ones also report as bevelo-* events.
         </p>
         <div className="docs-table-wrap">
           <table>

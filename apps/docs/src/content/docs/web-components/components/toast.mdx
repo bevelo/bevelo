@@ -19,7 +19,7 @@ const toast = new UiToastElement();
 toast.messages = [
   { id: "saved", title: "Draft saved", description: "Kept locally.", duration: 4000 },
 ];
-toast.addEventListener("ui-dismiss", (event) => {
+toast.addEventListener("bevelo-dismiss", (event) => {
   const id = (event as CustomEvent).detail as string;
   toast.messages = (toast.messages ?? []).filter((m) => m.id !== id);
 });

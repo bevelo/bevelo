@@ -189,13 +189,6 @@ describe("rating primitive: value", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("folds onValueChange onto onChange", () => {
-    const onValueChange = vi.fn();
-    const instance = rating({ onValueChange });
-    const { stars } = mount(instance);
-    click(stars[1] as Element);
-    expect(onValueChange).toHaveBeenLastCalledWith(2);
-  });
 });
 
 describe("rating primitive: keyboard", () => {

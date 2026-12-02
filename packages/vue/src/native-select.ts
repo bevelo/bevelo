@@ -102,7 +102,7 @@ export const NativeSelect = defineComponent({
   },
 });
 
-export { NativeSelectRoot, NativeSelectIcon } from "./native-select-parts";
+export { NativeSelectRootPart, NativeSelectIconPart } from "./native-select-parts";
 
 /** Props for `NativeSelect`. */
 export type NativeSelectProps = InstanceType<typeof NativeSelect>["$props"];

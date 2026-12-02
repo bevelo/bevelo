@@ -55,7 +55,7 @@
   const split = $derived(splitOptions(paginationPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(paginationPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onPageChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       page,
@@ -63,7 +63,6 @@
         page = next;
         report?.(next);
       },
-      onPageChange: undefined,
     };
   }, _uid);
 

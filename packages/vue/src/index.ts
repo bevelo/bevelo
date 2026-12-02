@@ -6,10 +6,6 @@
 //
 //   import type { ButtonProps } from "@bevelo/vue";
 //   const props: ButtonProps = { label: "Save", onClick };
-//
-// A props type is the component's schema, including the alias props the schema
-// declares (`onPress` next to `onClick`), so a handler written for either name
-// type-checks.
 
 export { Icon } from "./icon";
 export type { IconProps } from "./icon";
@@ -208,76 +204,76 @@ export type { WaterfallProps } from "./waterfall";
 // Composition surfaces: a root plus one component per part, generated from the
 // components own data-part attributes by scripts/generate-parts.mjs.
 export { createVuePart, createVuePartsRoot } from "./parts";
-export { AccordionRoot, AccordionItem, AccordionTrigger, AccordionPanel, AccordionSurface } from "./accordion-parts";
-export { AlertDialogRoot, AlertDialogActions, AlertDialogCancel, AlertDialogConfirm } from "./alert-dialog-parts";
-export { AlertRoot, AlertClose, AlertTitle, AlertDescription, AlertIcon } from "./alert-parts";
-export { AspectRatioRoot, AspectRatioFrame } from "./aspect-ratio-parts";
-export { AutocompleteRoot, AutocompleteLoading, AutocompleteEmpty, AutocompleteOption, AutocompleteIcon, AutocompleteLabel, AutocompleteInput, AutocompleteTrigger, AutocompleteClear, AutocompletePopup } from "./autocomplete-parts";
-export { BreadcrumbRoot, BreadcrumbEllipsis, BreadcrumbLink, BreadcrumbItem, BreadcrumbSeparator } from "./breadcrumb-parts";
-export { CalendarRoot, CalendarHeading, CalendarMonth, CalendarYear } from "./calendar-parts";
-export { CardRoot, CardAction, CardTitle, CardDescription, CardFooter, CardContent } from "./card-parts";
-export { CarouselRoot, CarouselSlide, CarouselTile, CarouselDot, CarouselRegion, CarouselViewport, CarouselTrack, CarouselPrevious, CarouselNext, CarouselAutoplay, CarouselDots, CarouselProgress } from "./carousel-parts";
-export { CheckboxGroupRoot, CheckboxGroupIndicator, CheckboxGroupCheckbox, CheckboxGroupGroup } from "./checkbox-group-parts";
-export { CheckboxRoot, CheckboxIndicator } from "./checkbox-parts";
-export { CollapsibleRoot, CollapsibleSurface, CollapsibleTrigger, CollapsiblePanel } from "./collapsible-parts";
-export { ComboboxRoot, ComboboxCreate, ComboboxIcon, ComboboxLabel, ComboboxIndicator, ComboboxStatus, ComboboxTrigger, ComboboxClear } from "./combobox-parts";
-export { CommandRoot, CommandGroupLabel, CommandOption, CommandItemIcon, CommandOptionLabel, CommandOptionShortcut, CommandStatus, CommandEmpty, CommandPanel, CommandInput, CommandList } from "./command-parts";
-export { ContextMenuRoot, ContextMenuAnchor } from "./context-menu-parts";
-export { DateInputRoot, DateInputInput } from "./date-input-parts";
-export { DatePickerRoot, DatePickerPreset, DatePickerClear, DatePickerHint } from "./date-picker-parts";
-export { DialogRoot, DialogTitle, DialogDescription } from "./dialog-parts";
-export { DirectionRoot, DirectionSurface } from "./direction-parts";
-export { DrawerRoot, DrawerHandle, DrawerClose } from "./drawer-parts";
-export { EmptyStateRoot, EmptyStateIcon, EmptyStateTitle, EmptyStateDescription, EmptyStateAction, EmptyStateEmpty } from "./empty-state-parts";
-export { ErrorStateRoot, ErrorStateRetry, ErrorStateError } from "./error-state-parts";
-export { FileInputRoot, FileInputInputInput, FileInputInputTrigger, FileInputInputDropzone, FileInputInputList, FileInputInputItem, FileInputInputItemRemove, FileInputInput } from "./file-input-parts";
-export { ImageCropperRoot, ImageCropperGrid, ImageCropperHandle, ImageCropperPreview } from "./image-cropper-parts";
-export { ImageRoot, ImageSurface, ImageFallback, ImageFrame } from "./image-parts";
-export { InputGroupRoot, InputGroupAddonStart, InputGroupControl, InputGroupAddonEnd, InputGroupButton } from "./input-group-parts";
-export { InputRoot, InputInputWrapper } from "./input-parts";
-export { ItemRoot, ItemLeading, ItemContent, ItemTitle, ItemDescription, ItemTrailing, ItemMeta, ItemSwipeRow, ItemSwipeActions, ItemSwipeContent } from "./item-parts";
-export { KbdRoot, KbdKey } from "./kbd-parts";
-export { ListboxRoot, ListboxIndicator, ListboxIcon } from "./listbox-parts";
-export { LoaderRoot, LoaderStatus, LoaderLabel } from "./loader-parts";
-export { MentionMenuRoot, MentionMenuItem, MentionMenuIcon, MentionMenuLabel, MentionMenuHint, MentionMenuSeparator, MentionMenuGroup, MentionMenuGroupLabel, MentionMenuEmpty, MentionMenuStatus, MentionMenuPanel, MentionMenuList, MentionMenuInput } from "./mention-menu-parts";
-export { MenuRoot, MenuItem, MenuIndicator, MenuIcon, MenuArrow, MenuLabel } from "./menu-parts";
-export { MenubarRoot, MenubarMenuTrigger, MenubarSurface } from "./menubar-parts";
-export { MeterRoot, MeterLabel, MeterTrack, MeterBar } from "./meter-parts";
-export { NativeSelectRoot, NativeSelectIcon } from "./native-select-parts";
-export { NavigationMenuRoot, NavigationMenuViewport, NavigationMenuIndicator, NavigationMenuItem } from "./navigation-menu-parts";
-export { NumberInputRoot, NumberInputGroup, NumberInputInput } from "./number-input-parts";
-export { OtpInputRoot, OtpInputSeparator, OtpInputGroup } from "./otp-input-parts";
-export { PaginationRoot, PaginationPrevious, PaginationNext, PaginationFirst, PaginationLast } from "./pagination-parts";
-export { PasswordInputRoot, PasswordInputCapsLock, PasswordInputStrength } from "./password-input-parts";
-export { ProgressRoot, ProgressLabel, ProgressTrack, ProgressBar, ProgressValue } from "./progress-parts";
-export { RadioRoot, RadioIndicator, RadioSurface, RadioLabel, RadioGroupPart } from "./radio-parts";
-export { RatingRoot, RatingStar, RatingSurface } from "./rating-parts";
-export { ResizableRoot, ResizablePanel, ResizableHandle, ResizableSurface } from "./resizable-parts";
-export { ScrollAreaRoot, ScrollAreaContent, ScrollAreaCorner } from "./scroll-area-parts";
-export { SegmentedControlRoot, SegmentedControlControlItem, SegmentedControlControl } from "./segmented-control-parts";
-export { SelectRoot, SelectOption, SelectIcon, SelectLabel, SelectIndicator, SelectAll, SelectInput, SelectStatus, SelectListbox, SelectButton } from "./select-parts";
-export { SeparatorRoot, SeparatorSurface } from "./separator-parts";
-export { SheetRoot, SheetBody, SheetHandle, SheetClose } from "./sheet-parts";
-export { SidebarRoot, SidebarSurface, SidebarNav } from "./sidebar-parts";
-export { SkeletonRoot, SkeletonLine, SkeletonSurface } from "./skeleton-parts";
-export { SortableRoot, SortableInstructions } from "./sortable-parts";
-export { SpinnerRoot, SpinnerRing } from "./spinner-parts";
-export { StepsRoot, StepsIndicator, StepsLabels, StepsLabel, StepsDescription, StepsStep } from "./steps-parts";
-export { SwitchRoot, SwitchThumb } from "./switch-parts";
-export { TableRoot, TableCaption, TableHead, TableBody } from "./table-parts";
-export { TextareaRoot, TextareaTextareaWrapper } from "./textarea-parts";
-export { TimeInputRoot, TimeInputInputSegment, TimeInputInput } from "./time-input-parts";
-export { TimelineRoot, TimelineSurface, TimelineIcon, TimelineConnector, TimelineTitle, TimelineStatus, TimelineDescription, TimelineTime, TimelineItem } from "./timeline-parts";
-export { ToastRoot } from "./toast-parts";
-export { ToggleGroupRoot, ToggleGroupIcon, ToggleGroupToggle, ToggleGroupGroup } from "./toggle-group-parts";
-export { ToggleRoot, ToggleSurface, ToggleIcon } from "./toggle-parts";
-export { TokenInputRoot, TokenInputInputToken, TokenInputInputTokenRemove, TokenInputInput, TokenInputInputEditor } from "./token-input-parts";
-export { ToolbarRoot, ToolbarSeparator, ToolbarGroup, ToolbarInput, ToolbarLink, ToolbarButton } from "./toolbar-parts";
-export { TreeGridRoot, TreeGridCaption, TreeGridHead, TreeGridBody } from "./tree-grid-parts";
-export { TreeRoot, TreeIndicator, TreeLabel } from "./tree-parts";
-export { VirtualListRoot, VirtualListSpacer } from "./virtual-list-parts";
-export { WaterfallChartRoot, WaterfallChartMark, WaterfallChartAxis, WaterfallChartTick, WaterfallChartHeaderRow, WaterfallChartColumnHeader, WaterfallChartRow, WaterfallChartRowHeader, WaterfallChartIndicator, WaterfallChartLabel, WaterfallChartCell, WaterfallChartBar, WaterfallChartEmpty, WaterfallChartSurface } from "./waterfall-chart-parts";
-export { WaterfallRoot, WaterfallItem, WaterfallSpacer, WaterfallContainer } from "./waterfall-parts";
+export { AccordionRootPart, AccordionItemPart, AccordionTriggerPart, AccordionPanelPart, AccordionSurfacePart } from "./accordion-parts";
+export { AlertDialogRootPart, AlertDialogActionsPart, AlertDialogCancelPart, AlertDialogConfirmPart } from "./alert-dialog-parts";
+export { AlertRootPart, AlertClosePart, AlertTitlePart, AlertDescriptionPart, AlertIconPart } from "./alert-parts";
+export { AspectRatioRootPart, AspectRatioFramePart } from "./aspect-ratio-parts";
+export { AutocompleteRootPart, AutocompleteLoadingPart, AutocompleteEmptyPart, AutocompleteOptionPart, AutocompleteIconPart, AutocompleteLabelPart, AutocompleteInputPart, AutocompleteTriggerPart, AutocompleteClearPart, AutocompletePopupPart } from "./autocomplete-parts";
+export { BreadcrumbRootPart, BreadcrumbEllipsisPart, BreadcrumbLinkPart, BreadcrumbItemPart, BreadcrumbSeparatorPart } from "./breadcrumb-parts";
+export { CalendarRootPart, CalendarHeadingPart, CalendarMonthPart, CalendarYearPart } from "./calendar-parts";
+export { CardRootPart, CardActionPart, CardTitlePart, CardDescriptionPart, CardFooterPart, CardContentPart } from "./card-parts";
+export { CarouselRootPart, CarouselSlidePart, CarouselTilePart, CarouselDotPart, CarouselRegionPart, CarouselViewportPart, CarouselTrackPart, CarouselPreviousPart, CarouselNextPart, CarouselAutoplayPart, CarouselDotsPart, CarouselProgressPart } from "./carousel-parts";
+export { CheckboxGroupRootPart, CheckboxGroupIndicatorPart, CheckboxGroupCheckboxPart, CheckboxGroupGroupPart } from "./checkbox-group-parts";
+export { CheckboxRootPart, CheckboxIndicatorPart } from "./checkbox-parts";
+export { CollapsibleRootPart, CollapsibleSurfacePart, CollapsibleTriggerPart, CollapsiblePanelPart } from "./collapsible-parts";
+export { ComboboxRootPart, ComboboxCreatePart, ComboboxIconPart, ComboboxLabelPart, ComboboxIndicatorPart, ComboboxStatusPart, ComboboxTriggerPart, ComboboxClearPart } from "./combobox-parts";
+export { CommandRootPart, CommandGroupLabelPart, CommandOptionPart, CommandItemIconPart, CommandOptionLabelPart, CommandOptionShortcutPart, CommandStatusPart, CommandEmptyPart, CommandPanelPart, CommandInputPart, CommandListPart } from "./command-parts";
+export { ContextMenuRootPart, ContextMenuAnchorPart } from "./context-menu-parts";
+export { DateInputRootPart, DateInputInputPart } from "./date-input-parts";
+export { DatePickerRootPart, DatePickerPresetPart, DatePickerClearPart, DatePickerHintPart } from "./date-picker-parts";
+export { DialogRootPart, DialogTitlePart, DialogDescriptionPart } from "./dialog-parts";
+export { DirectionRootPart, DirectionSurfacePart } from "./direction-parts";
+export { DrawerRootPart, DrawerHandlePart, DrawerClosePart } from "./drawer-parts";
+export { EmptyStateRootPart, EmptyStateIconPart, EmptyStateTitlePart, EmptyStateDescriptionPart, EmptyStateActionPart, EmptyStateEmptyPart } from "./empty-state-parts";
+export { ErrorStateRootPart, ErrorStateRetryPart, ErrorStateErrorPart } from "./error-state-parts";
+export { FileInputRootPart, FileInputInputInputPart, FileInputInputTriggerPart, FileInputInputDropzonePart, FileInputInputListPart, FileInputInputItemPart, FileInputInputItemRemovePart, FileInputInputPart } from "./file-input-parts";
+export { ImageCropperRootPart, ImageCropperGridPart, ImageCropperHandlePart, ImageCropperPreviewPart } from "./image-cropper-parts";
+export { ImageRootPart, ImageSurfacePart, ImageFallbackPart, ImageFramePart } from "./image-parts";
+export { InputGroupRootPart, InputGroupAddonStartPart, InputGroupControlPart, InputGroupAddonEndPart, InputGroupButtonPart } from "./input-group-parts";
+export { InputRootPart, InputInputWrapperPart } from "./input-parts";
+export { ItemRootPart, ItemLeadingPart, ItemContentPart, ItemTitlePart, ItemDescriptionPart, ItemTrailingPart, ItemMetaPart, ItemSwipeRowPart, ItemSwipeActionsPart, ItemSwipeContentPart } from "./item-parts";
+export { KbdRootPart, KbdKeyPart } from "./kbd-parts";
+export { ListboxRootPart, ListboxIndicatorPart, ListboxIconPart } from "./listbox-parts";
+export { LoaderRootPart, LoaderStatusPart, LoaderLabelPart } from "./loader-parts";
+export { MentionMenuRootPart, MentionMenuItemPart, MentionMenuIconPart, MentionMenuLabelPart, MentionMenuHintPart, MentionMenuSeparatorPart, MentionMenuGroupPart, MentionMenuGroupLabelPart, MentionMenuEmptyPart, MentionMenuStatusPart, MentionMenuPanelPart, MentionMenuListPart, MentionMenuInputPart } from "./mention-menu-parts";
+export { MenuRootPart, MenuItemPart, MenuIndicatorPart, MenuIconPart, MenuArrowPart, MenuLabelPart } from "./menu-parts";
+export { MenubarRootPart, MenubarMenuTriggerPart, MenubarSurfacePart } from "./menubar-parts";
+export { MeterRootPart, MeterLabelPart, MeterTrackPart, MeterBarPart } from "./meter-parts";
+export { NativeSelectRootPart, NativeSelectIconPart } from "./native-select-parts";
+export { NavigationMenuRootPart, NavigationMenuViewportPart, NavigationMenuIndicatorPart, NavigationMenuItemPart } from "./navigation-menu-parts";
+export { NumberInputRootPart, NumberInputGroupPart, NumberInputInputPart } from "./number-input-parts";
+export { OtpInputRootPart, OtpInputSeparatorPart, OtpInputGroupPart } from "./otp-input-parts";
+export { PaginationRootPart, PaginationPreviousPart, PaginationNextPart, PaginationFirstPart, PaginationLastPart } from "./pagination-parts";
+export { PasswordInputRootPart, PasswordInputCapsLockPart, PasswordInputStrengthPart } from "./password-input-parts";
+export { ProgressRootPart, ProgressLabelPart, ProgressTrackPart, ProgressBarPart, ProgressValuePart } from "./progress-parts";
+export { RadioRootPart, RadioIndicatorPart, RadioSurfacePart, RadioLabelPart, RadioGroupPart } from "./radio-parts";
+export { RatingRootPart, RatingStarPart, RatingSurfacePart } from "./rating-parts";
+export { ResizableRootPart, ResizablePanelPart, ResizableHandlePart, ResizableSurfacePart } from "./resizable-parts";
+export { ScrollAreaRootPart, ScrollAreaContentPart, ScrollAreaCornerPart } from "./scroll-area-parts";
+export { SegmentedControlRootPart, SegmentedControlControlItemPart, SegmentedControlControlPart } from "./segmented-control-parts";
+export { SelectRootPart, SelectOptionPart, SelectIconPart, SelectLabelPart, SelectIndicatorPart, SelectAllPart, SelectInputPart, SelectStatusPart, SelectListboxPart, SelectButtonPart } from "./select-parts";
+export { SeparatorRootPart, SeparatorSurfacePart } from "./separator-parts";
+export { SheetRootPart, SheetBodyPart, SheetHandlePart, SheetClosePart } from "./sheet-parts";
+export { SidebarRootPart, SidebarSurfacePart, SidebarNavPart } from "./sidebar-parts";
+export { SkeletonRootPart, SkeletonLinePart, SkeletonSurfacePart } from "./skeleton-parts";
+export { SortableRootPart, SortableInstructionsPart } from "./sortable-parts";
+export { SpinnerRootPart, SpinnerRingPart } from "./spinner-parts";
+export { StepsRootPart, StepsIndicatorPart, StepsLabelsPart, StepsLabelPart, StepsDescriptionPart, StepsStepPart } from "./steps-parts";
+export { SwitchRootPart, SwitchThumbPart } from "./switch-parts";
+export { TableRootPart, TableCaptionPart, TableHeadPart, TableBodyPart } from "./table-parts";
+export { TextareaRootPart, TextareaTextareaWrapperPart } from "./textarea-parts";
+export { TimeInputRootPart, TimeInputInputSegmentPart, TimeInputInputPart } from "./time-input-parts";
+export { TimelineRootPart, TimelineSurfacePart, TimelineIconPart, TimelineConnectorPart, TimelineTitlePart, TimelineStatusPart, TimelineDescriptionPart, TimelineTimePart, TimelineItemPart } from "./timeline-parts";
+export { ToastRootPart } from "./toast-parts";
+export { ToggleGroupRootPart, ToggleGroupIconPart, ToggleGroupTogglePart, ToggleGroupGroupPart } from "./toggle-group-parts";
+export { ToggleRootPart, ToggleSurfacePart, ToggleIconPart } from "./toggle-parts";
+export { TokenInputRootPart, TokenInputInputTokenPart, TokenInputInputTokenRemovePart, TokenInputInputPart, TokenInputInputEditorPart } from "./token-input-parts";
+export { ToolbarRootPart, ToolbarSeparatorPart, ToolbarGroupPart, ToolbarInputPart, ToolbarLinkPart, ToolbarButtonPart } from "./toolbar-parts";
+export { TreeGridRootPart, TreeGridCaptionPart, TreeGridHeadPart, TreeGridBodyPart } from "./tree-grid-parts";
+export { TreeRootPart, TreeIndicatorPart, TreeLabelPart } from "./tree-parts";
+export { VirtualListRootPart, VirtualListSpacerPart } from "./virtual-list-parts";
+export { WaterfallChartRootPart, WaterfallChartMarkPart, WaterfallChartAxisPart, WaterfallChartTickPart, WaterfallChartHeaderRowPart, WaterfallChartColumnHeaderPart, WaterfallChartRowPart, WaterfallChartRowHeaderPart, WaterfallChartIndicatorPart, WaterfallChartLabelPart, WaterfallChartCellPart, WaterfallChartBarPart, WaterfallChartEmptyPart, WaterfallChartSurfacePart } from "./waterfall-chart-parts";
+export { WaterfallRootPart, WaterfallItemPart, WaterfallSpacerPart, WaterfallContainerPart } from "./waterfall-parts";
 
 export { StrictVirtualList } from "./virtual-list-strict";
 export type { StrictVirtualListProps } from "./virtual-list-strict";
@@ -292,7 +288,6 @@ export {
   query,
   registerAgentComponent,
   registerAgentTools,
-  registerTools,
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,

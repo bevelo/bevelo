@@ -9,8 +9,8 @@ export function mount(root: HTMLElement) {
   sheet.description = "Narrow the results below.";
   sheet.side = "bottom";
   sheet.innerHTML =
-    '<div class="stack"><ui-button label="Apply filters"></ui-button></div>';
-  sheet.addEventListener("ui-open-change", (event) => {
+    '<div class="stack"><bevelo-button label="Apply filters"></bevelo-button></div>';
+  sheet.addEventListener("bevelo-open-change", (event) => {
     const [open, reason] = (event as CustomEvent).detail as [boolean, string];
     log(root, "onOpenChange(" + open + ', "' + reason + '")');
   });

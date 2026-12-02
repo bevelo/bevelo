@@ -21,7 +21,7 @@ export function Example() {
         label="Plan"
         defaultValue="standard"
         items={plans}
-        onValueChange={(next) => setLog("last change: " + next)}
+        onChange={(next) => setLog("last change: " + next)}
       />
       <p data-log>{log()}</p>
     </div>

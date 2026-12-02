@@ -35,7 +35,7 @@ export function Example() {
   const [log, setLog] = createSignal("nothing activated");
   return (
     <div class="stack">
-      <Toolbar label="Zoom and history" items={items} onAction={setLog} />
+      <Toolbar label="Zoom and history" items={items} onClick={setLog} />
       <p class="muted" data-log>last action: {log()}</p>
     </div>
   );

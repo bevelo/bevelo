@@ -3,7 +3,8 @@
 // viewport and capture the drag; Vue owns the elements. The measurement runs
 // after every commit; the initial report runs once, on mount. Vue's
 // listeners attach directly and are not passive, so the wheel
-// zoom needs no workaround.
+// zoom needs no workaround. `v-model:zoom`, `v-model:offsetX` and
+// `v-model:offsetY` bind the fields of the reported crop.
 //
 // @stable — follows semver.
 
@@ -11,6 +12,7 @@ import { defineComponent } from "vue";
 import type { VNodeChild } from "vue";
 import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@bevelo/core/primitives/image-cropper";
 import type { PrimitiveImageCropperOptions } from "@bevelo/core/primitives/image-cropper";
+import type { CropChange } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 
@@ -34,9 +36,20 @@ export const ImageCropper = defineComponent({
     preview: { type: Boolean, default: true },
     id: { type: String, required: false },
   },
-  emits: schema.emits,
-  setup(props, { attrs }) {
+  emits: {
+    ...schema.emits,
+    "update:zoom": (_zoom: number) => true,
+    "update:offsetX": (_offsetX: number) => true,
+    "update:offsetY": (_offsetY: number) => true,
+  },
+  setup(props, { attrs, emit }) {
     const handle = usePrimitive(imageCropperPrimitive, schema.bind(props, () => ({
+      onChange: (change: CropChange) => {
+        emit("update:zoom", change.zoom);
+        emit("update:offsetX", change.offsetX);
+        emit("update:offsetY", change.offsetY);
+        emit("change", change);
+      },
     } as Partial<PrimitiveImageCropperOptions>)));
 
     return () => {

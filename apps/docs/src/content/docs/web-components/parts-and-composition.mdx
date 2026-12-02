@@ -6,11 +6,11 @@ description: Place your own elements where the component's parts go.
 Web components compose by adoption, not by wrapper components. Write the parts you want to own as **direct children** of the custom element, each marked `data-part`, and the adapter moves each one to the position the component's own part occupies. The kit's element is concealed — not removed, because the patcher keeps writing to it and the projection reads its description live — while your element carries exactly what a part is: the contract attributes and the listeners, kept current as state changes.
 
 ```html
-<ui-sheet open label="Project details" description="Last updated today.">
+<bevelo-sheet open label="Project details" description="Last updated today.">
   <h2 data-part="title">Project details</h2>
   <p data-part="description">Last updated today.</p>
   <p>Milestone two is on track.</p>
-</ui-sheet>
+</bevelo-sheet>
 ```
 
 `label`/`description` make the sheet render its `title` and `description` parts — the `h2`/`p` ids the panel's `aria-labelledby`/`aria-describedby` point at. Your `data-part` elements take those positions over and carry the contract, so the wiring keeps working while the markup is yours. The plain `<p>` is ordinary content: it moves into the panel's content slot with the rest of your light DOM.

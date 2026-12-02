@@ -9,7 +9,7 @@ Sheet is a bottom-anchored panel that snaps between detents — a mobile-first s
 
 ## Usage
 
-`side` is `"bottom"` (default), `"top"`, `"left"` or `"right"`. `detents` lists the snap points — a number up to 1 is a fraction of the axis, above 1 is pixels, and `"content"` is the sheet's own measured size — `defaultDetent` picks the starting index, and `onDetentChange` reports `(index, detent)` as the panel settles. `dismissDistance` and `flickVelocity` tune the dismiss gesture, `expandOnScroll` lets scrolling content push the sheet taller, `handleLabel`/`closeLabel` name the controls, and `open`/`defaultOpen`/`onOpenChange` manage state.
+`side` is `"bottom"` (default), `"top"`, `"left"` or `"right"`. `detents` lists the snap points — a number up to 1 is a fraction of the axis, above 1 is pixels, and `"content"` is the sheet's own measured size — `defaultDetent` picks the starting index, and `@detent-change` reports `(index, detent)` as the panel settles. `dismissDistance` and `flickVelocity` tune the dismiss gesture, `expandOnScroll` lets scrolling content push the sheet taller, `handleLabel`/`closeLabel` name the controls, and `open`/`defaultOpen`/`@open-change` manage state.
 
 <Callout>
 Sheet ships for React and web components only; Vue, Svelte and Solid do not have a sheet adapter yet.
@@ -17,7 +17,7 @@ Sheet ships for React and web components only; Vue, Svelte and Solid do not have
 
 ## A Modal Panel With Stops
 
-A sheet is the dialog family with detents: while open it traps focus, makes the page inert and closes on Escape. `onDismiss` reports why it closed — `'escape-key'`, `'outside-press'`, `'close-press'`, `'drag'` or `'imperative'` — so the host can tell a flick from a button.
+A sheet is the dialog family with detents: while open it traps focus, makes the page inert and closes on Escape. `@dismiss` reports why it closed — `'escape-key'`, `'outside-press'`, `'close-press'`, `'drag'` or `'imperative'` — so the host can tell a flick from a button.
 
 ## Detents, Not Sizes
 

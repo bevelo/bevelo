@@ -134,7 +134,7 @@ export const ContextMenu = defineComponent({
   },
 });
 
-export { ContextMenuRoot, ContextMenuAnchor } from "./context-menu-parts";
+export { ContextMenuRootPart, ContextMenuAnchorPart } from "./context-menu-parts";
 
 /** Props for `ContextMenu`. */
 export type ContextMenuProps = InstanceType<typeof ContextMenu>["$props"];

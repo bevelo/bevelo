@@ -19,7 +19,7 @@ import type { HeadlessHandle, HeadlessPartRender, HeadlessRootPropsOf } from "./
 import { hostProps } from "./headless-props";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type AlertDialogRootProps = HeadlessRootPropsOf<typeof alertDialogPrimitive>;
+export type AlertDialogRootPartProps = HeadlessRootPropsOf<typeof alertDialogPrimitive>;
 
 const AlertDialogContext = createContext<
   HeadlessHandle<PrimitiveOptions, unknown, unknown>
@@ -43,7 +43,7 @@ function optionProps(props: Record<string, unknown>): Record<string, unknown> {
 function rootHandle(name: string): HeadlessHandle<PrimitiveOptions, unknown, unknown> {
   const handle = useContext(AlertDialogContext);
   if (handle === undefined) {
-    throw new Error(`<${name}> must be rendered inside <AlertDialogRoot>.`);
+    throw new Error(`<${name}> must be rendered inside <AlertDialogRootPart>.`);
   }
   return handle;
 }
@@ -56,7 +56,7 @@ function rootHandle(name: string): HeadlessHandle<PrimitiveOptions, unknown, unk
  * Solid surface's contract for a portalled root). A host that wants the kit's
  * whole element uses `AlertDialog` from the wrapper.
  */
-export function AlertDialogRoot(props: AlertDialogRootProps): JSX.Element {
+export function AlertDialogRootPart(props: AlertDialogRootPartProps): JSX.Element {
   const handle = usePrimitive(
     alertDialogPrimitive,
     () => optionProps(props as Record<string, unknown>),
@@ -102,8 +102,8 @@ function labelledPart(name: string, partName: string, props: Record<string, unkn
 }
 
 /** The `title` part: the decision's headline, which names the panel. */
-export function AlertDialogTitle(props: Record<string, unknown>): JSX.Element {
-  const handle = rootHandle("AlertDialogTitle");
+export function AlertDialogTitlePart(props: Record<string, unknown>): JSX.Element {
+  const handle = rootHandle("AlertDialogTitlePart");
   const render = props["render"] as HeadlessPartRender<Record<string, unknown>> | undefined;
   const part = usePart(
     handle,
@@ -124,8 +124,8 @@ export function AlertDialogTitle(props: Record<string, unknown>): JSX.Element {
 }
 
 /** The `description` part: the supporting paragraph, wired through aria-describedby. */
-export function AlertDialogDescription(props: Record<string, unknown>): JSX.Element {
-  const handle = rootHandle("AlertDialogDescription");
+export function AlertDialogDescriptionPart(props: Record<string, unknown>): JSX.Element {
+  const handle = rootHandle("AlertDialogDescriptionPart");
   const render = props["render"] as HeadlessPartRender<Record<string, unknown>> | undefined;
   const part = usePart(
     handle,
@@ -146,8 +146,8 @@ export function AlertDialogDescription(props: Record<string, unknown>): JSX.Elem
 }
 
 /** The `actions` part: the decision's row. */
-export function AlertDialogActions(props: Record<string, unknown>): JSX.Element {
-  const handle = rootHandle("AlertDialogActions");
+export function AlertDialogActionsPart(props: Record<string, unknown>): JSX.Element {
+  const handle = rootHandle("AlertDialogActionsPart");
   const render = props["render"] as HeadlessPartRender<Record<string, unknown>> | undefined;
   const part = usePart(
     handle,
@@ -168,11 +168,11 @@ export function AlertDialogActions(props: Record<string, unknown>): JSX.Element 
 }
 
 /** The `cancel` part: the negative answer, which closes with close-press. */
-export function AlertDialogCancel(props: Record<string, unknown>): JSX.Element {
-  return labelledPart("AlertDialogCancel", "cancel", props);
+export function AlertDialogCancelPart(props: Record<string, unknown>): JSX.Element {
+  return labelledPart("AlertDialogCancelPart", "cancel", props);
 }
 
 /** The `confirm` part: the affirmative answer, which closes and reports. */
-export function AlertDialogConfirm(props: Record<string, unknown>): JSX.Element {
-  return labelledPart("AlertDialogConfirm", "confirm", props);
+export function AlertDialogConfirmPart(props: Record<string, unknown>): JSX.Element {
+  return labelledPart("AlertDialogConfirmPart", "confirm", props);
 }

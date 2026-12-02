@@ -9,7 +9,7 @@ HoverCard is a rich preview that opens on hover or focus and closes when the poi
 
 ## Usage
 
-`children` is a `Child[]` description tree — `{ tag, children }` nodes that can hold links, buttons and formatted content. `anchor` returns the trigger element, `open`/`defaultOpen` control the state, `onOpenChange` reports changes. `openDelay` (default 300ms) and `closeDelay` (default 150ms) tune the intent window so a passing pointer does not flash the card, `placement` picks the side, and `label` names the card.
+`children` is a `Child[]` description tree — `{ tag, children }` nodes that can hold links, buttons and formatted content. `anchor` returns the trigger element, `open`/`defaultOpen` control the state, `@open-change` reports changes. `openDelay` (default 300ms) and `closeDelay` (default 150ms) tune the intent window so a passing pointer does not flash the card, `placement` picks the side, and `label` names the card.
 
 ```vue
 <a ref="trigger" href="/users/ada">@ada</a>
@@ -30,7 +30,7 @@ Web components do not ship a hover-card element yet; the snippets cover React, V
 
 The delays are the contract: `openDelay` keeps a passing pointer from flashing the card, `closeDelay` gives the user time to move into the card itself — which is why the content can hold links and buttons. Focus opens the card too, so keyboard users get the same preview; Escape closes it.
 
-`open` makes it controlled, `defaultOpen` seeds the uncontrolled state, and `onOpenChange` reports every transition.
+`open` makes it controlled, `defaultOpen` seeds the uncontrolled state, and `@open-change` reports every transition.
 
 <ComponentExample name="hover-card/basic"
   caption={"Pointer enter calls show(), pointer leave calls hide(). The 300ms open delay is what stops a card flashing up while the pointer crosses the trigger."} />

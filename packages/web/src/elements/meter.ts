@@ -1,4 +1,4 @@
-// <ui-meter> — strict custom element: label and track with bar.
+// <bevelo-meter> — strict custom element: label and track with bar.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -6,7 +6,7 @@ import { meterPrimitive } from "@bevelo/core/primitives/meter";
 import { defineStrictElement } from "../strict/element";
 
 export const UiMeterElement = defineStrictElement(meterPrimitive, {
-  tag: "ui-meter",
+  tag: "bevelo-meter",
   bindings: {
     value: "number",
     min: "number",
@@ -32,6 +32,6 @@ export const UiMeterElement = defineStrictElement(meterPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-meter": InstanceType<typeof UiMeterElement>;
+    "bevelo-meter": InstanceType<typeof UiMeterElement>;
   }
 }

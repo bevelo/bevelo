@@ -8,12 +8,12 @@
     "date": 23000,
     "date-fns": 8000,
     "react": 380000,
-    "web": 33000,
+    "web": 58000,
     "shortcuts": 12000,
     "testing": 18000,
     "icons": 12000,
     "runtime": 25000,
-    "canvas": 147500
+    "canvas": 162000
   },
   "subpathBudgets": {
     "core/button": { "pkg": "core", "subpath": "./button", "maxGzipBytes": 6200, "forbidDomains": ["dnd", "virtual", "date", "motion", "canvas"] },

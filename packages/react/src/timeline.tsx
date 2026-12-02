@@ -236,37 +236,37 @@ export function TimelineItem({
   if (compound) {
     return createElement("li", { "data-slot": "timeline-item", "data-part": "item", ...itemProps });
   }
-  return TimelineParts.TimelineItem(itemProps as never);
+  return TimelineParts.TimelineItemPart(itemProps as never);
 }
 export function TimelineConnector(props: ComponentPropsWithoutRef<"div">): ReactNode {
   if (useContext(TimelineCompoundContext)) {
     return createElement("div", { "data-slot": "timeline-connector", "data-part": "connector", "aria-hidden": "true", ...props });
   }
-  return TimelineParts.TimelineConnector(props as never);
+  return TimelineParts.TimelineConnectorPart(props as never);
 }
 export function TimelineTitle(props: ComponentPropsWithoutRef<"div">): ReactNode {
   if (useContext(TimelineCompoundContext)) {
     return createElement("div", { "data-slot": "timeline-title", "data-part": "title", ...props });
   }
-  return TimelineParts.TimelineTitle(props as never);
+  return TimelineParts.TimelineTitlePart(props as never);
 }
 export function TimelineStatus(props: ComponentPropsWithoutRef<"div">): ReactNode {
   if (useContext(TimelineCompoundContext)) {
     return createElement("div", { "data-slot": "timeline-status", "data-part": "status", ...props });
   }
-  return TimelineParts.TimelineStatus(props as never);
+  return TimelineParts.TimelineStatusPart(props as never);
 }
 export function TimelineTime(props: ComponentPropsWithoutRef<"time">): ReactNode {
   if (useContext(TimelineCompoundContext)) {
     return createElement("time", { "data-slot": "timeline-time", "data-part": "time", ...props });
   }
-  return TimelineParts.TimelineTime(props as never);
+  return TimelineParts.TimelineTimePart(props as never);
 }
 export function TimelineDescription(props: ComponentPropsWithoutRef<"div">): ReactNode {
   if (useContext(TimelineCompoundContext)) {
     return createElement("div", { "data-slot": "timeline-description", "data-part": "description", ...props });
   }
-  return TimelineParts.TimelineDescription(props as never);
+  return TimelineParts.TimelineDescriptionPart(props as never);
 }
 export function TimelineMarker(props: ComponentPropsWithoutRef<"div">): ReactNode {
   return createElement("div", { "data-part": "icon", ...props });

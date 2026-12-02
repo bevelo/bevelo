@@ -22,7 +22,7 @@ The component can own its DOM, or your markup can keep the DOM and the kit can s
 ```tsx
 import { Button, Slider } from "@bevelo/react";
 
-<Button label="Save" onPress={(_event, details) => save(details.source)} />
+<Button label="Save" onClick={(_event, details) => save(details.source)} />
 <Slider defaultValue={30} step={5} onInput={(value) => console.log(value)} />
 ```
 

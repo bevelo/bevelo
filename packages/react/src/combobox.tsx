@@ -101,9 +101,7 @@ export type ComboboxProps = PopupPlacementProps & {
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   inputValue?: string | undefined;
-  query?: string | undefined;
   defaultQuery?: string | undefined;
-  onQueryChange?: ((query: string) => void) | undefined;
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
   disabled?: boolean | undefined;
   readOnly?: boolean | undefined;
@@ -125,7 +123,7 @@ export type ComboboxProps = PopupPlacementProps & {
   required?: boolean | undefined;
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
-  /** Gap between the input and the panel, in pixels. `sideOffset` is the same number. */
+  /** Gap between the input and the panel, in pixels. */
   offset?: number | undefined;
   /** Distance kept between the arrow and the panel's corners when it would otherwise point outside. */
   arrowPadding?: number | undefined;
@@ -149,11 +147,7 @@ export type ComboboxProps = PopupPlacementProps & {
   /** Reports a chosen option. `details.reason` names the cause and
    * `details.cancel()` keeps the current value when the combobox owns it. */
   onChange?: ComboboxValueChangeHandler | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ComboboxValueChangeHandler | undefined;
   onInput?: PrimitiveComboboxValueChange | undefined;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onInputChange?: PrimitiveComboboxValueChange | undefined;
   /** Reports a panel state change. `details.reason` names the cause,
    * `details.event` the DOM event behind it, and `details.cancel()` keeps the
    * current open when the combobox owns it. */
@@ -331,9 +325,7 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     open: openProp,
     defaultOpen = false,
     inputValue,
-    query: queryProp,
     defaultQuery = "",
-    onQueryChange,
     onHighlight,
     disabled = false,
     readOnly = false,
@@ -354,10 +346,9 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     offset: _of,
     side: _si,
     align: _al,
-    sideOffset: _so,
     alignOffset: _ao,
-    collisionPadding: _cp,
-    collisionBoundary: _cb,
+    padding: _pd,
+    boundary: _bd,
     arrow: _ar,
     arrowPadding: _ap,
     container: _ct,
@@ -367,9 +358,7 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     itemToLabel,
     filter: filterProp,
     onChange,
-    onValueChange,
     onInput,
-    onInputChange,
     onOpenChange,
     className,
     style,
@@ -415,7 +404,7 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     if (!multiple && typeof defaultValue === "string") return labelFor(defaultValue);
     return "";
   });
-  const currentQuery = queryProp ?? inputValue ?? uncontrolledQuery;
+  const currentQuery = inputValue ?? uncontrolledQuery;
 
   const makeDetails = useCallback(
     (reason: string): ChangeDetails<string> => ({
@@ -434,9 +423,8 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
       const emitted = multiple ? nextArr : nextArr[0] ?? undefined;
       const details = makeDetails(reason);
       onChange?.(emitted as never, details);
-      onValueChange?.(emitted as never, details);
     },
-    [valueProp, multiple, makeDetails, onChange, onValueChange],
+    [valueProp, multiple, makeDetails, onChange],
   );
 
   const setOpen = useCallback(
@@ -451,14 +439,12 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
   const setQuery = useCallback(
     (next: string) => {
       if (disabled || readOnly) return;
-      if (queryProp === undefined && inputValue === undefined) {
+      if (inputValue === undefined) {
         setUncontrolledQuery(next);
       }
-      onQueryChange?.(next);
       onInput?.(next);
-      onInputChange?.(next);
     },
-    [disabled, readOnly, queryProp, inputValue, onQueryChange, onInput, onInputChange],
+    [disabled, readOnly, inputValue, onInput],
   );
 
   const setActiveValue = useCallback(
@@ -686,17 +672,15 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
 }
 
 export function Combobox(
-  props: Omit<ComboboxProps, "onChange" | "onValueChange"> & {
+  props: Omit<ComboboxProps, "onChange"> & {
     readonly multiple: true;
     readonly onChange?: ((value: string[], details: ChangeDetails<string>) => void) | undefined;
-    readonly onValueChange?: ((value: string[], details: ChangeDetails<string>) => void) | undefined;
   },
 ): ReactNode;
 export function Combobox(
-  props: Omit<ComboboxProps, "onChange" | "onValueChange"> & {
+  props: Omit<ComboboxProps, "onChange"> & {
     readonly multiple?: false | undefined;
     readonly onChange?: ((value: string, details: ChangeDetails<string>) => void) | undefined;
-    readonly onValueChange?: ((value: string, details: ChangeDetails<string>) => void) | undefined;
   },
 ): ReactNode;
 export function Combobox(props: ComboboxProps): ReactNode;
@@ -715,18 +699,15 @@ export function Combobox(props: ComboboxProps): ReactNode {
     open,
     defaultOpen,
     inputValue,
-    query: _q,
     defaultQuery: _dq,
-    onQueryChange: _oqc,
     onHighlight: _oh,
     placement: placementProp,
     offset: offsetProp,
     side,
     align,
-    sideOffset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     arrow,
     arrowPadding,
     container,
@@ -751,9 +732,7 @@ export function Combobox(props: ComboboxProps): ReactNode {
     itemToLabel: _itl,
     filter,
     onChange,
-    onValueChange,
     onInput,
-    onInputChange,
     onOpenChange,
     id,
     className,
@@ -769,17 +748,15 @@ export function Combobox(props: ComboboxProps): ReactNode {
   const defaultValue = typeof defaultValueProp === "string" ? defaultValueProp : undefined;
   const normalizedFilter = typeof filter === "function" ? filter : undefined;
   const normalizedOnChange = onChange as ((value: string | undefined, details: ChangeDetails<string>) => void) | undefined;
-  const normalizedOnValueChange = onValueChange as ((value: string | undefined, details: ChangeDetails<string>) => void) | undefined;
 
   const resolved = resolvePlacement({
     placement: placementProp,
     side,
     align,
     offset: offsetProp,
-    sideOffset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     defaultPlacement: "bottom",
     defaultOffset: 8,
   });
@@ -815,9 +792,7 @@ export function Combobox(props: ComboboxProps): ReactNode {
     ...(arrow === undefined ? {} : { arrow }),
     ...(arrowPadding === undefined ? {} : { arrowPadding }),
     ...(normalizedOnChange === undefined ? {} : { onChange: normalizedOnChange }),
-    ...(normalizedOnValueChange === undefined ? {} : { onValueChange: normalizedOnValueChange }),
     ...(onInput === undefined ? {} : { onInput }),
-    ...(onInputChange === undefined ? {} : { onInputChange }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
     ...(id === undefined ? {} : { id }),
   });
@@ -999,7 +974,7 @@ export function ComboboxTrigger({
   if (scope === null) {
     const content =
       typeof children === "function" ? children({ open: false, disabled: false }) : children;
-    return ComboboxParts.ComboboxTrigger({ children: content, onClick, ref, ...rest } as never);
+    return ComboboxParts.ComboboxTriggerPart({ children: content, onClick, ref, ...rest } as never);
   }
   const content =
     typeof children === "function"
@@ -1029,7 +1004,7 @@ export function ComboboxClear({
 }: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
   const scope = useContext(ComboboxCompoundScopeContext);
   if (scope === null) {
-    return ComboboxParts.ComboboxClear({ children, onClick, ...rest } as never);
+    return ComboboxParts.ComboboxClearPart({ children, onClick, ...rest } as never);
   }
   return createElement(
     "button",
@@ -1050,7 +1025,7 @@ export function ComboboxClear({
 export function ComboboxLabel(props: ComponentPropsWithoutRef<"label">): ReactNode {
   const scope = useContext(ComboboxCompoundScopeContext);
   if (scope === null) {
-    return ComboboxParts.ComboboxLabel(props as never);
+    return ComboboxParts.ComboboxLabelPart(props as never);
   }
   return createElement("span", { "data-part": "label", ...props });
 }
@@ -1075,7 +1050,7 @@ export function ComboboxStatus({
       typeof children === "function"
         ? children({ status: "idle", loading: false, count: 0, query: "", empty: false })
         : children;
-    return ComboboxParts.ComboboxStatus({ ...rest, children: content } as never);
+    return ComboboxParts.ComboboxStatusPart({ ...rest, children: content } as never);
   }
   const content =
     typeof children === "function"
@@ -1113,7 +1088,7 @@ export function ComboboxCreate({
   if (scope === null) {
     const content =
       typeof children === "function" ? children({ query: "", pending: false, error: undefined }) : children;
-    return ComboboxParts.ComboboxCreate({ ...rest, children: content } as never);
+    return ComboboxParts.ComboboxCreatePart({ ...rest, children: content } as never);
   }
   const trimmed = scope.query.trim();
   if (trimmed.length < minLength) return null;

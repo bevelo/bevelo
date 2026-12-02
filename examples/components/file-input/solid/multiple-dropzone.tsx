@@ -15,7 +15,7 @@ export function Example() {
         label="Evidence"
         multiple
         dropzone
-        onFilesChange={(files) =>
+        onChange={(files) =>
           setLog(files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", "))
         }
       />

@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type MenuRootProps = HeadlessRootPropsOf<typeof menuPrimitive>;
+export type MenuRootPartProps = HeadlessRootPropsOf<typeof menuPrimitive>;
 
 const parts = createParts(menuPrimitive, {
   root: { tag: "div", portal: true },
@@ -27,14 +27,14 @@ const parts = createParts(menuPrimitive, {
   arrow: "span",
 });
 
-export const MenuRoot = parts.Root;
+export const MenuRootPart = parts.Root;
 
 export const {
-  Item: MenuItem,
-  Indicator: MenuIndicator,
-  Icon: MenuIcon,
-  Label: MenuLabel,
-  Arrow: MenuArrow,
+  Item: MenuItemPart,
+  Indicator: MenuIndicatorPart,
+  Icon: MenuIconPart,
+  Label: MenuLabelPart,
+  Arrow: MenuArrowPart,
 } = parts;
 
 /** The `item` part. */

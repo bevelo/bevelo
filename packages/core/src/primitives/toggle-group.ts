@@ -18,8 +18,7 @@
 // What the primitive owns:
 //
 // - the pressed set: `values()` (normalised, item order), `toggle(value)`, the
-//   controlled `value` and the uncontrolled copy, and the `onChange` report
-//   (the older `onValueChange` is folded by the kernel);
+//   controlled `value` and the uncontrolled copy, and the `onChange` report;
 // - the tab stop: `focused` names the button the user last went to, and every
 //   item part writes its own tabindex from `focusValue()` — last focused, else a
 //   pressed button, else the first enabled one, and nothing at all while the group
@@ -91,8 +90,6 @@ export type PrimitiveToggleGroupOptions = {
   directionForKey?: ReadingDirectionProbe;
   /** Reports the next pressed list; the host owns what follows. */
   onChange?: (values: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (values: string[]) => void;
 };
 
 export type PrimitiveToggleGroupState = {
@@ -206,10 +203,8 @@ export const toggleGroupPrimitive = definePrimitive<
     id: "id",
     directionForKey: "callback",
     onChange: "callback",
-    onValueChange: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     value: options.value,
     pressed: normalizeValues(options.defaultValue ?? [], options.type ?? "single"),

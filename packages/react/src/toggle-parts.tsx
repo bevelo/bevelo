@@ -1,9 +1,9 @@
 // The composition surface for `Toggle`, on the headless primitive.
 //
-// `ToggleRoot` creates the instance and publishes it; `ToggleIcon` and
-// `ToggleSurface` read it from context. A host that places the parts itself owns
+// `ToggleRootPart` creates the instance and publishes it; `ToggleIconPart` and
+// `ToggleSurfacePart` read it from context. A host that places the parts itself owns
 // the elements, so the root's content is the host's: with no children,
-// `ToggleRoot` renders the label and icon props itself, the same content the
+// `ToggleRootPart` renders the label and icon props itself, the same content the
 // whole `Toggle` wrapper renders.
 //
 // It replaces the generated file: the generator reads `data-part` from the
@@ -27,7 +27,7 @@ const parts = createParts(togglePrimitive, {
 });
 
 /** Props for the composition root: the component's props, plus children. */
-export type ToggleRootProps = HeadlessRootPropsOf<typeof togglePrimitive> & {
+export type ToggleRootPartProps = HeadlessRootPropsOf<typeof togglePrimitive> & {
   readonly icon?: ReactNode | readonly Child[];
 };
 
@@ -63,7 +63,7 @@ function ToggleContent(props: { readonly icon: unknown; readonly label: unknown 
  * icon and the words; without them it renders the label and icon props, which is
  * the whole component's content.
  */
-export function ToggleRoot(props: ToggleRootProps): ReactNode {
+export function ToggleRootPart(props: ToggleRootPartProps): ReactNode {
   const { children, icon, label, ...rest } = props;
   return createElement(parts.Root, {
     ...rest,
@@ -75,13 +75,13 @@ export function ToggleRoot(props: ToggleRootProps): ReactNode {
   });
 }
 
-ToggleRoot.displayName = "ToggleRoot";
+ToggleRootPart.displayName = "ToggleRootPart";
 
 /**
  * The toggle's own element under the name the surface publishes. It is the same
- * button `ToggleRoot` renders, addressed by `data-part="toggle"`.
+ * button `ToggleRootPart` renders, addressed by `data-part="toggle"`.
  */
-export const ToggleSurface = parts.Toggle;
+export const ToggleSurfacePart = parts.Toggle;
 
-/** The icon part, inside a `ToggleRoot`/`ToggleSurface`. */
-export const ToggleIcon = parts.Icon;
+/** The icon part, inside a `ToggleRootPart`/`ToggleSurfacePart`. */
+export const ToggleIconPart = parts.Icon;

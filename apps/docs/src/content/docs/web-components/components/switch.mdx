@@ -9,20 +9,20 @@ Switch is a two-state control for a setting that takes effect immediately. It re
 
 ## Usage
 
-`label` is rendered inside the button and is therefore its accessible name; an icon-only switch is named with `ariaLabel` or `labelledBy` instead. `defaultChecked` seeds an uncontrolled switch and `onCheckedChange` reports each toggle.
+`label` is rendered inside the button and is therefore its accessible name; an icon-only switch is named with `ariaLabel` or `labelledBy` instead. `defaultChecked` seeds an uncontrolled switch and `onChange` reports each toggle.
 
 ```html
-<ui-switch label="Wi-Fi" default-checked></ui-switch>
+<bevelo-switch label="Wi-Fi" default-checked></bevelo-switch>
 ```
 
 ```ts
-switch.addEventListener("ui-change", (event) => {
+switch.addEventListener("bevelo-change", (event) => {
   console.log((event as CustomEvent).detail);
 });
 ```
 
 <ComponentExample name="switch/basic"
-  caption={"An uncontrolled switch with a label. onCheckedChange reports the state the switch moved to, which is what a host stores when it does not want to control the value."} />
+  caption={"An uncontrolled switch with a label. onChange reports the state the switch moved to, which is what a host stores when it does not want to control the value."} />
 
 ## Keyboard
 
@@ -30,11 +30,11 @@ Space toggles and prevents the page from scrolling. Enter does nothing: the APG 
 
 ## Controlled
 
-With `checked` passed, the component renders the host's value and reports the next one through `onCheckedChange`; it never renders a private copy of a controlled value, so a controlled switch with no handler does not move.
+With `checked` passed, the component renders the host's value and reports the next one through `onChange`; it never renders a private copy of a controlled value, so a controlled switch with no handler does not move.
 
 ```ts
 switch.checked = true;
-switch.addEventListener("ui-change", (event) => {
+switch.addEventListener("bevelo-change", (event) => {
   switch.checked = (event as CustomEvent).detail as boolean;
 });
 ```

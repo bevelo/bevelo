@@ -54,8 +54,6 @@ export type PrimitiveNumberInputOptions = {
   /** Accessible name when the host has no separate label element. */
   label?: string;
   onChange?: (value: number | undefined) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: number | undefined) => void;
   /** Formats the committed value; pair it with parse. */
   format?: (value: number) => string;
   /** Parses typed text; returning undefined reports "no value". */
@@ -200,13 +198,11 @@ export const numberInputPrimitive = definePrimitive<
     readOnly: "boolean",
     label: "string",
     onChange: "callback",
-    onValueChange: "callback",
     format: "callback",
     parse: "callback",
     name: "string",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     value: options.value ?? options.defaultValue,
     draft: null,

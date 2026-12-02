@@ -1,4 +1,4 @@
-// <ui-select> — strict custom element: the trigger group in the host, the
+// <bevelo-select> — strict custom element: the trigger group in the host, the
 // panel portalled into the layer root via Core's `portal: true`, carriers for
 // the form. Positioning, dismissal, disabled close arbitration, and focus follow
 // run from Core `slot.bind`.
@@ -29,7 +29,7 @@ interface SelectSection {
 const PANEL_STYLE = "position: absolute; margin: 0;";
 
 export const UiSelectElement = defineStrictElement(selectPrimitive, {
-  tag: "ui-select",
+  tag: "bevelo-select",
   form: formField("value"),
   bindings: {
     value: "text",
@@ -52,9 +52,9 @@ export const UiSelectElement = defineStrictElement(selectPrimitive, {
     id: "text",
   },
   events: {
-    onChange: "ui-change",
-    onOpenChange: "ui-open-change",
-    onClear: "ui-clear",
+    onChange: "bevelo-change",
+    onOpenChange: "bevelo-open-change",
+    onClear: "bevelo-clear",
   },
   compose: ({ part, instance, options }) => {
     // The instance state carries `value` (singular, string or list); `values`
@@ -129,6 +129,6 @@ export const UiSelectElement = defineStrictElement(selectPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-select": InstanceType<typeof UiSelectElement>;
+    "bevelo-select": InstanceType<typeof UiSelectElement>;
   }
 }

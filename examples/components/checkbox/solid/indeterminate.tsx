@@ -19,14 +19,14 @@ export function Example() {
         label="All permissions"
         checked={all()}
         indeterminate={mixed()}
-        onCheckedChange={(checked) => setSelected(checked ? [...permissions] : [])}
+        onChange={(checked) => setSelected(checked ? [...permissions] : [])}
       />
       <div class="stack">
         {permissions.map((permission) => (
           <Checkbox
             label={permission}
             checked={selected().includes(permission)}
-            onCheckedChange={(checked) =>
+            onChange={(checked) =>
               setSelected((current) =>
                 checked ? [...current, permission] : current.filter((entry) => entry !== permission),
               )

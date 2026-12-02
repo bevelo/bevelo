@@ -6,14 +6,14 @@ description: The custom-element adapter turns a component factory into a hyphena
 `@bevelo/web` is the adapter for hosts that are not a framework: plain HTML, a static site, or any runtime that speaks custom elements. Import `@bevelo/web/elements` to define every pre-built tag at once — the distribution ships finished elements, each one a primitive from `@bevelo/core` compiled to a custom element.
 
 ```ts
-import "@bevelo/web/elements"; // defines <ui-button>, <ui-input>, <ui-tabs>, ...
+import "@bevelo/web/elements"; // defines <bevelo-button>, <bevelo-input>, <bevelo-tabs>, ...
 ```
 
 ```html
-<ui-button label="Save"></ui-button>
+<bevelo-button label="Save"></bevelo-button>
 ```
 
-The adapter holds no component policy: the tag's name, whether it uses a shadow root, and how each prop maps to an attribute or a DOM event are all arguments the definition declares. Reports leave the element as `ui-*` CustomEvents (`ui-click`, `ui-open-change`), so a page listens with `addEventListener` like any other element. The [web elements](/docs/web-components/web-elements) page lists every pre-defined tag and the naming rules; the [component pages](/docs/web-components/components) mount the same components as custom elements.
+The adapter holds no component policy: the tag's name, whether it uses a shadow root, and how each prop maps to an attribute or a DOM event are all arguments the definition declares. Reports leave the element as `bevelo-*` CustomEvents (`bevelo-click`, `bevelo-open-change`), so a page listens with `addEventListener` like any other element. The [web elements](/docs/web-components/web-elements) page lists every pre-defined tag and the naming rules; the [component pages](/docs/web-components/components) mount the same components as custom elements.
 
 <Cards>
 <Card title="Installation" href="/docs/web-components/installation">
@@ -26,7 +26,7 @@ Defining a tag and using it from HTML.
 Every pre-defined element and the attribute rules.
 </Card>
 <Card title="State and events" href="/docs/web-components/state-and-events">
-Attributes, properties, ui-* events and adopted DOM.
+Attributes, properties, bevelo-* events and adopted DOM.
 </Card>
 <Card title="Forms" href="/docs/web-components/forms">
 Attributes in, light-DOM carriers out — no ElementInternals needed.
@@ -35,7 +35,7 @@ Attributes in, light-DOM carriers out — no ElementInternals needed.
 renderElementMarkup, the hydrate attribute and adoption.
 </Card>
 <Card title="Popups" href="/docs/web-components/popups">
-The layer root, open as attribute/property, ui-* events.
+The layer root, open as attribute/property, bevelo-* events.
 </Card>
 <Card title="Lists and menus" href="/docs/web-components/lists-and-menus">
 Data-driven options, the async state machine, virtual lists.

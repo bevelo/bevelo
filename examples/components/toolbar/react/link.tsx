@@ -1,7 +1,7 @@
 "use client"
 
 import { Toolbar } from "@bevelo/react/toolbar";
-import { ToolbarButton, ToolbarLink, ToolbarSeparator } from "@bevelo/react/toolbar/parts";
+import { ToolbarButtonPart, ToolbarLinkPart, ToolbarSeparatorPart } from "@bevelo/react/toolbar/parts";
 import { CheckIcon, MessageSquareIcon } from "lucide-react"
 import type * as React from "react"
 import { useLog } from "../../../shared/react/log"
@@ -23,19 +23,19 @@ function Example() {
   }
   return (
     <Toolbar aria-label="Pull request">
-      <ToolbarButton aria-label="Approve" onClick={() => log("Approved")}>
+      <ToolbarButtonPart aria-label="Approve" onClick={() => log("Approved")}>
         <CheckIcon aria-hidden="true" />
-      </ToolbarButton>
-      <ToolbarButton aria-label="Comment" onClick={() => log("Comment")}>
+      </ToolbarButtonPart>
+      <ToolbarButtonPart aria-label="Comment" onClick={() => log("Comment")}>
         <MessageSquareIcon aria-hidden="true" />
-      </ToolbarButton>
-      <ToolbarSeparator />
-      <ToolbarLink href="#files" onClick={follow}>
+      </ToolbarButtonPart>
+      <ToolbarSeparatorPart />
+      <ToolbarLinkPart href="#files" onClick={follow}>
         Files Changed
-      </ToolbarLink>
-      <ToolbarLink href="#checks" onClick={follow}>
+      </ToolbarLinkPart>
+      <ToolbarLinkPart href="#checks" onClick={follow}>
         Checks
-      </ToolbarLink>
+      </ToolbarLinkPart>
     </Toolbar>
   )
 }

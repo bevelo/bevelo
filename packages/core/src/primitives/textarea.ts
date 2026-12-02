@@ -68,8 +68,6 @@ export type PrimitiveTextareaOptions = {
   clearLabel?: string;
   /** Reports every value the field takes. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel. */
-  onValueChange?: (value: string) => void;
   /** Enter, with the value the host would submit. The newline is the user's. */
   onEnter?: (value: string) => void;
   /** The clear button or Escape cleared a non-empty value. */
@@ -234,12 +232,10 @@ export const textareaPrimitive = definePrimitive<
     clearable: "boolean",
     clearLabel: "string",
     onChange: "callback",
-    onValueChange: "callback",
     onEnter: "callback",
     onClear: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   // `defaultValue` seeds the state once, exactly as the input's does.
   state: (options) => ({
     value: options.value ?? options.defaultValue ?? "",

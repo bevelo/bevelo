@@ -22,7 +22,7 @@ export function Example() {
         label="Text formatting"
         items={items}
         defaultValue={["bold"]}
-        onValueChange={(values) =>
+        onChange={(values) =>
           setLog(values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed")
         }
       />

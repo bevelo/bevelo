@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 function mountBoard(options: { handleOnly?: boolean; multiSelect?: boolean } = {}): StrictSortableBoardElement {
-  const element = document.createElement("ui-strict-sortable-board") as StrictSortableBoardElement;
+  const element = document.createElement("bevelo-strict-sortable-board") as StrictSortableBoardElement;
   element.setAttribute("label", "Board");
   element.setAttribute("board-id", "board");
   if (options.handleOnly === true) element.setAttribute("handle-only", "");

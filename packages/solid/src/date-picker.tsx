@@ -71,8 +71,6 @@ export type DatePickerProps = {
   /** Buttons at the bottom of the panel that select a value they hold. */
   presets?: readonly DatePickerPresetItem[];
   onChange?: (date: CivilDate | undefined) => void;
-  /** Older name for `onChange`; one call per change either way. */
-  onValueChange?: (date: CivilDate | undefined) => void;
   /** Controlled panel state; leave out for the picker to own it. */
   open?: boolean;
   defaultOpen?: boolean;
@@ -109,7 +107,6 @@ const OPTION_KEYS = [
   "clearable",
   "presets",
   "onChange",
-  "onValueChange",
   "open",
   "defaultOpen",
   "onOpenChange",
@@ -170,9 +167,7 @@ export function DatePicker(props: DatePickerProps): JSX.Element {
     clearable: local.clearable === true,
     presets: local.presets ?? NO_PRESETS,
     defaultOpen: local.defaultOpen === true,
-    // Both names go in; the kernel folds the alias and calls it once.
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
     ...(local.onOpenChange === undefined ? {} : { onOpenChange: local.onOpenChange }),
   });
 

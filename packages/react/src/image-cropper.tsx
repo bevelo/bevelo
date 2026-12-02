@@ -33,9 +33,7 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 export type ImageCropperProps = {
   src?: string;
   /** Crop aspect ratio (width / height); undefined crops the whole viewport. */
-  aspect?: number;
-  /** Alias for `aspect`. */
-  aspectRatio?: number | undefined;
+  aspect?: number | undefined;
   minZoom?: number;
   maxZoom?: number;
   /** Controlled zoom. Left out, the cropper keeps its own. */
@@ -52,8 +50,6 @@ export type ImageCropperProps = {
   preview?: boolean;
   /** Reports every change with the crop the component would produce. */
   onChange?: (change: CropChange) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per change. */
-  onCropChange?: (change: CropChange) => void;
   children?: ReactNode;
   className?: string;
   style?: CSSProperties;
@@ -87,7 +83,6 @@ export function ImageCropper(props: ImageCropperProps): ReactElement {
   const {
     src = "",
     aspect,
-    aspectRatio,
     minZoom = 1,
     maxZoom = 4,
     zoom,
@@ -98,7 +93,6 @@ export function ImageCropper(props: ImageCropperProps): ReactElement {
     shape = "rect",
     preview = true,
     onChange,
-    onCropChange,
     children,
     render,
     ref,
@@ -106,8 +100,6 @@ export function ImageCropper(props: ImageCropperProps): ReactElement {
     style,
     ...element
   } = props;
-
-  const resolvedAspect = aspect ?? aspectRatio;
 
   const handle = usePrimitive(imageCropperPrimitive, {
     src,
@@ -117,12 +109,11 @@ export function ImageCropper(props: ImageCropperProps): ReactElement {
     label,
     shape,
     preview,
-    ...(resolvedAspect === undefined ? {} : { aspect: resolvedAspect }),
+    ...(aspect === undefined ? {} : { aspect }),
     ...(zoom === undefined ? {} : { zoom }),
     ...(offsetX === undefined ? {} : { offsetX }),
     ...(offsetY === undefined ? {} : { offsetY }),
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onCropChange === undefined ? {} : { onCropChange }),
   } as Partial<PrimitiveImageCropperOptions>);
 
   if (children !== undefined) {
@@ -213,7 +204,7 @@ export function ImageCropperGrid(
 ): ReactNode {
   const ctx = useContext(ImageCropperCompoundContext);
   if (ctx === null) {
-    return ImageCropperParts.ImageCropperGrid(props as never);
+    return ImageCropperParts.ImageCropperGridPart(props as never);
   }
   const { render: _render, ...rest } = props;
   return createElement("div", {
@@ -233,7 +224,7 @@ export function ImageCropperHandle(
 ): ReactNode {
   const ctx = useContext(ImageCropperCompoundContext);
   if (ctx === null) {
-    return ImageCropperParts.ImageCropperHandle(props as never);
+    return ImageCropperParts.ImageCropperHandlePart(props as never);
   }
   const { index: _index, position, render: _render, ...rest } = props;
   return createElement("div", {

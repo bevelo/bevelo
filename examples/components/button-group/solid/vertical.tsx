@@ -13,9 +13,9 @@ export function Example() {
     <div class="stack">
       <div class="row">
         <div role="group" aria-label="Zoom" aria-orientation="vertical" data-attached="">
-          <Button label="Zoom in" onPress={() => setLog("zoomed in")} />
-          <Button label="Zoom out" onPress={() => setLog("zoomed out")} />
-          <Button label="Reset zoom" onPress={() => setLog("zoom reset")} />
+          <Button label="Zoom in" onClick={() => setLog("zoomed in")} />
+          <Button label="Zoom out" onClick={() => setLog("zoomed out")} />
+          <Button label="Reset zoom" onClick={() => setLog("zoom reset")} />
         </div>
       </div>
       <p data-log class="muted">{log()}</p>

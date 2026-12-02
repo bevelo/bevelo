@@ -9,7 +9,7 @@ ErrorState is what a surface shows when a request failed — the empty state's s
 
 ## Usage
 
-`title` is the failure in one line ("Could not load projects"), `description` says what to do about it. `retryLabel` names the retry button — say what will be retried, "Try again" is fine, "Retry sync" is better — and `onRetry` reports the press; the component never retries on its own. `icon`, `action` and `children` match [EmptyState](/docs/components/empty-state), and `headingLevel` works the same way.
+`title` is the failure in one line ("Could not load projects"), `description` says what to do about it. `retryLabel` names the retry button — say what will be retried, "Try again" is fine, "Retry sync" is better — and `@retry` reports the press; the component never retries on its own. `icon`, `action` and `children` match [EmptyState](/docs/components/empty-state), and `headingLevel` works the same way.
 
 Unlike an empty state, a failure interrupts: the region announces assertively so a screen reader hears it without waiting for focus to arrive.
 

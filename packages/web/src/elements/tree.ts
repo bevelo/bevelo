@@ -1,4 +1,4 @@
-// <ui-tree> — strict custom element: a tree view of nested items with
+// <bevelo-tree> — strict custom element: a tree view of nested items with
 // expand/collapse, roving focus and typeahead, rendered as the flat list of
 // visible rows the primitive computes.
 //
@@ -8,10 +8,10 @@ import { treePrimitive } from "@bevelo/core/primitives/tree";
 import { defineStrictElement } from "../strict/element";
 
 export const UiTreeElement = defineStrictElement(treePrimitive, {
-  tag: "ui-tree",
+  tag: "bevelo-tree",
   events: {
-    onChange: "ui-change",
-    onSelect: "ui-select",
+    onChange: "bevelo-change",
+    onSelect: "bevelo-select",
   },
   compose: ({ part, instance }) => {
     const ids = (instance.api as { visibleIds(): readonly string[] }).visibleIds();
@@ -26,6 +26,6 @@ export const UiTreeElement = defineStrictElement(treePrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-tree": InstanceType<typeof UiTreeElement>;
+    "bevelo-tree": InstanceType<typeof UiTreeElement>;
   }
 }

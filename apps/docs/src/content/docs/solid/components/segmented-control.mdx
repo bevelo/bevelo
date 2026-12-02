@@ -9,14 +9,14 @@ SegmentedControl is a single choice out of a short row, presented as one control
 
 ## Usage
 
-`items` is the segment list — `{ value, label }` rows with optional `disabled`. `defaultValue` seeds an uncontrolled control, `value` makes it controlled, `onValueChange` reports the choice, `orientation` picks the arrow axis, and `label` names the group.
+`items` is the segment list — `{ value, label }` rows with optional `disabled`. `defaultValue` seeds an uncontrolled control, `value` makes it controlled, `onChange` reports the choice, `orientation` picks the arrow axis, and `label` names the group.
 
 ```tsx
 <SegmentedControl
   label="View"
   items={views}
   defaultValue="list"
-  onValueChange={(value) => console.log(value)}
+  onChange={(value) => console.log(value)}
 />
 ```
 
@@ -29,10 +29,10 @@ Web components do not ship a segmented-control element yet; the snippets cover R
 For independent on/off buttons — bold, italic, underline — use [ToggleGroup](/docs/components/toggle-group) instead: a segmented control promises exactly one choice, and a formatting bar is not a choice. For more than a handful of options, a [Select](/docs/components/select) or [Tabs](/docs/components/tabs) reads better than a long row of segments.
 
 <ComponentExample name="segmented-control/basic"
-  caption={"defaultValue starts the control; the arrows and clicks report through onValueChange, which is shown below."} />
+  caption={"defaultValue starts the control; the arrows and clicks report through onChange, which is shown below."} />
 
 <ComponentExample name="segmented-control/controlled"
-  caption={"The host owns the value and applies what onValueChange reports. A reset button changes it from outside, which the controlled path supports and the uncontrolled one cannot."} />
+  caption={"The host owns the value and applies what onChange reports. A reset button changes it from outside, which the controlled path supports and the uncontrolled one cannot."} />
 
 <ComponentExample name="segmented-control/disabled"
   caption={"A disabled control has no tab stop and ignores the pointer. A single disabled item inside an enabled control is announced but skipped by every movement."} />

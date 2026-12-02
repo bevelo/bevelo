@@ -91,11 +91,11 @@ describe("svelte accordion", () => {
   });
 
   it("keeps a set in multiple mode", () => {
-    const onValueChange = vi.fn();
-    const host = mountAccordion({ items, type: "multiple", onValueChange });
+    const onChange = vi.fn();
+    const host = mountAccordion({ items, type: "multiple", onChange });
     click(trigger(host, "one") as Element);
     click(trigger(host, "three") as Element);
-    expect(onValueChange).toHaveBeenLastCalledWith(["one", "three"]);
+    expect(onChange).toHaveBeenLastCalledWith(["one", "three"]);
     expect(host.querySelectorAll('[data-part="panel"]')).toHaveLength(2);
   });
 

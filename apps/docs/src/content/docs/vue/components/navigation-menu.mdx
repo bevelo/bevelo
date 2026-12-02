@@ -9,7 +9,7 @@ NavigationMenu is a site navigation bar with dropdown panels — disclosure navi
 
 ## Usage
 
-`items` is the `NavigationMenuItem` tree — each node can be a link or hold children that form a panel. `orientation` is `"horizontal"` or `"vertical"`, `openId`/`onOpenChange` control which panel is open (by item id), `hoverDelay` sets the hover intent (default 120ms), `label` names the nav, and `id` sets the root id.
+`items` is the `NavigationMenuItem` tree — each node can be a link or hold children that form a panel. `orientation` is `"horizontal"` or `"vertical"`, `openId`/`@open-change` control which panel is open (by item id), `hoverDelay` sets the hover intent (default 120ms), `label` names the nav, and `id` sets the root id.
 
 ```vue
 <NavigationMenu label="Main" :items="nav" :open-id="openId" @open-change="opened" />
@@ -21,7 +21,7 @@ Web components do not ship a navigation-menu element yet; the snippets cover Rea
 
 ## Disclosure, Not Commands
 
-Unlike [menu](/docs/components/menu), the items are navigation — links the user follows, not commands that fire. `openId` names which item's panel is open; `onOpenChange` reports the id or `undefined` when all close. Hover opens after `hoverDelay`; click pins it open; Escape closes the panel and returns focus to its trigger.
+Unlike [menu](/docs/components/menu), the items are navigation — links the user follows, not commands that fire. `openId` names which item's panel is open; `@open-change` reports the id or `undefined` when all close. Hover opens after `hoverDelay`; click pins it open; Escape closes the panel and returns focus to its trigger.
 
 <ComponentExample name="navigation-menu/basic"
   caption={"Three sections, each with a panel of page links. A click, Enter or ArrowDown opens a panel; hovering opens it after the delay; Escape closes it and returns focus to the trigger."} />

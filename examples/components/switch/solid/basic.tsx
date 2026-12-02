@@ -6,12 +6,12 @@
 import { createSignal } from "solid-js";
 import { Switch } from "@bevelo/solid";
 
-/** Uncontrolled: onCheckedChange reports the state the switch moved to. */
+/** Uncontrolled: onChange reports the state the switch moved to. */
 export function Example() {
   const [log, setLog] = createSignal("nothing toggled yet");
   return (
     <div class="stack">
-      <Switch label="Wi-Fi" defaultChecked onCheckedChange={(checked) => setLog("checked=" + checked)} />
+      <Switch label="Wi-Fi" defaultChecked onChange={(checked) => setLog("checked=" + checked)} />
       <p data-log>{log()}</p>
     </div>
   );

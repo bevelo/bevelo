@@ -52,8 +52,6 @@ export type InputProps = {
   describedBy?: string;
   clearable?: boolean;
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; one call per change either way. */
-  onValueChange?: (value: string) => void;
   onEnter?: (value: string) => void;
   onClear?: () => void;
   /** Solid's class spelling. */
@@ -89,7 +87,6 @@ const OWNED = [
   "describedBy",
   "clearable",
   "onChange",
-  "onValueChange",
   "onEnter",
   "onClear",
   "render",
@@ -118,7 +115,6 @@ export function Input(props: InputProps): JSX.Element {
     describedBy: local.describedBy ?? "",
     clearable: local.clearable === true,
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
     ...(local.onEnter === undefined ? {} : { onEnter: local.onEnter }),
     ...(local.onClear === undefined ? {} : { onClear: local.onClear }),
   }));

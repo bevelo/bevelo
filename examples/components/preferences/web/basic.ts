@@ -22,11 +22,11 @@ const choices = ["list", "grid"] as const;
 
 export function mount(root: HTMLElement) {
   root.innerHTML = `
-    <ui-preferences>
+    <bevelo-preferences>
       <div data-slot="stack">
         <div data-slot="controls" role="group" aria-label="View">
-          <ui-toggle label="List"></ui-toggle>
-          <ui-toggle label="Grid"></ui-toggle>
+          <bevelo-toggle label="List"></bevelo-toggle>
+          <bevelo-toggle label="Grid"></bevelo-toggle>
         </div>
         <ul data-slot="files" aria-label="Files">
           ${files
@@ -37,12 +37,12 @@ export function mount(root: HTMLElement) {
             .join("")}
         </ul>
       </div>
-    </ui-preferences>
+    </bevelo-preferences>
   `;
 
-  const preferences = root.querySelector("ui-preferences") as UiPreferencesElement;
+  const preferences = root.querySelector("bevelo-preferences") as UiPreferencesElement;
   preferences.preferences = [view];
-  const toggles = [...root.querySelectorAll("ui-toggle")] as (HTMLElement & {
+  const toggles = [...root.querySelectorAll("bevelo-toggle")] as (HTMLElement & {
     pressed: boolean;
   })[];
 
@@ -64,8 +64,8 @@ export function mount(root: HTMLElement) {
 
   const stops = toggles.map((toggle, index) => {
     const listener = choose(index);
-    toggle.addEventListener("ui-change", listener);
-    return () => toggle.removeEventListener("ui-change", listener);
+    toggle.addEventListener("bevelo-change", listener);
+    return () => toggle.removeEventListener("bevelo-change", listener);
   });
   const stop = view.subscribe(update);
   update();

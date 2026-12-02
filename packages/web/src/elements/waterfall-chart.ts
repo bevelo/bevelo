@@ -1,6 +1,6 @@
-// <ui-waterfall-chart> — strict custom element: a trace waterfall with one
+// <bevelo-waterfall-chart> — strict custom element: a trace waterfall with one
 // row per visible span (expandable for nested spans), a time axis with ticks,
-// and an empty state. `ui-select` reports the chosen span.
+// and an empty state. `bevelo-select` reports the chosen span.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -9,10 +9,10 @@ import type { Child } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
 
 export const UiWaterfallChartElement = defineStrictElement(waterfallChartPrimitive, {
-  tag: "ui-waterfall-chart",
+  tag: "bevelo-waterfall-chart",
   events: {
-    onSelect: "ui-select",
-    onExpandedChange: "ui-expanded-change",
+    onSelect: "bevelo-select",
+    onExpandedChange: "bevelo-expanded-change",
   },
   compose: ({ part, instance }) => {
     const stateOf = (name: string, address?: { index: number }): Record<string, unknown> =>
@@ -39,6 +39,6 @@ export const UiWaterfallChartElement = defineStrictElement(waterfallChartPrimiti
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-waterfall-chart": InstanceType<typeof UiWaterfallChartElement>;
+    "bevelo-waterfall-chart": InstanceType<typeof UiWaterfallChartElement>;
   }
 }

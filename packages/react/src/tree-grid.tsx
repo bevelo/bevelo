@@ -84,8 +84,6 @@ export type TreeGridProps = {
   onExpandedChange?: (ids: string[]) => void;
   /** Reports the next selected ids; the host owns what follows. */
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onSelectionChange?: (ids: string[]) => void;
   className?: string;
   style?: CSSProperties;
   /** Replace the root's element. It receives the part's props and state. */
@@ -204,7 +202,6 @@ export function TreeGrid(props: TreeGridProps): ReactElement {
     indent = 16,
     onExpandedChange,
     onChange,
-    onSelectionChange,
     className,
     style,
     render,
@@ -226,7 +223,6 @@ export function TreeGrid(props: TreeGridProps): ReactElement {
     indent,
     ...(onExpandedChange === undefined ? {} : { onExpandedChange }),
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onSelectionChange === undefined ? {} : { onSelectionChange }),
   });
 
   const effectiveColumns = treeGridColumns({ columns, items });

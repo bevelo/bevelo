@@ -6,7 +6,7 @@ description: Custom elements expose the instance and its api directly — the on
 A connected element carries two getters: `element.instance` (the primitive instance the element owns) and `element.api` (the per-primitive api). Both throw if read before `connectedCallback` runs.
 
 ```html
-<ui-dialog id="confirm"></ui-dialog>
+<bevelo-dialog id="confirm"></bevelo-dialog>
 <button id="ask">Ask</button>
 
 <script>
@@ -14,7 +14,7 @@ A connected element carries two getters: `element.instance` (the primitive insta
   document.getElementById("ask").addEventListener("click", () => {
     dialog.api.open();
   });
-  dialog.addEventListener("ui-open-change", (event) => {
+  dialog.addEventListener("bevelo-open-change", (event) => {
     console.log("open?", event.detail);
   });
 </script>
@@ -24,4 +24,4 @@ A connected element carries two getters: `element.instance` (the primitive insta
 
 ## The rule, same as everywhere
 
-Reach for `api` only when attributes, properties and `ui-*` events cannot say what you need — an imperative scroll, a read of selection state without subscribing. Controlled properties plus events cover almost everything, keep state declarative, and survive server rendering; an imperative call does neither.
+Reach for `api` only when attributes, properties and `bevelo-*` events cannot say what you need — an imperative scroll, a read of selection state without subscribing. Controlled properties plus events cover almost everything, keep state declarative, and survive server rendering; an imperative call does neither.

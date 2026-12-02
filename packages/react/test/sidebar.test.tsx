@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Child } from "@bevelo/core";
 import { Sidebar, createSidebarController } from "../src/sidebar";
-import { SidebarNav, SidebarRoot } from "../src/sidebar-parts";
+import { SidebarNavPart, SidebarRootPart } from "../src/sidebar-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -155,9 +155,9 @@ describe("Sidebar", () => {
 
   it("renders the composition parts with the instance's attributes", () => {
     const view = render(
-      <SidebarRoot label="Parts">
-        <SidebarNav />
-      </SidebarRoot>,
+      <SidebarRootPart label="Parts">
+        <SidebarNavPart />
+      </SidebarRootPart>,
     );
     expect(view.container.querySelector("aside[data-part=sidebar]")).not.toBeNull();
     expect(view.container.querySelector("nav[data-part=nav]")?.getAttribute("aria-label")).toBe(

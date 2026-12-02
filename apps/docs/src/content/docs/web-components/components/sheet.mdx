@@ -18,8 +18,8 @@ import { UiSheetElement } from "@bevelo/web/elements/sheet";
 const sheet = new UiSheetElement();
 sheet.label = "Filters";
 sheet.side = "bottom";
-sheet.innerHTML = '<div class="stack"><ui-button label="Apply"></ui-button></div>';
-sheet.addEventListener("ui-open-change", (event) => {
+sheet.innerHTML = '<div class="stack"><bevelo-button label="Apply"></bevelo-button></div>';
+sheet.addEventListener("bevelo-open-change", (event) => {
   const [open, reason] = (event as CustomEvent).detail as [boolean, string];
   console.log(open, reason);
 });

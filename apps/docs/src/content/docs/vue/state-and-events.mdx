@@ -1,6 +1,6 @@
 ---
 title: State and events
-description: v-model, component events and their aliases, slots, compound parts, and controlled versus uncontrolled state.
+description: v-model, component events, slots, compound parts, and controlled versus uncontrolled state.
 ---
 
 Each Vue component declares its props, events and models from the primitive it wraps. Every option the primitive's schema declares is a prop; every callback option is a component event; every controlled value can bind with `v-model`. Vue renders the elements, and the primitive supplies their attributes and listeners.
@@ -41,7 +41,7 @@ The value prop keeps working beside the model: `:value` plus `@change` is the sa
 
 ## Events
 
-The primitive's callbacks are component events with the primitive's payload as their arguments: `onOpenChange(open)` is `@open-change`, `onSelect(id)` is `@select`. The schema names value events the DOM way (`@change`, `@input`, `@click`), and their aliases are emitted on the same gesture, so `@value-change` and `@change` both hear one change, once each.
+The primitive's callbacks are component events with the primitive's payload as their arguments: `onOpenChange(open)` is `@open-change`, `onSelect(id)` is `@select`. The schema names value events the DOM way (`@change`, `@input`, `@click`), and each event has that one name.
 
 ```vue
 <Slider v-model="level" @change="saveLevel" />
@@ -95,17 +95,17 @@ A component can also take description children through the `children` prop (`Chi
 
 ## Composition parts
 
-Every component that renders named parts also exports a composition surface from the barrel: an `XxxRoot` that creates the instance and provides it, and one component per part (`ItemDescription`, `MenuItem`, `DialogTitle`, …). Each part renders your element with the part's attributes and listeners on it: you write the markup, the part lends it the behaviour.
+Every component that renders named parts also exports a composition surface from the barrel: an `XxxRootPart` that creates the instance and provides it, and one component per part (`ItemDescriptionPart`, `MenuItemPart`, `DialogTitlePart`, …). Each part renders your element with the part's attributes and listeners on it: you write the markup, the part lends it the behaviour.
 
 ```vue
 <script setup>
-import { ItemRoot, ItemDescription } from "@bevelo/vue";
+import { ItemRootPart, ItemDescriptionPart } from "@bevelo/vue";
 </script>
 
 <template>
-  <ItemRoot description="the desc">
-    <ItemDescription>hello</ItemDescription>
-  </ItemRoot>
+  <ItemRootPart description="the desc">
+    <ItemDescriptionPart>hello</ItemDescriptionPart>
+  </ItemRootPart>
 </template>
 ```
 

@@ -20,17 +20,17 @@ import {
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 
 const choices = {
-  sideOffset: { label: "Side offset", values: ["4", "8", "16", "24"] },
+  offset: { label: "Offset", values: ["4", "8", "16", "24"] },
   alignOffset: { label: "Align offset", values: ["-16", "0", "16"] },
-  collisionPadding: { label: "Collision padding", values: ["8", "24", "48"] },
+  padding: { label: "Padding", values: ["8", "24", "48"] },
 }
 type Name = keyof typeof choices
 
 function Example() {
   const [offsets, setOffsets] = React.useState<Record<Name, string>>({
-    sideOffset: "8",
+    offset: "8",
     alignOffset: "0",
-    collisionPadding: "8",
+    padding: "8",
   })
 
   return (
@@ -39,9 +39,9 @@ function Example() {
         {(Object.keys(choices) as Name[]).map((name) => (
           <Select
             key={name}
-            items={choices[name].values}
+            options={choices[name].values.map((value) => ({ value, label: value }))}
             value={offsets[name]}
-            onValueChange={(next) =>
+            onChange={(next) =>
               next && setOffsets({ ...offsets, [name]: next })
             }
           >
@@ -67,9 +67,9 @@ function Example() {
         <PopoverTrigger>Delivery</PopoverTrigger>
         <PopoverContent
           align="start"
-          sideOffset={Number(offsets.sideOffset)}
+          offset={Number(offsets.offset)}
           alignOffset={Number(offsets.alignOffset)}
-          collisionPadding={Number(offsets.collisionPadding)}
+          padding={Number(offsets.padding)}
         >
           <PopoverTitle>Delivery window</PopoverTitle>
           <PopoverDescription>

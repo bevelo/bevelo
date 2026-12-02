@@ -22,7 +22,7 @@ export function Example() {
       <Listbox
         label="Fruit"
         options={options}
-        onValueChange={(next) => {
+        onChange={(next) => {
           if (Array.isArray(next)) {
             setValue(next.length === 0 ? "nothing selected" : next.join(", "));
           } else {

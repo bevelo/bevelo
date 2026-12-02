@@ -21,15 +21,9 @@ import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
 import { ToggleGroupScopeContext } from "./compound-helpers";
 import type { ToggleGroupScope } from "./compound-helpers";
-import { ToggleIcon as TogglePartsIcon } from "./toggle-parts";
+import { ToggleIconPart as TogglePartsIcon } from "./toggle-parts";
 
-/**
- * The props a toggle takes.
- *
- * `onChange` is the canonical event name; the kit's older `onPressedChange`
- * still works as an alias. Core folds the pair, so a host writes either name and
- * gets one call per gesture.
- */
+/** The props a toggle takes. */
 export type ToggleProps = {
   /** The host's value. A present value makes the toggle controlled. */
   pressed?: boolean;
@@ -50,8 +44,6 @@ export type ToggleProps = {
   icon?: ReactNode | readonly Child[];
   /** Reports the next value; the host owns what follows. */
   onChange?: (pressed: boolean) => void;
-  /** Older name for `onChange`; core folds the pair. */
-  onPressedChange?: (pressed: boolean) => void;
   /** Optional item value when used inside a toggle group. */
   value?: string;
   id?: string;
@@ -167,7 +159,6 @@ export function Toggle(props: ToggleProps): ReactNode {
     ariaLabel,
     labelledBy,
     onChange,
-    onPressedChange,
     value: _value,
     render,
     children,
@@ -184,7 +175,6 @@ export function Toggle(props: ToggleProps): ReactNode {
     ariaLabel: resolvedAriaLabel,
     labelledBy: labelledBy ?? "",
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onPressedChange === undefined ? {} : { onPressedChange }),
   };
   const handle = usePrimitive(togglePrimitive, options);
   const iconPart = usePart(handle as never, "icon", { children: iconContent(icon) });

@@ -1,5 +1,5 @@
 // The Solid table, on the headless primitive: the markup, the sort cycle, the
-// selection reports through the older onSelectionChange name, the roving cursor
+// selection report, the roving cursor
 // and the DOM focus the adapter moves, and the empty state.
 
 import { createSignal } from "solid-js";
@@ -80,24 +80,24 @@ describe("Solid Table", () => {
     expect(onSortChange).toHaveBeenLastCalledWith({ id: "name", direction: "asc" });
   });
 
-  it("reports a selection through onSelectionChange", () => {
-    const onSelectionChange = vi.fn<(ids: string[]) => void>();
+  it("reports a selection through onChange", () => {
+    const onChange = vi.fn<(ids: string[]) => void>();
     const host = renderView(() => (
-      <Table columns={COLUMNS} rows={ROWS} selection="multiple" onSelectionChange={onSelectionChange} />
+      <Table columns={COLUMNS} rows={ROWS} selection="multiple" onChange={onChange} />
     ));
     const box = row(host, "b")?.querySelector<HTMLElement>("[data-row-selection]");
     expect(box?.getAttribute("aria-label")).toBe("Select Beta");
     click(box as HTMLElement);
-    expect(onSelectionChange).toHaveBeenLastCalledWith(["b"]);
+    expect(onChange).toHaveBeenLastCalledWith(["b"]);
   });
 
   it("selects every enabled row from the select-all control", () => {
-    const onSelectionChange = vi.fn<(ids: string[]) => void>();
+    const onChange = vi.fn<(ids: string[]) => void>();
     const host = renderView(() => (
-      <Table columns={COLUMNS} rows={ROWS} selection="multiple" onSelectionChange={onSelectionChange} />
+      <Table columns={COLUMNS} rows={ROWS} selection="multiple" onChange={onChange} />
     ));
     click(host.querySelector('thead th[data-selection] [role="checkbox"]') as HTMLElement);
-    expect(onSelectionChange).toHaveBeenLastCalledWith(["a", "b", "d"]);
+    expect(onChange).toHaveBeenLastCalledWith(["a", "b", "d"]);
   });
 
   it("moves the tab stop with the arrows and focuses the landed row", async () => {

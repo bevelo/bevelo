@@ -29,7 +29,7 @@
     multiple
     options={toppings}
     placeholder="Choose toppings"
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>{log}</p>
 </div>

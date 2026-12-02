@@ -78,8 +78,6 @@ export type PrimitiveCommandOptions = {
     | undefined;
   /** Reports typing; required for a controlled query to be useful. */
   onInput?: ((query: string) => void) | undefined;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onQueryChange?: ((query: string) => void) | undefined;
   /** Overrides label+keyword matching. */
   filter?: CommandFilter | undefined;
   /** Host shortcut registry for registering `openShortcut`. */
@@ -243,7 +241,6 @@ export const commandPrimitive = definePrimitive<
     onRun: "callback",
     onOpenChange: "callback",
     onInput: "callback",
-    onQueryChange: "callback",
     filter: "callback",
     shortcuts: "value",
     openShortcut: "string",
@@ -251,7 +248,6 @@ export const commandPrimitive = definePrimitive<
     idSeed: "id",
   },
   live: ["active"],
-  aliasedAs: { onInput: ["onQueryChange"] },
   state: (options) => {
     const seed = options.id ?? "";
     const adapterSeed = options.idSeed ?? "";

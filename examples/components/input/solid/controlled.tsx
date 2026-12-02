@@ -15,7 +15,7 @@ export function Example() {
         label="Quantity"
         inputMode="numeric"
         value={value()}
-        onValueChange={(next) => {
+        onChange={(next) => {
           if (/^d*$/.test(next)) {
             setValue(next);
           }

@@ -1,5 +1,5 @@
 // The React table, on the headless primitive: the markup, the sort cycle, the
-// selection reports (including the older onSelectionChange name), the roving row
+// selection reports, the roving row
 // cursor and the DOM focus the adapter moves, the empty state and the transition
 // from no rows to rows (which must not change the hook order).
 
@@ -138,35 +138,18 @@ describe("React Table", () => {
     expect(onSortChange).toHaveBeenLastCalledWith(undefined);
   });
 
-  it("reports a selection through the older onSelectionChange name", () => {
-    const onSelectionChange = vi.fn<(ids: string[]) => void>();
-    const host = render(
-      createElement(Table, {
-        columns: COLUMNS,
-        rows: ROWS,
-        selection: "multiple",
-        onSelectionChange,
-      }),
-    );
-    const box = row(host, "b")?.querySelector<HTMLElement>("[data-row-selection]");
-    expect(box?.getAttribute("aria-label")).toBe("Select Beta");
-    click(box as HTMLElement);
-    expect(onSelectionChange).toHaveBeenCalledTimes(1);
-    expect(onSelectionChange).toHaveBeenLastCalledWith(["b"]);
-  });
-
   it("selects every enabled row from the select-all control, skipping disabled ones", () => {
-    const onSelectionChange = vi.fn<(ids: string[]) => void>();
+    const onChange = vi.fn<(ids: string[]) => void>();
     const host = render(
       createElement(Table, {
         columns: COLUMNS,
         rows: ROWS,
         selection: "multiple",
-        onSelectionChange,
+        onChange,
       }),
     );
     click(host.querySelector('thead th[data-selection] [role="checkbox"]') as HTMLElement);
-    expect(onSelectionChange).toHaveBeenLastCalledWith(["a", "b", "d"]);
+    expect(onChange).toHaveBeenLastCalledWith(["a", "b", "d"]);
   });
 
   it("shows the select-all as mixed and checked from the host's selection", () => {
@@ -207,19 +190,19 @@ describe("React Table", () => {
   });
 
   it("selects with Space and activates with Enter", () => {
-    const onSelectionChange = vi.fn<(ids: string[]) => void>();
+    const onChange = vi.fn<(ids: string[]) => void>();
     const onActivate = vi.fn<(id: string) => void>();
     const host = render(
       createElement(Table, {
         columns: COLUMNS,
         rows: ROWS,
         selection: "single",
-        onSelectionChange,
+        onChange,
         onActivate,
       }),
     );
     key(tabRow(host) as HTMLElement, " ");
-    expect(onSelectionChange).toHaveBeenLastCalledWith(["a"]);
+    expect(onChange).toHaveBeenLastCalledWith(["a"]);
     key(tabRow(host) as HTMLElement, "Enter");
     expect(onActivate).toHaveBeenLastCalledWith("a");
   });

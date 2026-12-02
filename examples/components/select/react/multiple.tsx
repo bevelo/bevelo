@@ -31,7 +31,7 @@ function Example() {
         multiple
         defaultValue={["en", "ja"]}
         placeholder="Select languages"
-        onValueChange={(value) => log(`value: ${JSON.stringify(value)}`)}
+        onChange={(value) => log(`value: ${JSON.stringify(value)}`)}
       >
         <SelectTrigger>
           <SelectValue>

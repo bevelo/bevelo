@@ -61,9 +61,7 @@ function Example() {
       items={items}
       mode="multiple"
       defaultValue={["updates", "website"]}
-      onValueChange={(value) =>
-        log(`${value.length} selected: ${value.join(", ")}`)
-      }
+      onSelect={(id) => log(`Toggled ${id}`)}
       defaultExpanded={["inbox", "projects"]}
     >
       <Items items={items} />

@@ -23,7 +23,7 @@ export function Example() {
         value={value()}
         items={themes}
         indicator={[icon("check")]}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p class="muted" data-log>selected: {value()}</p>
       <p class="muted">

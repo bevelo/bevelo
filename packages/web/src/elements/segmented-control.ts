@@ -1,4 +1,4 @@
-// <ui-segmented-control> — strict custom element: a single choice among a few
+// <bevelo-segmented-control> — strict custom element: a single choice among a few
 // adjacent segments with roving focus. Form-associated: the chosen value is
 // submitted under the host's `name`.
 //
@@ -10,10 +10,10 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiSegmentedControlElement = defineStrictElement(segmentedControlPrimitive, {
-  tag: "ui-segmented-control",
+  tag: "bevelo-segmented-control",
   form: formField("value", "selected"),
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, options }) => {
     const items = (options.items ?? []) as readonly PrimitiveSegmentedControlItem[];
@@ -28,6 +28,6 @@ export const UiSegmentedControlElement = defineStrictElement(segmentedControlPri
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-segmented-control": InstanceType<typeof UiSegmentedControlElement>;
+    "bevelo-segmented-control": InstanceType<typeof UiSegmentedControlElement>;
   }
 }

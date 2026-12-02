@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type FileInputRootProps = HeadlessRootPropsOf<typeof fileInputPrimitive>;
+export type FileInputRootPartProps = HeadlessRootPropsOf<typeof fileInputPrimitive>;
 
 const parts = createParts(fileInputPrimitive, {
   root: "div",
@@ -29,16 +29,16 @@ const parts = createParts(fileInputPrimitive, {
   "input-item-remove": "button",
 });
 
-export const FileInputRoot = parts.Root;
+export const FileInputRootPart = parts.Root;
 
 export const {
-  Input: FileInputInput,
-  InputInput: FileInputInputInput,
-  InputTrigger: FileInputInputTrigger,
-  InputDropzone: FileInputInputDropzone,
-  InputList: FileInputInputList,
-  InputItem: FileInputInputItem,
-  InputItemRemove: FileInputInputItemRemove,
+  Input: FileInputInputPart,
+  InputInput: FileInputInputInputPart,
+  InputTrigger: FileInputInputTriggerPart,
+  InputDropzone: FileInputInputDropzonePart,
+  InputList: FileInputInputListPart,
+  InputItem: FileInputInputItemPart,
+  InputItemRemove: FileInputInputItemRemovePart,
 } = parts;
 
 /** The `input` part. */

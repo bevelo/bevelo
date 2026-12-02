@@ -17,7 +17,7 @@
       PopupPlacementProps & {
         /** The panel's side and alignment in one; wins over `side` and `align`. */
         placement?: Placement | undefined;
-        /** Gap from the field; wins over `sideOffset`. */
+        /** Gap from the field. */
         offset?: number | undefined;
         /** The panel's arrow element, read on every position update. */
         arrow?: PositionElementOptions["arrow"];
@@ -72,10 +72,9 @@
     offset,
     side,
     align,
-    sideOffset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     arrow,
     arrowPadding,
     children,
@@ -97,10 +96,9 @@
       side,
       align,
       offset,
-      sideOffset,
       alignOffset,
-      collisionPadding,
-      collisionBoundary,
+      padding,
+      boundary,
       defaultPlacement: "bottom-start",
       defaultOffset: 4,
     }),
@@ -110,7 +108,7 @@
   const valueBound = bound(value);
   const _uid = $props.id();
   const handle = usePrimitive(datePickerPrimitive, () => {
-    const reportValue = split.options.onChange ?? split.options.onValueChange;
+    const reportValue = split.options.onChange;
     const reportOpen = split.options.onOpenChange;
     return {
       ...split.options,
@@ -122,7 +120,6 @@
         value = next;
         reportValue?.(next);
       },
-      onValueChange: undefined,
       onOpenChange: (next) => {
         open = next;
         reportOpen?.(next);

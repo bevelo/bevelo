@@ -39,8 +39,6 @@ export type TimeInputProps = {
   /** Render one "HH:MM" text field instead of two spinbuttons. */
   singleField?: boolean | undefined;
   onChange?: ((value: TimeValue | undefined) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: TimeValue | undefined) => void) | undefined;
   class?: string | undefined;
   className?: string | undefined;
   style?: JSX.CSSProperties | string | undefined;
@@ -63,7 +61,6 @@ const OPTION_KEYS = [
   "hour12",
   "singleField",
   "onChange",
-  "onValueChange",
   "render",
 ] as const;
 
@@ -81,9 +78,7 @@ export function TimeInput(props: TimeInputProps): JSX.Element {
     label: local.label ?? "Time",
     hour12: local.hour12 === true,
     singleField: local.singleField === true,
-    // Both names go in; the kernel folds the alias and calls it once.
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
   });
   const handle = usePrimitive(timeInputPrimitive, optionsOf);
   const state = (): TimeInputPartState => handle.state() as unknown as TimeInputPartState;

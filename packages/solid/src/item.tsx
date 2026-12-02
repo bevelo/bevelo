@@ -240,11 +240,11 @@ export function Item(props: ItemProps): JSX.Element {
 }
 
 export {
-  ItemContent,
-  ItemDescription,
-  ItemLeading,
-  ItemMeta,
-  ItemRoot,
-  ItemTitle,
-  ItemTrailing,
+  ItemContentPart,
+  ItemDescriptionPart,
+  ItemLeadingPart,
+  ItemMetaPart,
+  ItemRootPart,
+  ItemTitlePart,
+  ItemTrailingPart,
 } from "./item-parts";

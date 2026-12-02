@@ -18,7 +18,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type ComboboxRootProps = HeadlessRootPropsOf<typeof comboboxPrimitive>;
+export type ComboboxRootPartProps = HeadlessRootPropsOf<typeof comboboxPrimitive>;
 
 const parts = createParts(comboboxPrimitive, {
   root: "div",
@@ -32,12 +32,12 @@ const parts = createParts(comboboxPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const ComboboxRoot = Object.assign(parts.Root, { displayName: "ComboboxRoot" });
+export const ComboboxRootPart = Object.assign(parts.Root, { displayName: "ComboboxRootPart" });
 
-export const ComboboxCreate = parts.Create;
-export const ComboboxIcon = parts.Icon;
-export const ComboboxLabel = parts.Label;
-export const ComboboxIndicator = parts.Indicator;
-export const ComboboxStatus = parts.Status;
-export const ComboboxTrigger = parts.Trigger;
-export const ComboboxClear = parts.Clear;
+export const ComboboxCreatePart = parts.Create;
+export const ComboboxIconPart = parts.Icon;
+export const ComboboxLabelPart = parts.Label;
+export const ComboboxIndicatorPart = parts.Indicator;
+export const ComboboxStatusPart = parts.Status;
+export const ComboboxTriggerPart = parts.Trigger;
+export const ComboboxClearPart = parts.Clear;

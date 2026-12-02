@@ -81,7 +81,7 @@ export type TooltipProps = PopupPlacementProps & {
   anchor?: (() => Element | undefined) | undefined;
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
-  /** Gap between the anchor and the bubble, in pixels. `sideOffset` is the same number. */
+  /** Gap between the anchor and the bubble, in pixels. */
   offset?: number | undefined;
   /**
    * Distance kept between the arrow and the bubble's corners when the arrow
@@ -129,10 +129,9 @@ export function Tooltip(props: TooltipProps): ReactNode {
     offset: offsetProp,
     side,
     align,
-    sideOffset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     arrow,
     arrowPadding,
     container,
@@ -170,10 +169,9 @@ export function Tooltip(props: TooltipProps): ReactNode {
     ...(side === undefined ? {} : { side }),
     ...(align === undefined ? {} : { align }),
     ...(offsetProp === undefined ? {} : { offset: offsetProp }),
-    ...(sideOffset === undefined ? {} : { sideOffset }),
     ...(alignOffset === undefined ? {} : { alignOffset }),
-    ...(collisionPadding === undefined ? {} : { collisionPadding }),
-    ...(collisionBoundary === undefined ? {} : { collisionBoundary }),
+    ...(padding === undefined ? {} : { padding }),
+    ...(boundary === undefined ? {} : { boundary }),
     ...(arrow === undefined ? {} : { arrow }),
     ...(arrowPadding === undefined ? {} : { arrowPadding }),
     canHover: hoverCapability,

@@ -32,7 +32,7 @@ Menu is a panel of commands anchored to a trigger the host owns. The host render
 Submenus are separate layers: Escape closes one level per press, an outside press closes the submenu and the panel together, and hover opens a submenu through the injected `schedule` after `hoverDelay`. In React, `MenuTrigger`/`MenuContent`/`MenuItem` are markers read once into the item model — labels are flattened to text, markup belongs in the icon slot.
 
 <ComponentExample name="menu/basic"
-  caption={"A trigger button opens a panel of commands. MenuGroup labels a related set, MenuItem takes a shortcut hint, and onAction reports the value of the chosen command before the panel closes."} />
+  caption={"A trigger button opens a panel of commands. MenuGroup labels a related set, MenuItem takes a shortcut hint, and onSelect reports the value of the chosen command before the panel closes."} />
 
 ## Keyboard
 

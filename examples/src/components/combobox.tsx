@@ -38,7 +38,7 @@ export const doc: ComponentDoc = {
     "Focus never leaves the input. Options carry no tabindex; the active one is announced through aria-activedescendant, and a mouse press on an option selects without moving the caret.",
     "The field's text and the query are not the same thing. After a selection the input shows the option's label, and the filter treats \"text equals the selected label\" as an empty query, so reopening the panel lists every option instead of only the selected one.",
     "There is no placeholder prop: the field is empty until something is typed or a value is selected, and label is an aria-label only, with no visible label element.",
-    "A present value makes selection controlled; a present inputValue makes the text controlled. The component reports typing through onInputChange and never rewrites a controlled inputValue, so a host that does not apply it will see the field snap back.",
+    "A present value makes selection controlled; a present inputValue makes the text controlled. The component reports typing through onInput and never rewrites a controlled inputValue, so a host that does not apply it will see the field snap back.",
     "options group by their group field, but only consecutive runs share a role=group container; reordering the array can split one heading into two.",
     "Selection is single-value only. Multi-value entry needs chips and a different keyboard contract, which this component does not have.",
     "The panel is portalled and positioned under the input. It is closed and cannot be opened while disabled, and aria-expanded follows the panel.",
@@ -62,7 +62,7 @@ export const doc: ComponentDoc = {
                 { value: "cherry", label: "Cherry" },
                 { value: "durian", label: "Durian", disabled: true },
               ]}
-              onValueChange={(next) => setValue(next ?? "")}
+              onChange={(next) => setValue(next ?? "")}
             />
             <p className="muted" data-log>
               value: {value}
@@ -89,7 +89,7 @@ export const doc: ComponentDoc = {
                 { value: "blueberry", label: "Blueberry", group: "Berries" },
                 { value: "basil", label: "Basil" },
               ]}
-              onValueChange={(next) => setValue(next ?? "none")}
+              onChange={(next) => setValue(next ?? "none")}
             />
             <p className="muted" data-log>
               value: {value}
@@ -118,11 +118,11 @@ export const doc: ComponentDoc = {
               value={value}
               inputValue={text}
               options={options}
-              onValueChange={(next) => {
+              onChange={(next) => {
                 setValue(next ?? "");
                 setText(options.find((option) => option.value === next)?.label ?? "");
               }}
-              onInputChange={setText}
+              onInput={setText}
             />
             <p className="muted" data-log>
               value: {value} — typed: {text}
@@ -152,7 +152,7 @@ export const doc: ComponentDoc = {
               filter={(option, query) =>
                 option.label.toLowerCase().startsWith(query.toLowerCase())
               }
-              onValueChange={(next) => setValue(next ?? "none")}
+              onChange={(next) => setValue(next ?? "none")}
             />
             <p className="muted" data-log>
               value: {value}

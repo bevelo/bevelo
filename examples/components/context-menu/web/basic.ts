@@ -2,7 +2,7 @@ import "@bevelo/web/elements/context-menu";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
-  const menu = document.createElement("ui-context-menu");
+  const menu = document.createElement("bevelo-context-menu");
   menu.label = "File actions";
   menu.items = [
     { id: "open", label: "Open" },
@@ -15,6 +15,6 @@ export function mount(root: HTMLElement) {
   region.style.border = "1px dashed currentColor";
   region.textContent = "Right click this area";
   menu.append(region);
-  menu.addEventListener("ui-select", (event) => log(root, "chose " + event.detail));
+  menu.addEventListener("bevelo-select", (event) => log(root, "chose " + event.detail));
   root.append(menu);
 }

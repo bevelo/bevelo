@@ -124,7 +124,7 @@ Set `disabled` on the control or on one item. Disabled items can't be focused or
 
 ## Controlled
 
-Pass `value` and update it in `onValueChange`. Call `details.cancel()` in the callback to keep the current value. A [controller](#controller) from `createSegmentedControlController()` checks an item from anywhere, like the Show Month button below. Create one controller per mounted control.
+Pass `value` and update it in `onChange`. Call `details.cancel()` in the callback to keep the current value. A [controller](#controller) from `createSegmentedControlController()` checks an item from anywhere, like the Show Month button below. Create one controller per mounted control.
 
 <ComponentExample
   name="segmented-control/controlled"

@@ -368,7 +368,7 @@ function Checkout() {
             defaultValue={3}
             min={1}
             max={14}
-            onValueChange={(value) => setNights(value ?? 1)}
+            onChange={(value) => setNights(value ?? 1)}
           />
         </TileField>
         <TileField label="Cabin">
@@ -376,7 +376,7 @@ function Checkout() {
             label="Cabin"
             options={cabinOptions}
             defaultValue="balcony"
-            onValueChange={(value) => {
+            onChange={(value) => {
               if (typeof value === "string") {
                 setCabin(value);
               }
@@ -386,7 +386,7 @@ function Checkout() {
       </div>
       <p className="tile-note">{nights + " nights, cabin chosen"}</p>
       <p className="tile-big">{"£" + (nights * rate).toLocaleString("en-GB")}</p>
-      <Button label="Pay deposit" onPress={() => undefined} />
+      <Button label="Pay deposit" onClick={() => undefined} />
     </div>
   );
 }
@@ -396,7 +396,7 @@ function Verify() {
   return (
     <div className="tile-form tile-centre">
       <TileField label="Verification code">
-        <OtpInput label="Verification code" onValueChange={setCode} />
+        <OtpInput label="Verification code" onChange={setCode} />
       </TileField>
       <p className="tile-note" data-log>
         {code === "" ? "six digits, any order" : "typed " + code.length + " of 6"}
@@ -410,7 +410,7 @@ function FlightSearch() {
   return (
     <div className="tile-form">
       <TileField label="Airport">
-        <Autocomplete label="Airport" options={airportNames} onValueChange={setPicked} />
+        <Autocomplete label="Airport" options={airportNames} onChange={setPicked} />
       </TileField>
       <p className="tile-note" data-log>
         {picked}
@@ -424,7 +424,7 @@ function Alerts() {
   return (
     <div className="tile-form">
       <TileField label="Alerts">
-        <CheckboxGroup label="Alerts" items={alertItems} value={chosen} onValueChange={setChosen} />
+        <CheckboxGroup label="Alerts" items={alertItems} value={chosen} onChange={setChosen} />
       </TileField>
       <p className="tile-note">
         {chosen.length === 0 ? "nothing selected" : chosen.length + " of " + alertItems.length + " on"}
@@ -441,7 +441,7 @@ function NewPassword() {
       <TileField label="New password">
         <PasswordInput
           label="New password"
-          onValueChange={(value) => {
+          onChange={(value) => {
             setLength(value.length);
             setHasDigit(/\d/.test(value));
           }}
@@ -465,7 +465,7 @@ function Nights() {
         defaultValue={2}
         min={1}
         max={9}
-        onValueChange={(value) => setNights(value ?? 1)}
+        onChange={(value) => setNights(value ?? 1)}
       />
       <p className="tile-big">{nights}</p>
     </div>
@@ -482,7 +482,7 @@ function Amenities() {
           multiple
           options={amenityOptions}
           placeholder="Choose any"
-          onValueChange={(value) => setChosen(Array.isArray(value) ? value : [])}
+          onChange={(value) => setChosen(Array.isArray(value) ? value : [])}
         />
       </TileField>
       <p className="tile-note">{chosen.length === 0 ? "no must-haves yet" : chosen.join(", ")}</p>
@@ -493,7 +493,7 @@ function Amenities() {
 function AutoCheckIn() {
   return (
     <div className="tile-form tile-centre">
-      <Switch label="Check in on time" defaultChecked onCheckedChange={() => undefined} />
+      <Switch label="Check in on time" defaultChecked onChange={() => undefined} />
       <p className="tile-note">We file the boarding pass for you.</p>
     </div>
   );
@@ -511,7 +511,7 @@ function FareRange() {
         min={60}
         max={600}
         step={20}
-        onValueChange={setFare}
+        onChange={setFare}
       />
     </div>
   );
@@ -549,7 +549,7 @@ function Cabin() {
           label="Cabin"
           value={cabin}
           items={cabinOptions}
-          onValueChange={setCabin}
+          onChange={setCabin}
         />
       </TileField>
       <p className="tile-big">
@@ -581,7 +581,7 @@ function RoomType() {
           label="Room"
           options={roomOptions}
           value={room}
-          onValueChange={(value) => {
+          onChange={(value) => {
             if (typeof value === "string") {
               setRoom(value);
             }
@@ -608,10 +608,10 @@ function Bags() {
           value={bags}
           min={0}
           max={4}
-          onValueChange={(value) => setBags(value ?? 0)}
+          onChange={(value) => setBags(value ?? 0)}
         />
       </TileField>
-      <Checkbox label="Priority handling" checked={priority} onCheckedChange={setPriority} />
+      <Checkbox label="Priority handling" checked={priority} onChange={setPriority} />
       <p className="tile-note" data-log>
         {"£" + fee + " for " + bags + (bags === 1 ? " bag" : " bags")}
       </p>
@@ -643,7 +643,7 @@ function Invite() {
           </div>
           <DialogActions>
             <DialogClose>Cancel</DialogClose>
-            <Button label="Send invite" onPress={() => setSent(true)} />
+            <Button label="Send invite" onClick={() => setSent(true)} />
           </DialogActions>
         </DialogContent>
       </Dialog>
@@ -696,7 +696,7 @@ function Schedule() {
               <DatePicker
                 label="Date"
                 defaultValue={civil(2026, 4, 12)}
-                onValueChange={(date) => {
+                onChange={(date) => {
                   if (date !== undefined) {
                     setAt(date.day + "/0" + date.month);
                   }
@@ -1370,7 +1370,7 @@ function Pages() {
   const [page, setPage] = useState(3);
   return (
     <div className="tile-form tile-centre">
-      <Pagination page={page} pageCount={8} onPageChange={setPage} />
+      <Pagination page={page} pageCount={8} onChange={setPage} />
       <p className="tile-note" data-log>
         {"page " + page + " of 8"}
       </p>
@@ -1387,7 +1387,7 @@ function Order() {
         multiple
         options={fruitOptions}
         defaultValue={["apple"]}
-        onValueChange={(next) => setChosen(Array.isArray(next) ? next : [])}
+        onChange={(next) => setChosen(Array.isArray(next) ? next : [])}
       />
       <p className="tile-note">{chosen.length + " chosen"}</p>
     </div>
@@ -1445,10 +1445,10 @@ function TenThousand() {
           label="Jump to track"
           value={draft}
           inputMode="numeric"
-          onValueChange={setDraft}
+          onChange={setDraft}
           onEnter={jump}
         />
-        <Button label="Jump" onPress={jump} />
+        <Button label="Jump" onClick={jump} />
       </div>
       <VirtualList
         ref={listElement}
@@ -1599,10 +1599,10 @@ function ChapterPrompt() {
         placeholder="Type to add a chapter"
         tokens={tokens}
         suggestions={chapterNames}
-        onTokensChange={setTokens}
+        onChange={setTokens}
       />
       <div className="cp-foot">
-        <Button label="Ask" onPress={ask} />
+        <Button label="Ask" onClick={ask} />
         <p className="tile-note" data-log>
           {asked}
         </p>
@@ -1635,7 +1635,7 @@ function Throw() {
       <Carousel
         label="Fares"
         children={[throwSlide("£180", "return"), throwSlide("£240", "return"), throwSlide("£310", "return")]}
-        onIndexChange={setIndex}
+        onChange={setIndex}
         loop
       />
       <p className="tile-note" data-log>
@@ -1664,7 +1664,7 @@ function Gauge() {
           { value: "3", label: "75%" },
           { value: "4", label: "100%" },
         ]}
-        onValueChange={setQuarter}
+        onChange={setQuarter}
       />
     </div>
   );
@@ -1696,7 +1696,7 @@ function Dock() {
           { value: "week", label: "Week" },
           { value: "month", label: "Month" },
         ]}
-        onValueChange={setRange}
+        onChange={setRange}
       />
       <p className="tile-note" data-log>
         {"last " + range}
@@ -1821,7 +1821,7 @@ function MotionCanvas() {
           min={2}
           max={28}
           value={radius}
-          onValueChange={setRadius}
+          onChange={setRadius}
         />
       </TileField>
       <p className="tile-note" data-log>
@@ -2029,7 +2029,7 @@ function PageTheme() {
         label="Page theme"
         value={scheme}
         items={pageSchemes}
-        onValueChange={setScheme}
+        onChange={setScheme}
       />
       <div className="th-card">
         <span className="th-bar" aria-hidden="true" />
@@ -2601,7 +2601,7 @@ function CitySearch() {
           label="City"
           options={cities}
           filter={(option, query) => fold(option).includes(fold(query))}
-          onValueChange={setPicked}
+          onChange={setPicked}
         />
       </TileField>
       <p className="tile-note" data-log>
@@ -2626,7 +2626,7 @@ function NumberFormat() {
             const parsed = Number(text.replace(/[^0-9.]/g, ""));
             return Number.isFinite(parsed) ? parsed : undefined;
           }}
-          onValueChange={setValue}
+          onChange={setValue}
         />
       </TileField>
       <p className="tile-note" data-log>
@@ -2651,7 +2651,7 @@ function Stay() {
           <DatePicker
             label="Check in"
             defaultValue={checkIn}
-            onValueChange={(date) => {
+            onChange={(date) => {
               if (date !== undefined) {
                 setCheckIn(date);
               }
@@ -2662,7 +2662,7 @@ function Stay() {
           <DatePicker
             label="Check out"
             defaultValue={checkOut}
-            onValueChange={(date) => {
+            onChange={(date) => {
               if (date !== undefined) {
                 setCheckOut(date);
               }
@@ -2682,7 +2682,7 @@ function Ryokan() {
   const [stars, setStars] = useState(4);
   return (
     <div className="tile-form tile-centre">
-      <Rating label="Ryokan rating" value={stars} onValueChange={setStars} />
+      <Rating label="Ryokan rating" value={stars} onChange={setStars} />
       <p className="tile-note" data-log>
         {stars + " of 5"}
       </p>
@@ -2710,7 +2710,7 @@ function Departure() {
           locale="en-GB"
           defaultValue={civil(2026, 4, 12)}
           onInvalid={setTyped}
-          onValueChange={(date) =>
+          onChange={(date) =>
             setTyped(date === undefined ? "empty" : date.day + "/0" + date.month + "/" + date.year)
           }
         />
@@ -2776,7 +2776,7 @@ function ShortcutSheet() {
     <div className="tile-form">
       <div className="shortcut-head">
         <span className="tile-label">Palette scope</span>
-        <Switch ariaLabel="Palette scope" checked={paletteOn} onCheckedChange={setPaletteOn} />
+        <Switch ariaLabel="Palette scope" checked={paletteOn} onChange={setPaletteOn} />
       </div>
       <div className="shortcut-sheet" data-shortcut-sheet="">
         {rows.map((row) => (
@@ -2861,14 +2861,14 @@ function SpokenRate() {
         label="Amount in pounds"
         inputMode="decimal"
         value={draft}
-        onValueChange={setDraft}
+        onChange={setDraft}
         onEnter={() => say(Number(draft))}
       />
       <div className="sp-foot">
         <Switch
           ariaLabel="Announce assertively"
           checked={assertive}
-          onCheckedChange={setAssertive}
+          onChange={setAssertive}
         />
         <span className="sp-priority">
           {assertive ? "Assertive: interrupts" : "Polite: waits its turn"}
@@ -2924,7 +2924,7 @@ function SchemeScope() {
           { value: "dark", label: "Dark" },
           { value: "auto", label: "Auto" },
         ]}
-        onValueChange={choose}
+        onChange={choose}
       />
       {/* data-theme is the kit's own per-section override: every token is a
           light-dark() pair, so this element and its children resolve to the
@@ -2983,7 +2983,7 @@ function Volume() {
   const [volume, setVolume] = useState(64);
   return (
     <div className="tile-form tile-centre">
-      <Slider label="Volume" defaultValue={64} onValueChange={setVolume} />
+      <Slider label="Volume" defaultValue={64} onChange={setVolume} />
       <p className="tile-big">{volume + "%"}</p>
     </div>
   );
@@ -3004,7 +3004,7 @@ function Formatting() {
             { value: "italic", label: "Italic" },
             { value: "strike", label: "Strike" },
           ]}
-          onValueChange={setMarks}
+          onChange={setMarks}
         />
         <ToggleGroup
           label="Alignment"
@@ -3014,7 +3014,7 @@ function Formatting() {
             { value: "center", label: "Middle" },
             { value: "right", label: "Right" },
           ]}
-          onValueChange={setAlign}
+          onChange={setAlign}
         />
       </div>
       <p
@@ -3039,7 +3039,7 @@ function HotelSaved() {
       <Toggle
         label={saved ? "Saved for later" : "Save it for later"}
         pressed={saved}
-        onPressedChange={setSaved}
+        onChange={setSaved}
       />
       <p className="tile-note">{saved ? "kept in your list" : "nothing kept yet"}</p>
     </div>
@@ -3097,14 +3097,14 @@ function Promo() {
           value={code}
           invalid={error !== ""}
           describedBy="promo-note"
-          onValueChange={(next) => {
+          onChange={(next) => {
             setCode(next);
             setApplied(null);
             setError("");
           }}
           onEnter={apply}
         />
-        <Button label="Apply" onPress={apply} />
+        <Button label="Apply" onClick={apply} />
       </div>
       {error === "" ? (
         <p className="tile-note" id="promo-note" data-log>
@@ -3773,13 +3773,13 @@ function Tokens() {
         placeholder="Type to add a scope"
         tokens={scopes}
         suggestions={tokenScopes}
-        onTokensChange={setScopes}
+        onChange={setScopes}
       />
-      <Button label="Create token" onPress={create} />
+      <Button label="Create token" onClick={create} />
       {tokens.length === 0 ? (
         <div className="tk-empty">
           <p className="tile-note">No active tokens</p>
-          <Button label="Restore tokens" onPress={restore} />
+          <Button label="Restore tokens" onClick={restore} />
         </div>
       ) : (
         <ul className="tk-cards">
@@ -4185,7 +4185,7 @@ function LineComments() {
                         bubbles.current.set(line.n, handle);
                       }
                     }}
-                    onValueChange={setDraft}
+                    onChange={setDraft}
                   />
                   <div className="lnc-actions">
                     <button
@@ -4289,7 +4289,7 @@ function Assignee() {
                 placeholder="Assign to…"
                 value={query}
                 controller={field}
-                onValueChange={setQuery}
+                onChange={setQuery}
                 onEnter={() => {
                   const first = matches[0];
                   choose(first === undefined ? null : first.id);
@@ -4550,13 +4550,13 @@ function ReadingGoal() {
             value={target}
             min={1}
             max={99}
-            onValueChange={setTarget}
+            onChange={setTarget}
           />
         </TileField>
-        <Button label="Finish one" onPress={() => setRead((count) => count + 1)} />
+        <Button label="Finish one" onClick={() => setRead((count) => count + 1)} />
       </div>
       <TileField label="Last book">
-        <Rating label="Last book rating" value={stars} onValueChange={setStars} />
+        <Rating label="Last book rating" value={stars} onChange={setStars} />
       </TileField>
       <p className="tile-note" data-log>
         {done + " of " + goal + " read · " + stars + " of 5 stars"}
@@ -4624,7 +4624,7 @@ function FolderImport() {
         label="Files to import"
         multiple
         dropzone
-        onFilesChange={(chosen) => {
+        onChange={(chosen) => {
           setFiles(
             chosen.map((file, index) => ({
               id: "f" + String(index),
@@ -4839,7 +4839,7 @@ function NewReleases() {
         label="New releases"
         loop
         index={index}
-        onIndexChange={setIndex}
+        onChange={setIndex}
         children={releases.map((release) => ({
           tag: "div",
           key: release.id,
@@ -4921,7 +4921,7 @@ function Seasons() {
         id="sink-seasons"
         type="single"
         value={open}
-        onValueChange={(next) => setOpen([...next])}
+        onChange={(next) => setOpen([...next])}
         items={podcastSeasons.map((season) => ({
           value: season.value,
           label: season.label + " · " + season.meta,
@@ -4979,7 +4979,7 @@ function PlaylistGenres() {
         label="Add a genre"
         value={value}
         options={genreOptions}
-        onValueChange={(next) => {
+        onChange={(next) => {
           if (next !== undefined) add(next);
         }}
       />
@@ -5143,7 +5143,7 @@ function OfflineSync() {
                 label={node.label}
                 checked={value === "on"}
                 indeterminate={value === "mixed"}
-                onCheckedChange={() => {
+                onChange={() => {
                   setChecked((current) => toggleChecked(node, current));
                 }}
               />
@@ -5354,7 +5354,7 @@ function RenamePlaylist() {
                     defaultValue={draft}
                     ref={fieldElement}
                     controller={field}
-                    onValueChange={setDraft}
+                    onChange={setDraft}
                     onEnter={() => {
                       commit(row.id);
                     }}
@@ -5465,7 +5465,7 @@ function HiddenPassage() {
         label="Find in the chapter"
         placeholder={"Try \u201cbrass key\u201d"}
         value={query}
-        onValueChange={search}
+        onChange={search}
       />
       <p className="tile-note" data-log>
         {found
@@ -5543,8 +5543,8 @@ function BookSearch() {
         options={items}
         loading={loading}
         filter={() => true}
-        onQueryChange={search}
-        onValueChange={(value) => {
+        onInput={search}
+        onChange={(value) => {
           setQuery(value);
           const match = catalog.find((book) => book.label === value);
           if (match !== undefined) {
@@ -6504,7 +6504,7 @@ function DayStack() {
         label="Day"
         value={day}
         items={dayKeys.map((key) => ({ value: key, label: dayLabels[key].slice(0, 3) }))}
-        onValueChange={(value) => {
+        onChange={(value) => {
           const next = dayKeys.find((key) => key === value);
           if (next !== undefined) {
             setDay(next);
@@ -6650,7 +6650,7 @@ function SwatchGrid() {
         label="Palette"
         value={palette}
         items={paletteKeys.map((key) => ({ value: key, label: paletteLabels[key] }))}
-        onValueChange={(value) => {
+        onChange={(value) => {
           const next = paletteKeys.find((key) => key === value);
           if (next !== undefined) {
             setPalette(next);
@@ -7244,7 +7244,7 @@ function Band() {
           </ul>
         </div>
       </div>
-      <Button label="Pull 60px" onPress={nudge} />
+      <Button label="Pull 60px" onClick={nudge} />
       <p className="tile-note" data-log>
         {note}
       </p>
@@ -7703,7 +7703,7 @@ function Typeahead() {
           label="Currency"
           value={value}
           options={currencyRows.map((row) => ({ value: row.code, label: row.code + " · " + row.name }))}
-          onValueChange={(next) => {
+          onChange={(next) => {
             if (next !== undefined) choose(next);
           }}
         />
@@ -7882,7 +7882,7 @@ function KeyGrid() {
     <div className="tile-form">
       <div className="shortcut-head">
         <span className="tile-label">Editor scope</span>
-        <Switch ariaLabel="Editor scope" checked={editorOn} onCheckedChange={setEditorOn} />
+        <Switch ariaLabel="Editor scope" checked={editorOn} onChange={setEditorOn} />
       </div>
       <div className="kb-grid" ref={grid} role="group" aria-label="Keyboard" onKeyDown={onKeyDown}>
         {keyRows.map((row, rowIndex) => (
@@ -8126,15 +8126,15 @@ function StopList() {
           options={remaining.map((stop) => ({ value: stop.value, label: stop.label }))}
           value={picked}
           inputValue={query}
-          onInputChange={setQuery}
-          onValueChange={drop}
+          onInput={setQuery}
+          onChange={drop}
         />
       </TileField>
       <div className="ls-timeline">
         <Timeline label="Walking tour" items={items} />
       </div>
       <div className="ls-foot">
-        <Button label="Restore all" onPress={restore} />
+        <Button label="Restore all" onClick={restore} />
         <p className="tile-note" data-log>
           {note}
         </p>
@@ -8264,10 +8264,10 @@ function ParseDate() {
         label="Locale"
         value={locale}
         items={dateLocales.map((row) => ({ value: row.value, label: row.label }))}
-        onValueChange={setLocale}
+        onChange={setLocale}
       />
       <TileField label={"A date, written " + locale}>
-        <Input label={"A date, written " + locale} value={draft} onValueChange={setDraft} />
+        <Input label={"A date, written " + locale} value={draft} onChange={setDraft} />
       </TileField>
       <p className="pd-order">
         <span className="tile-label">Field order</span>
@@ -8389,7 +8389,7 @@ function SchengenNights() {
         value={days}
         min={1}
         max={90}
-        onValueChange={(value) => setDays(value ?? 1)}
+        onChange={(value) => setDays(value ?? 1)}
       />
       <p className="tile-big">{days}</p>
       <p className="tile-note" data-log>

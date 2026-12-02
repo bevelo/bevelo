@@ -69,7 +69,7 @@ export const doc: ComponentDoc = {
               options={sizes}
               defaultValue="medium"
               clearable
-              onValueChange={(value) => setLog("value: " + (value === undefined ? "cleared" : String(value)))}
+              onChange={(value) => setLog("value: " + (value === undefined ? "cleared" : String(value)))}
               onOpenChange={(open) => setLog(open ? "panel opened" : "panel closed")}
               onClear={() => setLog("cleared through the ×")}
             />
@@ -82,7 +82,7 @@ export const doc: ComponentDoc = {
       id: "select-controlled",
       title: "Controlled",
       description:
-        "The host owns value and applies what onValueChange reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here.",
+        "The host owns value and applies what onChange reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here.",
       render() {
         // `null` is "controlled and empty", which is different from `undefined`
         // (uncontrolled) — the distinction the select's value prop is built on.
@@ -93,7 +93,7 @@ export const doc: ComponentDoc = {
               label="Controlled size"
               options={sizes}
               value={value}
-              onValueChange={(next) => setValue(next ?? null)}
+              onChange={(next) => setValue(next ?? null)}
             />
             <p data-log>value: {value === null ? "nothing selected" : String(value)}</p>
           </div>
@@ -114,7 +114,7 @@ export const doc: ComponentDoc = {
               multiple
               options={toppings}
               placeholder="Choose toppings"
-              onValueChange={(value) =>
+              onChange={(value) =>
                 setLog(Array.isArray(value) && value.length > 0 ? value.join(", ") : "nothing chosen")
               }
             />
@@ -137,7 +137,7 @@ export const doc: ComponentDoc = {
               options={produce}
               placeholder="Pick one"
               placement="bottom-start"
-              onValueChange={(value) => setLog(value === undefined ? "nothing chosen" : String(value))}
+              onChange={(value) => setLog(value === undefined ? "nothing chosen" : String(value))}
             />
             <p data-log>{log}</p>
           </div>

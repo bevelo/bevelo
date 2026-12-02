@@ -1,7 +1,7 @@
 import "@bevelo/web/elements/timeline";
 
 export function mount(root: HTMLElement) {
-  const timeline = document.createElement("ui-timeline");
+  const timeline = document.createElement("bevelo-timeline");
   timeline.label = "Deployment";
   timeline.items = [
     { id: "build", title: "Build", status: "complete", time: "10:02" },

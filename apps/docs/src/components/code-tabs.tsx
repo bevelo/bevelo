@@ -105,7 +105,7 @@ function CodeBlockTabs({
         data-copy-scope=""
         items={tabs.map((tab) => ({ value: tab.value, label: tab.value }))}
         value={value}
-        onValueChange={(next) => {
+        onChange={(next) => {
           if (next) {
             packageManager.set(next as typeof value);
           }
@@ -171,7 +171,7 @@ function PackageManagerSelect({
       <Select
         items={items}
         value={value}
-        onValueChange={(next) => {
+        onChange={(next) => {
           if (next) {
             packageManager.set(next as typeof value);
           }
@@ -184,7 +184,7 @@ function PackageManagerSelect({
         >
           <SelectValue />
         </SelectTrigger>
-        <SelectContent align="start" sideOffset={6} className="min-w-32">
+        <SelectContent align="start" offset={6} className="min-w-32">
           {items.map((item) => (
             <SelectItem
               key={item.value}
@@ -230,7 +230,7 @@ function StyleTabs({ children }: { children?: ReactNode }) {
           { value: "tailwind", label: "Tailwind" },
         ]}
         value={value}
-        onValueChange={(next) => {
+        onChange={(next) => {
           if (next) {
             styling.set(next as typeof value);
           }
@@ -282,7 +282,7 @@ function FrameworkTabs({
         data-copy-scope=""
         items={items}
         value={framework}
-        onValueChange={(next) =>
+        onChange={(next) =>
           next && isFramework(next) && setFramework(next)
         }
         className="flex flex-col [&_[data-prompt-bar]]:hidden"
@@ -291,7 +291,7 @@ function FrameworkTabs({
           <Select
             items={frameworkItems}
             value={framework}
-            onValueChange={(next) =>
+            onChange={(next) =>
               typeof next === "string" && isFramework(next) && setFramework(next)
             }
           >
@@ -302,7 +302,7 @@ function FrameworkTabs({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent align="start" sideOffset={6} className="min-w-44">
+            <SelectContent align="start" offset={6} className="min-w-44">
               {frameworkItems.map(({ value, label }) => (
                 <SelectItem key={value} value={value}>
                   {label}

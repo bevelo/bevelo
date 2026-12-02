@@ -64,7 +64,7 @@ import {
 
 function CoverPhoto({ src }: { src: string }) {
   return (
-    <ImageCropper aria-label="Cover photo" src={src} aspectRatio={3}>
+    <ImageCropper aria-label="Cover photo" src={src} aspect={3}>
       <ImageCropperViewport>
         <ImageCropperImage alt="Your cover photo" />
         <ImageCropperSelection />
@@ -78,7 +78,7 @@ function CoverPhoto({ src }: { src: string }) {
 export { CoverPhoto }
 ```
 
-Name the cropper with `aria-label`. Until the image loads, the root has `data-loading` and `aria-busy`, and the selection is hidden. The crop then starts in the middle at `aspectRatio`, four fifths as large as the image allows so its edges show, or as large as it allows in a frame, unless you pass `defaultCrop`:
+Name the cropper with `aria-label`. Until the image loads, the root has `data-loading` and `aria-busy`, and the selection is hidden. The crop then starts in the middle at `aspect`, four fifths as large as the image allows so its edges show, or as large as it allows in a frame, unless you pass `defaultCrop`:
 
 ```tsx
 <ImageCropper
@@ -92,7 +92,7 @@ Name the cropper with `aria-label`. Until the image loads, the root has `data-lo
 
 ## Aspect Ratio
 
-Set `aspectRatio` to keep the crop's width over its height, like `1` for a square or `16 / 9`. Changing it fits the crop to the new ratio about its middle. Without one, the crop is free, and holding Shift while dragging a handle keeps its current ratio.
+Set `aspect` to keep the crop's width over its height, like `1` for a square or `16 / 9`. Changing it fits the crop to the new ratio about its middle. Without one, the crop is free, and holding Shift while dragging a handle keeps its current ratio.
 
 <ComponentExample
   name="image-cropper/aspect-ratio"
@@ -124,9 +124,9 @@ Set `disabled`. The selection and handles can't be focused or dragged, and the z
 
 ## Controlled
 
-`onCropChange` reports the crop the component would produce. Each change carries a [reason](#reasons), like `drag`, `step-key` or `zoom-input`. Call `details.cancel()` in the callback to keep the current crop.
+`onChange` reports the crop the component would produce. Each change carries a [reason](#reasons), like `drag`, `step-key` or `zoom-input`. Call `details.cancel()` in the callback to keep the current crop.
 
-`onCropChange` runs on every step of a drag and once the image loads. `onCropCommit` runs once, when the drag, key press or wheel ends, so use it to save. A controller from `createImageCropperController()` sets the crop from anywhere:
+`onChange` runs on every step of a drag and once the image loads. `onCropCommit` runs once, when the drag, key press or wheel ends, so use it to save. A controller from `createImageCropperController()` sets the crop from anywhere:
 
 ```tsx
 "use client"

@@ -34,7 +34,7 @@ function Example() {
         <FieldLabel>Plan</FieldLabel>
         <RadioGroup
           value={value}
-          onValueChange={(next: string) => {
+          onChange={(next: string) => {
             const typed = next as Plan
             setValue(typed)
             log(`${plans.find((plan) => plan.value === typed)?.label ?? "None"}`)

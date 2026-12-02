@@ -36,8 +36,6 @@ export type ToggleGroupProps = {
   defaultValue?: readonly string[] | undefined;
   /** Whether one value or a set may be pressed. */
   type?: "single" | "multiple" | undefined;
-  /** Convenience boolean alias for `type="multiple"`. */
-  multiple?: boolean | undefined;
   /** Axis of the group, which decides which arrow keys move. */
   orientation?: "horizontal" | "vertical" | undefined;
   /** Disables every button at once. */
@@ -52,8 +50,6 @@ export type ToggleGroupProps = {
   children?: ReactNode;
   /** Reports the next pressed list; the host owns what follows. */
   onChange?: ((values: string[]) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((values: string[]) => void) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the group element. It receives the part's props and state. */
@@ -139,7 +135,6 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
     value,
     defaultValue,
     type = "single",
-    multiple = false,
     orientation = "horizontal",
     disabled = false,
     label = "",
@@ -147,7 +142,6 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
     items: itemsProp,
     children,
     onChange,
-    onValueChange,
     className,
     style,
     render,
@@ -165,19 +159,17 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
     resolvedItems.forEach((item, index) => map.set(item.value, index));
     return map;
   }, [resolvedItems]);
-  const resolvedType = multiple ? "multiple" : type;
 
   const handle = usePrimitive(toggleGroupPrimitive, {
     ...(value === undefined ? {} : { value }),
     defaultValue: defaultValue ?? NO_VALUES,
-    type: resolvedType,
+    type,
     orientation,
     disabled,
     items: resolvedItems,
     label,
     ...(id === undefined ? {} : { id }),
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
   });
 
   if (isCompound) {

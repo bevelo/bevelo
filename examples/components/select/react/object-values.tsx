@@ -31,7 +31,7 @@ function Example() {
       <FieldLabel>Assignee</FieldLabel>
       <Select
         defaultValue={String(members[1]?.id ?? "")}
-        onValueChange={(next) => {
+        onChange={(next) => {
           const member = typeof next === "string" ? membersById.get(next) : undefined
           log(`Submits assignee=${member ? member.id : ""}`)
         }}

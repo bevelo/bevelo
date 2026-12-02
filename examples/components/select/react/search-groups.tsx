@@ -2,7 +2,7 @@
 
 import { Field, FieldLabel } from "@bevelo/react/field"
 import { Select, SelectContent, SelectEmpty, SelectGroup, SelectGroupLabel, SelectItem, SelectItemIndicator, SelectItemText, SelectList, SelectTrigger, SelectValue } from "@bevelo/react/select";
-import { SelectInput } from "@bevelo/react/select/parts";
+import { SelectInputPart } from "@bevelo/react/select/parts";
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 
 const regions = [
@@ -42,7 +42,7 @@ function Example() {
           <ChevronDownIcon />
         </SelectTrigger>
         <SelectContent>
-          <SelectInput
+          <SelectInputPart
             aria-label="Search countries"
             placeholder="Search countries…"
           />

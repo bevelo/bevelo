@@ -17,7 +17,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type ScrollAreaRootProps = HeadlessRootPropsOf<typeof scrollAreaPrimitive>;
+export type ScrollAreaRootPartProps = HeadlessRootPropsOf<typeof scrollAreaPrimitive>;
 
 const parts = createParts(scrollAreaPrimitive, {
   content: {},
@@ -28,10 +28,10 @@ const parts = createParts(scrollAreaPrimitive, {
  * The composition root: it creates the instance and renders the element the
  * primitive describes as its root, with the host's children inside it.
  */
-export const ScrollAreaRoot = Object.assign(parts.Root, { displayName: "ScrollAreaRoot" });
+export const ScrollAreaRootPart = Object.assign(parts.Root, { displayName: "ScrollAreaRootPart" });
 
 /** The `content` part: the wrapper inside the viewport that grows to the content. */
-export const ScrollAreaContent = parts.Content;
+export const ScrollAreaContentPart = parts.Content;
 
 /** The `corner` part: the square where the two bars meet. */
-export const ScrollAreaCorner = parts.Corner;
+export const ScrollAreaCornerPart = parts.Corner;

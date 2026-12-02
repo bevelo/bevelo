@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type DatePickerRootProps = HeadlessRootPropsOf<typeof datePickerPrimitive>;
+export type DatePickerRootPartProps = HeadlessRootPropsOf<typeof datePickerPrimitive>;
 
 const parts = createParts(datePickerPrimitive, {
   root: "div",
@@ -26,13 +26,13 @@ const parts = createParts(datePickerPrimitive, {
   preset: "button",
 });
 
-export const DatePickerRoot = parts.Root;
+export const DatePickerRootPart = parts.Root;
 
 export const {
-  Clear: DatePickerClear,
-  Hint: DatePickerHint,
-  Heading: DatePickerHeading,
-  Preset: DatePickerPreset,
+  Clear: DatePickerClearPart,
+  Hint: DatePickerHintPart,
+  Heading: DatePickerHeadingPart,
+  Preset: DatePickerPresetPart,
 } = parts;
 
 /** The `clear` part. */

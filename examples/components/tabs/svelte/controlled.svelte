@@ -18,7 +18,7 @@
 </script>
 
 <div class="stack">
-  <Tabs label="Messages" value={value} onValueChange={(next) => (value = next)} items={items} />
+  <Tabs label="Messages" value={value} onChange={(next) => (value = next)} items={items} />
   <p data-log>host value: {value}</p>
   <button type="button" onclick={() => (value = "sent")}>Select Sent from the host</button>
 </div>

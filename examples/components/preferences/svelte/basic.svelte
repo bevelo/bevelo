@@ -38,7 +38,7 @@
 
 <Preferences preferences={[view]}>
   <div data-slot="stack">
-    <SegmentedControl label="View" value={state.current} {items} onValueChange={choose} />
+    <SegmentedControl label="View" value={state.current} {items} onChange={choose} />
     <ul data-slot="files" aria-label="Files">
       {#each files as file (file.name)}
         <li>

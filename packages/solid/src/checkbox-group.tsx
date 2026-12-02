@@ -41,8 +41,6 @@ export type CheckboxGroupProps = {
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (ids: string[]) => void;
   id?: string;
   class?: string;
   className?: string;
@@ -63,7 +61,6 @@ const OPTION_KEYS = [
   "orientation",
   "disabled",
   "onChange",
-  "onValueChange",
   "render",
   "ref",
 ] as const;
@@ -116,7 +113,6 @@ export function CheckboxGroup(props: CheckboxGroupProps): JSX.Element {
     orientation: local.orientation ?? "vertical",
     disabled: local.disabled === true,
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
   });
 
   const handle = usePrimitive(checkboxGroupPrimitive, options);

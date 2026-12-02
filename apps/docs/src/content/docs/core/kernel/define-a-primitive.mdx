@@ -77,17 +77,9 @@ Two facts about those slots are the contract, not a style choice:
 
 `defaults` fills what the host leaves out, so inside the primitive every declared option is present: `options.label` is a string, not `string | undefined`. A host still writes every prop as optional. `optionNames` is the complete list, including callbacks that have no default — the adapter uses it to tell a prop apart from a host attribute.
 
-Two declaration details are worth calling out.
+One declaration detail is worth calling out.
 
 **`controlled` means "the prop is the truth when present".** A toggle declares `controlled: ["pressed"]`; when the host passes `pressed`, the kernel applies one rule everywhere — the prop wins, and the primitive's own writes to that field are reported rather than applied. When it is absent, the primitive owns the value and `defaultPressed` seeds it. That is the whole controlled/uncontrolled rule in this kernel — see [Handle changes](/docs/core/kernel/handle-changes).
-
-**`aliasedAs` names an event's old identity.** A component declares the canonical callback and lists the name it used to answer to:
-
-```ts
-aliasedAs: { onChange: ["onPressedChange"] },
-```
-
-Only the pairs `event-names.ts` declares are accepted, and one gesture calls the canonical callback once even when the host passed both names.
 
 ## state and sync
 

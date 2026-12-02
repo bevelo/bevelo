@@ -58,7 +58,7 @@ export function Filter({
           className="filter-mode"
           aria-label="Match"
           value={mode}
-          onValueChange={(value) => {
+          onChange={(value) => {
             if (value === "any" || value === "all") onModeChange(value)
           }}
         >

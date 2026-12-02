@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from "@bevelo/react/select"
 import { Toolbar } from "@bevelo/react/toolbar";
-import { ToolbarButton } from "@bevelo/react/toolbar/parts";
+import { ToolbarButtonPart } from "@bevelo/react/toolbar/parts";
 import {
   CheckIcon,
   ChevronsUpDownIcon,
@@ -31,21 +31,21 @@ function Example() {
   }
   return (
     <Toolbar aria-label="View">
-      <ToolbarButton
+      <ToolbarButtonPart
         aria-label="Zoom out"
         disabled={index === 0}
         onClick={() => change(zooms[index - 1]!)}
       >
         <ZoomOutIcon aria-hidden="true" />
-      </ToolbarButton>
+      </ToolbarButtonPart>
       <Select
         value={zoom}
-        onValueChange={(value) => typeof value === "string" && value && change(value)}
+        onChange={(value) => typeof value === "string" && value && change(value)}
       >
-        <ToolbarButton render={<SelectTrigger />} aria-label="Zoom">
+        <ToolbarButtonPart render={<SelectTrigger />} aria-label="Zoom">
           <SelectValue />
           <ChevronsUpDownIcon aria-hidden="true" />
-        </ToolbarButton>
+        </ToolbarButtonPart>
         <SelectContent>
           {zooms.map((zoom) => (
             <SelectItem key={zoom} value={zoom}>
@@ -57,13 +57,13 @@ function Example() {
           ))}
         </SelectContent>
       </Select>
-      <ToolbarButton
+      <ToolbarButtonPart
         aria-label="Zoom in"
         disabled={index === zooms.length - 1}
         onClick={() => change(zooms[index + 1]!)}
       >
         <ZoomInIcon aria-hidden="true" />
-      </ToolbarButton>
+      </ToolbarButtonPart>
     </Toolbar>
   )
 }

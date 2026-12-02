@@ -17,7 +17,7 @@ export function Example() {
         label="Watch this repository"
         indicator={mark}
         checked={watched()}
-        onCheckedChange={setWatched}
+        onChange={setWatched}
       />
       <Checkbox label="Watch releases" indicator={mark} defaultChecked />
       <p class="muted" data-log>watching: {String(watched())}</p>

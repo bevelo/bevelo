@@ -40,14 +40,14 @@ describe("Button", () => {
     expect(control(root, "button").getAttribute("data-state")).toBe("idle");
   });
 
-  it("feeds the onClick alias to onPress with the schema prop's arguments", () => {
-    const onPress = vi.fn();
+  it("calls onClick with the schema prop's arguments", () => {
+    const onClick = vi.fn();
     const root = host();
-    mount(Button, { target: root, props: { label: "Go", onClick: onPress } });
+    mount(Button, { target: root, props: { label: "Go", onClick } });
     flushSync();
     control(root, "button").click();
-    expect(onPress).toHaveBeenCalledTimes(1);
-    expect(onPress.mock.calls[0]?.[1]).toEqual({ event: expect.anything(), source: "mouse" });
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0]?.[1]).toEqual({ event: expect.anything(), source: "mouse" });
   });
 
   it("applies a changed prop without recreating the element", () => {
@@ -64,17 +64,17 @@ describe("Button", () => {
   });
 
   it("removes the listeners when Svelte unmounts", () => {
-    const onPress = vi.fn();
+    const onClick = vi.fn();
     const root = host();
-    const app = mount(Button, { target: root, props: { label: "Go", onClick: onPress } });
+    const app = mount(Button, { target: root, props: { label: "Go", onClick } });
     flushSync();
     const element = control(root, "button");
     element.click();
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
     unmount(app);
     expect(element.isConnected).toBe(false);
     element.click();
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -90,15 +90,15 @@ describe("Input", () => {
     expect(input.value).toBe("from the host");
   });
 
-  it("reports typed input through the onChange alias", () => {
-    const onValueChange = vi.fn();
+  it("reports typed input through onChange", () => {
+    const onChange = vi.fn();
     const root = host();
-    mount(Input, { target: root, props: { onChange: onValueChange } });
+    mount(Input, { target: root, props: { onChange } });
     flushSync();
     const element = control(root, "input") as HTMLInputElement;
     element.value = "typed";
     element.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(onValueChange).toHaveBeenCalledWith("typed");
+    expect(onChange).toHaveBeenCalledWith("typed");
   });
 });
 

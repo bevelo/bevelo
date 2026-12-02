@@ -51,7 +51,7 @@ export const doc: ComponentDoc = {
         const [value, setValue] = useState(3);
         return (
           <div className="stack">
-            <Rating value={value} onValueChange={setValue} label="How was the delivery?" />
+            <Rating value={value} onChange={setValue} label="How was the delivery?" />
             <p data-log>{value + " of 5"}</p>
           </div>
         );
@@ -66,7 +66,7 @@ export const doc: ComponentDoc = {
         const [value, setValue] = useState(2.5);
         return (
           <div className="stack">
-            <Rating value={value} allowHalf onValueChange={setValue} label="Quality" />
+            <Rating value={value} allowHalf onChange={setValue} label="Quality" />
             <p data-log>{value + " of 5"}</p>
           </div>
         );
@@ -115,7 +115,7 @@ export const doc: ComponentDoc = {
             <Rating
               value={value}
               max={10}
-              onValueChange={setValue}
+              onChange={setValue}
               label="Willingness to recommend"
             />
             <p data-log>{value + " of 10"}</p>

@@ -36,10 +36,6 @@ import type {
 } from "./headless";
 
 /**
- * `onChange` is the canonical schema name; the kit's older `onValueChange` still
- * works as an alias. The kernel folds the alias, so a host writes either name and
- * gets one call per gesture.
- *
  * `SliderProps` deliberately has no `children`: the whole component renders its
  * own content. A host that wants to place the parts writes `ComposedSliderProps`
  * (or simply passes them — `Slider` accepts them and switches paths).
@@ -66,8 +62,6 @@ export type SliderProps = {
   name?: string;
   /** Reports every settled value; the host owns what follows while controlled. */
   onChange?: ((value: number) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: number) => void) | undefined;
   /** Replace the root's element. It receives the part's props and state. */
   render?: HeadlessPartRender<Record<string, unknown>>;
   /** The root element (role="slider"). */
@@ -91,8 +85,6 @@ export type SliderPartProps = {
   render?: HeadlessPartRender<Record<string, unknown>>;
   /** Render the part as this tag instead of the primitive's. */
   tag?: string;
-  /** Solid-spelling alias for `tag`. */
-  as?: string;
   class?: string;
   className?: string;
   style?: JSX.CSSProperties | string;
@@ -120,7 +112,6 @@ const OPTION_KEYS = [
   "labelledBy",
   "name",
   "onChange",
-  "onValueChange",
   "render",
 ] as const;
 
@@ -140,7 +131,6 @@ function sliderOptions(props: SliderProps): Partial<PrimitiveSliderOptions> {
     name: props.name ?? "",
     ...(props.value === undefined ? {} : { value: props.value }),
     ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
-    ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
   };
 }
 
@@ -235,7 +225,7 @@ function useSliderHandle(part: string): SliderHandle {
 }
 
 function partTag(props: SliderPartProps): string | undefined {
-  const tag = props.tag ?? props.as;
+  const tag = props.tag;
   return typeof tag === "string" ? tag : undefined;
 }
 

@@ -40,9 +40,9 @@ function Example() {
     <div data-slot="stack">
       <div data-slot="controls">
         <Select
-          items={sides}
+          options={sides}
           value={side}
-          onValueChange={(next) => next && setSide(next as Side)}
+          onChange={(next) => next && setSide(next as Side)}
         >
           <SelectLabel>Side</SelectLabel>
           <SelectTrigger>
@@ -61,9 +61,9 @@ function Example() {
           </SelectContent>
         </Select>
         <Select
-          items={aligns}
+          options={aligns}
           value={align}
-          onValueChange={(next) => next && setAlign(next as Align)}
+          onChange={(next) => next && setAlign(next as Align)}
         >
           <SelectLabel>Align</SelectLabel>
           <SelectTrigger>
@@ -86,7 +86,7 @@ function Example() {
         <HoverCardTrigger href="https://example.com/people/ines">
           @ines
         </HoverCardTrigger>
-        <HoverCardContent side={side} align={align} sideOffset={10}>
+        <HoverCardContent side={side} align={align} offset={10}>
           <HoverCardArrow />
           <p>Inès Moreau</p>
           <p>Product designer. Leads the checkout redesign.</p>

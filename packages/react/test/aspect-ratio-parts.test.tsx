@@ -6,7 +6,7 @@ import { act } from "react";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 import { AspectRatio } from "../src/aspect-ratio";
-import { AspectRatioFrame, AspectRatioRoot } from "../src/aspect-ratio-parts";
+import { AspectRatioFramePart, AspectRatioRootPart } from "../src/aspect-ratio-parts";
 
 let root: Root | undefined;
 afterEach(() => { act(() => { root?.unmount(); }); root = undefined; document.body.innerHTML = ""; });
@@ -29,14 +29,14 @@ describe("AspectRatio composition", () => {
 
   it("the composition root renders the frame part", () => {
     const host = mount(
-      createElement(AspectRatioRoot, { ratio: 1 }, createElement(AspectRatioFrame, null)),
+      createElement(AspectRatioRootPart, { ratio: 1 }, createElement(AspectRatioFramePart, null)),
     );
     expect(host.querySelector('[data-part="frame"]')).not.toBeNull();
   });
 
   it("a part keeps the component's own style attribute", () => {
     const host = mount(
-      createElement(AspectRatioRoot, { ratio: 16 / 9 }, createElement(AspectRatioFrame, { "data-testid": "f" })),
+      createElement(AspectRatioRootPart, { ratio: 16 / 9 }, createElement(AspectRatioFramePart, { "data-testid": "f" })),
     );
     const frame = host.querySelector('[data-testid="f"]') as HTMLElement | null;
     expect(frame).not.toBeNull();

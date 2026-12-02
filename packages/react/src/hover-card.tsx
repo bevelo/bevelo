@@ -84,7 +84,7 @@ export type HoverCardProps = PopupPlacementProps & {
   anchor?: (() => Element | undefined) | undefined;
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
-  /** Gap between the anchor and the card, in pixels. `sideOffset` is the same number. */
+  /** Gap between the anchor and the card, in pixels. */
   offset?: number | undefined;
   /** Accessible name for the card. */
   label?: string | undefined;
@@ -283,10 +283,9 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
     offset: offsetProp,
     side,
     align,
-    sideOffset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     label = "",
     arrow,
     arrowPadding,
@@ -318,10 +317,9 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
     ...(side === undefined ? {} : { side }),
     ...(align === undefined ? {} : { align }),
     ...(offsetProp === undefined ? {} : { offset: offsetProp }),
-    ...(sideOffset === undefined ? {} : { sideOffset }),
     ...(alignOffset === undefined ? {} : { alignOffset }),
-    ...(collisionPadding === undefined ? {} : { collisionPadding }),
-    ...(collisionBoundary === undefined ? {} : { collisionBoundary }),
+    ...(padding === undefined ? {} : { padding }),
+    ...(boundary === undefined ? {} : { boundary }),
     ...(arrow === undefined ? {} : { arrow }),
     ...(arrowPadding === undefined ? {} : { arrowPadding }),
     canHover: hoverCapability,

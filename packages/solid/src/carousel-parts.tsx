@@ -1,9 +1,9 @@
-// The composition surface for `Carousel` on Solid: `CarouselRoot` creates the
+// The composition surface for `Carousel` on Solid: `CarouselRootPart` creates the
 // instance and provides it; each part is the primitive's element.
 //
-// `CarouselRegion` is the root under the view-based component's part name: the
+// `CarouselRegionPart` is the root under the view-based component's part name: the
 // region was always the root element, so a composed surface and a composed
-// region are the same node. `CarouselSlide`, `CarouselTile` and `CarouselDot`
+// region are the same node. `CarouselSlidePart`, `CarouselTilePart` and `CarouselDotPart`
 // are repeated parts and take `index`.
 //
 // This file is hand-written rather than generated: the generator emits a surface
@@ -31,37 +31,37 @@ const parts = createParts(carouselPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the region part. */
-export const CarouselRoot = parts.Root;
+export const CarouselRootPart = parts.Root;
 
 /** The region under the view-based component's part name. */
-export const CarouselRegion = parts.Root;
+export const CarouselRegionPart = parts.Root;
 
 /** The `viewport` part: the clipping box. */
-export const CarouselViewport = parts.Viewport;
+export const CarouselViewportPart = parts.Viewport;
 
 /** The `track` part: the translated rail. */
-export const CarouselTrack = parts.Track;
+export const CarouselTrackPart = parts.Track;
 
 /** The `slide` part; address one with `index`. */
-export const CarouselSlide = parts.Slide;
+export const CarouselSlidePart = parts.Slide;
 
 /** The `tile` part inside a slide; address one with `index`. */
-export const CarouselTile = parts.Tile;
+export const CarouselTilePart = parts.Tile;
 
 /** The `previous` control. */
-export const CarouselPrevious = parts.Previous;
+export const CarouselPreviousPart = parts.Previous;
 
 /** The `next` control. */
-export const CarouselNext = parts.Next;
+export const CarouselNextPart = parts.Next;
 
 /** The play/pause control, present only when autoplay is configured. */
-export const CarouselAutoplay = parts.Autoplay;
+export const CarouselAutoplayPart = parts.Autoplay;
 
 /** The `dots` group. */
-export const CarouselDots = parts.Dots;
+export const CarouselDotsPart = parts.Dots;
 
 /** The `dot` part; address one with `index`. */
-export const CarouselDot = parts.Dot;
+export const CarouselDotPart = parts.Dot;
 
 /** The decorative progress bar. */
-export const CarouselProgress = parts.Progress;
+export const CarouselProgressPart = parts.Progress;

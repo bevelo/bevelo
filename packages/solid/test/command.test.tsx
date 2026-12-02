@@ -233,13 +233,13 @@ describe("Solid Command", () => {
 
   it("drives filtering from a controlled query and puts the text back", () => {
     const [query, setQuery] = createSignal("open");
-    const onQueryChange = vi.fn();
+    const onInput = vi.fn();
     const view = renderView(() => (
-      <Command defaultOpen query={query()} groups={groupsOf()} onQueryChange={onQueryChange} />
+      <Command defaultOpen query={query()} groups={groupsOf()} onInput={onInput} />
     ));
     expect(labels(view)).toEqual(["Open file"]);
     type(view, "undo");
-    expect(onQueryChange).toHaveBeenCalledWith("undo");
+    expect(onInput).toHaveBeenCalledWith("undo");
     expect(input(view).value).toBe("open");
     setQuery("undo");
     expect(input(view).value).toBe("undo");

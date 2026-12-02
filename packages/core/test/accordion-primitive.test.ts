@@ -151,20 +151,20 @@ describe("accordion primitive open set", () => {
   });
 
   it("refuses to close the last open item when collapsible is false", () => {
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     const accordion = accordionPrimitive({
       items,
       defaultValue: ["one"],
       collapsible: false,
-      onValueChange,
+      onChange,
     });
     trigger(accordion, 0)?.on["click"]?.(new Event("click"));
     expect(trigger(accordion, 0)?.attrs["aria-expanded"]).toBe("true");
-    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
     // It still opens another item: refusing to close is not refusing to move.
     trigger(accordion, 1)?.on["click"]?.(new Event("click"));
     expect(accordion.api.openValues()).toEqual(["two"]);
-    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledTimes(1);
     accordion.dispose();
   });
 
@@ -178,45 +178,31 @@ describe("accordion primitive open set", () => {
 
   it("reports the next open set once per press", () => {
     const onChange = vi.fn();
-    const onValueChange = vi.fn();
     const accordion = accordionPrimitive({
       items,
       type: "multiple",
       onChange,
-      onValueChange,
     });
     trigger(accordion, 0)?.on["click"]?.(new Event("click"));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenLastCalledWith(["one"]);
-    // The canonical name wins when both are passed, and both option names then
-    // hold the same callback: the gesture is one call under either name.
-    expect(accordion.options().onValueChange).toBe(onChange);
-    expect(onValueChange).not.toHaveBeenCalled();
     trigger(accordion, 1)?.on["click"]?.(new Event("click"));
     expect(onChange).toHaveBeenLastCalledWith(["one", "two"]);
-    accordion.dispose();
-  });
-
-  it("reports through the older onValueChange name alone", () => {
-    const onValueChange = vi.fn();
-    const accordion = accordionPrimitive({ items, onValueChange });
-    trigger(accordion, 0)?.on["click"]?.(new Event("click"));
-    expect(onValueChange).toHaveBeenCalledWith(["one"]);
     accordion.dispose();
   });
 });
 
 describe("accordion primitive controlled", () => {
   it("renders the host value and reports a press without applying it", () => {
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     const accordion = accordionPrimitive({
       items,
       value: [],
       type: "multiple",
-      onValueChange,
+      onChange,
     });
     trigger(accordion, 0)?.on["click"]?.(new Event("click"));
-    expect(onValueChange).toHaveBeenCalledWith(["one"]);
+    expect(onChange).toHaveBeenCalledWith(["one"]);
     expect(trigger(accordion, 0)?.attrs["aria-expanded"]).toBe("false");
     expect(panel(accordion, 0)).toBeUndefined();
     accordion.dispose();
@@ -280,13 +266,13 @@ describe("accordion primitive keyboard", () => {
   });
 
   it("skips a disabled item when moving and cannot open it", () => {
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     const withDisabled = [
       { value: "one", label: "One" },
       { value: "two", label: "Two", disabled: true },
       { value: "three", label: "Three" },
     ];
-    const accordion = accordionPrimitive({ items: withDisabled, onValueChange });
+    const accordion = accordionPrimitive({ items: withDisabled, onChange });
     press(trigger(accordion, 0)!, "ArrowDown");
     expect(accordion.api.focusValue()).toBe("three");
     expect(trigger(accordion, 1)?.attrs["aria-disabled"]).toBe("true");
@@ -294,7 +280,7 @@ describe("accordion primitive keyboard", () => {
     // It is not reachable with the arrows, so it is not a tab stop either.
     expect(trigger(accordion, 1)?.attrs["tabindex"]).toBe(-1);
     trigger(accordion, 1)?.on["click"]?.(new Event("click"));
-    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
     expect(panel(accordion, 1)).toBeUndefined();
     accordion.dispose();
   });
@@ -302,8 +288,8 @@ describe("accordion primitive keyboard", () => {
 
 describe("accordion primitive disabled", () => {
   it("refuses every press and leaves no tab stop", () => {
-    const onValueChange = vi.fn();
-    const accordion = accordionPrimitive({ items, disabled: true, onValueChange });
+    const onChange = vi.fn();
+    const accordion = accordionPrimitive({ items, disabled: true, onChange });
     expect(accordion.part("root")?.attrs["data-disabled"]).toBe("");
     expect(tabindexes(accordion)).toEqual([-1, -1, -1]);
     expect(accordion.api.focusValue()).toBe("");
@@ -313,7 +299,7 @@ describe("accordion primitive disabled", () => {
     trigger(accordion, 0)?.on["click"]?.(new Event("click"));
     expect(press(trigger(accordion, 0)!, "Enter")).toBe(false);
     expect(press(trigger(accordion, 0)!, "ArrowDown")).toBe(false);
-    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
     expect(accordion.api.openValues()).toEqual([]);
     accordion.dispose();
   });
@@ -321,8 +307,8 @@ describe("accordion primitive disabled", () => {
 
 describe("accordion primitive api", () => {
   it("reports and toggles through the api", () => {
-    const onValueChange = vi.fn();
-    const accordion = accordionPrimitive({ items, type: "multiple", onValueChange });
+    const onChange = vi.fn();
+    const accordion = accordionPrimitive({ items, type: "multiple", onChange });
     accordion.api.toggle("one");
     expect(accordion.api.openValues()).toEqual(["one"]);
     expect(accordion.api.isOpen("one")).toBe(true);
@@ -330,7 +316,7 @@ describe("accordion primitive api", () => {
     expect(accordion.api.openValues()).toEqual([]);
     // A value that is not an item is not an item to open.
     accordion.api.toggle("missing");
-    expect(onValueChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenCalledTimes(2);
     accordion.dispose();
   });
 

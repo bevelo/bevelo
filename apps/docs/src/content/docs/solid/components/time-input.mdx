@@ -9,14 +9,14 @@ TimeInput is a text field that parses and validates a time as the user types —
 
 ## Usage
 
-`value`/`defaultValue` hold the `TimeValue`, `onValueChange` reports it (or `undefined` when cleared). `minuteStep` constrains the minutes (default 1 — set 5 or 15 for quarter hours), `singleField` merges hours/minutes into one input, `readOnly` keeps the text but refuses edits, `disabled` takes it out of the tab order, and `label` names the field.
+`value`/`defaultValue` hold the `TimeValue`, `onChange` reports it (or `undefined` when cleared). `minuteStep` constrains the minutes (default 1 — set 5 or 15 for quarter hours), `singleField` merges hours/minutes into one input, `readOnly` keeps the text but refuses edits, `disabled` takes it out of the tab order, and `label` names the field.
 
 ```tsx
 <TimeInput
   label="Start time"
   defaultValue={undefined}
   minuteStep={15}
-  onValueChange={(time) => console.log(time)}
+  onChange={(time) => console.log(time)}
 />
 ```
 

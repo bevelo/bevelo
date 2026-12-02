@@ -11,7 +11,7 @@ Preferences is a remembered choice written to a `data-*` attribute, so your styl
 
 `createAttributePreference` (from `@bevelo/core`) declares the preference: `key` is the storage key, `attribute` the `data-*` it writes, `values` the allowed set, `defaultValue` the fallback, `global` puts it on `<html>` instead of the element, and `encode` can map a value to `null` to remove the attribute (a "system" choice).
 
-The `Preferences` component (or `<ui-preferences>` element) takes the preference list and wraps the content it styles. A control reads and writes the value through `usePreference` — a bare value in React, a ref in Vue, a `{ current }` object in Svelte, an accessor in Solid — or `preference.get()`/`set()` directly.
+The `Preferences` component (or `<bevelo-preferences>` element) takes the preference list and wraps the content it styles. A control reads and writes the value through `usePreference` — a bare value in React, a ref in Vue, a `{ current }` object in Svelte, an accessor in Solid — or `preference.get()`/`set()` directly.
 
 ```ts
 import { createAttributePreference } from "@bevelo/core";
@@ -26,11 +26,11 @@ const view = createAttributePreference({
 });
 
 root.innerHTML = `
-  <ui-preferences>
+  <bevelo-preferences>
     <div data-slot="files">…</div>
-  </ui-preferences>
+  </bevelo-preferences>
 `;
-(root.querySelector("ui-preferences") as UiPreferencesElement).preferences = [view];
+(root.querySelector("bevelo-preferences") as UiPreferencesElement).preferences = [view];
 // view.get() / view.set("grid") read and write the preference directly.
 ```
 

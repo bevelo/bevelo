@@ -45,8 +45,8 @@ function Example() {
     <Combobox
       defaultValue="jp"
       itemToLabel={countryLabel}
-      query={query}
-      onQueryChange={setQuery}
+      inputValue={query}
+      onInput={setQuery}
       onOpenChange={(open) => {
         if (open) setQuery("")
         else button?.focus()

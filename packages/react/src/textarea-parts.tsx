@@ -16,17 +16,17 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type TextareaRootProps = HeadlessRootPropsOf<typeof textareaPrimitive>;
+export type TextareaRootPartProps = HeadlessRootPropsOf<typeof textareaPrimitive>;
 
 const parts = createParts(textareaPrimitive, {
   root: "div",
   "textarea-wrapper": "div",
 });
 
-export const TextareaRoot = parts.Root;
+export const TextareaRootPart = parts.Root;
 
 export const {
-  TextareaWrapper: TextareaTextareaWrapper,
+  TextareaWrapper: TextareaTextareaWrapperPart,
 } = parts;
 
 /** The `textarea-wrapper` part. */

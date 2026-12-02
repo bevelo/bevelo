@@ -32,7 +32,7 @@
         }
       ],
       "notes": [
-        "value makes the open set controlled; defaultValue is the uncontrolled copy. onValueChange reports the next set either way, and in single mode the set is normalised to its first value.",
+        "value makes the open set controlled; defaultValue is the uncontrolled copy. onChange reports the next set either way, and in single mode the set is normalised to its first value.",
         "Only one trigger is in the tab order. Arrow movement clamps at the ends instead of wrapping, and disabled items are skipped.",
         "The component generates its own ids from a counter, or uses id as a prefix; triggers and panels are <id>-trigger-<value> and <id>-panel-<value>, so two accordions on one page need different id values.",
         "A trigger is a bare button: the accordion does not wrap triggers in headings, which the APG pattern recommends for landmark navigation.",
@@ -53,7 +53,7 @@
         {
           "id": "accordion-controlled",
           "title": "Controlled open set",
-          "description": "value makes the host the owner of the open set. The log follows onValueChange, and the host's own button closes every section, which the component could not do on its own."
+          "description": "value makes the host the owner of the open set. The log follows onChange, and the host's own button closes every section, which the component could not do on its own."
         },
         {
           "id": "accordion-disabled",
@@ -215,8 +215,8 @@
         }
       ],
       "notes": [
-        "Text and value are separate facts. Typing reports onQueryChange, choosing reports onValueChange, and after a choice the search text opens up so reopening shows every option instead of the one just picked.",
-        "value and query are controlled independently, the way dialog's open is. With a controlled query the host decides what the field shows after a choice; update query in onValueChange to keep the field in step.",
+        "Text and value are separate facts. Typing reports onInput, choosing reports onChange, and after a choice the search text opens up so reopening shows every option instead of the one just picked.",
+        "value and query are controlled independently, the way dialog's open is. With a controlled query the host decides what the field shows after a choice; update query in onChange to keep the field in step.",
         "Home and End always act on the suggestion list, even while the popup is closed, and open it. They never move the text caret.",
         "The popup is a sibling of the input, not portalled, so an ancestor with overflow: hidden clips it.",
         "Ids are generated per instance; label names both the input and the listbox. disabled blocks typing, opening and choosing.",
@@ -370,7 +370,7 @@
     {
       "name": "button",
       "title": "Button",
-      "description": "A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. A promise returned from onPress turns the button pending and refuses further presses until it settles.",
+      "description": "A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. A promise returned from onClick turns the button pending and refuses further presses until it settles.",
       "spec": "APG: Button",
       "keyboard": [
         {
@@ -383,7 +383,7 @@
         }
       ],
       "notes": [
-        "onPress receives the event and a details object whose source is mouse, keyboard or programmatic. A returned promise makes the button pending: aria-busy, data-state=pending, and presses are refused by the state machine rather than by a guard in the handler.",
+        "onClick receives the event and a details object whose source is mouse, keyboard or programmatic. A returned promise makes the button pending: aria-busy, data-state=pending, and presses are refused by the state machine rather than by a guard in the handler.",
         "A rejected promise returns the button to idle. The error is held on the instance api (error), not rendered or announced.",
         "type defaults to button, unlike HTML, so a button inside a form does not submit unless it asks to.",
         "preventDefault on Enter and Space is what stops the native click from firing twice, but it also means type=submit does not submit a form on a key press; a pointer press does.",
@@ -414,7 +414,7 @@
         {
           "id": "button-on-click",
           "title": "The React event name",
-          "description": "onClick is the React spelling of onPress. The adapter feeds it to the component's own callback, so the handler receives the same event and details object, and the log shows which source the press came from."
+          "description": "onClick is the React spelling of onClick. The adapter feeds it to the component's own callback, so the handler receives the same event and details object, and the log shows which source the press came from."
         },
         {
           "id": "button-icon",
@@ -621,7 +621,7 @@
         }
       ],
       "notes": [
-        "index makes the slide controlled; defaultIndex is the uncontrolled starting point. Out-of-range indexes clamp, and onIndexChange reports accepted changes, not the controlled sync.",
+        "index makes the slide controlled; defaultIndex is the uncontrolled starting point. Out-of-range indexes clamp, and onChange reports accepted changes, not the controlled sync.",
         "Slides are positional render descriptions, not React nodes: children[i] is slide i, and slideCount overrides the number of children.",
         "The region is focusable (tabindex 0) and owns the arrow keys. The previous and next buttons and the dots are ordinary controls in the tab order; the arrow buttons are disabled at the ends when loop is false, rather than silently doing nothing.",
         "autoplay starts only when autoplayMs is above zero and reduced motion is not requested. It stops while anything inside the region has focus or the pointer is over it, and without loop it stops at the last slide.",
@@ -634,7 +634,7 @@
         {
           "id": "carousel-basic",
           "title": "Basic",
-          "description": "Four text slides with no loop. The arrows, the dots and the keyboard all report through onIndexChange, and previous is disabled on the first slide."
+          "description": "Four text slides with no loop. The arrows, the dots and the keyboard all report through onChange, and previous is disabled on the first slide."
         },
         {
           "id": "carousel-loop",
@@ -675,7 +675,7 @@
       ],
       "notes": [
         "The shape is fixed when the instance is created: renderAsButton draws button[role=checkbox]; anything else draws label > input[type=checkbox]. The runtime replaces an element whose root tag changes, so passing renderAsButton later does not convert one shape into the other.",
-        "A present checked makes the checkbox controlled and wins outright. A press still reports the next value through onCheckedChange, but the box only moves when the host writes checked back.",
+        "A present checked makes the checkbox controlled and wins outright. A press still reports the next value through onChange, but the box only moves when the host writes checked back.",
         "indeterminate is a DOM property, not an attribute. A press from the mixed state becomes checked and clears it; a stylesheet can see the state through data-state=\"indeterminate\" on the root and on the indicator.",
         "disabled on the native shape is the native attribute: no tab stop, no change event. On the button shape the trigger keeps tabindex=-1 with aria-disabled=\"true\", so a disabled checkbox that had focus does not drop focus to the document body.",
         "No ids are owned or generated, and label is the only visible text; there is no way to render arbitrary content inside the label from the props.",
@@ -685,7 +685,7 @@
         {
           "id": "checkbox-basic",
           "title": "Basic",
-          "description": "An uncontrolled checkbox marked checked by default, with onCheckedChange reporting what the box became."
+          "description": "An uncontrolled checkbox marked checked by default, with onChange reporting what the box became."
         },
         {
           "id": "checkbox-controlled",
@@ -748,7 +748,7 @@
         {
           "id": "checkbox-group-controlled",
           "title": "Controlled",
-          "description": "The host owns the value and applies what onValueChange reports. The buttons exercise the same report path the boxes use."
+          "description": "The host owns the value and applies what onChange reports. The buttons exercise the same report path the boxes use."
         },
         {
           "id": "checkbox-group-disabled",
@@ -864,7 +864,7 @@
         {
           "id": "color-picker-controlled",
           "title": "Controlled",
-          "description": "value is the host's. onValueChange reports the candidate, and the swatch follows only because the callback writes it back; the reset button shows the host can also set it from outside."
+          "description": "value is the host's. onChange reports the candidate, and the swatch follows only because the callback writes it back; the reset button shows the host can also set it from outside."
         },
         {
           "id": "color-picker-formats",
@@ -984,7 +984,7 @@
         "Focus never leaves the input. Options carry no tabindex; the active one is announced through aria-activedescendant, and a mouse press on an option selects without moving the caret.",
         "The field's text and the query are not the same thing. After a selection the input shows the option's label, and the filter treats \"text equals the selected label\" as an empty query, so reopening the panel lists every option instead of only the selected one.",
         "There is no placeholder prop: the field is empty until something is typed or a value is selected, and label is an aria-label only, with no visible label element.",
-        "A present value makes selection controlled; a present inputValue makes the text controlled. The component reports typing through onInputChange and never rewrites a controlled inputValue, so a host that does not apply it will see the field snap back.",
+        "A present value makes selection controlled; a present inputValue makes the text controlled. The component reports typing through onInput and never rewrites a controlled inputValue, so a host that does not apply it will see the field snap back.",
         "options group by their group field, but only consecutive runs share a role=group container; reordering the array can split one heading into two.",
         "Selection is single-value only. Multi-value entry needs chips and a different keyboard contract, which this component does not have.",
         "The panel is portalled and positioned under the input. It is closed and cannot be opened while disabled, and aria-expanded follows the panel."
@@ -1046,7 +1046,7 @@
         "Opening clears an uncontrolled query and the active row; a controlled query is the host's to clear.",
         "Focus moves to the search field when the palette opens and returns to whatever had focus before when it closes. The panel does not trap focus, so Tab can leave it while it stays open.",
         "Only Escape and running a command close the palette from the component. There is no outside-press dismissal and no backdrop: a click elsewhere on the page leaves it open, so a host that wants the usual palette behaviour closes it from its own overlay or scrim.",
-        "A present open makes the palette controlled: every user request is reported through onOpenChange with a reason and the host must apply it. A present query is controlled the same way and is write-only unless onQueryChange is wired.",
+        "A present open makes the palette controlled: every user request is reported through onOpenChange with a reason and the host must apply it. A present query is controlled the same way and is write-only unless onInput is wired.",
         "Disabled rows stay rendered with aria-disabled and are skipped by the arrows, Enter, a click and api.run. The empty state is a role=status line reading \"No commands found\".",
         "filter replaces the default substring match over labels and keywords; the exported filterCommandGroups uses the same predicate, so a host can render a count that cannot drift."
       ],
@@ -1064,7 +1064,7 @@
         {
           "id": "command-controlled-query",
           "title": "Controlled query",
-          "description": "The host owns query and applies each keystroke from onQueryChange. Opening the palette clears the query here because the host does it, not the component."
+          "description": "The host owns query and applies each keystroke from onInput. Opening the palette clears the query here because the host does it, not the component."
         },
         {
           "id": "command-custom-filter",
@@ -1118,7 +1118,7 @@
         },
         {
           "keys": "Enter",
-          "does": "Commits the text: parses it, normalises it to ISO and reports onValueChange. Empty text clears the value; text that cannot be parsed is reported through onInvalid and left in place."
+          "does": "Commits the text: parses it, normalises it to ISO and reports onChange. Empty text clears the value; text that cannot be parsed is reported through onInvalid and left in place."
         },
         {
           "keys": "Tab",
@@ -1130,9 +1130,9 @@
         }
       ],
       "notes": [
-        "The panel is not part of this component. pickable renders a button whose only job is to call onOpenPicker; the overlay, the month and the grid belong to the picker, which can receive the field's value through onValueChange.",
+        "The panel is not part of this component. pickable renders a button whose only job is to call onOpenPicker; the overlay, the month and the grid belong to the picker, which can receive the field's value through onChange.",
         "The text is raw until a commit. An unparseable or out-of-range string is reported through onInvalid, kept in the field and marked aria-invalid; it is never silently corrected.",
-        "A present value makes the field controlled. onValueChange fires on a commit — Enter, blur, or an arrow step — so typing alone does not reach the host; an unchanged date does not rewrite the text, which keeps the caret where the user left it.",
+        "A present value makes the field controlled. onChange fires on a commit — Enter, blur, or an arrow step — so typing alone does not reach the host; an unchanged date does not rewrite the text, which keeps the caret where the user left it.",
         "The value the host receives is a CivilDate, never a Date. The text shown is ISO (formatISODate) and parseDate accepts ISO as well as the locale's numeric order, which is what the locale prop selects.",
         "readOnly stops commits and arrow stepping but keeps the field focusable, selectable and pickable: the picker button still reports onOpenPicker. disabled removes the field and the picker button from the tab order and stops both.",
         "label is an aria-label; the component renders no visible label text of its own."
@@ -1141,12 +1141,12 @@
         {
           "id": "date-input-basic",
           "title": "Basic",
-          "description": "An uncontrolled field with a starting date. Step it with the arrows or type an ISO date and press Enter; onValueChange reports the committed value."
+          "description": "An uncontrolled field with a starting date. Step it with the arrows or type an ISO date and press Enter; onChange reports the committed value."
         },
         {
           "id": "date-input-controlled",
           "title": "Controlled",
-          "description": "value is the host's date and onValueChange writes it back. The clear button sets value to undefined, which the field applies as empty text."
+          "description": "value is the host's date and onChange writes it back. The clear button sets value to undefined, which the field applies as empty text."
         },
         {
           "id": "date-input-bounds",
@@ -1483,7 +1483,7 @@
       "description": "A hidden native file input behind a labelled picker button, plus the list of files chosen so far and an optional drop zone. The native input still carries accept and multiple for a form, but validation happens once for both paths, so a dropped file and a picked file are refused for exactly the same reasons.",
       "notes": [
         "The native input is hidden and aria-hidden, so the picker button is the control a user and a screen reader meet; the root is role=group named by label.",
-        "Validation never throws: a refused file is reported through onReject as one batch, each file with every reason it failed, and onFilesChange only ever carries accepted files.",
+        "Validation never throws: a refused file is reported through onReject as one batch, each file with every reason it failed, and onChange only ever carries accepted files.",
         "accept uses HTML syntax — extensions (.png), exact types (image/png) or wildcards (image/*) — and maxSize/minSize are in bytes; 0 means no limit. maxFiles limits the list; 0 means no limit.",
         "The component owns the file list and its Remove buttons unless value is supplied: then every change is reported and the host's prop is the list. api.clear() clears it from outside, and api.files() reads it.",
         "The component implements no keyboard handling of its own: the picker, each Remove button and the drop zone's pointer gestures are separate, and the first two are native buttons.",
@@ -1651,8 +1651,8 @@
         "The crop area is the slider: it is the tab stop (role=slider, aria-roledescription=crop area, aria-valuenow is the zoom), so arrows work once focus is inside the viewport. Tab then reaches Zoom out, the zoom range input and Zoom in, which are native controls with their own keys.",
         "Drag pans, wheel zooms (the wheel is claimed, so the page does not scroll over the viewport), and the buttons and range do the same. Every path is clamped by the same function.",
         "Panning is clamped so the image always covers the viewport: at zoom 1 there is nowhere to go, and at zoom Z the offsets can move by viewport × (Z - 1) / 2 on each axis.",
-        "The crop rectangle is the whole viewport unless aspect (width / height) is set, in which case it is the largest centred rectangle of that ratio. It is a measurement, so it is computed after render and the first onCropChange can report a zero-size crop before layout has happened.",
-        "onCropChange also fires once as the instance is created — inside the React render that creates it, before the host has mounted. A host that stores the report in state has to ignore that first call (the examples guard it with a ref); React warns about updating a component while rendering if it does not.",
+        "The crop rectangle is the whole viewport unless aspect (width / height) is set, in which case it is the largest centred rectangle of that ratio. It is a measurement, so it is computed after render and the first onChange can report a zero-size crop before layout has happened.",
+        "onChange also fires once as the instance is created — inside the React render that creates it, before the host has mounted. A host that stores the report in state has to ignore that first call (the examples guard it with a ref); React warns about updating a component while rendering if it does not.",
         "zoom, offsetX and offsetY are each optional and independently controlled: pass zoom alone and the pan stays internal. A controlled zoom change re-clamps the offsets so the image cannot be left off its own edge.",
         "disabled stops pointer, wheel, buttons and keys, removes the crop area from the tab order and announces the state on that slider.",
         "The image is the role=img, named by label (\"Image crop\" when empty), with an empty alt; the viewport around it is a plain box, because a role whose children are presentational cannot contain the crop slider. The crop slider is a sibling of the image and is named \"<label> area\"."
@@ -1708,7 +1708,7 @@
         {
           "id": "input-basic",
           "title": "Text with an Enter callback",
-          "description": "Uncontrolled: defaultValue starts it, onValueChange reports every keystroke, and Enter reports the value the host would submit."
+          "description": "Uncontrolled: defaultValue starts it, onChange reports every keystroke, and Enter reports the value the host would submit."
         },
         {
           "id": "input-controlled",
@@ -1886,7 +1886,7 @@
         }
       ],
       "notes": [
-        "Selection is controlled when value is present and internal when it is not; onValueChange reports either way, with undefined for a cleared single select and an array for a multi select.",
+        "Selection is controlled when value is present and internal when it is not; onChange reports either way, with undefined for a cleared single select and an array for a multi select.",
         "The listbox owns the ids of its options (a module-wide instance counter). A host that filters the rows should keep the option objects stable, because the active row is tracked by value, not by position.",
         "Options are role=option elements, not buttons: they are not tab stops, and a disabled option has no click listener at all, so it cannot be chosen by pointer either.",
         "Group headings wrap only consecutive options sharing a group; naming the same group again later starts a second group at that point. Original option order is preserved.",
@@ -2276,7 +2276,7 @@
         }
       ],
       "notes": [
-        "Value is controlled when value is present and internal when it is not; defaultValue seeds the internal one. onValueChange reports undefined for \"no value\", which is what an emptied or unparseable field commits on blur.",
+        "Value is controlled when value is present and internal when it is not; defaultValue seeds the internal one. onChange reports undefined for \"no value\", which is what an emptied or unparseable field commits on blur.",
         "step buttons sit inside the component but are removed from the tab order (tabindex -1); the field is the only tab stop, and the buttons are disabled at a bound or while disabled or readOnly.",
         "precision is derived from the number of decimals in step unless the host passes it, so step 0.1 formats one decimal and repeated steps never render 0.30000000000000004.",
         "format and parse are a pair: format writes the committed value, parse reads typed text and returns undefined for \"no value\". parse runs on blur and Enter, never on every keystroke; a step settles from the numeric value instead.",
@@ -2376,7 +2376,7 @@
         {
           "id": "otp-input-controlled",
           "title": "Controlled",
-          "description": "With value the host is the source of truth: the cells render whatever the host passes, and a host that ignores onValueChange keeps the old code. The buttons write the value from outside the component."
+          "description": "With value the host is the source of truth: the cells render whatever the host passes, and a host that ignores onChange keeps the old code. The buttons write the value from outside the component."
         },
         {
           "id": "otp-input-readonly",
@@ -2425,7 +2425,7 @@
         }
       ],
       "notes": [
-        "The page is controlled by contract: there is no defaultValue. page is clamped to 1..pageCount before rendering and onPageChange always reports a clamped whole page, so a stale page from a shrunken result set cannot render an empty nav or be reported back.",
+        "The page is controlled by contract: there is no defaultValue. page is clamped to 1..pageCount before rendering and onChange always reports a clamped whole page, so a stale page from a shrunken result set cannot render an empty nav or be reported back.",
         "pageCount below 1 is treated as 1, because a pagination always names a page; with a single page both Previous and Next are disabled.",
         "The numbered buttons are one roving group with a single tab stop — the current page — while Previous and Next are ordinary tab stops at either end. Arrowing between numbers therefore never lands on a button that leaves the page.",
         "The ellipsis is a non-interactive, aria-hidden span in a list item marked data-ellipsis, so it is read as nothing rather than as a control.",
@@ -2479,7 +2479,7 @@
         }
       ],
       "notes": [
-        "value makes the field controlled; left out, the component keeps its own copy, seeded from defaultValue. A controlled host that ignores onValueChange keeps the old text, and the rejected keystroke is undone before it is painted.",
+        "value makes the field controlled; left out, the component keeps its own copy, seeded from defaultValue. A controlled host that ignores onChange keeps the old text, and the rejected keystroke is undone before it is painted.",
         "The reveal toggle is a separate native button with aria-pressed and an aria-label that switches between \"Show password\" and \"Hide password\". Pressing it never takes focus from the field, so typing can continue.",
         "The field is described by a visually hidden aria-live hint that says whether the characters are visible. The component owns that hint's id, and it is unique per instance.",
         "visible is the starting state only: once the component exists the toggle belongs to the user, and a later change to the prop is ignored.",
@@ -2655,7 +2655,7 @@
         }
       ],
       "notes": [
-        "value makes the group controlled; defaultValue only seeds the uncontrolled copy. A controlled host that ignores onValueChange keeps its own selection, and the click is undone.",
+        "value makes the group controlled; defaultValue only seeds the uncontrolled copy. A controlled host that ignores onChange keeps its own selection, and the click is undone.",
         "Arrows choose as they move, while Home and End only move focus — the difference is deliberate: a user can look at the last option without committing to it.",
         "The group is one tab stop. Its position is the radio the user moved to, else the selection, else the first enabled radio, so a group with nothing selected is still reachable.",
         "disabled on the group marks it aria-disabled and takes every radio out of the tab order; disabled on an item skips that radio in movement, focus and clicks.",
@@ -2925,22 +2925,22 @@
         }
       ],
       "notes": [
-        "value makes the selection controlled; with only defaultValue the control keeps its own. Both paths report through onValueChange, and the controlled path never writes back.",
+        "value makes the selection controlled; with only defaultValue the control keeps its own. Both paths report through onChange, and the controlled path never writes back.",
         "The arrows select, not just focus: that is the radio-group contract and the reason this component is not a toggle group.",
         "A disabled item is skipped by pointer and keyboard, and a disabled control has no tab stop at all.",
-        "The component writes the roving tabindex on the segment buttons; it owns no ids and renders no hidden inputs, so a form must read the value from onValueChange.",
+        "The component writes the roving tabindex on the segment buttons; it owns no ids and renders no hidden inputs, so a form must read the value from onChange.",
         "orientation swaps the arrow pair and sets data-orientation. The layout along that orientation is the stylesheet's job."
       ],
       "examples": [
         {
           "id": "segmented-control-basic",
           "title": "Uncontrolled",
-          "description": "defaultValue starts the control; the arrows and clicks report through onValueChange, which is shown below."
+          "description": "defaultValue starts the control; the arrows and clicks report through onChange, which is shown below."
         },
         {
           "id": "segmented-control-controlled",
           "title": "Controlled",
-          "description": "The host owns the value and applies what onValueChange reports. A reset button changes it from outside, which the controlled path supports and the uncontrolled one cannot."
+          "description": "The host owns the value and applies what onChange reports. A reset button changes it from outside, which the controlled path supports and the uncontrolled one cannot."
         },
         {
           "id": "segmented-control-disabled",
@@ -2998,7 +2998,7 @@
         {
           "id": "select-controlled",
           "title": "Controlled",
-          "description": "The host owns value and applies what onValueChange reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here."
+          "description": "The host owns value and applies what onChange reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here."
         },
         {
           "id": "select-multiple",
@@ -3159,7 +3159,7 @@
         }
       ],
       "notes": [
-        "Controlled when value is passed (onValueChange reports, and a gesture never writes the value the host owns), uncontrolled otherwise: defaultValue seeds it and the instance keeps its own copy.",
+        "Controlled when value is passed (onChange reports, and a gesture never writes the value the host owns), uncontrolled otherwise: defaultValue seeds it and the instance keeps its own copy.",
         "defaultValue is read once, when the instance is created; use value to drive the slider from host state afterwards.",
         "label becomes aria-label and labelledBy becomes aria-labelledby. One of them is required: role=slider must have an accessible name, and the component cannot invent one.",
         "A pointer press sets the value under the pointer, and a vertical slider reads from the bottom while an RTL horizontal one reads from the right.",
@@ -3367,7 +3367,7 @@
         }
       ],
       "notes": [
-        "Uncontrolled unless checked is passed. With checked, the component renders the host's value and reports the next one through onCheckedChange; it never renders a private copy of a controlled value, so a controlled switch with no handler does not move.",
+        "Uncontrolled unless checked is passed. With checked, the component renders the host's value and reports the next one through onChange; it never renders a private copy of a controlled value, so a controlled switch with no handler does not move.",
         "disabled writes aria-disabled and tabindex=-1 instead of the native disabled attribute, so a switch that becomes disabled under the pointer keeps focus but leaves the tab order.",
         "label is rendered inside the button and is therefore its accessible name; an icon-only switch is named with ariaLabel or labelledBy instead.",
         "With name set, the switch renders a hidden input[type=checkbox] so it takes part in form submission; value defaults to the HTML 'on', and a disabled switch disables its input so nothing is submitted."
@@ -3376,7 +3376,7 @@
         {
           "id": "switch-basic",
           "title": "Basic",
-          "description": "An uncontrolled switch with a label. onCheckedChange reports the state the switch moved to, which is what a host stores when it does not want to control the value."
+          "description": "An uncontrolled switch with a label. onChange reports the state the switch moved to, which is what a host stores when it does not want to control the value."
         },
         {
           "id": "switch-controlled",
@@ -3453,7 +3453,7 @@
       ],
       "notes": [
         "Sorting is reported, never performed: a press on a sortable header reports the sort it wants, and aria-sort is written from sortedBy and sortDirection. A table that showed aria-sort without being reordered by the host would be announcing an order it does not have.",
-        "Selection is the host's too. selected is what renders, onSelectionChange is what the next press asks for, and the ids arrive in row order — including the ids the host selected that are not on screen.",
+        "Selection is the host's too. selected is what renders, onChange is what the next press asks for, and the ids arrive in row order — including the ids the host selected that are not on screen.",
         "The select-all checkbox is derived from the enabled rows only: a disabled row is never selected by it, and a selection the host already had on a disabled row survives both select-all and clear-all. In single selection the checkbox renders unavailable rather than producing several ids for a single-select host.",
         "The row is both the selection target and the activation target, so the table renders role=grid. A table with selection=\"none\" and no onActivate has no interactive rows, so it stays role=table and keeps screen reader table navigation.",
         "A control inside a cell keeps its own press: clicking a button in an actions column does not move the row cursor, and a double click on it does not activate the row.",
@@ -3518,7 +3518,7 @@
         }
       ],
       "notes": [
-        "The component owns focus, not selection: with value passed it renders the host's value, without it defaultValue, and every gesture reports the next value through onValueChange.",
+        "The component owns focus, not selection: with value passed it renders the host's value, without it defaultValue, and every gesture reports the next value through onChange.",
         "A panel's content is a DOM description tree, not React nodes. JSX inside items[i].content is a type error; describe plain elements there, or render React content outside the tablist.",
         "Every panel is mounted by default and the inactive ones are hidden, so each tab's aria-controls resolves (APG expects the panels to exist). mountAllPanels={false} unmounts the inactive panels for a tablist whose content is expensive, and the reference is then written only for the mounted one.",
         "A controlled value that names no enabled tab leaves nothing selected, rather than quietly falling back. Uncontrolled tabs do fall back to the first enabled tab.",
@@ -3611,7 +3611,7 @@
       ],
       "notes": [
         "The value is a DOM property, not an attribute. The component writes it in mount and on change and never renders it as a child, which is what keeps the caret where the user left it.",
-        "Uncontrolled unless value is passed. A controlled textarea whose host ignores onValueChange snaps back to the prop before the rejected character is painted.",
+        "Uncontrolled unless value is passed. A controlled textarea whose host ignores onChange snaps back to the prop before the rejected character is painted.",
         "The root is always a wrapper div (data-part=textarea-wrapper) with the control inside it, exactly like input. clearable and showCount then decide whether a child exists, so turning either on after creation adds the clear button or the counter instead of asking for a new root tag.",
         "resize is written to the element's inline style, because a description carries attributes rather than style. The stylesheet cannot override it.",
         "The counter is aria-live=polite and takes data-over when the value is longer than maxLength; typing is capped by the native maxlength attribute, so the over state is reached by a value a host supplies.",
@@ -3796,7 +3796,7 @@
         }
       ],
       "notes": [
-        "Uncontrolled unless pressed is passed. defaultPressed only matters while the host does not control it; with pressed, the prop is the value and onPressedChange reports the next one.",
+        "Uncontrolled unless pressed is passed. defaultPressed only matters while the host does not control it; with pressed, the prop is the value and onChange reports the next one.",
         "disabled writes both the native disabled attribute and aria-disabled: the button leaves the tab order and the click is stopped.",
         "label is the accessible name. When a label exists the icon is wrapped in an aria-hidden span, because it is decoration next to the text.",
         "There is no aria-label prop. An icon-only toggle takes its name from the icon's own content, so a text glyph works and an SVG with no text leaves the toggle nameless."
@@ -3875,7 +3875,7 @@
         "One button carries tabindex=0: the one the user last moved to while it is still reachable, otherwise a pressed one, otherwise the first enabled one.",
         "disabled removes the tab stop entirely (every button is aria-disabled); an individually disabled item is skipped by the arrows and cannot be pressed.",
         "label becomes the group's accessible name. An item's icon is rendered before its label and hidden from assistive technology, so the label stays the accessible name — an icon-only item therefore needs a label.",
-        "Passing value makes the group controlled; onValueChange reports the next list and the host owns what follows. The instance API also exposes values() and toggle(value)."
+        "Passing value makes the group controlled; onChange reports the next list and the host owns what follows. The instance API also exposes values() and toggle(value)."
       ],
       "examples": [
         {
@@ -3947,12 +3947,12 @@
       "notes": [
         "The token list is the host's. A chip is only renderable if props.tokens contains it, so a host that refuses a token simply leaves it out of the next list.",
         "Ids are the host's identity for a token and the label is what shows. tokenIdFor(tokens, label) derives the same unique slug id these examples use.",
-        "A duplicate label is ignored case-insensitively and the typed text stays in the input so the user can see it was not taken. onTokensChange is not called, so this refusal is invisible to the host's callbacks.",
+        "A duplicate label is ignored case-insensitively and the typed text stays in the input so the user can see it was not taken. onChange is not called, so this refusal is invisible to the host's callbacks.",
         "Suggestions match case-insensitively anywhere in the label (substring, not prefix). An empty query matches nothing, so focusing an untouched field does not open the list.",
         "Tab reaches the chip group once — one chip carries tabindex=0 — and then the input. The chip's × button is tabindex=-1: it is pointer and assistive-technology reachable, never a second tab stop.",
         "The listbox id is generated per instance, and aria-controls and aria-activedescendant point at it.",
         "disabled blocks the input, the chips and the listbox. There is no read-only, invalid or loading state, and no form name or value, so a host renders its own label and validation message.",
-        "onInputValueChange and onQueryChange fire with the same value on every edit; onQueryChange exists for hosts that only want to know the query."
+        "onInput and onQueryChange fire with the same value on every edit; onQueryChange exists for hosts that only want to know the query."
       ],
       "examples": [
         {
@@ -3973,7 +3973,7 @@
         {
           "id": "token-input-duplicate",
           "title": "A duplicate is refused",
-          "description": "\"design\" is already committed. Type \"Design\" and press Enter: onTokensChange is not called, the chip count does not change and the text stays in the field."
+          "description": "\"design\" is already committed. Type \"Design\" and press Enter: onChange is not called, the chip count does not change and the text stays in the field."
         },
         {
           "id": "token-input-disabled",
@@ -4014,7 +4014,7 @@
         },
         {
           "keys": "Enter",
-          "does": "Activates the focused button, reported through onAction."
+          "does": "Activates the focused button, reported through onClick."
         },
         {
           "keys": "Space",
@@ -4229,7 +4229,7 @@
       ],
       "notes": [
         "The first column is never data: it always renders the twisty and the label, and a cell on column[0] is ignored. Columns after it take cell(item) and render an empty cell when that is absent rather than inventing a value.",
-        "Expansion and selection are the host's when expanded or selected is passed, and the grid keeps its own copy otherwise. onExpandedChange and onSelectionChange are reported in both modes, so a host can log them without controlling anything.",
+        "Expansion and selection are the host's when expanded or selected is passed, and the grid keeps its own copy otherwise. onExpandedChange and onChange are reported in both modes, so a host can log them without controlling anything.",
         "There is no sorting here. The table has sortedBy, sortDirection and onSortChange; this component's props give it none of them, so a sortable header would be a button that reports nothing. Header cells are static and carry data-kind and data-align for the host's stylesheet.",
         "The twisty is a real button with its own aria-expanded and aria-label, but tabindex=-1: the row is the tab stop, so a keyboard user visits one row per stop and opens it with ArrowRight or Enter.",
         "A disabled row is announced, is skipped by arrow keys, cannot be expanded, selected or activated, and — because disabled inherits — neither can its subtree. That is why the disabled branch is shown expanded: its children exist and are announced as unusable.",

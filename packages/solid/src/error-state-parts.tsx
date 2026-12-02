@@ -25,7 +25,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";
 
 /** Props for the composition root: the whole component's options, plus children. */
-export type ErrorStateRootProps = HeadlessRootProps<PrimitiveErrorStateOptions> & {
+export type ErrorStateRootPartProps = HeadlessRootProps<PrimitiveErrorStateOptions> & {
   readonly children?: JSX.Element;
 };
 
@@ -35,11 +35,11 @@ const parts = createParts(errorStatePrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const ErrorStateRoot = parts.Root;
+export const ErrorStateRootPart = parts.Root;
 
 export const {
-  Retry: ErrorStateRetry,
-  Error: ErrorStateError,
+  Retry: ErrorStateRetryPart,
+  Error: ErrorStateErrorPart,
 } = parts;
 /** The `retry` part. */
 /** The `error` part. */

@@ -29,7 +29,7 @@ export function Example() {
         min={0}
         format={format}
         parse={parse}
-        onValueChange={(next) => {
+        onChange={(next) => {
           setValue(next);
           setLog("reported: " + (next === undefined ? "no value" : String(next)));
         }}

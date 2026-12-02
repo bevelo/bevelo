@@ -209,7 +209,7 @@ function CopyPromptForm({ close }: { close: React.ReactNode }) {
         <SectionLabel id={`${id}-framework`}>Framework</SectionLabel>
         <RadioGroup
           value={stack.id}
-          onValueChange={(next) => next && select({ stackId: next })}
+          onChange={(next) => next && select({ stackId: next })}
           aria-labelledby={`${id}-framework`}
           className="grid grid-cols-2 gap-2 sm:grid-cols-3"
         >
@@ -233,7 +233,7 @@ function CopyPromptForm({ close }: { close: React.ReactNode }) {
           <RadioGroup
             key={stack.id}
             value={projectId}
-            onValueChange={(next) =>
+            onChange={(next) =>
               next &&
               select({ projects: { ...selection.projects, [stack.id]: next } })
             }

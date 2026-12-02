@@ -1,4 +1,4 @@
-// <ui-combobox> — strict custom element: the label, input, trigger and clear
+// <bevelo-combobox> — strict custom element: the label, input, trigger and clear
 // button in the host, the option list portalled to the layer root. The
 // primitive owns filtering, the committed value and the typed text; core's
 // slot bindings own positioning and dismissal. Form-associated: the committed
@@ -44,14 +44,14 @@ function sectionRows(part: StrictElementContext["part"], sections: readonly Opti
 }
 
 export const UiComboboxElement = defineStrictElement(comboboxPrimitive, {
-  tag: "ui-combobox",
+  tag: "bevelo-combobox",
   form: formField("value"),
   bindings: { value: "text", defaultValue: "text" },
   events: {
-    onCreate: "ui-create",
-    onChange: "ui-change",
-    onInput: "ui-input",
-    onOpenChange: "ui-open-change",
+    onCreate: "bevelo-create",
+    onChange: "bevelo-change",
+    onInput: "bevelo-input",
+    onOpenChange: "bevelo-open-change",
   },
   compose: ({ part, instance, options }) => {
     const api = instance.api as { sections(): readonly OptionSection[]; createText(): string };
@@ -77,6 +77,6 @@ export const UiComboboxElement = defineStrictElement(comboboxPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-combobox": InstanceType<typeof UiComboboxElement>;
+    "bevelo-combobox": InstanceType<typeof UiComboboxElement>;
   }
 }

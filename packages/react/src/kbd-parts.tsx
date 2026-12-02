@@ -16,17 +16,17 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type KbdRootProps = HeadlessRootPropsOf<typeof kbdPrimitive>;
+export type KbdRootPartProps = HeadlessRootPropsOf<typeof kbdPrimitive>;
 
 const parts = createParts(kbdPrimitive, {
   root: "div",
   key: "kbd",
 });
 
-export const KbdRoot = parts.Root;
+export const KbdRootPart = parts.Root;
 
 export const {
-  Key: KbdKey,
+  Key: KbdKeyPart,
 } = parts;
 
 /** The `key` part. */

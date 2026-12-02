@@ -642,7 +642,7 @@ export function ToastTitle({ children, ...rest }: ComponentPropsWithoutRef<"div"
   if (scope !== null) {
     return createElement("div", { "data-part": "title", ...rest }, children ?? scope.item.title);
   }
-  return ToastParts.ToastTitle({ children, ...rest } as never);
+  return ToastParts.ToastTitlePart({ children, ...rest } as never);
 }
 export function ToastDescription({ children, ...rest }: ComponentPropsWithoutRef<"div">): ReactNode {
   const scope = useContext(ToastItemScopeContext);
@@ -651,7 +651,7 @@ export function ToastDescription({ children, ...rest }: ComponentPropsWithoutRef
     if (text === undefined || text === null) return null;
     return createElement("p", { "data-part": "description", ...rest }, text);
   }
-  return ToastParts.ToastDescription({ children, ...rest } as never);
+  return ToastParts.ToastDescriptionPart({ children, ...rest } as never);
 }
 export function ToastClose({
   action,
@@ -678,7 +678,7 @@ export function ToastClose({
       children ?? "\u00d7",
     );
   }
-  return ToastParts.ToastClose({ onClick, children, ...rest } as never);
+  return ToastParts.ToastClosePart({ onClick, children, ...rest } as never);
 }
 export function ToastAction({
   action,

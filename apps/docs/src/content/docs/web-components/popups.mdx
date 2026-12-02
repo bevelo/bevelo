@@ -1,6 +1,6 @@
 ---
 title: Popups
-description: The layer root every overlay shares, open as an attribute or property, ui-* events out, and panels in light DOM.
+description: The layer root every overlay shares, open as an attribute or property, bevelo-* events out, and panels in light DOM.
 ---
 
 Overlay mechanics are kernel business: the layer stack decides what is on top, the positioning engine places the panel against its anchor, dismissal handles Escape and outside presses, and focus is trapped and restored. The element supplies none of it — the instance patches its own DOM, and a portalled panel goes where the renderer's layer root puts it.
@@ -14,13 +14,13 @@ Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in
 `open` is an attribute when the markup is static and a property when a script drives it; `default-open` seeds an uncontrolled overlay. Every close path — the trigger, Escape, an outside press, and the pattern's other dismissals — reports through the mapped event with a reason:
 
 ```html
-<ui-dialog label="Delete this project?">
+<bevelo-dialog label="Delete this project?">
   <p>This cannot be undone.</p>
-</ui-dialog>
+</bevelo-dialog>
 
 <script>
-  const dialog = document.querySelector("ui-dialog");
-  dialog.addEventListener("ui-open-change", (event) => {
+  const dialog = document.querySelector("bevelo-dialog");
+  dialog.addEventListener("bevelo-open-change", (event) => {
     console.log("open:", event.detail); // the open boolean, or [open, reason]
   });
   dialog.open = true; // property channel, same value the attribute would carry

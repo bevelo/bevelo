@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type NavigationMenuRootProps = HeadlessRootPropsOf<typeof navigationMenuPrimitive>;
+export type NavigationMenuRootPartProps = HeadlessRootPropsOf<typeof navigationMenuPrimitive>;
 
 const parts = createParts(navigationMenuPrimitive, {
   root: "div",
@@ -25,12 +25,12 @@ const parts = createParts(navigationMenuPrimitive, {
   indicator: "div",
 });
 
-export const NavigationMenuRoot = parts.Root;
+export const NavigationMenuRootPart = parts.Root;
 
 export const {
-  Item: NavigationMenuItem,
-  Viewport: NavigationMenuViewport,
-  Indicator: NavigationMenuIndicator,
+  Item: NavigationMenuItemPart,
+  Viewport: NavigationMenuViewportPart,
+  Indicator: NavigationMenuIndicatorPart,
 } = parts;
 
 /** The `item` part. */

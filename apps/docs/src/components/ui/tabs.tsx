@@ -48,7 +48,7 @@ function Tabs({
   return (
     <TabsPrimitive
       items={items}
-      {...(onValueChange ? { onValueChange: (value: string) => onValueChange(value, {}) } : {})}
+      {...(onValueChange ? { onChange: (value: string) => onValueChange(value, {}) } : {})}
       {...props}
     >
       {children}

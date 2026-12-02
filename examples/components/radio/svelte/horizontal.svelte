@@ -28,7 +28,7 @@
     orientation="horizontal"
     {value}
     items={sizes}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>selected: {value}</p>
 </div>

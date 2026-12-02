@@ -18,10 +18,10 @@ for (const template of document.querySelectorAll(".ds-example > template")) {
   const source = document.createElement("div")
   source.className = "ds-source"
   source.innerHTML = `
-    <ui-collapsible>
-      <ui-collapsible-trigger><button type="button">Markup</button></ui-collapsible-trigger>
-      <ui-collapsible-panel hidden><pre><code></code></pre></ui-collapsible-panel>
-    </ui-collapsible>`
+    <bevelo-collapsible>
+      <bevelo-collapsible-trigger><button type="button">Markup</button></bevelo-collapsible-trigger>
+      <bevelo-collapsible-panel hidden><pre><code></code></pre></bevelo-collapsible-panel>
+    </bevelo-collapsible>`
   source.querySelector("code").textContent = dedent(template.innerHTML)
   template.replaceWith(source)
 }
@@ -101,12 +101,12 @@ function refresh() {
   })
 }
 
-customElements.whenDefined("ui-slider").then(refresh)
+customElements.whenDefined("bevelo-slider").then(refresh)
 addEventListener("load", refresh)
 
-customElements.whenDefined("ui-trigger-menu").then(() => {
+customElements.whenDefined("bevelo-trigger-menu").then(() => {
   for (const menu of document.querySelectorAll(
-    "ui-trigger-menu[data-mentions]"
+    "bevelo-trigger-menu[data-mentions]"
   )) {
     menu.triggers = [
       {
@@ -128,7 +128,7 @@ const tags = new Set(
   [...document.querySelectorAll("*")].map((element) => element.localName)
 )
 const defined = [...tags]
-  .filter((tag) => tag.startsWith("ui-"))
+  .filter((tag) => tag.startsWith("bevelo-"))
   .map((tag) => customElements.whenDefined(tag))
 Promise.race([
   Promise.all(defined),

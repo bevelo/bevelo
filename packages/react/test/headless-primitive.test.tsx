@@ -350,7 +350,7 @@ describe("headless primitive core", () => {
   it("creates no DOM of its own and runs a button press", () => {
     let pressed = 0;
     const view = render(
-      <Button.Root onPress={() => { pressed += 1; }}>Save</Button.Root>,
+      <Button.Root onClick={() => { pressed += 1; }}>Save</Button.Root>,
     );
     const button = view.querySelector<HTMLButtonElement>("button");
     expect(button).not.toBeNull();

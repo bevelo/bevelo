@@ -113,9 +113,9 @@ export function Steps(props: StepsProps): JSX.Element {
 }
 
 export {
-  StepsDescription,
-  StepsIndicator,
-  StepsLabel,
-  StepsLabels,
-  StepsStep,
+  StepsDescriptionPart,
+  StepsIndicatorPart,
+  StepsLabelPart,
+  StepsLabelsPart,
+  StepsStepPart,
 } from "./steps-parts";

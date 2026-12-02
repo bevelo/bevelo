@@ -8,6 +8,6 @@ import { FileInput } from "@bevelo/solid";
 /** disabled refuses the picker and drops; the control renders the same. */
 export function Example() {
   return (
-    <FileInput label="Read-only receipt" disabled dropzone onFilesChange={() => {}} />
+    <FileInput label="Read-only receipt" disabled dropzone onChange={() => {}} />
   );
 }

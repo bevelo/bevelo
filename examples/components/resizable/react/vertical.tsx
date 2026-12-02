@@ -8,7 +8,7 @@ import {
 
 function Example() {
   return (
-    <Resizable orientation="vertical">
+    <Resizable direction="vertical">
       <ResizablePanel defaultSize={45} minSize={25}>
         <h3>Inbox</h3>
         <span data-slot="hint">3 unread messages</span>

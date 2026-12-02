@@ -88,8 +88,6 @@ export interface SelectProps {
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   onChange?: PrimitiveSelectValueChange | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: PrimitiveSelectValueChange | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
   onClear?: (() => void) | undefined;
   id?: string | undefined;
@@ -137,7 +135,6 @@ const OWNED = [
   "open",
   "defaultOpen",
   "onChange",
-  "onValueChange",
   "onOpenChange",
   "onClear",
   "id",
@@ -245,7 +242,6 @@ export function Select(props: SelectProps): JSX.Element {
     ...(local.open === undefined ? {} : { open: local.open }),
     ...(local.defaultOpen === undefined ? {} : { defaultOpen: local.defaultOpen }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
     ...(local.onOpenChange === undefined ? {} : { onOpenChange: local.onOpenChange }),
     ...(local.onClear === undefined ? {} : { onClear: local.onClear }),
     ...(local.id === undefined ? {} : { id: local.id }),
@@ -402,19 +398,19 @@ export function Select(props: SelectProps): JSX.Element {
 }
 
 export {
-  SelectRoot,
-  SelectOption,
-  SelectIcon,
-  SelectLabel,
-  SelectIndicator,
-  SelectAll,
-  SelectInput,
-  SelectStatus,
-  SelectListbox,
-  SelectButton,
-  SelectValue,
-  SelectGroup,
-  SelectContent,
-  SelectClear,
+  SelectRootPart,
+  SelectOptionPart,
+  SelectIconPart,
+  SelectLabelPart,
+  SelectIndicatorPart,
+  SelectAllPart,
+  SelectInputPart,
+  SelectStatusPart,
+  SelectListboxPart,
+  SelectButtonPart,
+  SelectValuePart,
+  SelectGroupPart,
+  SelectContentPart,
+  SelectClearPart,
 } from "./select-parts";
-export type { SelectRootProps } from "./select-parts";
+export type { SelectRootPartProps } from "./select-parts";

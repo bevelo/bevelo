@@ -112,12 +112,12 @@ describe("svelte color picker", () => {
   });
 
   it("commits a preset and reports it through the value channel", () => {
-    const onValueChange = vi.fn();
-    mountPicker({ defaultValue: "#ff0000", presets: ["#0000ff"], onValueChange });
+    const onChange = vi.fn();
+    mountPicker({ defaultValue: "#ff0000", presets: ["#0000ff"], onChange });
     click(trigger());
     click(part("[data-preset]"));
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).toHaveBeenLastCalledWith("#0000ff");
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith("#0000ff");
     expect(part('[data-slot="color-picker-value"]').textContent).toBe("#0000ff");
   });
 

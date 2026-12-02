@@ -302,7 +302,7 @@ TEMPLATES["button/basic"] = {
 <template>
   <div class="stack">
     <div class="row">
-      <Button label="Save" :on-press="pressed" />
+      <Button label="Save" @click="pressed" />
     </div>
     <p data-log>{{ log }}</p>
   </div>
@@ -317,7 +317,7 @@ export function Example() {
   return (
     <div class="stack">
       <div class="row">
-        <Button label="Save" onPress={(_event, details) => setLog("pressed via " + details.source)} />
+        <Button label="Save" onClick={(_event, details) => setLog("pressed via " + details.source)} />
       </div>
       <p data-log>{log()}</p>
     </div>
@@ -336,7 +336,7 @@ export function Example() {
 
 <div class="stack">
   <div class="row">
-    <Button label="Save" onPress={pressed} />
+    <Button label="Save" onClick={pressed} />
   </div>
   <p data-log>{log}</p>
 </div>
@@ -381,7 +381,7 @@ export function Example() {
 };
 
 TEMPLATES["button/pending"] = {
-  // A promise from onPress holds the busy state; presses meanwhile are ignored.
+  // A promise from onClick holds the busy state; presses meanwhile are ignored.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
   import { Button } from "@bevelo/vue";
@@ -397,7 +397,7 @@ TEMPLATES["button/pending"] = {
 <template>
   <div class="stack">
     <div class="row">
-      <Button label="Save" :on-press="save" />
+      <Button label="Save" @click="save" />
     </div>
     <p data-log>{{ saved === 0 ? "nothing saved yet" : "saved " + saved + " times" }}</p>
   </div>
@@ -416,7 +416,7 @@ export function Example() {
   return (
     <div class="stack">
       <div class="row">
-        <Button label="Save" onPress={save} />
+        <Button label="Save" onClick={save} />
       </div>
       <p data-log>{saved() === 0 ? "nothing saved yet" : "saved " + saved() + " times"}</p>
     </div>
@@ -436,7 +436,7 @@ export function Example() {
 
 <div class="stack">
   <div class="row">
-    <Button label="Save" onPress={save} />
+    <Button label="Save" onClick={save} />
   </div>
   <p data-log>{saved === 0 ? "nothing saved yet" : "saved " + saved + " times"}</p>
 </div>
@@ -503,8 +503,8 @@ TEMPLATES["button/icon"] = {
 
 <template>
   <div class="row">
-    <Button :children="[icon('download'), ' Download']" :on-press="downloaded" />
-    <Button :children="['Open ', icon('external-link')]" :on-press="opened" />
+    <Button :children="[icon('download'), ' Download']" @click="downloaded" />
+    <Button :children="['Open ', icon('external-link')]" @click="opened" />
     <p data-log>last: {{ log }}</p>
   </div>
 </template>
@@ -518,8 +518,8 @@ export function Example() {
   const [log, setLog] = createSignal("idle");
   return (
     <div class="row">
-      <Button onPress={() => setLog("downloaded")} children={[icon("download"), " Download"]} />
-      <Button onPress={() => setLog("opened")} children={["Open ", icon("external-link")]} />
+      <Button onClick={() => setLog("downloaded")} children={[icon("download"), " Download"]} />
+      <Button onClick={() => setLog("opened")} children={["Open ", icon("external-link")]} />
       <p data-log>last: {log()}</p>
     </div>
   );
@@ -533,8 +533,8 @@ export function Example() {
 </script>
 
 <div class="row">
-  <Button onPress={() => (log = "downloaded")} children={[icon("download"), " Download"]} />
-  <Button onPress={() => (log = "opened")} children={["Open ", icon("external-link")]} />
+  <Button onClick={() => (log = "downloaded")} children={[icon("download"), " Download"]} />
+  <Button onClick={() => (log = "opened")} children={["Open ", icon("external-link")]} />
   <p data-log>last: {log}</p>
 </div>
 `,
@@ -563,8 +563,8 @@ TEMPLATES["input/basic"] = {
       type="search"
       placeholder="Type and press Enter"
       autocomplete="off"
-      :on-value-change="changed"
-      :on-enter="entered"
+      @change="changed"
+      @enter="entered"
     />
     <p class="muted" data-log>{{ log }}</p>
   </div>
@@ -583,7 +583,7 @@ export function Example() {
         type="search"
         placeholder="Type and press Enter"
         autocomplete="off"
-        onValueChange={(value) => setLog(value === "" ? "empty" : value)}
+        onChange={(value) => setLog(value === "" ? "empty" : value)}
         onEnter={(value) => setLog("submitted " + value)}
       />
       <p class="muted" data-log>{log()}</p>
@@ -611,7 +611,7 @@ export function Example() {
     type="search"
     placeholder="Type and press Enter"
     autocomplete="off"
-    onValueChange={changed}
+    onChange={changed}
     onEnter={entered}
   />
   <p class="muted" data-log>{log}</p>
@@ -637,7 +637,7 @@ TEMPLATES["input/controlled"] = {
 
 <template>
   <div class="stack">
-    <Input label="Quantity" input-mode="numeric" :value="value" :on-value-change="changed" />
+    <Input label="Quantity" input-mode="numeric" :value="value" @change="changed" />
     <p class="muted" data-log>value prop "{{ value }}"</p>
   </div>
 </template>
@@ -654,7 +654,7 @@ export function Example() {
         label="Quantity"
         inputMode="numeric"
         value={value()}
-        onValueChange={(next) => {
+        onChange={(next) => {
           if (/^\d*$/.test(next)) {
             setValue(next);
           }
@@ -678,7 +678,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Input label="Quantity" inputMode="numeric" value={value} onValueChange={changed} />
+  <Input label="Quantity" inputMode="numeric" value={value} onChange={changed} />
   <p class="muted" data-log>value prop "{value}"</p>
 </div>
 `,
@@ -706,8 +706,8 @@ TEMPLATES["input/clearable"] = {
       label="Nickname"
       default-value="ada"
       clearable
-      :on-value-change="changed"
-      :on-clear="cleared"
+      @change="changed"
+      @clear="cleared"
     />
     <p class="muted" data-log>{{ log }}</p>
   </div>
@@ -725,7 +725,7 @@ export function Example() {
         label="Nickname"
         defaultValue="ada"
         clearable
-        onValueChange={(value) => setLog(value === "" ? "empty" : value)}
+        onChange={(value) => setLog(value === "" ? "empty" : value)}
         onClear={() => setLog("cleared")}
       />
       <p class="muted" data-log>{log()}</p>
@@ -752,7 +752,7 @@ export function Example() {
     label="Nickname"
     defaultValue="ada"
     clearable
-    onValueChange={changed}
+    onChange={changed}
     onClear={cleared}
   />
   <p class="muted" data-log>{log}</p>
@@ -788,8 +788,8 @@ TEMPLATES["input/clearable-toggled"] = {
       label="Nickname"
       default-value="ada"
       :clearable="clearable"
-      :on-value-change="changed"
-      :on-clear="cleared"
+      @change="changed"
+      @clear="cleared"
     />
     <p class="muted" data-log>{{ log }}</p>
   </div>
@@ -813,7 +813,7 @@ export function Example() {
         label="Nickname"
         defaultValue="ada"
         clearable={clearable()}
-        onValueChange={(value) => setLog(value === "" ? "empty" : value)}
+        onChange={(value) => setLog(value === "" ? "empty" : value)}
         onClear={() => setLog("cleared by button or Escape")}
       />
       <p class="muted" data-log>{log()}</p>
@@ -846,7 +846,7 @@ export function Example() {
     label="Nickname"
     defaultValue="ada"
     clearable={clearable}
-    onValueChange={changed}
+    onChange={changed}
     onClear={cleared}
   />
   <p class="muted" data-log>{log}</p>
@@ -877,7 +877,7 @@ TEMPLATES["input/invalid"] = {
       :value="value"
       :invalid="invalid"
       :described-by="invalid ? 'contact-email-error' : ''"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p v-if="invalid" class="muted" id="contact-email-error">Enter an address containing @.</p>
     <p v-else class="muted">Address looks plausible.</p>
@@ -899,7 +899,7 @@ export function Example() {
         value={value()}
         invalid={invalid()}
         describedBy={invalid() ? "contact-email-error" : ""}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       {invalid() ? (
         <p class="muted" id="contact-email-error">
@@ -930,7 +930,7 @@ export function Example() {
     value={value}
     invalid={invalid}
     describedBy={invalid ? "contact-email-error" : ""}
-    onValueChange={changed}
+    onChange={changed}
   />
   {#if invalid}
     <p class="muted" id="contact-email-error">Enter an address containing @.</p>
@@ -958,7 +958,7 @@ TEMPLATES["checkbox/basic"] = {
     <Checkbox
       label="Email me a weekly summary"
       :default-checked="true"
-      :on-checked-change="changed"
+      @change="changed"
     />
     <p class="muted" data-log>Last reported: {{ last }}</p>
   </div>
@@ -975,7 +975,7 @@ export function Example() {
       <Checkbox
         label="Email me a weekly summary"
         defaultChecked
-        onCheckedChange={(checked) => setLast(checked ? "checked" : "unchecked")}
+        onChange={(checked) => setLast(checked ? "checked" : "unchecked")}
       />
       <p class="muted" data-log>Last reported: {last()}</p>
     </div>
@@ -993,7 +993,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Checkbox label="Email me a weekly summary" defaultChecked onCheckedChange={changed} />
+  <Checkbox label="Email me a weekly summary" defaultChecked onChange={changed} />
   <p class="muted" data-log>Last reported: {last}</p>
 </div>
 `,
@@ -1011,7 +1011,7 @@ TEMPLATES["checkbox/controlled"] = {
 
 <template>
   <div class="stack">
-    <Checkbox label="I accept the terms" :checked="accepted" :on-checked-change="(next) => (accepted = next)" />
+    <Checkbox label="I accept the terms" v-model="accepted" />
     <p class="muted" data-log>accepted: {{ accepted }}</p>
   </div>
 </template>
@@ -1024,7 +1024,7 @@ export function Example() {
   const [accepted, setAccepted] = createSignal(false);
   return (
     <div class="stack">
-      <Checkbox label="I accept the terms" checked={accepted()} onCheckedChange={setAccepted} />
+      <Checkbox label="I accept the terms" checked={accepted()} onChange={setAccepted} />
       <p class="muted" data-log>accepted: {String(accepted())}</p>
     </div>
   );
@@ -1041,7 +1041,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Checkbox label="I accept the terms" checked={accepted} onCheckedChange={changed} />
+  <Checkbox label="I accept the terms" checked={accepted} onChange={changed} />
   <p class="muted" data-log>accepted: {String(accepted)}</p>
 </div>
 `,
@@ -1076,7 +1076,7 @@ TEMPLATES["checkbox/indeterminate"] = {
       label="All permissions"
       :checked="all"
       :indeterminate="mixed"
-      :on-checked-change="parentChanged"
+      @change="parentChanged"
     />
     <div class="stack">
       <Checkbox
@@ -1084,7 +1084,7 @@ TEMPLATES["checkbox/indeterminate"] = {
         :key="permission"
         :label="permission"
         :checked="selected.includes(permission)"
-        :on-checked-change="(next) => childChanged(permission, next)"
+        @change="(next) => childChanged(permission, next)"
       />
     </div>
     <p class="muted" data-log>{{ selected.length }} of {{ permissions.length }} selected</p>
@@ -1107,14 +1107,14 @@ export function Example() {
         label="All permissions"
         checked={all()}
         indeterminate={mixed()}
-        onCheckedChange={(checked) => setSelected(checked ? [...permissions] : [])}
+        onChange={(checked) => setSelected(checked ? [...permissions] : [])}
       />
       <div class="stack">
         {permissions.map((permission) => (
           <Checkbox
             label={permission}
             checked={selected().includes(permission)}
-            onCheckedChange={(checked) =>
+            onChange={(checked) =>
               setSelected((current) =>
                 checked ? [...current, permission] : current.filter((entry) => entry !== permission),
               )
@@ -1153,14 +1153,14 @@ export function Example() {
     label="All permissions"
     checked={all}
     indeterminate={mixed}
-    onCheckedChange={parentChanged}
+    onChange={parentChanged}
   />
   <div class="stack">
     {#each permissions as permission (permission)}
       <Checkbox
         label={permission}
         checked={selected.includes(permission)}
-        onCheckedChange={(next) => childChanged(permission, next)}
+        onChange={(next) => childChanged(permission, next)}
       />
     {/each}
   </div>
@@ -1216,7 +1216,7 @@ TEMPLATES["checkbox/button-shape"] = {
 
 <template>
   <div class="stack">
-    <Checkbox render-as-button label="Pin to top" :checked="pinned" :on-checked-change="(next) => (pinned = next)" />
+    <Checkbox render-as-button label="Pin to top" v-model="pinned" />
     <Checkbox render-as-button label="Unavailable pin" disabled />
     <p class="muted" data-log>pinned: {{ pinned }}</p>
   </div>
@@ -1230,7 +1230,7 @@ export function Example() {
   const [pinned, setPinned] = createSignal(false);
   return (
     <div class="stack">
-      <Checkbox renderAsButton label="Pin to top" checked={pinned()} onCheckedChange={setPinned} />
+      <Checkbox renderAsButton label="Pin to top" checked={pinned()} onChange={setPinned} />
       <Checkbox renderAsButton label="Unavailable pin" disabled />
       <p class="muted" data-log>pinned: {String(pinned())}</p>
     </div>
@@ -1244,7 +1244,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Checkbox renderAsButton label="Pin to top" checked={pinned} onCheckedChange={(next) => (pinned = next)} />
+  <Checkbox renderAsButton label="Pin to top" checked={pinned} onChange={(next) => (pinned = next)} />
   <Checkbox renderAsButton label="Unavailable pin" disabled />
   <p class="muted" data-log>pinned: {String(pinned)}</p>
 </div>
@@ -1268,8 +1268,7 @@ TEMPLATES["checkbox/custom-mark"] = {
     <Checkbox
       label="Watch this repository"
       :indicator="mark"
-      :checked="watched"
-      :on-checked-change="(next) => (watched = next)"
+      v-model="watched"
     />
     <Checkbox label="Watch releases" :indicator="mark" :default-checked="true" />
     <p class="muted" data-log>watching: {{ watched }}</p>
@@ -1294,7 +1293,7 @@ export function Example() {
         label="Watch this repository"
         indicator={mark}
         checked={watched()}
-        onCheckedChange={setWatched}
+        onChange={setWatched}
       />
       <Checkbox label="Watch releases" indicator={mark} defaultChecked />
       <p class="muted" data-log>watching: {String(watched())}</p>
@@ -1319,7 +1318,7 @@ export function Example() {
     label="Watch this repository"
     indicator={mark}
     checked={watched}
-    onCheckedChange={(next) => (watched = next)}
+    onChange={(next) => (watched = next)}
   />
   <Checkbox label="Watch releases" indicator={mark} defaultChecked />
   <p class="muted" data-log>watching: {String(watched)}</p>
@@ -1350,7 +1349,7 @@ TEMPLATES["radio/basic"] = {
 
 <template>
   <div class="stack">
-    <Radio label="Plan" default-value="standard" :items="plans" :on-value-change="changed" />
+    <Radio label="Plan" default-value="standard" :items="plans" @change="changed" />
     <p data-log>{{ log }}</p>
   </div>
 </template>
@@ -1373,7 +1372,7 @@ export function Example() {
         label="Plan"
         defaultValue="standard"
         items={plans}
-        onValueChange={(next) => setLog("last change: " + next)}
+        onChange={(next) => setLog("last change: " + next)}
       />
       <p data-log>{log()}</p>
     </div>
@@ -1397,7 +1396,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Radio label="Plan" defaultValue="standard" items={plans} onValueChange={changed} />
+  <Radio label="Plan" defaultValue="standard" items={plans} onChange={changed} />
   <p data-log>{log}</p>
 </div>
 `,
@@ -1428,9 +1427,9 @@ TEMPLATES["radio/controlled"] = {
 
 <template>
   <div class="stack">
-    <Radio label="Plan" :value="value" :items="plans" :on-value-change="changed" />
+    <Radio label="Plan" :value="value" :items="plans" @change="changed" />
     <div class="row">
-      <Button label="Clear selection" :on-press="clear" />
+      <Button label="Clear selection" @click="clear" />
     </div>
     <p data-log>{{ value === "" ? "nothing selected" : "selected: " + value }}</p>
   </div>
@@ -1450,9 +1449,9 @@ export function Example() {
   const [value, setValue] = createSignal("free");
   return (
     <div class="stack">
-      <Radio label="Plan" value={value()} items={plans} onValueChange={setValue} />
+      <Radio label="Plan" value={value()} items={plans} onChange={setValue} />
       <div class="row">
-        <Button label="Clear selection" onPress={() => setValue("")} />
+        <Button label="Clear selection" onClick={() => setValue("")} />
       </div>
       <p data-log>{value() === "" ? "nothing selected" : "selected: " + value()}</p>
     </div>
@@ -1476,7 +1475,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Radio label="Plan" {value} items={plans} onValueChange={changed} />
+  <Radio label="Plan" {value} items={plans} onChange={changed} />
   <div class="row">
     <Button label="Clear selection" onClick={() => (value = "")} />
   </div>
@@ -1512,7 +1511,7 @@ TEMPLATES["radio/horizontal"] = {
       orientation="horizontal"
       :value="value"
       :items="sizes"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>selected: {{ value }}</p>
   </div>
@@ -1538,7 +1537,7 @@ export function Example() {
         orientation="horizontal"
         value={value()}
         items={sizes}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>selected: {value()}</p>
     </div>
@@ -1568,7 +1567,7 @@ export function Example() {
     orientation="horizontal"
     {value}
     items={sizes}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>selected: {value}</p>
 </div>
@@ -1686,7 +1685,7 @@ TEMPLATES["radio/rtl"] = {
       orientation="horizontal"
       :value="value"
       :items="plans"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>selected: {{ value }}</p>
   </div>
@@ -1711,7 +1710,7 @@ export function Example() {
         orientation="horizontal"
         value={value()}
         items={plans}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>selected: {value()}</p>
     </div>
@@ -1740,7 +1739,7 @@ export function Example() {
     orientation="horizontal"
     {value}
     items={plans}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>selected: {value}</p>
 </div>
@@ -1774,7 +1773,7 @@ TEMPLATES["radio/custom-marks"] = {
       :value="value"
       :items="themes"
       :indicator="[icon('check')]"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p class="muted" data-log>selected: {{ value }}</p>
     <p class="muted">
@@ -1804,7 +1803,7 @@ export function Example() {
         value={value()}
         items={themes}
         indicator={[icon("check")]}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p class="muted" data-log>selected: {value()}</p>
       <p class="muted">
@@ -1838,7 +1837,7 @@ export function Example() {
     {value}
     items={themes}
     indicator={[icon("check")]}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>selected: {value}</p>
   <p class="muted">
@@ -1863,7 +1862,7 @@ TEMPLATES["switch/basic"] = {
 
 <template>
   <div class="stack">
-    <Switch label="Wi-Fi" :default-checked="true" :on-checked-change="changed" />
+    <Switch label="Wi-Fi" :default-checked="true" @change="changed" />
     <p data-log>{{ log }}</p>
   </div>
 </template>
@@ -1871,12 +1870,12 @@ TEMPLATES["switch/basic"] = {
   solid: `import { createSignal } from "solid-js";
 import { Switch } from "@bevelo/solid";
 
-/** Uncontrolled: onCheckedChange reports the state the switch moved to. */
+/** Uncontrolled: onChange reports the state the switch moved to. */
 export function Example() {
   const [log, setLog] = createSignal("nothing toggled yet");
   return (
     <div class="stack">
-      <Switch label="Wi-Fi" defaultChecked onCheckedChange={(checked) => setLog("checked=" + checked)} />
+      <Switch label="Wi-Fi" defaultChecked onChange={(checked) => setLog("checked=" + checked)} />
       <p data-log>{log()}</p>
     </div>
   );
@@ -1893,7 +1892,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Switch label="Wi-Fi" defaultChecked onCheckedChange={changed} />
+  <Switch label="Wi-Fi" defaultChecked onChange={changed} />
   <p data-log>{log}</p>
 </div>
 `,
@@ -1918,7 +1917,7 @@ TEMPLATES["switch/controlled"] = {
     <Switch
       label="Send anonymous usage data"
       :checked="checked"
-      :on-checked-change="changed"
+      @change="changed"
     />
     <p data-log>host state: checked={{ checked }}</p>
     <button type="button" @click="checked = true">Turn on from the host</button>
@@ -1936,7 +1935,7 @@ export function Example() {
       <Switch
         label="Send anonymous usage data"
         checked={checked()}
-        onCheckedChange={setChecked}
+        onChange={setChecked}
       />
       <p data-log>host state: checked={String(checked())}</p>
       <button type="button" onClick={() => setChecked(true)}>
@@ -1957,7 +1956,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Switch label="Send anonymous usage data" checked={checked} onCheckedChange={changed} />
+  <Switch label="Send anonymous usage data" checked={checked} onChange={changed} />
   <p data-log>host state: checked={String(checked)}</p>
   <button type="button" onclick={() => (checked = true)}>Turn on from the host</button>
 </div>
@@ -2024,7 +2023,7 @@ TEMPLATES["switch/keyboard"] = {
 
 <template>
   <div class="stack">
-    <Switch label="Night shift" :on-checked-change="changed" />
+    <Switch label="Night shift" @change="changed" />
     <p data-log>{{ log }}</p>
     <p class="muted">Focus it, then press Space: the log changes. Press Enter: nothing is reported.</p>
   </div>
@@ -2040,7 +2039,7 @@ export function Example() {
     <div class="stack">
       <Switch
         label="Night shift"
-        onCheckedChange={(checked) => setLog("changed to " + (checked ? "on" : "off"))}
+        onChange={(checked) => setLog("changed to " + (checked ? "on" : "off"))}
       />
       <p data-log>{log()}</p>
       <p class="muted">
@@ -2061,7 +2060,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Switch label="Night shift" onCheckedChange={changed} />
+  <Switch label="Night shift" onChange={changed} />
   <p data-log>{log}</p>
   <p class="muted">Focus it, then press Space: the log changes. Press Enter: nothing is reported.</p>
 </div>
@@ -2162,7 +2161,7 @@ TEMPLATES["slider/basic"] = {
 
 <template>
   <div class="stack">
-    <Slider label="Volume" :value="value" :step="5" :on-value-change="changed" />
+    <Slider label="Volume" :value="value" :step="5" @change="changed" />
     <p data-log>value: {{ value }}</p>
   </div>
 </template>
@@ -2175,7 +2174,7 @@ export function Example() {
   const [value, setValue] = createSignal(30);
   return (
     <div class="stack">
-      <Slider label="Volume" value={value()} step={5} onValueChange={setValue} />
+      <Slider label="Volume" value={value()} step={5} onChange={setValue} />
       <p data-log>value: {value()}</p>
     </div>
   );
@@ -2192,7 +2191,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Slider label="Volume" value={value} step={5} onValueChange={changed} />
+  <Slider label="Volume" value={value} step={5} onChange={changed} />
   <p data-log>value: {value}</p>
 </div>
 `,
@@ -2220,7 +2219,7 @@ TEMPLATES["slider/step"] = {
       :max="1"
       :step="0.1"
       :value="value"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>value: {{ value.toFixed(1) }}</p>
   </div>
@@ -2240,7 +2239,7 @@ export function Example() {
         max={1}
         step={0.1}
         value={value()}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>value: {value().toFixed(1)}</p>
     </div>
@@ -2258,7 +2257,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Slider label="Completion" min={0} max={1} step={0.1} value={value} onValueChange={changed} />
+  <Slider label="Completion" min={0} max={1} step={0.1} value={value} onChange={changed} />
   <p data-log>value: {value.toFixed(1)}</p>
 </div>
 `,
@@ -2304,7 +2303,7 @@ TEMPLATES["slider/rtl"] = {
 
 <template>
   <div dir="rtl" class="stack">
-    <Slider label="Volume" :value="value" :step="10" :on-value-change="changed" />
+    <Slider label="Volume" :value="value" :step="10" @change="changed" />
     <p data-log>value: {{ value }}</p>
   </div>
 </template>
@@ -2317,7 +2316,7 @@ export function Example() {
   const [value, setValue] = createSignal(30);
   return (
     <div dir="rtl" class="stack">
-      <Slider label="Volume" value={value()} step={10} onValueChange={setValue} />
+      <Slider label="Volume" value={value()} step={10} onChange={setValue} />
       <p data-log>value: {value()}</p>
     </div>
   );
@@ -2334,7 +2333,7 @@ export function Example() {
 </script>
 
 <div dir="rtl" class="stack">
-  <Slider label="Volume" value={value} step={10} onValueChange={changed} />
+  <Slider label="Volume" value={value} step={10} onChange={changed} />
   <p data-log>value: {value}</p>
 </div>
 `,
@@ -2372,9 +2371,9 @@ TEMPLATES["select/basic"] = {
       :options="sizes"
       default-value="medium"
       clearable
-      :on-value-change="changed"
-      :on-open-change="opened"
-      :on-clear="cleared"
+      @change="changed"
+      @open-change="opened"
+      @clear="cleared"
     />
     <p data-log>{{ log }}</p>
   </div>
@@ -2399,7 +2398,7 @@ export function Example() {
         options={sizes}
         defaultValue="medium"
         clearable
-        onValueChange={(value) => setLog("value: " + (value === null || value === undefined ? "cleared" : String(value)))}
+        onChange={(value) => setLog("value: " + (value === null || value === undefined ? "cleared" : String(value)))}
         onOpenChange={(open) => setLog(open ? "panel opened" : "panel closed")}
         onClear={() => setLog("cleared through the clear button")}
       />
@@ -2438,7 +2437,7 @@ export function Example() {
     options={sizes}
     defaultValue="medium"
     clearable
-    onValueChange={changed}
+    onChange={changed}
     onOpenChange={opened}
     onClear={cleared}
   />
@@ -2468,7 +2467,7 @@ TEMPLATES["select/controlled"] = {
       label="Controlled size"
       :options="sizes"
       :value="value ?? undefined"
-      :on-value-change="(next) => (value = next ?? null)"
+      @change="(next) => (value = next ?? null)"
     />
     <p data-log>value: {{ value === null ? "nothing selected" : value }}</p>
   </div>
@@ -2492,7 +2491,7 @@ export function Example() {
         label="Controlled size"
         options={sizes}
         value={value() ?? undefined}
-        onValueChange={(next) => setValue(next ?? null)}
+        onChange={(next) => setValue(next ?? null)}
       />
       <p data-log>value: {value() === null ? "nothing selected" : String(value())}</p>
     </div>
@@ -2516,7 +2515,7 @@ export function Example() {
     label="Controlled size"
     options={sizes}
     value={value ?? undefined}
-    onValueChange={(next) => (value = next ?? null)}
+    onChange={(next) => (value = next ?? null)}
   />
   <p data-log>value: {value === null ? "nothing selected" : String(value)}</p>
 </div>
@@ -2550,7 +2549,7 @@ TEMPLATES["select/multiple"] = {
       multiple
       :options="toppings"
       placeholder="Choose toppings"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>{{ log }}</p>
   </div>
@@ -2577,7 +2576,7 @@ export function Example() {
         multiple
         options={toppings}
         placeholder="Choose toppings"
-        onValueChange={(value) =>
+        onChange={(value) =>
           setLog(Array.isArray(value) && value.length > 0 ? value.join(", ") : "nothing chosen")
         }
       />
@@ -2610,7 +2609,7 @@ export function Example() {
     multiple
     options={toppings}
     placeholder="Choose toppings"
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>{log}</p>
 </div>
@@ -2644,7 +2643,7 @@ TEMPLATES["select/groups"] = {
       :options="produce"
       placeholder="Pick one"
       placement="bottom-start"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>{{ log }}</p>
   </div>
@@ -2670,7 +2669,7 @@ export function Example() {
         options={produce}
         placeholder="Pick one"
         placement="bottom-start"
-        onValueChange={(value) => setLog(value === undefined ? "nothing chosen" : String(value))}
+        onChange={(value) => setLog(value === undefined ? "nothing chosen" : String(value))}
       />
       <p data-log>{log()}</p>
     </div>
@@ -2700,7 +2699,7 @@ export function Example() {
     options={produce}
     placeholder="Pick one"
     placement="bottom-start"
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>{log}</p>
 </div>
@@ -2845,7 +2844,7 @@ TEMPLATES["tabs/controlled"] = {
 
 <template>
   <div class="stack">
-    <Tabs label="Messages" :value="value" :on-value-change="(next) => (value = next)" :items="items" />
+    <Tabs label="Messages" v-model="value" :items="items" />
     <p data-log>host value: {{ value }}</p>
     <button type="button" @click="value = 'sent'">Select Sent from the host</button>
   </div>
@@ -2865,7 +2864,7 @@ export function Example() {
   const [value, setValue] = createSignal("inbox");
   return (
     <div class="stack">
-      <Tabs label="Messages" value={value()} onValueChange={setValue} items={items} />
+      <Tabs label="Messages" value={value()} onChange={setValue} items={items} />
       <p data-log>host value: {value()}</p>
       <button type="button" onClick={() => setValue("sent")}>
         Select Sent from the host
@@ -2887,7 +2886,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Tabs label="Messages" value={value} onValueChange={(next) => (value = next)} items={items} />
+  <Tabs label="Messages" value={value} onChange={(next) => (value = next)} items={items} />
   <p data-log>host value: {value}</p>
   <button type="button" onclick={() => (value = "sent")}>Select Sent from the host</button>
 </div>
@@ -2916,8 +2915,7 @@ TEMPLATES["tabs/manual"] = {
     <Tabs
       label="Mailboxes"
       activation-mode="manual"
-      :value="value"
-      :on-value-change="(next) => (value = next)"
+      v-model="value"
       :items="items"
     />
     <p data-log>selected: {{ value }}</p>
@@ -2943,7 +2941,7 @@ export function Example() {
         label="Mailboxes"
         activationMode="manual"
         value={value()}
-        onValueChange={setValue}
+        onChange={setValue}
         items={items}
       />
       <p data-log>selected: {value()}</p>
@@ -2969,7 +2967,7 @@ export function Example() {
     label="Mailboxes"
     activationMode="manual"
     value={value}
-    onValueChange={(next) => (value = next)}
+    onChange={(next) => (value = next)}
     items={items}
   />
   <p data-log>selected: {value}</p>
@@ -3036,7 +3034,7 @@ TEMPLATES["tabs/missing-value"] = {
 
 <template>
   <div class="stack">
-    <Tabs label="Messages" :value="value" :on-value-change="(next) => (value = next)" :items="items" />
+    <Tabs label="Messages" v-model="value" :items="items" />
     <p data-log>host value: {{ value }}</p>
     <button type="button" @click="value = 'inbox'">Point the value at a real tab</button>
   </div>
@@ -3055,7 +3053,7 @@ export function Example() {
   const [value, setValue] = createSignal("archived");
   return (
     <div class="stack">
-      <Tabs label="Messages" value={value()} onValueChange={setValue} items={items} />
+      <Tabs label="Messages" value={value()} onChange={setValue} items={items} />
       <p data-log>host value: {value()}</p>
       <button type="button" onClick={() => setValue("inbox")}>
         Point the value at a real tab
@@ -3076,7 +3074,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Tabs label="Messages" value={value} onValueChange={(next) => (value = next)} items={items} />
+  <Tabs label="Messages" value={value} onChange={(next) => (value = next)} items={items} />
   <p data-log>host value: {value}</p>
   <button type="button" onclick={() => (value = "inbox")}>Point the value at a real tab</button>
 </div>
@@ -3114,7 +3112,7 @@ TEMPLATES["dialog/basic"] = {
       label="Settings"
       description="These changes apply to this document only."
       :children="body"
-      :on-open-change="changed"
+      @open-change="changed"
     />
     <p class="muted" data-log>{{ log }}</p>
   </div>
@@ -3225,8 +3223,8 @@ TEMPLATES["menu/basic"] = {
       label="Actions"
       :anchor="anchor"
       :items="items"
-      :on-open-change="changed"
-      :on-select="chosen"
+      @open-change="changed"
+      @select="chosen"
     />
     <p class="muted" data-log>{{ log }}</p>
   </div>
@@ -3358,7 +3356,7 @@ TEMPLATES["table/sortable"] = {
       :rows="rows"
       :sorted-by="sort.id"
       :sort-direction="sort.direction"
-      :on-sort-change="changed"
+      @sort-change="changed"
     />
     <p class="muted" data-log>sorted by {{ sort.id }}, {{ sort.direction }}</p>
   </div>
@@ -3498,7 +3496,7 @@ TEMPLATES["toast/basic"] = {
 <template>
   <div class="stack">
     <button type="button" @click="add">Add a toast</button>
-    <Toast :messages="messages" :on-dismiss="dismissed" />
+    <Toast :messages="messages" @dismiss="dismissed" />
   </div>
 </template>
 `,
@@ -3590,7 +3588,7 @@ TEMPLATES["toast/statuses"] = {
 
 <template>
   <div class="stack">
-    <Toast label="Import notifications" :messages="messages" :on-dismiss="dismissed" />
+    <Toast label="Import notifications" :messages="messages" @dismiss="dismissed" />
     <div class="row">
       <button type="button" @click="reset">Show all four again</button>
     </div>
@@ -3678,7 +3676,7 @@ TEMPLATES["toast/position"] = {
       <button type="button" @click="position = 'bottom-right'">bottom-right</button>
       <button type="button" @click="show">Show the message again</button>
     </div>
-    <Toast :position="position" :messages="messages" :on-dismiss="dismissed" />
+    <Toast :position="position" :messages="messages" @dismiss="dismissed" />
     <p data-log>region data-position: {{ position }}</p>
   </div>
 </template>
@@ -3785,7 +3783,7 @@ TEMPLATES["toast/schedule"] = {
 
 <template>
   <div class="stack">
-    <Toast :messages="messages" :on-dismiss="dismissed" :schedule="schedule" />
+    <Toast :messages="messages" @dismiss="dismissed" :schedule="schedule" />
     <button type="button" :disabled="messages.length === 0" @click="fire">
       Fire the queued dismiss
     </button>
@@ -3932,7 +3930,7 @@ TEMPLATES["tooltip/basic"] = {
       label="Saves your changes to this document"
       :open="open"
       :anchor="anchor"
-      :on-open-change="changed"
+      @open-change="changed"
     />
     <p class="muted">Hover or focus Save, then press Escape while it is open.</p>
   </div>
@@ -4047,7 +4045,7 @@ TEMPLATES["tooltip/instant"] = {
       :close-delay="0"
       :open="open"
       :anchor="anchor"
-      :on-open-change="changed"
+      @open-change="changed"
     />
   </div>
 </template>
@@ -4160,7 +4158,7 @@ TEMPLATES["tooltip/controlled"] = {
       label="Autosave keeps a copy every 30 seconds"
       :open="open"
       :anchor="anchor"
-      :on-open-change="changed"
+      @open-change="changed"
     />
     <div class="row">
       <button type="button" @click="open = true">Open from the host</button>
@@ -4408,8 +4406,8 @@ TEMPLATES["progress/zero"] = {
   <div class="stack">
     <Progress :value="value" label="Indexing files" :show-value="true" />
     <div class="row">
-      <Button label="Advance 25" :on-press="advance" />
-      <Button label="Reset" :on-press="reset" />
+      <Button label="Advance 25" @click="advance" />
+      <Button label="Reset" @click="reset" />
     </div>
     <p data-log>value: {{ value }}</p>
   </div>
@@ -4427,9 +4425,9 @@ export function Example() {
       <div class="row">
         <Button
           label="Advance 25"
-          onPress={() => setValue((current) => Math.min(100, current + 25))}
+          onClick={() => setValue((current) => Math.min(100, current + 25))}
         />
-        <Button label="Reset" onPress={() => setValue(0)} />
+        <Button label="Reset" onClick={() => setValue(0)} />
       </div>
       <p data-log>value: {value()}</p>
     </div>
@@ -4651,7 +4649,7 @@ TEMPLATES["avatar/broken-source"] = {
       <Avatar
         src="/a-file-that-is-not-there.png"
         name="Mira Patel"
-        :on-status-change="changed"
+        @status-change="changed"
       />
       <p data-log>image status: {{ status }}</p>
     </div>
@@ -4885,7 +4883,7 @@ TEMPLATES["accordion/controlled"] = {
       id="accordion-controlled"
       :value="open"
       :items="items"
-      :on-value-change="changed"
+      @change="changed"
     />
     <div class="row">
       <button type="button" @click="open = []">Close all</button>
@@ -4912,7 +4910,7 @@ export function Example() {
         id="accordion-controlled"
         value={open()}
         items={items}
-        onValueChange={setOpen}
+        onChange={setOpen}
       />
       <div class="row">
         <button type="button" onClick={() => setOpen([])}>
@@ -5155,9 +5153,9 @@ TEMPLATES["alert-dialog/decision"] = {
       confirm-label="Delete"
       cancel-label="Keep"
       :children="body"
-      :on-open-change="changed"
-      :on-confirm="confirmed"
-      :on-cancel="cancelled"
+      @open-change="changed"
+      @confirm="confirmed"
+      @cancel="cancelled"
     />
     <p data-log>{{ log }}</p>
   </div>
@@ -5254,7 +5252,7 @@ TEMPLATES["autocomplete/basic"] = {
 
 <template>
   <div class="stack">
-    <Autocomplete label="Fruit" :options="options" :on-value-change="changed" />
+    <Autocomplete label="Fruit" :options="options" @change="changed" />
     <p data-log>{{ log }}</p>
   </div>
 </template>
@@ -5269,7 +5267,7 @@ export function Example() {
   const [log, setLog] = createSignal("nothing chosen yet");
   return (
     <div class="stack">
-      <Autocomplete label="Fruit" options={options} onValueChange={setLog} />
+      <Autocomplete label="Fruit" options={options} onChange={setLog} />
       <p data-log>{log()}</p>
     </div>
   );
@@ -5287,7 +5285,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Autocomplete label="Fruit" {options} onValueChange={changed} />
+  <Autocomplete label="Fruit" {options} onChange={changed} />
   <p data-log>{log}</p>
 </div>
 `,
@@ -5320,9 +5318,9 @@ TEMPLATES["button-group/horizontal"] = {
   <div class="stack">
     <div class="row">
       <div role="group" aria-label="Document actions" aria-orientation="horizontal" data-attached="">
-        <Button label="Save draft" :on-press="saved" />
-        <Button label="Preview" :on-press="previewed" />
-        <Button label="Publish" :on-press="published" />
+        <Button label="Save draft" @click="saved" />
+        <Button label="Preview" @click="previewed" />
+        <Button label="Publish" @click="published" />
       </div>
     </div>
     <p data-log class="muted">{{ log }}</p>
@@ -5411,9 +5409,9 @@ TEMPLATES["button-group/vertical"] = {
         aria-orientation="vertical"
         data-attached=""
       >
-        <Button label="Zoom in" :on-press="zoomedIn" />
-        <Button label="Zoom out" :on-press="zoomedOut" />
-        <Button label="Reset zoom" :on-press="reset" />
+        <Button label="Zoom in" @click="zoomedIn" />
+        <Button label="Zoom out" @click="zoomedOut" />
+        <Button label="Reset zoom" @click="reset" />
       </div>
     </div>
     <p data-log class="muted">{{ log }}</p>
@@ -5430,9 +5428,9 @@ export function Example() {
     <div class="stack">
       <div class="row">
         <div role="group" aria-label="Zoom" aria-orientation="vertical" data-attached="">
-          <Button label="Zoom in" onPress={() => setLog("zoomed in")} />
-          <Button label="Zoom out" onPress={() => setLog("zoomed out")} />
-          <Button label="Reset zoom" onPress={() => setLog("zoom reset")} />
+          <Button label="Zoom in" onClick={() => setLog("zoomed in")} />
+          <Button label="Zoom out" onClick={() => setLog("zoomed out")} />
+          <Button label="Reset zoom" onClick={() => setLog("zoom reset")} />
         </div>
       </div>
       <p data-log class="muted">{log()}</p>
@@ -5485,9 +5483,9 @@ TEMPLATES["button-group/spaced"] = {
   <div class="stack">
     <div class="row">
       <div role="group" aria-label="Page actions" aria-orientation="horizontal">
-        <Button label="Previous" :on-press="previous" />
-        <Button label="Next" :on-press="next" />
-        <Button label="Last" :on-press="last" />
+        <Button label="Previous" @click="previous" />
+        <Button label="Next" @click="next" />
+        <Button label="Last" @click="last" />
       </div>
     </div>
     <p data-log class="muted">{{ log }}</p>
@@ -5504,9 +5502,9 @@ export function Example() {
     <div class="stack">
       <div class="row">
         <div role="group" aria-label="Page actions" aria-orientation="horizontal">
-          <Button label="Previous" onPress={() => setLog("previous page")} />
-          <Button label="Next" onPress={() => setLog("next page")} />
-          <Button label="Last" onPress={() => setLog("last page")} />
+          <Button label="Previous" onClick={() => setLog("previous page")} />
+          <Button label="Next" onClick={() => setLog("next page")} />
+          <Button label="Last" onClick={() => setLog("last page")} />
         </div>
       </div>
       <p data-log class="muted">{log()}</p>
@@ -5566,9 +5564,9 @@ TEMPLATES["button-group/formatting"] = {
   <div class="stack">
     <div class="row">
       <div role="group" aria-label="Text formatting" aria-orientation="horizontal" data-attached="">
-        <Button label="Bold" :children="bold" :on-press="bolded" />
-        <Button label="Italic" :children="italic" :on-press="italicized" />
-        <Button label="Underline" :children="underline" :on-press="underlined" />
+        <Button label="Bold" :children="bold" @click="bolded" />
+        <Button label="Italic" :children="italic" @click="italicized" />
+        <Button label="Underline" :children="underline" @click="underlined" />
       </div>
     </div>
     <p data-log class="muted">{{ log }}</p>
@@ -5599,9 +5597,9 @@ export function Example() {
     <div class="stack">
       <div class="row">
         <div role="group" aria-label="Text formatting" aria-orientation="horizontal" data-attached="">
-          <Button label="Bold" children={bold} onPress={() => setLog("bold")} />
-          <Button label="Italic" children={italic} onPress={() => setLog("italic")} />
-          <Button label="Underline" children={underline} onPress={() => setLog("underline")} />
+          <Button label="Bold" children={bold} onClick={() => setLog("bold")} />
+          <Button label="Italic" children={italic} onClick={() => setLog("italic")} />
+          <Button label="Underline" children={underline} onClick={() => setLog("underline")} />
         </div>
       </div>
       <p data-log class="muted">{log()}</p>
@@ -5675,7 +5673,7 @@ TEMPLATES["calendar/basic"] = {
       :month="{ year: 2024, month: 2, day: 1 }"
       :today="{ year: 2024, month: 2, day: 14 }"
       :selected="selected"
-      :on-select="chosen"
+      @select="chosen"
     />
     <p data-log>selected: {{ iso(selected) }}</p>
   </div>
@@ -5763,7 +5761,7 @@ TEMPLATES["carousel/basic"] = {
 
 <template>
   <div class="stack">
-    <Carousel label="Example gallery" :children="slides" :on-index-change="changed" />
+    <Carousel label="Example gallery" :children="slides" @change="changed" />
     <p data-log>slide {{ index + 1 }} of {{ slides.length }}</p>
   </div>
 </template>
@@ -5779,7 +5777,7 @@ export function Example() {
   const [index, setIndex] = createSignal(0);
   return (
     <div class="stack">
-      <Carousel label="Example gallery" children={slides} onIndexChange={setIndex} />
+      <Carousel label="Example gallery" children={slides} onChange={setIndex} />
       <p data-log>
         slide {index() + 1} of {slides.length}
       </p>
@@ -5800,7 +5798,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Carousel label="Example gallery" children={slides} onIndexChange={changed} />
+  <Carousel label="Example gallery" children={slides} onChange={changed} />
   <p data-log>slide {index + 1} of {slides.length}</p>
 </div>
 `,
@@ -5830,7 +5828,7 @@ TEMPLATES["checkbox-group/basic"] = {
       label="Permissions"
       :items="permissions"
       :default-value="defaults"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>value: {{ value.length === 0 ? "nothing chosen" : value.join(", ") }}</p>
   </div>
@@ -5855,7 +5853,7 @@ export function Example() {
         label="Permissions"
         items={permissions}
         defaultValue={["read"]}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>value: {value().length === 0 ? "nothing chosen" : value().join(", ")}</p>
     </div>
@@ -5883,7 +5881,7 @@ export function Example() {
     label="Permissions"
     items={permissions}
     defaultValue={["read"]}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>value: {value.length === 0 ? "nothing chosen" : value.join(", ")}</p>
 </div>
@@ -5923,7 +5921,7 @@ TEMPLATES["checkbox-group/controlled"] = {
       label="Permissions"
       :items="permissions"
       :value="value"
-      :on-value-change="changed"
+      @change="changed"
     />
     <div class="row">
       <button type="button" @click="selectAll">Select all</button>
@@ -5951,7 +5949,7 @@ export function Example() {
         label="Permissions"
         items={permissions}
         value={value()}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <div class="row">
         <button type="button" onClick={() => setValue(permissions.map((item) => item.id))}>
@@ -6107,7 +6105,7 @@ TEMPLATES["checkbox-group/custom"] = {
 
 <template>
   <div class="stack">
-    <CheckboxGroup label="Abilities" :items="items" :value="value" :on-value-change="changed" />
+    <CheckboxGroup label="Abilities" :items="items" :value="value" @change="changed" />
     <p data-log>value: {{ value.join(", ") || "nothing chosen" }}</p>
   </div>
 </template>
@@ -6130,7 +6128,7 @@ export function Example() {
         label="Abilities"
         items={items}
         value={value()}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>value: {value().join(", ") || "nothing chosen"}</p>
     </div>
@@ -6154,7 +6152,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <CheckboxGroup label="Abilities" {items} {value} onValueChange={changed} />
+  <CheckboxGroup label="Abilities" {items} {value} onChange={changed} />
   <p data-log>value: {value.join(", ") || "nothing chosen"}</p>
 </div>
 `,
@@ -6263,7 +6261,7 @@ TEMPLATES["collapsible/controlled"] = {
       label="Advanced settings"
       :open="open"
       :children="body"
-      :on-open-change="changed"
+      @open-change="changed"
     />
     <p class="muted" data-log>open: {{ open }}</p>
     <button type="button" @click="flip">Toggle from the host</button>
@@ -6374,7 +6372,7 @@ TEMPLATES["color-picker/basic"] = {
 
 <template>
   <div class="stack">
-    <ColorPicker label="Accent colour" default-value="#3b82f6" :on-value-change="changed" />
+    <ColorPicker label="Accent colour" default-value="#3b82f6" @change="changed" />
     <p class="muted" data-log>reported: {{ color }}</p>
   </div>
 </template>
@@ -6387,7 +6385,7 @@ export function Example() {
   const [color, setColor] = createSignal("#3b82f6");
   return (
     <div class="stack">
-      <ColorPicker label="Accent colour" defaultValue="#3b82f6" onValueChange={setColor} />
+      <ColorPicker label="Accent colour" defaultValue="#3b82f6" onChange={setColor} />
       <p class="muted" data-log>reported: {color()}</p>
     </div>
   );
@@ -6404,7 +6402,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <ColorPicker label="Accent colour" defaultValue="#3b82f6" onValueChange={changed} />
+  <ColorPicker label="Accent colour" defaultValue="#3b82f6" onChange={changed} />
   <p class="muted" data-log>reported: {color}</p>
 </div>
 `,
@@ -6434,7 +6432,7 @@ TEMPLATES["combobox/basic"] = {
       label="Fruit"
       default-value="banana"
       :options="options"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p class="muted" data-log>value: {{ value }}</p>
   </div>
@@ -6456,7 +6454,7 @@ export function Example() {
   const [value, setValue] = createSignal("banana");
   return (
     <div class="stack">
-      <Combobox label="Fruit" defaultValue="banana" options={options} onValueChange={setValue} />
+      <Combobox label="Fruit" defaultValue="banana" options={options} onChange={setValue} />
       <p class="muted" data-log>value: {value()}</p>
     </div>
   );
@@ -6522,7 +6520,7 @@ TEMPLATES["command/basic"] = {
   <div class="stack">
     <button type="button" @click="open = true">Open command palette</button>
     <p class="muted" data-log>last run: {{ last }}</p>
-    <Command :open="open" :groups="groups" :on-open-change="changed" :on-run="ran" />
+    <Command :open="open" :groups="groups" @open-change="changed" @run="ran" />
   </div>
 </template>
 `,
@@ -6642,7 +6640,7 @@ TEMPLATES["date-input/basic"] = {
     <DateInput
       label="Start date"
       :default-value="{ year: 2026, month: 3, day: 18 }"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p class="muted" data-log>reported: {{ last }}</p>
   </div>
@@ -6674,7 +6672,7 @@ export function Example() {
       <DateInput
         label="Start date"
         defaultValue={{ year: 2026, month: 3, day: 18 }}
-        onValueChange={(date) => setLast(iso(date))}
+        onChange={(date) => setLast(iso(date))}
       />
       <p class="muted" data-log>reported: {last()}</p>
     </div>
@@ -6710,7 +6708,7 @@ export function Example() {
   <DateInput
     label="Start date"
     defaultValue={{ year: 2026, month: 3, day: 18 }}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>reported: {last}</p>
 </div>
@@ -6750,7 +6748,7 @@ TEMPLATES["date-picker/basic"] = {
     <DatePicker
       label="Start date"
       :default-value="{ year: 2026, month: 3, day: 18 }"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p class="muted" data-log>reported: {{ last }}</p>
   </div>
@@ -6782,7 +6780,7 @@ export function Example() {
       <DatePicker
         label="Start date"
         defaultValue={{ year: 2026, month: 3, day: 18 }}
-        onValueChange={(date) => setLast(iso(date))}
+        onChange={(date) => setLast(iso(date))}
       />
       <p class="muted" data-log>reported: {last()}</p>
     </div>
@@ -6818,7 +6816,7 @@ export function Example() {
   <DatePicker
     label="Start date"
     defaultValue={{ year: 2026, month: 3, day: 18 }}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>reported: {last}</p>
 </div>
@@ -6866,7 +6864,7 @@ TEMPLATES["drawer/right"] = {
       label="Filters"
       description="Narrow the list without leaving it."
       :children="body"
-      :on-open-change="changed"
+      @open-change="changed"
     />
     <p class="muted" data-log>{{ log }}</p>
   </div>
@@ -7066,7 +7064,7 @@ TEMPLATES["file-input/basic"] = {
 
 <template>
   <div class="stack">
-    <FileInput label="Attachment" :on-files-change="chosen" :on-reject="rejected" />
+    <FileInput label="Attachment" @change="chosen" @reject="rejected" />
     <p class="muted" data-log>{{ log }}</p>
   </div>
 </template>
@@ -7081,7 +7079,7 @@ export function Example() {
     <div class="stack">
       <FileInput
         label="Attachment"
-        onFilesChange={(files) =>
+        onChange={(files) =>
           setLog(files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", "))
         }
         onReject={(rejected) =>
@@ -7110,7 +7108,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <FileInput label="Attachment" onFilesChange={chosen} onReject={rejected} />
+  <FileInput label="Attachment" onChange={chosen} onReject={rejected} />
   <p class="muted" data-log>{log}</p>
 </div>
 `,
@@ -7147,8 +7145,8 @@ TEMPLATES["file-input/constraints"] = {
       label="Screenshot"
       accept=".png,.jpg,.jpeg,image/webp"
       :max-size="150000"
-      :on-files-change="chosen"
-      :on-reject="rejected"
+      @change="chosen"
+      @reject="rejected"
     />
     <p class="muted" data-log>{{ log }}</p>
   </div>
@@ -7173,7 +7171,7 @@ export function Example() {
         label="Screenshot"
         accept=".png,.jpg,.jpeg,image/webp"
         maxSize={150000}
-        onFilesChange={(files) => setLog(describe(files))}
+        onChange={(files) => setLog(describe(files))}
         onReject={(rejected) =>
           setLog(
             rejected
@@ -7222,7 +7220,7 @@ export function Example() {
     label="Screenshot"
     accept=".png,.jpg,.jpeg,image/webp"
     maxSize={150000}
-    onFilesChange={chosen}
+    onChange={chosen}
     onReject={rejected}
   />
   <p class="muted" data-log>{log}</p>
@@ -7247,7 +7245,7 @@ TEMPLATES["file-input/multiple-dropzone"] = {
 
 <template>
   <div class="stack">
-    <FileInput label="Evidence" multiple dropzone :on-files-change="chosen" />
+    <FileInput label="Evidence" multiple dropzone @change="chosen" />
     <p class="muted" data-log>{{ log }}</p>
   </div>
 </template>
@@ -7264,7 +7262,7 @@ export function Example() {
         label="Evidence"
         multiple
         dropzone
-        onFilesChange={(files) =>
+        onChange={(files) =>
           setLog(files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", "))
         }
       />
@@ -7284,7 +7282,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <FileInput label="Evidence" multiple dropzone onFilesChange={chosen} />
+  <FileInput label="Evidence" multiple dropzone onChange={chosen} />
   <p class="muted" data-log>{log}</p>
 </div>
 `,
@@ -7300,7 +7298,7 @@ TEMPLATES["file-input/disabled"] = {
 </script>
 
 <template>
-  <FileInput label="Read-only receipt" disabled dropzone :on-files-change="chosen" />
+  <FileInput label="Read-only receipt" disabled dropzone @change="chosen" />
 </template>
 `,
   solid: `import { FileInput } from "@bevelo/solid";
@@ -7308,7 +7306,7 @@ TEMPLATES["file-input/disabled"] = {
 /** disabled refuses the picker and drops; the control renders the same. */
 export function Example() {
   return (
-    <FileInput label="Read-only receipt" disabled dropzone onFilesChange={() => {}} />
+    <FileInput label="Read-only receipt" disabled dropzone onChange={() => {}} />
   );
 }
 `,
@@ -7320,7 +7318,7 @@ export function Example() {
   }
 </script>
 
-<FileInput label="Read-only receipt" disabled dropzone onFilesChange={chosen} />
+<FileInput label="Read-only receipt" disabled dropzone onChange={chosen} />
 `,
 };
 
@@ -7367,7 +7365,7 @@ TEMPLATES["hover-card/basic"] = {
       :anchor="anchor"
       label="Ada Lovelace"
       :children="preview"
-      :on-open-change="changed"
+      @open-change="changed"
     />
   </div>
 </template>
@@ -7490,7 +7488,7 @@ TEMPLATES["hover-card/controlled"] = {
       :anchor="anchor"
       label="Grace Hopper"
       :children="preview"
-      :on-open-change="changed"
+      @open-change="changed"
     />
     <p class="muted" data-log>{{ open ? "open (host owns the value)" : "closed (host owns the value)" }}</p>
   </div>
@@ -7615,7 +7613,7 @@ TEMPLATES["hover-card/focus"] = {
       :close-delay="0"
       label="Preview"
       :children="preview"
-      :on-open-change="changed"
+      @open-change="changed"
     />
     <p class="muted" data-log>{{ log }}</p>
   </div>
@@ -7759,7 +7757,7 @@ TEMPLATES["hover-card/placement"] = {
       placement="top"
       label="Placed above"
       :children="preview"
-      :on-open-change="changed"
+      @open-change="changed"
     />
   </div>
 </template>
@@ -7875,7 +7873,7 @@ TEMPLATES["image-cropper/basic"] = {
 
 <template>
   <div class="stack">
-    <ImageCropper :src="photo" :aspect="1" label="Portrait crop" :on-crop-change="changed" />
+    <ImageCropper :src="photo" :aspect="1" label="Portrait crop" @change="changed" />
     <p class="muted" data-log>{{ log }}</p>
   </div>
 </template>
@@ -7907,7 +7905,7 @@ export function Example() {
         src={photo}
         aspect={1}
         label="Portrait crop"
-        onCropChange={(change) => {
+        onChange={(change) => {
           if (ready) {
             setLog(
               "zoom " + change.zoom.toFixed(2) + ", crop " +
@@ -7952,7 +7950,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <ImageCropper src={photo} aspect={1} label="Portrait crop" onCropChange={changed} />
+  <ImageCropper src={photo} aspect={1} label="Portrait crop" onChange={changed} />
   <p class="muted" data-log>{log}</p>
 </div>
 `,
@@ -8310,7 +8308,7 @@ TEMPLATES["listbox/basic"] = {
 
 <template>
   <div class="stack">
-    <Listbox label="Fruit" :options="options" :on-value-change="changed" />
+    <Listbox label="Fruit" :options="options" @change="changed" />
     <p data-log class="muted">{{ value }}</p>
   </div>
 </template>
@@ -8334,7 +8332,7 @@ export function Example() {
       <Listbox
         label="Fruit"
         options={options}
-        onValueChange={(next) => {
+        onChange={(next) => {
           if (Array.isArray(next)) {
             setValue(next.length === 0 ? "nothing selected" : next.join(", "));
           } else {
@@ -8370,7 +8368,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Listbox label="Fruit" {options} onValueChange={changed} />
+  <Listbox label="Fruit" {options} onChange={changed} />
   <p data-log class="muted">{value}</p>
 </div>
 `,
@@ -8406,8 +8404,8 @@ TEMPLATES["menubar/basic"] = {
       label="Editor"
       :items="items"
       :expanded="expanded"
-      :on-menu-open="opened"
-      :on-menu-close="closed"
+      @menu-open="opened"
+      @menu-close="closed"
     />
     <p data-log class="muted">{{ log }}</p>
     <p class="muted">expanded: {{ expanded === "" ? "none" : expanded }}</p>
@@ -8648,7 +8646,7 @@ TEMPLATES["navigation-menu/basic"] = {
 
 <template>
   <div class="stack">
-    <NavigationMenu label="Documentation" :items="items" :on-open-change="changed" />
+    <NavigationMenu label="Documentation" :items="items" @open-change="changed" />
     <p data-log class="muted">open: {{ openId === undefined ? "none" : openId }}</p>
   </div>
 </template>
@@ -8764,7 +8762,7 @@ TEMPLATES["number-input/basic"] = {
       :default-value="3"
       :min="1"
       :max="8"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log class="muted">reported: {{ show(value) }}</p>
   </div>
@@ -8782,7 +8780,7 @@ export function Example() {
   const [value, setValue] = createSignal<number | undefined>(3);
   return (
     <div class="stack">
-      <NumberInput label="Seats" defaultValue={3} min={1} max={8} onValueChange={setValue} />
+      <NumberInput label="Seats" defaultValue={3} min={1} max={8} onChange={setValue} />
       <p data-log class="muted">reported: {show(value())}</p>
     </div>
   );
@@ -8803,7 +8801,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <NumberInput label="Seats" defaultValue={3} min={1} max={8} onValueChange={changed} />
+  <NumberInput label="Seats" defaultValue={3} min={1} max={8} onChange={changed} />
   <p data-log class="muted">reported: {show(value)}</p>
 </div>
 `,
@@ -8834,7 +8832,7 @@ TEMPLATES["number-input/decimal"] = {
       :step="0.1"
       :min="0"
       :max="1"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log class="muted">{{ log }}</p>
   </div>
@@ -8843,7 +8841,7 @@ TEMPLATES["number-input/decimal"] = {
   solid: `import { createSignal } from "solid-js";
 import { NumberInput } from "@bevelo/solid";
 
-/** Controlled decimals: the host writes back what onValueChange reports. */
+/** Controlled decimals: the host writes back what onChange reports. */
 export function Example() {
   const [value, setValue] = createSignal<number | undefined>(0.5);
   const [log, setLog] = createSignal("reported: 0.5");
@@ -8855,7 +8853,7 @@ export function Example() {
         step={0.1}
         min={0}
         max={1}
-        onValueChange={(next) => {
+        onChange={(next) => {
           setValue(next);
           setLog("reported: " + (next === undefined ? "no value" : String(next)));
         }}
@@ -8884,7 +8882,7 @@ export function Example() {
     step={0.1}
     min={0}
     max={1}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log class="muted">{log}</p>
 </div>
@@ -8909,7 +8907,7 @@ TEMPLATES["number-input/empty"] = {
 
 <template>
   <div class="stack">
-    <NumberInput label="Optional width" :min="0" :on-value-change="changed" />
+    <NumberInput label="Optional width" :min="0" @change="changed" />
     <p data-log class="muted">{{ log }}</p>
   </div>
 </template>
@@ -8926,7 +8924,7 @@ export function Example() {
       <NumberInput
         label="Optional width"
         min={0}
-        onValueChange={(next) => {
+        onChange={(next) => {
           setValue(next);
           setLog("reported: " + (next === undefined ? "no value" : String(next)));
         }}
@@ -8948,7 +8946,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <NumberInput label="Optional width" min={0} bind:value onValueChange={changed} />
+  <NumberInput label="Optional width" min={0} bind:value onChange={changed} />
   <p data-log class="muted">{log}</p>
 </div>
 `,
@@ -8989,7 +8987,7 @@ TEMPLATES["number-input/formatted"] = {
       :min="0"
       :format="format"
       :parse="parse"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log class="muted">{{ log }}</p>
   </div>
@@ -9021,7 +9019,7 @@ export function Example() {
         min={0}
         format={format}
         parse={parse}
-        onValueChange={(next) => {
+        onChange={(next) => {
           setValue(next);
           setLog("reported: " + (next === undefined ? "no value" : String(next)));
         }}
@@ -9061,7 +9059,7 @@ export function Example() {
     min={0}
     {format}
     {parse}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log class="muted">{log}</p>
 </div>
@@ -9130,7 +9128,7 @@ TEMPLATES["otp-input/basic"] = {
 
 <template>
   <div class="stack">
-    <OtpInput :on-value-change="changed" :on-complete="finished" />
+    <OtpInput @change="changed" @complete="finished" />
     <p data-log>value: {{ code === "" ? "(empty)" : code }}</p>
     <p data-log>completed: {{ completed }}</p>
   </div>
@@ -9145,7 +9143,7 @@ export function Example() {
   const [completed, setCompleted] = createSignal("nothing completed yet");
   return (
     <div class="stack">
-      <OtpInput onValueChange={setCode} onComplete={setCompleted} />
+      <OtpInput onChange={setCode} onComplete={setCompleted} />
       <p data-log>value: {code() === "" ? "(empty)" : code()}</p>
       <p data-log>completed: {completed()}</p>
     </div>
@@ -9168,7 +9166,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <OtpInput onValueChange={changed} onComplete={finished} />
+  <OtpInput onChange={changed} onComplete={finished} />
   <p data-log>value: {code === "" ? "(empty)" : code}</p>
   <p data-log>completed: {completed}</p>
 </div>
@@ -9191,7 +9189,7 @@ TEMPLATES["otp-input/alphanumeric"] = {
 
 <template>
   <div class="stack">
-    <OtpInput type="alphanumeric" label="Backup code" :on-value-change="changed" />
+    <OtpInput type="alphanumeric" label="Backup code" @change="changed" />
     <p data-log>value: {{ code === "" ? "(empty)" : code }}</p>
   </div>
 </template>
@@ -9204,7 +9202,7 @@ export function Example() {
   const [code, setCode] = createSignal("");
   return (
     <div class="stack">
-      <OtpInput type="alphanumeric" label="Backup code" onValueChange={setCode} />
+      <OtpInput type="alphanumeric" label="Backup code" onChange={setCode} />
       <p data-log>value: {code() === "" ? "(empty)" : code()}</p>
     </div>
   );
@@ -9221,7 +9219,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <OtpInput type="alphanumeric" label="Backup code" onValueChange={changed} />
+  <OtpInput type="alphanumeric" label="Backup code" onChange={changed} />
   <p data-log>value: {code === "" ? "(empty)" : code}</p>
 </div>
 `,
@@ -9229,7 +9227,7 @@ export function Example() {
 
 TEMPLATES["otp-input/controlled"] = {
   // value makes the host the source of truth; the buttons write from outside
-  // and a host that ignored onValueChange would keep the old code.
+  // and a host that ignored onChange would keep the old code.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
   import { Button, OtpInput } from "@bevelo/vue";
@@ -9251,10 +9249,10 @@ TEMPLATES["otp-input/controlled"] = {
 
 <template>
   <div class="stack">
-    <OtpInput :value="code" label="Verification code" :on-value-change="changed" />
+    <OtpInput :value="code" label="Verification code" @change="changed" />
     <div class="row">
-      <Button label="Fill 123456" :on-press="fill" />
-      <Button label="Clear" :on-press="clear" />
+      <Button label="Fill 123456" @click="fill" />
+      <Button label="Clear" @click="clear" />
     </div>
     <p data-log>value: {{ code === "" ? "(empty)" : code }}</p>
   </div>
@@ -9268,10 +9266,10 @@ export function Example() {
   const [code, setCode] = createSignal("");
   return (
     <div class="stack">
-      <OtpInput value={code()} label="Verification code" onValueChange={setCode} />
+      <OtpInput value={code()} label="Verification code" onChange={setCode} />
       <div class="row">
-        <Button label="Fill 123456" onPress={() => setCode("123456")} />
-        <Button label="Clear" onPress={() => setCode("")} />
+        <Button label="Fill 123456" onClick={() => setCode("123456")} />
+        <Button label="Clear" onClick={() => setCode("")} />
       </div>
       <p data-log>value: {code() === "" ? "(empty)" : code()}</p>
     </div>
@@ -9401,7 +9399,7 @@ TEMPLATES["pagination/basic"] = {
 
 <template>
   <div class="stack">
-    <Pagination :page="page" :page-count="8" :on-page-change="changed" />
+    <Pagination :page="page" :page-count="8" @change="changed" />
     <p data-log>page: {{ page }}</p>
   </div>
 </template>
@@ -9414,7 +9412,7 @@ export function Example() {
   const [page, setPage] = createSignal(3);
   return (
     <div class="stack">
-      <Pagination page={page()} pageCount={8} onPageChange={setPage} />
+      <Pagination page={page()} pageCount={8} onChange={setPage} />
       <p data-log>page: {page()}</p>
     </div>
   );
@@ -9431,7 +9429,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Pagination {page} pageCount={8} onPageChange={changed} />
+  <Pagination {page} pageCount={8} onChange={changed} />
   <p data-log>page: {page}</p>
 </div>
 `,
@@ -9453,7 +9451,7 @@ TEMPLATES["pagination/truncated"] = {
 
 <template>
   <div class="stack">
-    <Pagination :page="page" :page-count="24" :on-page-change="changed" />
+    <Pagination :page="page" :page-count="24" @change="changed" />
     <p class="muted">
       siblingCount defaults to 1; the range is a pure function of page, pageCount and
       siblingCount.
@@ -9469,7 +9467,7 @@ export function Example() {
   const [page, setPage] = createSignal(12);
   return (
     <div class="stack">
-      <Pagination page={page()} pageCount={24} onPageChange={setPage} />
+      <Pagination page={page()} pageCount={24} onChange={setPage} />
       <p class="muted">
         siblingCount defaults to 1; the range is a pure function of page, pageCount and
         siblingCount.
@@ -9489,7 +9487,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Pagination {page} pageCount={24} onPageChange={changed} />
+  <Pagination {page} pageCount={24} onChange={changed} />
   <p class="muted">
     siblingCount defaults to 1; the range is a pure function of page, pageCount and
     siblingCount.
@@ -9519,8 +9517,8 @@ TEMPLATES["pagination/siblings"] = {
 
 <template>
   <div class="stack">
-    <Pagination :page="narrow" :page-count="30" :sibling-count="0" :on-page-change="narrowChanged" />
-    <Pagination :page="wide" :page-count="30" :sibling-count="2" :on-page-change="wideChanged" />
+    <Pagination :page="narrow" :page-count="30" :sibling-count="0" @change="narrowChanged" />
+    <Pagination :page="wide" :page-count="30" :sibling-count="2" @change="wideChanged" />
   </div>
 </template>
 `,
@@ -9533,8 +9531,8 @@ export function Example() {
   const [wide, setWide] = createSignal(15);
   return (
     <div class="stack">
-      <Pagination page={narrow()} pageCount={30} siblingCount={0} onPageChange={setNarrow} />
-      <Pagination page={wide()} pageCount={30} siblingCount={2} onPageChange={setWide} />
+      <Pagination page={narrow()} pageCount={30} siblingCount={0} onChange={setNarrow} />
+      <Pagination page={wide()} pageCount={30} siblingCount={2} onChange={setWide} />
     </div>
   );
 }
@@ -9569,7 +9567,7 @@ TEMPLATES["pagination/clamped"] = {
 
 <template>
   <div class="stack">
-    <Pagination :page="page" :page-count="5" :on-page-change="changed" />
+    <Pagination :page="page" :page-count="5" @change="changed" />
     <p data-log>page held by the host: {{ page }}</p>
   </div>
 </template>
@@ -9582,7 +9580,7 @@ export function Example() {
   const [page, setPage] = createSignal(999);
   return (
     <div class="stack">
-      <Pagination page={page()} pageCount={5} onPageChange={setPage} />
+      <Pagination page={page()} pageCount={5} onChange={setPage} />
       <p data-log>page held by the host: {page()}</p>
     </div>
   );
@@ -9599,7 +9597,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Pagination {page} pageCount={5} onPageChange={changed} />
+  <Pagination {page} pageCount={5} onChange={changed} />
   <p data-log>page held by the host: {page}</p>
 </div>
 `,
@@ -9656,7 +9654,7 @@ TEMPLATES["password-input/basic"] = {
 
 <template>
   <div class="stack">
-    <PasswordInput :on-value-change="changed" />
+    <PasswordInput @change="changed" />
     <p data-log>{{ length === 0 ? "empty" : length + " characters typed" }}</p>
     <p class="muted">
       The Show/Hide button is part of the component; pressing it keeps the caret in the field.
@@ -9672,7 +9670,7 @@ export function Example() {
   const [length, setLength] = createSignal(0);
   return (
     <div class="stack">
-      <PasswordInput onValueChange={(next) => setLength(next.length)} />
+      <PasswordInput onChange={(next) => setLength(next.length)} />
       <p data-log>{length() === 0 ? "empty" : length() + " characters typed"}</p>
       <p class="muted">
         The Show/Hide button is part of the component; pressing it keeps the caret in the field.
@@ -9692,7 +9690,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <PasswordInput onValueChange={changed} />
+  <PasswordInput onChange={changed} />
   <p data-log>{length === 0 ? "empty" : length + " characters typed"}</p>
   <p class="muted">
     The Show/Hide button is part of the component; pressing it keeps the caret in the field.
@@ -9725,10 +9723,10 @@ TEMPLATES["password-input/controlled"] = {
 
 <template>
   <div class="stack">
-    <PasswordInput :value="value" label="New password" :on-value-change="changed" />
+    <PasswordInput :value="value" label="New password" @change="changed" />
     <div class="row">
-      <Button label="Suggest one" :on-press="suggest" />
-      <Button label="Clear" :on-press="clear" />
+      <Button label="Suggest one" @click="suggest" />
+      <Button label="Clear" @click="clear" />
     </div>
     <p data-log>{{ value === "" ? "empty" : value.length + " characters held by the host" }}</p>
   </div>
@@ -9742,10 +9740,10 @@ export function Example() {
   const [value, setValue] = createSignal("correct horse");
   return (
     <div class="stack">
-      <PasswordInput value={value()} label="New password" onValueChange={setValue} />
+      <PasswordInput value={value()} label="New password" onChange={setValue} />
       <div class="row">
-        <Button label="Suggest one" onPress={() => setValue("battery-staple-19")} />
-        <Button label="Clear" onPress={() => setValue("")} />
+        <Button label="Suggest one" onClick={() => setValue("battery-staple-19")} />
+        <Button label="Clear" onClick={() => setValue("")} />
       </div>
       <p data-log>{value() === "" ? "empty" : value().length + " characters held by the host"}</p>
     </div>
@@ -9763,7 +9761,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <PasswordInput {value} label="New password" onValueChange={changed} />
+  <PasswordInput {value} label="New password" onChange={changed} />
   <div class="row">
     <Button label="Suggest one" onClick={() => (value = "battery-staple-19")} />
     <Button label="Clear" onClick={() => (value = "")} />
@@ -9895,7 +9893,7 @@ TEMPLATES["preferences/basic"] = {
         label="View"
         :value="state"
         :items="items"
-        :on-value-change="choose"
+        @change="choose"
       />
       <ul data-slot="files" aria-label="Files">
         <li v-for="file in files" :key="file.name">
@@ -9940,7 +9938,7 @@ export function Example() {
           label="View"
           value={state()}
           items={items}
-          onValueChange={(next) => {
+          onChange={(next) => {
             if (next === "list" || next === "grid") {
               view.set(next);
             }
@@ -9992,7 +9990,7 @@ export function Example() {
 
 <Preferences preferences={[view]}>
   <div data-slot="stack">
-    <SegmentedControl label="View" value={state.current} {items} onValueChange={choose} />
+    <SegmentedControl label="View" value={state.current} {items} onChange={choose} />
     <ul data-slot="files" aria-label="Files">
       {#each files as file (file.name)}
         <li>
@@ -10040,7 +10038,7 @@ TEMPLATES["popover/basic"] = {
       label="Delivery details"
       :anchor="anchor"
       :children="body"
-      :on-open-change="changed"
+      @open-change="changed"
     />
     <p data-log>panel: {{ log }}</p>
   </div>
@@ -10166,7 +10164,7 @@ TEMPLATES["popover/modal"] = {
       label="Rename project"
       :anchor="anchor"
       :children="body"
-      :on-open-change="changed"
+      @open-change="changed"
     />
   </div>
 </template>
@@ -10292,13 +10290,12 @@ TEMPLATES["popover/placement"] = {
       <button ref="trigger" type="button" @click="open = true">Open upwards</button>
     </div>
     <Popover
-      :open="open"
+      v-model="open"
       placement="top"
       :offset="16"
       label="Above the trigger"
       :anchor="anchor"
       :children="body"
-      :on-open-change="(next: boolean) => (open = next)"
     />
   </div>
 </template>
@@ -10499,7 +10496,7 @@ TEMPLATES["rating/basic"] = {
 
 <template>
   <div class="stack">
-    <Rating :value="value" label="How was the delivery?" :on-value-change="changed" />
+    <Rating :value="value" label="How was the delivery?" @change="changed" />
     <p data-log>{{ value + " of 5" }}</p>
   </div>
 </template>
@@ -10512,7 +10509,7 @@ export function Example() {
   const [value, setValue] = createSignal(3);
   return (
     <div class="stack">
-      <Rating value={value()} label="How was the delivery?" onValueChange={setValue} />
+      <Rating value={value()} label="How was the delivery?" onChange={setValue} />
       <p data-log>{value() + " of 5"}</p>
     </div>
   );
@@ -10529,7 +10526,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Rating {value} label="How was the delivery?" onValueChange={changed} />
+  <Rating {value} label="How was the delivery?" onChange={changed} />
   <p data-log>{value + " of 5"}</p>
 </div>
 `,
@@ -10550,7 +10547,7 @@ TEMPLATES["rating/half"] = {
 
 <template>
   <div class="stack">
-    <Rating :value="value" allow-half label="Quality" :on-value-change="changed" />
+    <Rating :value="value" allow-half label="Quality" @change="changed" />
     <p data-log>{{ value + " of 5" }}</p>
   </div>
 </template>
@@ -10563,7 +10560,7 @@ export function Example() {
   const [value, setValue] = createSignal(2.5);
   return (
     <div class="stack">
-      <Rating value={value()} allowHalf label="Quality" onValueChange={setValue} />
+      <Rating value={value()} allowHalf label="Quality" onChange={setValue} />
       <p data-log>{value() + " of 5"}</p>
     </div>
   );
@@ -10580,7 +10577,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Rating {value} allowHalf label="Quality" onValueChange={changed} />
+  <Rating {value} allowHalf label="Quality" onChange={changed} />
   <p data-log>{value + " of 5"}</p>
 </div>
 `,
@@ -10685,7 +10682,7 @@ TEMPLATES["rating/max"] = {
 
 <template>
   <div class="stack">
-    <Rating :value="value" :max="10" label="Willingness to recommend" :on-value-change="changed" />
+    <Rating :value="value" :max="10" label="Willingness to recommend" @change="changed" />
     <p data-log>{{ value + " of 10" }}</p>
   </div>
 </template>
@@ -10702,7 +10699,7 @@ export function Example() {
         value={value()}
         max={10}
         label="Willingness to recommend"
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>{value() + " of 10"}</p>
     </div>
@@ -10720,7 +10717,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Rating {value} max={10} label="Willingness to recommend" onValueChange={changed} />
+  <Rating {value} max={10} label="Willingness to recommend" onChange={changed} />
   <p data-log>{value + " of 10"}</p>
 </div>
 `,
@@ -10754,7 +10751,7 @@ TEMPLATES["resizable/basic"] = {
       label="Editor layout"
       :panels="panels"
       :children="labels"
-      :on-resize="changed"
+      @resize="changed"
     />
     <p data-log>{{ log }}</p>
   </div>
@@ -10829,7 +10826,7 @@ TEMPLATES["scroll-area/vertical"] = {
 <template>
   <div class="stack">
     <div :style="{ height: '180px', width: '260px' }">
-      <ScrollArea label="Activity log" :children="rows" :on-scroll="changed" />
+      <ScrollArea label="Activity log" :children="rows" @scroll="changed" />
     </div>
     <p data-log>{{ log }}</p>
   </div>
@@ -11018,7 +11015,7 @@ TEMPLATES["scroll-area/fits"] = {
 <template>
   <div class="stack">
     <div :style="{ height: '140px', width: '260px' }">
-      <ScrollArea label="Short content" :children="rows" :on-scroll="changed" />
+      <ScrollArea label="Short content" :children="rows" @scroll="changed" />
     </div>
     <p data-log>{{ log }}</p>
   </div>
@@ -11096,7 +11093,7 @@ TEMPLATES["segmented-control/basic"] = {
       label="Range"
       default-value="week"
       :items="items"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>selected: {{ log }}</p>
   </div>
@@ -11117,7 +11114,7 @@ export function Example() {
   const [log, setLog] = createSignal("week");
   return (
     <div class="stack">
-      <SegmentedControl label="Range" defaultValue="week" items={items} onValueChange={setLog} />
+      <SegmentedControl label="Range" defaultValue="week" items={items} onChange={setLog} />
       <p data-log>selected: {log()}</p>
     </div>
   );
@@ -11139,7 +11136,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <SegmentedControl label="Range" defaultValue="week" {items} onValueChange={changed} />
+  <SegmentedControl label="Range" defaultValue="week" {items} onChange={changed} />
   <p data-log>selected: {log}</p>
 </div>
 `,
@@ -11174,10 +11171,10 @@ TEMPLATES["segmented-control/controlled"] = {
       label="Granularity"
       :value="value"
       :items="items"
-      :on-value-change="changed"
+      @change="changed"
     />
     <div class="row">
-      <Button label="Reset to day" :on-press="reset" />
+      <Button label="Reset to day" @click="reset" />
       <span class="muted">value: {{ value }}</span>
     </div>
   </div>
@@ -11202,10 +11199,10 @@ export function Example() {
         label="Granularity"
         value={value()}
         items={items}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <div class="row">
-        <Button label="Reset to day" onPress={() => setValue("day")} />
+        <Button label="Reset to day" onClick={() => setValue("day")} />
         <span class="muted">value: {value()}</span>
       </div>
     </div>
@@ -11230,7 +11227,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <SegmentedControl label="Granularity" {value} {items} onValueChange={changed} />
+  <SegmentedControl label="Granularity" {value} {items} onChange={changed} />
   <div class="row">
     <Button label="Reset to day" onClick={() => (value = "day")} />
     <span class="muted">value: {value}</span>
@@ -11345,7 +11342,7 @@ TEMPLATES["segmented-control/rtl"] = {
       label="Size"
       default-value="small"
       :items="sizes"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>selected: {{ log }}</p>
   </div>
@@ -11370,7 +11367,7 @@ export function Example() {
         label="Size"
         defaultValue="small"
         items={sizes}
-        onValueChange={setLog}
+        onChange={setLog}
       />
       <p data-log>selected: {log()}</p>
     </div>
@@ -11395,7 +11392,7 @@ export function Example() {
 </script>
 
 <div dir="rtl" class="stack">
-  <SegmentedControl label="Size" defaultValue="small" items={sizes} onValueChange={changed} />
+  <SegmentedControl label="Size" defaultValue="small" items={sizes} onChange={changed} />
   <p data-log>selected: {log}</p>
 </div>
 `,
@@ -11477,7 +11474,7 @@ TEMPLATES["sortable/vertical"] = {
 
 <template>
   <div class="stack">
-    <Sortable label="Tasks" :items="rows" :on-reorder="reordered" />
+    <Sortable label="Tasks" :items="rows" @reorder="reordered" />
     <p data-log>{{ log }}</p>
   </div>
 </template>
@@ -11602,7 +11599,7 @@ TEMPLATES["sortable/horizontal"] = {
       label="Steps"
       orientation="horizontal"
       :items="rows"
-      :on-reorder="reordered"
+      @reorder="reordered"
     />
     <p data-log>{{ log }}</p>
   </div>
@@ -11782,7 +11779,7 @@ TEMPLATES["sortable/distance"] = {
       label="Links"
       :items="rows"
       :activation-distance="24"
-      :on-reorder="reordered"
+      @reorder="reordered"
     />
     <p data-log>{{ log }}</p>
   </div>
@@ -11923,7 +11920,7 @@ TEMPLATES["sortable/gap-speed"] = {
       :items="rows"
       :animate-gaps="!instant"
       :gap-duration-ms="400"
-      :on-reorder="reordered"
+      @reorder="reordered"
     />
   </div>
 </template>
@@ -12041,7 +12038,7 @@ TEMPLATES["textarea/basic"] = {
       label="Release notes"
       placeholder="What changed?"
       :rows="4"
-      :on-enter="entered"
+      @enter="entered"
     />
     <p data-log>{{ log }}</p>
   </div>
@@ -12228,7 +12225,7 @@ TEMPLATES["textarea/clearable"] = {
       :rows="2"
       clearable
       default-value="deploy log"
-      :on-clear="cleared"
+      @clear="cleared"
     />
     <p data-log>{{ log }}</p>
   </div>
@@ -12381,7 +12378,7 @@ TEMPLATES["time-input/basic"] = {
     <TimeInput
       label="Starts at"
       :default-value="{ hour: 9, minute: 30 }"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>reported: {{ log }}</p>
   </div>
@@ -12406,7 +12403,7 @@ export function Example() {
       <TimeInput
         label="Starts at"
         defaultValue={{ hour: 9, minute: 30 }}
-        onValueChange={(value) => setLog(format(value))}
+        onChange={(value) => setLog(format(value))}
       />
       <p data-log>reported: {log()}</p>
     </div>
@@ -12436,7 +12433,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <TimeInput label="Starts at" defaultValue={{ hour: 9, minute: 30 }} onValueChange={changed} />
+  <TimeInput label="Starts at" defaultValue={{ hour: 9, minute: 30 }} onChange={changed} />
   <p data-log>reported: {log}</p>
 </div>
 `,
@@ -12470,7 +12467,7 @@ TEMPLATES["time-input/hour12"] = {
       hour12
       :minute-step="5"
       :default-value="{ hour: 14, minute: 5 }"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>reported: {{ log }}</p>
   </div>
@@ -12497,7 +12494,7 @@ export function Example() {
         hour12
         minuteStep={5}
         defaultValue={{ hour: 14, minute: 5 }}
-        onValueChange={(value) => setLog(format(value))}
+        onChange={(value) => setLog(format(value))}
       />
       <p data-log>reported: {log()}</p>
     </div>
@@ -12528,7 +12525,7 @@ export function Example() {
     hour12
     minuteStep={5}
     defaultValue={{ hour: 14, minute: 5 }}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>reported: {log}</p>
 </div>
@@ -12562,7 +12559,7 @@ TEMPLATES["time-input/single-field"] = {
       single-field
       :minute-step="15"
       :default-value="{ hour: 9, minute: 0 }"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>reported: {{ log }}</p>
     <p class="muted">
@@ -12592,7 +12589,7 @@ export function Example() {
         singleField
         minuteStep={15}
         defaultValue={{ hour: 9, minute: 0 }}
-        onValueChange={(value) => setLog(format(value))}
+        onChange={(value) => setLog(format(value))}
       />
       <p data-log>reported: {log()}</p>
       <p class="muted">
@@ -12626,7 +12623,7 @@ export function Example() {
     singleField
     minuteStep={15}
     defaultValue={{ hour: 9, minute: 0 }}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>reported: {log}</p>
   <p class="muted">
@@ -12666,7 +12663,7 @@ TEMPLATES["time-input/controlled"] = {
       label="Stand-up"
       :value="value"
       :minute-step="15"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p data-log>host value: {{ format(value) }}</p>
     <button type="button" @click="set">Set 16:20 from the host</button>
@@ -12693,7 +12690,7 @@ export function Example() {
         label="Stand-up"
         value={value()}
         minuteStep={15}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>host value: {format(value())}</p>
       <button type="button" onClick={() => setValue({ hour: 16, minute: 20 })}>
@@ -13063,7 +13060,7 @@ TEMPLATES["toggle/basic"] = {
 
 <template>
   <div class="stack">
-    <Toggle label="Pin to top" :on-pressed-change="changed" />
+    <Toggle label="Pin to top" @change="changed" />
     <p data-log>{{ log }}</p>
   </div>
 </template>
@@ -13071,12 +13068,12 @@ TEMPLATES["toggle/basic"] = {
   solid: `import { createSignal } from "solid-js";
 import { Toggle } from "@bevelo/solid";
 
-/** Uncontrolled: onPressedChange reports the state the toggle moved to. */
+/** Uncontrolled: onChange reports the state the toggle moved to. */
 export function Example() {
   const [log, setLog] = createSignal("never pressed");
   return (
     <div class="stack">
-      <Toggle label="Pin to top" onPressedChange={(pressed) => setLog("pressed=" + pressed)} />
+      <Toggle label="Pin to top" onChange={(pressed) => setLog("pressed=" + pressed)} />
       <p data-log>{log()}</p>
     </div>
   );
@@ -13093,7 +13090,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Toggle label="Pin to top" onPressedChange={changed} />
+  <Toggle label="Pin to top" onChange={changed} />
   <p data-log>{log}</p>
 </div>
 `,
@@ -13125,7 +13122,7 @@ TEMPLATES["toggle-group/multiple"] = {
       type="multiple"
       :items="formatting"
       :default-value="['bold', 'underline']"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p class="muted" data-log>{{ log }}</p>
   </div>
@@ -13150,7 +13147,7 @@ export function Example() {
         type="multiple"
         items={formatting}
         defaultValue={["bold", "underline"]}
-        onValueChange={(values) =>
+        onChange={(values) =>
           setLog(values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed")
         }
       />
@@ -13181,7 +13178,7 @@ export function Example() {
     type="multiple"
     items={formatting}
     defaultValue={["bold", "underline"]}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>{log}</p>
 </div>
@@ -13306,7 +13303,7 @@ TEMPLATES["toggle-group/controlled"] = {
       label="Controlled formatting"
       :items="formatting"
       :value="pressed"
-      :on-value-change="changed"
+      @change="changed"
     />
     <div class="row">
       <button type="button" @click="clear">Clear from the host</button>
@@ -13333,7 +13330,7 @@ export function Example() {
         label="Controlled formatting"
         items={formatting}
         value={pressed()}
-        onValueChange={setPressed}
+        onChange={setPressed}
       />
       <div class="row">
         <button type="button" onClick={() => setPressed([])}>
@@ -13554,7 +13551,7 @@ TEMPLATES["toggle/controlled"] = {
 
 <template>
   <div class="stack">
-    <Toggle label="Show outlines" :pressed="pressed" :on-pressed-change="changed" />
+    <Toggle label="Show outlines" :pressed="pressed" @change="changed" />
     <p data-log>host state: pressed={{ pressed }}</p>
     <button type="button" @click="flip">Change it from the host</button>
   </div>
@@ -13568,7 +13565,7 @@ export function Example() {
   const [pressed, setPressed] = createSignal(false);
   return (
     <div class="stack">
-      <Toggle label="Show outlines" pressed={pressed()} onPressedChange={setPressed} />
+      <Toggle label="Show outlines" pressed={pressed()} onChange={setPressed} />
       <p data-log>host state: pressed={String(pressed())}</p>
       <button type="button" onClick={() => setPressed((current) => !current)}>
         Change it from the host
@@ -13588,7 +13585,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Toggle label="Show outlines" {pressed} onPressedChange={changed} />
+  <Toggle label="Show outlines" {pressed} onChange={changed} />
   <p data-log>host state: pressed={String(pressed)}</p>
   <button type="button" onclick={() => (pressed = !pressed)}>Change it from the host</button>
 </div>
@@ -13655,7 +13652,7 @@ TEMPLATES["toggle-group/basic"] = {
       label="Text formatting"
       :items="items"
       :default-value="['bold']"
-      :on-value-change="changed"
+      @change="changed"
     />
     <p class="muted" data-log>{{ log }}</p>
   </div>
@@ -13680,7 +13677,7 @@ export function Example() {
         label="Text formatting"
         items={items}
         defaultValue={["bold"]}
-        onValueChange={(values) =>
+        onChange={(values) =>
           setLog(values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed")
         }
       />
@@ -13709,7 +13706,7 @@ export function Example() {
     label="Text formatting"
     {items}
     defaultValue={["bold"]}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>{log}</p>
 </div>
@@ -13741,7 +13738,7 @@ TEMPLATES["token-input/basic"] = {
       label="Labels"
       placeholder="Type a label and press Enter"
       :tokens="tokens"
-      :on-tokens-change="changed"
+      @change="changed"
     />
     <p class="muted" data-log>{{ summary }}</p>
   </div>
@@ -13765,7 +13762,7 @@ export function Example() {
         label="Labels"
         placeholder="Type a label and press Enter"
         tokens={tokens()}
-        onTokensChange={(next) => setTokens([...next])}
+        onChange={(next) => setTokens([...next])}
       />
       <p class="muted" data-log>{summary()}</p>
     </div>
@@ -13794,7 +13791,7 @@ export function Example() {
     label="Labels"
     placeholder="Type a label and press Enter"
     {tokens}
-    onTokensChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>{summary}</p>
 </div>
@@ -13823,7 +13820,7 @@ TEMPLATES["toolbar/basic"] = {
 
 <template>
   <div class="stack">
-    <Toolbar label="Clipboard" :items="items" :on-action="changed" />
+    <Toolbar label="Clipboard" :items="items" @click="changed" />
     <p class="muted" data-log>last action: {{ log }}</p>
   </div>
 </template>
@@ -13845,7 +13842,7 @@ export function Example() {
   const [log, setLog] = createSignal("nothing activated");
   return (
     <div class="stack">
-      <Toolbar label="Clipboard" items={items} onAction={setLog} />
+      <Toolbar label="Clipboard" items={items} onClick={setLog} />
       <p class="muted" data-log>last action: {log()}</p>
     </div>
   );
@@ -13870,7 +13867,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Toolbar label="Clipboard" {items} onAction={changed} />
+  <Toolbar label="Clipboard" {items} onClick={changed} />
   <p class="muted" data-log>last action: {log}</p>
 </div>
 `,
@@ -13895,7 +13892,7 @@ TEMPLATES["toolbar/vertical"] = {
 
 <template>
   <div class="stack">
-    <Toolbar label="History" orientation="vertical" :items="items" :on-action="changed" />
+    <Toolbar label="History" orientation="vertical" :items="items" @click="changed" />
     <p class="muted" data-log>last action: {{ log }}</p>
   </div>
 </template>
@@ -13918,7 +13915,7 @@ export function Example() {
         label="History"
         orientation="vertical"
         items={items}
-        onAction={setLog}
+        onClick={setLog}
       />
       <p class="muted" data-log>last action: {log()}</p>
     </div>
@@ -13941,7 +13938,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Toolbar label="History" orientation="vertical" {items} onAction={changed} />
+  <Toolbar label="History" orientation="vertical" {items} onClick={changed} />
   <p class="muted" data-log>last action: {log}</p>
 </div>
 `,
@@ -13969,7 +13966,7 @@ TEMPLATES["toolbar/disabled"] = {
 
 <template>
   <div class="stack">
-    <Toolbar label="Clipboard" :items="items" disabled :on-action="changed" />
+    <Toolbar label="Clipboard" :items="items" disabled @click="changed" />
     <p class="muted" data-log>last action: {{ log }}</p>
   </div>
 </template>
@@ -13991,7 +13988,7 @@ export function Example() {
   const [log, setLog] = createSignal("nothing activated");
   return (
     <div class="stack">
-      <Toolbar label="Clipboard" items={items} disabled onAction={setLog} />
+      <Toolbar label="Clipboard" items={items} disabled onClick={setLog} />
       <p class="muted" data-log>last action: {log()}</p>
     </div>
   );
@@ -14016,7 +14013,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Toolbar label="Clipboard" {items} disabled onAction={changed} />
+  <Toolbar label="Clipboard" {items} disabled onClick={changed} />
   <p class="muted" data-log>last action: {log}</p>
 </div>
 `,
@@ -14059,7 +14056,7 @@ TEMPLATES["toolbar/icons"] = {
 
 <template>
   <div class="stack">
-    <Toolbar label="Zoom and history" :items="items" :on-action="changed" />
+    <Toolbar label="Zoom and history" :items="items" @click="changed" />
     <p class="muted" data-log>last action: {{ log }}</p>
   </div>
 </template>
@@ -14096,7 +14093,7 @@ export function Example() {
   const [log, setLog] = createSignal("nothing activated");
   return (
     <div class="stack">
-      <Toolbar label="Zoom and history" items={items} onAction={setLog} />
+      <Toolbar label="Zoom and history" items={items} onClick={setLog} />
       <p class="muted" data-log>last action: {log()}</p>
     </div>
   );
@@ -14136,7 +14133,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <Toolbar label="Zoom and history" {items} onAction={changed} />
+  <Toolbar label="Zoom and history" {items} onClick={changed} />
   <p class="muted" data-log>last action: {log}</p>
 </div>
 `,
@@ -14178,7 +14175,7 @@ TEMPLATES["tree/basic"] = {
       :items="project"
       :default-expanded="expanded"
       :selected="selected"
-      :on-select="changed"
+      @select="changed"
     />
     <p class="muted" data-log>selected: {{ selected }}</p>
   </div>
@@ -14332,7 +14329,7 @@ TEMPLATES["tree-grid/basic"] = {
       :default-expanded="['src', 'components']"
       selection="single"
       :selected="selected"
-      :on-selection-change="changed"
+      @change="changed"
     />
     <p class="muted" data-log>
       selected: {{ selected.length === 0 ? "none" : selected.join(", ") }}
@@ -14399,7 +14396,7 @@ export function Example() {
         defaultExpanded={["src", "components"]}
         selection="single"
         selected={selected()}
-        onSelectionChange={(ids) => setSelected(ids)}
+        onChange={(ids) => setSelected(ids)}
       />
       <p class="muted" data-log>
         selected: {selected().length === 0 ? "none" : selected().join(", ")}
@@ -14469,7 +14466,7 @@ export function Example() {
     defaultExpanded={["src", "components"]}
     selection="single"
     {selected}
-    onSelectionChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>
     selected: {selected.length === 0 ? "none" : selected.join(", ")}
@@ -14500,7 +14497,7 @@ TEMPLATES["trigger-menu/basic"] = {
 
 <template>
   <div class="stack">
-    <TriggerMenu trigger-label="File actions" :items="items" :on-select="selected" />
+    <TriggerMenu trigger-label="File actions" :items="items" @select="selected" />
     <p class="muted" data-log>chosen: {{ chosen }}</p>
   </div>
 </template>
@@ -15204,7 +15201,7 @@ TEMPLATES["waterfall/visible"] = {
         :columns="2"
         :gap="8"
         :children="cards"
-        :on-visible-change="changed"
+        @visible-change="changed"
       />
     </div>
     <p class="muted" data-log>visible: {{ visible }}</p>

@@ -16,6 +16,6 @@
 </script>
 
 <div class="stack">
-  <Toggle label="Pin to top" onPressedChange={changed} />
+  <Toggle label="Pin to top" onChange={changed} />
   <p data-log>{log}</p>
 </div>

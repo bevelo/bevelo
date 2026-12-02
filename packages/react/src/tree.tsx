@@ -123,7 +123,6 @@ export function createTreeController(): Controller<TreeApi> {
 // Markup is the view-based component's own: `ul[role=tree][data-slot=tree]`, one
 // `li[role=treeitem]` per visible row with aria-level/aria-expanded/aria-selected,
 // the branch's `span[data-part=indicator]` (▸) and the `span[data-part=label]`.
-// `onChange` and the older `onExpandedChange` are folded by the kernel.
 //
 // `ref` receives the list element; `render` replaces the root's element.
 
@@ -149,8 +148,6 @@ export type TreeProps = {
   defaultExpanded?: readonly string[];
   /** The host's selected id(s); reported on, never changed here. */
   selected?: string | readonly string[];
-  /** Alias for `selected`. */
-  value?: string | readonly string[];
   /** Starting selected id(s) for uncontrolled compound trees. */
   defaultValue?: string | readonly string[];
   /** Selection mode (`"single"`, `"multiple"`, or `"none"`). */
@@ -171,12 +168,8 @@ export type TreeProps = {
   indent?: number;
   /** Reports the next expanded ids; the host owns what follows. */
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onExpandedChange?: (ids: string[]) => void;
   /** Reports a chosen row. The host owns the selection that follows. */
   onSelect?: (id: string) => void;
-  /** Alias for `onSelect`. */
-  onValueChange?: { bivarianceHack(value: any): void }["bivarianceHack"];
   controller?: Controller<TreeApi> | undefined;
   className?: string;
   style?: CSSProperties;
@@ -309,7 +302,6 @@ export function Tree(props: TreeProps): ReactElement {
     expanded,
     defaultExpanded = EMPTY_IDS,
     selected,
-    value,
     defaultValue,
     mode = "single",
     loadChildren,
@@ -321,9 +313,7 @@ export function Tree(props: TreeProps): ReactElement {
     label = "",
     indent = 16,
     onChange,
-    onExpandedChange,
     onSelect,
-    onValueChange,
     controller,
     className,
     style,
@@ -340,7 +330,7 @@ export function Tree(props: TreeProps): ReactElement {
 
   const currentExpanded = expanded ?? uncontrolledExpanded;
   const expandedSet = useMemo(() => new Set(currentExpanded), [currentExpanded]);
-  const currentSelected = selected ?? value ?? uncontrolledSelected;
+  const currentSelected = selected ?? uncontrolledSelected;
   const selectedSet = useMemo(
     () =>
       new Set(
@@ -386,9 +376,8 @@ export function Tree(props: TreeProps): ReactElement {
         : [...currentExpanded, id];
       if (expanded === undefined) setUncontrolledExpanded(next);
       onChange?.(next);
-      onExpandedChange?.(next);
     },
-    [disabled, expandedSet, currentExpanded, expanded, loadChildren, onChange, onExpandedChange],
+    [disabled, expandedSet, currentExpanded, expanded, loadChildren, onChange],
   );
 
   const setBranchExpanded = useCallback(
@@ -410,20 +399,19 @@ export function Tree(props: TreeProps): ReactElement {
         const next = selectedSet.has(id)
           ? [...selectedSet].filter((x) => x !== id)
           : [...selectedSet, id];
-        if (selected === undefined && value === undefined) {
+        if (selected === undefined) {
           setUncontrolledSelected(next);
         }
-        onValueChange?.(next);
+        onSelect?.(id);
         return;
       }
-      if (selected === undefined && value === undefined) {
+      if (selected === undefined) {
         setUncontrolledSelected(id);
       }
       onSelect?.(id);
-      onValueChange?.(id);
       onAction?.(id, { event });
     },
-    [disabled, mode, selectedSet, selected, value, onSelect, onValueChange, onAction],
+    [disabled, mode, selectedSet, selected, onSelect, onAction],
   );
 
   const treeRef = useRef<HTMLUListElement | null>(null);
@@ -472,10 +460,9 @@ export function Tree(props: TreeProps): ReactElement {
     return children !== undefined ? extractTreeItems(children) : (EMPTY_ITEMS as TreeItemCore[]);
   }, [itemsProp, paths, children]);
 
-  const rawControlledSelected = selected ?? value;
-  const controlledSelected = Array.isArray(rawControlledSelected)
-    ? rawControlledSelected[0]
-    : (rawControlledSelected as string | undefined);
+  const controlledSelected = Array.isArray(selected)
+    ? selected[0]
+    : (selected as string | undefined);
   const handle = usePrimitive(treePrimitive, {
     items,
     ...(expanded === undefined ? {} : { expanded }),
@@ -485,7 +472,6 @@ export function Tree(props: TreeProps): ReactElement {
     label,
     indent,
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onExpandedChange === undefined ? {} : { onExpandedChange }),
     ...(onSelect === undefined ? {} : { onSelect }),
   });
 
@@ -515,19 +501,16 @@ export function Tree(props: TreeProps): ReactElement {
         const all = collectBranches(items);
         if (expanded === undefined) setUncontrolledExpanded(all);
         onChange?.(all);
-        onExpandedChange?.(all);
       },
       collapseAll: () => {
         const next: string[] = [];
         if (expanded === undefined) setUncontrolledExpanded(next);
         onChange?.(next);
-        onExpandedChange?.(next);
       },
       setValue: (next) => {
-        if (selected === undefined && value === undefined) {
+        if (selected === undefined) {
           setUncontrolledSelected(next === null ? undefined : next);
         }
-        onValueChange?.(next);
         if (typeof next === "string") onSelect?.(next);
       },
       reveal: (targetId: string) => {
@@ -536,12 +519,11 @@ export function Tree(props: TreeProps): ReactElement {
           const next = Array.from(new Set([...currentExpanded, ...ancestors]));
           if (expanded === undefined) setUncontrolledExpanded(next);
           onChange?.(next);
-          onExpandedChange?.(next);
         }
         setFocusedId(targetId);
       },
     };
-  }, [handle.api, items, expanded, selected, value, currentExpanded, onChange, onExpandedChange, onSelect, onValueChange]);
+  }, [handle.api, items, expanded, selected, currentExpanded, onChange, onSelect]);
 
   useControllerAttach(controller, treeControllerApi);
 

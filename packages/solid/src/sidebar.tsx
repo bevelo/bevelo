@@ -89,4 +89,4 @@ export function Sidebar(props: SidebarProps): JSX.Element {
   );
 }
 
-export { SidebarRoot, SidebarSurface, SidebarNav } from "./sidebar-parts";
+export { SidebarRootPart, SidebarSurfacePart, SidebarNavPart } from "./sidebar-parts";

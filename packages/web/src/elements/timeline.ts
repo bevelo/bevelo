@@ -1,4 +1,4 @@
-// <ui-timeline> — strict custom element: one item per entry with an icon, a
+// <bevelo-timeline> — strict custom element: one item per entry with an icon, a
 // connector, title, status, description and time.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -8,7 +8,7 @@ import type { TimelineItem } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
 
 export const UiTimelineElement = defineStrictElement(timelinePrimitive, {
-  tag: "ui-timeline",
+  tag: "bevelo-timeline",
   events: {},
   compose: ({ part, options }) => {
     const items = (options.items ?? []) as readonly TimelineItem[];
@@ -34,6 +34,6 @@ export const UiTimelineElement = defineStrictElement(timelinePrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-timeline": InstanceType<typeof UiTimelineElement>;
+    "bevelo-timeline": InstanceType<typeof UiTimelineElement>;
   }
 }

@@ -11,8 +11,7 @@
 //
 // - **Expansion.** `expanded` is controlled when the host supplies it; the
 //   kernel's controlled latch keeps a local write out, and the request is still
-//   reported through `onChange` (the older `onExpandedChange` is folded by the
-//   kernel, one call per gesture). `defaultExpanded` plus each item's own
+//   reported through `onChange`, one call per gesture. `defaultExpanded` plus each item's own
 //   `expanded` flag seed the uncontrolled copy. One consequence of the kernel's
 //   latch is deliberate: a host that supplies `expanded` and then removes the
 //   prop keeps the last host value instead of falling back to the seed.
@@ -63,8 +62,6 @@ export type PrimitiveTreeOptions = {
   indent?: number;
   /** Reports the next expanded ids; the host owns what follows. */
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onExpandedChange?: (ids: string[]) => void;
   /** Reports a chosen row. The host owns the selection that follows. */
   onSelect?: (id: string) => void;
 };
@@ -365,11 +362,9 @@ export const treePrimitive = definePrimitive<
     label: "string",
     indent: "number",
     onChange: "callback",
-    onExpandedChange: "callback",
     onSelect: "callback",
   },
   controlled: ["expanded"],
-  aliasedAs: { onChange: ["onExpandedChange"] },
   state: (options) => ({
     expanded:
       options.expanded ??

@@ -44,7 +44,7 @@ function Example() {
     <CheckboxGroup
       aria-label="Team members"
       value={selected}
-      onValueChange={(next) => {
+      onChange={(next) => {
         setSelected(next)
         log(`${next.length} of ${people.length} selected`)
       }}

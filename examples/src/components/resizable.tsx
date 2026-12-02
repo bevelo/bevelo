@@ -131,9 +131,9 @@ export const doc: ComponentDoc = {
         return (
           <div className="stack">
             <div className="row">
-              <Button label="30 / 70" onPress={() => setLeft(30)} />
-              <Button label="50 / 50" onPress={() => setLeft(50)} />
-              <Button label="70 / 30" onPress={() => setLeft(70)} />
+              <Button label="30 / 70" onClick={() => setLeft(30)} />
+              <Button label="50 / 50" onClick={() => setLeft(50)} />
+              <Button label="70 / 30" onClick={() => setLeft(70)} />
             </div>
             <Resizable
               label="Layout from buttons"

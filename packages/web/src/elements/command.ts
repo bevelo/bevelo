@@ -1,6 +1,6 @@
-// <ui-command> — strict custom element: a command palette portalled into the
+// <bevelo-command> — strict custom element: a command palette portalled into the
 // layer root, with a search input, the matching commands in their groups and
-// a result count. `ui-run` reports the chosen command id; `open-shortcut`
+// a result count. `bevelo-run` reports the chosen command id; `open-shortcut`
 // toggles it from the keyboard. Light-DOM children render below the list.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -15,11 +15,11 @@ interface CommandMatch {
 }
 
 export const UiCommandElement = defineStrictElement(commandPrimitive, {
-  tag: "ui-command",
+  tag: "bevelo-command",
   events: {
-    onRun: "ui-run",
-    onOpenChange: "ui-open-change",
-    onInput: "ui-input",
+    onRun: "bevelo-run",
+    onOpenChange: "bevelo-open-change",
+    onInput: "bevelo-input",
   },
   compose: ({ part, slot, instance }) => {
     const api = instance.api as { matches(): readonly CommandMatch[]; count(): number };
@@ -50,6 +50,6 @@ export const UiCommandElement = defineStrictElement(commandPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-command": InstanceType<typeof UiCommandElement>;
+    "bevelo-command": InstanceType<typeof UiCommandElement>;
   }
 }

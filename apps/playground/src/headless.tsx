@@ -155,7 +155,7 @@ export function HeadlessDemo(): ReactNode {
         <div className="hl-demo">
           <Button.Root
             className="hl-button"
-            onPress={() => setPresses((count) => count + 1)}
+            onClick={() => setPresses((count) => count + 1)}
           >
             Press me
           </Button.Root>
@@ -165,7 +165,7 @@ export function HeadlessDemo(): ReactNode {
         <pre className="hl-code">
           <code>{`const Button = createParts(buttonPrimitive, { root: "button" });
 
-<Button.Root onPress={press}>Press me</Button.Root>`}</code>
+<Button.Root onClick={press}>Press me</Button.Root>`}</code>
         </pre>
       </section>
 

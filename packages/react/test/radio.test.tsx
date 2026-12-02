@@ -205,7 +205,7 @@ describe("Radio", () => {
   });
 
   it("supports compound Radio items inside wrapper components and parent labels", () => {
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     function StackCard({ value, label }: { value: string; label: string }) {
       return (
         <label data-testid={`card-${value}`}>
@@ -219,7 +219,7 @@ describe("Radio", () => {
       );
     }
     const view = render(
-      <RadioGroup defaultValue="react" onValueChange={onValueChange}>
+      <RadioGroup defaultValue="react" onChange={onChange}>
         <StackCard value="react" label="React" />
         <StackCard value="vue" label="Vue" />
       </RadioGroup>,
@@ -232,7 +232,7 @@ describe("Radio", () => {
     act(() => {
       vueLabel.click();
     });
-    expect(onValueChange).toHaveBeenCalledWith("vue");
+    expect(onChange).toHaveBeenCalledWith("vue");
     expect(view.container.querySelector('[data-testid="check-vue"]')).not.toBeNull();
     expect(view.container.querySelector('[data-testid="check-react"]')).toBeNull();
     expect(radios(view.container)[1]?.hasAttribute("data-checked")).toBe(true);

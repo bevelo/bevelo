@@ -144,16 +144,6 @@ describe("Pagination", () => {
     view.unmount();
   });
 
-  it("accepts the older onPageChange name", () => {
-    const onPageChange = vi.fn();
-    const view = render(<Pagination pageCount={5} onPageChange={onPageChange} />);
-    const nav = navOf(view);
-    act(() => pageButtons(nav).find((button) => button.dataset["page"] === "2")?.click());
-    expect(onPageChange).toHaveBeenLastCalledWith(2);
-    expect(currentButton(nav)?.textContent).toBe("2");
-    view.unmount();
-  });
-
   it("activates a page with Enter and Space", () => {
     const onChange = vi.fn();
     const view = render(<Pagination page={2} pageCount={10} onChange={onChange} />);

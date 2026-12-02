@@ -1,7 +1,7 @@
 // The composition surface for `Toggle` on Solid, on the headless primitive.
 //
-// `ToggleRoot` creates the instance and publishes it; `ToggleIcon` and
-// `ToggleSurface` read it from context. With no children `ToggleRoot` renders
+// `ToggleRootPart` creates the instance and publishes it; `ToggleIconPart` and
+// `ToggleSurfacePart` read it from context. With no children `ToggleRootPart` renders
 // the label and icon props itself, which is the whole component's content.
 //
 // It replaces the generated file: the generator reads `data-part` from the
@@ -26,12 +26,12 @@ const parts = createParts(togglePrimitive, {
 });
 
 /** Props for the composition root: the component's props, plus children. */
-export type ToggleRootProps = HeadlessRootPropsOf<typeof togglePrimitive> & {
+export type ToggleRootPartProps = HeadlessRootPropsOf<typeof togglePrimitive> & {
   icon?: JSX.Element | readonly Child[];
 };
 
 /** Whether the toggle was given an icon at all. */
-function hasIcon(icon: ToggleRootProps["icon"]): boolean {
+function hasIcon(icon: ToggleRootPartProps["icon"]): boolean {
   if (icon === undefined || icon === null || icon === false) {
     return false;
   }
@@ -40,7 +40,7 @@ function hasIcon(icon: ToggleRootProps["icon"]): boolean {
 
 /** The content a root renders when the host gives it none. */
 function ToggleContent(props: {
-  readonly icon: ToggleRootProps["icon"];
+  readonly icon: ToggleRootPartProps["icon"];
   readonly label: string | undefined;
 }): JSX.Element {
   return (
@@ -61,7 +61,7 @@ function ToggleContent(props: {
  * The composition root. With children it renders them, so the host places the
  * icon and the words; without them it renders the label and icon props.
  */
-export function ToggleRoot(props: ToggleRootProps): JSX.Element {
+export function ToggleRootPart(props: ToggleRootPartProps): JSX.Element {
   const [local, rest] = splitProps(props, ["children", "icon", "label"]);
   return (
     <parts.Root {...rest} label={local.label}>
@@ -72,9 +72,9 @@ export function ToggleRoot(props: ToggleRootProps): JSX.Element {
 
 /**
  * The toggle's own element under the name the surface publishes. It is the same
- * button `ToggleRoot` renders, addressed by `data-part="toggle"`.
+ * button `ToggleRootPart` renders, addressed by `data-part="toggle"`.
  */
-export const ToggleSurface = parts.Toggle;
+export const ToggleSurfacePart = parts.Toggle;
 
-/** The icon part, inside a `ToggleRoot`/`ToggleSurface`. */
-export const ToggleIcon = parts.Icon;
+/** The icon part, inside a `ToggleRootPart`/`ToggleSurfacePart`. */
+export const ToggleIconPart = parts.Icon;

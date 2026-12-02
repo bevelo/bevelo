@@ -1,26 +1,26 @@
 ---
 title: State and events
-description: Attributes in, properties for the rest, ui-* events out, and what host DOM survives the trip into a description.
+description: Attributes in, properties for the rest, bevelo-* events out, and what host DOM survives the trip into a description.
 ---
 
 A web element is the kit's component behind the custom-element boundary: attributes and properties in, an element out. There is no framework runtime and no diffing — the instance patches its own DOM exactly as it does under the JSX adapters.
 
 ```ts
-import "@bevelo/web/elements"; // defines <ui-button>, <ui-input>, <ui-tabs>, ...
+import "@bevelo/web/elements"; // defines <bevelo-button>, <bevelo-input>, <bevelo-tabs>, ...
 ```
 
 ```html
-<ui-button label="Save"></ui-button>
+<bevelo-button label="Save"></bevelo-button>
 ```
 
 The [web elements](/docs/web-components/web-elements) page lists every pre-defined tag and the naming rules.
 
 ## Attributes and properties
 
-Every schema prop is a camelCase property on the element (`el.label`, `el.open`, `el.onClick`). Scalar kinds — text, choice, number, boolean, data — are also attributes, written kebab-case (`default-value`, `focusable-when-disabled`), and the attribute is the stored value: a property setter reflects onto it, and editing the attribute feeds the prop back. `fn` and `list` kinds are property-only by default; a definition's `bindings` table can still bind one — `ui-accordion` takes `value="a,b"` as an attribute while `ui-select` leaves `options` property-only.
+Every schema prop is a camelCase property on the element (`el.label`, `el.open`, `el.onClick`). Scalar kinds — text, choice, number, boolean, data — are also attributes, written kebab-case (`default-value`, `focusable-when-disabled`), and the attribute is the stored value: a property setter reflects onto it, and editing the attribute feeds the prop back. `fn` and `list` kinds are property-only by default; a definition's `bindings` table can still bind one — `bevelo-accordion` takes `value="a,b"` as an attribute while `bevelo-select` leaves `options` property-only.
 
 ```js
-const button = document.querySelector("ui-button");
+const button = document.querySelector("bevelo-button");
 button.label = "Save";
 button.setAttribute("variant", "ghost");
 button.onClick = () => console.log("pressed"); // any schema callback, as a property
@@ -28,10 +28,10 @@ button.onClick = () => console.log("pressed"); // any schema callback, as a prop
 
 ## Events out
 
-Callbacks a definition maps in `events` also surface as `ui-*` CustomEvents: `onClick` reports as `ui-click`, `onOpenChange` as `ui-open-change`. The event is a report, not a request: it does not bubble, cannot be cancelled, and is `composed` so a shadow host still hears it — an ancestor hears it only on the capture path, which is what keeps a nested dialog from taking the inner one's change for its own. `event.detail` follows the callback's arity: `null` for no arguments, the value itself for one, an array of the arguments for several.
+Callbacks a definition maps in `events` also surface as `bevelo-*` CustomEvents: `onClick` reports as `bevelo-click`, `onOpenChange` as `bevelo-open-change`. The event is a report, not a request: it does not bubble, cannot be cancelled, and is `composed` so a shadow host still hears it — an ancestor hears it only on the capture path, which is what keeps a nested dialog from taking the inner one's change for its own. `event.detail` follows the callback's arity: `null` for no arguments, the value itself for one, an array of the arguments for several.
 
 ```js
-button.addEventListener("ui-click", (event) => console.log(event.detail));
+button.addEventListener("bevelo-click", (event) => console.log(event.detail));
 ```
 
 Both channels fire for a mapped callback: a property you assign runs first, then the event dispatches. Listen with `addEventListener` for markup that never runs script per element; assign the property when the handler needs the callback's full argument list.

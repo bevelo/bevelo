@@ -11,7 +11,7 @@
 //
 // What this surface does not reproduce is content the view-based component
 // rendered for a part — the close button's ×, and the title's text. The kernel
-// has no content slot (plan W1-14), so a composed `DrawerClose` renders the
+// has no content slot, so a composed `DrawerClosePart` renders the
 // host's children only; the wrapper keeps the ×.
 //
 // This file is hand-written rather than generated: the generator emits a surface
@@ -29,7 +29,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's options, plus children. */
-export type DrawerRootProps = HeadlessRootPropsOf<typeof drawerPrimitive> & {
+export type DrawerRootPartProps = HeadlessRootPropsOf<typeof drawerPrimitive> & {
   readonly children?: JSX.Element;
 };
 
@@ -40,9 +40,9 @@ const parts = createParts(drawerPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const DrawerRoot = parts.Root;
+export const DrawerRootPart = parts.Root;
 
-export const { Handle: DrawerHandle, Close: DrawerClose } = parts;
+export const { Handle: DrawerHandlePart, Close: DrawerClosePart } = parts;
 
 /** The `handle` part. */
 /** The `close` part. */

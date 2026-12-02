@@ -12,8 +12,8 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Drawer, SheetDrawer } from "../src/drawer";
-import { DrawerClose, DrawerHandle, DrawerRoot } from "../src/drawer-parts";
-import { SheetBody, SheetClose, SheetRoot } from "../src/sheet-parts";
+import { DrawerClosePart, DrawerHandlePart, DrawerRootPart } from "../src/drawer-parts";
+import { SheetBodyPart, SheetClosePart, SheetRootPart } from "../src/sheet-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -301,10 +301,10 @@ describe("drawer", () => {
 describe("composition surfaces", () => {
   it("publishes the drawer's root and its own controls", () => {
     const view = render(
-      <DrawerRoot open label="Filters">
-        <DrawerHandle>grip</DrawerHandle>
-        <DrawerClose>close</DrawerClose>
-      </DrawerRoot>,
+      <DrawerRootPart open label="Filters">
+        <DrawerHandlePart>grip</DrawerHandlePart>
+        <DrawerClosePart>close</DrawerClosePart>
+      </DrawerRootPart>,
     );
     const root = panel();
     expect(root.getAttribute("role")).toBe("dialog");
@@ -315,10 +315,10 @@ describe("composition surfaces", () => {
 
   it("publishes the sheet's body and its controls", () => {
     const view = render(
-      <SheetRoot open label="Filters">
-        <SheetBody>body</SheetBody>
-        <SheetClose>close</SheetClose>
-      </SheetRoot>,
+      <SheetRootPart open label="Filters">
+        <SheetBodyPart>body</SheetBodyPart>
+        <SheetClosePart>close</SheetClosePart>
+      </SheetRootPart>,
     );
     const root = panel("sheet-content");
     expect(root.querySelector('[data-part="body"]')?.textContent).toBe("body");

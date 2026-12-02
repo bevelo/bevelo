@@ -142,6 +142,26 @@ describe("navigation-menu primitive: the open value", () => {
     expect(instance.api.openId()).toBe("pricing");
     expect(instance.part("panel", { index: 1 })?.attrs.hidden).toBeUndefined();
   });
+
+  it("closes a controlled menu when the host passes an empty id", () => {
+    const instance = make({ openId: "docs" });
+    instance.update({ items, openId: "" });
+    expect(instance.api.openId()).toBeUndefined();
+    expect(instance.part("root")?.attrs["data-state"]).toBe("closed");
+    expect(instance.part("root")?.attrs["data-open"]).toBeUndefined();
+    expect(instance.part("trigger", { index: 0 })?.attrs["aria-expanded"]).toBe("false");
+  });
+
+  it("closes a controlled menu when the host's id goes away, and stays controlled", () => {
+    const onOpenChange = vi.fn();
+    const instance = make({ openId: "docs", onOpenChange });
+    instance.update({ items, openId: undefined });
+    expect(instance.api.openId()).toBeUndefined();
+    expect(instance.part("root")?.attrs["data-state"]).toBe("closed");
+    instance.api.open("pricing");
+    expect(onOpenChange).toHaveBeenLastCalledWith("pricing", expect.objectContaining({ reason: "imperative" }));
+    expect(instance.api.openId()).toBeUndefined();
+  });
 });
 
 describe("navigation-menu primitive: hover intent", () => {

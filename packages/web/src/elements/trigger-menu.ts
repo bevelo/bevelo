@@ -1,7 +1,7 @@
-// <ui-trigger-menu> — strict custom element: a menu button that opens a
-// nested <ui-menu> anchored to it and returns focus to it on close. The
-// element drives the menu with `items`; the menu's `ui-select` and
-// `ui-open-change` are reported from this element.
+// <bevelo-trigger-menu> — strict custom element: a menu button that opens a
+// nested <bevelo-menu> anchored to it and returns focus to it on close. The
+// element drives the menu with `items`; the menu's `bevelo-select` and
+// `bevelo-open-change` are reported from this element.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -19,17 +19,17 @@ interface TriggerMenuApi {
 }
 
 export const UiTriggerMenuElement = defineStrictElement(triggerMenuPrimitive, {
-  tag: "ui-trigger-menu",
+  tag: "bevelo-trigger-menu",
   events: {
-    onSelect: "ui-select",
-    onOpenChange: "ui-open-change",
+    onSelect: "bevelo-select",
+    onOpenChange: "bevelo-open-change",
   },
   compose: ({ part, options }) => {
     const label = typeof options.triggerLabel === "string" ? options.triggerLabel : "";
-    return [part("root", [part("trigger", [label]), part("menu-host"), { tag: "ui-menu", key: "menu", attrs: {}, children: [] }])];
+    return [part("root", [part("trigger", [label]), part("menu-host"), { tag: "bevelo-menu", key: "menu", attrs: {}, children: [] }])];
   },
   afterRender: (host, instance) => {
-    const menu = host.querySelector<MenuHost>("ui-menu");
+    const menu = host.querySelector<MenuHost>("bevelo-menu");
     const trigger = host.querySelector<HTMLElement>("[data-part='trigger']") ?? host.querySelector("button");
     if (menu === null) return;
     const api = instance.api as TriggerMenuApi;
@@ -59,7 +59,7 @@ export const UiTriggerMenuElement = defineStrictElement(triggerMenuPrimitive, {
   },
   bind: (host) => {
     (host as unknown as { requestToggle: (request: string) => void }).requestToggle = (request) => {
-      const menu = host.querySelector<MenuHost>("ui-menu");
+      const menu = host.querySelector<MenuHost>("bevelo-menu");
       if (request === "open") menu?.api?.open();
       else menu?.api?.close();
     };
@@ -68,6 +68,6 @@ export const UiTriggerMenuElement = defineStrictElement(triggerMenuPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-trigger-menu": InstanceType<typeof UiTriggerMenuElement>;
+    "bevelo-trigger-menu": InstanceType<typeof UiTriggerMenuElement>;
   }
 }

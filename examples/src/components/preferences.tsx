@@ -40,7 +40,7 @@ export const doc: ComponentDoc = {
                   { value: "list", label: "List" },
                   { value: "grid", label: "Grid" },
                 ]}
-                onValueChange={(next) => view.set(next as "list" | "grid")}
+                onChange={(next) => view.set(next as "list" | "grid")}
               />
               <ul data-slot="files" aria-label="Files">
                 {files.map((file) => (

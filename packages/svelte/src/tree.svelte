@@ -43,7 +43,7 @@
   const split = $derived(splitOptions(treePrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(treePrimitive, () => {
-    const report = split.options.onChange ?? split.options.onExpandedChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       expanded,
@@ -51,7 +51,6 @@
         expanded = ids;
         report?.(ids);
       },
-      onExpandedChange: undefined,
     };
   }, _uid);
 

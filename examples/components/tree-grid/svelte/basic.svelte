@@ -66,7 +66,7 @@
     defaultExpanded={["src", "components"]}
     selection="single"
     {selected}
-    onSelectionChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>
     selected: {selected.length === 0 ? "none" : selected.join(", ")}

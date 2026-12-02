@@ -3,7 +3,7 @@
 import { useAsyncOptions } from "@bevelo/react/async-options"
 import { Field, FieldLabel } from "@bevelo/react/field"
 import { Select, SelectContent, SelectEmpty, SelectItem, SelectItemIndicator, SelectList, SelectTrigger, SelectValue } from "@bevelo/react/select";
-import { SelectInput, SelectStatus } from "@bevelo/react/select/parts";
+import { SelectInputPart, SelectStatusPart } from "@bevelo/react/select/parts";
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 
 const countryList = [
@@ -64,7 +64,7 @@ function Example() {
     <Field>
       <FieldLabel>Country</FieldLabel>
       <Select
-        items={results.items}
+        options={results.items}
         status={results.status}
         onQueryChange={results.setQuery}
         placeholder="Select a country"
@@ -74,7 +74,7 @@ function Example() {
           <ChevronDownIcon />
         </SelectTrigger>
         <SelectContent>
-          <SelectInput
+          <SelectInputPart
             aria-label="Search countries"
             placeholder="Search countries…"
           />
@@ -108,7 +108,7 @@ function Example() {
               ))
             }
           </SelectList>
-          <SelectStatus>
+          <SelectStatusPart>
             {(state) =>
               state.loading
                 ? "Loading…"
@@ -116,7 +116,7 @@ function Example() {
                   ? "Couldn't load countries."
                   : `${state.count} shown`
             }
-          </SelectStatus>
+          </SelectStatusPart>
         </SelectContent>
       </Select>
     </Field>

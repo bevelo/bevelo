@@ -59,8 +59,6 @@ export type PrimitiveDateInputOptions = {
   pickerLabel?: string | undefined;
   /** Reports a committed date. */
   onChange?: ((date: CivilDate | undefined) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per commit. */
-  onValueChange?: ((date: CivilDate | undefined) => void) | undefined;
   /** Called with the raw text when a commit cannot be parsed or is out of range. */
   onInvalid?: ((text: string) => void) | undefined;
   /** The picker button's only job: say that a panel was requested. */
@@ -158,11 +156,9 @@ export const dateInputPrimitive = definePrimitive<
     pickable: "boolean",
     pickerLabel: "string",
     onChange: "callback",
-    onValueChange: "callback",
     onInvalid: "callback",
     onOpenPicker: "callback",
   },
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
     const initial = options.value ?? options.defaultValue;
     const text = dateFieldText(initial);

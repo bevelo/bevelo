@@ -9,7 +9,7 @@ Toast is the transient notification surface — confirmations, warnings and erro
 
 ## Usage
 
-`messages` is the `ToastMessage` array — each holds `id`, `title`, optional `description`, `status` (`"info"`, `"success"`, `"warning"`, `"error"`) and `duration`. `label` names the region, `dismissLabel` names the close button, `schedule` injects the timer for tests, `onDismiss` reports a dismissed id, and `onAction` reports an action button's id when a message carries one.
+`messages` is the `ToastMessage` array — each holds `id`, `title`, optional `description`, `status` (`"info"`, `"success"`, `"warning"`, `"error"`) and `duration`. `label` names the region, `dismissLabel` names the close button, `schedule` injects the timer for tests, `@dismiss` reports a dismissed id, and `@action` reports an action button's id when a message carries one.
 
 ```vue
 <Toast :messages="messages" label="Notifications" @dismiss="remove" @action="act" />
@@ -34,7 +34,7 @@ const toaster = createToaster({ duration: 4000 });
 
 ## The Host Owns the List
 
-`messages` is a prop, not internal state — the host adds a message by appending to the array and removes it in `onDismiss`. `duration` controls auto-dismiss (0 or absent keeps it until dismissed); `status` drives the icon and color. The region is a polite live area so screen readers announce new toasts without interrupting.
+`messages` is a prop, not internal state — the host adds a message by appending to the array and removes it in `@dismiss`. `duration` controls auto-dismiss (0 or absent keeps it until dismissed); `status` drives the icon and color. The region is a polite live area so screen readers announce new toasts without interrupting.
 
 <ComponentExample name="toast/basic"
   caption={"Messages the host adds and the component removes on a timer. Each message dismisses itself after 4000 ms, and the dismissal is reported so the host can drop it from its own list."} />

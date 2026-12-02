@@ -20,6 +20,6 @@
 </script>
 
 <div class="stack">
-  <NumberInput label="Seats" defaultValue={3} min={1} max={8} onValueChange={changed} />
+  <NumberInput label="Seats" defaultValue={3} min={1} max={8} onChange={changed} />
   <p data-log class="muted">reported: {show(value)}</p>
 </div>

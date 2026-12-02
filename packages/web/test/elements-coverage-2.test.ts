@@ -87,7 +87,7 @@ describe("menu submenus", () => {
     flush();
     (element as unknown as { api: { open(): void } }).api.open();
     flush();
-    const panel = document.querySelector('[data-portal="ui-menu"]');
+    const panel = document.querySelector('[data-portal="bevelo-menu"]');
     expect(panel?.textContent).toContain("File");
     expect(panel?.textContent).toContain("Copy");
   });
@@ -100,12 +100,12 @@ describe("select branches", () => {
     { value: "z", label: "Zulu" },
   ];
 
-  it("reports a selection through ui-change", () => {
+  it("reports a selection through bevelo-change", () => {
     const element = mount(new UiSelectElement());
     (element as unknown as { options: unknown }).options = options;
     flush();
     const reports: unknown[] = [];
-    element.addEventListener("ui-change", (event) => reports.push((event as CustomEvent).detail));
+    element.addEventListener("bevelo-change", (event) => reports.push((event as CustomEvent).detail));
     const trigger = element.querySelector<HTMLElement>('[data-part="button"]')!;
     trigger.click();
     flush();
@@ -130,29 +130,29 @@ describe("select branches", () => {
 });
 
 describe("toast channels", () => {
-  it("reports dismissal through ui-dismiss when close is pressed", () => {
+  it("reports dismissal through bevelo-dismiss when close is pressed", () => {
     const element = mount(new UiToastElement());
     (element as unknown as { messages: unknown }).messages = [
       { id: "t1", title: "Saved" },
     ];
     flush();
     const reports: unknown[] = [];
-    element.addEventListener("ui-dismiss", (event) => reports.push((event as CustomEvent).detail));
-    const close = document.querySelector<HTMLElement>('[data-portal="ui-toast"] [data-part="close"]');
+    element.addEventListener("bevelo-dismiss", (event) => reports.push((event as CustomEvent).detail));
+    const close = document.querySelector<HTMLElement>('[data-portal="bevelo-toast"] [data-part="close"]');
     close?.click();
     flush();
     expect(reports.length).toBeGreaterThan(0);
   });
 
-  it("reports the action through ui-action", () => {
+  it("reports the action through bevelo-action", () => {
     const element = mount(new UiToastElement());
     (element as unknown as { messages: unknown }).messages = [
       { id: "t1", title: "Saved", action: { label: "Undo" } },
     ];
     flush();
     const reports: unknown[] = [];
-    element.addEventListener("ui-action", (event) => reports.push((event as CustomEvent).detail));
-    const action = document.querySelector<HTMLElement>('[data-portal="ui-toast"] [data-part="action"]');
+    element.addEventListener("bevelo-action", (event) => reports.push((event as CustomEvent).detail));
+    const action = document.querySelector<HTMLElement>('[data-portal="bevelo-toast"] [data-part="action"]');
     action?.click();
     flush();
     expect(reports.length).toBeGreaterThan(0);

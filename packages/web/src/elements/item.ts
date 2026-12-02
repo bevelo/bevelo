@@ -1,9 +1,9 @@
-// <ui-item> — strict custom element: a list row with leading content, title,
+// <bevelo-item> — strict custom element: a list row with leading content, title,
 // description, meta and trailing content. Light-DOM children join the content
 // column; `slot="leading"`, `slot="trailing"`, `slot="actions-start"` and
 // `slot="actions-end"` children (or the matching properties) fill those
 // regions. With swipe actions the row slides to reveal them, and a full swipe
-// reports `ui-full-swipe` with `[key, side]`.
+// reports `bevelo-full-swipe` with `[key, side]`.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -21,7 +21,7 @@ interface SwipeBinding {
 const swipes = new WeakMap<HTMLElement, { actions: ReturnType<typeof createSwipeActions>; bound?: SwipeBinding | undefined }>();
 
 export const UiItemElement = defineStrictElement(itemPrimitive, {
-  tag: "ui-item",
+  tag: "bevelo-item",
   events: {},
   slots: { leading: "leading", trailing: "trailing", actionsStart: "actions-start", actionsEnd: "actions-end" },
   compose: ({ part, slot, instance, options }) => {
@@ -54,7 +54,7 @@ export const UiItemElement = defineStrictElement(itemPrimitive, {
   bind: (host, instance) => {
     const actions = createSwipeActions({
       onFullSwipe: (key, side) => {
-        reportEvent(host, "ui-full-swipe", [key, side]);
+        reportEvent(host, "bevelo-full-swipe", [key, side]);
         return false;
       },
       disabled: () => (instance.options() as { disabled?: boolean }).disabled === true,
@@ -71,6 +71,6 @@ export const UiItemElement = defineStrictElement(itemPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-item": InstanceType<typeof UiItemElement>;
+    "bevelo-item": InstanceType<typeof UiItemElement>;
   }
 }

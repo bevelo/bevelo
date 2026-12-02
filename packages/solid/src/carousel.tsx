@@ -51,8 +51,6 @@ export type CarouselProps = {
   autoplayMs?: number;
   /** Reports every index change the component made. */
   onChange?: (index: number) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per change. */
-  onIndexChange?: (index: number) => void;
   /** Slide content, positionally: children[i] is slide i. */
   children?: JSX.Element | readonly Child[];
   /** Timer injection for autoplay; defaults to a setTimeout wrapper. */
@@ -101,7 +99,6 @@ const OWNED = [
   "label",
   "autoplayMs",
   "onChange",
-  "onIndexChange",
   "schedule",
   "scheduler",
   "reducedMotion",
@@ -190,7 +187,6 @@ export function Carousel(props: CarouselProps): JSX.Element {
     };
     if (props.index !== undefined) options.index = props.index;
     if (props.onChange !== undefined) options.onChange = props.onChange;
-    if (props.onIndexChange !== undefined) options.onIndexChange = props.onIndexChange;
     return options;
   });
   const presented = handle as unknown as CarouselHandle;

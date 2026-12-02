@@ -10,7 +10,7 @@ export function mount(root: HTMLElement) {
   tooltip.label = "Saves your changes to this document";
   tooltip.anchor = () => trigger;
   let wired = false;
-  tooltip.addEventListener("ui-open-change", (event) => {
+  tooltip.addEventListener("bevelo-open-change", (event) => {
     const open = (event as CustomEvent).detail === true;
     if (open && !wired) {
       wired = true;

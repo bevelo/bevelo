@@ -1,6 +1,6 @@
-// <ui-date-picker> — strict custom element: a date field with clear and
+// <bevelo-date-picker> — strict custom element: a date field with clear and
 // trigger buttons in the host, and a panel portalled to the layer root that
-// holds month navigation, a <ui-calendar>, the presets and any light-DOM
+// holds month navigation, a <bevelo-calendar>, the presets and any light-DOM
 // children. The panel is positioned against the field while open.
 // Form-associated: the date is submitted as `YYYY-MM-DD`.
 //
@@ -36,11 +36,11 @@ function release(host: HTMLElement): void {
 }
 
 export const UiDatePickerElement = defineStrictElement(datePickerPrimitive, {
-  tag: "ui-date-picker",
+  tag: "bevelo-date-picker",
   form: formField("value", "internal"),
   events: {
-    onChange: "ui-change",
-    onOpenChange: "ui-open-change",
+    onChange: "bevelo-change",
+    onOpenChange: "bevelo-open-change",
   },
   compose: ({ part, slot, instance, options }) => {
     const open = (instance.get() as { open?: boolean }).open === true || (instance.api as { isOpen?(): boolean }).isOpen?.() === true;
@@ -49,7 +49,7 @@ export const UiDatePickerElement = defineStrictElement(datePickerPrimitive, {
       part("previous", [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["‹"] }]),
       part("next", [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["›"] }]),
     ]);
-    const calendar: Child = open ? { tag: "ui-calendar", key: "calendar", attrs: {}, children: [] } : null;
+    const calendar: Child = open ? { tag: "bevelo-calendar", key: "calendar", attrs: {}, children: [] } : null;
     const rows = presets.map((preset, index) =>
       part("preset", [preset.label], { key: `preset:${preset.label}:${preset.value.year}-${preset.value.month}-${preset.value.day}` }, { index }),
     );
@@ -68,7 +68,7 @@ export const UiDatePickerElement = defineStrictElement(datePickerPrimitive, {
   afterRender: (host, instance) => {
     const api = instance.api as DatePickerApi;
     const container = portalContainerOf(host);
-    const calendar = container?.querySelector("ui-calendar") ?? null;
+    const calendar = container?.querySelector("bevelo-calendar") ?? null;
     const panel = container?.firstElementChild ?? null;
     if (calendar === null || panel === null) {
       release(host);
@@ -94,6 +94,6 @@ export const UiDatePickerElement = defineStrictElement(datePickerPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-date-picker": InstanceType<typeof UiDatePickerElement>;
+    "bevelo-date-picker": InstanceType<typeof UiDatePickerElement>;
   }
 }

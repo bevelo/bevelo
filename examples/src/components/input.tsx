@@ -26,7 +26,7 @@ export const doc: ComponentDoc = {
       id: "input-basic",
       title: "Text with an Enter callback",
       description:
-        "Uncontrolled: defaultValue starts it, onValueChange reports every keystroke, and Enter reports the value the host would submit.",
+        "Uncontrolled: defaultValue starts it, onChange reports every keystroke, and Enter reports the value the host would submit.",
       render() {
         const [log, setLog] = useState("nothing typed yet");
         return (
@@ -37,7 +37,7 @@ export const doc: ComponentDoc = {
               placeholder="Type and press Enter"
               defaultValue=""
               autocomplete="off"
-              onValueChange={(value) => setLog(value === "" ? "empty" : `"${value}"`)}
+              onChange={(value) => setLog(value === "" ? "empty" : `"${value}"`)}
               onEnter={(value) => setLog(`submitted "${value}"`)}
             />
             <p className="muted" data-log>
@@ -60,7 +60,7 @@ export const doc: ComponentDoc = {
               label="Quantity"
               inputMode="numeric"
               value={value}
-              onValueChange={(next) => {
+              onChange={(next) => {
                 if (/^\d*$/.test(next)) {
                   setValue(next);
                 }
@@ -87,7 +87,7 @@ export const doc: ComponentDoc = {
               defaultValue="ada"
               clearable
               onClear={() => setLog("cleared")}
-              onValueChange={(value) => setLog(value === "" ? "empty" : `"${value}"`)}
+              onChange={(value) => setLog(value === "" ? "empty" : `"${value}"`)}
             />
             <p className="muted" data-log>
               {log}
@@ -116,7 +116,7 @@ export const doc: ComponentDoc = {
               defaultValue="ada"
               clearable={clearable}
               onClear={() => setLog("cleared by button or Escape")}
-              onValueChange={(value) => setLog(value === "" ? "empty" : `"${value}"`)}
+              onChange={(value) => setLog(value === "" ? "empty" : `"${value}"`)}
             />
             <p className="muted" data-log>
               {log}
@@ -141,7 +141,7 @@ export const doc: ComponentDoc = {
               value={value}
               invalid={invalid}
               describedBy={invalid ? "contact-email-error" : ""}
-              onValueChange={setValue}
+              onChange={setValue}
             />
             {invalid ? (
               <p className="muted" id="contact-email-error">

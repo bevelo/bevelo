@@ -13,9 +13,9 @@ export function Example() {
     <div class="stack">
       <div class="row">
         <div role="group" aria-label="Page actions" aria-orientation="horizontal">
-          <Button label="Previous" onPress={() => setLog("previous page")} />
-          <Button label="Next" onPress={() => setLog("next page")} />
-          <Button label="Last" onPress={() => setLog("last page")} />
+          <Button label="Previous" onClick={() => setLog("previous page")} />
+          <Button label="Next" onClick={() => setLog("next page")} />
+          <Button label="Last" onClick={() => setLog("last page")} />
         </div>
       </div>
       <p data-log class="muted">{log()}</p>

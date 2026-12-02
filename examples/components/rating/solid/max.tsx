@@ -15,7 +15,7 @@ export function Example() {
         value={value()}
         max={10}
         label="Willingness to recommend"
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>{value() + " of 10"}</p>
     </div>

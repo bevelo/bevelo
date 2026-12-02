@@ -1,5 +1,5 @@
 // The composition surface for `TokenInput` on Solid, on the headless primitive.
-// `TokenInputRoot` creates the instance and publishes it; every part reads it
+// `TokenInputRootPart` creates the instance and publishes it; every part reads it
 // from context. Repeated tokens and options name their position with `index`.
 //
 // @experimental — the composition surface follows the component; it becomes
@@ -21,16 +21,16 @@ const parts = createParts(tokenInputPrimitive, {
 });
 
 /** Props for the composition root: the component's props, plus children. */
-export type TokenInputRootProps = {
+export type TokenInputRootPartProps = {
   readonly [key: string]: unknown;
   readonly children?: JSX.Element;
 };
 
-export const TokenInputRoot = parts.Root;
-export const TokenInputInput = parts.Input;
-export const TokenInputChips = parts.Chips;
-export const TokenInputInputToken = parts.InputToken;
-export const TokenInputInputTokenRemove = parts.InputTokenRemove;
-export const TokenInputInputEditor = parts.InputEditor;
-export const TokenInputListbox = parts.Listbox;
-export const TokenInputOption = parts.Option;
+export const TokenInputRootPart = parts.Root;
+export const TokenInputInputPart = parts.Input;
+export const TokenInputChipsPart = parts.Chips;
+export const TokenInputInputTokenPart = parts.InputToken;
+export const TokenInputInputTokenRemovePart = parts.InputTokenRemove;
+export const TokenInputInputEditorPart = parts.InputEditor;
+export const TokenInputListboxPart = parts.Listbox;
+export const TokenInputOptionPart = parts.Option;

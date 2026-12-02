@@ -16,6 +16,6 @@
 </script>
 
 <div class="stack">
-  <Switch label="Wi-Fi" defaultChecked onCheckedChange={changed} />
+  <Switch label="Wi-Fi" defaultChecked onChange={changed} />
   <p data-log>{log}</p>
 </div>

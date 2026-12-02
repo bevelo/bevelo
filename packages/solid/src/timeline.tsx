@@ -101,11 +101,11 @@ export function Timeline(props: TimelineProps): JSX.Element {
 }
 
 export {
-  TimelineConnector,
-  TimelineDescription,
-  TimelineIcon,
-  TimelineItem,
-  TimelineStatus,
-  TimelineTime,
-  TimelineTitle,
+  TimelineConnectorPart,
+  TimelineDescriptionPart,
+  TimelineIconPart,
+  TimelineItemPart,
+  TimelineStatusPart,
+  TimelineTimePart,
+  TimelineTitlePart,
 } from "./timeline-parts";

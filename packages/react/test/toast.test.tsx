@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PRESENCE_TIMEOUT } from "@bevelo/core";
 import { Toast, createToastController } from "../src/toast";
-import { ToastClose, ToastRoot, ToastTitle } from "../src/toast-parts";
+import { ToastClosePart, ToastRootPart, ToastTitlePart } from "../src/toast-parts";
 import type { ToastMessage, ToastSchedule } from "@bevelo/core/primitives/toast";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -296,10 +296,10 @@ describe("React Toast", () => {
 
   it("composes the region from the exported parts", () => {
     render(
-      <ToastRoot messages={[message()]} label="Alerts">
-        <ToastTitle />
-        <ToastClose />
-      </ToastRoot>,
+      <ToastRootPart messages={[message()]} label="Alerts">
+        <ToastTitlePart />
+        <ToastClosePart />
+      </ToastRootPart>,
     );
     expect(region()?.getAttribute("aria-label")).toBe("Alerts");
     expect(document.querySelector('[data-part="title"]')).not.toBeNull();

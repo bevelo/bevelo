@@ -1,4 +1,4 @@
-// <ui-rating> — strict custom element: a row of stars, with halves when
+// <bevelo-rating> — strict custom element: a row of stars, with halves when
 // `allow-half` is set. Read-only stars render as spans. Form-associated: the
 // value is submitted under the host's `name`.
 //
@@ -10,10 +10,10 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiRatingElement = defineStrictElement(ratingPrimitive, {
-  tag: "ui-rating",
+  tag: "bevelo-rating",
   form: formField("value"),
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, instance }) => {
     const state = instance.get() as { readOnly?: boolean };
@@ -28,6 +28,6 @@ export const UiRatingElement = defineStrictElement(ratingPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-rating": InstanceType<typeof UiRatingElement>;
+    "bevelo-rating": InstanceType<typeof UiRatingElement>;
   }
 }

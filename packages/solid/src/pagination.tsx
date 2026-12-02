@@ -44,8 +44,6 @@ export type PaginationProps = {
   label?: string;
   /** Reports a page the user asked for, already clamped. */
   onChange?: (page: number) => void;
-  /** Older name for `onChange`; folded by the primitive, one call per gesture. */
-  onPageChange?: (page: number) => void;
   /** Replace the nav's element. It receives the part's props and state. */
   render?: HeadlessPartRender<PrimitivePaginationState>;
   /** The nav's element. */
@@ -67,7 +65,6 @@ const OPTION_KEYS = [
   "disabled",
   "label",
   "onChange",
-  "onPageChange",
   "render",
   "ref",
   "controller",
@@ -145,7 +142,6 @@ export function Pagination(props: PaginationProps): JSX.Element {
     ...(local.disabled === undefined ? {} : { disabled: local.disabled }),
     ...(local.label === undefined ? {} : { label: local.label }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onPageChange === undefined ? {} : { onPageChange: local.onPageChange }),
   });
 
   const handle = usePrimitive(paginationPrimitive, options);

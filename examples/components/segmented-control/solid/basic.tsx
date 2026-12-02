@@ -18,7 +18,7 @@ export function Example() {
   const [log, setLog] = createSignal("week");
   return (
     <div class="stack">
-      <SegmentedControl label="Range" defaultValue="week" items={items} onValueChange={setLog} />
+      <SegmentedControl label="Range" defaultValue="week" items={items} onChange={setLog} />
       <p data-log>selected: {log()}</p>
     </div>
   );

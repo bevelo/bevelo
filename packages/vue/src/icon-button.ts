@@ -14,7 +14,7 @@ import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 
 const schema = vueOptions(iconButtonPrimitive);
-const { click: _click, press: _press, ...emits } = schema.emits;
+const { click: _click, ...emits } = schema.emits;
 
 /**
  * The press handler, called with the native event (or undefined for a
@@ -39,7 +39,6 @@ export const IconButton = defineComponent({
     type: { type: String, required: false },
     children: { type: Array, required: false },
     onClick: { type: Function as PropType<IconButtonPressHandler>, required: false },
-    onPress: { type: Function as PropType<IconButtonPressHandler>, required: false },
   },
   emits,
   setup(props, { attrs, slots }) {
@@ -52,8 +51,7 @@ export const IconButton = defineComponent({
       onClick: (event: unknown, details: unknown): unknown => {
         if (disposed) return;
         const native = typeof Event !== "undefined" && event instanceof Event ? event : undefined;
-        const handler = props.onClick ?? props.onPress;
-        return handler?.(native, { ...(details as PressDetails), event: native });
+        return props.onClick?.(native, { ...(details as PressDetails), event: native });
       },
     })));
 

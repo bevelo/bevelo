@@ -28,9 +28,9 @@ function Example() {
 
   return (
     <Listbox
-      items={plans}
+      options={plans}
       defaultValue={plans[1]?.value ?? ""}
-      onValueChange={(selected) => {
+      onChange={(selected) => {
         const plan = typeof selected === "string" ? plansById.get(selected) : undefined
         log(plan ? `${plan.value}, $${String(plan.price)} a month` : "No plan")
       }}

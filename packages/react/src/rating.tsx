@@ -26,11 +26,6 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 const STAR = "\u2605";
 
-/**
- * `onChange` is the canonical schema name; the kit's older `onValueChange` still
- * works as an alias. The kernel folds the alias, so a host writes either name and
- * gets one call per gesture.
- */
 export type RatingApi = {
   readonly value: number;
   readonly previewed: number | null;
@@ -60,8 +55,6 @@ export type RatingProps = {
   controller?: Controller<RatingApi> | undefined;
   /** The new value, after the component accepted it. */
   onChange?: ((value: number) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: number) => void) | undefined;
   /** Replace the root's element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   children?: ReactNode;
@@ -88,7 +81,6 @@ function ratingOptions(props: RatingProps): Partial<PrimitiveRatingOptions> {
     label: props.label ?? ariaLabel ?? "Rating",
     name: props.name ?? "",
     ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
-    ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
   };
 }
 
@@ -148,7 +140,6 @@ export function Rating(props: RatingProps): ReactElement {
     label: _label,
     name: _name,
     onChange: _onChange,
-    onValueChange: _onValueChange,
     controller,
     children,
     render,

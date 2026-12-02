@@ -52,17 +52,17 @@ describe("IconButton", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("takes onPress as one gesture and writes the name, size and material", () => {
-    const onPress = vi.fn();
+  it("takes onClick as one gesture and writes the name, size and material", () => {
+    const onClick = vi.fn();
     const root = renderView(() => (
-      <IconButton label="Close" onPress={onPress} size="lg" variant="outline" />
+      <IconButton label="Close" onClick={onClick} size="lg" variant="outline" />
     ));
     const button = control(root, "button");
     expect(button.getAttribute("aria-label")).toBe("Close");
     expect(button.getAttribute("data-size")).toBe("lg");
     expect(button.getAttribute("data-variant")).toBe("outline");
     button.click();
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it("carries the toolbar toggle's pressed state and the form type", () => {

@@ -3,7 +3,7 @@ title: Svelte
 description: The Svelte adapter renders each component as a Svelte 5 component, with props as attributes and events as callback props.
 ---
 
-`@bevelo/svelte` exposes every component as a Svelte 5 component. Import it, render it, and the adapter mounts the kernel's element inside a container it owns. Callbacks are ordinary props — `onPress` for presses, `onChange` for values. Press callbacks receive `(event, details)`, so `details.source` distinguishes `"mouse"`, `"keyboard"` and `"programmatic"`; value callbacks receive the value itself.
+`@bevelo/svelte` exposes every component as a Svelte 5 component. Import it, render it, and the adapter mounts the kernel's element inside a container it owns. Callbacks are ordinary props — `onClick` for presses, `onChange` for values. Press callbacks receive `(event, details)`, so `details.source` distinguishes `"mouse"`, `"keyboard"` and `"programmatic"`; value callbacks receive the value itself.
 
 ```svelte
 <script lang="ts">
@@ -16,7 +16,7 @@ description: The Svelte adapter renders each component as a Svelte 5 component, 
   }
 </script>
 
-<Button label="Save" onPress={pressed} />
+<Button label="Save" onClick={pressed} />
 <p>{log}</p>
 ```
 
@@ -33,7 +33,7 @@ The package and what it needs beside it.
 A button in a component, end to end.
 </Card>
 <Card title="State and events" href="/docs/svelte/state-and-events">
-Props, aliases, snippet children and composition parts.
+Props, event names, snippet children and composition parts.
 </Card>
 <Card title="Forms" href="/docs/svelte/forms">
 Submission and carriers — the same DOM contract as React.

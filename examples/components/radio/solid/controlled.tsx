@@ -17,9 +17,9 @@ export function Example() {
   const [value, setValue] = createSignal("free");
   return (
     <div class="stack">
-      <Radio label="Plan" value={value()} items={plans} onValueChange={setValue} />
+      <Radio label="Plan" value={value()} items={plans} onChange={setValue} />
       <div class="row">
-        <Button label="Clear selection" onPress={() => setValue("")} />
+        <Button label="Clear selection" onClick={() => setValue("")} />
       </div>
       <p data-log>{value() === "" ? "nothing selected" : "selected: " + value()}</p>
     </div>

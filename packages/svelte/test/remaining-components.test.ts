@@ -58,7 +58,7 @@ describe("Svelte missing components behavioral suite", () => {
 
   it("Toggle and ToggleGroup toggle aria-pressed and emit changes", () => {
     const onPressed = vi.fn();
-    const single = mountSvelte(Toggle, { label: "Mute", onPressedChange: onPressed });
+    const single = mountSvelte(Toggle, { label: "Mute", onChange: onPressed });
     const btn = single.querySelector("button")!;
     expect(btn.getAttribute("aria-pressed")).toBe("false");
     btn.click();

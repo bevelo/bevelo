@@ -21,7 +21,7 @@ function Example() {
       <Switch
         controller={backups}
         aria-busy={saving}
-        onCheckedChange={(next) => {
+        onChange={(next) => {
           if (pending.current) {
             return
           }

@@ -5,39 +5,39 @@ import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { defineComponent, h, nextTick } from "vue";
 import { createAttributePreference } from "@bevelo/core";
-import { AlertClose, AlertRoot, AlertTitle } from "../src/alert-parts";
-import { AspectRatioFrame, AspectRatioRoot } from "../src/aspect-ratio-parts";
+import { AlertClosePart, AlertRootPart, AlertTitlePart } from "../src/alert-parts";
+import { AspectRatioFramePart, AspectRatioRootPart } from "../src/aspect-ratio-parts";
 import { Avatar } from "../src/avatar";
 import { Badge } from "../src/badge";
-import { BreadcrumbItem, BreadcrumbRoot } from "../src/breadcrumb-parts";
-import { CardContent, CardRoot, CardTitle } from "../src/card-parts";
+import { BreadcrumbItemPart, BreadcrumbRootPart } from "../src/breadcrumb-parts";
+import { CardContentPart, CardRootPart, CardTitlePart } from "../src/card-parts";
 import { Carousel } from "../src/carousel";
-import { DirectionRoot, DirectionSurface } from "../src/direction-parts";
-import { EmptyStateRoot, EmptyStateTitle } from "../src/empty-state-parts";
-import { ErrorStateError, ErrorStateRoot } from "../src/error-state-parts";
-import { ImageFallback, ImageFrame, ImageRoot } from "../src/image-parts";
+import { DirectionRootPart, DirectionSurfacePart } from "../src/direction-parts";
+import { EmptyStateRootPart, EmptyStateTitlePart } from "../src/empty-state-parts";
+import { ErrorStateErrorPart, ErrorStateRootPart } from "../src/error-state-parts";
+import { ImageFallbackPart, ImageFramePart, ImageRootPart } from "../src/image-parts";
 import { ImageCropper } from "../src/image-cropper";
-import { InputGroupControl, InputGroupRoot } from "../src/input-group-parts";
-import { ItemRoot, ItemTitle } from "../src/item-parts";
+import { InputGroupControlPart, InputGroupRootPart } from "../src/input-group-parts";
+import { ItemRootPart, ItemTitlePart } from "../src/item-parts";
 import { Kbd } from "../src/kbd";
 import { Label } from "../src/label";
-import { LoaderLabel, LoaderRoot } from "../src/loader-parts";
+import { LoaderLabelPart, LoaderRootPart } from "../src/loader-parts";
 import { Meter } from "../src/meter";
-import { NativeSelectIcon, NativeSelectRoot } from "../src/native-select-parts";
+import { NativeSelectIconPart, NativeSelectRootPart } from "../src/native-select-parts";
 import { Preferences, usePreference } from "../src/preferences";
 import { Progress } from "../src/progress";
 import { Resizable } from "../src/resizable";
 import { ScrollArea } from "../src/scroll-area";
 import { Separator } from "../src/separator";
-import { SidebarNav, SidebarRoot, SidebarSurface } from "../src/sidebar-parts";
+import { SidebarNavPart, SidebarRootPart, SidebarSurfacePart } from "../src/sidebar-parts";
 import { Skeleton } from "../src/skeleton";
 import { Spinner } from "../src/spinner";
-import { StepsLabel, StepsRoot, StepsStep } from "../src/steps-parts";
+import { StepsLabelPart, StepsRootPart, StepsStepPart } from "../src/steps-parts";
 import { Timeline } from "../src/timeline";
 import { Tree } from "../src/tree";
 import { Waterfall } from "../src/waterfall";
 import { WaterfallChart } from "../src/waterfall-chart";
-import { WaterfallContainer, WaterfallItem, WaterfallRoot } from "../src/waterfall-parts";
+import { WaterfallContainerPart, WaterfallItemPart, WaterfallRootPart } from "../src/waterfall-parts";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -160,21 +160,21 @@ describe("Vue display, layout, media, preferences, and parts suites", () => {
     const PartsShowcase = defineComponent({
       render: () =>
         h("div", [
-          h(AlertRoot, {}, () => [h(AlertTitle, {}, () => "Notice"), h(AlertClose)]),
-          h(AspectRatioRoot, { ratio: 16 / 9 }, () => h(AspectRatioFrame)),
-          h(BreadcrumbRoot, {}, () => h(BreadcrumbItem, { index: 0 })),
-          h(CardRoot, { title: "Card" }, () => [h(CardTitle, {}, () => "Card"), h(CardContent)]),
-          h(DirectionRoot, { dir: "rtl" }, () => h(DirectionSurface)),
-          h(EmptyStateRoot, { title: "Empty" }, () => h(EmptyStateTitle, {}, () => "Empty")),
-          h(ErrorStateRoot, {}, () => h(ErrorStateError, {}, () => "Failed")),
-          h(ImageRoot, { name: "Preview" }, () => [h(ImageFrame), h(ImageFallback, {}, () => "No img")]),
-          h(InputGroupRoot, {}, () => h(InputGroupControl)),
-          h(ItemRoot, {}, () => h(ItemTitle, {}, () => "Item row")),
-          h(LoaderRoot, {}, () => h(LoaderLabel, {}, () => "Loading")),
-          h(NativeSelectRoot, {}, () => h(NativeSelectIcon)),
-          h(SidebarRoot, {}, () => h(SidebarSurface, {}, () => h(SidebarNav))),
-          h(StepsRoot, { current: 0 }, () => h(StepsStep, { index: 0 }, () => h(StepsLabel, {}, () => "Step"))),
-          h(WaterfallRoot, { items: [{ id: "1" }] }, () => h(WaterfallContainer, {}, () => h(WaterfallItem, { index: 0 }))),
+          h(AlertRootPart, {}, () => [h(AlertTitlePart, {}, () => "Notice"), h(AlertClosePart)]),
+          h(AspectRatioRootPart, { ratio: 16 / 9 }, () => h(AspectRatioFramePart)),
+          h(BreadcrumbRootPart, {}, () => h(BreadcrumbItemPart, { index: 0 })),
+          h(CardRootPart, { title: "Card" }, () => [h(CardTitlePart, {}, () => "Card"), h(CardContentPart)]),
+          h(DirectionRootPart, { dir: "rtl" }, () => h(DirectionSurfacePart)),
+          h(EmptyStateRootPart, { title: "Empty" }, () => h(EmptyStateTitlePart, {}, () => "Empty")),
+          h(ErrorStateRootPart, {}, () => h(ErrorStateErrorPart, {}, () => "Failed")),
+          h(ImageRootPart, { name: "Preview" }, () => [h(ImageFramePart), h(ImageFallbackPart, {}, () => "No img")]),
+          h(InputGroupRootPart, {}, () => h(InputGroupControlPart)),
+          h(ItemRootPart, {}, () => h(ItemTitlePart, {}, () => "Item row")),
+          h(LoaderRootPart, {}, () => h(LoaderLabelPart, {}, () => "Loading")),
+          h(NativeSelectRootPart, {}, () => h(NativeSelectIconPart)),
+          h(SidebarRootPart, {}, () => h(SidebarSurfacePart, {}, () => h(SidebarNavPart))),
+          h(StepsRootPart, { current: 0 }, () => h(StepsStepPart, { index: 0 }, () => h(StepsLabelPart, {}, () => "Step"))),
+          h(WaterfallRootPart, { items: [{ id: "1" }] }, () => h(WaterfallContainerPart, {}, () => h(WaterfallItemPart, { index: 0 }))),
         ]),
     });
     const showcase = mount(PartsShowcase);

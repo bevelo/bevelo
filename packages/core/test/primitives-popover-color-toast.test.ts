@@ -107,13 +107,10 @@ describe("color-picker primitive", () => {
 
   it("commits an HSV colour and reports the hex, once per change", () => {
     const onChange = vi.fn();
-    const onValueChange = vi.fn();
-    const instance = colorPickerPrimitive({ defaultValue: "#ff0000", onChange, onValueChange });
+    const instance = colorPickerPrimitive({ defaultValue: "#ff0000", onChange });
     instance.api.commit({ h: 120, s: 1, v: 1, a: 1 });
     expect(instance.api.value()).toBe("#00ff00");
-    // Only the canonical callback is called when both names were given.
     expect(onChange).toHaveBeenCalledWith("#00ff00");
-    expect(onValueChange).not.toHaveBeenCalled();
 
     // The same colour again is not a change.
     instance.api.commit({ h: 120, s: 1, v: 1, a: 1 });

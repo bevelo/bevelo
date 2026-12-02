@@ -44,7 +44,7 @@ function Example() {
   const [value, setValue] = React.useState<string[]>(["Bug"])
 
   return (
-    <Combobox multiple value={value} onValueChange={(next) => Array.isArray(next) && setValue(next)}>
+    <Combobox multiple value={value} onChange={(next) => Array.isArray(next) && setValue(next)}>
       <div data-slot="stack">
         <ComboboxLabel>Labels</ComboboxLabel>
         <ComboboxChips>

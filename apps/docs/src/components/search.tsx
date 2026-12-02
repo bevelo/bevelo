@@ -236,8 +236,8 @@ function Search() {
           <Command
             filter={false}
             query={search}
-            onQueryChange={setSearch}
-            onAction={(value) => {
+            onInput={setSearch}
+            onRun={(value) => {
               const url = results.find((result) => result.id === value)?.url ?? value;
               go(url);
             }}

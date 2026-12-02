@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type AutocompleteRootProps = HeadlessRootPropsOf<typeof autocompletePrimitive>;
+export type AutocompleteRootPartProps = HeadlessRootPropsOf<typeof autocompletePrimitive>;
 
 const parts = createParts(autocompletePrimitive, {
   root: "div",
@@ -31,18 +31,18 @@ const parts = createParts(autocompletePrimitive, {
   icon: "span",
 });
 
-export const AutocompleteRoot = parts.Root;
+export const AutocompleteRootPart = parts.Root;
 
 export const {
-  Label: AutocompleteLabel,
-  Input: AutocompleteInput,
-  Trigger: AutocompleteTrigger,
-  Clear: AutocompleteClear,
-  Popup: AutocompletePopup,
-  Loading: AutocompleteLoading,
-  Empty: AutocompleteEmpty,
-  Option: AutocompleteOption,
-  Icon: AutocompleteIcon,
+  Label: AutocompleteLabelPart,
+  Input: AutocompleteInputPart,
+  Trigger: AutocompleteTriggerPart,
+  Clear: AutocompleteClearPart,
+  Popup: AutocompletePopupPart,
+  Loading: AutocompleteLoadingPart,
+  Empty: AutocompleteEmptyPart,
+  Option: AutocompleteOptionPart,
+  Icon: AutocompleteIconPart,
 } = parts;
 
 /** The `label` part. */

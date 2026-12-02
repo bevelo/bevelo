@@ -27,7 +27,7 @@
     label="Labels"
     placeholder="Type a label and press Enter"
     {tokens}
-    onTokensChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>{summary}</p>
 </div>

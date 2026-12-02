@@ -1,6 +1,6 @@
-// Declarative companion Web Components: `<ui-dialog-trigger for="...">`,
-// `<ui-dialog-close action="..." waitUntil>`, `<ui-alert-dialog>`, and
-// `<ui-popover-trigger for="...">`.
+// Declarative companion Web Components: `<bevelo-dialog-trigger for="...">`,
+// `<bevelo-dialog-close action="..." waitUntil>`, `<bevelo-alert-dialog>`, and
+// `<bevelo-popover-trigger for="...">`.
 
 import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 describe("declarative Web overlay trigger and close parts", () => {
-  it("opens a referenced dialog with ui-dialog-trigger[for] and syncs ARIA", () => {
+  it("opens a referenced dialog with bevelo-dialog-trigger[for] and syncs ARIA", () => {
     const trigger = new UiDialogTriggerElement();
     trigger.setAttribute("for", "ext-dlg");
     trigger.textContent = "Open settings";
@@ -64,7 +64,7 @@ describe("declarative Web overlay trigger and close parts", () => {
     closeBtn.textContent = "Save";
 
     let resolveSave!: () => void;
-    closeBtn.addEventListener("ui-action", (event) => {
+    closeBtn.addEventListener("bevelo-action", (event) => {
       const detail = (event as CustomEvent<{ action: string; waitUntil(p: Promise<unknown>): void }>).detail;
       expect(detail.action).toBe("save");
       detail.waitUntil(
@@ -102,7 +102,7 @@ describe("declarative Web overlay trigger and close parts", () => {
     alertDlg.id = "confirm-dlg";
     alertDlg.setAttribute("label", "Confirm delete");
     alertDlg.setAttribute("description", "Irreversible action");
-    alertDlg.addEventListener("ui-confirm", onConfirm);
+    alertDlg.addEventListener("bevelo-confirm", onConfirm);
 
     const confirmClose = new UiAlertDialogCloseElement();
     confirmClose.setAttribute("action", "confirm");
@@ -142,7 +142,7 @@ describe("declarative Web overlay trigger and close parts", () => {
     expect(
       UiDialogTriggerElement.render({ for: "dlg-1", disabled: true, empty: false, title: 'a"b<c&d' }, { hydrate: true }),
     ).toContain('hydrate for="dlg-1" disabled');
-    expect(UiDialogCloseElement.render()).toBe("<ui-dialog-close></ui-dialog-close>");
+    expect(UiDialogCloseElement.render()).toBe("<bevelo-dialog-close></bevelo-dialog-close>");
 
     const dlg1 = new UiDialogElement();
     dlg1.id = "dlg-1";
@@ -178,16 +178,16 @@ describe("declarative Web overlay trigger and close parts", () => {
     cancelClose.textContent = "Cancel";
     document.body.append(cancelClose);
 
-    // Cancelable ui-action with preventDefault prevents closing
+    // Cancelable bevelo-action with preventDefault prevents closing
     const preventOnce = (e: Event) => e.preventDefault();
-    cancelClose.addEventListener("ui-action", preventOnce, { once: true });
+    cancelClose.addEventListener("bevelo-action", preventOnce, { once: true });
     cancelClose.click();
     flush();
     expect(dlg2.api.isOpen()).toBe(true);
 
     // Rejected waitUntil clears busy/pending and keeps dialog open
     cancelClose.addEventListener(
-      "ui-action",
+      "bevelo-action",
       (e) => {
         (e as CustomEvent<{ waitUntil(p: Promise<unknown>): void }>).detail.waitUntil(Promise.reject(new Error("fail")));
       },

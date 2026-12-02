@@ -9,7 +9,7 @@ InputGroup is a text field with a static affix before or after it, or an action 
 
 ## Usage
 
-`children` carries the input(s) the group wraps. `addonStart` and `addonEnd` are static text affixes, `buttonLabel`/`buttonDisabled` add an action button on the end, and `onButtonClick` reports its press. `label`, `disabled` and `invalid` apply to the group as a whole.
+`children` carries the input(s) the group wraps. `addonStart` and `addonEnd` are static text affixes, `buttonLabel`/`buttonDisabled` add an action button on the end, and `@button-click` reports its press. `label`, `disabled` and `invalid` apply to the group as a whole.
 
 ```vue
 <InputGroup label="Website" addon-start="https://" button-label="Visit" @button-click="visit">
@@ -23,7 +23,7 @@ Web components do not ship an input-group element yet; the snippets cover React,
 
 ## One Box
 
-The point of the component is that the affix is inside the control's border: focus, invalid and disabled styles cover the input and its addons together, so `addonStart="$"` reads as part of the field rather than a separate chip next to it. The action button shares the same box and fires `onButtonClick` without submitting the group as a form.
+The point of the component is that the affix is inside the control's border: focus, invalid and disabled styles cover the input and its addons together, so `addonStart="$"` reads as part of the field rather than a separate chip next to it. The action button shares the same box and fires `@button-click` without submitting the group as a form.
 
 ## Keyboard
 

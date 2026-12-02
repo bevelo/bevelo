@@ -37,7 +37,7 @@
   const split = $derived(splitOptions(ratingPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(ratingPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onValueChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       value: value ?? 0,
@@ -51,7 +51,6 @@
         value = next;
         report?.(next);
       },
-      onValueChange: undefined,
     };
   }, _uid);
 

@@ -1,6 +1,6 @@
 // The composition surface for `ToggleGroup`, on the headless primitive.
 //
-// `ToggleGroupRoot` creates the instance and publishes it; every part reads it
+// `ToggleGroupRootPart` creates the instance and publishes it; every part reads it
 // from context. The group is a div, each toggle is a button, and an item's icon
 // is a span. A repeated toggle names its position with `index`.
 //
@@ -19,9 +19,9 @@ const parts = createParts(toggleGroupPrimitive, {
 });
 
 /** Props for the composition root: the component's props, plus children. */
-export type ToggleGroupRootProps = HeadlessRootPropsOf<typeof toggleGroupPrimitive>;
+export type ToggleGroupRootPartProps = HeadlessRootPropsOf<typeof toggleGroupPrimitive>;
 
-export const ToggleGroupRoot = parts.Root;
-export const ToggleGroupGroup = parts.Group;
-export const ToggleGroupToggle = parts.Toggle;
-export const ToggleGroupIcon = parts.Icon;
+export const ToggleGroupRootPart = parts.Root;
+export const ToggleGroupGroupPart = parts.Group;
+export const ToggleGroupTogglePart = parts.Toggle;
+export const ToggleGroupIconPart = parts.Icon;

@@ -8,11 +8,11 @@ import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   Accordion,
-  AccordionItem,
-  AccordionPanel,
-  AccordionRoot,
-  AccordionSurface,
-  AccordionTrigger,
+  AccordionItemPart,
+  AccordionPanelPart,
+  AccordionRootPart,
+  AccordionSurfacePart,
+  AccordionTriggerPart,
 } from "../src/accordion";
 import type { AccordionItem as Item } from "@bevelo/core";
 
@@ -102,14 +102,14 @@ describe("Accordion", () => {
     expect(host.querySelectorAll('[data-part="panel"]')).toHaveLength(1);
   });
 
-  it("keeps a set in multiple mode and accepts the older onValueChange name", () => {
-    const onValueChange = vi.fn();
+  it("keeps a set in multiple mode", () => {
+    const onChange = vi.fn();
     const host = renderView(() => (
-      <Accordion items={items} type="multiple" onValueChange={onValueChange} />
+      <Accordion items={items} type="multiple" onChange={onChange} />
     ));
     trigger(host, "one")?.click();
     trigger(host, "three")?.click();
-    expect(onValueChange).toHaveBeenLastCalledWith(["one", "three"]);
+    expect(onChange).toHaveBeenLastCalledWith(["one", "three"]);
     expect(host.querySelectorAll('[data-part="panel"]')).toHaveLength(2);
   });
 
@@ -243,16 +243,16 @@ describe("Accordion keyboard", () => {
 describe("Accordion composition", () => {
   it("the composition root and parts carry the primitive's contract", () => {
     const host = renderView(() => (
-      <AccordionRoot id="acc" items={items} defaultValue={["one"]}>
-        <AccordionItem index={0}>
+      <AccordionRootPart id="acc" items={items} defaultValue={["one"]}>
+        <AccordionItemPart index={0}>
           {/* The heading is the host's element on the composed surface; the
               primitive's `header` part is used by the whole component. */}
           <h3 data-slot="accordion-header">
-            <AccordionTrigger index={0}>One</AccordionTrigger>
+            <AccordionTriggerPart index={0}>One</AccordionTriggerPart>
           </h3>
-          <AccordionPanel index={0}>Body</AccordionPanel>
-        </AccordionItem>
-      </AccordionRoot>
+          <AccordionPanelPart index={0}>Body</AccordionPanelPart>
+        </AccordionItemPart>
+      </AccordionRootPart>
     ));
     expect(host.querySelector('[data-part="accordion"]')).not.toBeNull();
     const composedTrigger = host.querySelector<HTMLButtonElement>('[data-part="trigger"]');
@@ -266,12 +266,12 @@ describe("Accordion composition", () => {
   it("a composed trigger toggles the shared instance", () => {
     const onChange = vi.fn();
     const host = renderView(() => (
-      <AccordionRoot items={items} onChange={onChange}>
-        <AccordionItem index={0}>
-          <AccordionTrigger index={0}>One</AccordionTrigger>
-          <AccordionPanel index={0}>Body</AccordionPanel>
-        </AccordionItem>
-      </AccordionRoot>
+      <AccordionRootPart items={items} onChange={onChange}>
+        <AccordionItemPart index={0}>
+          <AccordionTriggerPart index={0}>One</AccordionTriggerPart>
+          <AccordionPanelPart index={0}>Body</AccordionPanelPart>
+        </AccordionItemPart>
+      </AccordionRootPart>
     ));
     expect(host.querySelector('[data-part="panel"]')).toBeNull();
     host.querySelector<HTMLButtonElement>('[data-part="trigger"]')?.click();
@@ -281,9 +281,9 @@ describe("Accordion composition", () => {
 
   it("the surface part is the same element as the root", () => {
     const host = renderView(() => (
-      <AccordionRoot id="acc">
-        <AccordionSurface>sections</AccordionSurface>
-      </AccordionRoot>
+      <AccordionRootPart id="acc">
+        <AccordionSurfacePart>sections</AccordionSurfacePart>
+      </AccordionRootPart>
     ));
     expect(host.querySelector<HTMLElement>('[data-part="accordion"]')?.textContent).toBe("sections");
   });
@@ -292,12 +292,12 @@ describe("Accordion composition", () => {
     let error: unknown;
     try {
       renderView(() => (
-        <AccordionRoot items={[{ id: "a", label: "A" } as never]}>
-          <AccordionItem index={0} />
-          <AccordionSurface index={0} />
-          <AccordionTrigger index={0} />
-          <AccordionPanel index={0} />
-        </AccordionRoot>
+        <AccordionRootPart items={[{ id: "a", label: "A" } as never]}>
+          <AccordionItemPart index={0} />
+          <AccordionSurfacePart index={0} />
+          <AccordionTriggerPart index={0} />
+          <AccordionPanelPart index={0} />
+        </AccordionRootPart>
       ));
     } catch (caught) {
       error = caught;

@@ -190,13 +190,13 @@ export const Item = defineComponent({
 });
 
 export {
-  ItemContent,
-  ItemDescription,
-  ItemLeading,
-  ItemMeta,
-  ItemRoot,
-  ItemTitle,
-  ItemTrailing,
+  ItemContentPart,
+  ItemDescriptionPart,
+  ItemLeadingPart,
+  ItemMetaPart,
+  ItemRootPart,
+  ItemTitlePart,
+  ItemTrailingPart,
 } from "./item-parts";
 
 /** Props for `Item`. */

@@ -1,4 +1,4 @@
-// <ui-accordion> — strict custom element: items arrive as a property (an
+// <bevelo-accordion> — strict custom element: items arrive as a property (an
 // array has no string form), the focus movement is the chained keydown the
 // adapters document — the primitive moves the tab stop, the element focuses
 // the matching trigger.
@@ -10,7 +10,7 @@ import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 export const UiAccordionElement = defineStrictElement(accordionPrimitive, {
-  tag: "ui-accordion",
+  tag: "bevelo-accordion",
   bindings: {
     value: "list",
     type: "text",
@@ -21,7 +21,7 @@ export const UiAccordionElement = defineStrictElement(accordionPrimitive, {
     id: "text",
   },
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, options }) => {
     const items = (options.items ?? []) as readonly { value: string; label: string; content?: readonly Child[] }[];
@@ -38,6 +38,6 @@ export const UiAccordionElement = defineStrictElement(accordionPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-accordion": InstanceType<typeof UiAccordionElement>;
+    "bevelo-accordion": InstanceType<typeof UiAccordionElement>;
   }
 }

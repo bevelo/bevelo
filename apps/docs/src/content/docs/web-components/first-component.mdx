@@ -3,21 +3,21 @@ title: First component
 description: Using a pre-defined tag, and what defines one.
 ---
 
-The fastest path needs no registration call: importing `@bevelo/web/elements` defines every pre-built tag (`<ui-button>`, `<ui-toggle>`, `<ui-tabs>`, …) as a side effect.
+The fastest path needs no registration call: importing `@bevelo/web/elements` defines every pre-built tag (`<bevelo-button>`, `<bevelo-toggle>`, `<bevelo-tabs>`, …) as a side effect.
 
 ```ts
 import "@bevelo/web/elements";
 ```
 
 ```html
-<ui-toggle label="Mute"></ui-toggle>
+<bevelo-toggle label="Mute"></bevelo-toggle>
 ```
 
-Reports arrive as `ui-*` CustomEvents. `detail` carries the callback's arguments — a single argument as itself, several as an array.
+Reports arrive as `bevelo-*` CustomEvents. `detail` carries the callback's arguments — a single argument as itself, several as an array.
 
 ```html
 <script>
-  document.querySelector("ui-toggle").addEventListener("ui-change", (event) => {
+  document.querySelector("bevelo-toggle").addEventListener("bevelo-change", (event) => {
     console.log(event.detail); // the pressed value and its details
   });
 </script>

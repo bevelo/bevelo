@@ -75,8 +75,6 @@ export type AccordionProps = {
   defaultValue?: readonly string[];
   /** Whether several items may be open at once. */
   type?: "single" | "multiple";
-  /** Convenience boolean alias for `type="multiple"`. */
-  multiple?: boolean;
   /** In single mode, whether the open item may be closed again. */
   collapsible?: boolean;
   /** Disables every trigger at once. */
@@ -95,8 +93,6 @@ export type AccordionProps = {
   controller?: Controller<AccordionApi> | undefined;
   /** Reports the next open set; the host owns what follows. */
   onChange?: (values: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (values: string[]) => void;
   className?: string;
   style?: CSSProperties;
   /** Replace the accordion's root element. */
@@ -190,7 +186,6 @@ export function Accordion(props: AccordionProps): ReactNode {
     value,
     defaultValue,
     type = "single",
-    multiple = false,
     collapsible = true,
     disabled = false,
     headingLevel = 3,
@@ -200,7 +195,6 @@ export function Accordion(props: AccordionProps): ReactNode {
     id,
     controller,
     onChange,
-    onValueChange,
     className,
     style,
     render,
@@ -208,7 +202,6 @@ export function Accordion(props: AccordionProps): ReactNode {
     ...element
   } = props;
 
-  const resolvedType = multiple ? "multiple" : type;
   const compound = itemsProp === undefined && children !== undefined;
   const walkedItems = useMemo(
     () => (itemsProp !== undefined ? itemsProp : extractAccordionItems(children)),
@@ -231,7 +224,7 @@ export function Accordion(props: AccordionProps): ReactNode {
   const handle = usePrimitive(accordionPrimitive, {
     ...(value === undefined ? {} : { value }),
     ...(defaultValue === undefined ? {} : { defaultValue }),
-    type: resolvedType,
+    type,
     collapsible,
     disabled,
     headingLevel,
@@ -239,7 +232,6 @@ export function Accordion(props: AccordionProps): ReactNode {
     items,
     ...(id === undefined ? {} : { id }),
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
   });
 
   const api = handle.api as unknown as {
@@ -316,7 +308,7 @@ export function AccordionItem({ value, disabled, ...props }: AccordionItemProps)
     scope === null || value === undefined || scope.walked.has(value),
   );
   if (scope === null) {
-    return AccordionParts.AccordionItem(props as never);
+    return AccordionParts.AccordionItemPart(props as never);
   }
   const index = value !== undefined ? (scope.indexByValue.get(value) ?? 0) : 0;
   const { render, ...rest } = props;
@@ -344,7 +336,7 @@ export function AccordionTrigger(props: AccordionPartProps<AccordionRowState>): 
   const scope = useContext(AccordionCompoundContext);
   const index = useContext(AccordionItemIndexContext);
   if (scope === null || index === null) {
-    return AccordionParts.AccordionTrigger(props as never);
+    return AccordionParts.AccordionTriggerPart(props as never);
   }
   const { render, ...rest } = props;
   const wrappedRender =
@@ -365,7 +357,7 @@ export function AccordionPanel(props: AccordionPartProps<Record<string, unknown>
   const scope = useContext(AccordionCompoundContext);
   const index = useContext(AccordionItemIndexContext);
   if (scope === null || index === null) {
-    return AccordionParts.AccordionPanel(props as never);
+    return AccordionParts.AccordionPanelPart(props as never);
   }
   const { render, ...rest } = props;
   return usePart<Record<string, unknown>>(scope.handle, "panel", rest, render as never, { index });

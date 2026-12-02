@@ -115,5 +115,5 @@ export function Collapsible(props: CollapsibleProps): JSX.Element {
   );
 }
 
-export { CollapsibleRoot, CollapsibleSurface, CollapsibleTrigger, CollapsiblePanel } from "./collapsible-parts";
-export type { CollapsibleRootProps } from "./collapsible-parts";
+export { CollapsibleRootPart, CollapsibleSurfacePart, CollapsibleTriggerPart, CollapsiblePanelPart } from "./collapsible-parts";
+export type { CollapsibleRootPartProps } from "./collapsible-parts";

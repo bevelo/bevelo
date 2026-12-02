@@ -16,6 +16,6 @@
 </script>
 
 <div class="stack">
-  <ColorPicker label="Accent colour" defaultValue="#3b82f6" onValueChange={changed} />
+  <ColorPicker label="Accent colour" defaultValue="#3b82f6" onChange={changed} />
   <p class="muted" data-log>reported: {color}</p>
 </div>

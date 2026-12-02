@@ -1,4 +1,4 @@
-// <ui-empty-state> — strict custom element: icon, heading, body, description
+// <bevelo-empty-state> — strict custom element: icon, heading, body, description
 // and action. Light-DOM children are the body; `slot="icon"` and
 // `slot="action"` children (or the matching properties) fill those regions.
 //
@@ -9,7 +9,7 @@ import type { Child } from "@bevelo/core";
 import { asChildren, defineStrictElement, hasContent } from "../strict/element";
 
 export const UiEmptyStateElement = defineStrictElement(emptyStatePrimitive, {
-  tag: "ui-empty-state",
+  tag: "bevelo-empty-state",
   events: {},
   slots: { icon: "icon", action: "action" },
   compose: ({ part, slot, options }) => {
@@ -27,6 +27,6 @@ export const UiEmptyStateElement = defineStrictElement(emptyStatePrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-empty-state": InstanceType<typeof UiEmptyStateElement>;
+    "bevelo-empty-state": InstanceType<typeof UiEmptyStateElement>;
   }
 }

@@ -47,7 +47,6 @@ export type SwitchProps = {
   /** Associates the form carrier with a form the switch is not inside. */
   form?: string;
   onChange?: (checked: boolean) => void;
-  onCheckedChange?: (checked: boolean) => void;
   /**
    * Custom content for the moving mark; it replaces the drawn thumb. Solid nodes
    * render as they are; a `Child[]` (the description list a `@bevelo/icons` icon
@@ -83,7 +82,6 @@ const OPTION_KEYS = [
   "form",
   "indicator",
   "onChange",
-  "onCheckedChange",
   "render",
   "children",
 ] as const;
@@ -116,9 +114,7 @@ export function Switch(props: SwitchProps): JSX.Element {
     ...(local.form === undefined ? {} : { form: local.form }),
     // A flag, not the content: the kernel has no children.
     indicator: local.indicator !== undefined,
-    // Both names go in; the kernel folds the alias and calls it once.
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onCheckedChange === undefined ? {} : { onCheckedChange: local.onCheckedChange }),
   });
 
   const handle = usePrimitive(switchPrimitive, options);

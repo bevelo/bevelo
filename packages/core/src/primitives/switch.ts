@@ -70,8 +70,6 @@ export type PrimitiveSwitchOptions = {
   indicator?: boolean;
   /** Reports the next checked state. */
   onChange?: (checked: boolean) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onCheckedChange?: (checked: boolean) => void;
 };
 
 export type PrimitiveSwitchState = {
@@ -175,10 +173,8 @@ export const switchPrimitive = definePrimitive<
     form: "string",
     indicator: "boolean",
     onChange: "callback",
-    onCheckedChange: "callback",
   },
   controlled: ["checked"],
-  aliasedAs: { onChange: ["onCheckedChange"] },
   state: (options) => ({
     checked: options.checked ?? options.defaultChecked === true,
     disabled: options.disabled === true,

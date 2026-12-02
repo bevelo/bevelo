@@ -29,7 +29,7 @@ describe("toast", () => {
       { id: "t1", status: "success", title: "Saved", description: "All changes kept", action: { label: "Undo" } },
     ];
     flush();
-    const region = document.querySelector('[data-portal="ui-toast"]');
+    const region = document.querySelector('[data-portal="bevelo-toast"]');
     expect(region?.textContent).toContain("Saved");
     expect(region?.textContent).toContain("All changes kept");
     expect(region?.textContent).toContain("Undo");
@@ -41,7 +41,7 @@ describe("toast", () => {
       { id: "t2", title: "Plain" },
     ];
     flush();
-    const region = document.querySelector('[data-portal="ui-toast"]');
+    const region = document.querySelector('[data-portal="bevelo-toast"]');
     expect(region?.textContent).toContain("Plain");
   });
 
@@ -52,10 +52,10 @@ describe("toast", () => {
       { id: "t4", title: "Two" },
     ];
     flush();
-    expect(document.querySelector('[data-portal="ui-toast"]')?.textContent).toContain("Two");
+    expect(document.querySelector('[data-portal="bevelo-toast"]')?.textContent).toContain("Two");
     (element as unknown as { messages: unknown }).messages = [{ id: "t3", title: "One" }];
     flush();
-    const text = document.querySelector('[data-portal="ui-toast"]')?.textContent ?? "";
+    const text = document.querySelector('[data-portal="bevelo-toast"]')?.textContent ?? "";
     expect(text).toContain("One");
     expect(text).not.toContain("Two");
   });
@@ -67,7 +67,7 @@ describe("tooltip", () => {
     element.setAttribute("label", "Explain");
     element.setAttribute("open", "");
     flush();
-    const panel = document.querySelector('[data-portal="ui-tooltip"]');
+    const panel = document.querySelector('[data-portal="bevelo-tooltip"]');
     expect(panel?.textContent).toContain("Explain");
   });
 
@@ -85,7 +85,7 @@ describe("popover", () => {
     element.setAttribute("open", "");
     flush();
     expect(element).toBeDefined();
-    const panel = document.querySelector('[data-portal="ui-popover"]');
+    const panel = document.querySelector('[data-portal="bevelo-popover"]');
     expect(panel).not.toBeNull();
   });
 });
@@ -95,7 +95,7 @@ describe("dialog", () => {
     const element = mount(new UiDialogElement());
     element.setAttribute("open", "");
     flush();
-    const panel = document.querySelector('[data-portal="ui-dialog"]');
+    const panel = document.querySelector('[data-portal="bevelo-dialog"]');
     expect(panel).not.toBeNull();
   });
 });

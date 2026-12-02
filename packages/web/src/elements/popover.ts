@@ -1,4 +1,4 @@
-// <ui-popover> — strict custom element: the panel portals into the layer root,
+// <bevelo-popover> — strict custom element: the panel portals into the layer root,
 // the anchored-panel binding owns position, presence and dismissal.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -17,7 +17,7 @@ function portalled(child: Child): Child {
 }
 
 export const UiPopoverElement = defineStrictElement(popoverPrimitive, {
-  tag: "ui-popover",
+  tag: "bevelo-popover",
   bindings: {
     open: "boolean",
     defaultOpen: "boolean",
@@ -28,7 +28,7 @@ export const UiPopoverElement = defineStrictElement(popoverPrimitive, {
     label: "text",
   },
   events: {
-    onOpenChange: "ui-open-change",
+    onOpenChange: "bevelo-open-change",
   },
   compose: ({ part, slot }) => {
     const contentSlot = {
@@ -51,15 +51,15 @@ export const UiPopoverElement = defineStrictElement(popoverPrimitive, {
 });
 
 export const UiPopoverTriggerElement = defineOverlayTriggerElement({
-  tag: "ui-popover-trigger",
-  targetSelector: "ui-popover",
+  tag: "bevelo-popover-trigger",
+  targetSelector: "bevelo-popover",
   toggle: true,
   anchorSelf: true,
 });
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-popover": InstanceType<typeof UiPopoverElement>;
-    "ui-popover-trigger": InstanceType<typeof UiPopoverTriggerElement>;
+    "bevelo-popover": InstanceType<typeof UiPopoverElement>;
+    "bevelo-popover-trigger": InstanceType<typeof UiPopoverTriggerElement>;
   }
 }

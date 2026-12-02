@@ -12,9 +12,9 @@ import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { setLayerRoot } from "@bevelo/core";
 import { Drawer } from "../src/drawer";
-import { DrawerClose, DrawerHandle, DrawerRoot } from "../src/drawer-parts";
+import { DrawerClosePart, DrawerHandlePart, DrawerRootPart } from "../src/drawer-parts";
 import { Sheet, SheetDrawer } from "../src/sheet";
-import { SheetBody, SheetClose, SheetRoot } from "../src/sheet-parts";
+import { SheetBodyPart, SheetClosePart, SheetRootPart } from "../src/sheet-parts";
 
 // jsdom has no PointerEvent, and a press is a pointer press or it is not a drag.
 if (typeof globalThis.PointerEvent === "undefined") {
@@ -179,10 +179,10 @@ describe("drawer on Solid", () => {
 
   it("publishes the drawer's root and its own controls", () => {
     mount(() => (
-      <DrawerRoot open label="Filters">
-        <DrawerHandle>grip</DrawerHandle>
-        <DrawerClose>close</DrawerClose>
-      </DrawerRoot>
+      <DrawerRootPart open label="Filters">
+        <DrawerHandlePart>grip</DrawerHandlePart>
+        <DrawerClosePart>close</DrawerClosePart>
+      </DrawerRootPart>
     ));
     const root = panel();
     expect(root.getAttribute("role")).toBe("dialog");
@@ -256,10 +256,10 @@ describe("sheet on Solid", () => {
 
   it("publishes the sheet's body and its controls", () => {
     mount(() => (
-      <SheetRoot open label="Filters">
-        <SheetBody>body</SheetBody>
-        <SheetClose>close</SheetClose>
-      </SheetRoot>
+      <SheetRootPart open label="Filters">
+        <SheetBodyPart>body</SheetBodyPart>
+        <SheetClosePart>close</SheetClosePart>
+      </SheetRootPart>
     ));
     const root = panel("sheet-content");
     expect(root.querySelector('[data-part="body"]')?.textContent).toBe("body");

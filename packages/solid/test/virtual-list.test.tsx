@@ -9,9 +9,9 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { Child } from "@bevelo/core";
 import {
   VirtualList,
-  VirtualListRoot,
-  VirtualListRows,
-  VirtualListSpacer,
+  VirtualListRootPart,
+  VirtualListRowsPart,
+  VirtualListSpacerPart,
   createVirtualListController,
 } from "../src/virtual-list";
 
@@ -113,15 +113,15 @@ describe("Solid VirtualList", () => {
 
   it("re-windows inside the composition root", async () => {
     const rendered = renderView(() => (
-      <VirtualListRoot
+      <VirtualListRootPart
         count={100}
         itemSize={20}
         height={200}
         label="Rows"
       >
-        <VirtualListRows renderRow={(index: number) => <span data-cell={index}>Row {index}</span>} />
-        <VirtualListSpacer />
-      </VirtualListRoot>
+        <VirtualListRowsPart renderRow={(index: number) => <span data-cell={index}>Row {index}</span>} />
+        <VirtualListSpacerPart />
+      </VirtualListRootPart>
     ));
     const root = listOf(rendered);
     stub(root, "clientHeight", 200);

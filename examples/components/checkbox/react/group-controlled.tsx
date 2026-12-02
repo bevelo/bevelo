@@ -41,7 +41,7 @@ function Example() {
       <CheckboxGroup
         aria-labelledby="controlled-days"
         value={value}
-        onValueChange={(next) => {
+        onChange={(next) => {
           setValue(next as Day[])
           const names = days
             .filter((day) => next.includes(day.value))

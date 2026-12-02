@@ -5,8 +5,8 @@
 // uses `Table` from its wrapper; this file is for the host that places the pieces
 // itself.
 //
-// The exported names and tags are the generated surface's: `TableRoot`,
-// `TableCaption`, `TableHead` and `TableBody`. The tags come from the primitive's
+// The exported names and tags are the generated surface's: `TableRootPart`,
+// `TableCaptionPart`, `TableHeadPart` and `TableBodyPart`. The tags come from the primitive's
 // slots now, so the markup a part renders is the markup the composed wrapper
 // renders for the same part. The root routes props by
 // `tablePrimitive.optionNames`.
@@ -24,7 +24,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type TableRootProps = HeadlessRootPropsOf<typeof tablePrimitive>;
+export type TableRootPartProps = HeadlessRootPropsOf<typeof tablePrimitive>;
 
 const parts = createParts(tablePrimitive, {
   root: "table",
@@ -34,13 +34,13 @@ const parts = createParts(tablePrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const TableRoot = parts.Root;
+export const TableRootPart = parts.Root;
 
 /** The `caption` part. */
-export const TableCaption = parts.Caption;
+export const TableCaptionPart = parts.Caption;
 
 /** The `head` part. */
-export const TableHead = parts.Head;
+export const TableHeadPart = parts.Head;
 
 /** The `body` part. */
-export const TableBody = parts.Body;
+export const TableBodyPart = parts.Body;

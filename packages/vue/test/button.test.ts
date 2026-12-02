@@ -37,20 +37,12 @@ describe("Button", () => {
     wrapper.unmount();
   });
 
-  it("feeds the onClick alias to onPress with the schema prop's arguments", () => {
-    const onPress = vi.fn();
-    const wrapper = mount(Button, { props: { label: "Go", onClick: onPress } });
+  it("calls onClick with the schema prop's arguments", () => {
+    const onClick = vi.fn();
+    const wrapper = mount(Button, { props: { label: "Go", onClick } });
     control(wrapper, "button").click();
-    expect(onPress).toHaveBeenCalledTimes(1);
-    expect(onPress.mock.calls[0]?.[1]).toEqual({ event: expect.anything(), source: "mouse" });
-    wrapper.unmount();
-  });
-
-  it("keeps the schema's own callback name working", () => {
-    const onPress = vi.fn();
-    const wrapper = mount(Button, { props: { label: "Go", onPress: onPress } });
-    control(wrapper, "button").click();
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0]?.[1]).toEqual({ event: expect.anything(), source: "mouse" });
     wrapper.unmount();
   });
 
@@ -64,17 +56,17 @@ describe("Button", () => {
   });
 
   it("removes the listeners when Vue unmounts", () => {
-    const onPress = vi.fn();
-    const wrapper = mount(Button, { props: { label: "Go", onClick: onPress } });
+    const onClick = vi.fn();
+    const wrapper = mount(Button, { props: { label: "Go", onClick } });
     const element = control(wrapper, "button");
     element.click();
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
     wrapper.unmount();
     // The element is detached now; a kit component's dispose is what removes its
     // listeners, so a click on the dead element must not report anything.
     expect(element.isConnected).toBe(false);
     element.click();
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -88,14 +80,14 @@ describe("Input", () => {
     wrapper.unmount();
   });
 
-  it("reports typed input through the onChange alias", async () => {
-    const onValueChange = vi.fn();
-    const wrapper = mount(Input, { props: { onChange: onValueChange } });
+  it("reports typed input through onChange", async () => {
+    const onChange = vi.fn();
+    const wrapper = mount(Input, { props: { onChange: onChange } });
     const element = control(wrapper, "input") as HTMLInputElement;
     element.value = "typed";
     element.dispatchEvent(new Event("input", { bubbles: true }));
     await wrapper.vm.$nextTick();
-    expect(onValueChange).toHaveBeenCalledWith("typed");
+    expect(onChange).toHaveBeenCalledWith("typed");
     wrapper.unmount();
   });
 });

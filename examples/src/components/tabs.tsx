@@ -25,7 +25,7 @@ export const doc: ComponentDoc = {
     { keys: "End", does: "Moves focus to the last enabled tab." },
   ],
   notes: [
-    "The component owns focus, not selection: with value passed it renders the host's value, without it defaultValue, and every gesture reports the next value through onValueChange.",
+    "The component owns focus, not selection: with value passed it renders the host's value, without it defaultValue, and every gesture reports the next value through onChange.",
     "A panel's content is a DOM description tree, not React nodes. JSX inside items[i].content is a type error; describe plain elements there, or render React content outside the tablist.",
     "Every panel is mounted by default and the inactive ones are hidden, so each tab's aria-controls resolves (APG expects the panels to exist). mountAllPanels={false} unmounts the inactive panels for a tablist whose content is expensive, and the reference is then written only for the mounted one.",
     "A controlled value that names no enabled tab leaves nothing selected, rather than quietly falling back. Uncontrolled tabs do fall back to the first enabled tab.",
@@ -77,7 +77,7 @@ export const doc: ComponentDoc = {
             <Tabs
               label="Mail"
               value={value}
-              onValueChange={setValue}
+              onChange={setValue}
               indicator
               mountAllPanels={false}
               items={[
@@ -201,7 +201,7 @@ export const doc: ComponentDoc = {
             <Tabs
               label="Messages"
               value={value}
-              onValueChange={setValue}
+              onChange={setValue}
               items={[
                 {
                   value: "inbox",

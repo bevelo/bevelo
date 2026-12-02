@@ -126,15 +126,6 @@ describe("Solid Pagination", () => {
     expect(tabbable(nav)[0]?.dataset["page"]).toBe("4");
   });
 
-  it("accepts the older onPageChange name", () => {
-    const onPageChange = vi.fn();
-    const view = renderView(() => <Pagination pageCount={5} onPageChange={onPageChange} />);
-    const nav = navOf(view);
-    pageButtons(nav).find((button) => button.dataset["page"] === "2")?.click();
-    expect(onPageChange).toHaveBeenLastCalledWith(2);
-    expect(currentButton(nav)?.textContent).toBe("2");
-  });
-
   it("activates a page with Enter and Space", () => {
     const onChange = vi.fn();
     const view = renderView(() => <Pagination page={2} pageCount={10} onChange={onChange} />);

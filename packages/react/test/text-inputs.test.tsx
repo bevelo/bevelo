@@ -100,18 +100,6 @@ describe("Input", () => {
     view.unmount();
   });
 
-  it("reports typing under both names, once per change", () => {
-    const onChange = vi.fn();
-    const onValueChange = vi.fn();
-    const view = render(<Input onChange={onChange} onValueChange={onValueChange} />);
-    typeInto(find<HTMLInputElement>(view.container, "input"), "hello");
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith("hello");
-    expect(onValueChange).not.toHaveBeenCalled();
-    expect(find<HTMLInputElement>(view.container, "input").value).toBe("hello");
-    view.unmount();
-  });
-
   it("mirrors the value prop and lets a controlled host reject a keystroke", () => {
     const view = render(<Input value="fixed" onChange={() => {}} />);
     const control = find<HTMLInputElement>(view.container, "input");

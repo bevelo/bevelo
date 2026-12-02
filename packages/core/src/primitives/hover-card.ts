@@ -69,17 +69,11 @@ export type PrimitiveHoverCardOptions = {
   align?: unknown;
   /** Gap between the anchor and the card, in pixels. */
   offset?: number;
-  /** Alias of `offset`. */
-  sideOffset?: number;
   /** Cross-axis offset, in pixels. */
   alignOffset?: number;
   /** Viewport edge inset passed to the positioning engine. */
-  collisionPadding?: unknown;
-  /** Custom overflow boundary passed to the positioning engine. */
-  collisionBoundary?: unknown;
-  /** Alias of `collisionPadding`. */
   padding?: unknown;
-  /** Alias of `collisionBoundary`. */
+  /** Custom overflow boundary passed to the positioning engine. */
   boundary?: unknown;
   /** The anchor element or probe. */
   anchor?: unknown;
@@ -149,10 +143,7 @@ export const hoverCardPrimitive = definePrimitive<
     side: "value",
     align: "value",
     offset: "number",
-    sideOffset: "number",
     alignOffset: "number",
-    collisionPadding: "value",
-    collisionBoundary: "value",
     padding: "value",
     boundary: "value",
     anchor: "value",
@@ -266,10 +257,7 @@ export const hoverCardPrimitive = definePrimitive<
           o.side,
           o.align,
           o.offset,
-          o.sideOffset,
           o.alignOffset,
-          o.collisionPadding,
-          o.collisionBoundary,
           o.padding,
           o.boundary,
           o.anchor,

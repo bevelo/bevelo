@@ -17,6 +17,6 @@
 </script>
 
 <div class="stack">
-  <Autocomplete label="Fruit" {options} onValueChange={changed} />
+  <Autocomplete label="Fruit" {options} onChange={changed} />
   <p data-log>{log}</p>
 </div>

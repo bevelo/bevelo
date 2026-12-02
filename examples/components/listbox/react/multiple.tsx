@@ -24,7 +24,7 @@ function Example() {
     <Listbox
       multiple
       defaultValue={["cheese", "onion"]}
-      onValueChange={(value) =>
+      onChange={(value) =>
         log(`${Array.isArray(value) ? value.join(", ") || "Nothing" : value || "Nothing"}`)
       }
       aria-label="Toppings"

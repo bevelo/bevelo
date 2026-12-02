@@ -15,7 +15,7 @@ export const doc: ComponentDoc = {
     },
   ],
   notes: [
-    "Uncontrolled unless pressed is passed. defaultPressed only matters while the host does not control it; with pressed, the prop is the value and onPressedChange reports the next one.",
+    "Uncontrolled unless pressed is passed. defaultPressed only matters while the host does not control it; with pressed, the prop is the value and onChange reports the next one.",
     "disabled writes both the native disabled attribute and aria-disabled: the button leaves the tab order and the click is stopped.",
     "label is the accessible name. When a label exists the icon is wrapped in an aria-hidden span, because it is decoration next to the text.",
     "There is no aria-label prop. An icon-only toggle takes its name from the icon's own content, so a text glyph works and an SVG with no text leaves the toggle nameless.",
@@ -30,7 +30,7 @@ export const doc: ComponentDoc = {
         const [log, setLog] = useState("never pressed");
         return (
           <div className="stack">
-            <Toggle label="Pin to top" onPressedChange={(pressed) => setLog(`pressed=${pressed}`)} />
+            <Toggle label="Pin to top" onChange={(pressed) => setLog(`pressed=${pressed}`)} />
             <p data-log>{log}</p>
           </div>
         );
@@ -70,7 +70,7 @@ export const doc: ComponentDoc = {
         const [pressed, setPressed] = useState(false);
         return (
           <div className="stack">
-            <Toggle label="Show outlines" pressed={pressed} onPressedChange={setPressed} />
+            <Toggle label="Show outlines" pressed={pressed} onChange={setPressed} />
             <p data-log>host state: pressed={String(pressed)}</p>
             <button type="button" onClick={() => setPressed((current) => !current)}>
               Change it from the host

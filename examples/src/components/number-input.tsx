@@ -17,7 +17,7 @@ export const doc: ComponentDoc = {
     { keys: "Enter", does: "Commit the typed text: parse it, clamp it to the bounds and report it." },
   ],
   notes: [
-    "Value is controlled when value is present and internal when it is not; defaultValue seeds the internal one. onValueChange reports undefined for \"no value\", which is what an emptied or unparseable field commits on blur.",
+    "Value is controlled when value is present and internal when it is not; defaultValue seeds the internal one. onChange reports undefined for \"no value\", which is what an emptied or unparseable field commits on blur.",
     "step buttons sit inside the component but are removed from the tab order (tabindex -1); the field is the only tab stop, and the buttons are disabled at a bound or while disabled or readOnly.",
     "precision is derived from the number of decimals in step unless the host passes it, so step 0.1 formats one decimal and repeated steps never render 0.30000000000000004.",
     "format and parse are a pair: format writes the committed value, parse reads typed text and returns undefined for \"no value\". parse runs on blur and Enter, never on every keystroke; a step settles from the numeric value instead.",
@@ -39,7 +39,7 @@ export const doc: ComponentDoc = {
               defaultValue={3}
               min={1}
               max={8}
-              onValueChange={setValue}
+              onChange={setValue}
             />
             <p data-log className="muted">reported: {show(value)}</p>
           </div>
@@ -61,7 +61,7 @@ export const doc: ComponentDoc = {
               step={0.1}
               min={0}
               max={1}
-              onValueChange={setValue}
+              onChange={setValue}
             />
             <p data-log className="muted">reported: {show(value)}</p>
           </div>
@@ -88,7 +88,7 @@ export const doc: ComponentDoc = {
                 const parsed = Number(cleaned);
                 return cleaned === "" || !Number.isFinite(parsed) ? undefined : parsed;
               }}
-              onValueChange={setValue}
+              onChange={setValue}
             />
             <p data-log className="muted">reported: {show(value)}</p>
           </div>
@@ -120,7 +120,7 @@ export const doc: ComponentDoc = {
         const [value, setValue] = useState<number | undefined>(undefined);
         return (
           <div className="stack">
-            <NumberInput label="Optional width" min={0} onValueChange={setValue} />
+            <NumberInput label="Optional width" min={0} onChange={setValue} />
             <p data-log className="muted">reported: {show(value)}</p>
           </div>
         );

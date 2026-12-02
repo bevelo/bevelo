@@ -43,21 +43,6 @@ describe("toggle primitive state", () => {
     toggle.dispose();
   });
 
-  it("folds the older onPressedChange onto onChange", () => {
-    const onChange = vi.fn();
-    const aliasOnly = vi.fn();
-    const toggle = togglePrimitive({ onPressedChange: aliasOnly });
-    toggle.part("root")?.on["click"]?.(click());
-    expect(aliasOnly).toHaveBeenCalledWith(true);
-    toggle.dispose();
-
-    const both = togglePrimitive({ onChange, onPressedChange: aliasOnly });
-    both.part("root")?.on["click"]?.(click());
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(aliasOnly).toHaveBeenCalledTimes(1);
-    both.dispose();
-  });
-
   it("refuses every activation path while disabled", () => {
     const onChange = vi.fn();
     const toggle = togglePrimitive({ disabled: true, onChange });

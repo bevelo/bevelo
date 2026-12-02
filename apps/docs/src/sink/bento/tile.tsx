@@ -66,7 +66,7 @@ export function Tile({ tile, hidden, selected, onToggle }: Props) {
               key={name}
               render={(p) => <button {...(p as Record<string, unknown>)} className="tile-use" />}
               pressed={selected.has(name)}
-              onPressedChange={(pressed) => onToggle(name, pressed)}
+              onChange={(pressed) => onToggle(name, pressed)}
             >
               {name}
             </Toggle>

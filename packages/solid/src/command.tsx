@@ -85,8 +85,6 @@ export type CommandProps = {
   onOpenChange?: (open: boolean, reason: CommandDismissReason) => void;
   /** Reports typing; required for a controlled query to be useful. */
   onInput?: (query: string) => void;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onQueryChange?: (query: string) => void;
   /** Overrides label+keyword matching. */
   filter?: CommandFilter;
   /**
@@ -126,7 +124,6 @@ const OWNED = [
   "onRun",
   "onOpenChange",
   "onInput",
-  "onQueryChange",
   "filter",
   "shortcuts",
   "openShortcut",
@@ -207,7 +204,6 @@ export function Command(props: CommandProps): JSX.Element {
     ...(local.onRun === undefined ? {} : { onRun: local.onRun }),
     ...(local.onOpenChange === undefined ? {} : { onOpenChange: local.onOpenChange }),
     ...(local.onInput === undefined ? {} : { onInput: local.onInput }),
-    ...(local.onQueryChange === undefined ? {} : { onQueryChange: local.onQueryChange }),
     ...(local.filter === undefined ? {} : { filter: local.filter }),
     ...(local.shortcuts === undefined ? {} : { shortcuts: local.shortcuts }),
     openShortcut: local.openShortcut ?? "",

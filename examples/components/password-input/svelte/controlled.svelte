@@ -16,7 +16,7 @@
 </script>
 
 <div class="stack">
-  <PasswordInput {value} label="New password" onValueChange={changed} />
+  <PasswordInput {value} label="New password" onChange={changed} />
   <div class="row">
     <Button label="Suggest one" onClick={() => (value = "battery-staple-19")} />
     <Button label="Clear" onClick={() => (value = "")} />

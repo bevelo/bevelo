@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type MenubarRootProps = HeadlessRootPropsOf<typeof menubarPrimitive>;
+export type MenubarRootPartProps = HeadlessRootPropsOf<typeof menubarPrimitive>;
 
 const parts = createParts(menubarPrimitive, {
   root: "div",
@@ -24,11 +24,11 @@ const parts = createParts(menubarPrimitive, {
   "menu-trigger": "button",
 });
 
-export const MenubarRoot = parts.Root;
+export const MenubarRootPart = parts.Root;
 
 export const {
-  Menubar: MenubarSurface,
-  MenuTrigger: MenubarMenuTrigger,
+  Menubar: MenubarSurfacePart,
+  MenuTrigger: MenubarMenuTriggerPart,
 } = parts;
 
 /** The `menubar` part. */

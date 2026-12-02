@@ -9,10 +9,10 @@ IconButton is a button whose content is an icon — it still needs an accessible
 
 ## Usage
 
-`label` is the accessible name (required for meaning — an icon alone announces nothing). `children` is the icon content. `size` is `"sm"`, `"md"` or `"lg"`, `variant` is `"ghost"`, `"outline"` or `"secondary"`, `active` marks a toggled state, `type` is the button type, `disabled` disables it, and `onClick` (aliased `onPress`) reports the press.
+`label` is the accessible name (required for meaning — an icon alone announces nothing). `children` is the icon content. `size` is `"sm"`, `"md"` or `"lg"`, `variant` is `"ghost"`, `"outline"` or `"secondary"`, `active` marks a toggled state, `type` is the button type, `disabled` disables it, and `@click` reports the press.
 
-```tsx
-<IconButton label="Close" onClick={close}>
+```vue
+<IconButton label="Close" @click="close">
   <CloseIcon />
 </IconButton>
 ```

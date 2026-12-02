@@ -1,4 +1,4 @@
-// <ui-input> — strict custom element: the control is a live input the renderer
+// <bevelo-input> — strict custom element: the control is a live input the renderer
 // patches in place, so typing never loses the caret. The value is a property
 // sync, not an attribute echo — what the user typed wins over the attribute
 // until the host writes a new one.
@@ -10,7 +10,7 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiInputElement = defineStrictElement(inputPrimitive, {
-  tag: "ui-input",
+  tag: "bevelo-input",
   form: formField("value"),
   bindings: {
     value: "text",
@@ -31,9 +31,9 @@ export const UiInputElement = defineStrictElement(inputPrimitive, {
     clearable: "boolean",
   },
   events: {
-    onChange: "ui-change",
-    onEnter: "ui-enter",
-    onClear: "ui-clear",
+    onChange: "bevelo-change",
+    onEnter: "bevelo-enter",
+    onClear: "bevelo-clear",
   },
   compose: ({ part }) => [
     part("root", [
@@ -45,6 +45,6 @@ export const UiInputElement = defineStrictElement(inputPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-input": InstanceType<typeof UiInputElement>;
+    "bevelo-input": InstanceType<typeof UiInputElement>;
   }
 }

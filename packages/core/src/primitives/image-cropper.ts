@@ -29,8 +29,8 @@
 //
 // The kernel parses controlled props strictly: `zoom`, `offsetX` and
 // `offsetY` are latched as controlled the moment the host supplies one, a
-// gesture reports the value it would have written and the host decides whether
-// the image moves.
+// gesture reports the value it applies and the host decides whether the image
+// moves by writing that value back.
 //
 // `wheelNative` exists because React's delegated `wheel` listener is passive
 // (React attaches wheel, touchmove and touchstart passively at its root), so a
@@ -94,8 +94,6 @@ export type PrimitiveImageCropperOptions = {
   preview?: boolean;
   /** Reports every change with the crop the component would produce. */
   onChange?: (change: CropChange) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per change. */
-  onCropChange?: (change: CropChange) => void;
   /** Omit the wheel listener so the adapter can attach a non-passive one. */
   wheelNative?: boolean;
   /** Adapter-owned measurement of the viewport's layout box for one input. */
@@ -213,7 +211,6 @@ export const imageCropperPrimitive = definePrimitive<
     shape: "string",
     preview: "boolean",
     onChange: "callback",
-    onCropChange: "callback",
     wheelNative: "boolean",
     measureViewport: "callback",
     measureAnchor: "callback",
@@ -221,7 +218,6 @@ export const imageCropperPrimitive = definePrimitive<
     releaseViewport: "callback",
   },
   controlled: ["zoom", "offsetX", "offsetY"],
-  aliasedAs: { onChange: ["onCropChange"] },
   state: (options) => ({
     zoom: settleZoom(options.zoom ?? 1, options),
     offsetX: options.offsetX ?? 0,
@@ -257,11 +253,11 @@ export const imageCropperPrimitive = definePrimitive<
 
     /**
      * Writes a proposed zoom/pan, settling both against the range and the
-     * viewport, and reports it.
+     * viewport, and reports the settled value.
      *
-     * The proposal is read against the *effective* values: a controlled zoom
-     * that the host did not update keeps the image where it is, so the pan a
-     * gesture proposes is measured at the zoom the viewer actually sees.
+     * The report is the value the gesture applies, controlled or not: a host
+     * that binds the value writes it back, and one that refuses keeps its prop,
+     * so the kernel's latch leaves the image where it is.
      */
     const apply = (
       proposed: { readonly zoom?: number | undefined; readonly offsetX?: number | undefined; readonly offsetY?: number | undefined },
@@ -273,20 +269,15 @@ export const imageCropperPrimitive = definePrimitive<
       const box = viewport ?? state.viewport;
       const currentZoom = effectiveZoom(state, current);
       const wanted = settleZoom(proposed.zoom ?? currentZoom, current);
-      // A controlled zoom the host has not updated is the zoom the viewer sees;
-      // the pan is settled against that, not against the refused proposal.
-      const shown = current.zoom === undefined ? wanted : settleZoom(current.zoom, current);
       const base = effectiveOffset(state, current);
       const moved = {
         x: proposed.offsetX ?? base.x,
         y: proposed.offsetY ?? base.y,
       };
-      const offsets = clampOffset(moved, box, shown);
+      const offsets = clampOffset(moved, box, wanted);
       set({ zoom: wanted, offsetX: offsets.x, offsetY: offsets.y });
-      // The report is the state the viewer will get, so a controlled field
-      // reports the host's value rather than the one it refused.
       emit("onChange", {
-        zoom: shown,
+        zoom: wanted,
         offsetX: offsets.x,
         offsetY: offsets.y,
         crop: computeCrop({ viewport: box, aspect: current.aspect }),
@@ -303,8 +294,7 @@ export const imageCropperPrimitive = definePrimitive<
       const state = get();
       const from = effectiveZoom(state, current);
       const to = settleZoom(zoom, current);
-      const shown = current.zoom === undefined ? to : settleZoom(current.zoom, current);
-      const scale = from > 0 ? shown / from : 1;
+      const scale = from > 0 ? to / from : 1;
       if (anchor === undefined) {
         apply({ zoom: to }, viewport);
         return;

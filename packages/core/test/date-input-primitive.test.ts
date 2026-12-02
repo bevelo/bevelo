@@ -136,23 +136,6 @@ describe("date-input primitive parsing", () => {
     input.dispose();
   });
 
-  it("folds the older callback name onto onChange, once per commit", () => {
-    const onChange = vi.fn();
-    const onValueChange = vi.fn();
-    const input = dateInputPrimitive({ onChange, onValueChange });
-    input.api.setText("2024-03-05");
-    input.api.commit();
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).not.toHaveBeenCalled();
-    input.dispose();
-
-    const aliasOnly = dateInputPrimitive({ onValueChange });
-    aliasOnly.api.setText("2024-03-05");
-    aliasOnly.api.commit();
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    aliasOnly.dispose();
-  });
-
   it("keeps typed text when an unrelated prop changes", () => {
     const input = dateInputPrimitive({ defaultValue: date(2024, 3, 5) });
     input.api.setText("2024-03-0");

@@ -10,7 +10,7 @@
 //
 // What this surface does not reproduce is content the view-based component used
 // to render for a part — the close button's ×. The kernel has no content slot
-// (plan W1-14), so a composed `AlertClose` renders the host's children only;
+//, so a composed `AlertClosePart` renders the host's children only;
 // the wrapper keeps the ×.
 //
 // This file is hand-written rather than generated: the generator emits a surface
@@ -29,7 +29,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";
 
 /** Props for the composition root: the whole component's options, plus children. */
-export type AlertRootProps = HeadlessRootProps<PrimitiveAlertOptions> & {
+export type AlertRootPartProps = HeadlessRootProps<PrimitiveAlertOptions> & {
   readonly children?: ReactNode;
 };
 
@@ -41,13 +41,13 @@ const parts = createParts(alertPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const AlertRoot = parts.Root;
+export const AlertRootPart = parts.Root;
 
 export const {
-  Close: AlertClose,
-  Title: AlertTitle,
-  Description: AlertDescription,
-  Icon: AlertIcon,
+  Close: AlertClosePart,
+  Title: AlertTitlePart,
+  Description: AlertDescriptionPart,
+  Icon: AlertIconPart,
 } = parts;
 
 /** The `close` part. */

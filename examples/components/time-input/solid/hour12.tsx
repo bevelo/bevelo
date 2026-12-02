@@ -24,7 +24,7 @@ export function Example() {
         hour12
         minuteStep={5}
         defaultValue={{ hour: 14, minute: 5 }}
-        onValueChange={(value) => setLog(format(value))}
+        onChange={(value) => setLog(format(value))}
       />
       <p data-log>reported: {log()}</p>
     </div>

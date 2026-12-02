@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type MentionMenuRootProps = HeadlessRootPropsOf<typeof mentionMenuPrimitive>;
+export type MentionMenuRootPartProps = HeadlessRootPropsOf<typeof mentionMenuPrimitive>;
 
 const parts = createParts(mentionMenuPrimitive, {
   root: "div",
@@ -34,21 +34,21 @@ const parts = createParts(mentionMenuPrimitive, {
   status: "div",
 });
 
-export const MentionMenuRoot = parts.Root;
+export const MentionMenuRootPart = parts.Root;
 
 export const {
-  Item: MentionMenuItem,
-  Input: MentionMenuInput,
-  Panel: MentionMenuPanel,
-  List: MentionMenuList,
-  Icon: MentionMenuIcon,
-  Label: MentionMenuLabel,
-  Hint: MentionMenuHint,
-  Group: MentionMenuGroup,
-  GroupLabel: MentionMenuGroupLabel,
-  Separator: MentionMenuSeparator,
-  Empty: MentionMenuEmpty,
-  Status: MentionMenuStatus,
+  Item: MentionMenuItemPart,
+  Input: MentionMenuInputPart,
+  Panel: MentionMenuPanelPart,
+  List: MentionMenuListPart,
+  Icon: MentionMenuIconPart,
+  Label: MentionMenuLabelPart,
+  Hint: MentionMenuHintPart,
+  Group: MentionMenuGroupPart,
+  GroupLabel: MentionMenuGroupLabelPart,
+  Separator: MentionMenuSeparatorPart,
+  Empty: MentionMenuEmptyPart,
+  Status: MentionMenuStatusPart,
 } = parts;
 
 /** The `item` part. */

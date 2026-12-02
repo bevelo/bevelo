@@ -85,7 +85,7 @@ if (subpathEntries.length > 0) {
         problems.push(`${label}: subpath "${spec.subpath}" missing from packages/${spec.pkg}/package.json`);
         continue;
       }
-      const targetFile = join(pkgDir, typeof exp === "string" ? exp : exp.import);
+      const targetFile = join(pkgDir, typeof exp === "string" ? exp : exp.import ?? exp.default);
       let entry = targetFile;
       let plugins = [];
       let resolve = {};

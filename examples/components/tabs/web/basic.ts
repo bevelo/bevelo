@@ -42,7 +42,7 @@ export function mount(root: HTMLElement) {
       ],
     },
   ];
-  tabs.addEventListener("ui-change", (event) => {
+  tabs.addEventListener("bevelo-change", (event) => {
     log(root, "value: " + String((event as CustomEvent).detail));
   });
   root.append(tabs);

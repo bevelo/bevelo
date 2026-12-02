@@ -133,4 +133,4 @@ export function Resizable(props: ResizableProps): JSX.Element {
   );
 }
 
-export { ResizableRoot, ResizablePanel, ResizableHandle, ResizableSurface } from "./resizable-parts";
+export { ResizableRootPart, ResizablePanelPart, ResizableHandlePart, ResizableSurfacePart } from "./resizable-parts";

@@ -9,16 +9,15 @@ ContextMenu is a menu that opens at the pointer on right-click, long press or Sh
 
 ## Usage
 
-`items` is the same `MenuItem` list menu takes. `x`/`y` are the pointer coordinates for a point-anchored open; `anchor` returns an element for an element-anchored one. `open`/`defaultOpen` control the state, `onOpenChange` reports changes, `onSelect` reports the chosen id, `closeOnSelect` keeps the panel open for checkable items, and `label` names the panel.
+`items` is the same `MenuItem` list menu takes. `x`/`y` are the pointer coordinates for a point-anchored open; `anchor` returns an element for an element-anchored one. `open`/`defaultOpen` control the state, `@open-change` reports changes, `@select` reports the chosen id, `closeOnSelect` keeps the panel open for checkable items, and `label` names the panel.
 
-```tsx
+```vue
 <ContextMenu
-  open={open}
-  onOpenChange={setOpen}
-  x={point.x}
-  y={point.y}
-  items={items}
-  onSelect={(id) => run(id)}
+  v-model:open="open"
+  :x="point.x"
+  :y="point.y"
+  :items="items"
+  @select="(id) => run(id)"
 />
 ```
 

@@ -18,7 +18,7 @@
 
 Every component behavior is authored once with `definePrimitive(...)`:
 
-- **Typed `PropSchema` (`kernel/schema.ts`)**: declares runtime prop kinds (`boolean`, `string`, `number`, `list`, `value`, `callback`, `action`, `id`, `key`), defaults, coercions (`web`), controlled state keys, and event aliases (`onPress` / `onClick`, `onChange` / `onValueChange`) in a single declaration.
+- **Typed `PropSchema` (`kernel/schema.ts`)**: declares runtime prop kinds (`boolean`, `string`, `number`, `list`, `value`, `callback`, `action`, `id`, `key`), defaults, coercions (`web`) and controlled state keys in a single declaration.
 - **Signals, `live`, and `selects` (`signal.ts`, `primitive.ts`)**:
   - Render-tracked reads and `selects` fan-out isolate framework re-renders to the slots whose slice actually changed.
   - `live` state keys write directly to mounted DOM attributes via `bindPart` without triggering framework re-renders (e.g., slider drag thumb position, hovered/highlighted indices).

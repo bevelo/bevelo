@@ -2,7 +2,7 @@ import "@bevelo/web/elements/breadcrumb";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
-  const trail = document.createElement("ui-breadcrumb");
+  const trail = document.createElement("bevelo-breadcrumb");
   trail.label = "Breadcrumb";
   trail.maxItems = 4;
   trail.items = [
@@ -12,7 +12,7 @@ export function mount(root: HTMLElement) {
     { id: "design", label: "Design", href: "#design" },
     { id: "header", label: "Header" },
   ];
-  trail.addEventListener("ui-navigate", (event) => {
+  trail.addEventListener("bevelo-navigate", (event) => {
     const [item] = event.detail;
     log(root, "navigate to " + item.label);
   });

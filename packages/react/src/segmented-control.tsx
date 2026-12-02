@@ -24,9 +24,6 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 // wrapping arrows that select, Home/End, the disabled skipping and the report. This
 // wrapper owns every element: the group and its segment buttons. It moves DOM focus
 // after the primitive has moved the tab stop, which a DOM-free kernel cannot do.
-//
-// `onChange` is the canonical name; the older `onValueChange` is folded by the kernel,
-// so a host writes either and gets one call per gesture.
 
 export type SegmentedControlApi = PrimitiveSegmentedControlApi & {
   setValue(value: string | null): void;
@@ -47,8 +44,6 @@ export type SegmentedControlProps = {
   children?: ReactNode;
   /** Reports a new selection. */
   onChange?: ((value: string) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: string) => void) | undefined;
   controller?: Controller<SegmentedControlApi> | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
@@ -118,7 +113,6 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
     items: itemsProp,
     children,
     onChange,
-    onValueChange,
     controller,
     className,
     style,
@@ -152,7 +146,6 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
     label,
     items,
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
   });
   const kernel = handle.api as PrimitiveSegmentedControlApi;
   const controllerApi = useMemo<SegmentedControlApi>(

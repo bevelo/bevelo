@@ -222,12 +222,12 @@ Use `capture="environment"` to request the rear camera, or `"user"` for the fron
 
 ## Controlled
 
-Pass `value` and update it in `onValueChange`. `details` has the `reason` and the `added`, `removed`, and `rejected` files. Call `details.cancel()` to keep the current value. `onReject` reports rejected files even when none were accepted.
+Pass `value` and update it in `onChange`. `details` has the `reason` and the `added`, `removed`, and `rejected` files. Call `details.cancel()` to keep the current value. `onReject` reports rejected files even when none were accepted.
 
 ```tsx
 const [files, setFiles] = React.useState<File[]>([])
 
-<FileInput multiple value={files} onValueChange={(value) => setFiles(value)}>
+<FileInput multiple value={files} onChange={(value) => setFiles(value)}>
 ```
 
 ## Opening from Anywhere

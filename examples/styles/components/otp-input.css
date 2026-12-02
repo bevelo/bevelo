@@ -27,9 +27,6 @@
   }
 
   /* Letters display in uppercase without changing the stored value. */
-  :scope[data-example="otp-input/pattern"] [data-slot="otp-input-slot"] {
-    text-transform: uppercase;
-  }
 
   [data-slot="otp-input-group"] {
     display: flex;

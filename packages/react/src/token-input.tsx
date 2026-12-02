@@ -25,7 +25,7 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 // owns every element and the two DOM moves the kernel cannot make: focusing the chip
 // the primitive made the tab stop, and focusing the field after a chip is removed.
 //
-// `onChange` (older `onTokensChange`) reports the next token list; the host owns what
+// `onChange` reports the next token list; the host owns what
 // follows, so a refused token never appears on its own.
 
 /** Structured token segment stored inside `TokenInputValue`. */
@@ -85,8 +85,6 @@ export type TokenInputProps = {
   suggestions?: readonly string[] | undefined;
   /** Reports the next token list. */
   onChange?: ((tokens: readonly PrimitiveToken[]) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onTokensChange?: ((tokens: readonly PrimitiveToken[]) => void) | undefined;
   /** Reports changes to mixed text/token segments in compound mode. */
   onValueChange?:
     | ((
@@ -96,8 +94,6 @@ export type TokenInputProps = {
     | undefined;
   /** Reports the input text on every edit. */
   onInput?: ((value: string) => void) | undefined;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onInputValueChange?: ((value: string) => void) | undefined;
   /** Reports the same text as `onInput`, for hosts that only want the query. */
   onQueryChange?: ((query: string) => void) | undefined;
   /** Optional imperative controller for the token input. */
@@ -238,10 +234,8 @@ function TokenInputCompound(props: TokenInputProps): ReactElement {
     suggestions: _sg,
     tokens: _tk,
     onChange: _oc,
-    onTokensChange: _otc,
     onValueChange,
     onInput: _oi,
-    onInputValueChange: _oivc,
     onQueryChange: _oqc,
     controller,
     onSubmit,
@@ -431,10 +425,8 @@ export function TokenInput(props: TokenInputProps): ReactElement {
     placeholder = "",
     suggestions = NO_SUGGESTIONS,
     onChange,
-    onTokensChange,
     onValueChange: _ovc,
     onInput,
-    onInputValueChange,
     onQueryChange,
     controller,
     onSubmit: _onSubmit,
@@ -455,9 +447,7 @@ export function TokenInput(props: TokenInputProps): ReactElement {
     suggestions,
     ...(inputValue === undefined ? {} : { inputValue }),
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onTokensChange === undefined ? {} : { onTokensChange }),
     ...(onInput === undefined ? {} : { onInput }),
-    ...(onInputValueChange === undefined ? {} : { onInputValueChange }),
     ...(onQueryChange === undefined ? {} : { onQueryChange }),
   });
   const controllerApi = useMemo<TokenInputApi>(

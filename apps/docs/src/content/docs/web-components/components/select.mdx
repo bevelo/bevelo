@@ -9,7 +9,7 @@ Select renders a trigger button and a listbox in a portalled, fixed-positioned p
 
 ## Usage
 
-Pass `options` — `{ value, label }` rows, with optional `disabled`, `group` and `icon` — and `label` for the trigger's accessible name. `onValueChange` reports the selection; `placeholder` names an empty trigger.
+Pass `options` — `{ value, label }` rows, with optional `disabled`, `group` and `icon` — and `label` for the trigger's accessible name. `onChange` reports the selection; `placeholder` names an empty trigger.
 
 ```ts
 import { UiSelectElement } from "@bevelo/web/elements/select";
@@ -21,7 +21,7 @@ select.options = [
   { value: "medium", label: "Medium" },
   { value: "large", label: "Large" },
 ];
-select.addEventListener("ui-change", (event) => {
+select.addEventListener("bevelo-change", (event) => {
   console.log((event as CustomEvent).detail);
 });
 root.append(select);
@@ -43,11 +43,11 @@ In multiple mode the trigger shows the chosen labels joined with commas.
 
 ## Controlled and Uncontrolled
 
-`defaultValue` seeds an uncontrolled selection; `value` makes it controlled, with `onValueChange` the only way in. The distinction that matters: `value={undefined}` means uncontrolled — a controlled select cannot represent "not yet chosen" by omission — while `null` is controlled and empty. Refusing a report leaves the trigger showing the old choice, which is what controlled means here.
+`defaultValue` seeds an uncontrolled selection; `value` makes it controlled, with `onChange` the only way in. The distinction that matters: `value={undefined}` means uncontrolled — a controlled select cannot represent "not yet chosen" by omission — while `null` is controlled and empty. Refusing a report leaves the trigger showing the old choice, which is what controlled means here.
 
 ```ts
 select.value = "small";
-select.addEventListener("ui-change", (event) => {
+select.addEventListener("bevelo-change", (event) => {
   select.value = (event as CustomEvent).detail ?? null;
 });
 ```

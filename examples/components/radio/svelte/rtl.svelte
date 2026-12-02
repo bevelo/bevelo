@@ -27,7 +27,7 @@
     orientation="horizontal"
     {value}
     items={plans}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>selected: {value}</p>
 </div>

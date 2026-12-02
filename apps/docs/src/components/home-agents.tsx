@@ -211,7 +211,7 @@ function AgentsDemo() {
             <Toggle
               ariaLabel={running ? "Pause the agents" : "Run the agents"}
               pressed={running}
-              onPressedChange={setRunning}
+              onChange={setRunning}
               render={(p) => (
                 <button
                   {...(p as Record<string, unknown>)}

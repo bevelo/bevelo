@@ -35,7 +35,7 @@ export const doc: ComponentDoc = {
     },
   ],
   notes: [
-    "value makes the open set controlled; defaultValue is the uncontrolled copy. onValueChange reports the next set either way, and in single mode the set is normalised to its first value.",
+    "value makes the open set controlled; defaultValue is the uncontrolled copy. onChange reports the next set either way, and in single mode the set is normalised to its first value.",
     "Only one trigger is in the tab order. Arrow movement clamps at the ends instead of wrapping, and disabled items are skipped.",
     "The component generates its own ids from a counter, or uses id as a prefix; triggers and panels are <id>-trigger-<value> and <id>-panel-<value>, so two accordions on one page need different id values.",
     "A trigger is a bare button: the accordion does not wrap triggers in headings, which the APG pattern recommends for landmark navigation.",
@@ -110,7 +110,7 @@ export const doc: ComponentDoc = {
       id: "accordion-controlled",
       title: "Controlled open set",
       description:
-        "value makes the host the owner of the open set. The log follows onValueChange, and the host's own button closes every section, which the component could not do on its own.",
+        "value makes the host the owner of the open set. The log follows onChange, and the host's own button closes every section, which the component could not do on its own.",
       render() {
         const [open, setOpen] = useState<string[]>(["returns"]);
         return (
@@ -118,7 +118,7 @@ export const doc: ComponentDoc = {
             <Accordion
               id="accordion-controlled"
               value={open}
-              onValueChange={setOpen}
+              onChange={setOpen}
               items={[
                 {
                   value: "shipping",

@@ -8,7 +8,7 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "../src/accordion";
-import { AccordionRoot, AccordionSurface } from "../src/accordion-parts";
+import { AccordionRootPart, AccordionSurfacePart } from "../src/accordion-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -107,16 +107,16 @@ describe("Accordion", () => {
     expect(host.querySelectorAll('[data-part="panel"]')).toHaveLength(1);
   });
 
-  it("keeps a set in multiple mode and accepts the older onValueChange name", () => {
-    const onValueChange = vi.fn();
+  it("keeps a set in multiple mode", () => {
+    const onChange = vi.fn();
     const host = render(
-      createElement(Accordion, { items, type: "multiple", onValueChange }),
+      createElement(Accordion, { items, type: "multiple", onChange }),
     );
     act(() => {
       trigger(host, "one")?.click();
       trigger(host, "three")?.click();
     });
-    expect(onValueChange).toHaveBeenLastCalledWith(["one", "three"]);
+    expect(onChange).toHaveBeenLastCalledWith(["one", "three"]);
     expect(host.querySelectorAll('[data-part="panel"]')).toHaveLength(2);
   });
 
@@ -311,7 +311,7 @@ describe("Accordion composition", () => {
   it("the composition root and parts carry the primitive's contract", () => {
     const host = render(
       createElement(
-        AccordionRoot,
+        AccordionRootPart,
         { id: "acc", items, defaultValue: ["one"] },
         createElement(
           AccordionItem,
@@ -342,7 +342,7 @@ describe("Accordion composition", () => {
     const onChange = vi.fn();
     const host = render(
       createElement(
-        AccordionRoot,
+        AccordionRootPart,
         { items, onChange },
         createElement(
           AccordionItem,
@@ -362,7 +362,7 @@ describe("Accordion composition", () => {
 
   it("the surface part is the same element as the root", () => {
     const host = render(
-      createElement(AccordionRoot, { id: "acc" }, createElement(AccordionSurface, null, "sections")),
+      createElement(AccordionRootPart, { id: "acc" }, createElement(AccordionSurfacePart, null, "sections")),
     );
     const surface = host.querySelector<HTMLElement>('[data-part="accordion"]');
     expect(surface?.textContent).toBe("sections");
@@ -372,11 +372,11 @@ describe("Accordion composition", () => {
     expect(() =>
       render(
         createElement(
-          AccordionRoot,
+          AccordionRootPart,
           // The smoke test's prop shape: an item with an `id` and no `value`.
           { items: [{ id: "a", label: "A" }] as never },
           createElement(AccordionItem, { index: 0, key: "Item" }),
-          createElement(AccordionSurface, { index: 0, key: "Surface" }),
+          createElement(AccordionSurfacePart, { index: 0, key: "Surface" }),
           createElement(AccordionTrigger, { index: 0, key: "Trigger" }),
           createElement(AccordionPanel, { index: 0, key: "Panel" }),
         ),

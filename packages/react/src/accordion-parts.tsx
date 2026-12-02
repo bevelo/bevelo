@@ -1,6 +1,6 @@
 // The composition surface for `Accordion` on the headless primitive.
 //
-// `AccordionRoot` creates the instance and publishes it; every part reads it from
+// `AccordionRootPart` creates the instance and publishes it; every part reads it from
 // context and borrows the component's own attributes and listeners onto the
 // host's elements. The host places the sections, so the item/trigger/panel
 // elements and their content are the host's; the primitive still owns the open
@@ -16,7 +16,7 @@
 // reachable from no import path — and publishing it only on the subpath would
 // break `check-public-exports`, which requires the root entry to carry every
 // name a subpath exports. The whole `Accordion` renders the heading; a composed
-// host wraps `AccordionTrigger` in its own heading until the barrel gains the
+// host wraps `AccordionTriggerPart` in its own heading until the barrel gains the
 // name (recorded in the batch's exportNeeds).
 //
 // @experimental — the composition surface follows the component; it becomes
@@ -30,7 +30,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 const parts = createParts(accordionPrimitive, {
   root: "div",
   // The component's own name for the root element: the exported
-  // `AccordionSurface` is the same element as `AccordionRoot` renders.
+  // `AccordionSurfacePart` is the same element as `AccordionRootPart` renders.
   accordion: "div",
   item: "div",
   trigger: "button",
@@ -38,26 +38,26 @@ const parts = createParts(accordionPrimitive, {
 });
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type AccordionRootProps = HeadlessRootPropsOf<typeof accordionPrimitive>;
+export type AccordionRootPartProps = HeadlessRootPropsOf<typeof accordionPrimitive>;
 
 /**
  * The composition root: it creates the instance and renders the element the
  * primitive describes as its root, with the host's children inside it.
  */
-export function AccordionRoot(props: AccordionRootProps): ReactNode {
+export function AccordionRootPart(props: AccordionRootPartProps): ReactNode {
   return createElement(parts.Root as never, props);
 }
 
-AccordionRoot.displayName = "AccordionRoot";
+AccordionRootPart.displayName = "AccordionRootPart";
 
 /** The `accordion` part: the root element under the component's own name. */
-export const AccordionSurface = parts.Accordion;
+export const AccordionSurfacePart = parts.Accordion;
 
 /** The `item` part. */
-export const AccordionItem = parts.Item;
+export const AccordionItemPart = parts.Item;
 
 /** The `trigger` part. */
-export const AccordionTrigger = parts.Trigger;
+export const AccordionTriggerPart = parts.Trigger;
 
 /** The `panel` part. */
-export const AccordionPanel = parts.Panel;
+export const AccordionPanelPart = parts.Panel;

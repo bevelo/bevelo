@@ -35,8 +35,8 @@ async function consoleErrors(run: () => Promise<void> | void): Promise<string[]>
 describe("hydration", () => {
   it("hydrates the server's markup and hands the element to the live instance", async () => {
     const { Button } = await import("../src/button");
-    const onPress = vi.fn();
-    const markup = renderToString(createElement(Button, { label: "Save", onPress }));
+    const onClick = vi.fn();
+    const markup = renderToString(createElement(Button, { label: "Save", onClick }));
     // The response really contains the component, not an empty container.
     expect(markup).toContain("<button");
 
@@ -49,7 +49,7 @@ describe("hydration", () => {
     let root: ReturnType<typeof hydrateRoot> | undefined;
     const errors = await consoleErrors(async () => {
       await act(async () => {
-        root = hydrateRoot(container, createElement(Button, { label: "Save", onPress }));
+        root = hydrateRoot(container, createElement(Button, { label: "Save", onClick }));
       });
     });
     expect(errors).toEqual([]);
@@ -59,7 +59,7 @@ describe("hydration", () => {
     act(() => {
       container.querySelector("button")!.click();
     });
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
 
     await act(async () => root?.unmount());
   });

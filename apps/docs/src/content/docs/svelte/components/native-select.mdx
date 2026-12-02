@@ -9,10 +9,10 @@ NativeSelect is a platform `<select>` element with the kit's styling — chosen 
 
 ## Usage
 
-`options` is the `{ value, label }` list; `defaultValue` seeds an uncontrolled field, `value` makes it controlled, `onValueChange` reports the choice. `label` names the control, `placeholder` offers an empty first option, `size` is `"default"` or `"sm"`, and `required`/`invalid`/`disabled`/`name`/`id`/`describedBy` cover the rest.
+`options` is the `{ value, label }` list; `defaultValue` seeds an uncontrolled field, `value` makes it controlled, `onChange` reports the choice. `label` names the control, `placeholder` offers an empty first option, `size` is `"default"` or `"sm"`, and `required`/`invalid`/`disabled`/`name`/`id`/`describedBy` cover the rest.
 
 ```svelte
-<NativeSelect label="Country" options={countries} defaultValue="us" onValueChange={changed} />
+<NativeSelect label="Country" options={countries} defaultValue="us" onChange={changed} />
 ```
 
 <Callout>

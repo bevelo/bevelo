@@ -167,35 +167,16 @@ describe("React ColorPicker (whole)", () => {
     expect(panel()?.style.position).toBe("fixed");
   });
 
-  it("commits a preset and reports it through the older alias", () => {
-    const onValueChange = vi.fn();
-    render(
-      <ColorPicker defaultValue="#ff0000" presets={["#0000ff"]} onValueChange={onValueChange} />,
-    );
-    open();
-    click(part("[data-preset]"));
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).toHaveBeenLastCalledWith("#0000ff");
-    expect(part('[data-slot="color-picker-value"]').textContent).toBe("#0000ff");
-  });
-
-  it("calls the canonical name once when a host passes both spellings", () => {
+  it("commits a preset and reports it", () => {
     const onChange = vi.fn();
-    const onValueChange = vi.fn();
     render(
-      <ColorPicker
-        defaultValue="#ff0000"
-        presets={["#0000ff"]}
-        onChange={onChange}
-        onValueChange={onValueChange}
-      />,
+      <ColorPicker defaultValue="#ff0000" presets={["#0000ff"]} onChange={onChange} />,
     );
     open();
     click(part("[data-preset]"));
-    // The kernel folds the alias onto its canonical name: one gesture, one call.
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenLastCalledWith("#0000ff");
-    expect(onValueChange).not.toHaveBeenCalled();
+    expect(part('[data-slot="color-picker-value"]').textContent).toBe("#0000ff");
   });
 
   it("adjusts the hue with the arrow keys and reports the new colour", () => {

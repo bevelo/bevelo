@@ -1,4 +1,4 @@
-// <ui-token-input> — strict custom element: chips for the entered tokens, an
+// <bevelo-token-input> — strict custom element: chips for the entered tokens, an
 // editor that commits new ones, and a suggestion listbox. Form-associated:
 // each token's label is one entry under the host's `name`.
 //
@@ -10,11 +10,11 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiTokenInputElement = defineStrictElement(tokenInputPrimitive, {
-  tag: "ui-token-input",
+  tag: "bevelo-token-input",
   form: formField("tokens"),
   events: {
-    onChange: "ui-change",
-    onInput: "ui-input",
+    onChange: "bevelo-change",
+    onInput: "bevelo-input",
   },
   compose: ({ part, instance, options }) => {
     const tokens = (options.tokens ?? []) as readonly PrimitiveToken[];
@@ -37,6 +37,6 @@ export const UiTokenInputElement = defineStrictElement(tokenInputPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-token-input": InstanceType<typeof UiTokenInputElement>;
+    "bevelo-token-input": InstanceType<typeof UiTokenInputElement>;
   }
 }

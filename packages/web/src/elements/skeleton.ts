@@ -1,4 +1,4 @@
-// <ui-skeleton> — strict custom element: a loading placeholder. A text
+// <bevelo-skeleton> — strict custom element: a loading placeholder. A text
 // skeleton with more than one line renders one line part per line.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -8,7 +8,7 @@ import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 export const UiSkeletonElement = defineStrictElement(skeletonPrimitive, {
-  tag: "ui-skeleton",
+  tag: "bevelo-skeleton",
   events: {},
   compose: ({ part, instance }) => {
     const state = instance.get() as { shape?: string; lines?: number };
@@ -23,6 +23,6 @@ export const UiSkeletonElement = defineStrictElement(skeletonPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-skeleton": InstanceType<typeof UiSkeletonElement>;
+    "bevelo-skeleton": InstanceType<typeof UiSkeletonElement>;
   }
 }

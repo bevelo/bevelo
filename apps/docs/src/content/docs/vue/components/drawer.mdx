@@ -1,15 +1,15 @@
 ---
 title: "Drawer"
-description: "A panel that slides in from an edge of the viewport — a detail pane, a filter sheet, a navigation rail on small screens. Swipe gestures dismiss it; onOpenChange reports the reason."
+description: "A panel that slides in from an edge of the viewport — a detail pane, a filter sheet, a navigation rail on small screens. Swipe gestures dismiss it; @open-change reports the reason."
 ---
 
 <ComponentMeta component="drawer" />
 
-Drawer is a panel that slides in from an edge of the viewport — a detail pane, a filter sheet, a navigation rail on small screens. `side` picks the edge, `size` sets its extent in pixels, `children` is a `Child[]` description tree like [dialog](/docs/components/dialog)'s, and `onOpenChange` reports `(open, reason)`.
+Drawer is a panel that slides in from an edge of the viewport — a detail pane, a filter sheet, a navigation rail on small screens. `side` picks the edge, `size` sets its extent in pixels, `children` is a `Child[]` description tree like [dialog](/docs/components/dialog)'s, and `@open-change` reports `(open, reason)`.
 
 ## Usage
 
-`side` is `"top"`, `"right"`, `"bottom"` or `"left"` (default `"right"`); `size` sets the panel's extent along the edge; `swipeToDismiss` enables the drag gesture; `dismissThreshold` tunes how far a swipe must travel; `handleLabel` and `closeLabel` name the drag handle and close button for assistive technology. `open`/`defaultOpen` control the state and `onOpenChange` reports `(open, reason)`.
+`side` is `"top"`, `"right"`, `"bottom"` or `"left"` (default `"right"`); `size` sets the panel's extent along the edge; `swipeToDismiss` enables the drag gesture; `dismissThreshold` tunes how far a swipe must travel; `handleLabel` and `closeLabel` name the drag handle and close button for assistive technology. `open`/`defaultOpen` control the state and `@open-change` reports `(open, reason)`.
 
 ```vue
 <Drawer

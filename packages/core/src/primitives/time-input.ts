@@ -49,8 +49,6 @@ export type PrimitiveTimeInputOptions = {
   singleField?: boolean;
   /** Reports the time each time it becomes reportable. */
   onChange?: (value: TimeValue | undefined) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: TimeValue | undefined) => void;
 };
 
 export type PrimitiveTimeInputState = {
@@ -227,10 +225,8 @@ export const timeInputPrimitive = definePrimitive<
     hour12: "boolean",
     singleField: "boolean",
     onChange: "callback",
-    onValueChange: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
     const initial = options.value ?? options.defaultValue;
     const hour12 = options.hour12 === true;

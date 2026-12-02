@@ -36,6 +36,6 @@
 </script>
 
 <div class="stack">
-  <ImageCropper src={photo} aspect={1} label="Portrait crop" onCropChange={changed} />
+  <ImageCropper src={photo} aspect={1} label="Portrait crop" onChange={changed} />
   <p class="muted" data-log>{log}</p>
 </div>

@@ -8,6 +8,7 @@ import { defineComponent, h, nextTick, ref } from "vue";
 import { Button } from "../src/button";
 import { Checkbox } from "../src/checkbox";
 import { Combobox } from "../src/combobox";
+import { ImageCropper } from "../src/image-cropper";
 import { Listbox } from "../src/listbox";
 import { Steps } from "../src/steps";
 import { Switch } from "../src/switch";
@@ -48,14 +49,12 @@ describe("v-model", () => {
     wrapper.unmount();
   });
 
-  it("emits change and its alias with the primitive's payload", async () => {
+  it("emits change with the primitive's payload", async () => {
     const onChange = vi.fn();
-    const onCheckedChange = vi.fn();
-    const wrapper = mount(Switch, { props: { label: "Wifi", onChange, onCheckedChange }, attachTo: document.body });
+    const wrapper = mount(Switch, { props: { label: "Wifi", onChange }, attachTo: document.body });
     document.body.querySelector<HTMLElement>("[role='switch']")!.click();
     await nextTick();
     expect(onChange).toHaveBeenCalledWith(true);
-    expect(onCheckedChange).toHaveBeenCalledWith(true);
     expect(wrapper.emitted("change")?.[0]).toEqual([true]);
     wrapper.unmount();
   });
@@ -154,6 +153,34 @@ describe("v-model", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await nextTick();
     expect(wrapper.element.getAttribute("data-state")).toBe("idle");
+    wrapper.unmount();
+  });
+
+  it("drives an image cropper's zoom both ways through v-model:zoom", async () => {
+    const zoom = ref(1);
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(ImageCropper, {
+            src: "a.png",
+            label: "Photo",
+            maxZoom: 3,
+            zoom: zoom.value,
+            "onUpdate:zoom": (next: number) => {
+              zoom.value = next;
+            },
+          }),
+      }),
+      { attachTo: document.body },
+    );
+    const zoomIn = document.body.querySelector<HTMLButtonElement>('[data-zoom="in"]')!;
+    zoomIn.click();
+    await nextTick();
+    expect(zoom.value).toBe(1.25);
+    zoomIn.click();
+    await nextTick();
+    expect(zoom.value).toBe(1.5);
+    expect(document.body.querySelector<HTMLInputElement>("[data-zoom-slider]")?.value).toBe("1.5");
     wrapper.unmount();
   });
 });

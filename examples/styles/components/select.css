@@ -11,9 +11,7 @@
   }
 
   :scope:is(
-    [data-example="select/controlled"],
-    [data-example="select/modal"],
-    [data-example="select/align-item"]
+    [data-example="select/controlled"]
   ) {
     min-height: 24rem;
   }
@@ -23,10 +21,8 @@
     [data-example="select/scrollable"],
     [data-example="select/typeahead"],
     [data-example="select/search-groups"],
-    [data-example="select/searchable"],
     [data-example="select/async-search"],
     [data-example="select/virtualized"],
-    [data-example="select/controller"],
     [data-example="select/disabled"],
     [data-example="select/form"]
   ) {
@@ -34,38 +30,10 @@
   }
 
   /* The selected item's text lands on the trigger's: the popup's padding plus the item's. */
-  :scope[data-example="select/align-item"] [data-slot="select-trigger"] {
-    padding-inline-start: 15px;
-  }
 
   /* The controls sit wider than the field, so they wrap only on a phone. */
-  :scope[data-example="select/controller"]
-    [data-slot="stack"]:has(> [data-slot="controls"]) {
-    width: auto;
-  }
 
   /* Each select beside its label, one per line, so the controls fit a phone. */
-  :scope[data-example="select/positioning"] {
-    min-height: 30rem;
-
-    & [data-slot="controls"] {
-      display: grid;
-      grid-template-columns: auto auto;
-      gap: var(--space-2) var(--space-3);
-
-      & [data-slot="select-label"] {
-        justify-self: end;
-      }
-
-      & [data-slot="select-trigger"] {
-        min-width: 8rem;
-      }
-
-      & > [data-slot="label"] {
-        grid-column: 2;
-      }
-    }
-  }
 
   [data-slot="select-label"] {
     font-weight: 500;

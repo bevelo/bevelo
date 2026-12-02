@@ -11,10 +11,10 @@ export function Example() {
   const [value, setValue] = createSignal("correct horse");
   return (
     <div class="stack">
-      <PasswordInput value={value()} label="New password" onValueChange={setValue} />
+      <PasswordInput value={value()} label="New password" onChange={setValue} />
       <div class="row">
-        <Button label="Suggest one" onPress={() => setValue("battery-staple-19")} />
-        <Button label="Clear" onPress={() => setValue("")} />
+        <Button label="Suggest one" onClick={() => setValue("battery-staple-19")} />
+        <Button label="Clear" onClick={() => setValue("")} />
       </div>
       <p data-log>{value() === "" ? "empty" : value().length + " characters held by the host"}</p>
     </div>

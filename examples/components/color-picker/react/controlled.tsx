@@ -25,7 +25,7 @@ function Example() {
       <ColorPicker
         aria-label="Theme color"
         value={value}
-        onValueChange={(next) => setValue(next)}
+        onChange={(next) => setValue(next)}
         controller={picker}
       >
         <ColorPickerArea>

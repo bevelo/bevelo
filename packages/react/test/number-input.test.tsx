@@ -246,23 +246,16 @@ describe("NumberInput", () => {
     view.unmount();
   });
 
-  it("accepts the older onValueChange spelling and the readonly lock", () => {
-    const onValueChange = vi.fn();
-    const view = render(<NumberInput readOnly defaultValue={3} onValueChange={onValueChange} />);
+  it("holds the readonly lock", () => {
+    const onChange = vi.fn();
+    const view = render(<NumberInput readOnly defaultValue={3} onChange={onChange} />);
     const control = controlOf(view.container);
     expect(control.readOnly).toBe(true);
     key(control, "ArrowUp");
     clickWithDetail(view.container.querySelector('[data-step="up"]')!, 0);
-    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
     expect(controlOf(view.container).value).toBe("3");
     view.unmount();
   });
 
-  it("reports through a lone onValueChange", () => {
-    const onValueChange = vi.fn();
-    const view = render(<NumberInput defaultValue={3} onValueChange={onValueChange} />);
-    clickWithDetail(view.container.querySelector('[data-step="up"]')!, 0);
-    expect(onValueChange).toHaveBeenCalledWith(4);
-    view.unmount();
-  });
 });

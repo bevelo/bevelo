@@ -15,7 +15,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type TimelineRootProps = HeadlessRootPropsOf<typeof timelinePrimitive>;
+export type TimelineRootPartProps = HeadlessRootPropsOf<typeof timelinePrimitive>;
 
 const parts = createParts(timelinePrimitive, {
   timeline: {},
@@ -32,28 +32,28 @@ const parts = createParts(timelinePrimitive, {
  * The composition root: it creates the instance and renders the element the
  * primitive describes as its root, with the host's children inside it.
  */
-export const TimelineRoot = Object.assign(parts.Root, { displayName: "TimelineRoot" });
+export const TimelineRootPart = Object.assign(parts.Root, { displayName: "TimelineRootPart" });
 
 /** The `timeline` part: the surface itself, for a host placing its own list. */
-export const TimelineSurface = parts.Timeline;
+export const TimelineSurfacePart = parts.Timeline;
 
 /** The `icon` part: the marker's decorative slot, addressed by position. */
-export const TimelineIcon = parts.Icon;
+export const TimelineIconPart = parts.Icon;
 
 /** The `connector` part: the rail between markers, addressed by position. */
-export const TimelineConnector = parts.Connector;
+export const TimelineConnectorPart = parts.Connector;
 
 /** The `title` part: the event's title, addressed by position. */
-export const TimelineTitle = parts.Title;
+export const TimelineTitlePart = parts.Title;
 
 /** The `status` part: the status word, addressed by position. */
-export const TimelineStatus = parts.Status;
+export const TimelineStatusPart = parts.Status;
 
 /** The `description` part: the optional detail line, addressed by position. */
-export const TimelineDescription = parts.Description;
+export const TimelineDescriptionPart = parts.Description;
 
 /** The `time` part: the event's time, addressed by position. */
-export const TimelineTime = parts.Time;
+export const TimelineTimePart = parts.Time;
 
 /** The `item` part: one event's `<li>`, addressed by position. */
-export const TimelineItem = parts.Item;
+export const TimelineItemPart = parts.Item;

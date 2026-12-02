@@ -121,12 +121,12 @@ Place text or buttons around an input with `InputGroup`. Pressing the group's te
 
 ## Controlled
 
-Pass `value` and `onValueChange` to control the input. Native `onChange` still works.
+Pass `value` and `onChange` to control the input. Native `onChange` still works.
 
 ```tsx
 const [name, setName] = React.useState("Hollis Grant")
 
-<Input value={name} onValueChange={(value) => setName(value)} />
+<Input value={name} onChange={(value) => setName(value)} />
 ```
 
 See [State and Events](../state-and-events) for the shared controlled-state conventions. Input's [reasons](#reasons) tell typing, clearing, resetting and controller changes apart.
@@ -139,7 +139,7 @@ Call `details.cancel()` in the value-change callback to reject a change. The pre
 <Input
   inputMode="numeric"
   maxLength={6}
-  onValueChange={(value, details) => {
+  onChange={(value, details) => {
     if (!/^\d*$/.test(value)) details.cancel()
   }}
 />

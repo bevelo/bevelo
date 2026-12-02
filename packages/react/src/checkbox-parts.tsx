@@ -16,17 +16,17 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type CheckboxRootProps = HeadlessRootPropsOf<typeof checkboxPrimitive>;
+export type CheckboxRootPartProps = HeadlessRootPropsOf<typeof checkboxPrimitive>;
 
 const parts = createParts(checkboxPrimitive, {
   root: "div",
   indicator: "span",
 });
 
-export const CheckboxRoot = parts.Root;
+export const CheckboxRootPart = parts.Root;
 
 export const {
-  Indicator: CheckboxIndicator,
+  Indicator: CheckboxIndicatorPart,
 } = parts;
 
 /** The `indicator` part. */

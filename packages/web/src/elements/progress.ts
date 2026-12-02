@@ -1,4 +1,4 @@
-// <ui-progress> — strict custom element: label, track with bar, and value
+// <bevelo-progress> — strict custom element: label, track with bar, and value
 // parts composed in light DOM.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -7,7 +7,7 @@ import { progressPrimitive } from "@bevelo/core/primitives/progress";
 import { defineStrictElement } from "../strict/element";
 
 export const UiProgressElement = defineStrictElement(progressPrimitive, {
-  tag: "ui-progress",
+  tag: "bevelo-progress",
   bindings: {
     value: "number",
     min: "number",
@@ -32,6 +32,6 @@ export const UiProgressElement = defineStrictElement(progressPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-progress": InstanceType<typeof UiProgressElement>;
+    "bevelo-progress": InstanceType<typeof UiProgressElement>;
   }
 }

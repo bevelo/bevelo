@@ -41,8 +41,8 @@
   const split = $derived(splitOptions(tokenInputPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(tokenInputPrimitive, () => {
-    const reportTokens = split.options.onChange ?? split.options.onTokensChange;
-    const reportInput = split.options.onInput ?? split.options.onInputValueChange;
+    const reportTokens = split.options.onChange;
+    const reportInput = split.options.onInput;
     return {
       ...split.options,
       tokens,
@@ -51,12 +51,10 @@
         tokens = next;
         reportTokens?.(next);
       },
-      onTokensChange: undefined,
       onInput: (next: string) => {
         inputValue = next;
         reportInput?.(next);
       },
-      onInputValueChange: undefined,
     };
   }, _uid);
 

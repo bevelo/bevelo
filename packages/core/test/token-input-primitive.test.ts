@@ -198,16 +198,6 @@ describe("token-input primitive committing", () => {
     field.dispose();
   });
 
-  it("folds onTokensChange and onInputValueChange onto the canonical names", () => {
-    const onTokensChange = vi.fn();
-    const onInputValueChange = vi.fn();
-    const field = tokenInputPrimitive({ onTokensChange, onInputValueChange });
-    field.api.setInput("Delta");
-    expect(onInputValueChange).toHaveBeenCalledWith("Delta");
-    field.api.add("Delta");
-    expect(onTokensChange).toHaveBeenCalledWith([{ id: "delta", label: "Delta" }]);
-    field.dispose();
-  });
 });
 
 describe("token-input primitive removing", () => {

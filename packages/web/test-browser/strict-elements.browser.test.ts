@@ -50,7 +50,7 @@ describe("strict elements in a real browser", () => {
     element.setAttribute("label", "Explain");
     element.setAttribute("open", "");
     flush();
-    const portal = document.querySelector<HTMLElement>('[data-portal="ui-tooltip"]');
+    const portal = document.querySelector<HTMLElement>('[data-portal="bevelo-tooltip"]');
     expect(portal?.textContent).toContain("Explain");
     expect(portal?.getBoundingClientRect().width ?? 0).toBeGreaterThan(0);
   });
@@ -63,11 +63,11 @@ describe("strict elements in a real browser", () => {
     element.api.show();
     await new Promise((done) => setTimeout(done, 5));
     flush();
-    const opened = document.querySelector<HTMLElement>('[data-portal="ui-tooltip"] [role="tooltip"]');
+    const opened = document.querySelector<HTMLElement>('[data-portal="bevelo-tooltip"] [role="tooltip"]');
     expect(opened?.getAttribute("data-state")).toBe("open");
     await userEvent.keyboard("{Escape}");
     flush();
-    const closed = document.querySelector<HTMLElement>('[data-portal="ui-tooltip"] [role="tooltip"]');
+    const closed = document.querySelector<HTMLElement>('[data-portal="bevelo-tooltip"] [role="tooltip"]');
     expect(closed?.getAttribute("data-state")).toBe("closed");
   });
 
@@ -76,12 +76,12 @@ describe("strict elements in a real browser", () => {
     element.setAttribute("open", "");
     element.setAttribute("label", "Confirm");
     flush();
-    const portal = document.querySelector<HTMLElement>('[data-portal="ui-dialog"]');
+    const portal = document.querySelector<HTMLElement>('[data-portal="bevelo-dialog"]');
     expect(portal).not.toBeNull();
     expect(document.body.hasAttribute("inert")).toBe(false);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     flush();
-    expect(document.querySelector('[data-portal="ui-dialog"] [role="dialog"]')).not.toBeNull();
+    expect(document.querySelector('[data-portal="bevelo-dialog"] [role="dialog"]')).not.toBeNull();
   });
 
 
@@ -89,38 +89,38 @@ describe("strict elements in a real browser", () => {
     const element = mount(new UiPopoverElement());
     element.api.open();
     flush();
-    expect(document.querySelector('[data-portal="ui-popover"]')).not.toBeNull();
+    expect(document.querySelector('[data-portal="bevelo-popover"]')).not.toBeNull();
     await userEvent.keyboard("{Escape}");
     flush();
-    expect(document.querySelector('[data-portal="ui-popover"] [data-slot="popover-content"]')?.getAttribute("data-state")).toBe("closed");
+    expect(document.querySelector('[data-portal="bevelo-popover"] [data-slot="popover-content"]')?.getAttribute("data-state")).toBe("closed");
   });
 
   it("opens an uncontrolled dialog and closes it through the modal dismissal path", async () => {
     const element = mount(new UiDialogElement());
     element.api.open();
     flush();
-    const dialog = document.querySelector<HTMLElement>('[data-portal="ui-dialog"] [role="dialog"]');
+    const dialog = document.querySelector<HTMLElement>('[data-portal="bevelo-dialog"] [role="dialog"]');
     expect(dialog).not.toBeNull();
     dialog?.focus();
     expect(document.activeElement).toBe(dialog);
     await userEvent.keyboard("{Escape}");
     flush();
-    const closed = document.querySelector('[data-portal="ui-dialog"] [role="dialog"]');
+    const closed = document.querySelector('[data-portal="bevelo-dialog"] [role="dialog"]');
     expect(closed?.getAttribute("data-state")).toBe("closed");
     expect(closed?.hasAttribute("hidden")).toBe(true);
   });
 
   it("hydrates a pre-registration server tree without losing focus evidence", () => {
-    document.body.innerHTML = '<ui-browser-hydration-probe hydrate><div><button type="button">server</button></div></ui-browser-hydration-probe>';
-    const host = document.body.querySelector("ui-browser-hydration-probe") as HTMLElement;
+    document.body.innerHTML = '<bevelo-browser-hydration-probe hydrate><div><button type="button">server</button></div></bevelo-browser-hydration-probe>';
+    const host = document.body.querySelector("bevelo-browser-hydration-probe") as HTMLElement;
     const serverButton = host.querySelector("button") as HTMLButtonElement;
     serverButton.focus();
     expect(document.activeElement).toBe(serverButton);
 
     defineStrictElement(buttonPrimitive, {
-      tag: "ui-browser-hydration-probe",
+      tag: "bevelo-browser-hydration-probe",
       bindings: { label: "text" },
-      events: { onClick: "ui-click" },
+      events: { onClick: "bevelo-click" },
       compose: ({ part, slot, options }) => {
         const label = typeof options.label === "string" ? options.label : "";
         const content = part("content", slot.length > 0 ? [...slot] : []);
@@ -190,7 +190,7 @@ describe("anchored and animated strict elements in a real browser", () => {
       { value: "a", label: "Alpha" },
     ];
     const reports: unknown[] = [];
-    element.addEventListener("ui-open-change", (event) => reports.push((event as CustomEvent).detail));
+    element.addEventListener("bevelo-open-change", (event) => reports.push((event as CustomEvent).detail));
     element.setAttribute("disabled", "");
     element.setAttribute("open", "");
     flush();
@@ -239,15 +239,15 @@ describe("anchored and animated strict elements in a real browser", () => {
     ];
     flush();
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    const toast = document.querySelector<HTMLElement>('[data-portal="ui-toast"] [data-id="t1"]');
+    const toast = document.querySelector<HTMLElement>('[data-portal="bevelo-toast"] [data-id="t1"]');
     expect(toast).not.toBeNull();
     expect(toast?.getAttribute("data-state")).toBe("open");
-    const close = document.querySelector<HTMLElement>('[data-portal="ui-toast"] [data-part="close"]');
+    const close = document.querySelector<HTMLElement>('[data-portal="bevelo-toast"] [data-part="close"]');
     close?.click();
     flush();
     await new Promise((done) => setTimeout(done, 50));
     flush();
-    const closing = document.querySelector<HTMLElement>('[data-portal="ui-toast"] [data-id="t1"]');
+    const closing = document.querySelector<HTMLElement>('[data-portal="bevelo-toast"] [data-id="t1"]');
     if (closing !== null) {
       expect(closing.getAttribute("data-state")).toBe("closed");
     }
@@ -281,7 +281,7 @@ describe("select and menu dismissal fidelity", () => {
     flush();
     (element as unknown as { api: { open(): void } }).api.open();
     flush();
-    const portal = document.querySelector('[data-portal="ui-select"]');
+    const portal = document.querySelector('[data-portal="bevelo-select"]');
     expect(portal?.textContent).toContain("Fruits");
     expect(element.querySelector("[data-slot='select-carrier']")).not.toBeNull();
   });
@@ -355,8 +355,8 @@ describe("select and menu dismissal fidelity", () => {
     trigger.click();
     flush();
 
-    const panel = document.querySelector<HTMLElement>('[data-portal="ui-dialog"] [role="dialog"]');
-    const backdrop = document.querySelector<HTMLElement>('[data-portal="ui-dialog"] [data-dialog-backdrop]');
+    const panel = document.querySelector<HTMLElement>('[data-portal="bevelo-dialog"] [role="dialog"]');
+    const backdrop = document.querySelector<HTMLElement>('[data-portal="bevelo-dialog"] [data-dialog-backdrop]');
     expect(panel?.getAttribute("popover")).toBe("manual");
     expect(backdrop?.getAttribute("popover")).toBe("manual");
     expect(panel?.matches(":popover-open")).toBe(true);
@@ -364,7 +364,7 @@ describe("select and menu dismissal fidelity", () => {
 
     popTrigger.click();
     flush();
-    const popEl = document.querySelector<HTMLElement>('[data-portal="ui-popover"] [role="dialog"]');
+    const popEl = document.querySelector<HTMLElement>('[data-portal="bevelo-popover"] [role="dialog"]');
     expect(popEl?.getAttribute("popover")).toBe("manual");
     expect(popEl?.matches(":popover-open")).toBe(true);
 
@@ -388,7 +388,7 @@ describe("select and menu dismissal fidelity", () => {
     closeBtn.setAttribute("action", "confirm");
     closeBtn.textContent = "Confirm";
     let finish!: () => void;
-    closeBtn.addEventListener("ui-action", (event) => {
+    closeBtn.addEventListener("bevelo-action", (event) => {
       const detail = (event as CustomEvent<{ waitUntil(p: Promise<unknown>): void }>).detail;
       detail.waitUntil(
         new Promise<void>((resolve) => {

@@ -9,19 +9,19 @@ Steps is a progress indicator for a multi-step flow — plan, details, review. T
 
 ## Usage
 
-`items` is the `StepItem` list in order. `current` is the id of the active step — everything before it renders as complete, everything after as upcoming. `orientation` is `"horizontal"` or `"vertical"`, `onSelect` reports a step the user activates (click/Enter on a reachable step), `label` names the list, and `disabled` is not a prop — reachability is the host's call through `onSelect`.
+`items` is the `StepItem` list in order. `current` is the id of the active step — everything before it renders as complete, everything after as upcoming. `orientation` is `"horizontal"` or `"vertical"`, `@select` reports a step the user activates (click/Enter on a reachable step), `label` names the list, and `disabled` is not a prop — reachability is the host's call through `@select`.
 
-```tsx
+```vue
 <Steps
   label="Checkout"
-  items={[
-    { id: "cart", label: "Cart" },
-    { id: "shipping", label: "Shipping" },
-    { id: "payment", label: "Payment" },
-    { id: "review", label: "Review" },
-  ]}
+  :items="[
+    { id: 'cart', label: 'Cart' },
+    { id: 'shipping', label: 'Shipping' },
+    { id: 'payment', label: 'Payment' },
+    { id: 'review', label: 'Review' },
+  ]"
   current="shipping"
-  onSelect={(id) => goTo(id)}
+  @select="(id) => goTo(id)"
 />
 ```
 
@@ -31,7 +31,7 @@ Steps is React-only today; the snippet shows the React API.
 
 ## Order Is the State
 
-There is no `completed` array — a step is complete because it comes before `current` in `items`. `onSelect` fires when the user activates a step; whether that step is reachable (can the user jump back to cart from payment?) is the host's decision in the handler. `orientation` flips the layout without changing the semantics.
+There is no `completed` array — a step is complete because it comes before `current` in `items`. `@select` fires when the user activates a step; whether that step is reachable (can the user jump back to cart from payment?) is the host's decision in the handler. `orientation` flips the layout without changing the semantics.
 
 ## Keyboard
 
