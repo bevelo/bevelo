@@ -8,7 +8,7 @@
 
 import { defineComponent } from "vue";
 import { radioPrimitive } from "@bevelo/core";
-import type { PrimitiveRadioItem } from "@bevelo/core";
+import type { PrimitiveRadioApi, PrimitiveRadioItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
 import { descriptionNodes, isDescriptionList } from "./describe";
@@ -36,12 +36,21 @@ export const Radio = defineComponent({
     indicator: { type: Array, default: () => [] },
     items: { type: Array, default: () => [] },
     name: { type: String, required: false },
+    /** The id of a form elsewhere in the page that the hidden radios join. */
+    form: { type: String, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  setup(props, { attrs, slots, expose }) {
     const handle = usePrimitive(radioPrimitive, schema.bind(props, () => ({
       indicator: (props.indicator as readonly Child[]).length > 0,
     })));
+    const kernel = handle.api as PrimitiveRadioApi;
+    expose({
+      api: {
+      ...kernel,
+      setValue: (next: string | null) => kernel.select(next ?? ""),
+    },
+    });
 
     return () => {
       const items = props.items as readonly PrimitiveRadioItem[];
@@ -59,7 +68,7 @@ export const Radio = defineComponent({
           item.icon === undefined || item.icon.length === 0 ? undefined : (descriptionNodes(item.icon)),
           address,
         );
-        const text = renderPart(handle, "label-text", { key: "text" }, item.label, address);
+        const text = renderPart(handle, "label-text", { key: "text" }, slots.item?.({ item, index }) ?? item.label, address);
         const description = renderPart(
           handle,
           "description",
@@ -76,7 +85,7 @@ export const Radio = defineComponent({
         );
       });
       const inputs = items.map((item, index) =>
-        hiddenInputPart(handle, "input:" + item.value, { index }),
+        hiddenInputPart(handle, "input:" + item.value, { index }, props.form === undefined ? undefined : { form: props.form }),
       );
       const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [...rows, ...inputs]);

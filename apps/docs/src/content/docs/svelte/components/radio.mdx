@@ -63,6 +63,18 @@ An item's `icon` renders before the label inside an aria-hidden `data-icon` wrap
 <ComponentExample name="radio/custom-marks"
   caption={"indicator replaces the drawn circle for every radio in the group with the host's content, and an item's icon renders before its label. Both slots are aria-hidden, so the labels still name their radios: the mark never speaks, and each radio is read once."} />
 
+## Forms, Item Content and the Imperative API
+
+With `name` set, each radio renders a hidden radio input; `form` joins them to a form elsewhere in the page. The `item` snippet renders a radio's content in place of its label.
+
+The component exports `api()`: the primitive's `value()`, `focused()`, `select(value)`, `step(direction)` and `jump(to)`, plus `setValue(value)`, which chooses a value the way a click does.
+
+```svelte
+<Radio bind:this={size} label="Size" {items} name="size" form="order">
+  {#snippet item(row)}<strong>{row.label}</strong>{/snippet}
+</Radio>
+```
+
 ## Keyboard
 
 <ComponentTable component="radio" />

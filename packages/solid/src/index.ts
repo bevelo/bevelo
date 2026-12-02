@@ -81,7 +81,7 @@ export { Popover } from "./popover";
 export type { PopoverProps } from "./popover";
 export { Progress } from "./progress";
 export type { ProgressProps } from "./progress";
-export { Radio } from "./radio";
+export { Radio, createRadioGroupController } from "./radio";
 export type { RadioProps } from "./radio";
 export { Rating, createRatingController } from "./rating";
 export type { RatingProps } from "./rating";

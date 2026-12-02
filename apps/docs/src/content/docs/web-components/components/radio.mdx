@@ -32,6 +32,18 @@ An item's `icon` renders before the label inside an aria-hidden `data-icon` wrap
 
 `indicator` replaces the drawn mark for every radio in the group — the group's mark, not a per-item value.
 
+## Forms, Item Content and the Imperative API
+
+`<bevelo-radio>` is form-associated: it submits the chosen value under its own `name`, and its `form` attribute joins it to a form elsewhere in the page. A child with `slot="item:<value>"` is that radio's content, in place of its label.
+
+The `api` getter carries the primitive's `value()`, `focused()`, `select(value)`, `step(direction)` and `jump(to)`, plus `setValue(value)`, which chooses a value the way a click does.
+
+```html
+<bevelo-radio label="Size" name="size" form="order">
+  <strong slot="item:l">Large</strong>
+</bevelo-radio>
+```
+
 ## Keyboard
 
 <ComponentTable component="radio" />
