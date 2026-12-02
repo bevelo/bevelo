@@ -2,9 +2,7 @@ import { createPreferences } from "@bevelo/react/preferences";
 import * as React from "react";
 import { frameworkIds, isFramework, type Framework } from "./framework-meta";
 
-// Ported from the reference docs' lib/preferences.ts. The reference builds on
-// @ui-sdk/core's attribute-reflecting preferences; this app's kit ships
-// createPreferences (a JSON localStorage store), so the attribute half lives
+// createPreferences is a JSON localStorage store, so the attribute half lives
 // here: every store below mirrors its value onto a data-* attribute on
 // <html>, which is what global.css's light-dark() tokens and dark: variant
 // already read. An inline script in __root sets the same attributes before
@@ -56,7 +54,7 @@ function Preferences({ children }: { children: React.ReactNode }) {
 // The server snapshot is the default, not store.get(): on the client that reads
 // localStorage, so a saved choice would hydrate-mismatch the server's HTML. The
 // live value takes over after hydration, which is the intended progressive
-// enhancement (the reference's initialState.value plays the same role).
+// enhancement.
 function usePreference<T extends string>(
   store: { get(): T; subscribe(l: () => void): () => void },
   fallback: T,

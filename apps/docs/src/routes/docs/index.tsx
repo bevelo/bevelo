@@ -8,8 +8,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 // component so the index is not a special case.
 export const Route = createFileRoute("/docs/")({
   // The page has to exist before it renders: the loader is where a slug that the
-  // content collection does not have becomes a 404 (Next's dynamicParams = false
-  // plus generateStaticParams did the same at build time).
+  // content collection does not have becomes a 404.
   loader: async () => {
     const page = source.getPage([]);
     if (page === undefined) {

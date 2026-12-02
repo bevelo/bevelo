@@ -14,11 +14,10 @@ import { remarkInstall } from "./remark-install";
 import { textBlocks } from "./text-blocks";
 
 // The macro compiles src/content/docs at build time (fumadocs-mdx/vite transforms
-// this module's defineDocs call in place, where fumadocs-mdx/next did it through
-// Next's loader), so every page is a file the reader can edit, and the sidebar,
+// this module's defineDocs call in place), so every page is a file the reader can edit, and the sidebar,
 // search index and page tree all come from the same collection.
 //
-// mdxOptions mirrors the reference docs': install blocks become package-manager
+// mdxOptions: install blocks become package-manager
 // tabs, code fences get line highlighting and text-block marks, and the GitHub
 // themes are the ones global.css's code frame was written against.
 const docs = defineDocs({

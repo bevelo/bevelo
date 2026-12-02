@@ -409,9 +409,8 @@ input[type="checkbox"].controls-input {
 }
 
 /* ---------------------------------------------------------------------------
-   The sink: filter bar, bento grid, tile frame. The tile tones are the
-   reference's set (bento.css) rebuilt on light-dark() so one stylesheet serves a
-   light and a dark page.
+   The sink: filter bar, bento grid, tile frame. The tile tones use light-dark()
+   so one stylesheet serves a light and a dark page.
    --------------------------------------------------------------------------- */
 .sink {
   --sink-paper: var(--doc-paper);
@@ -479,15 +478,6 @@ input[type="checkbox"].controls-input {
 
 .sink-count {
   margin: 0 0 0 auto;
-  font: 500 12px var(--sink-mono);
-  color: var(--sink-ink-3);
-}
-
-/* The standing count of the whole taxonomy. The bar's count follows the filter;
-   this one never moves, and it is the only place planned tiles are counted as a
-   set, because planned is a state rather than a family. */
-.sink-tally {
-  margin: 0 0 16px;
   font: 500 12px var(--sink-mono);
   color: var(--sink-ink-3);
 }
@@ -702,32 +692,6 @@ input[type="checkbox"].controls-input {
   --tile-accent: oklch(0.22 0.04 40);
 }
 
-/* A planned tile is a taxonomy slot, not a demo: the frame stays — title, family,
-   blurb, uses — and the stage goes quiet. No ground of its own, a dashed edge and
-   one badge, so the empty part of the grid reads as a promise rather than a broken
-   tile. These rules sit after the tones on purpose: every tile carries a data-tone,
-   even a planned one with nothing to colour, and at equal specificity the later
-   rule wins. */
-.tile[data-planned="true"] {
-  --tile-bg: transparent;
-  border-style: dashed;
-}
-
-.tile-stage-planned {
-  align-items: center;
-}
-
-.tile-planned-badge {
-  padding: 3px 9px;
-  border: 1px solid var(--tile-rule);
-  border-radius: 999px;
-  background: var(--tile-surface-2);
-  font: 500 10.5px/1 var(--sink-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--tile-ink-3);
-}
-
 /* ---------------------------------------------------------------------------
    The demos' shared vocabulary. Everything a demo needs to lay itself out is
    here, so a tile is markup plus the kit — no per-tile stylesheet.
@@ -897,7 +861,7 @@ input[type="checkbox"].controls-input {
 }
 
 /* ---------------------------------------------------------------------------
-   The filled planned slots. The kit has no primitive for a free canvas, a
+   Custom geometry. The kit has no primitive for a free canvas, a
    marquee grid or a mini window, so those three draw their own geometry here;
    everything inside them is still the kit's components. The classes are scoped
    to their tile and share the --tile-* ground, so a tone change carries through.
@@ -1825,9 +1789,9 @@ input[type="checkbox"].controls-input {
   color: var(--tile-ink-3);
 }
 
-/* language-scheme: the ticket is the element whose color-scheme is overridden;
+/* language-scheme: the pass is the element whose color-scheme is overridden;
    every colour inside it is the kit's own light-dark() token. */
-.sc-ticket {
+.sc-pass {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1855,7 +1819,7 @@ input[type="checkbox"].controls-input {
 }
 
 /* ---------------------------------------------------------------------------
-   The second batch of filled slots — overlays-deploys, overlays-inbox,
+   Tile geometry for overlays-deploys, overlays-inbox,
    collections-reading-goal, collections-folder-import, motion-stickies,
    motion-frame, drag-timeline, language-typeahead, language-keyboard and
    forms-promo. Each block is one tile's own geometry; the ground, the caption and
@@ -2410,7 +2374,7 @@ input[type="checkbox"].controls-input {
 }
 
 /* ---------------------------------------------------------------------------
-   sink batch four: the two overlays demos, the credits split and the release
+   The two overlays demos, the credits split and the release
    carousel, the day rail and the palette, the band, the seat grid and the stop
    list. Each block is scoped to its own prefix and reads only --tile-* so it
    paints on every tone.
@@ -3218,7 +3182,7 @@ input[type="checkbox"].controls-input {
 }
 
 /* ---------------------------------------------------------------------------
-   Sink batch five: the demos added with the timeline/reorder primitives.
+   The timeline and reorder demos.
    --------------------------------------------------------------------------- */
 
 /* forms-seat-map: four rows of six seats, one tab stop. */
@@ -3631,9 +3595,8 @@ input[type="checkbox"].controls-input {
 }
 
 /* ---------------------------------------------------------------------------
-   Sink batch six: the overlays and collections demos built out of the compound
-   surfaces instead of the reference's own popup, positioning and inline-edit
-   engines. Panel content is portalled outside the tile, so anything inside a
+   The overlays and collections demos built out of the compound surfaces.
+   Panel content is portalled outside the tile, so anything inside a
    popover or dialog reads the page's --doc-* tokens rather than --tile-*.
    --------------------------------------------------------------------------- */
 

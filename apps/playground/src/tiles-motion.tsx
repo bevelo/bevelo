@@ -1,13 +1,10 @@
-// Motion, drag and language tiles filled from the reference sink.
+// Motion, drag and language tiles.
 //
-// These ten tiles are the ones the reference builds on primitives this kit did
-// not have when the sink was ported. Since then the gesture recogniser, the
+// Almost every demo below is composition over the gesture recogniser, the
 // multi-container board maths, the reorder helpers, the autoscroll policy, the
-// spring animation and the grid engine landed, so almost every demo below is
-// composition: a pointer sensor reduced to drag events, one pure helper per
-// question, and the kit's motion for the landing. Only the sheet adds something
-// new - two pure text conversions, in @bevelo/core's foundation/cells, because a
-// cell range is data rather than interaction and belongs with the other maths.
+// spring animation and the grid engine: a pointer sensor reduced to drag events,
+// one pure helper per question, and the kit's motion for the landing. The sheet
+// uses the two pure text conversions in @bevelo/core's foundation/cells.
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {

@@ -1,9 +1,8 @@
 "use client";
 
-// Ported from the reference docs' mobile-nav.tsx, adapted: the reference's
-// popover anchors a full-height panel to the header through its positioning
-// engine; this app's kit popover anchors to its trigger only, so the panel is
-// a fixed layer under the header with the same box, scroll and dismissal.
+// The phone navigation. The kit's popover anchors to its trigger only, so the
+// panel is a fixed layer under the header with its own box, scroll and
+// dismissal.
 // The page tree loads lazily - importing it statically would pull every MDX
 // body into the root chunk for the home page's benefit.
 

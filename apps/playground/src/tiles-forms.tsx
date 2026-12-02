@@ -1,24 +1,17 @@
-// The forms and drag tiles the sink's planned list still held, written as a
-// fragment so parallel work never shares a module: the lead imports this file's
-// tiles into apps/playground/src/tiles.tsx and deletes the matching planned
-// entries (forms-passport, forms-ticket-name, forms-payment-method,
-// forms-airlines, drag-toasts).
+// More forms and drag tiles (forms-passport, forms-booking-name,
+// forms-payment-method, forms-airlines, drag-toasts); tiles.tsx merges them
+// into its families.
 //
-// Every demo here is a composition of primitives that already exist; no new
-// primitive was added. The toast tile is @bevelo/dnd's pointer sensor plus
+// Every demo here is a composition of the kit's primitives. The toast tile is @bevelo/dnd's pointer sensor plus
 // @bevelo/motion's animate. The form tiles use the sink's own field pattern
 // (FormField below, the same markup as tiles.tsx's TileField, plus a hint and an
 // error that can be wired to the control's describedBy).
 //
-// Field is NOT usable here, and that is why the reference's Field wrappers were
-// dropped rather than ported: Field's children are a description channel
-// (a description list, not a React slot), so a kit control as a React child
-// throws UnsupportedContentError from toChildren. The recorded blocker
-// ("FieldLabel / FieldError parts") therefore survives in one form: this kit's
-// Field needs a description-shaped host control, and the demos need React
+// Field is not usable here: Field's children are a description channel (a
+// description list, not a React slot), so a kit control as a React child
+// throws UnsupportedContentError from toChildren. The demos need React
 // components, so the caption/hint/error composition is a small local helper
-// instead. The multiple-Combobox blocker is stale - TokenInput is the chips
-// control this kit ships. bindDrag/dragThreshold/scrubTo are not needed:
+// instead. TokenInput is the chips control for a multiple-value pick, and
 // createPointerSensor plus animate express the swipe.
 //
 // Styles live in ./tiles-forms.css and are scoped to .ff-* and .dg-* classes.
@@ -125,8 +118,8 @@ function Passport() {
 }
 
 /* ---------------------------------------------------------------------------
-   forms-ticket-name: a controlled Input under its caption, where Reset restores
-   the name the ticket was saved with. The message ids are predictable because
+   forms-booking-name: a controlled Input under its caption, where Reset restores
+   the name the booking was saved with. The message ids are predictable because
    the field is given an explicit id, so the control's describedBy names the hint
    and the error it is actually showing.
    ------------------------------------------------------------------------- */
@@ -140,19 +133,19 @@ function TicketName() {
 
   const trimmed = name.trim();
   const error = trimmed === "" ? "Required" : TICKET_NAMES.test(trimmed) ? "" : "Letters only";
-  const describedBy = "forms-ticket-name-hint" + (error === "" ? "" : " forms-ticket-name-error");
+  const describedBy = "forms-booking-name-hint" + (error === "" ? "" : " forms-booking-name-error");
 
   return (
     <div className="tile-form">
       <FormField
-        id="forms-ticket-name"
-        label="Name on ticket"
+        id="forms-booking-name"
+        label="Name on booking"
         hint="Exactly as printed in your passport."
         error={error}
       >
         <Input
-          label="Name on ticket"
-          id="forms-ticket-name"
+          label="Name on booking"
+          id="forms-booking-name"
           describedBy={describedBy}
           value={name}
           autocomplete="name"
@@ -240,7 +233,7 @@ function PaymentMethod() {
 
 /* ---------------------------------------------------------------------------
    forms-airlines: TokenInput is where this kit puts a multiple-value pick with
-   chips; the reference's chip-taking Combobox is the same demo, composed.
+   chips.
    The host owns the token list, so the four-airline cap is applied here.
    ------------------------------------------------------------------------- */
 
@@ -594,8 +587,7 @@ function Toasts() {
 }
 
 /* ---------------------------------------------------------------------------
-   The tiles. Titles and blurbs are the planned slot's own, so the grid reads
-   the same before and after the fill.
+   The tiles.
    ------------------------------------------------------------------------- */
 
 export const tiles: readonly Tile[] = [
@@ -608,7 +600,7 @@ export const tiles: readonly Tile[] = [
     Demo: Passport,
   },
   {
-    id: "forms-ticket-name",
+    id: "forms-booking-name",
     title: "Match your passport.",
     blurb: "Reset brings back the saved name.",
     family: "forms",

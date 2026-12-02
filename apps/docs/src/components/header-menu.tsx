@@ -1,9 +1,6 @@
 "use client";
 
-// Ported from the reference docs' header-menu.tsx. The reference drives its
-// dropdown with a navigation-menu primitive; this app's kit has none that
-// matches, so the panel opens on hover and focus-within - the same moments the
-// reference's does - with the reference's exact classes.
+// The header's section dropdown. The panel opens on hover and focus-within.
 
 import { cn } from "cn";
 import { FrameworkCheck, useSection } from "@/components/site-preferences";

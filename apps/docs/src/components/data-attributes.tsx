@@ -4,12 +4,11 @@ import contract from "@/generated/reference/data-attributes.json";
  * The data-attributes page: the data-* and aria-* contract, per component, plus
  * the parts each component names with data-part.
  *
- * Ported from apps/docs/src/lib/data-attributes.ts and its page (the Vite docs
- * app). The authored half - what an attribute is for, and the families the page
- * groups them into - is that module's, imported by scripts/generate-reference.mjs
- * and written to src/generated/reference/data-attributes.json, so the two docs
- * surfaces cannot describe one attribute two ways. The part list is derived from
- * the component sources the same way the Vite page's is.
+ * The authored half - what an attribute is for, and the families the page
+ * groups them into - lives in scripts/data-attributes.ts, which
+ * scripts/generate-reference.mjs writes to
+ * src/generated/reference/data-attributes.json. The part list is derived from
+ * the component sources.
  */
 
 interface FamilyRow {

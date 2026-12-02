@@ -1,7 +1,7 @@
 import data from "@/generated/registry.json";
 
 /**
- * The registry as data, for Server Components.
+ * The registry as data.
  *
  * @bevelo/examples holds both a component's prose and the render function for
  * every variant. Importing it would drag the framework adapters into whatever

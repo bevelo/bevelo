@@ -14,8 +14,8 @@
 // that throws shows the error, because a blank page is the one answer that is
 // never true.
 
-// The kit's tokens, the examples' layout classes, then the reference kit's
-// example style layer (tokens, base and per-component rules, scoped to
+// The kit's tokens, the examples' layout classes, then the examples' style
+// layer (tokens, base and per-component rules, scoped to
 // [data-example] - the stage is the scope), then this app's chrome.
 import "@bevelo/styles/tokens.css";
 import "./experiments.css";

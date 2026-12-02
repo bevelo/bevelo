@@ -57,10 +57,6 @@ A modal `pushLayer` uses the last three for you; a component that manages its ow
 - **No component calls `announce` yet.** Toast renders its own `role="status"` live regions; the attaching layer is the only caller of the platform announcer. A component that needs to speak has the API, and no example demonstrates it.
 - **Portal root is shared on purpose**, so a host that must place one panel in a different stacking context does it with `setLayerRoot`, not per component.
 
-## Where this differs from the reference
-
-The reference splits the same responsibilities between a popup behaviour, a focus module and its primitive's teardown. Here every document-level decision is in one module with a uniform restore contract, which is why a dialog and an attached behaviour cannot disagree about what "the top layer" means.
-
 ## Read next
 
 - [Popups](/docs/core/behaviors/popups) — the positioning engine that goes with the layer stack.

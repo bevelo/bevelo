@@ -3,8 +3,7 @@ import * as core from "@bevelo/core";
 /**
  * A component's API table, from its runtime prop schema.
  *
- * Ported from apps/docs/src/lib/reference.ts (the Vite app): a component
- * declares its props as a runtime schema (defineComponent's factory.props),
+ * A component declares its props as a runtime schema (defineComponent's factory.props),
  * which is the same declaration its TypeScript type is derived from. Reading
  * the schema is the only way this app can produce the table without a
  * TypeScript checker at build time, and a prop cannot be in one and missing
@@ -59,9 +58,9 @@ function primitiveFor(component: string): {
       readonly defaults?: Record<string, unknown>;
     };
   }
-  const legacy = rec[exportNameFor(component)];
-  return typeof legacy === "function"
-    ? (legacy as { readonly props?: Record<string, PropEntry> })
+  const factory = rec[exportNameFor(component)];
+  return typeof factory === "function"
+    ? (factory as { readonly props?: Record<string, PropEntry> })
     : undefined;
 }
 

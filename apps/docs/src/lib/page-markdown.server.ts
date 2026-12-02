@@ -5,8 +5,8 @@ import { frameworkVariantSource, reactVariantSource } from "./frameworks";
 import { referenceRows } from "./props";
 import { registryComponent, registryComponents, type RegistryComponent } from "./registry";
 
-// Every docs page as Markdown, served at its own URL plus ".md" by the route
-// under app/md and the rewrite in next.config.mjs. The component pages are
+// Every docs page as Markdown, served at its own URL plus ".md" by the /md
+// routes and the rewrite in src/server.ts. The component pages are
 // generated from the registry, so their Markdown expands the same examples,
 // keyboard rows, notes and props the page renders instead of printing the JSX
 // tags its .mdx file holds. The authored pages are their own Markdown with the

@@ -46,10 +46,6 @@ The image cropper is the component that owns the interaction: the pointer sensor
 - `dataUrlBytes` counts the payload, not any image header semantics: it answers "how many bytes would this decode to", not "is this a valid PNG".
 - There is no colour-profile or EXIF handling anywhere in the kit.
 
-## Where this differs from the reference
-
-The reference keeps crop geometry inside its image behaviour; here it is a package-visible function a host can call from a form validator or a thumbnail layout. The cropper still owns the pointer gesture and the DOM.
-
 ## Read next
 
 - [Colour](/docs/core/color) — the other foundation a picker needs.

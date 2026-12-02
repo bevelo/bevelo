@@ -63,10 +63,6 @@ Tooltip, hover-card and menu submenus do not own timers: they accept a `schedule
 - **`toast` is the exception**: it is not a layer, it renders its own `role="status"` live regions in a portalled stack, and its dismissal is host-owned.
 - **No collision avoidance beyond flip-and-clamp.** An anchored panel may still overlap its anchor when the viewport is smaller than the panel; there is no resize/shrink strategy.
 
-## Where this differs from the reference
-
-The reference's `createPopup` bundles positioning, dismissal, focus and trigger wiring as one behaviour. Ours keeps positioning and platform separate and makes each overlay component compose them, which is why the same engine serves a dialog, a tooltip and a colour picker's panel — and why there is no one function a host calls to get "a popup".
-
 ## Read next
 
 - [Platform](/docs/core/platform) — the layer stack in full.

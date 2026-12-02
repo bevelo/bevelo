@@ -1,7 +1,6 @@
 import Link from "fumadocs-core/link";
 
-// Ported from the reference docs' component-grid.tsx Card: the one card a
-// docs page links with - a hairline ring on the canvas, title over a clamped
+// The one card a docs page links with - a hairline ring on the canvas, title over a clamped
 // description. Cards is the two-column grid it sits in.
 function Card({
   title,

@@ -1,11 +1,9 @@
 "use client";
 
-// Ported from the reference docs' search.tsx. The kit's compound Dialog owns
-// the modal, the layer and the dismissal; the command list is this file's own
-// markup with the reference's classes, because the kit's Command is a
-// data-driven component with a different contract than the reference's parts.
-// The panel's box itself is styled in global.css through [data-chrome="search"],
-// the same discrimination the reference's className gave it.
+// The kit's compound Dialog owns the modal, the layer and the dismissal; the
+// command list is this file's own markup, because the kit's Command is a
+// data-driven component and the list here composes its own parts.
+// The panel's box itself is styled in global.css through [data-chrome="search"].
 
 import {
   Command,
@@ -50,7 +48,7 @@ function Highlighted({ text }: { text: string }) {
 }
 
 // The dialog's open value lives outside React's tree so the header's trigger
-// and the mobile header's can both reach it, like the reference's module store.
+// and the mobile header's can both reach it.
 let searchOpen = false;
 const searchListeners = new Set<() => void>();
 
@@ -161,7 +159,7 @@ function Search() {
     }
   }, [open]);
 
-  // mod+k opens the dialog from anywhere, like the reference's DialogShortcut.
+  // mod+k opens the dialog from anywhere.
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {

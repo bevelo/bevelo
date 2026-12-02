@@ -8,7 +8,7 @@ import ts from "typescript";
 // for the client; the client's half of the same data is the generated map in
 // src/generated/example-data/.
 
-// The reference kit keeps one example per variant per framework under
+// The examples package keeps one example per variant per framework under
 // examples/components/<name>/<framework>/<variant>.<ext>. The React tree is
 // generated from the authored modules (examples/src/components/<name>.tsx) as
 // thin references, so React's code is read out of the module that owns the

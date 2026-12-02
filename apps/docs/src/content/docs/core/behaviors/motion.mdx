@@ -44,10 +44,6 @@ The usual approach waits for `transitionend` to unmount an exiting element. That
 - **No motion-reduced policy object in components.** Components that animate take a `reducedMotion` prop (drawer) or ask for the OS preference themselves (carousel); there is no shared policy input.
 - **No spring-driven component.** Springs are used nowhere in the shipping set yet; the components that animate use easings.
 
-## Where this differs from the reference
-
-The reference animates with CSS transitions and waits for events; this package rejects that for the reasons above and makes time a parameter. The cost is that the finishing work — presence in overlays, FLIP in lists — is still ahead of the components, where the reference already has it.
-
 ## Read next
 
 - [Drag and drop](/docs/core/behaviors/drag-and-drop) — the settle animation.

@@ -43,10 +43,6 @@ Three decisions the component makes, and they are visible in its markup:
 - **No grouping inside a virtual list.** Group headers are not pinned or height-accounted; `headers.ts` exists for the table's band, not for a list.
 - **No bidirectional list component.** `createWindow` supports growth at both ends; no component uses it.
 
-## Where this differs from the reference
-
-The reference's lists behaviour is a helper over its collection primitive. Ours splits the window maths into a package, so a host can virtualise its own markup without adopting a component, and keeps the selection/option model with the listbox family.
-
 ## Read next
 
 - [Trees](/docs/core/behaviors/trees) — a flattened hierarchy over the same row idea.

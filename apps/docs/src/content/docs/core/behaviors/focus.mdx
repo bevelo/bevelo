@@ -77,10 +77,6 @@ See [Platform](/docs/core/platform) for the full contract.
 
 `nearestInDirection`/`spatialMove` choose the candidate in a physical direction from a set of rects, with a reading-direction swap as an explicit option (direction policy is the caller's). No shipping component uses them yet; they exist for a canvas or board a host builds on this kernel.
 
-## Where this differs from the reference
-
-The reference's focus behaviour is created inside each primitive and stores the focused slot in the primitive's state. Here the engines are DOM utilities with no state and no component: a component calls `refresh()` after a patch, and the grid engine is pure enough to test a whole keyboard contract without mounting anything. The known gap is the reverse of that: several components still keep their own element map for focus instead of one of these engines (the migration and its acceptance criteria are in `docs/specs/roving-consolidation.md`).
-
 ## Read next
 
 - [Popups](/docs/core/behaviors/popups) — dismissal and focus trapping together.

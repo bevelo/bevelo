@@ -1,10 +1,8 @@
 /**
  * The data-* and aria-* contract, per component.
  *
- * Derived from the reference data-attributes contract, which pairs
- * each part of each primitive with the attributes it carries and what they mean.
- * That file imports the primitives and reads their parts at build time; here the
- * attribute names are extracted from packages/core/src/components (see the note
+ * Pairs each part of each primitive with the attributes it carries and what
+ * they mean. The attribute names are extracted from packages/core/src/components (see the note
  * above COMPONENT_ATTRIBUTES) and the meanings are authored, because a name is a
  * fact and "what it is for" is a decision.
  *

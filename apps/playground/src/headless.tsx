@@ -4,7 +4,7 @@ import { buttonPrimitive, switchPrimitive } from "@bevelo/core";
 import { createParts } from "@bevelo/react/headless";
 import "./headless.css";
 
-// Exactly the UI SDK shape: a primitive and the tags its parts render as.
+// A primitive and the tags its parts render as.
 // Everything below is host-owned React; core supplies state, attrs and api.
 const Switch = createParts(switchPrimitive, {
   root: "button",

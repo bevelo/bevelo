@@ -39,10 +39,6 @@ The avatar is the one component that currently imports this module: its fallback
 - `truncate`, `formatBytes`, `pluralise` and `formatList` have **no component consumer yet**. They are the module a host imports when it needs the same decision the kit would make — a file list, a table cell, a status line — and they are tested in `packages/core/test`. That is a gap in reuse, not in behaviour: the functions are complete.
 - There is **no text search/ranking module**. Filtering lives with the widgets that own it: `defaultOptionFilter` (combobox), `defaultCommandFilter` (command), `defaultAutocompleteFilter` (autocomplete) and the listbox's prefix typeahead. A host that needs one ranked filter across all of them has to compose them itself.
 
-## Where this differs from the reference
-
-The reference's Text page is also a search module: `fuzzyScore` ranks names and keywords for a picker. We have no ranking primitive; each filtering widget owns its own match and they agree on the contract (a filter is a function from a query and an item to a match) rather than on an implementation.
-
 ## Read next
 
 - [Numbers](/docs/core/number) — the numeric sibling.

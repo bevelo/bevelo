@@ -15,7 +15,7 @@ export interface FixtureExample {
   /** The component's directory under examples/components, e.g. "button". */
   component: string;
   framework: Framework;
-  /** The variant the fixture shows, e.g. "basic" - the ported one for a component that has ports. */
+  /** The variant the fixture shows, e.g. "basic". */
   variant: string;
   /** The variant's label, e.g. "Basic". */
   title: string;

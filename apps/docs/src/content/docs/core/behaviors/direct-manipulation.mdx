@@ -52,10 +52,6 @@ Both take a pointer sensor rather than raw listeners: a press is `pending` until
 - **Pinch is not wired.** The gesture recogniser reports it; no control zooms by pinch.
 - **Pointer capture is per component.** The carousel deliberately captures only once a slide gesture is known, so a click on its buttons still lands; that decision is not a shared policy.
 
-## Where this differs from the reference
-
-The reference groups pointer-to-value under a direct-manipulation behaviour with shared move/resize primitives. Ours keeps each control's mapping with the control, and exports the pure part when a host could reasonably reuse it. The trade is consistency of API for a smaller core.
-
 ## Read next
 
 - [Drag and drop](/docs/core/behaviors/drag-and-drop) — the sensors used here.

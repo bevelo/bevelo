@@ -116,10 +116,6 @@ Both adapters own nothing about the tree:
 - **React** creates the instance in `usePrimitive` and renders each part with `usePart`: the part's attributes map onto a React element, the listeners React cannot carry are attached through a stable ref, and `instance.version()` is the subscription that re-renders on state change. The server pass maps the same part data onto React elements without creating listeners.
 - **Custom elements** create the instance on connect, render the parts into real elements through the description renderer, and map attributes/properties onto `update()`.
 
-## Where this differs from the reference
-
-The reference's renderer renders _slots_: a primitive declares parts and the adapter decides which element each part becomes. Here the description is the DOM: a component names its tag and its parts are real children carrying `data-part` (and the reference-compatible `data-slot`). A host that must choose the element uses the React primitive layer, which reads a part's attributes and listeners off the rendered element rather than re-rendering it.
-
 ## Read next
 
 - [Style a component](/docs/core/kernel/style-a-component) — why the description carries attributes rather than classes.

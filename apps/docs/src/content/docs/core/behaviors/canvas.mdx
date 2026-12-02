@@ -36,16 +36,12 @@ The **table** is the grid component: rows, columns, a header band, selection and
 
 ## Honest gaps
 
-This is the largest of the behaviour gaps, and it is worth naming precisely what the reference has that we do not:
+This is the largest of the behaviour gaps:
 
-- **No viewport behaviour.** The reference's `createViewport` is `{ x, y, zoom }` with pan (wheel/drag), keyboard pan, and a transform written onto a world element. We have the *clamped* version of that maths inside the image cropper (and `foundation/image`), but no general viewport module and no component that pans a canvas.
-- **No node connection.** The reference's `createConnect` drags a connection between ports. Nothing here models nodes, ports or edges; `dnd` gives the drag session and `spatial` gives nearest-in-direction, which are the ingredients, not the behaviour.
+- **No viewport behaviour.** Nothing in core models `{ x, y, zoom }` with pan (wheel/drag), keyboard pan, and a transform written onto a world element. We have the *clamped* version of that maths inside the image cropper (and `foundation/image`), but no general viewport module and no component that pans a canvas.
+- **No node connection.** Nothing in core drags a connection between ports or models nodes, ports or edges; `dnd` gives the drag session and `spatial` gives nearest-in-direction, which are the ingredients, not the behaviour.
 - **No drawing or hit-testing.** No canvas element, no scene graph, no selection marquee.
 - **`cells` has no component consumer.** It is tested directly and exported for a sheet-like host.
-
-## Where this differs from the reference
-
-The reference treats a canvas as a behaviour with a viewport and connections. Ours supplies the geometry, the two-axis keyboard and the drag primitives, and stops there — a host that builds a board composes them, and the missing pieces are the viewport transform and the connection model.
 
 ## Read next
 

@@ -1,7 +1,6 @@
 import { registryComponent } from "@/lib/registry";
 
-// Ported from apps/docs/src/main.tsx: the keyboard table and the notes list are
-// the registry's, not prose kept in step by hand. A component that ships a key
+// The keyboard table and the notes list are the registry's, not prose kept in step by hand. A component that ships a key
 // binding documents it here, and a note cannot exist on a page without existing
 // in the entry the examples are written next to.
 

@@ -103,10 +103,6 @@ import type { Placement } from "../engines/positioning";
 
 The tabs example is the other half for contrast: the same roving and ARIA contract, but rendered by a component that owns its DOM. `bindTabs` above is the same contract bound to markup you already have.
 
-## Where this differs from the reference
-
-The reference composes behaviours *inside* a primitive: `createPopup`, `createRovingFocus` and `createConnect` are created in `api` and wired to the primitive's slots, so the composition lives in the definition's spawn function. Here composition is plain module use: a primitive owns the decisions, a binding imports the engines and calls them, and a host that wants behaviour on its own markup binds the catalog behavior or composes the same engines directly. Nothing about the composition is declared twice — but there is also no runtime registry of behaviours a host can assemble from strings.
-
 ## Read next
 
 - [Getting started](/docs/getting-started) — the two ways to use a component.

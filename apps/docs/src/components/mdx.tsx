@@ -7,7 +7,6 @@ import {
   FrameworkTabs,
   StyleTabs,
 } from "@/components/code-tabs";
-import { ChangelogPosts } from "@/components/changelog-posts";
 import { Pre } from "@/components/code";
 import { Collapsible } from "@/components/collapsible";
 import { ComponentExample } from "@/components/component-example";
@@ -31,7 +30,7 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import type { ComponentProps, ReactNode } from "react";
 
-// Ported from the reference docs' mdx.tsx: every element MDX renders, styled
+// Every element MDX renders, styled
 // here instead of with a prose plugin. The kit's own components
 // (<ComponentExample>, <PropsTable>, ...) keep their mappings below.
 
@@ -218,7 +217,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
         {children}
       </Frame>
     ),
-    // remark-npm's install blocks and the guide tabs, as the reference maps them.
+    // remark-npm's install blocks and the guide tabs.
     CodeBlockTabs,
     CodeBlockTabsList,
     CodeBlockTabsTrigger,
@@ -233,7 +232,6 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     ComponentIndex,
     CoreEntries,
     CoreExports,
-    ChangelogPosts,
     Collapsible,
     StylingNote,
     ComponentMeta,

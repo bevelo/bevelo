@@ -2,8 +2,7 @@ import type { ReactElement } from "react";
 import { registryComponent } from "@/lib/registry";
 
 /**
- * A component page's header and meta, presented the way the reference's
- * component pages do: the title carries the package subpath as a chip, the
+ * A component page's header and meta: the title carries the package subpath as a chip, the
  * description sits under it, and the meta line is a row of links - the APG
  * pattern the component follows, its example count and its keyboard count.
  *
@@ -72,18 +71,13 @@ const linkClass =
   "text-muted-foreground underline decoration-muted-foreground/45 underline-offset-[3px] outline-none transition-colors hover:text-foreground hover:decoration-foreground/50 focus-visible:text-foreground";
 
 /**
- * A component page's title, package chip and description. The page renders it
- * instead of DocsTitle/DocsDescription so the chip can sit beside the title, as
- * on the reference's pages.
- */
-/**
- * The component page's title block.
+ * The component page's title and package chip. The page renders it instead of
+ * DocsTitle so the chip can sit beside the title.
  *
- * Split in two because the reference's header rows them differently: the h1 and the package
- * chip sit in a flex row beside the prev/next buttons (docs-page owns that row), and the
- * description hangs under both. Passing one opaque node made the whole block — description
- * included — a flex item against those buttons, so the title column lost 80px to them on
- * every page.
+ * The description is a separate component: the h1 and the package chip sit in a
+ * flex row beside the prev/next buttons (docs-page owns that row), and the
+ * description hangs under both. One node would make the description a flex item
+ * against those buttons and narrow the title column.
  */
 export function ComponentTitle({
   component,
@@ -95,9 +89,7 @@ export function ComponentTitle({
   const doc = registryComponent(component);
   if (doc === undefined) return null;
   // A fragment, not a flex wrapper: docs-page owns the title row and puts this beside the
-  // prev/next pair. Wrapping here produced `div.flex > div.flex > h1`, which measured 240px
-  // tall on pages with a long description against the reference's 71 — a flex box inside a
-  // flex box splits the row twice.
+  // prev/next pair. A flex box inside a flex box would split the row twice.
   return (
     <>
       <h1 className="min-w-0 text-[28px]! leading-tight! font-medium! tracking-[-0.02em]! text-foreground! text-balance">
@@ -110,7 +102,7 @@ export function ComponentTitle({
   );
 }
 
-/** The description under the title row, at the reference's measure. */
+/** The description under the title row. */
 export function ComponentDescription({ component }: { component: string }): ReactElement | null {
   const doc = registryComponent(component);
   if (doc === undefined) return null;

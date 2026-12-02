@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Generates src/generated/reference/core-exports.json: every export of
 // @bevelo/core with its JSDoc signature, grouped by source layer, plus the
-// docs entry each package.json subpath maps to. Ported from the reference
-// docs' lib/core-exports.ts, moved to build time so the pages stay synchronous.
+// docs entry each package.json subpath maps to. It runs at build time so the
+// pages stay synchronous.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -208,7 +208,7 @@ const entries = Object.keys(pkg.exports)
     };
   });
 
-// The layers with the most exports, for the reference page's section order.
+// The layers with the most exports, for the API page's section order.
 const layers = [...new Set(exports.map((entry) => entry.layer))].sort(
   (a, b) => exports.filter((e) => e.layer === b).length - exports.filter((e) => e.layer === a).length,
 );

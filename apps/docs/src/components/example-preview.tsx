@@ -4,7 +4,6 @@ import { ChevronRightIcon } from "lucide-react";
 import * as React from "react";
 import { preloadModule } from "react-dom";
 
-// Ported from the reference kit's apps/docs/components/example-preview.tsx.
 // The docs serve each example as its own compiled module under
 // public/examples/<framework>/ (scripts/build-examples.mjs), so the docs app
 // never bundles the examples: a frame imports the example's module and the

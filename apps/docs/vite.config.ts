@@ -9,29 +9,17 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
 /**
- * What next.config.mjs used to say, said to Vite instead.
+ * The docs site's Vite config.
  *
- * Three things moved here rather than being dropped:
+ * Vite's module graph follows the workspace packages through their own
+ * package.json exports (they ship TypeScript source) and compiles them with the
+ * rest of the app, so the monorepo needs no configuration. The ".md" rewrite
+ * (every page as Markdown at its own URL) is a request-level concern and lives
+ * in src/server.ts, TanStack Start's server entry.
  *
- * - `turbopack.root` -> nothing. Vite's module graph follows the workspace
- *   packages through their own package.json exports (they ship TypeScript
- *   source), and the app is free to read files above its own root, so the
- *   monorepo needs no configuration.
- * - `transpilePackages` -> nothing. That list existed because Next compiles
- *   node_modules through its own loader; Vite compiles the linked workspace
- *   packages with the rest of the app by default, which is why they can stay
- *   TypeScript.
- * - `rewrites` (every page as Markdown at its own URL plus ".md") -> src/server.ts.
- *   A rewrite is a request-level concern and TanStack Start's server entry is
- *   where request-level concerns live.
- *
- * fumadocs-mdx/vite replaces fumadocs-mdx/next: the same MDX compiler, run as a
- * Vite plugin, with the macro API (defineDocs in src/lib/source.ts) transformed
- * in place so the content module reads the same way it did under Next.
- *
- * Tailwind v4 came through postcss.config.mjs under Next; Vite has a first-party
- * plugin for the same engine, so the postcss config file is gone and the
- * pipeline is a plugin instead.
+ * fumadocs-mdx/vite compiles the MDX, with the macro API (defineDocs in
+ * src/lib/source.ts) transformed in place. Tailwind v4 runs through its Vite
+ * plugin.
  */
 const contentDocsRoot = fileURLToPath(new URL("./src/content/docs", import.meta.url));
 const docsUrls = collectDocsUrls().sort();
@@ -60,8 +48,7 @@ function collectDocsUrls(dir = contentDocsRoot): string[] {
 }
 
 export default defineConfig({
-  // 5320 is the playground; the docs site has 5322, and 5321 was the Next app
-  // this one replaced.
+  // 5320 is the playground; the docs site has 5322.
   server: { port: 5322, strictPort: true },
   // localhost can resolve to ::1 while the preview server only accepts IPv4;
   // pinning the host keeps the post-build prerender fetch on the address it opened.
@@ -82,7 +69,7 @@ export default defineConfig({
     // and passes it the options it needs, so adding it again would generate the
     // route tree twice.
     tanstackStart({
-      // Write the docs as static HTML, as the Next port did. The explicit list
+      // Write the docs as static HTML. The explicit list
       // is generated from content/docs, so the build does not depend on a link
       // crawl discovering every page (or wandering into Markdown endpoints).
       // Server-only endpoints such as search, Markdown and OG images stay on the
@@ -95,7 +82,6 @@ export default defineConfig({
         concurrency: 2,
         retryCount: 3,
       },
-      // Next had no sitemap either, so none is written.
       sitemap: { enabled: false },
     }),
     react(),

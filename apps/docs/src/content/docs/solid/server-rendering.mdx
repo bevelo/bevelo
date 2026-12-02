@@ -22,4 +22,4 @@ The server output contains the button element, its text and its initial state at
 - **Generated ids stay stable.** The adapter feeds Solid's `createUniqueId()` seed into primitives that need generated ids, so a server render and its hydration pass agree.
 - **Description children have adapter-specific limits.** A description that has to be converted into DOM nodes cannot use that conversion on a server. Components with this channel document the fallback in their notes.
 
-Forms are no longer categorically client-only: a control whose wrapper renders a real form element can be present in the server HTML. Check the component page when a pre-hydration form post matters, because portal-held content still cannot contribute markup before hydration.
+Forms are not categorically client-only: a control whose wrapper renders a real form element can be present in the server HTML. Check the component page when a pre-hydration form post matters, because portal-held content still cannot contribute markup before hydration.

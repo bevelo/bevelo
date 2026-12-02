@@ -1,6 +1,4 @@
-// Ported from the reference docs' lib/menu.ts: the top bar's sections. Ours
-// names the same entries; Agents exists here too, and GitHub points at this
-// repository.
+// The top bar's sections. GitHub points at this repository.
 const menu = [
   { title: "Docs", href: "/docs" },
   { title: "Frameworks", href: "/docs/frameworks" },

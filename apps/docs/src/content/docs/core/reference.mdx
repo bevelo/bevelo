@@ -5,7 +5,7 @@ description: "Find the pieces you need to build your component, then the workspa
 
 Find the kernel, domain and adapter pieces for managing state, adding interactions and working with the browser. Each section has a small example and links to the guide that covers it.
 
-ui-kit hasn't reached 1.0 yet, so any of these can still change between releases.
+Bevelo hasn't reached 1.0 yet, so any of these can still change between releases.
 
 ## State and Parts
 
@@ -180,7 +180,7 @@ Every primitive is also a subpath (`@bevelo/core/primitives/toggle`, `@bevelo/co
 
 The manifests decide the graph, and the page shows it in the last column. Two facts are worth stating because they are easy to assume wrong:
 
-- **`@bevelo/core` does depend on the domain packages** (`motion`, `dnd`, `virtual`, `date`). A component that animates something imports the clock; a calendar imports the civil-date maths. The older `docs/FOUNDATIONS.md` claim that core depends on none of them is out of date — the manifests are the truth here.
+- **`@bevelo/core` does depend on the domain packages** (`motion`, `dnd`, `virtual`, `date`). A component that animates something imports the clock; a calendar imports the civil-date maths.
 - **The domains depend on nothing inside the workspace** except `date-fns`, which builds on `date`. Adapters depend on core, icons and shortcuts; the React adapter additionally uses `dnd` and `date` directly for its gesture and date re-exports.
 
 ## What this page is not
@@ -191,7 +191,3 @@ It is a map, not an API reference. Each package's own modules carry the doc comm
 - [Compose behaviors](/docs/core/compose-behaviors).
 - The foundations ([Text](/docs/core/text), [Numbers](/docs/core/number), [Dates](/docs/core/date), [Colour](/docs/core/color), [Image](/docs/core/image), [Storage](/docs/core/storage), [Platform](/docs/core/platform), [Mobile](/docs/core/mobile)) and the behaviours ([Focus](/docs/core/behaviors/focus), [Selection](/docs/core/behaviors/selection), [Drag and drop](/docs/core/behaviors/drag-and-drop), [Direct manipulation](/docs/core/behaviors/direct-manipulation), [Lists](/docs/core/behaviors/lists), [Trees](/docs/core/behaviors/trees), [Motion](/docs/core/behaviors/motion), [Popups](/docs/core/behaviors/popups), [Preferences](/docs/core/behaviors/preferences), [Canvas](/docs/core/behaviors/canvas)).
 - [Observe](/docs/core/observe) and [Testing](/docs/core/testing).
-
-## Where this differs from the reference
-
-The reference's Reference page is a curated list of helpers with short examples, grouped by task ("state and parts", "add an interaction"). This one is generated from the workspace, so it answers "which package owns this, how big is it, what may it import" rather than "which function do I call". The function-level reading is in the guides and in each package's `index.ts`, which is the actual public surface.

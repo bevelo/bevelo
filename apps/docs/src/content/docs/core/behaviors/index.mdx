@@ -5,7 +5,7 @@ description: The domains a component's behaviour is built from — focus, collec
 
 A behaviour in this kit is a `{ state, api, bind, dispose }` factory: state the host can read, an api it can call, DOM bindings it can attach, and a dispose that leaves nothing behind. Components compose them; a host that owns its own markup can drive the same factories directly.
 
-Each page below covers one domain: what the kit ships on it, the honest limits, and where it differs from the reference implementation this docs set is measured against.
+Each page below covers one domain: what the kit ships on it and the honest limits.
 
 ## Input and focus
 
@@ -35,4 +35,4 @@ The factories a host drives directly live in `@bevelo/core`: `createMove` for dr
 ## Environment
 
 - [Canvas](./canvas) — the 2D surfaces the kit has: cell rectangles and TSV, a pure grid engine, spatial movement, crop geometry — and the viewport and connection helpers it does not.
-- [Preferences](./preferences) — there is no shared preference primitive yet; `createPreferences` stores and notifies, and the reference's attribute-wide preference is the named gap.
+- [Preferences](./preferences) — there is no shared preference primitive yet; `createPreferences` stores and notifies, and an attribute-wide shared preference is the named gap.

@@ -11,10 +11,9 @@ import { CopyButton } from "./copy-button";
 import { DeferredPre } from "./deferred-pre";
 import { Frame } from "./frame";
 
-// Ported from the reference docs' code.tsx. Their CodeBlock highlights at
-// request time; this app's sources arrive pre-highlighted (the example-data
-// generator ran shiki), so the block below wraps the same <pre> chrome around
-// the stored HTML instead of calling the highlighter.
+// Sources arrive pre-highlighted (the example-data generator ran shiki), so
+// the block below wraps the <pre> chrome around the stored HTML instead of
+// calling the highlighter.
 
 // Code blocks titled Do or Don't show a check or a cross instead of the language icon.
 const marks: Record<string, typeof CheckIcon> = {
