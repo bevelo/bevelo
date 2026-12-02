@@ -325,7 +325,6 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
         "data-slot": "token-input",
         "aria-label": label || undefined,
         "aria-disabled": disabled ? "true" : undefined,
-        "aria-readonly": readOnly ? "true" : undefined,
         "data-disabled": disabled ? "" : undefined,
         "data-readonly": readOnly ? "" : undefined,
         className,

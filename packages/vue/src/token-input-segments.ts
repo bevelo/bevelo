@@ -163,7 +163,6 @@ export function setupTokenInputSegments(
         "data-slot": "token-input",
         "aria-label": props.label || undefined,
         "aria-disabled": props.disabled ? "true" : undefined,
-        "aria-readonly": props.readOnly ? "true" : undefined,
         ...(props.disabled ? { "data-disabled": "" } : {}),
         ...(props.readOnly ? { "data-readonly": "" } : {}),
       },
