@@ -70,6 +70,10 @@ export { clonePreview, createDnd, expandAfter, flipSettle, inPlacePreview, overl
 // dnd.flip: the spring drop animation, the one module that loads @bevelo/motion.
 export { springSettle } from "./live/flip";
 
+// dnd.animate-settle: the timed drop animation on the Web Animations API.
+export type { AnimateSettleOptions } from "./live/animate-settle";
+export { animateSettle } from "./live/animate-settle";
+
 export type {
   Edge,
   ClosestEdgeOptions,
