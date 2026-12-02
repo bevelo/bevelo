@@ -5,6 +5,7 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { defineComponent, h, nextTick, ref } from "vue";
+import { Button } from "../src/button";
 import { Checkbox } from "../src/checkbox";
 import { Combobox } from "../src/combobox";
 import { Listbox } from "../src/listbox";
@@ -138,5 +139,21 @@ describe("v-model", () => {
     expect(document.body.textContent).toContain("Nothing here");
     expect(document.body.textContent).not.toContain("No results");
     combobox.unmount();
+  });
+
+  it("keeps a button pending while the promise its click handler returns runs", async () => {
+    let finish: () => void = () => {};
+    const onClick = () => new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const wrapper = mount(Button, { props: { label: "Save", onClick }, attachTo: document.body });
+    wrapper.element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await nextTick();
+    expect(wrapper.element.getAttribute("data-state")).toBe("pending");
+    finish();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTick();
+    expect(wrapper.element.getAttribute("data-state")).toBe("idle");
+    wrapper.unmount();
   });
 });

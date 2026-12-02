@@ -6,6 +6,7 @@
 // release.
 
 import { defineComponent, h, Fragment, onBeforeUnmount } from "vue";
+import type { PropType } from "vue";
 import { iconButtonPrimitive } from "@bevelo/core/primitives/button";
 import type { Child, PressDetails } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
@@ -13,6 +14,17 @@ import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 
 const schema = vueOptions(iconButtonPrimitive);
+const { click: _click, press: _press, ...emits } = schema.emits;
+
+/**
+ * The press handler, called with the native event (or undefined for a
+ * programmatic press) and the press details. A returned promise holds the
+ * pending state, which is why it is a function prop rather than an event.
+ */
+export type IconButtonPressHandler = (
+  event: Event | undefined,
+  details: Omit<PressDetails, "event"> & { readonly event: Event | undefined },
+) => unknown;
 
 export const IconButton = defineComponent({
   name: "IconButton",
@@ -26,21 +38,22 @@ export const IconButton = defineComponent({
     disabled: { type: Boolean, required: false, default: undefined },
     type: { type: String, required: false },
     children: { type: Array, required: false },
+    onClick: { type: Function as PropType<IconButtonPressHandler>, required: false },
+    onPress: { type: Function as PropType<IconButtonPressHandler>, required: false },
   },
-  emits: schema.emits,
-  setup(props, { attrs, slots, emit }) {
+  emits,
+  setup(props, { attrs, slots }) {
     let disposed = false;
     onBeforeUnmount(() => {
       disposed = true;
     });
 
     const handle = usePrimitive(iconButtonPrimitive, schema.bind(props, () => ({
-      onClick: (event: unknown, details: unknown) => {
+      onClick: (event: unknown, details: unknown): unknown => {
         if (disposed) return;
         const native = typeof Event !== "undefined" && event instanceof Event ? event : undefined;
-        const press = { ...(details as PressDetails), event: native };
-        emit("click", native, press);
-        emit("press", native, press);
+        const handler = props.onClick ?? props.onPress;
+        return handler?.(native, { ...(details as PressDetails), event: native });
       },
     })));
 

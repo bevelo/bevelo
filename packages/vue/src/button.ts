@@ -1,18 +1,24 @@
 // The Vue adapter for `Button` on the headless path: the primitive owns the
 // press machine, the attributes and the parts; Vue owns every element.
 //
-// `click` (and its older name `press`) is a component event: the handler
-// receives the primitive's press arguments rather than a raw DOM event.
+// `onClick` (and its older name `onPress`) is a function prop rather than an
+// event: a promise it returns keeps the button pending until it settles, and an
+// emitted event cannot hand a return value back.
 //
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
+import type { PropType } from "vue";
 import { buttonPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { vueOptions } from "./options";
 
 const schema = vueOptions(buttonPrimitive);
+const { click: _click, press: _press, ...emits } = schema.emits;
+
+/** The press handler: the event and its details; a returned promise holds the pending state. */
+export type ButtonPressHandler = NonNullable<NonNullable<Parameters<typeof buttonPrimitive>[0]>["onClick"]>;
 
 export const Button = defineComponent({
   name: "Button",
@@ -24,10 +30,15 @@ export const Button = defineComponent({
     focusableWhenDisabled: { type: Boolean, required: false },
     type: { type: String, required: false },
     variant: { type: String, required: false },
+    onClick: { type: Function as PropType<ButtonPressHandler>, required: false },
+    onPress: { type: Function as PropType<ButtonPressHandler>, required: false },
   },
-  emits: schema.emits,
+  emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(buttonPrimitive, schema.bind(props));
+    const handle = usePrimitive(
+      buttonPrimitive,
+      schema.bind(props, () => ({ onClick: props.onClick, onPress: props.onPress })),
+    );
 
     return () => {
       const host: Record<string, unknown> = { ...attrs };
