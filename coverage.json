@@ -15,103 +15,103 @@
     "Web thresholds are judged on the union of the jsdom suite and the real-Chromium browser suite in packages/web/test-browser. The browser suite covers strict-element layout measurement, anchored dismissal, hover capability and hydration paths that jsdom cannot reach; scripts/coverage.mjs merges the two coverage maps before applying these numbers. They remain measured-minus-two rather than the higher legacy-suite numbers, because the retired legacy surface is not the surface being measured now."
   ],
   "packages": {
-    "@ui-kit/core": {
+    "@bevelo/core": {
       "statements": 90,
       "branches": 80,
       "functions": 90,
       "lines": 90
     },
-    "@ui-kit/date": {
+    "@bevelo/date": {
       "statements": 92,
       "branches": 88,
       "functions": 98,
       "lines": 92
     },
-    "@ui-kit/date-fns": {
+    "@bevelo/date-fns": {
       "statements": 82,
       "branches": 60,
       "functions": 91,
       "lines": 81
     },
-    "@ui-kit/dnd": {
+    "@bevelo/dnd": {
       "statements": 92,
       "branches": 86,
       "functions": 96,
       "lines": 96
     },
-    "@ui-kit/dom": {
+    "@bevelo/dom": {
       "statements": 86,
       "branches": 60,
       "functions": 93,
       "lines": 90
     },
-    "@ui-kit/icons": {
+    "@bevelo/icons": {
       "statements": 98,
       "branches": 98,
       "functions": 98,
       "lines": 98
     },
-    "@ui-kit/motion": {
+    "@bevelo/motion": {
       "statements": 95,
       "branches": 92,
       "functions": 96,
       "lines": 97
     },
-    "@ui-kit/react": {
+    "@bevelo/react": {
       "statements": 84,
       "branches": 76,
       "functions": 86,
       "lines": 84
     },
-    "@ui-kit/shortcuts": {
+    "@bevelo/shortcuts": {
       "statements": 91,
       "branches": 83,
       "functions": 94,
       "lines": 91
     },
-    "@ui-kit/solid": {
+    "@bevelo/solid": {
       "statements": 81,
       "branches": 70,
       "functions": 83,
       "lines": 82
     },
-    "@ui-kit/svelte": {
+    "@bevelo/svelte": {
       "statements": 70,
       "branches": 81,
       "functions": 73,
       "lines": 74
     },
-    "@ui-kit/testing": {
+    "@bevelo/testing": {
       "statements": 84,
       "branches": 72,
       "functions": 91,
       "lines": 84
     },
-    "@ui-kit/virtual": {
+    "@bevelo/virtual": {
       "statements": 95,
       "branches": 85,
       "functions": 98,
       "lines": 98
     },
-    "@ui-kit/vue": {
+    "@bevelo/vue": {
       "statements": 79,
       "branches": 60,
       "functions": 80,
       "lines": 82
     },
-    "@ui-kit/web": {
+    "@bevelo/web": {
       "statements": 94,
       "branches": 80,
       "functions": 95,
       "lines": 95
     },
-    "@ui-kit/runtime": {
+    "@bevelo/runtime": {
       "statements": 90,
       "branches": 79,
       "functions": 92,
       "lines": 94
     },
-    "@ui-kit/canvas": {
+    "@bevelo/canvas": {
       "statements": 93,
       "branches": 88,
       "functions": 93,

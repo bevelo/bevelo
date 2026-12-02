@@ -11,10 +11,10 @@
 // http server. Playwright would be nicer and is not installable offline; this
 // covers the four things only a browser can answer.
 //
-// Run after `pnpm build` (it needs apps/docs-tanstack/dist): `pnpm check:browser`.
+// Run after `pnpm build` (it needs apps/docs/dist): `pnpm check:browser`.
 //
 // The docs site is a server-rendered app, not a directory of files: the gate
-// starts its built server (apps/docs-tanstack/server.mjs over dist/) on a free
+// starts its built server (apps/docs/server.mjs over dist/) on a free
 // port and drives that, the same way a deployment serves it.
 
 import { createServer } from "node:http";
@@ -26,7 +26,7 @@ import { spawn } from "node:child_process";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const repoRoot = resolve(here, "..");
-const docsApp = join(repoRoot, "apps", "docs-tanstack");
+const docsApp = join(repoRoot, "apps", "docs");
 const docsDist = join(docsApp, "dist");
 const CHROME =
   process.env.CHROME_PATH ??
@@ -38,7 +38,7 @@ const CHROME =
   ].find((candidate) => existsSync(candidate));
 
 if (!existsSync(join(docsDist, "server", "server.js"))) {
-  console.log("browser: apps/docs-tanstack/dist is missing — run `pnpm build` first");
+  console.log("browser: apps/docs/dist is missing — run `pnpm build` first");
   process.exit(1);
 }
 if (CHROME === undefined) {

@@ -18,12 +18,25 @@ const primitivesDir = join(root, "packages", "core", "src", "primitives");
 const svelteDir = join(root, "packages", "svelte", "src");
 
 // Slots inherited through a family helper rather than declared in the primitive's
-// own returned object. Drawer spreads dialogFamilySlots; listing that fact here is
-// the record that the omission was inspected rather than silently allowlisted.
+// own returned object. Drawer and Sheet spread dialogFamilySlots, and EmptyState
+// and ErrorState spread statusScreenSlots; listing those facts here records the
+// inherited slots rather than silently allowlisting.
 const EXTRA_SLOTS = new Map([
   [
     "drawerPrimitive",
     ["backdrop", "title", "description", "content", "panel-content"],
+  ],
+  [
+    "sheetPrimitive",
+    ["backdrop", "title", "description", "content", "panel-content"],
+  ],
+  [
+    "emptyStatePrimitive",
+    ["icon", "title", "description", "content", "action"],
+  ],
+  [
+    "errorStatePrimitive",
+    ["icon", "title", "description", "content", "action"],
   ],
 ]);
 

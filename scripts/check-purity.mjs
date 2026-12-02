@@ -24,8 +24,8 @@ const packagesDir = join(root, "packages");
 
 /** Packages with a pure/live split, and the module each half may not reach for. */
 const SPLITS = [
-  { pkg: "motion", pure: "src/pure", live: "src/live", liveMay: ["@ui-kit/runtime"] },
-  { pkg: "dnd", pure: "src/pure", live: "src/live", liveMay: ["@ui-kit/runtime", "@ui-kit/motion"] },
+  { pkg: "motion", pure: "src/pure", live: "src/live", liveMay: ["@bevelo/runtime"] },
+  { pkg: "dnd", pure: "src/pure", live: "src/live", liveMay: ["@bevelo/runtime", "@bevelo/motion"] },
 ];
 
 /** Packages that must import no other package at all. */
@@ -40,51 +40,51 @@ const FOUNDATIONS = ["runtime", "date", "icons", "styles"];
 const DOM_FREE_PRIMITIVES = [
   {
     file: join(packagesDir, "core/src/primitives/virtual-list.ts"),
-    bannedImports: ["@ui-kit/motion", "@ui-kit/virtual"],
+    bannedImports: ["@bevelo/motion", "@bevelo/virtual"],
   },
   {
     file: join(packagesDir, "core/src/primitives/slider.ts"),
-    bannedImports: ["@ui-kit/motion", "@ui-kit/virtual", "@ui-kit/dnd", "@ui-kit/runtime"],
+    bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
   },
   {
     file: join(packagesDir, "core/src/primitives/dialog.ts"),
     bannedImports: [
-      "@ui-kit/motion",
-      "@ui-kit/virtual",
-      "@ui-kit/dnd",
-      "@ui-kit/runtime",
+      "@bevelo/motion",
+      "@bevelo/virtual",
+      "@bevelo/dnd",
+      "@bevelo/runtime",
       "../platform",
     ],
   },
   {
     file: join(packagesDir, "core/src/primitives/sortable-board-layout.ts"),
-    bannedImports: ["@ui-kit/motion", "@ui-kit/virtual", "@ui-kit/dnd", "@ui-kit/runtime"],
-    allowedImports: ["@ui-kit/dnd/geometry", "@ui-kit/dnd/multi-container"],
+    bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
+    allowedImports: ["@bevelo/dnd/geometry", "@bevelo/dnd/multi-container"],
   },
   {
     file: join(packagesDir, "core/src/primitives/sortable-board-strict.ts"),
-    bannedImports: ["@ui-kit/motion", "@ui-kit/virtual", "@ui-kit/dnd", "@ui-kit/runtime"],
+    bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
     allowedImports: [
-      "@ui-kit/dnd/geometry",
-      "@ui-kit/dnd/modifiers",
-      "@ui-kit/dnd/multi-container",
-      "@ui-kit/dnd/sensors",
-      "@ui-kit/dnd/session",
-      "@ui-kit/dnd/sortable",
+      "@bevelo/dnd/geometry",
+      "@bevelo/dnd/modifiers",
+      "@bevelo/dnd/multi-container",
+      "@bevelo/dnd/sensors",
+      "@bevelo/dnd/session",
+      "@bevelo/dnd/sortable",
     ],
   },
   {
     file: join(packagesDir, "core/src/primitives/sortable-strict.ts"),
-    bannedImports: ["@ui-kit/motion", "@ui-kit/virtual", "@ui-kit/dnd", "@ui-kit/runtime"],
+    bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
     // The strict slice may use dnd's pure reducers and geometry. The package root
     // also exports its DOM half, so only the named pure subpaths are allowed.
     allowedImports: [
-      "@ui-kit/dnd/collision",
-      "@ui-kit/dnd/geometry",
-      "@ui-kit/dnd/modifiers",
-      "@ui-kit/dnd/sensors",
-      "@ui-kit/dnd/session",
-      "@ui-kit/dnd/sortable",
+      "@bevelo/dnd/collision",
+      "@bevelo/dnd/geometry",
+      "@bevelo/dnd/modifiers",
+      "@bevelo/dnd/sensors",
+      "@bevelo/dnd/session",
+      "@bevelo/dnd/sortable",
     ],
   },
 ];
@@ -161,7 +161,7 @@ for (const { pkg, pure, live, liveMay } of SPLITS) {
       if (/\/live(\/|$)/.test(specifier)) {
         problems.push(relative(root, file) + ": pure code imports live code (" + specifier + ")");
       }
-      if (specifier.startsWith("@ui-kit/")) {
+      if (specifier.startsWith("@bevelo/")) {
         problems.push(relative(root, file) + ": pure code imports a package (" + specifier + ")");
       }
     }
@@ -215,8 +215,8 @@ for (const file of filesIn(join(packagesDir, "core/src/primitives"))) {
   }
   for (const specifier of importsOf(source)) {
     if (
-      specifier === "@ui-kit/dom" ||
-      specifier.startsWith("@ui-kit/dom/") ||
+      specifier === "@bevelo/dom" ||
+      specifier.startsWith("@bevelo/dom/") ||
       specifier.startsWith("../bindings/")
     ) {
       problems.push(relative(root, file) + ": pure primitive logic imports DOM binding " + specifier);
@@ -232,7 +232,7 @@ for (const pkg of FOUNDATIONS) {
     ...manifest.dependencies,
     ...manifest.peerDependencies,
     ...manifest.devDependencies,
-  }).filter((name) => name.startsWith("@ui-kit/"));
+  }).filter((name) => name.startsWith("@bevelo/"));
   if (deps.length > 0) {
     problems.push(pkg + " is a foundation but depends on " + deps.join(", "));
   }

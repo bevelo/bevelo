@@ -483,7 +483,7 @@ function fileForReact({ title }, file, facts) {
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { ${facts.primitive.factory} } from "@ui-kit/core/primitives/${facts.primitive.file}";
+import { ${facts.primitive.factory} } from "@bevelo/core/primitives/${facts.primitive.file}";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
@@ -566,7 +566,7 @@ function fileForSolid({ title }, file, facts) {
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { ${facts.primitive.factory} } from "@ui-kit/core/primitives/${facts.primitive.file}";
+import { ${facts.primitive.factory} } from "@bevelo/core/primitives/${facts.primitive.file}";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
@@ -618,7 +618,7 @@ function fileForVue({ title }, file, facts) {
 // @experimental — the composition surface follows the primitive; it becomes @stable
 // when the primitive does.
 
-import { ${facts.primitive.factory} } from "@ui-kit/core/primitives/${facts.primitive.file}";
+import { ${facts.primitive.factory} } from "@bevelo/core/primitives/${facts.primitive.file}";
 import { createVuePart, createVuePartsRoot } from "./parts";
 
 /**

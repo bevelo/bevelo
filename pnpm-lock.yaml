@@ -194,35 +194,38 @@ importers:
         specifier: 1.6.0
         version: 1.6.0(@types/node@24.19.2)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@26.1.0)(playwright@1.65.1)(svelte@5.57.3)(typescript@5.9.3)(yaml@2.9.1)
 
-  apps/docs-tanstack:
+  apps/docs:
     dependencies:
+      '@bevelo/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@bevelo/examples':
+        specifier: workspace:*
+        version: link:../../examples
+      '@bevelo/icons':
+        specifier: workspace:*
+        version: link:../../packages/icons
+      '@bevelo/react':
+        specifier: workspace:*
+        version: link:../../packages/react
+      '@bevelo/styles':
+        specifier: workspace:*
+        version: link:../../packages/styles
       '@fontsource-variable/geist':
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource-variable/geist-mono':
         specifier: ^5.3.0
         version: 5.3.0
+      '@phosphor-icons/react':
+        specifier: ^2.1.10
+        version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-router':
         specifier: ^1.170.46
         version: 1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-start':
         specifier: ^1.169.5
         version: 1.169.5(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.19)(rollup@4.68.3)(vite-plugin-solid@2.11.16(solid-js@1.9.19)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@ui-kit/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@ui-kit/examples':
-        specifier: workspace:*
-        version: link:../../examples
-      '@ui-kit/icons':
-        specifier: workspace:*
-        version: link:../../packages/icons
-      '@ui-kit/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@ui-kit/styles':
-        specifier: workspace:*
-        version: link:../../packages/styles
       cn:
         specifier: 0.5.0
         version: 0.5.0
@@ -305,28 +308,28 @@ importers:
 
   apps/playground:
     dependencies:
-      '@ui-kit/core':
+      '@bevelo/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@ui-kit/date':
+      '@bevelo/date':
         specifier: workspace:*
         version: link:../../packages/date
-      '@ui-kit/dnd':
+      '@bevelo/dnd':
         specifier: workspace:*
         version: link:../../packages/dnd
-      '@ui-kit/examples':
+      '@bevelo/examples':
         specifier: workspace:*
         version: link:../../examples
-      '@ui-kit/motion':
+      '@bevelo/motion':
         specifier: workspace:*
         version: link:../../packages/motion
-      '@ui-kit/react':
+      '@bevelo/react':
         specifier: workspace:*
         version: link:../../packages/react
-      '@ui-kit/shortcuts':
+      '@bevelo/shortcuts':
         specifier: workspace:*
         version: link:../../packages/shortcuts
-      '@ui-kit/styles':
+      '@bevelo/styles':
         specifier: workspace:*
         version: link:../../packages/styles
       react:
@@ -366,48 +369,51 @@ importers:
 
   examples:
     dependencies:
-      '@ui-kit/canvas':
+      '@bevelo/canvas':
         specifier: workspace:*
         version: link:../packages/canvas
-      '@ui-kit/core':
+      '@bevelo/core':
         specifier: workspace:*
         version: link:../packages/core
-      '@ui-kit/dnd':
+      '@bevelo/dnd':
         specifier: workspace:*
         version: link:../packages/dnd
-      '@ui-kit/icons':
+      '@bevelo/icons':
         specifier: workspace:*
         version: link:../packages/icons
-      '@ui-kit/motion':
+      '@bevelo/motion':
         specifier: workspace:*
         version: link:../packages/motion
-      '@ui-kit/react':
+      '@bevelo/react':
         specifier: workspace:*
         version: link:../packages/react
-      '@ui-kit/runtime':
+      '@bevelo/runtime':
         specifier: workspace:*
         version: link:../packages/runtime
-      '@ui-kit/shortcuts':
+      '@bevelo/shortcuts':
         specifier: workspace:*
         version: link:../packages/shortcuts
-      '@ui-kit/solid':
+      '@bevelo/solid':
         specifier: workspace:*
         version: link:../packages/solid
-      '@ui-kit/styles':
+      '@bevelo/styles':
         specifier: workspace:*
         version: link:../packages/styles
-      '@ui-kit/svelte':
+      '@bevelo/svelte':
         specifier: workspace:*
         version: link:../packages/svelte
-      '@ui-kit/virtual':
+      '@bevelo/virtual':
         specifier: workspace:*
         version: link:../packages/virtual
-      '@ui-kit/vue':
+      '@bevelo/vue':
         specifier: workspace:*
         version: link:../packages/vue
-      '@ui-kit/web':
+      '@bevelo/web':
         specifier: workspace:*
         version: link:../packages/web
+      lucide-react:
+        specifier: ^0.259.0
+        version: 0.259.0(react@19.1.1)
       react:
         specifier: 19.1.1
         version: 19.1.1
@@ -433,28 +439,28 @@ importers:
 
   packages/canvas:
     dependencies:
-      '@ui-kit/core':
+      '@bevelo/core':
         specifier: workspace:*
         version: link:../core
 
   packages/core:
     dependencies:
-      '@ui-kit/date':
+      '@bevelo/date':
         specifier: workspace:*
         version: link:../date
-      '@ui-kit/dnd':
+      '@bevelo/dnd':
         specifier: workspace:*
         version: link:../dnd
-      '@ui-kit/dom':
+      '@bevelo/dom':
         specifier: workspace:*
         version: link:../dom
-      '@ui-kit/motion':
+      '@bevelo/motion':
         specifier: workspace:*
         version: link:../motion
-      '@ui-kit/runtime':
+      '@bevelo/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@ui-kit/virtual':
+      '@bevelo/virtual':
         specifier: workspace:*
         version: link:../virtual
 
@@ -462,7 +468,7 @@ importers:
 
   packages/date-fns:
     dependencies:
-      '@ui-kit/date':
+      '@bevelo/date':
         specifier: workspace:*
         version: link:../date
       date-fns:
@@ -471,13 +477,13 @@ importers:
 
   packages/dnd:
     dependencies:
-      '@ui-kit/runtime':
+      '@bevelo/runtime':
         specifier: workspace:*
         version: link:../runtime
 
   packages/dom:
     dependencies:
-      '@ui-kit/runtime':
+      '@bevelo/runtime':
         specifier: workspace:*
         version: link:../runtime
 
@@ -485,52 +491,52 @@ importers:
 
   packages/motion:
     dependencies:
-      '@ui-kit/runtime':
+      '@bevelo/runtime':
         specifier: workspace:*
         version: link:../runtime
 
   packages/react:
     dependencies:
-      '@ui-kit/core':
+      '@bevelo/core':
         specifier: workspace:*
         version: link:../core
-      '@ui-kit/date':
+      '@bevelo/date':
         specifier: workspace:*
         version: link:../date
-      '@ui-kit/dnd':
+      '@bevelo/dnd':
         specifier: workspace:*
         version: link:../dnd
-      '@ui-kit/dom':
+      '@bevelo/dom':
         specifier: workspace:*
         version: link:../dom
-      '@ui-kit/icons':
+      '@bevelo/icons':
         specifier: workspace:*
         version: link:../icons
-      '@ui-kit/motion':
+      '@bevelo/motion':
         specifier: workspace:*
         version: link:../motion
-      '@ui-kit/runtime':
+      '@bevelo/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@ui-kit/shortcuts':
+      '@bevelo/shortcuts':
         specifier: workspace:*
         version: link:../shortcuts
-      '@ui-kit/virtual':
+      '@bevelo/virtual':
         specifier: workspace:*
         version: link:../virtual
     devDependencies:
+      '@bevelo/testing':
+        specifier: workspace:*
+        version: link:../testing
+      '@bevelo/web':
+        specifier: workspace:*
+        version: link:../web
       '@types/react':
         specifier: 19.3.0
         version: 19.3.0
       '@types/react-dom':
         specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.0)
-      '@ui-kit/testing':
-        specifier: workspace:*
-        version: link:../testing
-      '@ui-kit/web':
-        specifier: workspace:*
-        version: link:../web
       react:
         specifier: 19.1.1
         version: 19.1.1
@@ -542,28 +548,28 @@ importers:
 
   packages/shortcuts:
     dependencies:
-      '@ui-kit/core':
+      '@bevelo/core':
         specifier: workspace:*
         version: link:../core
 
   packages/solid:
     dependencies:
-      '@ui-kit/core':
+      '@bevelo/core':
         specifier: workspace:*
         version: link:../core
-      '@ui-kit/dnd':
+      '@bevelo/dnd':
         specifier: workspace:*
         version: link:../dnd
-      '@ui-kit/dom':
+      '@bevelo/dom':
         specifier: workspace:*
         version: link:../dom
-      '@ui-kit/icons':
+      '@bevelo/icons':
         specifier: workspace:*
         version: link:../icons
-      '@ui-kit/motion':
+      '@bevelo/motion':
         specifier: workspace:*
         version: link:../motion
-      '@ui-kit/virtual':
+      '@bevelo/virtual':
         specifier: workspace:*
         version: link:../virtual
     devDependencies:
@@ -578,19 +584,19 @@ importers:
 
   packages/svelte:
     dependencies:
-      '@ui-kit/core':
+      '@bevelo/core':
         specifier: workspace:*
         version: link:../core
-      '@ui-kit/date':
+      '@bevelo/date':
         specifier: workspace:*
         version: link:../date
-      '@ui-kit/dom':
+      '@bevelo/dom':
         specifier: workspace:*
         version: link:../dom
-      '@ui-kit/icons':
+      '@bevelo/icons':
         specifier: workspace:*
         version: link:../icons
-      '@ui-kit/motion':
+      '@bevelo/motion':
         specifier: workspace:*
         version: link:../motion
     devDependencies:
@@ -603,10 +609,10 @@ importers:
 
   packages/testing:
     dependencies:
-      '@ui-kit/core':
+      '@bevelo/core':
         specifier: workspace:*
         version: link:../core
-      '@ui-kit/virtual':
+      '@bevelo/virtual':
         specifier: workspace:*
         version: link:../virtual
 
@@ -614,19 +620,19 @@ importers:
 
   packages/vue:
     dependencies:
-      '@ui-kit/core':
+      '@bevelo/core':
         specifier: workspace:*
         version: link:../core
-      '@ui-kit/date':
+      '@bevelo/date':
         specifier: workspace:*
         version: link:../date
-      '@ui-kit/dom':
+      '@bevelo/dom':
         specifier: workspace:*
         version: link:../dom
-      '@ui-kit/icons':
+      '@bevelo/icons':
         specifier: workspace:*
         version: link:../icons
-      '@ui-kit/motion':
+      '@bevelo/motion':
         specifier: workspace:*
         version: link:../motion
     devDependencies:
@@ -642,14 +648,14 @@ importers:
 
   packages/web:
     dependencies:
-      '@ui-kit/core':
+      '@bevelo/core':
         specifier: workspace:*
         version: link:../core
-      '@ui-kit/dom':
+      '@bevelo/dom':
         specifier: workspace:*
         version: link:../dom
     devDependencies:
-      '@ui-kit/testing':
+      '@bevelo/testing':
         specifier: workspace:*
         version: link:../testing
 
@@ -1537,6 +1543,13 @@ packages:
   '@oxlint/plugins@1.93.0':
     resolution: {integrity: sha512-bKWQI1g9jn8bWUZsvhbOLfgva576Fbp1KwoTNSUCMdT9tlTAvQS2JkifX1UrhPPdyN4GHvM20HhvIMqqU1yotQ==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
+
+  '@phosphor-icons/react@2.1.10':
+    resolution: {integrity: sha512-vt8Tvq8GLjheAZZYa+YG/pW7HDbov8El/MANW8pOAz4eGxrwhnbfrQZq0Cp4q8zBEu8NIhHdnr+r8thnfRSNYA==}
+    engines: {node: '>=10'}
+    peerDependencies:
+      react: '>= 16.8'
+      react-dom: '>= 16.8'
 
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
@@ -3599,6 +3612,11 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
+  lucide-react@0.259.0:
+    resolution: {integrity: sha512-dFBLc6jRDfcpD9NQ7NyFVa+YR3RHX6+bs+f/UiotvNPho+kd4WyeXWMCCchUf7i/pq3BAaHkbmtkbx/GxxHVUw==}
+    peerDependencies:
+      react: ^16.5.1 || ^17.0.0 || ^18.0.0
+
   lucide-react@1.73.0:
     resolution: {integrity: sha512-fVOzGviL9mTfHenG1PbCfIceavyGlnpYNSYr+aGZHLRymAJ7DTP6KHuqt0uBkCKAoenr1UVkwSbDIYt2xIesEQ==}
     peerDependencies:
@@ -4568,10 +4586,12 @@ packages:
   yuku-analyzer@0.19.0:
     resolution: {integrity: sha512-Iu7DV5cWOQ3ERSA7oBquz/RT5IEGsUyUeCivYs9lQaZ4nSjM31yD17mH616JKcTyVoVWYivsFZ+twT3UyBosTA==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-ast@0.19.0:
     resolution: {integrity: sha512-PyCsiScaelhxBGzL8dyeJkLqvRZycoh78R31Vrt/WqYrm0hMFoKwIw/X7Dx5mBKLWAMlV9I9HEyBOHnj2gZVyw==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-core@0.19.0:
     resolution: {integrity: sha512-kYK9e1XdfirNhkipzW0wmMcSWcVF/CWnuugodfVYRCUwvoBefweL9HzB96OiKEhsx78V5WbUxbJqlizMX869Qg==}
@@ -5222,6 +5242,11 @@ snapshots:
     optional: true
 
   '@oxlint/plugins@1.93.0': {}
+
+  '@phosphor-icons/react@2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@polka/url@1.0.0-next.29': {}
 
@@ -7165,6 +7190,10 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
+
+  lucide-react@0.259.0(react@19.1.1):
+    dependencies:
+      react: 19.1.1
 
   lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1):
     dependencies:

@@ -9,7 +9,7 @@
 #                           all builds, the Chrome-driven browser gate, coverage
 #   e2e     pnpm test:e2e - builds the apps, then runs the Playwright
 #                           suite against the built output
-#   docs    (filtered)    - only apps/docs-tanstack's docs build, named on its own
+#   docs    (filtered)    - only apps/docs's docs build, named on its own
 #                           so a broken docs build is one obvious red job
 #
 # What each job proves, measured durations, how to run the same commands
@@ -108,7 +108,7 @@ jobs:
             pnpm exec playwright install --with-deps chrome
           fi
 
-      # Builds apps/playground and apps/docs-tanstack, then runs the
+      # Builds apps/playground and apps/docs, then runs the
       # Playwright projects against the built output.
       - name: End-to-end suite
         timeout-minutes: 30
@@ -128,7 +128,7 @@ jobs:
           retention-days: 7
 
   docs:
-    name: docs-tanstack
+    name: docs
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -153,13 +153,13 @@ jobs:
       # signal when only the docs app breaks.
       - name: Build the docs app
         timeout-minutes: 25
-        run: pnpm --filter @ui-kit/docs-tanstack build
+        run: pnpm --filter @bevelo/docs build
 
       # A build that produced no deployable output is a failure even when vite
       # build exits 0: the server entry and the static client are what
       # server.mjs serves, and a deployment reads the same two directories.
       - name: Prove the build wrote a deployable app
         run: |
-          test -f apps/docs-tanstack/dist/server/server.js
-          test -f apps/docs-tanstack/dist/client/icon.svg
-          du -sh apps/docs-tanstack/dist/client apps/docs-tanstack/dist/server
+          test -f apps/docs/dist/server/server.js
+          test -f apps/docs/dist/client/icon.svg
+          du -sh apps/docs/dist/client apps/docs/dist/server

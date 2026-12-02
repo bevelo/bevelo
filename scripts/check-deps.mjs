@@ -73,8 +73,8 @@ for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
     ...manifest.peerDependencies,
     ...manifest.devDependencies,
   })
-    .filter((name) => name.startsWith("@ui-kit/"))
-    .map((name) => name.slice("@ui-kit/".length));
+    .filter((name) => name.startsWith("@bevelo/"))
+    .map((name) => name.slice("@bevelo/".length));
   manifests.set(entry.name, { manifest, deps });
 }
 

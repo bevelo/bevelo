@@ -163,7 +163,7 @@ function runPackage(pkg, gateway) {
   const report = new Report(pkg.name, gateway);
   const threshold = report.gate;
   const browserConfig = join(pkg.dir, "vite.browser.config.ts");
-  const mergesBrowserCoverage = pkg.name === "@ui-kit/web" && existsSync(browserConfig);
+  const mergesBrowserCoverage = pkg.name === "@bevelo/web" && existsSync(browserConfig);
   const args = [
     "test",
     "run",
@@ -294,6 +294,38 @@ function printReport(reports) {
   console.log("  " + "package".padEnd(nameWidth) + "  " + cells(metrics) + "  gate");
   for (const row of rows) {
     console.log("  " + row.name.padEnd(nameWidth) + "  " + cells(row.cells) + "  " + row.verdict);
+  }
+  const scopes = [];
+  for (const report of reports) {
+    const dirName = report.name.replace(/^@bevelo\//, "");
+    const cfgPath = join(packagesDir, dirName, "vite.config.ts");
+    if (!existsSync(cfgPath)) continue;
+    const cfg = readFileSync(cfgPath, "utf8");
+    const excludeMatch = cfg.match(/exclude:\s*\[([^\]]*)\]/s);
+    const includeMatch = cfg.match(/include:\s*\[([^\]]*)\]/s);
+    const excludes = excludeMatch
+      ? [...excludeMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1])
+      : [];
+    const includes = includeMatch
+      ? [...includeMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1])
+      : [];
+    const nonStandardIncludes = includes.filter((p) => !p.startsWith("src/**/*"));
+    if (excludes.length > 0 || nonStandardIncludes.length > 0) {
+      const parts = [];
+      if (nonStandardIncludes.length > 0) {
+        parts.push(`include=[${nonStandardIncludes.join(", ")}]`);
+      }
+      if (excludes.length > 0) {
+        parts.push(`exclude=[${excludes.join(", ")}]`);
+      }
+      scopes.push(`  - ${report.name}: ${parts.join(" ")}`);
+    }
+  }
+  if (scopes.length > 0) {
+    console.log("\nCoverage scope exclusions (files NOT measured in the percentages above):");
+    for (const line of scopes) {
+      console.log(line);
+    }
   }
   const failures = reports.filter((report) => report.failure !== undefined);
   if (failures.length === 0) {

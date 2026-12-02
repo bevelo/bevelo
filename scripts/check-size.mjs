@@ -4,7 +4,7 @@
 // Two checks run together:
 // 1. Source ceilings (`limitBytes`) catch unreviewed duplication per package.
 // 2. Tree-shaken subpath bundles (`subpathBudgets`) build isolated consumer
-//    entrypoints across @ui-kit/core and all five framework adapters with
+//    entrypoints across @bevelo/core and all five framework adapters with
 //    externalized peer runtimes, asserting both minified+gzipped byte ceilings
 //    and zero cross-framework / unrelated-domain dependency leakage.
 
@@ -132,13 +132,13 @@ if (subpathEntries.length > 0) {
         if (adapter === spec.pkg) continue;
         const marker = `/packages/${adapter}/`;
         if (modules.some((id) => id.includes(marker))) {
-          problems.push(`${label}: leaked cross-framework dependency from @ui-kit/${adapter}`);
+          problems.push(`${label}: leaked cross-framework dependency from @bevelo/${adapter}`);
         }
       }
       for (const domain of spec.forbidDomains ?? []) {
         const marker = `/packages/${domain}/`;
         if (modules.some((id) => id.includes(marker))) {
-          problems.push(`${label}: leaked domain package @ui-kit/${domain} into tree-shaken bundle`);
+          problems.push(`${label}: leaked domain package @bevelo/${domain} into tree-shaken bundle`);
         }
       }
     }

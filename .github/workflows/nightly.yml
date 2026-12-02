@@ -109,7 +109,7 @@ jobs:
           echo "seconds=$((end - start))" >> "$GITHUB_OUTPUT"
           exit "$status"
 
-      # apps/docs-tanstack's own build script: it regenerates src/generated from
+      # apps/docs's own build script: it regenerates src/generated from
       # the examples and the framework metadata, then runs vite build. Its output
       # (dist/server and dist/client, which server.mjs serves) is the deployable
       # app, which is why it is timed separately from the copy of it inside
@@ -120,11 +120,11 @@ jobs:
         run: |
           start=$(date +%s)
           status=0
-          pnpm --filter @ui-kit/docs-tanstack build || status=$?
+          pnpm --filter @bevelo/docs build || status=$?
           end=$(date +%s)
           echo "seconds=$((end - start))" >> "$GITHUB_OUTPUT"
-          if [ -f apps/docs-tanstack/dist/server/server.js ] && [ -f apps/docs-tanstack/dist/client/icon.svg ]; then
-            du -sh apps/docs-tanstack/dist/client apps/docs-tanstack/dist/server
+          if [ -f apps/docs/dist/server/server.js ] && [ -f apps/docs/dist/client/icon.svg ]; then
+            du -sh apps/docs/dist/client apps/docs/dist/server
           else
             echo "the docs build wrote no dist/server/server.js or dist/client/icon.svg" >&2
             status=1
@@ -174,7 +174,7 @@ jobs:
             echo "| phase | duration | outcome |"
             echo "| --- | --- | --- |"
             echo "| pnpm run ci (verify + e2e) | $(duration "$GATES_SECONDS" "$GATES_OUTCOME") | $GATES_OUTCOME |"
-            echo "| @ui-kit/docs-tanstack build | $(duration "$DOCS_SECONDS" "$DOCS_OUTCOME") | $DOCS_OUTCOME |"
+            echo "| @bevelo/docs build | $(duration "$DOCS_SECONDS" "$DOCS_OUTCOME") | $DOCS_OUTCOME |"
             echo "| whole job | $(( total / 60 ))m$(printf '%02d' $(( total % 60 )))s | done |"
             echo
             echo "Playwright report: the playwright-nightly-... artefact of this run."

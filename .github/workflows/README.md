@@ -13,9 +13,9 @@ typecheck error.
 
 | job | command | what it proves |
 | --- | --- | --- |
-| `verify` | `pnpm verify` | The repo's own chain: typecheck every project, run all 2,775 unit tests, validate the capability registry (including that every export a capability names exists), check public exports, size budgets, the stylesheet, server-render every example with no DOM, run the a11y invariants over every example, build every package and app, drive the built docs in real Chrome, and enforce the per-package coverage thresholds. |
-| `e2e` | `pnpm test:e2e` | Builds `apps/playground` and `apps/docs-tanstack` (`build:apps`), then runs the Playwright suite against the built output: server-rendered pages readable with JavaScript disabled, live framework tabs mounting real Vue/Solid/Svelte components, theme persistence, search, and the sink's filters. Traces and failure screenshots are uploaded as an artefact when it fails. |
-| `docs` | `pnpm --filter @ui-kit/docs-tanstack build` | The TanStack Start + fumadocs docs app builds and writes deployable output (`dist/server/server.js` and `dist/client`, checked by the last step). Its own job so a docs-only break is one named red job instead of the tail of `verify`. |
+| `verify` | `pnpm verify` | The repo's own chain: typecheck every project, run all 2,775 unit tests, validate the capability registry (including that every export a capability names exists), check public exports, size budgets, the stylesheet, server-render every example with no DOM, run the a11y invariants over every example, build every package and app, pack the published packages and type-check every subpath as a strict consumer would, drive the built docs in real Chrome, and enforce the per-package coverage thresholds. |
+| `e2e` | `pnpm test:e2e` | Builds `apps/playground` and `apps/docs` (`build:apps`), then runs the Playwright suite against the built output: server-rendered pages readable with JavaScript disabled, live framework tabs mounting real Vue/Solid/Svelte components, theme persistence, search, and the sink's filters. Traces and failure screenshots are uploaded as an artefact when it fails. |
+| `docs` | `pnpm --filter @bevelo/docs build` | The TanStack Start + fumadocs docs app builds and writes deployable output (`dist/server/server.js` and `dist/client`, checked by the last step). Its own job so a docs-only break is one named red job instead of the tail of `verify`. |
 
 The docs app is built up to three times per workflow: once inside `verify`'s `pnpm build`, once in
 `e2e`'s `build:apps`, and once in `docs`. That duplication buys three independent, fast-failing
@@ -33,8 +33,8 @@ is touching it". It runs the same two commands the `verify` and `e2e` jobs run, 
 developer-facing script, and then the docs app's own build:
 
 ```sh
-pnpm run ci                                # verify, then e2e - the same chain as the two CI jobs
-pnpm --filter @ui-kit/docs-tanstack build  # the deployable docs output, timed on its own
+pnpm run ci                        # verify, then e2e - the same chain as the two CI jobs
+pnpm --filter @bevelo/docs build   # the deployable docs output, timed on its own
 ```
 
 It triggers on a schedule and by hand:
@@ -64,7 +64,7 @@ scheduled run late under load, so 03:00 UTC is when it is due, not when it is gu
 | step | what it runs | timeout |
 | --- | --- | --- |
 | Gates | `pnpm run ci` (verify + e2e) | 65 min |
-| Docs build | `pnpm --filter @ui-kit/docs-tanstack build`, then `dist/server/server.js` and `dist/client` must exist | 25 min |
+| Docs build | `pnpm --filter @bevelo/docs build`, then `dist/server/server.js` and `dist/client` must exist | 25 min |
 | Upload the Playwright report | `e2e/playwright-report` and `e2e/test-results`, on every run | — |
 | Summary of durations | a table of each phase's wall clock and outcome in the run's step summary | — |
 
@@ -80,7 +80,7 @@ Locally, the nightly is those two commands back to back:
 
 ```sh
 pnpm run ci
-pnpm --filter @ui-kit/docs-tanstack build
+pnpm --filter @bevelo/docs build
 ```
 
 ## Durations
@@ -91,7 +91,7 @@ Measured on the development machine (M1 Pro, 8 cores, 16 GB, warm pnpm store) on
 | --- | --- | --- | --- |
 | `verify` | `pnpm verify` | 2m25s | 40 min job, 35 min step |
 | `e2e` | `pnpm test:e2e` | 1m08s | 40 min job, 30 min step |
-| `docs` | `pnpm --filter @ui-kit/docs-tanstack build` | 10s (8.8s cold) | 30 min job, 25 min step |
+| `docs` | `pnpm --filter @bevelo/docs build` | 10s (8.8s cold) | 30 min job, 25 min step |
 | all of it | `pnpm run ci` | 3m33s (2m25s + 1m08s) | — |
 
 These are observations, not estimates for the runner: the workflow has never executed on GitHub from
@@ -115,10 +115,10 @@ place to read the real numbers after the first scheduled run.
 The same three commands, in the order a single developer would run them:
 
 ```sh
-pnpm verify                                   # the verify job
-pnpm test:e2e                                 # the e2e job (builds the three apps first)
-pnpm --filter @ui-kit/docs-tanstack build     # the docs job
-pnpm run ci                                   # verify, then e2e - the whole thing
+pnpm verify                           # the verify job
+pnpm test:e2e                         # the e2e job (builds the three apps first)
+pnpm --filter @bevelo/docs build      # the docs job
+pnpm run ci                           # verify, then e2e - the whole thing
 ```
 
 **Use `pnpm run ci`, not `pnpm ci`.** pnpm 12 has a built-in `ci` command (a clean install with a
@@ -202,7 +202,7 @@ for (const s of ['verify','test:e2e']) if(!r[s]) { console.error('missing script
 console.log('scripts ok')"
 ```
 
-Result: `jobs: verify, e2e, docs`; `verify` and `test:e2e` exist; `@ui-kit/docs-tanstack` has a `build`
+Result: `jobs: verify, e2e, docs`; `verify` and `test:e2e` exist; `@bevelo/docs` has a `build`
 script. The action tags were resolved through the GitHub API (`actions/checkout` v7, `actions/setup-node`
 v7, `actions/upload-artifact` v7, `pnpm/action-setup` v6 all exist).
 
@@ -234,7 +234,7 @@ Result: `jobs: nightly`; triggers `schedule, workflow_dispatch` with cron `0 3 *
 run blocks pass `bash -n`; the summary rendered `2m25s | success`, `1m33s | success` and
 `4m05s` for the whole job, and `not run | failure` for a phase that failed before writing an
 output. Every script it names exists: the root `ci` script, and `build` on
-`@ui-kit/docs-tanstack`. Its actions are the same four majors `ci.yml` uses
+`@bevelo/docs`. Its actions are the same four majors `ci.yml` uses
 (`actions/checkout@v7`, `pnpm/action-setup@v6`, `actions/setup-node@v7`,
 `actions/upload-artifact@v7`).
 

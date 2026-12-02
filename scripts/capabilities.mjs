@@ -76,10 +76,10 @@ for (const [domain, entries] of Object.entries(registry.domains)) {
     if (entry.status !== "owned") {
       continue;
     }
-    const packageName = entry.package ?? "@ui-kit/" + domain;
+    const packageName = entry.package ?? "@bevelo/" + domain;
     let loaded = packages.get(packageName);
     if (loaded === undefined) {
-      const packageDir = join(here, "..", "packages", packageName.replace("@ui-kit/", ""));
+      const packageDir = join(here, "..", "packages", packageName.replace("@bevelo/", ""));
       const entryPoint = join(packageDir, "src", "index.ts");
       try {
         loaded = existsSync(entryPoint) ? await import(pathToFileURL(entryPoint).href) : null;
@@ -93,7 +93,7 @@ for (const [domain, entries] of Object.entries(registry.domains)) {
     }
     for (const name of entry.exports ?? []) {
       if (name.endsWith(".css")) {
-        const file = join(here, "..", "packages", packageName.replace("@ui-kit/", ""), "src", name);
+        const file = join(here, "..", "packages", packageName.replace("@bevelo/", ""), "src", name);
         if (!existsSync(file)) {
           problems.push(entry.id + ": " + name + " is not a stylesheet in " + packageName);
         }

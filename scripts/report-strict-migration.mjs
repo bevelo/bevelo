@@ -132,7 +132,7 @@ function scanPrimitive(file) {
   const eventHits = wordHits(stripped, EVENT_SIGNALS);
   const imports = importsOf(source);
   const platformImports = imports.filter((specifier) =>
-    specifier === "../platform" || specifier === "./platform" || specifier.startsWith("@ui-kit/dom"),
+    specifier === "../platform" || specifier === "./platform" || specifier.startsWith("@bevelo/dom"),
   );
   const legacyImports = imports.filter((specifier) =>
     specifier === "../component" || specifier === "./component" || specifier === "../render" || specifier === "./render",
@@ -152,9 +152,9 @@ function scanPrimitive(file) {
     strictGate: strictGateFiles.has(stem),
     react: reactSources.includes(factoryName),
     solid: solidSources.includes(factoryName),
-    vueDirect: vueSources.includes("@ui-kit/core/primitives/" + base + "\""),
-    svelteDirect: svelteSources.includes("@ui-kit/core/primitives/" + base + "\""),
-    webDirect: webSources.includes("@ui-kit/core/primitives/" + base + "\""),
+    vueDirect: vueSources.includes("@bevelo/core/primitives/" + base + "\""),
+    svelteDirect: svelteSources.includes("@bevelo/core/primitives/" + base + "\""),
+    webDirect: webSources.includes("@bevelo/core/primitives/" + base + "\""),
     signals: [...new Set([...elementHits, ...eventHits, ...platformImports, ...legacyImports])].sort(),
   };
 }

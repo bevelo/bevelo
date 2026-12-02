@@ -18,7 +18,7 @@ const dist = join(root, "apps/playground/dist");
 const out = join(root, "test-results/engine-examples");
 
 if (!existsSync(dist)) {
-  console.log("examples: apps/playground/dist is missing — run `pnpm --filter @ui-kit/playground build` first");
+  console.log("examples: apps/playground/dist is missing — run `pnpm --filter @bevelo/playground build` first");
   process.exit(1);
 }
 mkdirSync(out, { recursive: true });

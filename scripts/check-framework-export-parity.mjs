@@ -11,6 +11,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const allowlist = JSON.parse(
+  readFileSync(join(root, "scripts", "framework-parity-allowlist.json"), "utf8"),
+);
 
 const INTERNAL = new Set([
   "headless",
@@ -40,11 +43,31 @@ const reference = [...reactExports]
   .sort();
 
 const problems = [];
+const allowlistedGaps = [];
 for (const [packageName, extension] of [["vue", ".ts"], ["svelte", ".svelte"]]) {
   const exports = manifestExports(packageName);
   const index = readFileSync(join(root, "packages", packageName, "src", "index.ts"), "utf8");
+  const allowedMissing = new Set(allowlist[packageName] ?? []);
+  for (const name of allowedMissing) {
+    if (!reference.includes(name)) {
+      problems.push(`${packageName}: ${name} is in framework-parity-allowlist.json but not in reference surface; remove it`);
+    }
+  }
   for (const name of reference) {
-    if (!existsSync(componentFile(packageName, name, extension))) continue;
+    const exists =
+      existsSync(componentFile(packageName, name, extension)) ||
+      (packageName === "svelte" && existsSync(componentFile(packageName, name, ".ts")));
+    if (!exists) {
+      if (allowedMissing.has(name)) {
+        allowlistedGaps.push(`${packageName}/${name}`);
+      } else {
+        problems.push(`${packageName}: missing ${name} (present in React + Solid; implement it or explicitly allowlist in scripts/framework-parity-allowlist.json)`);
+      }
+      continue;
+    }
+    if (allowedMissing.has(name)) {
+      problems.push(`${packageName}: ${name} now exists; remove it from scripts/framework-parity-allowlist.json`);
+    }
     if (!exports.has(name)) {
       problems.push(`${packageName}: ${name} has an implementation but no ./${name} package export`);
     }
@@ -60,4 +83,6 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-console.log(`framework export parity: ${reference.length} reference component surfaces reachable`);
+console.log(
+  `framework export parity: ${reference.length} reference component surfaces checked (${allowlistedGaps.length} allowlisted missing across vue/svelte)`,
+);

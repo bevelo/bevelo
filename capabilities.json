@@ -72,13 +72,13 @@
       {
         "id": "motion.gesture",
         "status": "adapted",
-        "summary": "Gesture recognition (tap, long-press, swipe, drag, pinch) adapted in @ui-kit/dnd, because a gesture is pointer data and motion consumes values, not events.",
+        "summary": "Gesture recognition (tap, long-press, swipe, drag, pinch) adapted in @bevelo/dnd, because a gesture is pointer data and motion consumes values, not events.",
         "exports": [
           "createGestureRecognizer",
           "recognize"
         ],
         "note": "Adapted rather than owned: recognising a gesture is a reduction over pointer events, which is what the dnd package already does for drags. motion consumes the resulting values (a delta, a scale), so the capability belongs to the layer that owns the events.",
-        "package": "@ui-kit/dnd"
+        "package": "@bevelo/dnd"
       },
       {
         "id": "motion.orchestration",
@@ -145,7 +145,7 @@
       {
         "id": "motion.react-stage",
         "status": "owned",
-        "package": "@ui-kit/react",
+        "package": "@bevelo/react",
         "summary": "The engine as React: one <Stage as> component for every tag, useStage for hosts that render their own markup, useTrack as the explicit per-frame escape hatch, and useReducedMotion from the one environment listener. The server renders the intent as an inline style, because a server has no frame.",
         "exports": [
           "Stage",
@@ -212,7 +212,7 @@
       {
         "id": "motion.compat",
         "status": "owned",
-        "package": "@ui-kit/react",
+        "package": "@bevelo/react",
         "summary": "The framer-motion-shaped surface over this engine: initial/animate/transition/variants props, whileHover/whileTap from the gesture state without a React render, AnimatePresence over the presence list, and facade hooks. A bridge with a documented gap list, never a second implementation.",
         "exports": [
           "motion",
@@ -344,7 +344,7 @@
         "exports": [
           "sortableStrictPrimitive"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "dnd.registry",
@@ -426,7 +426,7 @@
       {
         "id": "virtual.framework-bindings",
         "status": "owned",
-        "summary": "A binding is the instance contract plus one call. @ui-kit/virtual owns the contract (createVirtualizer, computeRange) and @ui-kit/react publishes useVirtualizer and useWindowVirtualizer over it; @ui-kit/web wraps any component instance for custom elements.",
+        "summary": "A binding is the instance contract plus one call. @bevelo/virtual owns the contract (createVirtualizer, computeRange) and @bevelo/react publishes useVirtualizer and useWindowVirtualizer over it; @bevelo/web wraps any component instance for custom elements.",
         "exports": [
           "createVirtualizer",
           "computeRange",
@@ -651,8 +651,8 @@
           "dateFnsAdapter",
           "createDateFnsPort"
         ],
-        "package": "@ui-kit/date-fns",
-        "note": "Adapted in @ui-kit/date-fns: createDateFormat delegates token format/parse to date-fns behind the date contract, and dateFnsAdapter loads the library lazily so importing the package never requires it. The tests inject a stand-in, so the seam is proven without the dependency present."
+        "package": "@bevelo/date-fns",
+        "note": "Adapted in @bevelo/date-fns: createDateFormat delegates token format/parse to date-fns behind the date contract, and dateFnsAdapter loads the library lazily so importing the package never requires it. The tests inject a stand-in, so the seam is proven without the dependency present."
       },
       {
         "id": "date.timezone",
@@ -722,7 +722,7 @@
           "createDraft",
           "createPreview"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "core.platform",
@@ -740,7 +740,7 @@
           "activeElement",
           "isFocused"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "core.attaching",
@@ -752,7 +752,7 @@
           "restoringAttrs",
           "attachedTabsPrimitive"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "core.interactions",
@@ -769,7 +769,7 @@
           "createRepeat",
           "createSwipeActions"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "core.markup",
@@ -779,7 +779,7 @@
           "toMarkup",
           "childrenToMarkup"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "core.ids",
@@ -790,7 +790,7 @@
           "instanceIdFor",
           "lazyInstanceId"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "core.a11y",
@@ -800,7 +800,7 @@
           "accessibleName",
           "accessibleRole"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "core.grid-focus",
@@ -809,7 +809,7 @@
         "exports": [
           "createGridFocus"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "core.agent",
@@ -828,7 +828,7 @@
           "registerAgentComponent",
           "unregisterAgentComponent"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "core.sortable-engine",
@@ -849,7 +849,7 @@
           "defaultMentionInsert",
           "defaultMentionFilter"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "core.sheet",
@@ -859,7 +859,7 @@
           "sheetPrimitive",
           "drawerPrimitive"
         ],
-        "package": "@ui-kit/core"
+        "package": "@bevelo/core"
       },
       {
         "id": "core.foundation.focus",

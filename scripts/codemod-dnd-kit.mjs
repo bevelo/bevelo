@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // The dnd-kit migration codemod.
 //
-// A host that moves from dnd-kit to this engine should not do it by hand: the 88 files in verdeln import 20
+// A host that moves from dnd-kit to this engine should not do it by hand: large codebases often import 20
 // distinct symbols, and a hand migration gets 80% of them and then leaves a host half on each library. This
 // rewrites the imports and the handful of call shapes that changed, and it *reports* what it cannot rewrite
 // instead of silently dropping it - a codemod that quietly deletes a keyboard sensor is how a keyboard user
 // loses drag entirely.
 //
 // Run against a checkout (it edits in place; use --dry to list the changes):
-//   node scripts/codemod-dnd-kit.mjs /path/to/verdeln [--dry] [--verify] [--include packages/collection-view]
+//   node scripts/codemod-dnd-kit.mjs /path/to/repo [--dry] [--verify] [--include packages/collection-view]
 //
 // What it maps:
 //   @dnd-kit/core       DndContext, useDraggable, useDroppable, DragOverlay, useSensor, useSensors, useDndMonitor,
@@ -16,15 +16,15 @@
 //                       DragStartEvent, DragMoveEvent, DragOverEvent, DragEndEvent, DragCancelEvent,
 //                       DraggableAttributes, DraggableSyntheticListeners, SensorDescriptor, SensorOptions,
 //                       Over, UniqueIdentifier, Collision, ClientRect, DropAnimation, AnimateLayoutChanges,
-//                       defaultAnimateLayoutChanges  ->  @ui-kit/react/compat (same names)
-//   @dnd-kit/sortable   useSortable, SortableContext  ->  @ui-kit/react/compat
-//                       arrayMove                     ->  @ui-kit/dnd
+//                       defaultAnimateLayoutChanges  ->  @bevelo/react/compat (same names)
+//   @dnd-kit/sortable   useSortable, SortableContext  ->  @bevelo/react/compat
+//                       arrayMove                     ->  @bevelo/dnd
 //                       verticalListSortingStrategy, horizontalListSortingStrategy, rectSortingStrategy,
-//                       sortableKeyboardCoordinates   ->  @ui-kit/react/compat when the identifier is still
+//                       sortableKeyboardCoordinates   ->  @bevelo/react/compat when the identifier is still
 //                                                         referenced (they are accepted-and-ignored tokens);
 //                                                         dropped only when the rewrite left nothing using them
 //   @dnd-kit/utilities  CSS.Transform.toString(v)      ->  transformCss(v), and the transformCss import is
-//                                                         EMITTED from @ui-kit/dnd - the old version deleted
+//                                                         EMITTED from @bevelo/dnd - the old version deleted
 //                                                         the CSS import and left the identifier unresolved
 //
 //   any drag event      X.active.data.current / X.over.data.current  ->  X.active.data / X.over.data
@@ -655,7 +655,7 @@ function countUses(source, name) {
         continue;
       }
       if (ENGINE.has(original)) {
-        if (alreadyImported(codeOnly, local, "@ui-kit/dnd")) drop(local);
+        if (alreadyImported(codeOnly, local, "@bevelo/dnd")) drop(local);
         else engineValues.push(asValue);
         continue;
       }
@@ -703,15 +703,15 @@ function countUses(source, name) {
 
   // transformCss was introduced by the call-shape rewrite: it has to arrive with an import, or the file
   // is the unresolved identifier the old codemod shipped (16 errors across 12 files).
-  if (introducedTransformCss && !alreadyImported(codeOnly, "transformCss", "@ui-kit/dnd")) {
+  if (introducedTransformCss && !alreadyImported(codeOnly, "transformCss", "@bevelo/dnd")) {
     engineValues.push("transformCss");
   }
 
   const unique = (list) => [...new Set(list)];
   const statements = [];
-  if (compatValues.length > 0) statements.push("import { " + unique(compatValues).join(", ") + " } from \"@ui-kit/react/compat\";");
-  if (compatTypes.length > 0) statements.push("import type { " + unique(compatTypes).join(", ") + " } from \"@ui-kit/react/compat\";");
-  if (engineValues.length > 0) statements.push("import { " + unique(engineValues).join(", ") + " } from \"@ui-kit/dnd\";");
+  if (compatValues.length > 0) statements.push("import { " + unique(compatValues).join(", ") + " } from \"@bevelo/react/compat\";");
+  if (compatTypes.length > 0) statements.push("import type { " + unique(compatTypes).join(", ") + " } from \"@bevelo/react/compat\";");
+  if (engineValues.length > 0) statements.push("import { " + unique(engineValues).join(", ") + " } from \"@bevelo/dnd\";");
   for (const entry of kept.values()) {
     statements.push(
       "import " +
@@ -790,7 +790,7 @@ function countUses(source, name) {
         const local = name.split(/\s+as\s+/).pop().trim();
         if (!new RegExp("\\b" + local + "\\b").test(stillUsed)) continue;
         const fromEngine = engineValues.some((value) => value.split(/\s+as\s+/).pop().trim() === local);
-        const module = fromEngine ? "@ui-kit/dnd" : "@ui-kit/react/compat";
+        const module = fromEngine ? "@bevelo/dnd" : "@bevelo/react/compat";
         if (!alreadyImported(text, local, module)) {
           report.verify.push({ file: relative(root, file), problem: "emitted " + local + " without an import from " + module });
         }
