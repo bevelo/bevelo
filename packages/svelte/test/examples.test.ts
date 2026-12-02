@@ -45,6 +45,7 @@ import CollapsibleDisabled from "../../../examples/components/collapsible/svelte
 import CollapsibleControlled from "../../../examples/components/collapsible/svelte/controlled.svelte";
 import CollapsibleOpen from "../../../examples/components/collapsible/svelte/open.svelte";
 import ColorPickerBasic from "../../../examples/components/color-picker/svelte/basic.svelte";
+import ColorPickerComposed from "../../../examples/components/color-picker/svelte/composed.svelte";
 import ComboboxBasic from "../../../examples/components/combobox/svelte/basic.svelte";
 import CommandBasic from "../../../examples/components/command/svelte/basic.svelte";
 import DateInputBasic from "../../../examples/components/date-input/svelte/basic.svelte";
@@ -240,6 +241,7 @@ const EXAMPLES = [
   ["collapsible/controlled", CollapsibleControlled],
   ["collapsible/open", CollapsibleOpen],
   ["color-picker/basic", ColorPickerBasic],
+  ["color-picker/composed", ColorPickerComposed],
   ["combobox/basic", ComboboxBasic],
   ["command/basic", CommandBasic],
   ["date-input/basic", DateInputBasic],
@@ -404,7 +406,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(194);
   });
 
   for (const [name, Example] of EXAMPLES) {

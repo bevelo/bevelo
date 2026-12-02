@@ -46,6 +46,7 @@ import { Example as CollapsibleDisabled } from "../../../examples/components/col
 import { Example as CollapsibleControlled } from "../../../examples/components/collapsible/solid/controlled";
 import { Example as CollapsibleOpen } from "../../../examples/components/collapsible/solid/open";
 import { Example as ColorPickerBasic } from "../../../examples/components/color-picker/solid/basic";
+import { Example as ColorPickerComposed } from "../../../examples/components/color-picker/solid/composed";
 import { Example as ComboboxBasic } from "../../../examples/components/combobox/solid/basic";
 import { Example as CommandBasic } from "../../../examples/components/command/solid/basic";
 import { Example as DateInputBasic } from "../../../examples/components/date-input/solid/basic";
@@ -241,6 +242,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["collapsible/controlled", CollapsibleControlled],
   ["collapsible/open", CollapsibleOpen],
   ["color-picker/basic", ColorPickerBasic],
+  ["color-picker/composed", ColorPickerComposed],
   ["combobox/basic", ComboboxBasic],
   ["command/basic", CommandBasic],
   ["date-input/basic", DateInputBasic],
@@ -420,7 +422,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(194);
   });
 
   for (const [name, Example] of EXAMPLES) {
