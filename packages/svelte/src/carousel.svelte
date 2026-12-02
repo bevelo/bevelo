@@ -70,6 +70,8 @@
   import Describe from "./describe.svelte";
 
   const SLIDE_MS = 300;
+  /** No pause reasons, shared so a missing list is not a fresh array per read. */
+  const NO_REASONS: readonly string[] = [];
 
   function prefersReducedMotionNow(): boolean {
     if (typeof globalThis.matchMedia !== "function") return false;
@@ -145,7 +147,7 @@
 
   const snapshot = () => ({
     playing: (handle.state as unknown as CarouselState).playing,
-    reasons: (handle.instance.get() as { reasons?: readonly string[] }).reasons ?? [],
+    reasons: (handle.instance.get() as { reasons?: readonly string[] }).reasons ?? NO_REASONS,
   });
   let seen = snapshot();
   $effect(() => {

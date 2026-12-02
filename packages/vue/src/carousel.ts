@@ -23,6 +23,9 @@ const schema = vueOptions(carouselPrimitive, {
   index: ["index", "onChange"],
 });
 
+/** No pause reasons, shared so a missing list is not a fresh array per read. */
+const NO_REASONS: readonly string[] = [];
+
 /** How long one slide takes to travel, in milliseconds. */
 const SLIDE_MS = 300;
 
@@ -122,13 +125,13 @@ export const Carousel = defineComponent({
 
     let seen = {
       playing: state().playing,
-      reasons: (handle.instance.get() as { reasons?: readonly string[] }).reasons ?? [],
+      reasons: (handle.instance.get() as { reasons?: readonly string[] }).reasons ?? NO_REASONS,
     };
     watchPostEffect(() => {
       void handle.revision.value;
       const now = {
         playing: state().playing,
-        reasons: (handle.instance.get() as { reasons?: readonly string[] }).reasons ?? [],
+        reasons: (handle.instance.get() as { reasons?: readonly string[] }).reasons ?? NO_REASONS,
       };
       const reason = carouselPlayingReason(seen, now);
       seen = now;
