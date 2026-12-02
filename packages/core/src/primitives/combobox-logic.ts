@@ -223,7 +223,12 @@ function arrow(
   forward: boolean,
 ): ComboboxStep {
   const count = visible.length;
-  if (count === 0) return IDLE;
+  // Rows inside a closed panel are not mounted, so they have not registered:
+  // ArrowDown opens it, and the next press finds them.
+  if (count === 0) {
+    const opening = forward ? openReport(state, policy, true, "keyboard") : [];
+    return { reports: opening, handled: opening.length > 0 };
+  }
   const from = state.active === undefined ? -1 : visible.indexOf(state.active);
   let to: number;
   if (from === -1) to = forward ? 0 : count - 1;

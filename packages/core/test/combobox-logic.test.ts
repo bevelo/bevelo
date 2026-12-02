@@ -201,11 +201,16 @@ describe("comboboxStep", () => {
     expect(upWrap.reports).toEqual([{ kind: "highlight", value: "c", index: 2 }]);
   });
 
-  it("an arrow over no rows is not handled", () => {
+  it("ArrowDown over no mounted rows opens a closed panel; otherwise it is not handled", () => {
     expect(comboboxStep(snapshot(), { type: "key", key: "ArrowDown", visible: [] }, policy())).toEqual({
+      reports: [{ kind: "open", open: true, reason: "keyboard" }],
+      handled: true,
+    });
+    expect(comboboxStep(snapshot({ open: true }), { type: "key", key: "ArrowDown", visible: [] }, policy())).toEqual({
       reports: [],
       handled: false,
     });
+    expect(comboboxStep(snapshot(), { type: "key", key: "ArrowUp", visible: [] }, policy()).handled).toBe(false);
   });
 
   it("Enter chooses the highlighted visible row, else the typed text when custom values are allowed", () => {
