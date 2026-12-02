@@ -88,4 +88,109 @@ describe("capability parity: <bevelo-token-input>", () => {
     expect([...view.querySelectorAll("[data-token-label]")].map((label) => label.textContent)).toEqual(["#Alpha", "#Beta"]);
 
   });
+
+  const file = { id: "a", type: "file", value: "a.ts", label: "a.ts" };
+  const press = (target: HTMLElement, init: KeyboardEventInit): void => {
+    target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+  };
+  type Root = HTMLElement & {
+    value: unknown;
+    defaultValue: unknown;
+    renderToken: unknown;
+    readonly api: {
+      insert(segment: unknown, options?: unknown): void;
+      updateToken(id: string, patch: unknown): void;
+      clear(): void;
+    };
+  };
+
+  function mountRoot(setup: (root: Root) => void, attributes = ""): { root: Root; onChange: ReturnType<typeof vi.fn>; onSubmit: ReturnType<typeof vi.fn> } {
+    const form = document.createElement("form");
+    form.innerHTML = `<bevelo-token-input-root label="Prompt" name="prompt" ${attributes}><div data-part="segments"></div><input data-part="input-editor"></bevelo-token-input-root>`;
+    const root = form.firstElementChild as Root;
+    setup(root);
+    const onChange = vi.fn();
+    const onSubmit = vi.fn();
+    root.addEventListener("bevelo-change", (event) => onChange((event as CustomEvent).detail));
+    root.addEventListener("bevelo-submit", (event) => onSubmit((event as CustomEvent).detail));
+    document.body.append(form);
+    return { root, onChange, onSubmit };
+  }
+
+  it("capability(token-input.segments) holds text and tokens, edits through the api and the keys, and undoes", () => {
+    const { root, onChange } = mountRoot((element) => {
+      element.defaultValue = ["Hi ", file];
+    });
+    expect(root.querySelector("[data-part='input-text']")?.textContent).toBe("Hi ");
+    expect(root.querySelector("[data-part='input-token']")?.getAttribute("data-token-type")).toBe("file");
+    expect(root.getAttribute("role")).toBe("group");
+    expect(root.getAttribute("aria-label")).toBe("Prompt");
+
+    root.api.insert({ type: "file", value: "b.ts", label: "b.ts" }, { at: "end" });
+    expect(onChange).toHaveBeenLastCalledWith({
+      value: ["Hi ", file, { type: "file", value: "b.ts", label: "b.ts", id: "file-b.ts" }],
+      reason: "insert",
+      removed: [],
+    });
+    expect(root.querySelectorAll("[data-part='input-token']")).toHaveLength(2);
+    root.api.updateToken("a", { label: "A" });
+    expect(onChange.mock.lastCall?.[0].reason).toBe("update");
+
+    const editor = editorOf(root);
+    editor.focus();
+    press(editor, { key: "Backspace" });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ reason: "remove", removed: [expect.objectContaining({ id: "file-b.ts" })] });
+    press(editor, { key: "z", ctrlKey: true });
+    expect(onChange.mock.lastCall?.[0].reason).toBe("undo");
+    expect(root.querySelectorAll("[data-part='input-token']")).toHaveLength(2);
+  });
+
+  it("capability(token-input.segments) leaves a controlled value to the host and submits the text with the form", () => {
+    // jsdom attaches ElementInternals without the form-value half; record what the element hands it.
+    let submitted: unknown;
+    const proto = ElementInternals.prototype as unknown as Record<string, unknown>;
+    const original = proto["setFormValue"];
+    proto["setFormValue"] = (value: unknown) => {
+      submitted = value;
+    };
+    try {
+      const { root } = mountRoot((element) => {
+        element.value = ["Ask ", file];
+      });
+      const editor = editorOf(root);
+      editor.value = " now";
+      editor.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      expect(submitted).toBe("Ask a.ts now");
+    } finally {
+      proto["setFormValue"] = original;
+    }
+    const { root, onChange } = mountRoot((element) => {
+      element.value = ["Ask ", file];
+    });
+    root.api.clear();
+    expect(onChange).toHaveBeenLastCalledWith({ value: [], reason: "clear", removed: [file] });
+    expect(root.querySelectorAll("[data-part='input-token']")).toHaveLength(1);
+    root.value = [];
+    expect(root.querySelectorAll("[data-part='input-token']")).toHaveLength(0);
+  });
+
+  it("capability(token-input.segmentParts) renders tokens from renderToken, removes from them and submits the editor's text", () => {
+    const { root, onSubmit } = mountRoot((element) => {
+      element.defaultValue = [file];
+      element.renderToken = (token: { label: string }) => {
+        const remove = document.createElement("button");
+        remove.setAttribute("data-part", "input-token-remove");
+        return [`#${token.label}`, remove];
+      };
+    });
+    expect(root.querySelector("[data-part='input-token']")?.textContent).toContain("#a.ts");
+    expect(root.querySelector("[data-part='input-token-remove']")?.getAttribute("aria-label")).toBe("Remove a.ts");
+    const editor = editorOf(root);
+    editor.value = " please";
+    press(editor, { key: "Enter" });
+    expect(onSubmit).toHaveBeenCalledWith({ value: [file, " please"] });
+    (root.querySelector("[data-part='input-token-remove']") as HTMLButtonElement).click();
+    expect(root.querySelector("[data-part='input-token']")).toBeNull();
+    expect(document.activeElement).toBe(editor);
+  });
 });
