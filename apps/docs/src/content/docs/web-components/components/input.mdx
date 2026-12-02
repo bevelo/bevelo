@@ -57,6 +57,17 @@ input.addEventListener("bevelo-clear", () => console.log("cleared"));
 
 `invalid` marks the value known-bad and `valid` known-good; invalid wins when both are set. Pair the input with [`Field`](/docs/components/field) for a visible caption, hint and error message — `label` alone is only an accessible name. The api exposes `value()`, `clear()` and `focus()` through the ref.
 
+## Imperative API
+
+The element's `api` getter carries `value()`, `setValue(next)`, `enter()`, `clear()` and `focus()`. `focus()` reaches the inner control, which focusing the host element does not; `clear()` puts focus back in the field.
+
+```html
+<bevelo-input id="note" label="Note" clearable></bevelo-input>
+<script>
+  document.querySelector("#note").api.clear();
+</script>
+```
+
 ## Keyboard
 
 <ComponentTable component="input" />

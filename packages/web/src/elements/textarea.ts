@@ -5,6 +5,7 @@
 
 import { textareaPrimitive } from "@bevelo/core/primitives/textarea";
 import { defineStrictElement } from "../strict/element";
+import { fieldApi } from "../strict/field-api";
 import { formField } from "../strict/form-value";
 
 export const UiTextareaElement = defineStrictElement(textareaPrimitive, {
@@ -34,6 +35,7 @@ export const UiTextareaElement = defineStrictElement(textareaPrimitive, {
     clearable: "boolean",
     clearLabel: "text",
   },
+  api: fieldApi,
   events: {
     onChange: "bevelo-change",
     onEnter: "bevelo-enter",

@@ -22,8 +22,11 @@
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { textareaPrimitive } from "@bevelo/core";
-import type { TextareaPartState, TextareaResize } from "@bevelo/core";
+import type { TextareaPartState, TextareaResize, PrimitiveTextareaApi } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+import { fieldApi } from "./field-api";
 import type { HeadlessPartRender } from "./headless";
 
 export type TextareaProps = {
@@ -63,6 +66,8 @@ export type TextareaProps = {
   /** The React spelling, accepted for hosts porting a wrapper. */
   className?: string;
   style?: JSX.CSSProperties | string;
+  /** Receives the field's api (`clear`, `focus`, `setValue`, ...) while mounted. */
+  controller?: Controller<TextareaApi>;
   render?: HeadlessPartRender<TextareaPartState>;
   /** The root element. */
   ref?: unknown;
@@ -99,9 +104,18 @@ const OWNED = [
   "onEnter",
   "onClear",
   "render",
+  "controller",
   "ref",
   "children",
 ] as const;
+
+/** The imperative surface a controller carries: the primitive's api plus `focus`. */
+export type TextareaApi = PrimitiveTextareaApi & { focus(): void };
+
+/** A controller for a `Textarea`: its api, once the field is mounted. */
+export function createTextareaController(): Controller<TextareaApi> {
+  return createController<TextareaApi>();
+}
 
 export function Textarea(props: TextareaProps): JSX.Element {
   const [local, element] = splitProps(props, OWNED);
@@ -146,7 +160,13 @@ export function Textarea(props: TextareaProps): JSX.Element {
   const clear = usePart(handle, "clear", () => ({
     children: icon,
   }));
-  const controlNode = usePart<TextareaPartState>(handle, "control", () => ({}));
+  let control: HTMLElement | undefined;
+  useControllerAttach(local.controller, fieldApi(handle.api as PrimitiveTextareaApi, () => control));
+  const controlNode = usePart<TextareaPartState>(handle, "control", () => ({
+    ref: (node: HTMLElement) => {
+      control = node;
+    },
+  }));
 
   return usePart<TextareaPartState>(
     handle,
