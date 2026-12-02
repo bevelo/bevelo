@@ -39,7 +39,6 @@ All 19 library packages live under the `@bevelo/*` npm scope with strict unidire
 | [`@bevelo/runtime`](./packages/runtime) | `0.1.0` | 0 | Per-document frame scheduler, measurement cache, environment signals, pointer tracking |
 | [`@bevelo/dom`](./packages/dom) | `0.1.0` | 1 | Layer stack, dismissal arbitration, focus trap, inert manager, roving focus, live announcer |
 | [`@bevelo/react`](./packages/react) | `0.1.0` | 4 | React 19 adapter (headless, compound parts, `Stage` motion) |
-| [`@bevelo/react-compat`](./packages/react-compat) | `0.1.0` | 5 | framer-motion (`/motion`) and dnd-kit (`/dnd-kit`) shaped APIs over the engines |
 | [`@bevelo/vue`](./packages/vue) | `0.1.0` | 4 | Vue 3 adapter (components, `usePrimitive`, `Teleport` layers, SSR support) |
 | [`@bevelo/solid`](./packages/solid) | `0.1.0` | 4 | SolidJS adapter (fine-grained signal parts, controllers, SSR support) |
 | [`@bevelo/svelte`](./packages/svelte) | `0.1.0` | 4 | Svelte 5 runes adapter (`use:bindPartAction`, `use:portal`, SSR support) |

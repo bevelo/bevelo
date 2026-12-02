@@ -65,7 +65,6 @@ export default defineConfig({
       "@bevelo/core",
       "@bevelo/examples",
       "@bevelo/react",
-      "@bevelo/react-compat",
       "@bevelo/solid",
       "@bevelo/svelte",
       "@bevelo/vue",

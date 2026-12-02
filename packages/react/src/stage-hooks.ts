@@ -153,7 +153,7 @@ function channelKind(property: string): "transform" | "origin" | "property" {
  * role unset, which makes every property inherit "other" — a 240px travel on a
  * 300ms tween reads as a slide show next to the rest of the kit.
  */
-export function stagePropertyRole(property: string): PropertyRole {
+export function roleOf(property: string): PropertyRole {
   if (property === "scale" || property === "scaleX" || property === "scaleY") return "scale";
   if (property === "opacity") return "opacity";
   return channelKind(property) === "property" ? "other" : "transform";
@@ -233,7 +233,7 @@ function bindTrack(name: string, initial: number, intent: () => StageIntent): Tr
   let held = initial;
   return {
     name,
-    role: stagePropertyRole(name),
+    role: roleOf(name),
     intent: (): number => {
       const next = intent()[name];
       // A string arriving on a numeric track is ignored rather than cast: the
@@ -258,7 +258,7 @@ function bindValueTrack(name: string, initial: number | string, intent: () => St
   let held = cssText(initial);
   return {
     name,
-    role: stagePropertyRole(name),
+    role: roleOf(name),
     intent: (): string => {
       const next = intent()[name];
       if (typeof next === "number" || typeof next === "string") held = cssText(next);
@@ -274,7 +274,7 @@ function bindValueTrack(name: string, initial: number | string, intent: () => St
       return {
         type: "keyframes",
         values: next.map((value) => value === null ? held : cssText(value)),
-        ...stageKeyframeTiming(options().policies?.[name] ?? options().policy),
+        ...keyframeTiming(options().policies?.[name] ?? options().policy),
       };
     },
     keyframeRevision: () => options().sequenceKey?.() ?? "",
@@ -286,10 +286,9 @@ function bindValueTrack(name: string, initial: number | string, intent: () => St
  * The duration/easing a keyframes sequence inherits from the property's
  * resolved policy source. Tween and keyframes policies carry both; a spring
  * has neither (it is a curve, not a timetable), so a spring-animated
- * property falls back to the engine's default keyframes duration — the same
- * answer framer-motion gives a spring transition on a keyframe target.
+ * property falls back to the engine's default keyframes duration.
  */
-export function stageKeyframeTiming(
+export function keyframeTiming(
   policy: Policy | ResolvedPolicy | undefined,
 ): {
   readonly durationMs?: number;
@@ -346,7 +345,7 @@ function bindKeyframesTrack(
   };
   return {
     name,
-    role: stagePropertyRole(name),
+    role: roleOf(name),
     intent: (): number => {
       const stops = stopsOf();
       if (stops !== undefined && stops.length > 0) {
@@ -588,7 +587,7 @@ export function useStage(intent: StageIntent, options: StageEngineOptions = {}):
         // A keyframe sequence: the stops are the path, the last stop the
         // resting target. Timing comes from the property's policy source —
         // the same place a scalar target's duration and easing live.
-        const timing = () => stageKeyframeTiming(optionsRef.current.policies?.[name] ?? optionsRef.current.policy);
+        const timing = () => keyframeTiming(optionsRef.current.policies?.[name] ?? optionsRef.current.policy);
         live.stage.track(bindKeyframesTrack(name, () => intentRef.current, timing, () => optionsRef.current));
       }
       live.registered.add(name);

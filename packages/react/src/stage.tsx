@@ -41,8 +41,8 @@ import type { StageEngineOptions, StageHandle, StageIntent } from "./stage-hooks
 
 // The hooks live next to the component and are exported through it, so a host
 // never has to know which file a name lives in.
-export { MOTION_PATH_PROGRESS, presentStyle, stageKeyframeTiming, stagePropertyRole, useReducedMotion, useStage, useTrack } from "./stage-hooks";
-export type { StageEngineOptions, StageHandle, StageIntent, StagePath, StagePathDefinition } from "./stage-hooks";
+export { presentStyle, useReducedMotion, useStage, useTrack } from "./stage-hooks";
+export type { StageEngineOptions, StageHandle, StageIntent } from "./stage-hooks";
 
 /** A tag a Stage can render: the intrinsic elements, not components. */
 export type StageTag = keyof JSX.IntrinsicElements;

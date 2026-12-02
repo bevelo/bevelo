@@ -2,7 +2,7 @@
 // The dependency direction, checked instead of described.
 //
 // The architecture says a foundation never depends on a domain, a domain never
-// depends on the component kernel, and only a bridge package depends on an adapter. Until now
+// depends on the component kernel, and nothing depends on an adapter. Until now
 // nothing enforced it: no script read package.json, so a wrong import would have been
 // caught by review or by nobody.
 //
@@ -13,7 +13,6 @@
 //   tier 2  core                                  the kernel — tiers 0-1
 //   tier 3  shortcuts, testing, web               above the kernel — tiers 0-2
 //   tier 4  react, solid, svelte, vue             adapters — anything below
-//   tier 5  react-compat                          bridges over an adapter — anything below
 //
 // An edge may only point to a strictly lower tier, except for the few edges listed in
 // SAME_TIER, which exist because one engine extends another (dnd is drag plus
@@ -38,7 +37,6 @@ const TIERS = {
   // canvas is a tier-4 adapter or an app.
   3: ["shortcuts", "testing", "web", "canvas"],
   4: ["react", "solid", "svelte", "vue"],
-  5: ["react-compat"],
 };
 
 /** Edges that point at the same tier, and why they are allowed to. */

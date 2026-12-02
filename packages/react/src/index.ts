@@ -35,8 +35,8 @@ export type {
   RenderProp,
 } from "./primitive";
 export type { PartOptions } from "./headless";
-export { MOTION_PATH_PROGRESS, Stage, presentStyle, stageKeyframeTiming, stagePropertyRole, useReducedMotion, useStage, useTrack } from "./stage";
-export type { StageEngineOptions, StageHandle, StageIntent, StagePath, StagePathDefinition, StageProps, StageTag } from "./stage";
+export { Stage, presentStyle, useReducedMotion, useStage, useTrack } from "./stage";
+export type { StageEngineOptions, StageHandle, StageIntent, StageProps, StageTag } from "./stage";
 
 export {
   Accordion,

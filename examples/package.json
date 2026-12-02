@@ -15,7 +15,6 @@
     "test": "vp test run",
     "typecheck:framework": "tsc -p tsconfig.frameworks.json",
     "split": "node scripts/split.mjs",
-    "check:motion": "node scripts/check-motion-behaviors.mjs",
     "frameworks": "node scripts/generate-framework-examples.mjs",
     "registry": "node scripts/registry.mjs"
   },
@@ -26,7 +25,6 @@
     "@bevelo/icons": "workspace:*",
     "@bevelo/motion": "workspace:*",
     "@bevelo/react": "workspace:*",
-    "@bevelo/react-compat": "workspace:*",
     "@bevelo/runtime": "workspace:*",
     "@bevelo/shortcuts": "workspace:*",
     "@bevelo/solid": "workspace:*",

@@ -387,9 +387,6 @@ importers:
       '@bevelo/react':
         specifier: workspace:*
         version: link:../packages/react
-      '@bevelo/react-compat':
-        specifier: workspace:*
-        version: link:../packages/react-compat
       '@bevelo/runtime':
         specifier: workspace:*
         version: link:../packages/runtime
@@ -527,43 +524,6 @@ importers:
       '@bevelo/virtual':
         specifier: workspace:*
         version: link:../virtual
-    devDependencies:
-      '@bevelo/testing':
-        specifier: workspace:*
-        version: link:../testing
-      '@bevelo/web':
-        specifier: workspace:*
-        version: link:../web
-      '@types/react':
-        specifier: 19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: 19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-      react:
-        specifier: 19.1.1
-        version: 19.1.1
-      react-dom:
-        specifier: 19.1.1
-        version: 19.1.1(react@19.1.1)
-
-  packages/react-compat:
-    dependencies:
-      '@bevelo/core':
-        specifier: workspace:*
-        version: link:../core
-      '@bevelo/dnd':
-        specifier: workspace:*
-        version: link:../dnd
-      '@bevelo/motion':
-        specifier: workspace:*
-        version: link:../motion
-      '@bevelo/react':
-        specifier: workspace:*
-        version: link:../react
-      '@bevelo/runtime':
-        specifier: workspace:*
-        version: link:../runtime
     devDependencies:
       '@bevelo/testing':
         specifier: workspace:*
@@ -4636,10 +4596,12 @@ packages:
   yuku-core@0.19.0:
     resolution: {integrity: sha512-kYK9e1XdfirNhkipzW0wmMcSWcVF/CWnuugodfVYRCUwvoBefweL9HzB96OiKEhsx78V5WbUxbJqlizMX869Qg==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-parser@0.19.0:
     resolution: {integrity: sha512-XrBh9ZiQK5mJVRxZBAvD6LwRyAYrK3MFtH3+onyuxFL5hFD44EC3QOmIC1FjTj6H2MMwq46/NAI+NZxLZPZgxg==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   zbsearch@4.0.4:
     resolution: {integrity: sha512-uajYItKQcOP6f1z+XqzJSIx1jQPe7PbXajElh7r60KGc1MoSIn/hH9d++SvtkT78GXrZB4fah/e8Ts8jFh2CGw==}
