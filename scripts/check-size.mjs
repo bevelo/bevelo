@@ -4,8 +4,9 @@
 // Two checks run together:
 // 1. Source ceilings (`limitBytes`) catch unreviewed duplication per package.
 // 2. Tree-shaken subpath bundles (`subpathBudgets`) build isolated consumer
-//    entrypoints across @bevelo/core and all five framework adapters with
-//    externalized peer runtimes, asserting both minified+gzipped byte ceilings
+//    entrypoints (a package `subpath`, or a repo-relative `fixture` file)
+//    across @bevelo/core and all five framework adapters with externalized
+//    peer runtimes, asserting both minified+gzipped byte ceilings
 //    and zero cross-framework / unrelated-domain dependency leakage.
 
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -54,6 +55,29 @@ for (const [name, limit] of Object.entries(budget.limitBytes ?? {})) {
   }
 }
 
+/**
+ * A fixture lives outside every package, so its bare imports resolve as if the
+ * budget's package imported them: `@bevelo/<pkg>[/sub]` maps through that
+ * package's own exports, anything else resolves from the package directory.
+ */
+function fixtureResolver(fixtureFile, pkgDir, pkg) {
+  const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
+  const self = "@bevelo/" + pkg;
+  return {
+    name: "bevelo-size-fixture",
+    enforce: "pre",
+    async resolveId(id, importer, options) {
+      if (importer !== fixtureFile || id.startsWith(".") || id.startsWith("/")) return null;
+      if (id === self || id.startsWith(self + "/")) {
+        const exp = manifest.exports?.["." + id.slice(self.length)];
+        if (exp === undefined) return null;
+        return join(pkgDir, typeof exp === "string" ? exp : exp.import ?? exp.default);
+      }
+      return this.resolve(id, join(pkgDir, "package.json"), { ...options, skipSelf: true });
+    },
+  };
+}
+
 const subpathEntries = Object.entries(budget.subpathBudgets ?? {});
 if (subpathEntries.length > 0) {
   const pkgRequire = (pkg) => createRequire(join(root, "packages", pkg, "package.json"));
@@ -79,28 +103,41 @@ if (subpathEntries.length > 0) {
   try {
     for (const [label, spec] of subpathEntries) {
       const pkgDir = join(root, "packages", spec.pkg);
-      const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
-      const exp = manifest.exports?.[spec.subpath];
-      if (exp === undefined) {
-        problems.push(`${label}: subpath "${spec.subpath}" missing from packages/${spec.pkg}/package.json`);
-        continue;
+      // A fixture is an app-shaped entry file (repo-relative) built as is; a subpath is
+      // a package export.
+      let targetFile;
+      if (spec.fixture !== undefined) {
+        targetFile = join(root, spec.fixture);
+        if (!existsSync(targetFile)) {
+          problems.push(`${label}: fixture "${spec.fixture}" does not exist`);
+          continue;
+        }
+      } else {
+        const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
+        const exp = manifest.exports?.[spec.subpath];
+        if (exp === undefined) {
+          problems.push(`${label}: subpath "${spec.subpath}" missing from packages/${spec.pkg}/package.json`);
+          continue;
+        }
+        targetFile = join(pkgDir, typeof exp === "string" ? exp : exp.import ?? exp.default);
       }
-      const targetFile = join(pkgDir, typeof exp === "string" ? exp : exp.import ?? exp.default);
       let entry = targetFile;
-      let plugins = [];
+      let plugins = spec.fixture === undefined ? [] : [fixtureResolver(targetFile, pkgDir, spec.pkg)];
       let resolve = {};
 
       if (spec.pkg === "react") {
-        plugins = [react()];
+        plugins.push(react());
       } else if (spec.pkg === "vue") {
-        plugins = [vue()];
+        plugins.push(vue());
       } else if (spec.pkg === "solid") {
-        plugins = [solid()];
+        plugins.push(solid());
       } else if (spec.pkg === "svelte") {
-        plugins = [svelte()];
+        plugins.push(svelte());
         resolve = { conditions: ["browser"] };
-        entry = join(tempWork, `${label.replaceAll("/", "_")}.ts`);
-        writeFileSync(entry, `export { default } from ${JSON.stringify(targetFile)};\n`);
+        if (spec.fixture === undefined) {
+          entry = join(tempWork, `${label.replaceAll("/", "_")}.ts`);
+          writeFileSync(entry, `export { default } from ${JSON.stringify(targetFile)};\n`);
+        }
       }
 
       const result = await build({
