@@ -480,6 +480,9 @@ importers:
 
   packages/dnd:
     dependencies:
+      '@bevelo/motion':
+        specifier: workspace:*
+        version: link:../motion
       '@bevelo/runtime':
         specifier: workspace:*
         version: link:../runtime

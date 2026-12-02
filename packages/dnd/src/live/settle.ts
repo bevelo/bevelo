@@ -1,6 +1,6 @@
 // The drop animation, opt-in: a coordinator without `settle` snaps into place and carries
-// none of this. `flipSettle` reads the painted rects at the drop, the layout rects once the
-// app has committed, writes each inverse, and hands the moves to the host's animation.
+// none of this. `flipSettle` reads the painted rects at the drop and the layout rects once
+// the app has committed, hands the moves to the host's animation, and paints each inverse.
 
 import { getTransformAgnosticClientRect } from "@bevelo/runtime";
 import type { FrameLoop, LayoutMove, Rect } from "@bevelo/runtime";
@@ -48,8 +48,10 @@ const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 /**
  * FLIP: shifted items and the carried ones (from the preview's painted rect, unless the drop
- * copied) start where they were painted; the engine writes each inverse, and `animate`
- * resolves once they are at rest.
+ * copied) start where they were painted, and `animate` resolves once they are at rest.
+ * `animate` runs in the write pass, so it sees each element's own inline transform; the
+ * engine then paints each inverse in that same pass, so no frame shows the new layout, and
+ * restores the element's own transform when the drag ends.
  */
 export function flipSettle(animate: (ctx: SettleContext) => Promise<void>): SettleStrategy {
   return (drop) => {
@@ -73,10 +75,11 @@ export function flipSettle(animate: (ctx: SettleContext) => Promise<void>): Sett
       },
       write() {
         if (moves.length === 0) return undefined;
-        for (const { el, from, to } of moves) drop.transform(el as HTMLElement, translate({ x: from.x - to.x, y: from.y - to.y }));
         const view = preview.ownerDocument.defaultView;
         const reducedMotion = typeof view?.matchMedia === "function" && view.matchMedia(REDUCED_MOTION).matches;
-        return animate({ moves, reducedMotion, frame: drop.frame, signal: drop.signal });
+        const done = animate({ moves, reducedMotion, frame: drop.frame, signal: drop.signal });
+        for (const { el, from, to } of moves) drop.transform(el as HTMLElement, translate({ x: from.x - to.x, y: from.y - to.y }));
+        return done;
       },
     };
   };
