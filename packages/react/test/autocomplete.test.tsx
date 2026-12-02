@@ -109,8 +109,8 @@ describe("Autocomplete: rendering", () => {
     view.unmount();
   });
 
-  it("opens on focus and lists every suggestion", () => {
-    const view = render(<Autocomplete label="Fruit" options={SUGGESTIONS} />);
+  it("opens on focus with openOnFocus and lists every suggestion", () => {
+    const view = render(<Autocomplete label="Fruit" options={SUGGESTIONS} openOnFocus />);
     const input = field(view.container);
     act(() => input.focus());
     expect(input.getAttribute("aria-expanded")).toBe("true");
@@ -122,6 +122,16 @@ describe("Autocomplete: rendering", () => {
     expect(view.container.querySelector('[data-slot="autocomplete-item-text"]')?.textContent).toBe(
       "Apple",
     );
+    view.unmount();
+  });
+
+  it("stays closed on focus without openOnFocus until the user types", () => {
+    const view = render(<Autocomplete label="Fruit" options={SUGGESTIONS} />);
+    const input = field(view.container);
+    act(() => input.focus());
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    type(input, "ap");
+    expect(rowTexts(view.container)).toEqual(["Apple", "Apricot"]);
     view.unmount();
   });
 
@@ -201,7 +211,7 @@ describe("Autocomplete: interaction", () => {
   });
 
   it("closes when focus leaves the field and stays open when it moves inside", () => {
-    const view = render(<Autocomplete trigger options={SUGGESTIONS} />);
+    const view = render(<Autocomplete trigger options={SUGGESTIONS} openOnFocus />);
     const input = field(view.container);
     act(() => input.focus());
     expect(popup(view.container).hasAttribute("hidden")).toBe(false);
@@ -271,7 +281,7 @@ describe("Autocomplete: interaction", () => {
   it("drives the text from a controlled query and reports typing", () => {
     const onInput = vi.fn();
     const view = render(
-      <Autocomplete query="ap" options={SUGGESTIONS} onInput={onInput} />,
+      <Autocomplete query="ap" options={SUGGESTIONS} onInput={onInput} openOnFocus />,
     );
     act(() => field(view.container).focus());
     expect(rowTexts(view.container)).toEqual(["Apple", "Apricot"]);
@@ -299,6 +309,7 @@ describe("Autocomplete: interaction", () => {
     const view = render(
       <Autocomplete
         options={SUGGESTIONS}
+        openOnFocus
         optionIcons={{ Banana: { tag: "svg", attrs: { "data-icon": "banana" } } }}
       />,
     );
@@ -319,6 +330,7 @@ describe("Autocomplete: api and channels", () => {
       <Autocomplete
         id="fruit"
         options={SUGGESTIONS}
+        openOnFocus
         controller={controller}
         ref={(value) => {
           element = value;

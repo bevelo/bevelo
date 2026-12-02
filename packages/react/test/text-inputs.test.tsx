@@ -290,6 +290,19 @@ describe("PasswordInput", () => {
     view.unmount();
   });
 
+  it("reports reveal changes from the toggle and the controller", () => {
+    const onVisibleChange = vi.fn();
+    const controller = createPasswordInputController();
+    const view = render(<PasswordInput controller={controller} onVisibleChange={onVisibleChange} />);
+    expect(onVisibleChange).not.toHaveBeenCalled();
+    act(() => find<HTMLButtonElement>(view.container, "[data-action=toggle-reveal]").click());
+    expect(onVisibleChange).toHaveBeenLastCalledWith(true);
+    act(() => controller.hide());
+    expect(onVisibleChange).toHaveBeenLastCalledWith(false);
+    expect(onVisibleChange).toHaveBeenCalledTimes(2);
+    view.unmount();
+  });
+
   it("starts revealed when visible is given", () => {
     const view = render(<PasswordInput visible />);
     expect(find<HTMLInputElement>(view.container, "input").getAttribute("type")).toBe("text");

@@ -5,7 +5,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Radio, RadioGroup, RadioIndicator } from "../src/radio";
+import { Radio, RadioGroup, RadioIndicator, createRadioGroupController } from "../src/radio";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -236,6 +236,34 @@ describe("Radio", () => {
     expect(view.container.querySelector('[data-testid="check-vue"]')).not.toBeNull();
     expect(view.container.querySelector('[data-testid="check-react"]')).toBeNull();
     expect(radios(view.container)[1]?.hasAttribute("data-checked")).toBe(true);
+    view.unmount();
+  });
+
+  it("clears the choice when the controller sets the value to null", () => {
+    const controller = createRadioGroupController();
+    const onChange = vi.fn();
+    const view = render(
+      <Radio label="Size" items={ITEMS} defaultValue="md" controller={controller} onChange={onChange} />,
+    );
+    expect(checked(view.container)).toEqual(["md"]);
+    act(() => controller.setValue("lg"));
+    expect(checked(view.container)).toEqual(["lg"]);
+    act(() => controller.setValue(null));
+    expect(checked(view.container)).toEqual([]);
+    expect(controller.value()).toBe("");
+    expect(onChange).toHaveBeenLastCalledWith("");
+    view.unmount();
+  });
+
+  it("asks a controlled host to clear when the controller sets null", () => {
+    const controller = createRadioGroupController();
+    const onChange = vi.fn();
+    const view = render(
+      <Radio label="Size" items={ITEMS} value="md" controller={controller} onChange={onChange} />,
+    );
+    act(() => controller.setValue(null));
+    expect(onChange).toHaveBeenCalledWith("");
+    expect(checked(view.container)).toEqual(["md"]);
     view.unmount();
   });
 });

@@ -77,7 +77,7 @@ describe("useAsyncOptions", () => {
     expect(out.current?.query).toBe("re");
   });
 
-  it("appends a second page and reloads the current query", async () => {
+  it("appends each next page and restarts paging on reload", async () => {
     const out: { current?: Loaded } = {};
     const load = vi.fn(async (query: string, context: { page: number }) => ({ items: [`${query}${context.page}`] }));
     render(<Probe load={load} options={{ debounce: 0, query: "x" }} out={out} />);
@@ -87,9 +87,15 @@ describe("useAsyncOptions", () => {
     act(() => out.current?.loadMore());
     await flush();
     expect(out.current?.items).toEqual(["q0", "q1"]);
+    act(() => out.current?.loadMore());
+    await flush();
+    expect(out.current?.items).toEqual(["q0", "q1", "q2"]);
     act(() => out.current?.reload());
     await flush();
     expect(out.current?.items).toEqual(["q0"]);
+    act(() => out.current?.loadMore());
+    await flush();
+    expect(out.current?.items).toEqual(["q0", "q1"]);
   });
 
   it("reports an error and drops a stale answer", async () => {

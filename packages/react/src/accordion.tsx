@@ -14,6 +14,7 @@ import {
   type Ref,
 } from "react";
 import { accordionPrimitive } from "@bevelo/core";
+import type { PrimitiveAccordionApi } from "@bevelo/core/primitives/accordion";
 import type { AccordionItem as AccordionItemData } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
@@ -231,27 +232,27 @@ export function Accordion(props: AccordionProps): ReactNode {
     ...(onChange === undefined ? {} : { onChange }),
   });
 
-  const api = handle.api as unknown as {
-    open?: (v: string) => void;
-    close?: (v: string) => void;
-    expandAll?: () => void;
-    collapseAll?: () => void;
-    setOpen?: (vals: string[]) => void;
-  };
+  const kernel = handle.api as PrimitiveAccordionApi;
+  // The kernel's one write is `toggle`, exactly a trigger press; the controller
+  // presses only the triggers whose state differs from the one asked for.
   const controllerApi = useMemo<AccordionApi>(
     () => ({
-      open: (v) => api.open?.(v),
-      close: (v) => api.close?.(v),
+      open: (v) => {
+        if (!kernel.isOpen(v)) kernel.toggle(v);
+      },
+      close: (v) => {
+        if (kernel.isOpen(v)) kernel.toggle(v);
+      },
       openAll: () => {
-        if (api.expandAll) api.expandAll();
-        else for (const it of items) api.open?.(it.value);
+        for (const it of items) {
+          if (!kernel.isOpen(it.value)) kernel.toggle(it.value);
+        }
       },
       closeAll: () => {
-        if (api.collapseAll) api.collapseAll();
-        else for (const it of items) api.close?.(it.value);
+        for (const v of kernel.openValues()) kernel.toggle(v);
       },
     }),
-    [api, items],
+    [kernel, items],
   );
   useControllerAttach(controller, controllerApi);
 

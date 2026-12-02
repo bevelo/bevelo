@@ -10,6 +10,8 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
+  useState,
 } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { radioPrimitive } from "@bevelo/core/primitives/radio";
@@ -281,17 +283,40 @@ export function RadioGroup(props: RadioProps): ReactElement {
     return map;
   }, [items]);
 
+  // The kernel cannot unset a choice, so the group holds the uncontrolled value
+  // itself and always hands the kernel a controlled one; that is what lets the
+  // controller clear it.
+  const [ownValue, setOwnValue] = useState(props.defaultValue ?? "");
+  const isControlled = props.value !== undefined;
+  const reportChange = (next: string): void => {
+    if (!isControlled) {
+      setOwnValue(next);
+    }
+    props.onChange?.(next);
+  };
+  const reportChangeRef = useRef(reportChange);
+  reportChangeRef.current = reportChange;
   const handle = usePrimitive(
     radioPrimitive,
-    radioOptions({ ...props, items }, isCompound || indicator.length > 0),
+    radioOptions(
+      { ...props, items, value: isControlled ? props.value : ownValue, onChange: reportChange },
+      isCompound || indicator.length > 0,
+    ),
   );
   const kernel = handle.api as PrimitiveRadioApi;
+  const blocked = disabled || props.readOnly === true;
   const controllerApi = useMemo<RadioGroupApi>(
     () => ({
       ...kernel,
-      setValue: (next) => kernel.select(next ?? ""),
+      setValue: (next) => {
+        if (next !== null && next !== "") {
+          kernel.select(next);
+        } else if (!blocked && kernel.value() !== "") {
+          reportChangeRef.current("");
+        }
+      },
     }),
-    [kernel],
+    [kernel, blocked],
   );
   useControllerAttach(controller as Controller<RadioGroupApi> | undefined, controllerApi);
   const typedHandle = handle as unknown as RadioHandle;

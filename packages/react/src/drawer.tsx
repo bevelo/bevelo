@@ -77,6 +77,7 @@ import {
   usePanelLabelling,
   useRegisteredSurface,
   useSurfaceRegistration,
+  type OverlayController,
   type PanelLabelling,
   type SurfaceProps,
 } from "./compound-helpers";
@@ -141,64 +142,22 @@ export type DrawerProps = {
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
-export interface DrawerController<Payload = unknown, Result = string> {
-  open(payload?: Payload): Promise<{ readonly returnValue?: Result | undefined }>;
-  close(returnValue?: Result): void;
-  toggle(): void;
-  readonly _attach: (api: {
-    readonly open: (payload?: Payload) => void;
-    readonly close: (returnValue?: Result) => void;
-    readonly toggle: () => void;
-  }) => () => void;
-}
+/**
+ * The imperative handle for a `<Drawer controller={...}>`: the same overlay
+ * controller dialogs and popovers take, so `open({ payload, anchor })` resolves
+ * with the close reason and the close part's `value`.
+ */
+export type DrawerController<Payload = unknown, Result = string> = OverlayController<
+  Payload,
+  Result
+>;
 
 /** Creates an imperative controller for a `<Drawer controller={...}>`. */
 export function createDrawerController<Payload = unknown, Result = string>(): DrawerController<
   Payload,
   Result
 > {
-  const base = createOverlayController();
-  let pendingResolve: ((res: { readonly returnValue?: Result | undefined }) => void) | null = null;
-  let attached:
-    | {
-        readonly open: (payload?: Payload) => void;
-        readonly close: (returnValue?: Result) => void;
-        readonly toggle: () => void;
-      }
-    | undefined;
-  return {
-    open(payload?: Payload) {
-      attached?.open(payload);
-      if (!attached) base.open();
-      return new Promise<{ readonly returnValue?: Result | undefined }>((resolve) => {
-        pendingResolve?.({});
-        pendingResolve = resolve;
-      });
-    },
-    close(returnValue?: Result) {
-      attached?.close(returnValue);
-      if (!attached) base.close();
-      const done = pendingResolve;
-      pendingResolve = null;
-      done?.({ ...(returnValue === undefined ? {} : { returnValue }) });
-    },
-    toggle() {
-      attached?.toggle();
-      if (!attached) base.toggle();
-    },
-    _attach(api) {
-      attached = api;
-      const unbind = base._attach({
-        open: () => api.open(),
-        close: () => api.close(),
-        toggle: () => api.toggle(),
-      });
-      return () => {
-        attached = undefined;
-        unbind();
-      };
-    },
-  };
+  return createOverlayController<Payload, Result>();
 }
 
 interface DrawerCompoundScope {
@@ -562,33 +521,33 @@ export function Drawer(props: DrawerProps): ReactNode {
   const labelling = usePanelLabelling();
   const [backdrop, setBackdrop] = useRegisteredSurface();
 
+  const report = (next: boolean, reason: string, returnValue?: unknown): void => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next, reason as PrimitiveDrawerDismissReason);
+    if (controller) {
+      controller._setState({ ...controller._getState(), open: next });
+      if (!next) controller._resolve(reason, returnValue);
+    }
+  };
+  const latest = useRef({ open, report });
+  latest.current = { open, report };
   const setOpen = useCallback(
     (next: boolean, reason: PrimitiveDrawerDismissReason = "imperative") => {
-      if (controlledOpen === undefined) setUncontrolledOpen(next);
-      onOpenChange?.(next, reason);
+      latest.current.report(next, reason);
     },
-    [controlledOpen, onOpenChange],
+    [],
   );
+  const closeWithResult = useCallback((returnValue?: string) => {
+    latest.current.report(false, "close-press", returnValue);
+  }, []);
 
-  const closeWithResult = useCallback(
-    (returnValue?: string) => {
-      setOpen(false, "close-press");
-      if (controller) {
-        // Resolve any pending promise opened through createDrawerController.
-        queueMicrotask(() => controller.close(returnValue));
-      }
-    },
-    [setOpen, controller],
-  );
-
-  const latest = useRef({ open, setOpen });
-  latest.current = { open, setOpen };
   useEffect(() => {
     if (!controller) return;
     return controller._attach({
-      open: () => latest.current.setOpen(true),
-      close: () => latest.current.setOpen(false, "close-press"),
-      toggle: () => latest.current.setOpen(!latest.current.open),
+      open: () => latest.current.report(true, "imperative"),
+      close: (returnValue, reason = "imperative") =>
+        latest.current.report(false, reason, returnValue),
+      toggle: () => latest.current.report(!latest.current.open, "imperative"),
     });
   }, [controller]);
 

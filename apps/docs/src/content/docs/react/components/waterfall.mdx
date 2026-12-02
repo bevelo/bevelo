@@ -151,7 +151,7 @@ Supply a value and its change callback to control it, or use `defaultValue` and 
 
 ## Controller
 
-A `createWaterfallController()` instance can expand or collapse spans, change the selection, or focus a row. `reveal(value)` opens a span's ancestors and focuses its row. The Nested Spans example uses one for Expand All and Collapse All. See [Controllers](../controllers) for setup and lifecycle.
+A `createWaterfallController()` instance can expand or collapse spans with `expand(value)`, `collapse(value)`, `expandAll()` and `collapseAll()`, change the selection with `select(value)`, or focus a rendered row with `focus(value)`. `reveal(value)` opens a span's ancestors and focuses its row. The Nested Spans example uses one for Expand All and Collapse All. See [Controllers](../controllers) for setup and lifecycle.
 
 ## Custom Rendering
 
@@ -212,17 +212,16 @@ The waterfall follows the [WAI-ARIA treegrid pattern](https://www.w3.org/WAI/ARI
 
 ### Keyboard
 
-The waterfall has one tab stop. Tab enters at the selected row, or the first row, then returns to the row or cell focused last.
+The waterfall has one tab stop. Tab enters at the selected row, or the first row, then returns to the row focused last. The keys move between rows; the cells inside a row are not tab stops.
 
-| Key                  | Action                                                                                  |
-| -------------------- | --------------------------------------------------------------------------------------- |
-| Down / Up Arrow      | Focus the next or previous row. In a cell, keep the column.                             |
-| Right Arrow          | On a row, expand it, or move into its first cell. In a cell, move right.                |
-| Left Arrow           | In a cell, move left, then back to the row. On a row, collapse it, or focus its parent. |
-| Home / End           | Focus the first or last row. In a cell, the row's first or last cell.                   |
-| Ctrl+Home / Ctrl+End | Focus the first or last row, keeping the column.                                        |
-| Page Up / Page Down  | Move a page of rows.                                                                    |
-| Enter / Space        | Select the row.                                                                         |
-| Typing               | Focus the next row whose label starts with that text.                                   |
+| Key                 | Action                                                                  |
+| ------------------- | ----------------------------------------------------------------------- |
+| Down / Up Arrow     | Focus the next or previous row.                                         |
+| Right Arrow         | Expand a collapsed span, or focus the first child of an expanded one.   |
+| Left Arrow          | Collapse an expanded span, or focus its parent.                         |
+| Home / End          | Focus the first or last row.                                            |
+| Page Up / Page Down | Move ten rows.                                                          |
+| Enter / Space       | Select the row.                                                         |
+| Typing              | Focus the next row whose label starts with the typed text.              |
 
-Command replaces Ctrl on a Mac. In right-to-left text, Left and Right swap.
+In right-to-left text, Left and Right swap.
