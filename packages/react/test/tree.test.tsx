@@ -8,7 +8,7 @@ import type { ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { TreeItem } from "@bevelo/core";
-import { Tree } from "../src/tree";
+import { Tree, createTreeController } from "../src/tree";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -182,5 +182,81 @@ describe("React Tree", () => {
     click(row(host, "src") as HTMLElement);
     expect(onSelect).not.toHaveBeenCalled();
     expect(row(host, "src")?.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("React Tree data path capabilities", () => {
+  const selectedIds = (host: ParentNode): string[] =>
+    rows(host)
+      .filter((element) => element.getAttribute("aria-selected") === "true")
+      .map((element) => element.dataset["id"] ?? "");
+
+  it("expands every branch through the controller while uncontrolled", () => {
+    const controller = createTreeController();
+    const host = render(createElement(Tree, { items: ITEMS, controller }));
+    expect(row(host, "index")).toBeNull();
+    act(() => controller.expandAll());
+    expect(row(host, "index")).not.toBeNull();
+    expect(row(host, "guide")).not.toBeNull();
+    act(() => controller.collapseAll());
+    expect(row(host, "guide")).toBeNull();
+    act(() => controller.reveal("index"));
+    expect(row(host, "index")).not.toBeNull();
+    expect(document.activeElement).toBe(row(host, "index"));
+  });
+
+  it("toggles several selections in multiple mode", () => {
+    const onSelect = vi.fn<(id: string) => void>();
+    const host = render(createElement(Tree, { items: ITEMS, mode: "multiple", onSelect }));
+    click(row(host, "readme") as HTMLElement);
+    click(row(host, "docs") as HTMLElement);
+    expect(selectedIds(host)).toEqual(["readme", "docs"]);
+    click(row(host, "readme") as HTMLElement);
+    expect(selectedIds(host)).toEqual(["docs"]);
+    expect(onSelect).toHaveBeenCalledTimes(3);
+  });
+
+  it("reports actions without selecting in none mode", () => {
+    const onAction = vi.fn();
+    const onSelect = vi.fn();
+    const host = render(createElement(Tree, { items: ITEMS, mode: "none", onAction, onSelect }));
+    click(row(host, "readme") as HTMLElement);
+    expect(onAction).toHaveBeenCalledWith("readme", expect.anything());
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(selectedIds(host)).toEqual([]);
+  });
+
+  it("checks rows through their checkboxes", () => {
+    const onCheckedChange = vi.fn<(ids: string[]) => void>();
+    const host = render(
+      createElement(Tree, { items: ITEMS, checkboxes: true, defaultChecked: ["readme"], onCheckedChange }),
+    );
+    const box = (id: string) =>
+      row(host, id)?.querySelector<HTMLInputElement>('[data-slot="tree-checkbox"]') ?? null;
+    expect(box("readme")?.checked).toBe(true);
+    act(() => box("src")?.click());
+    expect(onCheckedChange).toHaveBeenLastCalledWith(["readme", "src"]);
+    expect(box("src")?.checked).toBe(true);
+    expect(row(host, "src")?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("loads children when a branch opens and marks a failed load", async () => {
+    let fail = false;
+    const loadChildren = vi.fn(async () => {
+      if (fail) throw new Error("offline");
+    });
+    const host = render(createElement(Tree, { items: ITEMS, loadChildren }));
+    click(row(host, "src") as HTMLElement);
+    expect(loadChildren).toHaveBeenCalledWith("src", expect.objectContaining({ signal: expect.anything() }));
+    expect(row(host, "src")?.getAttribute("aria-busy")).toBe("true");
+    await act(async () => {});
+    expect(row(host, "src")?.hasAttribute("aria-busy")).toBe(false);
+    fail = true;
+    click(row(host, "src") as HTMLElement);
+    click(row(host, "src") as HTMLElement);
+    await act(async () => {});
+    expect(
+      row(host, "src")?.querySelector('[data-part="indicator"]')?.hasAttribute("data-failed"),
+    ).toBe(true);
   });
 });

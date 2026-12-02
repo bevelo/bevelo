@@ -97,6 +97,8 @@ function Example() {
 }
 ```
 
+The bare data tree takes the same `mode`, `loadChildren`, `checked` and `defaultChecked` props as the composed one. Add `checkboxes` to give each of its rows a checkbox.
+
 To render the rows yourself, keep `items` on the tree and map them with a recursive component, so keyboard navigation, item counts, and controllers still know the whole hierarchy:
 
 ```tsx
