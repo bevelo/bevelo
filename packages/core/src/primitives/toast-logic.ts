@@ -211,9 +211,12 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
     return id;
   };
 
+  // An update moves the message to the newest place, the way a fresh call does.
   const update: Toaster["update"] = (id, patch) => {
-    if (!inputs.some((entry) => entry.id === id)) return false;
-    commit(inputs.map((entry) => (entry.id === id ? { ...entry, ...patch, id } : entry)));
+    const previous = inputs.find((entry) => entry.id === id);
+    if (previous === undefined) return false;
+    const status = patch.status ?? patch.type ?? previous.status ?? previous.type;
+    commit([...inputs.filter((entry) => entry.id !== id), { ...previous, ...patch, status, id }]);
     return true;
   };
 
