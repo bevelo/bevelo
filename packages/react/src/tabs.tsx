@@ -107,7 +107,7 @@ export type TabsProps = {
   /** Replace the root element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   /** The root element. */
-  ref?: Ref<HTMLElement> | { current: unknown } | null;
+  ref?: Ref<HTMLElement> | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };

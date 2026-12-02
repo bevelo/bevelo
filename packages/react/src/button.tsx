@@ -59,7 +59,7 @@ export type ButtonProps = {
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** The live element. A ref that names the instance no longer fits a host-owned node. */
-  ref?: Ref<HTMLButtonElement> | { current: unknown } | null;
+  ref?: Ref<HTMLButtonElement> | undefined;
 };
 
 /**
