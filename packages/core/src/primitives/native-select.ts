@@ -6,17 +6,16 @@
 // the disabled/required/invalid/size hooks, and the `change` listener that
 // reports the value the browser produced.
 //
-// The options are *content*, and a kernel slot carries attributes, not children
-// (plan W1-14), so the adapter renders `<option>` elements — including the
+// The options are *content*, and a kernel slot carries attributes, not children,
+// so the adapter renders `<option>` elements — including the
 // placeholder prompt, whose rule (a prompt exists only when the host asked for
 // one and no option already holds "") reads the same options the adapter has.
 // The primitive publishes the `<select>` itself, the wrapper/caption parts and
 // the painted chevron, so a host that composes the surface places each piece.
 //
-// Markup is the view-based component's: the caption comes from `labelParts` in
-// components/label.ts (one producer, so `field`, `label` and this component
-// cannot drift), and `[data-slot="native-select"]` is the `<select>` the ported
-// stylesheet draws.
+// The caption comes from `labelParts` in ./label-logic, the one producer that
+// `field`, `label` and this component share, and `[data-slot="native-select"]`
+// is the `<select>` the stylesheet draws.
 //
 // Ids: the host's `id` wins. Without one, the adapter's `idSeed` (React's useId,
 // Solid's createUniqueId) makes a stable id that a server render and its
@@ -24,8 +23,7 @@
 // counter instead. The caption's `for` points at whichever id the control got,
 // which is what keeps the two associated in every case.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { labelParts } from "./label-logic";
 import type { NativeSelectOption } from "./native-select-logic";
@@ -192,7 +190,7 @@ export const nativeSelectPrimitive = definePrimitive<
     setValue(value) {
       set({ value });
       // The browser only fires `change` for a real change, so a listener call is
-      // already the report; the view-based component reported unconditionally.
+      // already the report.
       emit("onChange", value);
     },
   }),

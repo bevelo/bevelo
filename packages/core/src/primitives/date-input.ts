@@ -1,6 +1,6 @@
 // The date field, on the headless kernel.
 //
-// Two decisions shape this component, and both survive the move to a primitive.
+// Two decisions shape this component.
 // Typing is raw until the field is committed (blur or Enter): a partial date must
 // stay editable instead of being normalised under the caret, so the text lives in
 // state and only a commit parses it. And the panel is not here: a date field that
@@ -9,19 +9,18 @@
 //
 // The kernel owns the date value, the raw text, the validity of what is typed,
 // the arrow stepping, the picker button's derived name and every attribute. The
-// adapter owns the elements: `root` is the field row the view-based component
-// rendered (`div[data-slot="date-input"][data-part="input"]`), `input` is the
+// adapter owns the elements: `root` is the field row
+// (`div[data-slot="date-input"][data-part="input"]`), `input` is the
 // `input[type=text]` inside it, and `picker`/`picker-icon` are the disclosure
 // affordance. The `▾` is host content, because a slot carries attributes and not
 // content.
 //
-// The parsing, the range rule and the ISO form are the same helpers the
-// view-based component uses (`dateFieldText`, `isDateInRange`,
-// `clampDateToRange`), imported rather than copied so a date field and a picker
+// The parsing, the range rule and the ISO form are shared helpers
+// (`dateFieldText`, `isDateInRange`, `clampDateToRange`), imported rather than
+// copied so a date field and a picker
 // cannot disagree about what a committed value is.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { addDays, parseDate } from "@bevelo/date";
 import type { CivilDate } from "@bevelo/date";

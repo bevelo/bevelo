@@ -1,7 +1,7 @@
 // The breadcrumb primitive: the trail as data, plus one slot per role.
 //
-// The truncation maths stays where it already is (`breadcrumbTrail` in the
-// view-based component) and the data model with it: this module derives the
+// The truncation maths and the data model live in ./breadcrumb-logic
+// (`breadcrumbTrail`): this module derives the
 // visible entries from the options and gives each entry's elements their
 // attributes. The text of a crumb is the wrapper's children — SlotDefinition
 // carries no content — so a wrapper maps the entries the root state reports and
@@ -11,10 +11,9 @@
 // `ellipsis`, each addressed by the entry's position in the rendered trail.
 // The link's `data-index` stays the item's index in the host's list, which is
 // what a router handler reports.
-
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
+
 import { definePrimitive } from "../primitive";
 import type { PartAddress } from "../primitive";
 import { breadcrumbTrail } from "./breadcrumb-logic";

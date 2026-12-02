@@ -21,8 +21,7 @@
 //    disables it — and calling focus() there silently leaves focus nowhere, which
 //    is the failure a reader notices as "the keyboard stopped working".
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /** What the host can say about the element that opened the popup. */
 export interface OpenerState {

@@ -1,9 +1,8 @@
 // Where a dragged thing lands. A drag is a start, a pointer delta and a set of
 // rules — one axis only, inside a box, on a grid, along an aspect ratio — and the
-// rules are the part worth testing. The reference kit computes them inside a
-// pointer session that also captures the pointer, previews the drag and
-// announces the result; three DOM concerns around the arithmetic is why none of
-// those rules can be tested without a browser.
+// rules are the part worth testing. They are kept apart from the pointer session
+// that captures the pointer, previews the drag and announces the result, so each
+// rule can be tested without a browser.
 //
 // The result is a position, not a delta, so the same call answers "where is it
 // now" during a drag and "where would it land" on hover or from a keyboard nudge.
@@ -16,8 +15,7 @@
 // position clamped first and snapped afterwards can land outside the box by half
 // a grid.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { isFinitePoint, isFiniteRect, snapTo } from "./geometry";
 import type { Point, Rect } from "./geometry";

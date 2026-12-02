@@ -2,8 +2,7 @@
 // maths every field shares. Pure — no DOM, no clock — so a form can be modelled,
 // validated and tested without mounting anything.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 export { controlState, isEditable } from "./control";
 export type { CheckState, ControlFlags, ControlRole, ControlState } from "./control";

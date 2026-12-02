@@ -7,11 +7,10 @@
 // bottom sheet that is dragged down, a left sheet dragged left, and a top sheet
 // dragged up all produce positive travel and the same arithmetic — the only
 // direction-dependent line in the module is the sign that turns a pointer
-// coordinate into that travel. Writing a horizontal copy of this file (as the
-// reference kit's per-side helpers invite) is how a bottom sheet gets a rubber
-// band and a side sheet gets a clamp.
+// coordinate into that travel. A horizontal copy of this file, or per-side
+// helpers, is how a bottom sheet gets a rubber band and a side sheet gets a clamp.
 //
-// The three answers, and what each replaces:
+// The three answers:
 //
 // 1. The live extent. Between its resting places the sheet follows the finger
 //    one to one, because a sheet that lags feels broken. Past the last place it
@@ -33,8 +32,7 @@
 //    flick that projects 30px past the next place still moves the sheet one
 //    place, which is what makes a flick read as intent rather than a wobble.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { Axis, Point } from "./axis";
 import {
@@ -110,8 +108,8 @@ export interface SheetBand {
  *
  * The other candidate is the container's height as the dimension, which is the
  * shape UIScrollView uses for a scroll view. For a sheet it reads as a sheet
- * that keeps moving for half the screen, so the reference kit fixes the
- * dimension instead and this module does the same.
+ * that keeps moving for half the screen, so this module fixes the dimension
+ * instead.
  */
 export const SHEET_BAND: SheetBand = { coefficient: 1.9, dimension: 24 };
 

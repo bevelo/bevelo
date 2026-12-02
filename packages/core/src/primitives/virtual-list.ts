@@ -13,18 +13,17 @@
 // Core never receives the element, so it cannot capture one, measure one, or
 // scroll one.
 //
-// Row content is the adapter's business. Core's SlotDefinition has no children
-// (W1-14), so `row` is a placeholder part: the wrapper or composition Rows part
+// Row content is the adapter's business. Core's SlotDefinition has no children,
+// so `row` is a placeholder part: the wrapper or composition Rows part
 // renders it and puts the host's content inside. The primitive does not carry a
 // renderRow option; content is not behavior.
 //
-// The parts carry the view-based component's markup exactly: rows first as the
+// The parts carry this markup exactly: rows first as the
 // list's own children, then the spacer that reserves the data set's height, then
 // the empty slot. A spacer between the list and its listitems is what hides the
 // items from the accessibility tree, which is why the order is not negotiable.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

@@ -13,8 +13,7 @@
 // headless unit tests run without a browser. `bind()` runs only when an adapter
 // mounts a real element and the instance is awake.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import type { AgentContract } from "./agent";
 import type { AttrValue } from "./description";

@@ -3,7 +3,7 @@
 // does not own what those controls mean: buttons keep their activation, toggle
 // groups keep pressed state through bindToggleGroup, and inputs keep their keys.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { createRovingFocus } from "../engines/roving";
 import type { RovingFocus } from "@bevelo/dom";

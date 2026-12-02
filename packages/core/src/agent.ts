@@ -26,7 +26,7 @@
 // What this is not: a page crawler. It describes the kit's own semantics (roles,
 // ARIA state, form values, focus) plus the text between them, not every div.
 //
-// @stable — follows semver.
+// @experimental
 
 import { accessibleName, accessibleRole } from "./a11y";
 import { trackInputModality } from "./foundation/focus";
@@ -1659,9 +1659,9 @@ export interface AgentHistory {
  * A journal of `act` calls. Unlike a snapshot registry, the record is the
  * change list `act` already computed — undo re-issues the inverse gesture
  * (a click toggles a checkable back, a host field gets its old value) and
- * reports what it could not restore. Components that want semantic restore
- * opt into `AgentContract` later; until then kit-component values are
- * honestly `skipped`, not faked.
+ * reports what it could not restore. A component restores its value through
+ * its `AgentContract`; a component value with no contract is reported as
+ * `skipped`, not faked.
  */
 export function createHistory(
   options: { readonly within?: Element | Document } = {},

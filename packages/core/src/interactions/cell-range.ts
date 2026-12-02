@@ -2,7 +2,7 @@
 //
 // `createCellRange` owns only the *selection rect* — the anchor cell, the
 // cell the pointer currently covers, and the `CellRange` between them.
-// The maths (`cellBounds`, TSV copy/paste) already lives in
+// The maths (`cellBounds`, TSV copy/paste) lives in
 // `foundation/cells`; focus movement stays with `engines/grid`; marking
 // the covered cells is the host's render, fed by the `range` signal.
 //
@@ -14,8 +14,7 @@
 // rendered edge simply holds the last resolved cell, and `reveal` is
 // the host's cue to scroll more cells in.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";

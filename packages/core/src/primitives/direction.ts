@@ -11,8 +11,7 @@
 // attribute would tell a stylesheet which way the writing goes while leaving
 // :dir() — and every engine that reads it — on the old direction.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

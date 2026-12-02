@@ -12,7 +12,7 @@
 // Every adapter keeps the panel element and calls `sync` after each commit and
 // `dispose` when the panel goes away.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import { bindDismissals, bindLayerPresence, focusFirst, lockScroll, promoteTopLayer, rememberFocus, setInertOuter, trackFocusHeld, trapFocus } from "@bevelo/dom";
 import type { DismissReason, LayerPhase, LayerPresence } from "@bevelo/dom";

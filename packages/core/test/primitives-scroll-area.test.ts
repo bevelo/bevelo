@@ -2,8 +2,7 @@
 // keys, driven through the api and the parts an adapter would render.
 //
 // jsdom lays nothing out, so a test declares the box the browser would have
-// measured — the same technique the view-based component's test uses, against
-// the same numbers.
+// measured.
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { scrollAreaPrimitive } from "../src/primitives/scroll-area";

@@ -1,8 +1,3 @@
-// The pure logic of the `item` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // An item: one row of a list, with a leading, a content and a trailing region.
 //
 // The row is deliberately presentational. It has no role and no ARIA state,
@@ -15,9 +10,7 @@
 // selected and disabled are therefore facts for the stylesheet, and the control
 // the host puts in the trailing region owns the interaction.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
-
+// Internal module: not a public subpath.
 
 export const ITEM_VARIANTS = ["default", "outline", "muted"] as const;
 

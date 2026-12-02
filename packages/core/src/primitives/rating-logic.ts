@@ -1,10 +1,3 @@
-// The pure logic of the `rating` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import { clampNumber, roundNumber } from "../foundation/number";
-
 // A rating: a slider over a row of stars.
 //
 // The ARIA is a slider because the interaction is "one number on a scale":
@@ -27,8 +20,9 @@ import { clampNumber, roundNumber } from "../foundation/number";
 // steps onto it from 9. A rating with max >= 10 is a keyboard slide, not a
 // numeric field.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import { clampNumber, roundNumber } from "../foundation/number";
 
 export type RatingStarState = "filled" | "empty" | "half";
 
@@ -72,7 +66,4 @@ export function ratingStarIndex(value: number, max: number): number {
   const count = ratingStarCount(max);
   return clampNumber(Math.ceil(value) - 1, 0, count - 1);
 }
-
-
-/** The star whose element carries data-index, when the event came from one. */
 

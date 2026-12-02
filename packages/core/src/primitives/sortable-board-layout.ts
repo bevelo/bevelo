@@ -4,7 +4,7 @@
 // a container with an unmeasured row is absent from the result, and callers fall
 // back to neighbour-based slots instead of pretending the missing size is known.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import type { Rect } from "@bevelo/dnd/geometry";
 import { axisOf } from "@bevelo/dnd/multi-container";

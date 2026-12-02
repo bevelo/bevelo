@@ -1,6 +1,6 @@
 # Interaction behaviors
 
-`@bevelo/core/interactions` exports reusable gesture objects with one shape: `{ state, api, bind, dispose }`. DOM-free until `bind` — safe in SSR `describe()` and in `mount()`/`attach()`/tests. Pure decisions live in `@bevelo/core` foundation modules; the binder owns listeners.
+`@bevelo/core/interactions` exports reusable gesture objects with one shape: `{ state, api, bind, dispose }`. DOM-free until `bind` — safe during server rendering and in `mount()`/`attach()`/tests. Pure decisions live in `@bevelo/core` foundation modules; the binder owns listeners.
 
 | Behavior | What it does | Reach for it when |
 |---|---|---|

@@ -6,8 +6,7 @@
 // component can ask "would this close me" without performing the close. The
 // layer stack supplies the ordering; this module supplies the rules.
 //
-// Three rules are the whole of it, and each replaces something a component
-// currently decides on its own:
+// Three rules are the whole of it:
 //
 // 1. Which layer hears the gesture. Escape goes to the layer that accepts it
 //    (which may be under a decoration); everything else goes to the innermost
@@ -24,8 +23,7 @@
 //    — and the question — to the host, which is the only place that knows what
 //    discarding means.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { escapeOwner, topLayer } from "./layers";
 import type { LayerEntry } from "./layers";

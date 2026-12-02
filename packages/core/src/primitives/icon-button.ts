@@ -5,7 +5,7 @@
 // button has no prop for — its accessible name, its size, its material and the
 // pressed state of a toolbar toggle.
 //
-// The markup keeps the component's shape so the stylesheet keeps working:
+// The markup the stylesheet selects:
 //
 //   div[data-slot=icon-button-wrapper][data-icon-button][data-size][data-variant]
 //     span[data-icon-button-host]           (display: contents)
@@ -18,8 +18,7 @@
 // from the thing the icon button is a variant of, so the variant is marked on the
 // wrapper (`data-icon-button`) instead.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";

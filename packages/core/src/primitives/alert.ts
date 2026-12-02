@@ -1,9 +1,7 @@
 // An alert: a message in a bordered surface, which can be dismissed.
 //
-// The same decisions the view-based component makes (./components/alert), kept
-// here because this is the canonical definition now: the severity picks the live
-// region, dismissal is one-way, and the close button and the copy are separate
-// parts so an adapter can place them on host elements.
+// The severity picks the live region, dismissal is one-way, and the close button
+// and the copy are separate parts so an adapter can place them on host elements.
 //
 // Dismissal is the primitive's only transition, and it is final. A dismissed
 // alert reports once and stays dismissed; the host decides when to mount a new
@@ -12,17 +10,14 @@
 // `api.dismiss()` is a no-op after the first call, so a second click cannot
 // report a second dismissal.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 
 /**
- * The severities. Kept in step with ./components/alert's ALERT_VARIANTS by the
- * primitive options type: the wrapper's public `AlertVariant` is the component's
- * union, so a variant added there is a compile error here rather than silent
- * drift.
+ * The severities. They match `ALERT_VARIANTS` in ./alert-logic, the union behind
+ * the public `AlertVariant`.
  */
 export const PRIMITIVE_ALERT_VARIANTS = ["info", "success", "warning", "destructive"] as const;
 

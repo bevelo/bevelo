@@ -3,7 +3,7 @@
 // inert page, focus trap/restore, Escape/outside dismissal, presence phases)
 // across the `root` panel and sibling `backdrop` slots.
 //
-// @experimental — internal DOM binding helpers for the dialog family.
+// Internal module: not a public subpath.
 
 import { prefersReducedMotion, resolveSource } from "@bevelo/dom";
 import type { ChangeSource } from "../kernel/details";

@@ -1,11 +1,11 @@
 // Form-level validation orchestration as a composable DOM behavior. Individual
-// fields own their own validation lifecycle (`bindTextField` is the first such
-// field); this binding owns the facts only the form can know: submit order,
+// fields own their own validation lifecycle (`bindTextField` and `bindListField`
+// are such fields); this binding owns the facts only the form can know: submit order,
 // whether the invalid answer stops submission, which invalid field comes first
 // in the page, and the task timing of a native reset. It does not own values,
 // validation rules or what a valid submission means.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import type { ValidationResult } from "../foundation/forms";
 

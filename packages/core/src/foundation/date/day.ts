@@ -18,8 +18,7 @@
 // lenient. The package's `parseDate` is deliberately the other thing, and
 // importing it here would make "3/5/2024" a key.
 //
-// @experimental — the shape may change in any minor release; it becomes stable
-// when a component ships on it (docs/FOUNDATION-PLAN.md).
+// Internal module: not a public subpath.
 
 import { addDays, addMonths, compare, formatISODate, isValidDate } from "@bevelo/date";
 import type { CivilDate } from "@bevelo/date";
@@ -28,7 +27,6 @@ import type { CivilDate } from "@bevelo/date";
  * A local calendar date: the day a calendar cell, a selection and a range are
  * made of. No time, no zone, no instant, so "the next day" cannot be an 86,400
  * second addition and cannot land in the wrong month.
- * @experimental
  */
 export type DayKey = CivilDate;
 
@@ -37,7 +35,6 @@ export type DayKey = CivilDate;
  *
  * The guard is the boundary: a value read from JSON, a URL or a date input is
  * checked once here, and everything downstream may treat a DayKey as real.
- * @experimental
  */
 export function isDayKey(value: unknown): value is DayKey {
   return isValidDate(value);
@@ -50,7 +47,6 @@ export function isDayKey(value: unknown): value is DayKey {
  * RangeError, because the caller is usually turning text a person typed into a
  * date, and "that is not a date" is a renderable state. The package's
  * `isValidDate` is the same rule, called rather than restated.
- * @experimental
  */
 export function dayOf(year: number, month: number, day: number): DayKey | undefined {
   const candidate = { year, month, day };
@@ -65,7 +61,6 @@ export function dayOf(year: number, month: number, day: number): DayKey | undefi
  * sortable as a string for the four-digit years a UI renders. Years outside
  * 0..9999 use the expanded form the package already emits — which round-trips
  * but does not sort as a string, and is the case {@link compareDays} exists for.
- * @experimental
  */
 export function dayId(day: DayKey): string {
   return formatISODate(day);
@@ -78,7 +73,6 @@ export function dayId(day: DayKey): string {
  * digits for the month and the day. Anything else — a locale order, a trailing
  * time, a two-digit year — is not an id this module wrote, and guessing which
  * date "05/03" means is how a calendar silently shows the wrong month.
- * @experimental
  */
 export function dayFromId(id: string): DayKey | undefined {
   const standard = /^(\d{4})-(\d{2})-(\d{2})$/.exec(id);
@@ -100,7 +94,6 @@ export function dayFromId(id: string): DayKey | undefined {
  * The package's comparator, named for this domain. Counting year, then month,
  * then day by hand would be the same answer for valid dates and a second place
  * for negative years to be got wrong.
- * @experimental
  */
 export function compareDays(a: DayKey, b: DayKey): -1 | 0 | 1 {
   return compare(a, b);
@@ -111,7 +104,6 @@ export function compareDays(a: DayKey, b: DayKey): -1 | 0 | 1 {
  *
  * Structural equality would be true for what a caller happens to hold and false
  * for a day rebuilt through arithmetic; an epoch comparison is the question.
- * @experimental
  */
 export function sameDay(a: DayKey, b: DayKey): boolean {
   return compare(a, b) === 0;
@@ -119,7 +111,6 @@ export function sameDay(a: DayKey, b: DayKey): boolean {
 
 /**
  * A window of allowed days; either end may be open.
- * @experimental
  */
 export interface DayWindow {
   readonly min?: DayKey;
@@ -134,7 +125,6 @@ export interface DayWindow {
  * reversed window (min after max) the min rule wins: it is the end a stepper
  * starts from, and a reversed window is a caller's mistake the calendar should
  * not compound by choosing the other end.
- * @experimental
  */
 export function clampDayKey(day: DayKey, window: DayWindow): DayKey {
   const { min, max } = window;
@@ -169,7 +159,6 @@ function stepsOf(count: number): number {
  * between two local midnights is 23 or 25 hours twice a year, and the day key
  * never sees it. A count of zero returns a copy, so the result is never the
  * caller's object.
- * @experimental
  */
 export function shiftDays(day: DayKey, days: number): DayKey {
   const steps = stepsOf(days);
@@ -183,7 +172,6 @@ export function shiftDays(day: DayKey, days: number): DayKey {
  *
  * Clamping is the package's documented rule, called rather than restated; a
  * stepper that overflowed would move two months when the person asked for one.
- * @experimental
  */
 export function shiftMonths(day: DayKey, months: number): DayKey {
   const steps = stepsOf(months);

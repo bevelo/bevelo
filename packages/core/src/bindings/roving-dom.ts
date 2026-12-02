@@ -2,7 +2,7 @@
 // etc.): reading-direction detection from keyboard events and focusing the item
 // control matching `[role=...][data-value=...]` on keyboard/click transitions.
 //
-// @experimental — internal DOM binding helpers for roving primitives.
+// Internal module: not a public subpath.
 
 import { directionOfKeyEvent } from "@bevelo/dom";
 import type { Direction } from "../primitives/direction-logic";

@@ -2,10 +2,9 @@
 //
 // This is the shared option model select and combobox are built on. The helpers
 // that decide where a key takes the highlight, which rows a query leaves, how
-// consecutive groups are bucketed and what a press selects are the view-based
-// component's own (`../components/listbox`, foundation/lists behind it), and
-// they are re-exported here unchanged: a primitive file must not fork the
-// option contract while the view-based component still ships.
+// consecutive groups are bucketed and what a press selects live in
+// ./listbox-logic (foundation/lists behind it), and they are re-exported here
+// unchanged: a primitive file must not fork the option contract.
 //
 // What the primitive owns:
 //
@@ -25,7 +24,7 @@
 //   `icon`/`indicator` inside a row, and the `group` wrapper for a run of
 //   consecutive rows that share a heading.
 //
-// What it does not own, because the kernel has no element (plan W1-11): moving
+// What it does not own, because the kernel has no element: moving
 // DOM focus. `api.select` is the imperative half; the adapter focuses the root
 // after a press because only it holds the node.
 //
@@ -33,8 +32,7 @@
 // visible order, so a combobox that filters keeps an option's id stable. The
 // seed comes from the adapter (`idSeed`) so a server render and hydration agree.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
@@ -67,13 +65,12 @@ import {
 import type { TypeaheadRow } from "../foundation/lists";
 
 // ---------------------------------------------------------------------------
-// The frozen option model (re-exported unchanged)
+// The option model (re-exported from ./listbox-logic)
 // ---------------------------------------------------------------------------
 //
-// B16's mention menu consumes these helpers; the view-based component still
-// exports the same implementations from ./components/listbox. This module owns
-// no second copy, so the two can never disagree about an id, a selection or a
-// type-ahead step.
+// The mention menu consumes these helpers too. They are implemented in
+// ./listbox-logic and this module owns no second copy, so the consumers can
+// never disagree about an id, a selection or a type-ahead step.
 export {
   asValues,
   enabledValues,
@@ -206,7 +203,7 @@ function rootKeyDown(
     }
     preventInputDefault(event);
     // Ctrl+A is "choose every enabled row", or "clear them" once all are
-    // chosen: selection.ts' `selectAllIn` over the rows that exist.
+    // chosen: foundation/lists' `selectAllIn` over the rows that exist.
     const entries = api.entries();
     const next = selectAllIn(selectionOf(api.values()), enabledValues(entries));
     const selected = api.values();
@@ -339,7 +336,7 @@ export const listboxPrimitive = definePrimitive<
       }
       const selected = currentValues();
       if (p.multiple === true) {
-        // selection.ts decides what a toggle does; the order ids are reported
+        // foundation/lists decides what a toggle does; the order ids are reported
         // in is the order they were chosen.
         const next = toggleRow(selectionOf(selected), value);
         write(next.ids, [...next.ids]);

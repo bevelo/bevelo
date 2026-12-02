@@ -1,9 +1,9 @@
 // A popover, on the headless kernel: the open value, the disabled veto and the
 // panel's markup contract, with no element of its own.
 //
-// The split is the same one ./hover-card documents, and the popover is the batch
-// member that needs the most from the adapter — deliberately, because none of it
-// belongs in a DOM-free kernel:
+// The split is the same one ./hover-card documents, and the popover needs more
+// from the adapter than any other overlay, because none of it belongs in a
+// DOM-free kernel:
 //
 // - The portal, the position binding and the presence observer are the adapter's.
 //   The popover positions against an anchor the *host* owns and flips while it is
@@ -18,8 +18,7 @@
 // - The host keeps the trigger. A press on the anchor is not a dismissal: the
 //   adapter asks `api.isOpen()` and leaves the press to the host's own handler,
 //   because closing there would make the same click reopen the panel. That rule
-//   is in the view-based component too (components/popover.ts), and it is the
-//   reason this component has no trigger part at all.
+//   is the reason this component has no trigger part at all.
 //
 // `disabled` is a veto, not a second trigger. It closes an open uncontrolled
 // panel and refuses `open()`/`toggle()`, while `close()` always works so a panel
@@ -31,8 +30,7 @@
 // intention the primitive keeps retrying. A controlled `open` is different — it
 // is the host's value, so it wins the moment the veto is gone.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
@@ -275,7 +273,7 @@ export const popoverPrimitive = definePrimitive<
           "data-state": open ? "open" : "closed",
           "data-open": open ? "" : undefined,
           "data-disabled": disabled ? "" : undefined,
-          // The exit attributes the ported stylesheets select; `inert` keeps the
+          // The exit attributes the stylesheets select; `inert` keeps the
           // fading panel out of the keyboard order and the a11y tree.
           [STARTING_STYLE_ATTRIBUTE]: phase === "entering" ? "" : undefined,
           [ENDING_STYLE_ATTRIBUTE]: exiting ? "" : undefined,

@@ -12,7 +12,7 @@
 // owns the group's structure and the two facts the button mount needs
 // (`buttonLabel`, `buttonDisabled`), plus the per-side addon text.
 //
-// Markup, preserved from the component:
+// Markup:
 //
 //   div[role=group][data-slot=input-group][data-disabled][data-invalid]
 //     span[data-slot=input-group-addon][data-part=addon-start][data-align=inline-start]   (when asked)
@@ -21,8 +21,7 @@
 //     span[data-slot=input-group-addon][data-part=addon-end][data-align=inline-end]       (when asked)
 //     span[data-slot=input-group-button][data-part=button]     (display: contents)
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";

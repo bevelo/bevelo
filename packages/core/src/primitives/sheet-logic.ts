@@ -1,7 +1,7 @@
-// The sheet family's shared types, extracted ahead of the legacy component
-// layer's retirement.
+// The sheet family's shared type: why a sheet closed.
+//
+// Internal module: not a public subpath.
 
-// @stable — follows semver.
 import type { DialogDismissReason } from "./dialog-logic";
 
 /** Why a sheet closed: the dialog reasons, plus the drag-down gesture. */

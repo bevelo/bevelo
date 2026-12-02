@@ -1,8 +1,8 @@
 // A combobox on the headless kernel: a text input that filters a listbox, no
 // DOM.
 //
-// The query and the visible text are deliberately different things, exactly as
-// in the view-based component. After a selection the input shows the option's
+// The query and the visible text are deliberately different things. After a
+// selection the input shows the option's
 // label, but the panel must reopen showing every option rather than only the one
 // whose label is in the field. `effectiveQuery` therefore treats "the text
 // equals the selected label" as an empty query, and a cancelled edit (Escape,
@@ -28,15 +28,14 @@
 //   indicator, `group` wrappers and their labels, the create row, the empty
 //   status and the polite status region.
 //
-// What it does not own, because the kernel has no element (plan W1-11): focusing
+// What it does not own, because the kernel has no element: focusing
 // the input, the portal, the position binding and the dismissals. `focusToken`
 // records when a gesture would have called `.focus()`; the adapter watches it.
 //
 // Selection is single-value here. Multi-value entry needs chips and a different
 // keyboard contract, and pretending this component has it would hide that.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
@@ -260,8 +259,8 @@ function filterEntriesOf(
     return all;
   }
   const filter = options.filter;
-  // A host's predicate is asked the trimmed query, exactly as before. The
-  // default is foundation/lists' folded match.
+  // A host's predicate is asked the trimmed query. The default is
+  // foundation/lists' folded match.
   return filter === undefined
     ? filterItems(all, query, (entry) => entry.option.label)
     : all.filter((entry) => filter(entry.option, query));
@@ -924,8 +923,8 @@ export const comboboxPrimitive = definePrimitive<
           "aria-label":
             options.label === "" || options.label === undefined ? undefined : options.label,
           "aria-expanded": open ? "true" : "false",
-          // The listbox only exists while the popup is open, so the reference
-          // does too.
+          // The listbox only exists while the popup is open, so the id
+          // reference to it does too.
           "aria-controls": open ? listboxId() : undefined,
           "aria-autocomplete": "list",
           "data-disabled": options.disabled === true ? "" : undefined,

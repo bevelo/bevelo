@@ -2,7 +2,7 @@
 // selected label is display text rather than a query, and a create row is
 // offered only for trimmed text that does not already name an option.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 /** The smallest option shape the text decisions need. */
 export interface ComboboxTextOption {

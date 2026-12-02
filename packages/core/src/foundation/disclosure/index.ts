@@ -6,6 +6,8 @@
 // model answers on a click, the presence model answers on a render, and an
 // animation callback only touches the second. Nothing in core imports this file,
 // so a host that only needs the toggle maths does not pay for the phases.
+//
+// @stable
 
 export { normalizeOpenSet, openState, resolveOpen, resolveOpenSet, toggleOpen, toggleOpenSet } from "./open";
 export type { DisclosureState, DisclosureType, TogglePolicy } from "./open";

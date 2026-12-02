@@ -20,8 +20,7 @@
 // 0..6 wraps, and a `minimalDays` that is fractional, negative or missing means
 // 1. A week 0 or a NaN column would be worse than a policy nobody asked for.
 //
-// @experimental — the shape may change in any minor release; it becomes stable
-// when a component ships on it (docs/FOUNDATION-PLAN.md).
+// Internal module: not a public subpath.
 
 import { addDays, startOfWeek, toEpochDay } from "@bevelo/date";
 import type { Weekday } from "@bevelo/date";
@@ -30,7 +29,6 @@ import type { DayKey } from "./day";
 /**
  * How a week is laid out and numbered: which weekday is the first column, and
  * how many of the year's days week 1 must contain.
- * @experimental
  */
 export interface WeekPolicy {
   /** First column, 0 (Sunday) through 6 (Saturday). */
@@ -41,7 +39,6 @@ export interface WeekPolicy {
 
 /**
  * ISO-8601: Monday first, week 1 is the week containing January 4.
- * @experimental
  */
 export const ISO_WEEK: WeekPolicy = { firstDay: 1, minimalDays: 4 };
 
@@ -56,7 +53,6 @@ export const SATURDAY_WEEK: WeekPolicy = { firstDay: 6, minimalDays: 1 };
 
 /**
  * Input for {@link weekPolicy}: the first column, and optionally the week-1 rule.
- * @experimental
  */
 export interface WeekPolicyOptions {
   /** First column, 0 (Sunday) through 6 (Saturday); any number wraps. */
@@ -87,7 +83,6 @@ function minimalDaysOf(value: number | undefined): number {
  * The one constructor, so a policy built by a host and a preset declared here
  * are the same value shape; the presets are what a caller that has no locale
  * picks from.
- * @experimental
  */
 export function weekPolicy(options: WeekPolicyOptions): WeekPolicy {
   return { firstDay: weekdayOf(options.firstDay), minimalDays: minimalDaysOf(options.minimalDays) };
@@ -98,7 +93,6 @@ export function weekPolicy(options: WeekPolicyOptions): WeekPolicy {
  *
  * A real day, not a column index: the grid needs a date to walk from, and a
  * caller comparing a week's start against a bound needs a day too.
- * @experimental
  */
 export function weekStartOf(day: DayKey, policy: WeekPolicy): DayKey {
   return startOfWeek(day, policy.firstDay);
@@ -111,7 +105,6 @@ export function weekStartOf(day: DayKey, policy: WeekPolicy): DayKey {
  * start of the week around January 4 for ISO and around January 1 for a locale
  * policy. For a locale policy it can be a day of the previous December, which is
  * what makes "the week of December 30th is week 1" true.
- * @experimental
  */
 export function weekOneStart(year: number, policy: WeekPolicy): DayKey {
   const anchor = { year, month: 1, day: minimalDaysOf(policy.minimalDays) };
@@ -124,7 +117,6 @@ export function weekOneStart(year: number, policy: WeekPolicy): DayKey {
  *
  * Counted from the two week-1 starts rather than from a rule about Thursdays, so
  * it is the same formula for every policy.
- * @experimental
  */
 export function weeksInWeekYear(year: number, policy: WeekPolicy): number {
   const start = toEpochDay(weekOneStart(year, policy));
@@ -134,7 +126,6 @@ export function weeksInWeekYear(year: number, policy: WeekPolicy): number {
 
 /**
  * A week number and the year it belongs to.
- * @experimental
  */
 export interface WeekNumber {
   /** The week-year, which can differ from the civil year at both ends of it. */
@@ -155,7 +146,6 @@ export interface WeekNumber {
  * 2023 in week 1 of 2024 instead of week 53 of 2023 — the US convention, and the
  * one a Sunday calendar's week column has to print. Counting the week's start's
  * own year gives the ISO answer for ISO and the wrong one everywhere else.
- * @experimental
  */
 export function weekOf(day: DayKey, policy: WeekPolicy): WeekNumber {
   const start = weekStartOf(day, policy);

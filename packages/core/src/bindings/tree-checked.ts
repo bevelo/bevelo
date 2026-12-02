@@ -8,7 +8,7 @@
 // separate tree behaviors with their own keys; attaching this one means the
 // checkbox press and Space on the row belong to checking.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 import { treeChecked, treeToggleChecked } from "../foundation/lists/tree-checked";
 import type { TreeCheck, TreeCheckOptions } from "../foundation/lists/tree-checked";

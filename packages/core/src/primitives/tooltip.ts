@@ -14,14 +14,14 @@
 // - **The hover gate.** `show()` is the one entry point that means "the pointer
 //   arrived", and a device that cannot hover gets no bubble: it could never be
 //   closed by the pointer that opened it. The answer is the platform
-//   foundation's input profile, the same question the view-based component asks.
+//   foundation's input profile.
 // - **The panel's attributes.** role=tooltip, the description id, data-state,
 //   the entry/exit hooks and `hidden`. A tooltip is a description: it is never a
 //   tab stop, it takes no focus and it makes nothing inert. The text stays
 //   rendered while closed, under `hidden`, so aria-describedby pointing at the
 //   id keeps describing the anchor.
 //
-// What it does not own, because the kernel has no element (plan W1-11): the
+// What it does not own, because the kernel has no element: the
 // portal, the position binding, the presence observer and the Escape listener.
 // The adapters do those on the element they render and report the phase back
 // through api.setPhase(). That split is why `phase` is state here rather than a
@@ -31,12 +31,11 @@
 // ## The frozen schedule export
 //
 // `Schedule`, `ScheduleHandle`, `scheduleWithTimeout` and `resolveSchedule` are
-// this module's public half for the other overlay batches (B13/B16/B26): they
-// consume one clock contract rather than each declaring their own. They are
-// frozen in shape — adding a member is fine, changing one is not.
+// this module's public half for the other primitives that run on a delay: they
+// consume one clock contract rather than each declaring their own. They are frozen in shape — adding a member is fine,
+// changing one is not.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import { generateId } from "../id";
@@ -45,7 +44,7 @@ import type { Placement } from "../engines/positioning";
 import { bindTooltipRoot } from "../bindings/popup-behavior";
 
 // ---------------------------------------------------------------------------
-// The schedule contract (frozen for the other overlay batches)
+// The schedule contract (frozen for the other delayed primitives)
 // ---------------------------------------------------------------------------
 
 /** A scheduled callback that can still be called off. */
@@ -183,7 +182,7 @@ export type PrimitiveTooltipApi = {
   cancel(): void;
 };
 
-/** The default delays, kept in step with ./components/tooltip. */
+/** The default delays. */
 export const TOOLTIP_DELAY_DURATION = 400;
 export const TOOLTIP_CLOSE_DELAY = 100;
 

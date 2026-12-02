@@ -7,7 +7,7 @@
 // flat container, buttons in a calendar, anything matching the selector in
 // reading order.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 import { createGridFocus } from "../engines/grid";
 import type { GridCell, GridFocus } from "../engines/grid";

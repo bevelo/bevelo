@@ -24,8 +24,7 @@
 // than its end, so it maps to the minimum; wrapping would map it to the maximum,
 // which is the bug that makes a knob jump when the pointer leaves its arc.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { Point } from "./direct-manipulation/geometry";
 import { gaugeRegions } from "./gauge-regions";

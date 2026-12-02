@@ -14,8 +14,7 @@
 // gestures compose this with `createMove`/`createArea`: the gesture
 // calls `move`, release calls `commit`.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import { atom } from "./signal";
 import type { ReadonlySignal } from "./signal";
@@ -53,8 +52,8 @@ export interface Preview<T> {
 }
 
 /**
- * Creates the preview state. DOM-free — safe inside `setup()` during
- * `describe()` (SSR) and inside `create()` before mount.
+ * Creates the preview state. DOM-free, so it is safe during server rendering
+ * and before an instance mounts.
  */
 export function createPreview<T>(options: PreviewOptions<T> = {}): Preview<T> {
   const candidate = atom<T | undefined>(undefined);

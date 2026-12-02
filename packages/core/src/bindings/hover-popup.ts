@@ -5,7 +5,7 @@
 // open state, and optional aria-describedby wiring. Positioning, dismissal and
 // presence remain separate popup behaviors.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { hoverCapability } from "@bevelo/dom";
 import { resolveSchedule } from "../primitives/tooltip";

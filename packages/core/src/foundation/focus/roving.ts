@@ -8,12 +8,13 @@
 // that owns a WeakMap of elements and sets tabindex itself. It cannot run on the
 // server, it fights the renderer on the next patch, and it has no answer for
 // "which part is the stop" before the DOM exists.
+//
+// Internal module: not a public subpath.
 
 import type { FocusStep } from "./keys";
 
 /**
  * A part of a roving group, as the stop and the arrows see it.
- * @experimental
  */
 export interface RovingItem {
   /** The part's key. */
@@ -39,7 +40,6 @@ export interface RovingItem {
 
 /**
  * What `rovingTarget` may be told about the ends of the group.
- * @experimental
  */
 export interface RovingTargetOptions {
   /** Whether moving past either end wraps. Defaults to false, which stops at the edge. */
@@ -54,7 +54,6 @@ export interface RovingTargetOptions {
  * arrow press on a container does. A fractional index is truncated, because a
  * caller doing arithmetic on a pointer coordinate should not get a fractional
  * array index back.
- * @experimental
  */
 export function moveIndex(index: number, step: FocusStep, count: number, loop: boolean): number {
   if (count <= 0) {
@@ -91,7 +90,6 @@ export function moveIndex(index: number, step: FocusStep, count: number, loop: b
  * nothing selected opens on its first usable part; and a group whose parts are
  * all disabled still has a stop, because a tab stop that goes nowhere is better
  * than a group the keyboard cannot reach at all.
- * @experimental
  */
 export function rovingStop(
   items: readonly RovingItem[],
@@ -111,7 +109,6 @@ export function rovingStop(
  * The step runs over the parts that can take focus, disabled ones included: a
  * group is not a list of enabled parts, and skipping a disabled one would make
  * the arrow order differ from the order a screen reader reads.
- * @experimental
  */
 export function rovingTarget(
   items: readonly RovingItem[],
@@ -139,7 +136,6 @@ export function rovingTarget(
  * themselves, so this is never the state of a group that has items: it needs no
  * "which part claims the stop before anyone looks" rule, and therefore has no
  * way to render two stops.
- * @experimental
  */
 export function rovingTabIndex(key: string, stop: string | null): "0" | "-1" {
   return stop === key ? "0" : "-1";

@@ -1,24 +1,23 @@
 // A scroll area: the browser still scrolls, but the scrollbars are ours.
 //
-// The view-based component (components/scroll-area.ts) binds the browser's
-// scroll events, measures the viewport and draws the bars. A headless primitive
-// has no element to hold, so the seam is explicit:
+// A headless primitive has no element to hold, so the seam with the adapter is
+// explicit:
 //
 //   attach(channel)   the adapter supplies measurement, scroll writing, focus
 //                     and pointer capture for the elements it rendered
 //   onScroll()        the viewport moved; the bars follow on the next frame
 //   sync()            read the box and content size again (a host's layout change)
-//   scrollTo/scrollToEnd/position   the component's instance API, unchanged
+//   scrollTo/scrollToEnd/position   the component's instance API
 //
-// Everything else the legacy component did is here:
+// Everything else is here:
 //
 // 1. The viewport keeps "overflow: auto" and the native bars are hidden with
 //    "scrollbar-width: none"; the component only *describes* the scroll with its
 //    own bars, so momentum scrolling, keyboard paging and find-in-page stay the
 //    browser's.
 // 2. Scroll events are coalesced through one scheduler frame from
-//    `@bevelo/motion`, the same pattern the view-based component and the
-//    virtual list use. A burst of momentum events rewrites the bars once, from
+//    `@bevelo/motion`, the same pattern the virtual list uses. A burst of
+//    momentum events rewrites the bars once, from
 //    the frame's final reading.
 // 3. The thumb is the interactive part: it carries `role="scrollbar"`, the tab
 //    stop, the drag and the keys. The track is decoration. Both bars always
@@ -27,13 +26,10 @@
 // 4. The region is a tab stop only while an enabled axis overflows, because a
 //    region whose content fits answers the scroll keys with no-ops.
 //
-// The geometry maths lives here rather than being imported because the legacy
-// module does not export it; the two implementations are checked against the
-// same numbers (400/1600 viewport → 25% thumb, half the travel → 37.5% offset)
-// in the primitive's test and the legacy test.
+// The primitive's test pins the geometry maths to fixed numbers (400/1600
+// viewport → 25% thumb, half the travel → 37.5% offset).
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { createScheduler } from "@bevelo/motion";
 import {

@@ -11,11 +11,9 @@
 //
 // The adapter composes this primitive with ./menu's: `api.attach()` gives this
 // api the panel it drives, so `openAt(x, y)` moves the anchor and opens the
-// panel in one call, exactly as the view-based component did by mounting a menu
-// instance into its host element.
+// panel in one call.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

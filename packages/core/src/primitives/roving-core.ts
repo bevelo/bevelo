@@ -6,8 +6,7 @@
 // a key lands on — and the adapter supplies the only DOM part: focusing the
 // element the primitive names.
 //
-// The keyboard contract is the engine's, so the view-based components (Vue,
-// Svelte and Web still mount them) and the primitives cannot drift:
+// The keyboard contract matches the engine's:
 //
 // - exactly one enabled item carries tabindex=0; a group with no enabled item
 //   has no tab stop at all;
@@ -22,8 +21,7 @@
 // item list is data (`{ value, disabled }`), so a primitive's state and its
 // tests need no DOM at all.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { KeyInput } from "../kernel/input";
 

@@ -4,18 +4,15 @@
 // nothing from ten placeholder boxes, and the one announcement worth making —
 // "loading" — belongs to the loader or the spinner, which say it once.
 //
-// Sizes are CSS length strings, validated by the same `safeLength` the
-// component uses (components/skeleton.ts) rather than trusted: a host passing
-// "60%" is normal, a host passing a semicolon plus a declaration would
-// otherwise write it into the style attribute. Importing the helper instead of
-// copying its regex is what keeps the two paths from disagreeing about which
-// lengths are legal.
+// Sizes are CSS length strings, validated by `safeLength` from
+// ./skeleton-logic rather than trusted: a host passing "60%" is normal, a host
+// passing a semicolon plus a declaration would otherwise write it into the
+// style attribute.
 //
 // A multi-line text skeleton addresses one `line` part per line, by index; the
 // primitive does not own elements, so the host renders each one.
 //
-// @experimental — the primitive shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { safeLength, skeletonLines } from "./skeleton-logic";
 import { definePrimitive } from "../primitive";

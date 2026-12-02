@@ -1,8 +1,3 @@
-// The pure logic of the `waterfall` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A waterfall (masonry) grid: items drop into whichever column is currently
 // shortest, so a column of tall cards does not leave a hole under a short one.
 //
@@ -35,14 +30,13 @@
 //    aria-setsize and a 1-based aria-posinset (it has no stable DOM sibling
 //    order to infer the set from).
 //
-// Virtualisation is deliberately absent: this batch renders every item so the
-// layout is inspectable and the visible-set callback has something real to
-// report. Composing it with @bevelo/virtual later means replacing the item list
+// Virtualisation is deliberately absent: every item renders, so the layout is
+// inspectable and the visible-set callback has something real to report.
+// Composing it with @bevelo/virtual means replacing the item list
 // with the window's slice and keeping `layoutWaterfall` as the position source;
 // the two do not conflict, because both express position as absolute top/height.
 //
-// @stable — follows semver.
-
+// Internal module: not a public subpath.
 
 /** One item's identity and measured height, in pixels. */
 export interface WaterfallItem {

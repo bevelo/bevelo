@@ -8,15 +8,13 @@
 // `accessibleName(element)`.
 //
 // The name computation itself is foundation/text-name's, a function of a described
-// element; this file is its adapter and reads the live tree. The subset it used to
-// carry — no mixed-content concatenation, contents for every element whatever its
-// role, a labelledby target read as flat text — was the reason the computation moved
-// out: a second implementation would drift from the one the agent and the docs use.
+// element; this file is its adapter and reads the live tree. Keeping one
+// implementation means the checker, the agent and the docs compute the same name.
 // Role stays here because mapping a tag to its implicit role is a fact about the
 // element, not a name source, and because two of the tags (form, section) need the
 // name to decide whether they have a role at all.
 //
-// @stable — follows semver.
+// @stable
 
 import {
   accessibleNameOf,

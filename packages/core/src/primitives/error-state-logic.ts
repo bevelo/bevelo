@@ -1,8 +1,3 @@
-// The pure logic of the `error-state` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // An error state: what the user sees when a read failed, and the one control that
 // can help.
 //
@@ -16,7 +11,4 @@
 // appeared because something the user did failed, and that is exactly what an
 // assertive region is for.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
-
-
+// Internal module: not a public subpath.

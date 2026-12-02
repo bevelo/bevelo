@@ -1,11 +1,10 @@
 // The tree, on the headless kernel: a flat run of visible rows, the expansion
 // set and one roving cursor. No DOM.
 //
-// `flattenTree` is the view-based component's own function (`../components/tree`,
-// also re-exported from the package root), imported rather than copied: the two
-// implementations can never disagree about which nodes are visible, what depth a
-// row is or what "disabled" means down a subtree. Tree-grid imports the same
-// function, which is why the two primitives ship together.
+// `flattenTree` comes from ./tree-logic (also exported from the package root).
+// Tree-grid imports the same function, so the two can never disagree about which
+// nodes are visible, what depth a row is or what "disabled" means down a
+// subtree.
 //
 // What the primitive owns:
 //
@@ -17,25 +16,23 @@
 //   prop keeps the last host value instead of falling back to the seed.
 // - **The roving row.** It is the row the user moved to while it is visible and
 //   enabled, else the nearest visible ancestor of it, else the host's selected
-//   row, else the first usable row. The same rule the view-based component
-//   applies, so a collapse under the cursor never leaves the tab stop on a row
-//   that is no longer rendered.
+//   row, else the first usable row, so a collapse under the cursor never leaves
+//   the tab stop on a row that is no longer rendered.
 // - **The keyboard.** Arrows, Home/End, ArrowRight/ArrowLeft (open, move into the
 //   first child, close, move to the parent), Enter/Space to select, and the APG
 //   type-ahead that moves focus without selecting. A key is claimed only when it
 //   did something.
 // - **The attributes and listeners.** `root`, one `row` per visible row (addressed
-//   by index), the `indicator` a branch shows and the `label` span; all of them
-//   the view-based component's markup and ARIA.
+//   by index), the `indicator` a branch shows and the `label` span, with their
+//   markup and ARIA.
 //
-// What it does not own, because the kernel has no element (plan W1-11): moving
-// DOM focus. The api's `focus(id)` moves the cursor; the adapter focuses the row
-// whose `data-id` is the primitive's `focused`, because only it holds the node.
-// A row press does both in the view-based component, which is why the adapter's
-// click handler focuses after the primitive has decided.
+// What it does not own, because the kernel has no element: moving DOM focus.
+// The api's `focus(id)` moves the cursor; the adapter focuses the row whose
+// `data-id` is the primitive's `focused`, because only it holds the node. A row
+// press does both, so the adapter's click handler focuses after the primitive
+// has decided.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindTreeRoot, focusTreeRow } from "../bindings/collection-behavior";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";
@@ -384,7 +381,7 @@ export const treePrimitive = definePrimitive<
       }
       // The kernel drops the write when the host controls the field; asking
       // first keeps the uncontrolled path explicit and the controlled one
-      // report-only, exactly as the view-based component does.
+      // report-only.
       if (options().expanded === undefined) {
         set({ expanded: next });
       }

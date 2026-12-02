@@ -5,9 +5,9 @@
 // passes it through `emit` after the value, and reads `canceled` back: the
 // host's `details.cancel()` is what keeps the current state. The kernel's own
 // emit path stays argument-shaped — the details object is just another
-// argument — so nothing about `definePrimitive` changes.
+// argument — so `definePrimitive` needs no special case for it.
 //
-// @stable — follows semver.
+// @stable
 
 /** How the user caused a change. */
 export type ChangeSource =

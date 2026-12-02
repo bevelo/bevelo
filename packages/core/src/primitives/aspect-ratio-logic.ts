@@ -1,8 +1,3 @@
-// The pure logic of the `aspect-ratio` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // An aspect ratio box: a frame that keeps its shape while its width changes.
 //
 // The ratio is a number, not a width and a height, because that is the form CSS
@@ -16,9 +11,7 @@
 // breaks as soon as the frame is a grid or flex item, and it needs a positioned
 // child to hold the content.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
-
+// Internal module: not a public subpath.
 
 /** Whether a ratio describes a box: finite and strictly positive. */
 export function usableRatio(ratio: number): boolean {

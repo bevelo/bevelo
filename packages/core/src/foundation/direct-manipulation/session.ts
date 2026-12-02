@@ -3,8 +3,8 @@
 // and what the value was before it started — because Escape, a lost pointer or the
 // host disabling the control has to put the element back exactly where it was.
 //
-// The reference kit's pointer session is the same four phases, and so is this
-// kit's own engine (@bevelo/dnd's pointer sensor): pending until the pointer
+// The engine (@bevelo/dnd's pointer sensor) has the same four phases: pending
+// until the pointer
 // travels past a threshold, a second finger ignored, active from then on. The
 // difference is what is *in* the state. The engine's job is to turn device events
 // into drag events, so it carries the pointer and knows nothing about a
@@ -18,8 +18,7 @@
 // pointer becomes a value, which is what lets the same session wrap a resize, a
 // rotate, a pinch or a drag the foundation does not know about.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { isFinitePoint } from "./geometry";
 import type { Point } from "./geometry";

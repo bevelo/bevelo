@@ -19,26 +19,22 @@
 // A non-finite duration is a measurement bug, not a value; it formats as zero,
 // because NaN in a label is a label the reader cannot act on.
 //
-// @experimental — the shape may change in any minor release; it becomes stable
-// when a component ships on it (docs/FOUNDATION-PLAN.md).
+// Internal module: not a public subpath.
 
 /**
  * Which way a fractional second goes. `"truncate"` (the default) never overstates
  * an elapsed time; `"up"` never reads zero while time remains.
- * @experimental
  */
 export type DurationRounding = "truncate" | "up";
 
 /**
  * `"short"` is "12m 20s", the form a chip or a toast uses; `"long"` is
  * "12 minutes 20 seconds", the form a sentence uses.
- * @experimental
  */
 export type DurationStyle = "short" | "long";
 
 /**
  * A duration broken into its parts.
- * @experimental
  */
 export interface DurationParts {
   /** -1, 0 or 1; zero for a duration that rounds to nothing. */
@@ -51,7 +47,6 @@ export interface DurationParts {
 
 /**
  * What {@link durationParts} may be told.
- * @experimental
  */
 export interface DurationPartsOptions {
   readonly rounding?: DurationRounding;
@@ -59,7 +54,6 @@ export interface DurationPartsOptions {
 
 /**
  * What {@link formatDuration} may be told.
- * @experimental
  */
 export interface DurationOptions {
   /** How a fractional second goes; defaults to `"truncate"`. */
@@ -108,7 +102,6 @@ function secondsOf(milliseconds: number, rounding: DurationRounding): number {
  * things depending on who read it. The sign belongs to the duration, not to each
  * part: -90 seconds is {`minutes: 1, seconds: 30, sign: -1`}, which is the only
  * shape a renderer can print without re-deriving the sign.
- * @experimental
  */
 export function durationParts(
   milliseconds: number,
@@ -149,7 +142,6 @@ function renderUnit(unit: DurationUnit, value: number, style: DurationStyle): st
  * are dropped ({"1h"} rather than "1h 0m"), because the zero adds a word and no
  * information. A duration of nothing prints as "0s" / "0 seconds" rather than as
  * an empty string, which a host would render as a missing label.
- * @experimental
  */
 export function formatDuration(milliseconds: number, options: DurationOptions = {}): string {
   const rounding = options.rounding ?? "truncate";

@@ -1,20 +1,21 @@
 // Findable rows are a foundation module: a table or list that renders only part of
 // its data still has to answer the reader's "find in page" for the rows that are
-// not mounted. The reference kit does that with hidden `until-found` stand-ins in
-// the DOM; the part that is a decision rather than a browser trick is here — what
+// not mounted. A renderer does that with hidden `until-found` stand-ins in the
+// DOM; the part that is a decision rather than a browser trick is here — what
 // a row's text is, which rows a query matches, and which match comes next when the
 // reader presses Enter in the find bar.
 //
 // Kept out of the DOM on purpose: a stand-in layer is a rendering concern with one
 // correct implementation per renderer, while matching and stepping are the same
 // question everywhere and are testable with a list of strings.
+//
+// Internal module: not a public subpath.
 
 import { foldSearchText } from "./filter";
 
 /**
  * A row as the finder sees it: where it sits in the whole data set, and the text
  * it shows (one string, or the pieces a table's cells join into).
- * @experimental
  */
 export interface FindableRow {
   readonly index: number;
@@ -27,7 +28,6 @@ export interface FindableRow {
  * A space, not an empty string, because cells that are separate words must not be
  * glued into a new one: two cells "ab" and "cd" should not be found by typing
  * "abcd". The space is what the browser sees between two block elements anyway.
- * @experimental
  */
 export function rowText(text: string | readonly string[]): string {
   return typeof text === "string" ? text : text.join(" ");
@@ -41,7 +41,6 @@ export function rowText(text: string | readonly string[]): string {
  * also reports accents is more useful than one that silently misses the row.
  * An empty query matches nothing — find-in-page with an empty box highlights
  * nothing either, and returning every row would make Enter jump to the top.
- * @experimental
  */
 export function findRows(
   rows: readonly FindableRow[],
@@ -70,7 +69,6 @@ export function findRows(
  * default because a find bar that stops at the end of the page is a find bar
  * nobody uses twice; `wrap: false` is for a caller that is stepping through a
  * list to highlight a single row.
- * @experimental
  */
 export function nextMatch(
   matches: readonly number[],

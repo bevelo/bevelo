@@ -38,7 +38,7 @@ describe("collapsible primitive rendering", () => {
     collapsible.dispose();
   });
 
-  it("renders the panel, its region role and the reference once open", () => {
+  it("renders the panel, its region role and the aria-controls link once open", () => {
     const collapsible = collapsiblePrimitive({ id: "more", defaultOpen: true });
     const trigger = collapsible.part("trigger");
     expect(trigger?.attrs["aria-expanded"]).toBe("true");

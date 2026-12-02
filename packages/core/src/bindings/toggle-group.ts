@@ -6,7 +6,7 @@
 // That separation is what lets one button carry toggle semantics and toolbar
 // navigation without two focus systems fighting over it.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 /** `single` keeps at most one value pressed; `multiple` keeps a set. */
 export type ToggleGroupBindingType = "single" | "multiple";

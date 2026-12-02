@@ -8,7 +8,7 @@
 // shares. Elements name themselves: an item carries `data-menu-key`, a submenu
 // panel carries `data-menu-panel`, so the binds need no part address.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 import { bindLayerPresence, whenSettled } from "@bevelo/dom";
 import type { LayerPresence } from "@bevelo/dom";
@@ -206,7 +206,7 @@ function syncContextSurface(
   const current = runtime.surfaceElement;
   if (current !== null) {
     writeSurface(current, runtime.surfaceWritten, {
-      // The reference's part hook and the state its stylesheet paints.
+      // The part hook and the open state the menu stylesheet selects.
       "data-slot": "menu-context-trigger",
       "data-state": api.isOpen() && runtime.contextAnchor !== null ? "open" : "closed",
     });

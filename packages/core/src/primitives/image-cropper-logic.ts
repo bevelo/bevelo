@@ -1,13 +1,3 @@
-// The pure logic of the `image-cropper` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import type {
-  CancelReason,
-} from "@bevelo/dnd";
-import type { CropRect, Size } from "../foundation/image";
-
 // An image cropper: a viewport showing part of an image, a draggable image
 // underneath, and a crop rectangle that reports where the crop lands.
 //
@@ -27,8 +17,12 @@ import type { CropRect, Size } from "../foundation/image";
 // the offsets can only move by half of it. That is the clamp: panning can never
 // reveal the empty page behind the photograph.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import type {
+  CancelReason,
+} from "@bevelo/dnd";
+import type { CropRect, Size } from "../foundation/image";
 
 // ---------------------------------------------------------------------------
 // Geometry
@@ -73,7 +67,4 @@ export interface ImageCropperContext {
   readonly offsetX: number;
   readonly offsetY: number;
 }
-
-/** How much one zoom press moves the scale. */
-/** One Shift press moves four steps, which crosses a 1x-4x range in a few keys. */
 

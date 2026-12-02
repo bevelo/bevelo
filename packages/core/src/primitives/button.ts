@@ -5,10 +5,10 @@
 // trailing button, so `pending`, the error a rejected promise leaves behind,
 // the keyboard path and the submit/reset exception exist once.
 //
-// - `composed` (the default) is the component's primary render: data-state is
+// - `composed` (the default) is the primary render: data-state is
 //   idle|pending|disabled and data-variant is always written.
-// - `composed: false` is the reference kit's single-node button: no data-state,
-//   no default data-variant.
+// - `composed: false` is the single-node button: no data-state, no default
+//   data-variant.
 // - `contentSlot: false` drops the `content` part. A host that renders one
 //   element (React's `InlineButton`) has nowhere to put it; a host with a
 //   container renders the part and places its own children inside.
@@ -16,8 +16,7 @@
 // The machine itself is not a mode: a promise, a synchronous throw and
 // a disabled press behave the same whichever render an adapter chooses.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
@@ -91,14 +90,8 @@ export const buttonPrimitive = definePrimitive<
 // ---------------------------------------------------------------------------
 //
 // An icon button, an input group and a button group are the same family and are
-// defined in their own modules. They are re-exported here because
-// `@bevelo/core/primitives/button` is the one primitive subpath the package
-// export map declares today; the wrapper packages import from it rather than
-// from a deep path. Adding `./primitives/icon-button`, `./primitives/input-group`
-// and `./primitives/button-group` to packages/core/package.json (and the names
-// below to packages/core/src/index.ts) is a shared-file change, recorded as an
-// export need; once it lands these re-exports can stay as a convenience or be
-// removed with no consumer change beyond the import path.
+// defined in their own modules, each with its own subpath. They are re-exported
+// here so `@bevelo/core/primitives/button` reaches the whole family.
 export { iconButtonPrimitive } from "./icon-button";
 export { inputGroupPrimitive } from "./input-group";
 export { buttonGroupPrimitive } from "./button-group";

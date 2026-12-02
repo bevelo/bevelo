@@ -9,7 +9,7 @@
 // host supplies and reports activation through `onSelect`; it does not invent a
 // second selection store that can disagree with the host.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import {
   isTypeaheadKey,

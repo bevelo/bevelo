@@ -9,7 +9,7 @@
 // is the list's model (selection-follows-focus vs selection-on-activate), and
 // the host composes that through roving's onFocus or its own activate handler.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 import {
   emptySelection,

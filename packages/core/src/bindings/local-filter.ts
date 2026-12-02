@@ -2,7 +2,7 @@
 // matching and ranking; this behavior owns only the query state and input wiring.
 // Row rendering, visibility and focus remain the host's or another behavior's.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { filterItems, rankItems } from "../foundation/lists/filter";
 import type { TextOf } from "../foundation/lists/filter";

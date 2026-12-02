@@ -8,7 +8,7 @@
 // jsdom has no layout, so every number is 0 there; the point is that the same
 // code runs in a test and in a browser and cannot throw.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import { layerRoot } from "@bevelo/dom";
 import { createAnchoredPanel } from "./anchored-panel";

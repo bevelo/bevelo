@@ -160,7 +160,7 @@ describe("date-picker primitive selection", () => {
     readOnly.api.choose(date(2024, 1, 20));
     expect(readOnlyChange).not.toHaveBeenCalled();
     expect(readOnly.api.value()).toEqual(date(2024, 1, 5));
-    // Read-only still closes, as the view-based component did.
+    // Read-only still closes.
     expect(readOnly.api.isOpen()).toBe(false);
     readOnly.dispose();
 

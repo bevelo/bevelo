@@ -1,8 +1,3 @@
-// The pure logic of the `toggle` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A toggle: one button, two states, and the native activation path.
 //
 // Pressed and unpressed are the machine's two states. The machine's state is
@@ -20,8 +15,7 @@
 // host names it through `ariaLabel` or `labelledBy`, which add an accessible
 // name without inventing visible text. The label prop stays the visible text.
 //
-// @stable — follows semver.
-
+// Internal module: not a public subpath.
 
 /** The states of the button. */
 export type ToggleStates = "off" | "on";
@@ -33,6 +27,4 @@ export interface ToggleEvents {
   /** The host's controlled value arriving as a prop. */
   set: { pressed: boolean };
 }
-
-/** The machine carries no context: the state name is the whole truth. */
 

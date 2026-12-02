@@ -7,9 +7,9 @@
 // locally against a host that refused would disagree with its own data.
 //
 // The one piece of state with transitions is the suggestion listbox: closed or
-// open, and which option the highlight is on. The view-based component kept it in
-// a machine; the kernel has none, so the same transitions (query, open, next,
-// prev, close) are written out in `api` and `sync`, with the guards preserved:
+// open, and which option the highlight is on. The kernel has no state machine,
+// so the transitions (query, open, next, prev, close) are written out in `api`
+// and `sync`, with these guards:
 //
 //   query(count>0)  -> open, highlight cleared
 //   query(count=0)  -> closed, highlight cleared
@@ -21,7 +21,7 @@
 // idempotent: the adapter resends the host's options on every render, and without
 // it a re-render would clear the user's highlight on every keystroke.
 //
-// Two decisions worth naming, both carried over:
+// Two decisions worth naming:
 //
 // - Enter takes the highlighted suggestion when the listbox is open, and
 //   otherwise commits whatever is typed. That is the APG combobox rule.
@@ -41,8 +41,7 @@
 //
 // Parts are addressed by token/option index (`part("input-token", { index })`).
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindTokenInputChips,
@@ -129,9 +128,8 @@ export type PrimitiveTokenInputApi = {
  * The suggestions matching what has been typed, in order.
  *
  * A case-insensitive substring match, not a prefix one; an empty query matches
- * nothing, so an untouched field does not open a list. Local rather than imported
- * from ./components/token-input so the primitive does not pull the view-based
- * component's module into its graph; the two must stay in step.
+ * nothing, so an untouched field does not open a list. ./token-input-logic
+ * exports the same function; the two must stay in step.
  */
 export function filterSuggestions(
   suggestions: readonly string[],
@@ -212,9 +210,8 @@ export const tokenInputPrimitive = definePrimitive<
     const count = filterSuggestions(options.suggestions ?? [], text).length;
     return {
       inputValue: text,
-      // The view-based component's mount effect ran the first query, so a field
-      // created with text that already matches opens with the list. A disabled
-      // field never opens.
+      // A field created with text that already matches opens with the list. A
+      // disabled field never opens.
       open: options.disabled !== true && count > 0,
       activeIndex: -1,
       signature: signatureOf(text, count),
@@ -229,7 +226,7 @@ export const tokenInputPrimitive = definePrimitive<
     const text = options.inputValue ?? state.inputValue;
     const count = filterSuggestions(options.suggestions ?? [], text).length;
     const signature = signatureOf(text, count);
-    // A changed text or match count is the machine's `query`: it re-decides
+    // A changed text or match count is the `query` transition: it re-decides
     // whether the list is open and clears the highlight. An unchanged pair must
     // not fire, or every adapter re-render would drop the user's highlight.
     const queried = signature !== state.signature;
@@ -383,7 +380,7 @@ export const tokenInputPrimitive = definePrimitive<
         const index = tokens.findIndex((token) => token.id === get().focusId);
         const start = index === -1 ? (delta > 0 ? -1 : 0) : index;
         const next = start + delta;
-        // Movement clamps at the ends, like the view-based engine.
+        // Movement clamps at the ends.
         if (next < 0 || next >= tokens.length) {
           return;
         }
@@ -435,8 +432,8 @@ export const tokenInputPrimitive = definePrimitive<
     });
 
     return {
-      // The group element: shared by `root` and its `input` alias, which is the
-      // name the view-based component gives the root (`data-part="input"`).
+      // The group element: shared by `root` and its `input` alias, the root's
+      // `data-part="input"` name.
       root: {
         tag: "div",
         role: "group",
@@ -644,7 +641,7 @@ export const tokenInputPrimitive = definePrimitive<
             "aria-label": name,
             "aria-expanded": hasListbox ? (current.open ? "true" : "false") : undefined,
             "aria-autocomplete": hasListbox ? "list" : undefined,
-            // The listbox is only in the DOM while it is open, so the reference
+            // The listbox is only in the DOM while it is open, so `aria-controls`
             // is too: `hasListbox` says the field can offer one, not that one
             // exists right now.
             "aria-controls": hasListbox && current.open && visible.length > 0 ? id : undefined,
@@ -676,9 +673,8 @@ export const tokenInputPrimitive = definePrimitive<
             }
           },
           focus: () => {
-            // Focusing a field with matches opens the list, the combobox
-            // behaviour the view-based component had. The machine's `open` is a
-            // no-op while already open.
+            // Focusing a field with matches opens the list. `open` is a no-op
+            // while already open.
             ctx.api.open();
           },
           blur: () => {

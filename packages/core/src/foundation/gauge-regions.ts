@@ -2,13 +2,12 @@
 // thresholds they read: one home for "what state is this value in" and "what is
 // the range".
 //
-// This block used to live inside `gauge.ts`. It moved here unchanged when the
-// gauge domain grew its angle and layout completions: a layout module colours the
-// low, middle and high bands, and reading the spec's state rule from `gauge.ts`
-// while `gauge.ts` re-exported that module would be an import cycle. The public
-// names are still published from `gauge.ts`, so nothing a host imports moved.
+// It is a module of its own because the layout module colours the low, middle
+// and high bands from these rules, and reading them from `gauge.ts` while
+// `gauge.ts` re-exports the layout module would be an import cycle. The public
+// names are published from `gauge.ts`.
 //
-// @stable — shipped: a component relies on this module, so its names follow semver.
+// Internal module: not a public subpath.
 
 export type GaugeState = "optimal" | "suboptimal" | "critical";
 

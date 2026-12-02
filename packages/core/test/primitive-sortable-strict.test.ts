@@ -81,7 +81,7 @@ describe("sortableStrictPrimitive", () => {
     // The host has not adopted the order, so the committed arrangement is held:
     // the phase reads idle while the rows keep their prospective positions.
     expect(String(part(instance, "item", 0).attrs["style"])).toContain("translate3d(0px, 100px, 0)");
-    // The patience timer's path: a second settle with no adoption retires the
+    // The patience timer's path: a second settle with no adoption releases the
     // hold and the rows snap back to the order on screen.
     instance.api.settle();
     expect(part(instance, "item", 0).attrs["style"]).toBeUndefined();

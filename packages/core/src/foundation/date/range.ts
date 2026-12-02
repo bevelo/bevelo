@@ -18,8 +18,7 @@
 // repeat at all — it is a holiday span, and shifting both ends is a different
 // operation that would silently change its length — so it answers undefined.
 //
-// @experimental — the shape may change in any minor release; it becomes stable
-// when a component ships on it (docs/FOUNDATION-PLAN.md).
+// Internal module: not a public subpath.
 
 import { daysInMonth, fromEpochDay, toEpochDay } from "@bevelo/date";
 import { compareDays } from "./day";
@@ -27,7 +26,6 @@ import type { DayKey } from "./day";
 
 /**
  * An inclusive range of days: both ends are in it.
- * @experimental
  */
 export interface DayRange {
   readonly start: DayKey;
@@ -36,7 +34,6 @@ export interface DayRange {
 
 /**
  * A day with an id, the shape a list or a table already holds.
- * @experimental
  */
 export interface DatedItem {
   readonly id: string;
@@ -49,7 +46,6 @@ export interface DatedItem {
  * A reversed range is a drag in progress, not a mistake, so this is the default
  * rather than the caller's responsibility. Fresh copies come out: a range handed
  * to a render must not expose the host's date objects to mutation.
- * @experimental
  */
 export function normalizeDayRange(range: DayRange): DayRange {
   return compareDays(range.start, range.end) <= 0
@@ -59,7 +55,6 @@ export function normalizeDayRange(range: DayRange): DayRange {
 
 /**
  * Whether a day is inside the range, endpoints included.
- * @experimental
  */
 export function rangeHas(range: DayRange, day: DayKey): boolean {
   const normalized = normalizeDayRange(range);
@@ -74,7 +69,6 @@ export function rangeHas(range: DayRange, day: DayKey): boolean {
  * selection that sorted itself by date would reorder the rows it highlights. A
  * repeated id appears once (a table can hold the same booking twice), and a day
  * outside the range is simply absent rather than represented.
- * @experimental
  */
 export function idsInRange(items: readonly DatedItem[], range: DayRange): string[] {
   const normalized = normalizeDayRange(range);
@@ -113,7 +107,6 @@ function gapOf(maxGap: number | undefined): number {
  *
  * Order comes out ascending and duplicates collapse, because a set of selected
  * days has no order of its own to keep.
- * @experimental
  */
 export function runsOfDays(
   days: readonly DayKey[],
@@ -144,7 +137,6 @@ export function runsOfDays(
  * {@link runsOfDays}, so "the 1st to the 5th" and "the 7th to the 9th" stay two
  * ranges but merge when the caller allows one missing day. The input array and
  * its dates are not mutated.
- * @experimental
  */
 export function mergeDayRanges(
   ranges: readonly DayRange[],
@@ -180,7 +172,6 @@ export function mergeDayRanges(
  * shifting both ends by whole months would quietly change how long it lasts.
  *
  * `month` is any day of the target month; the day itself is ignored.
- * @experimental
  */
 export function monthlyOccurrence(
   range: DayRange,

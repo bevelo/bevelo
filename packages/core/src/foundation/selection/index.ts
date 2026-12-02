@@ -1,6 +1,8 @@
 // What the rest of the kit may import from the selection domain. One file, so a
 // consumer reads one list and the domain can grow files without an import
 // changing.
+//
+// @stable
 
 export {
   invertSelection,

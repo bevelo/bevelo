@@ -1,7 +1,7 @@
 // Shared DOM binding for `loaderPrimitive`: reconciles `loading` transitions
 // across commits via `syncLoading()` and clears pending timers on unmount.
 //
-// @experimental — internal DOM binding helper for loaderPrimitive.
+// Internal module: not a public subpath.
 
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 

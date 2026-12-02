@@ -3,7 +3,7 @@
 // default reading-direction probe. Keeping these here rather than inside each
 // adapter avoids duplicating focus/observer glue across all five frameworks.
 //
-// @experimental — internal DOM binding helpers for tabsPrimitive.
+// Internal module: not a public subpath.
 
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { readDirectionForKey } from "./roving-dom";

@@ -1,11 +1,3 @@
-// The pure logic of the `tree-grid` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import type { Child } from "../description";
-import type { TreeItem } from "./tree-logic";
-
 // A tree-grid: a tree flattened into rows, with a column grid laid over them.
 //
 // The rows are the same flattened run tree.ts renders — tree-grid imports
@@ -22,7 +14,7 @@ import type { TreeItem } from "./tree-logic";
 //   remaining columns take cell(item) and render nothing when it is absent,
 //   rather than inventing a value out of the item.
 // - Sorting is not here. The table has sortedBy/sortDirection/onSortChange;
-//   the tree-grid's spec gives it none of those, so a sortable header would be
+//   the tree-grid has none of those, so a sortable header would be
 //   a button that reports nothing. Headers stay static th[scope=col] and carry
 //   data-kind/data-align for the host's stylesheet.
 // - Expansion and selection are the host's when it passes expanded/selected,
@@ -30,8 +22,10 @@ import type { TreeItem } from "./tree-logic";
 //   controls them can still ask what is on screen (visibleIds) or drive a row
 //   (toggle) without synthesising a click.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import type { Child } from "../description";
+import type { TreeItem } from "./tree-logic";
 
 /** One column of the grid over the tree. The shape mirrors the table's column
  * (id, header, kind, align, width, cell); the cell receives the tree item for
@@ -51,19 +45,3 @@ export interface TreeGridColumn {
   readonly cell?: (item: TreeItem) => readonly Child[] | string;
 }
 
-/** The visible rows of a tree-grid are the tree's rows plus their cells. The
- * flattening itself is tree.ts's, so no second row type is introduced. */
-
-
-/**
- * The keys the row cursor owns. Left/Right are the tree's (expand, collapse,
- * parent, first child), not a grid movement, so they never reach the engine.
- */
-
-
-/** The ids a tree starts expanded: prop defaults plus each item's own flag.
- * Used only until the host passes expanded; the tree keeps the same rule. */
-
-
-/** Cells hand back Child[] or a plain string; the render tree takes both, but
- * as one flat list. */

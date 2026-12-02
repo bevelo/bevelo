@@ -1,8 +1,8 @@
 // A menubar on the headless kernel: a row of menu buttons, one tab stop.
 //
 // The bar itself only manages focus and reports intent. Opening a menu needs the
-// overlay layer (positioning, dismissal, a focus trap, a portal), which is
-// another batch, so this primitive never renders a popup: a click or Enter/Space
+// overlay layer (positioning, dismissal, a focus trap, a portal), which this
+// primitive does not own, so it never renders a popup: a click or Enter/Space
 // on an item reports `onMenuOpen(value)` and the host renders the menu, then
 // feeds the open item back through `expanded` so `aria-expanded` and
 // `data-state` say so. Escape reports `onMenuClose()`.
@@ -13,15 +13,9 @@
 // The tab stop is the primitive's, not the engine's: the state names the item
 // that owns it, each item part writes `tabindex`, and a `focusRequest` bump asks
 // the adapter to move DOM focus to the item the state names. The rules are
-// ./roving-core's, which mirrors `../engines/roving` — the engine Vue, Svelte
-// and Web still mount — so the two paths cannot drift.
+// ./roving-core's, which match the DOM engine in `../engines/roving`.
 //
-// The legacy component is ../components/menubar (still shipped for those
-// adapters); the item type is imported from it so a host's `MenubarItem[]`
-// type-checks against both.
-//
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { ReadingDirectionProbe } from "../kernel/input";

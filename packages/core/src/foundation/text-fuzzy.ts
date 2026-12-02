@@ -1,7 +1,6 @@
 // Fuzzy matching for a list that is filtered as the reader types: a command
-// palette, a mention picker, a settings search. The reference kit scores inside its
-// listbox engine; the kit's palette ranks with lists/filter's bands, which answer
-// "does this label contain the query" and cannot answer "did the reader type the
+// palette, a mention picker, a settings search. lists/filter's bands answer "does
+// this label contain the query" and cannot answer "did the reader type the
 // initials of two words" — "sd" finds nothing under a substring filter, and so does
 // "usr st", while both name a command that exists.
 //
@@ -17,8 +16,7 @@
 // initials match never outranks a literal one. Callers compare scores; a printed
 // "87% match" would promise a precision this model does not have.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { foldSearchText, type TextOf } from "./lists/filter";
 import { graphemes } from "./text";

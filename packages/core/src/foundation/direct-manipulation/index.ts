@@ -9,11 +9,9 @@
 // pointer once (`{ x: event.clientX, y: event.clientY }`) and hands the numbers
 // to these functions; the pointer capture, the preview and the announcement belong
 // to the engine (@bevelo/dnd) and the component, which is why there is no adapter
-// file in this folder. A second DOM layer here would be the second engine the
-// foundation plan forbids.
+// file in this folder. A DOM layer here would be a second engine.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 export { centreOf, insetRect, isFinitePoint, isFiniteRect, snapTo } from "./geometry";
 export type { Point, Rect, Size } from "./geometry";

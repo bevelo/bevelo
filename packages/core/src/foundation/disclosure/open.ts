@@ -2,8 +2,8 @@
 // one boolean for a single disclosure, one set of keys for a group, and the rule
 // that a controlled caller's value wins over the component's own.
 //
-// The rule sounds obvious and is the thing four components had each written
-// separately: the prop is the truth when it is present, the component's copy is
+// The rule sounds obvious and every disclosure needs it: the prop is the truth
+// when it is present, the component's copy is
 // the fallback when it is not, and a request that arrives while controlled is a
 // report to the host rather than a second state. Writing it once means a host
 // that switches a disclosure from uncontrolled to controlled mid-life gets the
@@ -13,16 +13,14 @@
 // The set is normalised on every read because "single" is a fact about the type,
 // not a convention a host is trusted to keep: a controlled caller that hands over
 // two open items in single mode gets the first one, and a duplicate key does not
-// make an item count twice. That normalisation is the same one the accordion
-// already published as `normalizeOpen`, which is why it keeps its name there
-// while this module names it for what it takes.
+// make an item count twice. The accordion publishes the same normalisation as
+// `normalizeOpen`; this module names it for what it takes.
 //
 // A disabled trigger is the component's policy, not this module's maths: the
 // component knows whether it may transition. What this module decides is what
 // the next set is once a transition is allowed.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /** The two states every disclosure renders, as the value a stylesheet reads. */
 export type DisclosureState = "open" | "closed";
@@ -107,7 +105,7 @@ export interface TogglePolicy {
   /**
    * In single mode, whether the open item may be closed again. A disclosure that
    * can always be closed lets a keyboard user collapse the only panel and lose
-   * the state they came for, which is why the reference's accordion exposes it.
+   * the state they came for, which is why the option exists.
    * @defaultValue true
    */
   readonly collapsible?: boolean;

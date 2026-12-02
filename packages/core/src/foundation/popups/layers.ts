@@ -25,8 +25,7 @@
 //    non-modal layer inert and leave a modal one live, which is not a state the
 //    components can express.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /** What a host calls one of its layers: a portal name, an element id, a slot key. */
 export type LayerMarker = string;

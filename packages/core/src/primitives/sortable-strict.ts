@@ -1,15 +1,12 @@
-// An experimental strict sortable slice: the primitive never receives an
-// element. The adapter measures rows, normalizes pointer and keyboard input,
+// A strict sortable: the primitive never receives an element. The adapter measures rows, normalizes pointer and keyboard input,
 // feeds those facts here, performs the returned focus/capture effects, and
 // writes the transform attributes the parts describe.
 //
-// This is not the production sortable yet: it covers the hard boundary
-// (measurement, collision, pointer capture, controlled reorder, declarative
-// transforms, announcements, autoscroll facts, handles and pure modifiers)
-// without the legacy component's full glide animation and multi-container
-// machinery.
+// It covers measurement, collision, pointer capture, controlled reorder,
+// declarative transforms, announcements, autoscroll facts, handles and pure
+// modifiers for one list. Multiple containers are ./sortable-board-strict.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import { closestCenter, withHysteresis } from "@bevelo/dnd/collision";
 import type { Point, Rect, Size } from "@bevelo/dnd/geometry";
@@ -502,7 +499,7 @@ export const sortableStrictPrimitive = definePrimitive<
       focusedId:
         state.focusedId !== undefined && ids.includes(state.focusedId) ? state.focusedId : ids[0],
       ...(state.phase === "idle" ? { order: ids } : {}),
-      // Adoption retires the hold, and so does any other reorder: the snapshot
+      // Adoption ends the hold, and so does any other reorder: the snapshot
       // is measured against the host order it was taken from, and once that
       // order moves the arrangement has nothing left to bridge.
       ...(state.held !== undefined && !sameIds(ids, state.held.hostOrder) ? { held: undefined } : {}),
@@ -672,7 +669,7 @@ export const sortableStrictPrimitive = definePrimitive<
     const completeDrop = (): Pick<PrimitiveSortableStrictEffects, "settleAfterMs"> => {
       if (session.state.phase !== "settling") {
         // The patience timer's path: the host never adopted, so the held
-        // arrangement retires and the rows snap back to the order on screen.
+        // arrangement is dropped and the rows snap back to the order on screen.
         if (get().held !== undefined) {
           set({ held: undefined });
         }

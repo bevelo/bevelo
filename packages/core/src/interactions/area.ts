@@ -13,8 +13,7 @@
 // component's `on.pointerdown` calls when its own element *is* the pad
 // (including composed parts, where no scope exists to delegate from).
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";

@@ -4,26 +4,23 @@
 // The geometry is a pure function of the data — `waterfallRange`,
 // `waterfallPlacement` and `waterfallTicks` take spans and return percentages and
 // labels — so the scale, its rounding and the tick algorithm are testable with
-// plain numbers and no DOM. The legacy module (components/waterfall-chart.ts)
-// exports the same functions for the view-based component the other adapters
-// use; they are reproduced here so the primitive path can outlive that module,
-// and the primitive test pins this copy against the legacy one.
+// plain numbers and no DOM. ./waterfall-chart-logic exports the same
+// functions; the two copies must stay in step.
 //
 // A primitive owns no element, so the two DOM halves are explicit seams:
 //
 //   attach(element)   the adapter hands the primitive the chart root; the
 //                     roving-tabindex engine is created on it from then on
 //   sync()            the rows changed; re-scan and re-establish the tab stop
-//                     (the adapter calls it after every commit, which is the
-//                     view-based component's "ref runs again" signal)
+//                     (the adapter calls it after every commit)
 //
-// The roving engine is `engines/roving`, the same one the view-based component
-// uses, because the tab stop is a property of the container: the view never
-// renders tabindex on a row, and the engine writes it. This module owns Left /
+// The roving engine (bound through ../bindings/domain-behavior) owns the tab
+// stop, because the tab stop is a property of the container: no row renders
+// tabindex, and the engine writes it. This module owns Left /
 // Right (collapse / expand) and Enter (select); the engine owns Up / Down / Home
 // / End.
 //
-// Decisions preserved from the view-based component:
+// Decisions:
 //
 // 1. The range covers every span, collapsed ones included, so collapsing a branch
 //    never rescales the bars that stay on screen.
@@ -36,10 +33,9 @@
 //
 // The parser gives every part the state a render function needs (`label` for the
 // text parts, `icon` for the indicator), because core has no children in a slot
-// (W1-14) and the adapter must not re-derive the description's own markup.
+// and the adapter must not re-derive the description's own markup.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindWaterfallChartRoot,
@@ -696,8 +692,8 @@ export const waterfallChartPrimitive = definePrimitive<
           },
         }),
       },
-      // The component's own name for the same element, kept so the exported
-      // `WaterfallChartSurface` still resolves to a real part.
+      // A second part name for the same element, so the exported
+      // `WaterfallChartSurface` resolves to a real part.
       "waterfall-chart": {
         tag: "div",
         role: "list",

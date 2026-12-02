@@ -2,11 +2,10 @@
 // range a host can read, a zoom about the pointer, and the crop in the source's
 // own pixels.
 //
-// The first one is the reason this module exists. The cropper computed cover at
-// three places — the preview, the crop report and the zoom clamp all asked "how
-// big is the image drawn here" — and each wrote `Math.max(vw / w, vh / h)` with
-// its own guards. Two of them forgot that a source with no natural size (an
-// image still loading) must not divide by zero. The answer is one function.
+// The first one is the reason this module exists. The preview, the crop report
+// and the zoom clamp all ask "how big is the image drawn here", and a source with
+// no natural size (an image still loading) must not divide by zero in any of
+// them. One function answers all three.
 //
 // The pointer-anchored zoom is the gesture a cropper and a zoomable preview
 // share: a wheel or a pinch changes the zoom, and the image point under the
@@ -22,8 +21,7 @@
 // a crop — the box can only reach outside the picture if the pan or the zoom was
 // set past what the clamp allows.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { CropRect, Offset, Size } from "./image-geometry";
 import { clampOffset, round2 } from "./image-geometry";

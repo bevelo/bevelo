@@ -1,9 +1,9 @@
 // The lasso: drag on empty space, select what the rectangle touches.
 //
-// `createLasso` is the DOM half of `foundation/selection/marquee` — the
+// `createLasso` is the DOM half of `foundation/selection/marquee`: the
 // pure geometry (`selectionRect`, `idsInMarquee`, touch/contain modes)
-// was already settled; what was missing is the gesture that feeds it.
-// The perf contract is the design's: `items()` is called **once** when
+// lives there, and this module is the gesture that feeds it.
+// The perf contract: `items()` is called **once** when
 // the press lands, never per frame — a canvas of a thousand nodes pays
 // N `getBoundingClientRect` reads at gesture start and zero after,
 // because item boxes do not move under a stationary lasso.
@@ -14,8 +14,7 @@
 // `getBoundingClientRect`-space boxes, so no scroll or offset math
 // leaks into the gesture.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";

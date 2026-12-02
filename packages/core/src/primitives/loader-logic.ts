@@ -1,8 +1,3 @@
-// The pure logic of the `loader` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A loader: a spinner, a visible label, and a delay before it appears.
 //
 // The delay is the whole point. A wait that ends in 80ms should not flash a
@@ -16,9 +11,7 @@
 // The live region is mounted for the instance's life and only its contents appear
 // after the delay: a region added at the moment it is needed is never announced.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
-
+// Internal module: not a public subpath.
 
 export type LoaderStates = "idle" | "waiting" | "shown";
 

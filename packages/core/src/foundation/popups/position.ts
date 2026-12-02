@@ -12,17 +12,16 @@
 //
 // 1. A side is chosen by room, not by a preference order. The preferred side wins
 //    when the box fits on it, its opposite wins when the box fits only there, and
-//    when neither fits the roomier one is used and reported as "overflowing". The
-//    engine's candidate list (preferred, opposite, then the two perpendicular
-//    sides) is gone: a menu with no room below and none above used to appear
-//    beside its trigger, which no native menu does and no stylesheet expects. The
-//    roomier side is also the one a height cap makes usable, so it is the side the
+//    when neither fits the roomier one is used and reported as "overflowing".
+//    Rejected alternative: falling back to the two perpendicular sides, which puts
+//    a menu with no room below and none above beside its trigger, where no native
+//    menu goes and no stylesheet expects it. The roomier side is also the one a height cap makes usable, so it is the side the
 //    size solver can finish.
 // 2. Only the cross axis is shifted. Sliding the box along the anchor is what
 //    keeps a wide panel below its trigger instead of flipping it above; the axis
 //    the side chose is never clamped, because a box too tall for its side has to
-//    stay attached to its anchor and report the overflow. The engine's clamp on
-//    that axis lifted a menu up over its own trigger.
+//    stay attached to its anchor and report the overflow. A clamp on that axis
+//    would lift a menu up over its own trigger.
 // 3. A shift never goes further than the anchor. When the anchor scrolls out of
 //    view its popup leaves with it instead of parking at the boundary edge, which
 //    is the difference between an attached overlay and a floating one.
@@ -31,8 +30,7 @@
 //    itself cannot tell, so the flag is the only way to decide to drop the arrow
 //    or park it in a corner.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { Alignment, Placement, Rect, Side, Size } from "../../engines/positioning";
 import {

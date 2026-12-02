@@ -3,8 +3,8 @@
 //
 // The maths lives in ../foundation/color (formats, conversions, contrast) and is
 // imported, not copied. What is here is the input geometry — a point in this
-// widget's square or strip — and the markup contract of the reference's twelve
-// parts, so React and Solid can render the same picker with the same attributes,
+// widget's square or strip — and the markup contract of the twelve parts, so
+// React and Solid can render the same picker with the same attributes,
 // listeners and state.
 //
 // The parts come in two shapes, and one option switches between them:
@@ -12,24 +12,22 @@
 // - Whole (the default): the trigger row and the portalled panel. The panel
 //   holds the square, the hue track, the hex field, the presets and the preview.
 // - Composed (`parts: true`): the host owns every element, so the primitive
-//   describes the reference's inline structure instead — the square, both
+//   describes the inline structure instead — the square, both
 //   tracks, the hex field, the swatch, the eyedropper, the presets and the rgb
 //   channel inputs — with no trigger and no panel. The React and Solid
 //   composition roots set the flag; a host writing its own adapter sets it too.
 //
 // The kernel owns the state and the listeners. The adapter owns the element, the
-// portal, the dismissals, the positioning and the focus hand-in: the view-based
-// component did those in `mount`, and a DOM-free kernel cannot. `api.pressSquare`
+// portal, the dismissals, the positioning and the focus hand-in, because a
+// DOM-free kernel cannot. `api.pressSquare`
 // / `pressHue` / `pressAlpha` are the pad doors the adapter's pointer listener
 // calls; they drive ../interactions/createArea, which is DOM-free until a press.
 //
 // The pads are created per instance and released by `api.dispose()`. The adapter
-// calls it when it unmounts (there is no instance-level lifecycle hook in the
-// kernel yet, plan W1-11), so a document-level pointer session never outlives
-// its picker.
+// calls it when it unmounts (the kernel has no instance-level lifecycle hook),
+// so a document-level pointer session never outlives its picker.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindColorPickerSurface,
@@ -53,8 +51,8 @@ import { bindAnchoredPanel, bindAnchoredTrigger } from "../bindings/anchored-pan
 /** The two states of the panel. */
 export type PrimitiveColorPickerStateName = "closed" | "open";
 
-/** The rgb channels the composed picker offers as number inputs, in the
- * reference's order, with the reader for each one's current value. */
+/** The rgb channels the composed picker offers as number inputs, in display
+ * order, with the reader for each one's current value. */
 const CHANNEL_INPUTS = [
   ["red", "Red", (rgba: Rgba): number => rgba.r],
   ["green", "Green", (rgba: Rgba): number => rgba.g],
@@ -111,7 +109,7 @@ export type PrimitiveColorPickerOptions = {
   presets?: readonly string[];
   /**
    * Composed mode: the host places the part components, so the primitive
-   * describes the reference's inline structure with no trigger and no panel.
+   * describes the inline structure with no trigger and no panel.
    * Left false, the trigger row and the portalled panel are the shape.
    */
   parts?: boolean;
@@ -441,7 +439,7 @@ export const colorPickerPrimitive = definePrimitive<
                 "data-color": hex,
               },
       },
-      // The reference's row slot: swatch, then the formatted value, so a
+      // The row slot: swatch, then the formatted value, so a
       // convenience picker still reads as one line.
       row: {
         tag: "div",
@@ -480,7 +478,7 @@ export const colorPickerPrimitive = definePrimitive<
           },
         }),
       },
-      // The trigger holds the swatch and nothing else: the reference clamps it
+      // The trigger holds the swatch and nothing else: the stylesheet clamps it
       // to the swatch's square, so the formatted value lives beside it.
       "trigger-swatch": {
         tag: "span",
@@ -597,8 +595,8 @@ export const colorPickerPrimitive = definePrimitive<
           style: `position: absolute; left: ${String(percentageOf(current.s))}%; top: ${String(percentageOf(1 - current.v))}%; --color-picker-color: ${pickerColor};`,
         }),
       },
-      // A canvas for channels no gradient can draw. The kit paints its own area
-      // with CSS, so it stays transparent; it exists for a host layering its own
+      // A canvas for channels no gradient can draw. The stylesheet paints the
+      // area with CSS, so it stays transparent; it exists for a host layering its own
       // painter, and it never takes the pointer.
       "area-canvas": {
         tag: "canvas",

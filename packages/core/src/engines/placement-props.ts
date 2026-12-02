@@ -7,7 +7,7 @@
 // owns the fold so every wrapper maps them the same way and a host can pass
 // either form; `placement` wins when both are present.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 import type { Placement, Side, Alignment, Rect } from "./positioning";
 import { joinPlacement } from "../foundation/popups/axis";

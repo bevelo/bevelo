@@ -1,8 +1,3 @@
-// The pure logic of the `native-select` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A native select: the browser's own dropdown with the kit's label and styling.
 //
 // The element is a real <select>, not a popup the kit paints. A host that needs a
@@ -16,9 +11,7 @@
 // otherwise, and the DOM is written only when it differs so re-rendering does not
 // move the selection.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
-
+// Internal module: not a public subpath.
 
 export interface NativeSelectOption {
   readonly value: string;

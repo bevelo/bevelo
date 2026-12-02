@@ -33,22 +33,18 @@
 // opts in) and the adapter that owns the elements measures the selected tab and
 // places it. Nothing here reads a box.
 //
-// Divergences from the view-based component, both deliberate:
+// Two deliberate choices:
 //
-// - `data-value` is not written on the tab and panel parts. The component in the
-//   tree no longer writes it either (the data-slot vocabulary replaced it); the
-//   part state and the generated ids are the machine-readable names. A host that
-//   pinned `[data-value]` should move to `[data-part="tab"]` + the id.
+// - `data-value` is not written on the tab and panel parts; the part state and
+//   the generated ids are the machine-readable names. A host selects a tab with
+//   `[data-part="tab"]` plus the id.
 // - The generated prefix is allocated at creation even when the host passes
-//   `id`, so an `id` that is later removed still leaves valid ids behind. The
-//   view-based component allocated lazily; the only observable difference is one
-//   counter value.
+//   `id`, so an `id` that is later removed still leaves valid ids behind.
 //
 // Parts are addressed by item index (`part("tab", { index })`), which is what a
 // composition surface with one part per item needs.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { ReadingDirectionProbe } from "../kernel/input";
@@ -66,7 +62,7 @@ export interface PrimitiveTabsItem {
   readonly label: string;
   /** A disabled tab cannot be selected or reached with the arrows. */
   readonly disabled?: boolean;
-  /** Decorative content before the label, in the reference's tab-icon slot. */
+  /** Decorative content before the label, in the tab-icon slot. */
   readonly icon?: readonly Child[];
   /** The panel's content. The kernel only sees that it exists; the adapter renders it. */
   readonly content?: readonly Child[];
@@ -78,7 +74,7 @@ export type PrimitiveTabsOrientation = "horizontal" | "vertical";
 /** Whether moving focus also selects, or selection waits for Enter/Space. */
 export type PrimitiveTabsActivationMode = "automatic" | "manual";
 
-/** Which way the selected tab moved, the reference's activation direction. */
+/** Which way the selected tab moved, the tablist's activation direction. */
 export type PrimitiveTabsDirection = "none" | "left" | "right" | "up" | "down";
 
 export type PrimitiveTabsOptions = {
@@ -113,7 +109,7 @@ export type PrimitiveTabsOptions = {
   /**
    * Publishes the `indicator` part: a decoration inside the tablist that the
    * adapter measures and places over the selected tab. Off by default because a
-   * host opts into the reference's extra element.
+   * the extra element is opt-in.
    */
   indicator?: boolean;
   /** Adapter-owned probe for the reading direction of one keyboard input. */

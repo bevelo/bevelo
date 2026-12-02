@@ -2,8 +2,7 @@
 // tree and command menu all move one highlight through one list of ids, and all of
 // them get the details wrong in the same three ways — disabled rows that can be
 // reached, an end that either wraps or traps, and Home/End that is the caret's key
-// in one widget and the list's in another. The reference kit splits this between a
-// listbox engine and a keyboard adapter; here it is a key in, an intent out, and a
+// in one widget and the list's in another. Here it is a key in, an intent out, and a
 // list stepped through, so a component can test its contract without an event.
 //
 // Two decisions shape the module. It takes a key stroke, not an event: a
@@ -13,11 +12,12 @@
 // it navigates by *enabled* position, not by index, so a page of ten rows is ten
 // rows the user can actually land on rather than ten slots of which some are
 // skipped.
+//
+// Internal module: not a public subpath.
 
 /**
  * The least a key stroke has to say. A `KeyboardEvent` fits as it is, modifiers
  * included.
- * @experimental
  */
 export interface KeyStroke {
   readonly key: string;
@@ -30,7 +30,6 @@ export interface KeyStroke {
 /**
  * The least a row has to say to be navigated: an id, and whether it can be
  * reached. A label is not needed for moving — type-ahead asks for it separately.
- * @experimental
  */
 export interface NavigableRow {
   readonly id: string;
@@ -46,7 +45,6 @@ export type ListStep = number | "first" | "last";
 
 /**
  * How the keys are read.
- * @experimental
  */
 export interface ListIntentOptions {
   /** Whether Ctrl+N and Ctrl+P step the list, as the platform's text fields do.
@@ -63,7 +61,6 @@ export interface ListIntentOptions {
 /**
  * What a key asks a list to do: move the highlight, activate the highlighted row,
  * or start typing at the list.
- * @experimental
  */
 export type ListIntent =
   | { readonly kind: "move"; readonly step: ListStep }
@@ -86,7 +83,6 @@ function pageOf(options: ListIntentOptions): number {
  * Alt with an arrow is deliberately not special-cased: a combobox uses it to open
  * or close its panel, and it must see the key before asking for a step. Meta with
  * an arrow jumps to the end, which is what the platform's own lists do.
- * @experimental
  */
 export function listIntent(
   stroke: KeyStroke,
@@ -158,7 +154,6 @@ function enabledIdsOf(rows: readonly NavigableRow[]): string[] {
 
 /**
  * The ids a list can navigate to, in list order.
- * @experimental
  */
 export function enabledIds(rows: readonly NavigableRow[]): string[] {
   return enabledIdsOf(rows);
@@ -166,7 +161,6 @@ export function enabledIds(rows: readonly NavigableRow[]): string[] {
 
 /**
  * The id of the first row that can be reached, or null when no row can.
- * @experimental
  */
 export function firstEnabledId(rows: readonly NavigableRow[]): string | null {
   return enabledIdsOf(rows)[0] ?? null;
@@ -174,7 +168,6 @@ export function firstEnabledId(rows: readonly NavigableRow[]): string | null {
 
 /**
  * The id of the last row that can be reached, or null when no row can.
- * @experimental
  */
 export function lastEnabledId(rows: readonly NavigableRow[]): string | null {
   const ids = enabledIdsOf(rows);
@@ -185,7 +178,6 @@ export function lastEnabledId(rows: readonly NavigableRow[]): string | null {
  * Where a row sits in the data as given, or -1. Indexes count every row,
  * disabled ones included, because they are what ARIA's set position describes;
  * navigation counts only the reachable ones.
- * @experimental
  */
 export function rowIndex(rows: readonly NavigableRow[], id: string): number {
   for (let index = 0; index < rows.length; index += 1) {
@@ -206,7 +198,6 @@ export function rowIndex(rows: readonly NavigableRow[], id: string): number {
  * does. An end clamps rather than clearing the highlight when `wrap` is false,
  * because a cleared highlight makes aria-activedescendant name nothing while the
  * reader is still pressing the key.
- * @experimental
  */
 export function moveTarget(
   rows: readonly NavigableRow[],

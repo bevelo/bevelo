@@ -1,12 +1,11 @@
 // Tabs for host markup, on the headless kernel.
 //
-// The view-based `tabs` owns its elements. This primitive is the other half: the
-// host wrote the markup, and a bind layer writes roles, ARIA, ids and state onto
-// it. The primitive owns the decisions; it never reads or creates a node.
+// The host wrote the markup, and a bind layer writes roles, ARIA, ids and state
+// onto it. The primitive owns the decisions; it never reads or creates a node.
 //
 // The model is deliberately **DOM-authoritative** for the uncontrolled
-// selection, the same rule `components/attached-tabs.ts` follows: the selection
-// the markup reports (`aria-selected` on the tabs) is the selection, so a host
+// selection: the selection the markup reports (`aria-selected` on the tabs) is
+// the selection, so a host
 // that re-runs the bind layer keeps whatever the user chose and no second copy
 // of the value can drift. `items[].selected` carries that marker; a controlled
 // `value` still wins, and a controlled value that names nothing selects nothing
@@ -37,14 +36,11 @@
 // It does **not** own focus: focusing an element is DOM. After a move the bridge
 // focuses the element whose tab id matches `focusValue()`.
 //
-// Status: the primitive is the model a primitive-to-`AttachContext` bridge
-// (plan W2-25) consumes. `attaching.ts` has no such bridge yet and
-// `components/attached-tabs.ts` is the shipped Attachable, so the public
-// `attachedTabs` export remains the view-based behaviour: this module adds the
-// headless model, it does not replace one.
+// The primitive is the model for a bridge from a primitive to an
+// `AttachContext` (see ../attaching). `attaching.ts` has no such bridge, so
+// nothing binds this model to host markup yet.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @experimental
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
@@ -319,9 +315,8 @@ export const attachedTabsPrimitive = definePrimitive<
         }),
         attrs: (): Record<string, AttrValue> => ({
           role: "tablist",
-          // Unlike the view-based component, the attach layer always writes the
-          // orientation: the markup it augments has no default the reader can
-          // infer, and the existing Attachable writes both values.
+          // The attach layer always writes the orientation: the markup it
+          // augments has no default the reader can infer.
           "aria-orientation": orientation,
         }),
       },

@@ -1,15 +1,13 @@
 // Number is a foundation module: rounding, stepping, parsing and percentage
-// are the same questions every numeric widget asks, so they leave the widget
-// that first needed them and live here where they can be tested with plain
-// values.
+// are the same questions every numeric widget asks, so they live here, where
+// they can be tested with plain values.
 //
 // Two rules shape the module. Stepping works in decimal places, not floating
 // point, so three 0.1 steps make 0.3 rather than 0.30000000000000004. And
 // parsing has a total answer: text that is not a number is undefined, never a
 // NaN that leaks into a component's state.
 //
-// @stable — follows semver: components already ship on this module and a host
-// may import it directly.
+// @stable
 
 /** The number of decimal places a number needs to be written exactly. */
 export function decimalsOf(value: number): number {

@@ -1,8 +1,3 @@
-// The pure logic of the `token-input` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A token field: chips the user has committed, plus one text input for the next
 // one, and an optional suggestion listbox.
 //
@@ -25,8 +20,7 @@
 //   labels as far as a person is concerned, and two identical chips are always a
 //   mistake.
 //
-// @stable — follows semver.
-
+// Internal module: not a public subpath.
 
 /** One committed token. The id is the host's identity; the label is what shows. */
 export interface Token {
@@ -86,10 +80,4 @@ export interface TokenInputContext {
   /** Index into the visible options, -1 when none is highlighted. */
   readonly activeIndex: number;
 }
-
-/**
- * The listbox is the only part with more than one state, so it is the only part
- * in a machine: closed/open, and which option the arrows are on.
- */
-
 

@@ -10,7 +10,7 @@
 // cellsToText leaves such a cell alone rather than inventing an escape the other
 // side would not understand.
 //
-// @stable — shipped: a component relies on this module, so its names follow semver.
+// @stable
 
 /** A cell's position in a grid: zero-based row and column. */
 export interface CellAddress {

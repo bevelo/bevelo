@@ -2,7 +2,7 @@
 // functions answer whether one move is legal and produce the next immutable
 // nested data shape without owning the host's data store.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import { treeCollection } from "./tree-collection";
 import type { TreeCollection, TreeNode } from "./tree-collection";

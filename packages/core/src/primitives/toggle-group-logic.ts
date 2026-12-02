@@ -1,10 +1,3 @@
-// The pure logic of the `toggle-group` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import type { Child } from "../description";
-
 // A toggle group: a row of toggles with one roving tab stop and one value list.
 //
 // A single-select toggle group is NOT a radio group, and this component keeps
@@ -37,8 +30,9 @@ import type { Child } from "../description";
 // host may control it and because a machine's state is one value while a group
 // holds a set.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import type { Child } from "../description";
 
 /** One button in the group. */
 export interface ToggleGroupItem {

@@ -1,8 +1,8 @@
 // A hover card, on the headless kernel: the delay policy and the panel's markup
 // contract, with no element of its own.
 //
-// It sits between the other two panels of this batch, and the differences are
-// the whole design:
+// It sits between the tooltip and the popover, and the differences are the
+// whole design:
 //
 // - Versus the tooltip: it holds content (a description tree, or host nodes),
 //   not a sentence, and it is a dialog rather than a role="tooltip", because a
@@ -28,8 +28,7 @@
 // itself would animate an empty box. `state.showing` is that answer (open or
 // exiting) for the adapter's children, and it is also what `hidden` reads.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
@@ -112,7 +111,7 @@ export type PrimitiveHoverCardApi = {
   cancel(): void;
 };
 
-/** The default delays, kept in step with ./components/hover-card. */
+/** The default delays, in milliseconds. */
 export const HOVER_CARD_OPEN_DELAY = 300;
 export const HOVER_CARD_CLOSE_DELAY = 150;
 

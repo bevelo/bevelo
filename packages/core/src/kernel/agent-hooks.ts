@@ -2,7 +2,7 @@
 // Kept free of `agent.ts` and `a11y.ts` so `bindPart` never forces the agent
 // inspection graph into application bundles unless the host imports `agent`.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 /** Contract a component may expose for semantic agent undo. */
 export interface AgentContract {

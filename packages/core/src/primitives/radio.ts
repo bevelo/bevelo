@@ -1,9 +1,9 @@
 // A radio group on the headless kernel: one selection out of a list, with a
 // roving tab stop.
 //
-// The kernel owns the two pieces of bookkeeping the legacy component owned —
-// which value is chosen (when the host does not control it) and which radio
-// carries the tabindex — plus the movement model:
+// The kernel owns two pieces of bookkeeping (which value is chosen when the
+// host does not control it, and which radio carries the tabindex) plus the
+// movement model:
 //
 // - arrows move *and* select, skipping disabled radios;
 // - Home/End move focus only (the APG radio pattern says so);
@@ -22,16 +22,15 @@
 // Parts are addressed by item index (`part("radio", { index })`): an items array
 // already has an order and the kernel has no child registry.
 //
-// Markup is the legacy component's: every item is a `label[data-slot="label"]`
-// row holding the dot (`span[role=radio][data-slot="radio"]`, with the mark
-// inside) and the visible text beside it, because the reference stylesheet sizes
-// `[data-slot="radio"]` to the 16px circle. The row keeps the click listener (a
-// label's activation only reaches a labelable descendant, and a span is not
-// one). The hidden form carriers are siblings of the rows, one per item, exactly
-// as `formValueCarrier` rendered them.
+// Markup: every item is a `label[data-slot="label"]` row holding the dot
+// (`span[role=radio][data-slot="radio"]`, with the mark inside) and the visible
+// text beside it, because the stylesheet sizes `[data-slot="radio"]` to the
+// 16px circle. The row keeps the click listener (a label's activation only
+// reaches a labelable descendant, and a span is not one). The hidden form
+// carriers are siblings of the rows, one per item, as `formValueCarrier`
+// renders them.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
 import { definePrimitive } from "../primitive";
@@ -40,7 +39,7 @@ import type { AttrValue } from "../description";
 import { formValueCarrier } from "../foundation/forms";
 import type { RadioItem } from "./radio-logic";
 
-/** One radio in the group: the legacy component's item, structurally. */
+/** One radio in the group. */
 export type PrimitiveRadioItem = RadioItem;
 
 /** Which arrow pair moves between radios. */

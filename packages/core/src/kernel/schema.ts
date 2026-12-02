@@ -1,7 +1,7 @@
 // Prop schemas: one declaration for runtime option routing, Web reflection,
 // and TypeScript types.
 //
-// @stable — follows semver.
+// @stable
 
 /** Runtime kinds a primitive option or slot prop can declare. */
 export type PropKind =

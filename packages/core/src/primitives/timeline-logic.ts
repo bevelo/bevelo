@@ -1,10 +1,3 @@
-// The pure logic of the `timeline` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import type { Child } from "../description";
-
 // A timeline: an ordered list of events, presentational by design.
 //
 // It owns no interaction and no clock. A time is text plus an optional ISO
@@ -12,8 +5,9 @@ import type { Child } from "../description";
 // stylesheet and a word in the item's content: colour alone would leave the
 // state invisible to anyone who cannot see it.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import type { Child } from "../description";
 
 export type TimelineStatus = "complete" | "active" | "pending" | "error";
 export type TimelineOrientation = "vertical" | "horizontal";

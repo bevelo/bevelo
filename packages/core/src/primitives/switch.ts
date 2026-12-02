@@ -8,7 +8,7 @@
 //               stop, the accessible name channels and the activation keys.
 //   label       the row, present only when the host gave visible text. The
 //               component renders `label[data-slot="label"] > span[data-label] +
-//               root`, because the ported reference stylesheet sizes the track
+//               root`, because the stylesheet sizes the track
 //               and expects the words beside it.
 //   label-text  the span inside that row that carries the words.
 //   thumb       the moving mark, the element the stylesheet draws.
@@ -18,22 +18,19 @@
 //
 // Which shape an instance renders is decided when it is created: `state.labelled`
 // is computed from the first `label` and is not part of `sync`, so a label that
-// appears or disappears later keeps the shape the instance was built with (the
-// same rule the view-based component follows, and the reason a host cannot end
-// up with a `label` root and no row).
+// appears or disappears later keeps the shape the instance was built with, so a
+// host cannot end up with a `label` root and no row.
 //
 // The parts are separate rather than one part with a tag the state picks,
 // because a slot's tag is static in the kernel: a `root` that is a `button` in
 // one shape and a `label` in the other cannot be one slot. `root` is therefore
 // always the control, and `label`/`label-text` exist only in the labelled shape.
 //
-// `data-slot`/`data-part` markers are written here, not by the adapter (the
-// kernel's W1-14 item). A host element that replaces a part keeps the tag and
+// `data-slot`/`data-part` markers are written here, not by the adapter. A host element that replaces a part keeps the tag and
 // drops these; that is the documented difference between the default markup and
 // a render function.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
@@ -85,7 +82,7 @@ export type PrimitiveSwitchApi = {
   toggle(): void;
   setChecked(checked: boolean): void;
   getChecked(): boolean;
-  /** The view-based component's name for `getChecked`. */
+  /** Same as `getChecked`. */
   checked(): boolean;
 };
 

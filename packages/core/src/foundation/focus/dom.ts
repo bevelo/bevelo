@@ -7,6 +7,8 @@
 // This is the whole adapter. Everything it reads it hands to the pure modules
 // above, and it decides nothing itself: a second decision hidden in a DOM helper
 // is the thing that makes a foundation module impossible to test.
+//
+// Internal module: not a public subpath.
 
 import { FOCUS_OUTSIDE, nextFocusWithin, type FocusWithinEvent, type FocusWithinState } from "./announce";
 import type { FocusCandidate } from "./candidates";
@@ -31,7 +33,6 @@ const FOCUSABLE_SELECTOR = [
 
 /**
  * What `readFocusCandidates` may be told about the subtree it reads.
- * @experimental
  */
 export interface ReadFocusOptions {
   /**
@@ -117,7 +118,6 @@ function isHidden(element: Element, document: Document): boolean {
  * two in a browser. Give them distinct names, or pass your own candidates: the
  * group is the caller's to scope, and guessing at `form` ownership would be a
  * second rule about the document hidden inside a reader.
- * @experimental
  */
 export function readFocusCandidates(root: Element, options: ReadFocusOptions = {}): FocusCandidate[] {
   const document = root.ownerDocument;
@@ -143,7 +143,6 @@ export function readFocusCandidates(root: Element, options: ReadFocusOptions = {
 
 /**
  * How a region announces its name when focus enters it.
- * @experimental
  */
 export interface FocusWithinOptions {
   /** The region's accessible name, read when focus enters. */
@@ -167,7 +166,6 @@ export interface FocusWithinOptions {
  * ended up: a synthetic event, and a browser that moved focus to the page, both
  * report nothing, and a `leave` a microtask early would make the next entry
  * inside the region announce its name a second time.
- * @experimental
  */
 export function bindFocusWithin(root: Element, options: FocusWithinOptions): () => void {
   const document = root.ownerDocument;

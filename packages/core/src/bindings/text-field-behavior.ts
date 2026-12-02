@@ -1,11 +1,9 @@
-// Shared DOM bindings for Sub-wave 8B form and text-input primitives.
+// Shared DOM bindings for the form and text-input primitives.
 //
 // Each binder attaches strictly to the mounted DOM element once the primitive
 // instance is awake, leaving SSR and primitive state computation DOM-free.
 //
 // @internal — shared across core primitive slots.
-//
-// @stable — follows semver.
 
 import { createRepeat } from "../interactions/repeat";
 import type { Repeat } from "../interactions/repeat";

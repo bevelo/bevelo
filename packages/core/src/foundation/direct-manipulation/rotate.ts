@@ -1,8 +1,7 @@
 // Turning a thing around a pivot: the rotate grip of a crop box, a dial, a
-// compass, a photo being straightened. The reference kit has no rotate maths of
-// its own — its resize primitive turns nothing — so the behaviour here comes from
-// what the gesture has to answer, not from a port: an angle from two points, the
-// shortest way there, the snap a user sees, and the Shift that constrains it.
+// compass, a photo being straightened. The behaviour is what the gesture has to
+// answer: an angle from two points, the shortest way there, the snap a user sees,
+// and the Shift that constrains it.
 //
 // Angles are degrees, 0 points right (east), and they grow clockwise because the
 // screen's y axis points down: a handle dragged from the top of a box towards its
@@ -16,8 +15,7 @@
 // turn. Snapping still works in orientation space, so a 7° grid means the same
 // thing at 370° as at 10°.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { isFinitePoint } from "./geometry";
 import type { Point } from "./geometry";

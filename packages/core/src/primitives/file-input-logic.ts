@@ -1,8 +1,3 @@
-// The pure logic of the `file-input` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A file input: a hidden native input, a labelled picker button, a list of the
 // files chosen so far and an optional drop zone.
 //
@@ -16,8 +11,7 @@
 // a rejected file is reported through onReject with a reason code rather than an
 // exception.
 //
-// @stable — follows semver.
-
+// Internal module: not a public subpath.
 
 export const FILE_REJECTION_REASONS = [
   "file-type",
@@ -110,6 +104,4 @@ export interface FileInputContext {
   /** Empty: the state name is the whole drag fact. */
   readonly dragging: boolean;
 }
-
-/** Reads a FileList (or any array-like) without assuming it is one. */
 

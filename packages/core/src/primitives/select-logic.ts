@@ -1,8 +1,3 @@
-// The pure logic of the `select` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A select: a trigger button and a listbox in a positioned, portalled panel.
 //
 // The select-only combobox pattern is deliberate. Focus never leaves the
@@ -27,7 +22,7 @@
 // - Enter/Space selects and closes in single mode. In multiple mode the same
 //   keys toggle the active row and leave the panel open, because a multi-select
 //   that closes after every choice cannot express more than one choice.
-// - `clearable` renders the clear button inside the trigger, as specified. A
+// - `clearable` renders the clear button inside the trigger. A
 //   button inside a button is not valid HTML, so the clear button stops click
 //   propagation and the trigger never sees it; the DOM is created with
 //   createElement, so no parser hoists it out in practice. Delete on the trigger
@@ -47,8 +42,7 @@
 //   closing, what a choice reports, and that a closed trigger keeps Home and End
 //   for itself.
 //
-// @stable — follows semver.
-
+// Internal module: not a public subpath.
 
 /** A value report. `null` is a controlled single select's cleared state;
  * `undefined` is an uncontrolled single select's. */

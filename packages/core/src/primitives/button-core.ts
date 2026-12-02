@@ -2,12 +2,10 @@
 //
 // A button, an icon button and an input group's trailing button are the same
 // control: one activation path, an optional async action, and the ARIA for both.
-// Before this module each of them either reimplemented that machine or hosted a
-// view-based instance to borrow it; now they share the primitives in this file,
-// so adding a keyboard rule or a pending rule happens once.
+// They share the primitives in this file, so adding a keyboard rule or a pending
+// rule happens once.
 //
-// What the machine is, in the terms the old component used (see
-// ../components/button.ts, still shipped for Vue/Svelte/Web):
+// The machine:
 //
 //   idle --press--> pending --settle--> idle
 //
@@ -18,16 +16,13 @@
 // until it settles. The error is readable (api.error, state.error) and is never
 // rendered or announced.
 //
-// The keyboard path has one exception, kept from the component: a native button
+// The keyboard path has one exception: a native button
 // with type=submit/reset keeps its own Enter/Space activation, because only that
 // native click submits (or resets) the form it belongs to. Claiming the key
 // there would swallow the submission.
 //
 // This module is internal to `primitives/`, not a package subpath. The public
 // factories live in ./button, ./icon-button, ./input-group and ./button-group.
-//
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { PressDetails } from "./button-logic";
@@ -90,7 +85,7 @@ export interface ButtonApiContext {
   readonly options: () => ButtonLikeOptions;
 }
 
-/** How a press arrived. Mirrors the component's own classification. */
+/** How a press arrived: keyboard, mouse, or programmatic. */
 export function buttonPressSource(event: unknown): PressDetails["source"] {
   if (event === undefined) {
     return "programmatic";
@@ -184,8 +179,7 @@ export function createButtonApi(context: ButtonApiContext): ButtonLikeApi {
 /**
  * The root element's attributes.
  *
- * `composed` is the difference between the component's two renders
- * (../components/button.ts:180-219):
+ * `composed` chooses between the two renders:
  *
  * - composed (the default): data-state is the machine's name
  *   (idle|pending|disabled) and data-variant is always written.
@@ -245,10 +239,9 @@ function tri(value: AttrValue): Tri {
 /**
  * The state a render function receives for the root part.
  *
- * Derived from the same attributes the element gets, which is the contract the
- * React layer's render props have always had (react/primitive.tsx
- * `stateOf`): a host reading `state.pending` and a stylesheet reading
- * `[data-pending]` cannot disagree. `label`, `error` and `status` are added
+ * Derived from the same attributes the element gets, so a host reading
+ * `state.pending` and a stylesheet reading `[data-pending]` cannot disagree.
+ * `label`, `error` and `status` are added
  * because a render function replacing the element may want them and there is no
  * attribute for either.
  */

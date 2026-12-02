@@ -23,8 +23,7 @@
 // reading it. The count is never below one for a non-zero distance, so eight days
 // is "1 week" and not "this week".
 //
-// @experimental — the shape may change in any minor release; it becomes stable
-// when a component ships on it (docs/FOUNDATION-PLAN.md).
+// Internal module: not a public subpath.
 
 import { daysInMonth, differenceInDays } from "@bevelo/date";
 import type { DayKey } from "./day";
@@ -33,22 +32,19 @@ import type { DayKey } from "./day";
  * The units a relative label uses. Days cover the first week, then weeks, then
  * months and years; a duration in minutes or seconds is a different question and
  * a different module.
- * @experimental
  */
 export type RelativeUnit = "day" | "week" | "month" | "year";
 
 /**
- * Which side of the reference day a date falls on, as a sign.
- * @experimental
+ * Which side of the anchor day a date falls on, as a sign.
  */
 export type RelativeDirection = -1 | 0 | 1;
 
 /**
  * How far one day is from another, as a value a renderer can label.
- * @experimental
  */
 export interface RelativeStep {
-  /** Whole calendar days from the reference to the date; negative when earlier. */
+  /** Whole calendar days from the anchor day to the date; negative when earlier. */
   readonly days: number;
   /** The count in {@link unit}, signed the same way; zero only for today. */
   readonly value: number;
@@ -66,12 +62,11 @@ const YEAR = 365;
 /**
  * How far `to` is from `from`, as a unit and a count.
  *
- * `from` is the reference (the host's today) and `to` is the day being labelled,
+ * `from` is the anchor day (the host's today) and `to` is the day being labelled,
  * which is the opposite argument order from the package's `formatRelative`
  * because it reads in the caller's sentence: "how far is this date from today".
  * A unit appears only once a whole one has passed, so every non-zero answer names
  * at least one unit of its own.
- * @experimental
  */
 export function relativeStep(from: DayKey, to: DayKey): RelativeStep {
   const days = differenceInDays(from, to);
@@ -125,7 +120,6 @@ function wholeMonthsBetween(earlier: DayKey, later: DayKey): number {
 /**
  * Turns a step into text: what a host's catalogue, or {@link englishRelative},
  * does.
- * @experimental
  */
 export type RelativeFormatter = (step: RelativeStep) => string;
 
@@ -143,7 +137,6 @@ function unitWord(unit: RelativeUnit, count: number): string {
  * "Yesterday" and "tomorrow" are spelled out for a single day because that is how
  * people say it; everything else is a count, with the plural decided by the count
  * — one day, two days, and never "1 days".
- * @experimental
  */
 export function englishRelative(step: RelativeStep): string {
   if (step.direction === 0) {
@@ -165,7 +158,6 @@ export function englishRelative(step: RelativeStep): string {
  * in the browser produces the same string; a host that renders "today" from
  * `Date.now()` renders it on the server and hydrates it as "yesterday" at
  * midnight.
- * @experimental
  */
 export function formatRelativeDay(
   from: DayKey,

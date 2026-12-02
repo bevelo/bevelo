@@ -1,7 +1,7 @@
 // Recall through the values a field has held: ArrowUp walks back through what was
 // sent, ArrowDown walks forward, and one step past the newest is the draft that was
-// being typed. The reference kit wires this into a keydown listener with a caret
-// probe; here it is the state machine alone, so the field's own component decides
+// being typed. This is the state machine alone, apart from any keydown listener or
+// caret probe, so the field's own component decides
 // when the key is a recall (not while a menu is open, not mid-composition, not when
 // the arrow can still move the caret) and this module decides what recall means.
 //
@@ -9,11 +9,9 @@
 // captured the first time recall starts and restored on the way back, so the reader
 // never loses what they were typing. An edit to a recalled entry is remembered
 // against that entry, so walking up and back down returns the edited text instead of
-// silently throwing the edit away — the reference's rule, and the one a terminal
-// history gets wrong.
+// silently throwing the edit away, which is the rule a terminal history gets wrong.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /**
  * What `createInputHistory` takes.
@@ -23,9 +21,8 @@ export interface InputHistoryOptions<T> {
    * How many values to keep, newest kept, oldest dropped. 100 when absent.
    *
    * A cap is not optional in practice: a chat box that keeps every prompt ever sent
-   * holds a reference to every string it has ever seen. The reference kit reads the
-   * list from the host and caps nothing, which is the same leak with the decision
-   * pushed onto every caller.
+   * keeps every string it has ever seen alive. Reading the list from the host and
+   * capping nothing is the same leak with the decision pushed onto every caller.
    */
   readonly limit?: number;
   /**

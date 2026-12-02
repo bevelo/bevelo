@@ -1,14 +1,13 @@
 // Text is a foundation module: the small formatting decisions every component
 // makes — initials, truncation, byte counts, plurals — live here instead of in
-// the avatar or the file list that first needed them.
+// each component that renders them.
 //
 // Intl does the language-specific work: plural rules and list separators differ
 // per locale, and hand-written English rules are a bug in every other language.
 // The few functions that cannot use Intl are total, so a missing or odd value
 // renders something sensible rather than throwing inside a view.
 //
-// @stable — follows semver: components already ship on this module and a host
-// may import it directly.
+// @stable
 
 /**
  * The initials a name falls back to.
@@ -532,17 +531,14 @@ export function createTextMeasure(
     },
   };
 }// ---------------------------------------------------------------------------
-// The four text capabilities the reference kit keeps under foundation/text
+// Caret, fuzzy matching, input history and accessible names
 // ---------------------------------------------------------------------------
 //
 // They live in sibling modules, one per subject, because each is a different
 // question — where a caret may go, how well a label matches a query, what a field
 // remembered, what an element is called — and folding them into this file would make
 // one import pull in the scoring loop for a host that only wanted to initialise an
-// avatar. They are re-exported here so a host has one import path, and every one of
-// them is @experimental in its own module: the shape may change in a minor release,
-// which is why this file's own surface — the part a component already ships on —
-// stays @stable and does not claim them.
+// avatar. They are re-exported here so a host has one import path.
 export {
   deleteWordSpan,
   isWordChar,

@@ -6,14 +6,13 @@
 // NaN, infinity — is dropped instead of clamped: a 0-height frame is what a
 // mistaken caller asked for, and silently painting a square would hide the bug.
 //
-// The frame's `frame` part is the same element as `root`: the view-based
-// component marks its root with data-part="frame", and the composition surface
-// the parts generator produces is named after that attribute. Both names are
-// defined here so the generated React/Solid surfaces keep their exported names
-// without the adapter inventing a second element.
+// The frame's `frame` part is the same element as `root`: the root carries
+// data-part="frame", and the composition surface the parts generator produces
+// is named after that attribute. Both names are defined here so the generated
+// React/Solid surfaces export that name without the adapter inventing a second
+// element.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

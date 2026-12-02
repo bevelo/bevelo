@@ -13,11 +13,10 @@
 //   - absent storage is not an error: the default still reads and writes still
 //     notify.
 //
-// This file is the stable half of the storage domain and is kept as it shipped.
 // The versioned store, the migration chain and the namespacing rule live in the
-// sibling modules; every one of those is experimental, and this pair is not.
+// sibling modules.
 //
-// @stable - shipped: a component relies on this module, so its names follow semver.
+// Internal module: not a public subpath.
 
 /** What a preferences store is configured with. */
 export interface PreferencesOptions<T> {

@@ -3,7 +3,7 @@
 // runs slot `bind()` hooks when awake, and connects instances to the agent
 // registry.
 //
-// @stable — follows semver.
+// @stable
 
 import {
   notifyAgentCommit,

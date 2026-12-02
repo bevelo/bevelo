@@ -1,8 +1,7 @@
 // Toasts, on the headless kernel: the message list, the dismissal record, the
 // timers and every part's contract, with no element of its own.
 //
-// Three decisions are carried over from the view-based component unchanged,
-// because they are the component's contract rather than its implementation:
+// Three decisions are the component's contract rather than its implementation:
 //
 // 1. The accessibility announcement is the message's live-region role, never
 //    platform's `announce`. Using both would speak every toast twice. Errors use
@@ -18,10 +17,9 @@
 //    is handed to the injected `schedule` option; the primitive never touches a
 //    clock, and a test can fire a timer without waiting.
 //
-// The one thing a DOM-free kernel cannot do is start the timers on its own: the
-// old component used an effect that watched the message list. `api.reconcile()`
-// is that effect, exposed as a method the adapter calls after every commit (and
-// a test calls directly). It is idempotent — it only schedules what has no timer
+// The one thing a DOM-free kernel cannot do is start the timers on its own.
+// `api.reconcile()` does it, as a method the adapter calls after every commit
+// (and a test calls directly). It is idempotent — it only schedules what has no timer
 // yet — so an extra call costs nothing.
 //
 // Pause-on-hover is the same story: the region's `pointerenter`/`pointerleave`
@@ -34,8 +32,7 @@
 // footer, actions, action, the timer ring and its fill, progress and its fill,
 // and close. `part(name, { index })` addresses one message's set.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue, Description } from "../description";
@@ -140,8 +137,8 @@ export function toastItems(
   return items;
 }
 
-/** The item a part address names. No index means the first (the legacy surface
- * resolved a part name to its first element). */
+/** The item a part address names. No index means the first, so a bare part
+ * name resolves to the first message's element. */
 function itemAt(
   state: PrimitiveToastState,
   messages: readonly ToastMessage[],
@@ -164,11 +161,7 @@ function hasFooter(item: PrimitiveToastItem): boolean {
 }
 
 /** The status glyph: a 16px stroke icon, decorative — the live region's text is
- * the announcement, so the mark is hidden from the tree.
- *
- * The view-based component keeps the same drawing private; this is a copy until
- * one of them can own it (the component file is shared with the unmigrated
- * frameworks). */
+ * the announcement, so the mark is hidden from the tree. */
 export function toastStatusGlyph(status: ToastStatus): Description {
   const svg: Description = {
     tag: "svg",
@@ -537,7 +530,7 @@ export const toastPrimitive = definePrimitive<
             "data-slot": "toast",
             "data-status": item.status,
             "data-id": item.id,
-            // The contract's two hooks: the state, and the attribute the ported
+            // The contract's two hooks: the state, and the attribute the
             // stylesheet animates the exit with.
             "data-state": item.phase,
             [ENDING_STYLE_ATTRIBUTE]: closing ? "" : undefined,

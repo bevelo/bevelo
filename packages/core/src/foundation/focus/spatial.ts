@@ -2,7 +2,7 @@
 // element centres; this module owns the directional decision so it can be tested
 // without a layout engine.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 /** One visual direction. */
 export type SpatialDirection = "left" | "right" | "up" | "down";

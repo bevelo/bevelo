@@ -9,10 +9,11 @@
 // kept, what order the result is in, and whether a range's anchor still exists.
 // Every caller that writes the line decides them differently, and the bug is
 // always the same one — a Shift range that starts from nothing after a search.
+//
+// Internal module: not a public subpath.
 
 /**
  * What a change to the list does to selected ids it does not name.
- * @experimental
  */
 export type OutsideSelection =
   /**
@@ -30,7 +31,6 @@ export type OutsideSelection =
 
 /**
  * What `reconcileSelection` may be told about the change.
- * @experimental
  */
 export interface ReconcileOptions {
   /** What happens to selected ids the list does not name. Defaults to `"drop"`. */
@@ -41,7 +41,6 @@ export interface ReconcileOptions {
 
 /**
  * The selection after a list change, and what the change did to it.
- * @experimental
  */
 export interface ReconciledSelection {
   /** The selection to store: ids the list names, in list order, then any kept outsiders. */
@@ -65,7 +64,6 @@ export interface ReconciledSelection {
  * A list that names one id twice yields one id: two rows claiming one key is a
  * caller bug this function cannot fix, and reporting the duplicate would make
  * the selection's length disagree with the number of selected rows.
- * @experimental
  */
 export function reconcileSelection(
   previous: readonly string[],
@@ -133,7 +131,6 @@ function unmatchedBy(keys: readonly string[], present: ReadonlySet<string>): str
  * event: the reconciler says what the selection is now, this says what to tell
  * the listener, and a host that only needs one of them should not compute the
  * other.
- * @experimental
  */
 export function selectionDiff(
   previous: readonly string[],

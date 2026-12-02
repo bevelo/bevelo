@@ -1,8 +1,7 @@
 // Grouping is a foundation module: a list with headings is the same question
 // twice over. A table of contents buckets rows into their sections; a command
-// palette has headings whose rows a query can empty. The reference kit keeps the
-// bucketing inside its listbox engine, next to filtering, so the two decisions
-// cannot be used apart; here they are separate functions over arrays.
+// palette has headings whose rows a query can empty. Bucketing and filtering are
+// separate functions over arrays, so either can be used without the other.
 //
 // Two shapes, because lists disagree about headings. `groupItems` collects every
 // row under its section wherever it appears in the data, which is what a menu of
@@ -10,10 +9,11 @@
 // run whenever the heading changes, which is what a listbox whose rows carry a
 // `group` field wants — a heading named again later becomes a second heading,
 // because the row order is what a screen reader reads.
+//
+// Internal module: not a public subpath.
 
 /**
  * A named group of items, in the order the groups are shown.
- * @experimental
  */
 export interface ItemGroup<T> {
   readonly key: string;
@@ -24,7 +24,6 @@ export interface ItemGroup<T> {
  * A run of consecutive items sharing a heading; `undefined` is a run of
  * ungrouped items. Consecutive equal headings are one section, and a heading
  * that reappears further down starts another.
- * @experimental
  */
 export interface ItemSection<T> {
   readonly group: string | undefined;
@@ -41,7 +40,6 @@ export interface ItemSection<T> {
  *
  * Rows with no group belong to no group, so a list that mixes grouped and
  * ungrouped rows uses {@link sectionItems}, which can represent "no heading".
- * @experimental
  */
 export function groupItems<T>(
   items: readonly T[],
@@ -86,7 +84,6 @@ export function groupItems<T>(
  * Grouping consecutive runs instead of bucketing is what keeps a listbox honest:
  * the DOM order is the screen reader's order, and reordering rows into buckets
  * would move them under the reader's focus.
- * @experimental
  */
 export function sectionItems<T>(
   items: readonly T[],

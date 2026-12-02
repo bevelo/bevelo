@@ -1,8 +1,3 @@
-// The pure logic of the `direction` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A writing-direction provider.
 //
 // There is no context object here, and that is the decision: the DOM already has
@@ -14,10 +9,7 @@
 // every portalled panel, which leaves its ancestor's subtree and would therefore
 // keep the old direction.
 //
-//
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
-
+// Internal module: not a public subpath.
 
 export type Direction = "ltr" | "rtl";
 

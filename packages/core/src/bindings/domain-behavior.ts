@@ -1,11 +1,11 @@
 /**
  * Shared DOM bindings for domain widgets (`carousel`, `waterfall`, `waterfall-chart`).
  *
- * Moves adapter-duplicated `@bevelo/dom` probes, scroll viewport channels,
- * roving tabindex coordination, and post-commit DOM scans behind slot `bind()`
- * hooks while keeping Core primitives DOM-free and SSR-safe.
+ * `@bevelo/dom` probes, scroll viewport channels, roving tabindex coordination
+ * and post-commit DOM scans run in slot `bind()` hooks, so every adapter shares
+ * them and the core primitives stay DOM-free and SSR-safe.
  *
- * @experimental
+ * Internal module: not a public subpath.
  */
 
 import {

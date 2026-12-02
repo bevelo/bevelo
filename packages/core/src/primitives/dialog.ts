@@ -5,8 +5,8 @@
 // element: the portal, the layer, the focus trap, the inert page, the scroll
 // lock and the focus hand-back need a node, so an adapter binds them and reports
 // the two presence phases back through `api.setPanelPhase` /
-// `api.setBackdropPhase`. That split follows ./popover, and the reasons are the
-// same ones (plan W1-11): the kernel is DOM-free. What a dialog adds is the
+// `api.setBackdropPhase`. That split follows ./popover, for the same reason:
+// the kernel is DOM-free. What a dialog adds is the
 // family contract, which is why it lives here rather than in two copies:
 //
 //   panel       the root: role=dialog|alertdialog, the ids, aria-modal, the
@@ -41,8 +41,7 @@
 // gives one: the same seed on both sides of a server render produces the same
 // ids, and a host that passes `id` spends no generated value at all.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { PrimitiveApiContext, PropSchema, SlotDefinition } from "../primitive";
@@ -126,7 +125,7 @@ export type PrimitiveDialogState = {
   open: boolean;
   panelPhase: LayerPhase;
   backdropPhase: LayerPhase;
-  /** The panel's id, generated once so a reference survives every render. */
+  /** The panel's id, generated once so an id reference survives every render. */
   panelId: string;
 };
 
@@ -220,7 +219,7 @@ function familyApi(
 
   const open = (reason: PrimitiveDialogReason = "imperative", input?: PrimitiveDialogInput): void => {
     // A request that would not change anything is not a transition, so it is not
-    // reported: the view-based machine only reported real transitions.
+    // reported.
     if (get().open) {
       return;
     }
@@ -312,10 +311,9 @@ function panelPartState(
 /**
  * The family's slots.
  *
- * The attributes are the view-based component's, unchanged, so a stylesheet or a
- * test that pins `data-slot`, `data-state`, `aria-modal` or the deferred
- * `hidden` keeps working across the migration. Order and nesting are the
- * adapter's: the kernel describes parts, not a tree.
+ * A stylesheet or a test may pin `data-slot`, `data-state`, `aria-modal` or the
+ * deferred `hidden`. Order and nesting are the adapter's: the kernel describes
+ * parts, not a tree.
  */
 function familySlots(
   config: DialogFamilyConfig,
@@ -330,9 +328,8 @@ function familySlots(
   const label = options.label ?? "";
   const description = options.description ?? "";
   const titled = config.titled && label !== "";
-  // A host-supplied id stays live, as the view-based component's did; the
-  // generated one is fixed for the instance's life so the reference never
-  // breaks.
+  // A host-supplied id stays live; the generated one is fixed for the
+  // instance's life so an id reference to the panel never breaks.
   const panelId = (options.id ?? "") !== "" ? (options.id as string) : state.panelId;
   const titleId = `${panelId}-title`;
   const descriptionId = `${panelId}-description`;
@@ -437,8 +434,8 @@ function familySlots(
   };
 
   if (config.alert) {
-    // The decision row and its two answers. The visible way out is the
-    // reference's close part, so the hook is `alert-dialog-close`.
+    // The decision row and its two answers. The visible way out is the close
+    // part, so the hook is `alert-dialog-close`.
     slots["actions"] = {
       tag: "div",
       attrs: (): Record<string, AttrValue> => ({ "data-part": "actions" }),

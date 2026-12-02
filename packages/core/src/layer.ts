@@ -2,7 +2,7 @@
 // attribute names a host writes while entering or exiting. The DOM work that
 // observes and applies those phases lives in ./platform.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 export type LayerPhase = "idle" | "entering" | "exiting";
 

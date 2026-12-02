@@ -12,12 +12,13 @@
 // forever, and the next bug report starts with "my setting keeps resetting". Keeping
 // it is offered as an override because a migration tool, and only a migration tool,
 // has a reason to read the payload that was rejected.
+//
+// Internal module: not a public subpath.
 
 import type { PreferencePersistence } from "./definition";
 
 /**
  * What a store may be told, overriding what the definition says.
- * @experimental
  */
 export interface PreferencePolicyOptions {
   /** Overrides the definition's own persistence. */
@@ -31,7 +32,6 @@ export interface PreferencePolicyOptions {
 
 /**
  * The policy a store applies to its definition.
- * @experimental
  */
 export interface PreferencePolicy {
   readonly persistence: PreferencePersistence;
@@ -46,7 +46,6 @@ export interface PreferencePolicy {
  * is a fact about the filter, not about the panel that renders it; the override
  * exists because a host may, for one surface, want the same preference remembered
  * for the tab only.
- * @experimental
  */
 export function preferencePolicy(
   definition: { readonly persist: PreferencePersistence },
@@ -61,7 +60,6 @@ export function preferencePolicy(
 /**
  * Whether the store writes anything at all. A session-only preference still holds
  * its value in memory and still notifies; it just never reaches the area.
- * @experimental
  */
 export function persists(policy: PreferencePolicy): boolean {
   return policy.persistence === "persist";
@@ -74,7 +72,6 @@ export function persists(policy: PreferencePolicy): boolean {
  * rejected, and the policy says this store removes such payloads. A payload that
  * was simply absent is not repaired, because there is nothing to remove and a write
  * on every first read of every preference is a write.
- * @experimental
  */
 export function removesInvalid(
   policy: PreferencePolicy,

@@ -21,8 +21,7 @@
 // calendar that silently picked UTC for "Europe/Berlinn" would be wrong in a way
 // nobody notices until a booking is an hour out.
 //
-// @experimental — the shape may change in any minor release; it becomes stable
-// when a component ships on it (docs/FOUNDATION-PLAN.md).
+// Internal module: not a public subpath.
 
 import {
   addDays,
@@ -47,7 +46,6 @@ function stepsOf(count: number): number {
  * day: at 23:30 in Los Angeles it is already tomorrow in Berlin.
  *
  * @throws RangeError when the instant is not finite or the zone is unknown.
- * @experimental
  */
 export function dayKeyIn(instant: number, timeZone: string): DayKey {
   return civilInZone(instant, timeZone);
@@ -55,7 +53,6 @@ export function dayKeyIn(instant: number, timeZone: string): DayKey {
 
 /**
  * The instants a day begins and ends in a zone, and how long it lasts.
- * @experimental
  */
 export interface DayBounds {
   /** The first instant of the day, normally local midnight. */
@@ -75,7 +72,6 @@ export interface DayBounds {
  *
  * @throws RangeError when the day is not a valid civil date, the zone is unknown,
  * or the day cannot be represented as an instant.
- * @experimental
  */
 export function dayBoundsIn(day: DayKey, timeZone: string): DayBounds {
   const start = instantFor(day, timeZone);
@@ -99,7 +95,6 @@ export function dayBoundsIn(day: DayKey, timeZone: string): DayBounds {
  *
  * @throws RangeError when the instant is not finite, the zone is unknown, or the
  * target wall clock cannot be represented.
- * @experimental
  */
 export function addDaysKeepingWallClock(instant: number, days: number, timeZone: string): number {
   const civil = fromDate(new Date(instant), timeZone);
@@ -117,7 +112,6 @@ export function addDaysKeepingWallClock(instant: number, days: number, timeZone:
  * on it says "3 days ago" for a lunch that was three days ago at 23:00.
  *
  * @throws RangeError when either instant is not finite or the zone is unknown.
- * @experimental
  */
 export function dayDifferenceIn(from: number, to: number, timeZone: string): number {
   return differenceInDays(civilInZone(from, timeZone), civilInZone(to, timeZone));

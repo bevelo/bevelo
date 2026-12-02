@@ -8,10 +8,11 @@
 // question the DOM answers only after the fact, it differs between engines for
 // exactly the cases that matter (script focus, a click on a text field), and a
 // component that asks it during render reads a value React did not track.
+//
+// Internal module: not a public subpath.
 
 /**
  * The last input that says anything about the user's hands.
- * @experimental
  */
 export type InputModality = "keyboard" | "pointer" | "none";
 
@@ -19,13 +20,11 @@ export type InputModality = "keyboard" | "pointer" | "none";
  * How a focus ring is drawn, when a host disagrees with the heuristic:
  * `auto` follows the input, `always` is what a custom widget with no native
  * ring needs, and `never` is for a control that draws its own state instead.
- * @experimental
  */
 export type FocusRingPolicy = "auto" | "always" | "never";
 
 /**
  * The modality an event leaves behind.
- * @experimental
  */
 export type ModalityEvent = "keydown" | "pointerdown" | "programmatic";
 
@@ -37,7 +36,6 @@ export type ModalityEvent = "keydown" | "pointerdown" | "programmatic";
  * row after a click must not pretend a keyboard did. Script focus inherits the
  * user's last real input, which is the behaviour browsers implement for
  * `:focus-visible` and the reason a click-through still draws no ring.
- * @experimental
  */
 export function modalityAfter(previous: InputModality, event: ModalityEvent): InputModality {
   if (event === "programmatic") {
@@ -48,7 +46,6 @@ export function modalityAfter(previous: InputModality, event: ModalityEvent): In
 
 /**
  * What is being focused, as far as a ring cares.
- * @experimental
  */
 export interface FocusRingTarget {
   /**
@@ -68,7 +65,6 @@ export interface FocusRingTarget {
  * or by a server-rendered autofocus, and no ring is drawn for a button — the
  * user did not ask for one — while a text field still draws it, because the
  * caret has to be somewhere visible.
- * @experimental
  */
 export function showsFocusRing(
   modality: InputModality,
@@ -96,7 +92,6 @@ export function showsFocusRing(
  * whole reason the tracker exists. `programmatic` is not an event here at
  * all: script focus inherits the last real modality, which is what
  * `modalityAfter` already encodes.
- * @experimental
  */
 export interface InputModalityTracker {
   /** The modality after the last trusted input; `none` before any. */
@@ -110,7 +105,6 @@ export interface InputModalityTracker {
  * Tracks keyboard vs pointer input on `root` (a Document or Element;
  * defaults to the global document). One tracker per root is the caller's
  * job — listeners are cheap, trackers are not free.
- * @experimental
  */
 export function trackInputModality(
   root?: Document | HTMLElement,

@@ -2,16 +2,15 @@
 // the one behaviour a label element needs that the browser does not give away —
 // a click must not reach a disabled control.
 //
-// The `<label>` element is still built by `labelParts` in
-// components/label.ts, because `field` and `native-select` render the same
+// The `<label>` element is built by `labelParts` in
+// ./label-logic, because `field` and `native-select` render the same
 // element as a caption and must not drift from it. This module only says which
 // parts a headless adapter may place: the root (with its `for`, `data-required`,
 // `data-disabled` and click guard) and the marker, which exists exactly while
 // the label is required. The text stays host content — the primitive never owns
 // words.
 //
-// @experimental — the primitive shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { labelParts } from "./label-logic";
 import { definePrimitive } from "../primitive";

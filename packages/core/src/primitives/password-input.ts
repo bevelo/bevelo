@@ -7,7 +7,7 @@
 //   `type`, the toggle's label and its `aria-pressed` together, so it lives in
 //   state. It is a creation-time choice, like the switch's label shape: the
 //   toggle belongs to the user once the component exists, so a host change to
-//   `visible` after mount is ignored (the view-based component's rule).
+//   `visible` after mount is ignored.
 // - whether Caps Lock is on. A keyboard fact, not a value: it arrives on a key
 //   event, which is the only moment a browser can answer `getModifierState`.
 // - how strong the text is, a score from 0 to 4 the primitive computes from the
@@ -15,8 +15,8 @@
 //
 // Toggling the `type` is the one DOM operation that can cost a user their place:
 // assigning `input.type` can clear the selection and, in some browsers, drop
-// focus. The kernel cannot do that restoration (plan W1-11 has no element
-// binding); the adapter owns the element, so capturing and restoring the
+// focus. The kernel has no element binding, so it cannot do that restoration;
+// the adapter owns the element, so capturing and restoring the
 // selection is wrapper work. This primitive publishes the `type` the control
 // must carry and the `toggle` the user presses.
 //
@@ -24,8 +24,7 @@
 // control points at), caps-lock (the status line), strength and strength-level
 // (four bars addressed by index).
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindPasswordControl, bindPasswordToggle } from "../bindings/text-field-behavior";
 import { definePrimitive } from "../primitive";
@@ -92,9 +91,9 @@ export type PasswordInputPartState = {
 /**
  * How strong the text is, from 0 (nothing typed) to 4.
  *
- * The four criteria are the reference example's own: length, more length, both
- * cases, then a digit and a symbol together. It is a layout hint, not a security
- * audit — a host with a real policy still decides whether to accept the
+ * The four criteria are length, more length, both cases, then a digit and a
+ * symbol together. It is a layout hint, not a security check: a host with a
+ * real policy still decides whether to accept the
  * password, and this number only says which of the four bars to fill.
  */
 export function passwordStrengthOf(value: string): number {
@@ -254,7 +253,7 @@ export const passwordInputPrimitive = definePrimitive<
           "data-revealed": shown ? "" : undefined,
           "data-disabled": options.disabled === true ? "" : undefined,
           "data-state": current.value === "" ? "empty" : "filled",
-          // The ported stylesheet hides the hint when this attribute is absent,
+          // The stylesheet hides the hint when this attribute is absent,
           // so the element below can stay in the tree: a live region a screen
           // reader already knows about announces its first message, where one
           // inserted on the keypress does not.

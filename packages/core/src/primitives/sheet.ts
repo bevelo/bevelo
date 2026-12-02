@@ -2,8 +2,8 @@
 // finger that moves it, a rubber band and a scroll hand-off.
 //
 // The family's half — the open value, the reasons, the panel/title/description
-// attributes — is ./dialog-family. The geometry is the popups foundation's,
-// unchanged: `resolveDetents`, `sheetDraggable`, `sheetExtent`,
+// attributes — is ./dialog-family. The geometry is the popups foundation's:
+// `resolveDetents`, `sheetDraggable`, `sheetExtent`,
 // `decideSheetRelease`, `handoffScroll` and `largestDetent`. This file is the
 // wiring between the two, and it owns exactly the sheet's own policy:
 //
@@ -15,7 +15,7 @@
 //   data-part=body  the body scroll region, the element a pull reads and the
 //                   host's content lives in.
 //
-// What the kernel cannot do without an element (plan W1-11), and therefore what
+// What the kernel cannot do without an element, and therefore what
 // the adapter supplies:
 //
 // - the measurements. `api.measure({ container, content })` is called by the
@@ -37,8 +37,7 @@
 // different place than the gesture started from. "drag" is the reason a gesture
 // adds to the family's vocabulary.
 //
-// @experimental — the popups foundation under it is experimental; the shape may
-// change in any minor release.
+// @stable
 
 import {
   DISMISS_DISTANCE,

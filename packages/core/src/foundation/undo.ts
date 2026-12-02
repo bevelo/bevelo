@@ -19,8 +19,7 @@
 // records copies. The clock is injected so a test pins the grouping
 // window without sleeping.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 /** What {@link createUndoStack} takes. */
 export interface UndoStackOptions {

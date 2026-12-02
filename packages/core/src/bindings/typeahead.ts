@@ -8,7 +8,7 @@
 // sees the focus event and moves its tab stop, and neither knows the other
 // exists — which is what makes either of them usable without the other.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 import { typeaheadStep } from "../foundation/lists/typeahead";
 import type { TypeaheadRow } from "../foundation/lists/typeahead";

@@ -9,7 +9,7 @@
 // is the per-field half a form loop calls before it decides whether the form may send;
 // server errors arrive through `setErrors()`.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import {
   inputHints,

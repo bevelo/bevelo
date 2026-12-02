@@ -2,9 +2,8 @@
 //
 // Older, current and upcoming are derived from the position of `current` in
 // `items`, never stored beside it, so a sequence that gains an entry cannot
-// disagree with the counts the user reads. The derivation is the view-based
-// component's (`stepIndexOf`, `stepStateAt`), imported here so there is one
-// implementation.
+// disagree with the counts the user reads. The derivation is `stepIndexOf` and
+// `stepStateAt` from ./steps-logic.
 //
 // A step is a button only while the host passes `onSelect`: a step that can be
 // skipped to and one that cannot are different promises. The primitive says so
@@ -13,12 +12,11 @@
 // the tag, because a slot's tag is static and the mode is not.
 //
 // The indicator's number and the label text are the wrapper's children: a slot
-// carries attributes, not content (plan W1-14). Each part is addressed by the
+// carries attributes, not content. Each part is addressed by the
 // step's position.
-
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
+
 import { definePrimitive } from "../primitive";
 import type { PartAddress } from "../primitive";
 import { stepIndexOf, stepStateAt } from "./steps-logic";

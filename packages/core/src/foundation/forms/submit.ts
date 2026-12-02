@@ -16,7 +16,7 @@
 //
 // Pure — returns the attribute record; the component owns the Description.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 /** What a form value carrier needs to know. */
 export interface FormValueCarrier {

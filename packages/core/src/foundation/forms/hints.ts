@@ -13,8 +13,7 @@
 // spread onto a description's attrs — not as React spells them, which is a
 // second vocabulary for the same thing.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /** The kinds of field this module knows how to hint. */
 export const INPUT_KINDS = [

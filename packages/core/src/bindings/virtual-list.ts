@@ -4,7 +4,7 @@
 // controller and calls `measure` after each commit, because a count, row height
 // or host style change can alter the window without a scroll event.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import { createScheduler } from "@bevelo/motion";
 import { observeViewport } from "@bevelo/virtual";

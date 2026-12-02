@@ -31,16 +31,14 @@
 // The adapter that renders the buttons focuses the one whose `data-value` is the
 // new `focusValue()` after the primitive's key handler has run.
 //
-// RTL: the view-based component swapped the horizontal arrows from the computed
-// direction. The primitive leaves the horizontal pair left-to-right, because it
-// has no element to ask, and documents the limitation (the same choice
+// RTL: the primitive leaves the horizontal pair left-to-right, because it has
+// no element to ask for the computed direction (the same choice
 // primitives/checkbox-group makes); a host that needs the swap can pass the
 // orientation it wants or handle the keys itself.
 //
 // Parts are addressed by item index (`part("toggle", { index })`).
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
 import { inputKey, preventInputDefault } from "../kernel/input";
@@ -126,9 +124,7 @@ export type PrimitiveToggleGroupApi = {
  * than a refusal: a toggle can always be turned off, which is the difference
  * between this and a radio group.
  *
- * Local rather than imported from ./components/toggle-group: a primitive must
- * not pull the view-based component's module (and its component runtime) into its
- * own graph. The two must stay in step.
+ * ./toggle-group-logic exports the same function; the two must stay in step.
  */
 function normalizeValues(
   values: readonly string[],
@@ -351,7 +347,7 @@ export const toggleGroupPrimitive = definePrimitive<
             focusRequest: (s) => s.focusRequest,
           }),
       },
-      // The reference name of the same element, kept for the generated parts
+      // A second part name for the same element, used by the generated parts
       // surface (`ToggleGroupGroup`).
       group: {
         tag: "div",

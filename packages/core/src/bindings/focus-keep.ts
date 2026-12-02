@@ -2,7 +2,7 @@
 // presses inside auxiliary controls both try to move focus for reasons that
 // are not the user's intent; these two bindings own only those DOM facts.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 /** Cancel function for a scheduled focus keep. */
 export type KeepFocusCancel = () => void;

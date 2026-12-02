@@ -1,13 +1,3 @@
-// The pure logic of the `sortable` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import type {
-  CancelReason,
-  Point,
-} from "@bevelo/dnd";
-
 // A sortable list: items reorder by pointer or keyboard, and the gap between
 // them is closed with motion. Three packages meet here and each keeps its job:
 //
@@ -32,8 +22,8 @@ import type {
 // know that Space lifts it before pressing anything. Its wording is a prop
 // (keyboardInstructions), because "the host's words" are the host's to choose.
 // The arrow step is one measured slot rather than a fixed 20px: a fixed step
-// made a 400px row take twenty presses to pass its neighbour, and a screen
-// reader's announcement of the new position then trailed the visual order.
+// would make a 400px row take twenty presses to pass its neighbour, and a screen
+// reader's announcement of the new position would trail the visual order.
 // Rejected: leaving the step to the sensor's default and asking hosts to
 // narrow the gap; the component is the only layer that has the measured rects.
 //
@@ -46,8 +36,12 @@ import type {
 // jump to where it was going. Reduced motion, or `animateGaps: false`, writes the
 // final offset synchronously, with no frame requested at all.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import type {
+  CancelReason,
+  Point,
+} from "@bevelo/dnd";
 
 /** One row of the list. The label is what the row shows; the id is its identity. */
 export interface SortableItem {
@@ -98,47 +92,4 @@ export interface SortableApi {
   /** Ends a drag from outside the sensors, as a route change or an unmount would. */
   cancel(): void;
 }
-
-
-/**
- * Default duration of a gap closing. Short enough that the eye reads it as the
- * list rearranging rather than as an item travelling; longer would lag the
- * pointer. A host overrides it with `gapDurationMs`.
- */
-
-/**
- * How long a drop's offsets wait for the host to render the committed order,
- * in frames. The host's update is its own commit, and clearing the offsets in
- * the drop's commit would paint the old layout for a frame — the collapse the
- * drop used to flash. Thirty frames is ~500ms at 60fps: generous for a
- * committed React tree, short enough that a host which ignores onReorder gets
- * its rows back without looking stuck.
- */
-
-/** Why each item carries a transform, and what it is currently showing. */
-
-/**
- * Reads the user's motion preference from the platform.
- *
- * The driver is the layer that knows about `matchMedia`, so it is built at the
- * component boundary rather than by the motion package; a host (and a test)
- * decides the answer by providing the platform's `matchMedia`.
- */
-
-
-/** The roving-focus step an arrow asks for, along the list's axis. */
-
-
-
-/**
- * The default keyboard contract, in the component's own words. A screen-reader
- * user who lands on a row has no other way to learn that Space lifts it.
- */
-
-/**
- * Visually hidden but still in the accessibility tree: display:none or
- * visibility:hidden can drop the description in some screen readers, and the
- * point of this element is to be an aria-describedby target.
- */
-
 

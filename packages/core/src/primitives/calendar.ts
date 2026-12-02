@@ -7,16 +7,14 @@
 // header and the (optional) month/year selects, and a cell's DOM focus follows
 // `focusDay` in the adapter because the kernel cannot reach a node.
 //
-// The date maths is not rewritten here. `calendarGrid`, `resolveFocus` and
-// `moveFocus` are the settled answers the view-based component uses, and the
-// primitive imports them so a keyboard contract cannot drift between the two
-// paths. What is new is the part shape: the view returned one nested Description;
-// a slot cannot hold children, so the same tree is published as roles —
+// The date maths is imported, not written here: `calendarGrid`, `resolveFocus`
+// and `moveFocus` hold the grid and keyboard rules. A slot cannot hold
+// children, so the calendar's tree is published as roles:
 //
 //   root          the `div[role=grid]` itself: label, disabled/read-only state
 //                 and the whole keyboard grammar.
 //   frame         the `div[data-slot=calendar]` around the grid when `header` is
-//                 on; absent otherwise, exactly as the view conditionally wrapped.
+//                 on; absent otherwise.
 //   header        the `div[data-calendar-header]` row.
 //   heading       the `h2` with the month and year in the locale's words.
 //   month/year    the two selects, with the value the shown month has. The
@@ -28,12 +26,10 @@
 //   day           one `div[role=gridcell]`, addressed by flat day index — the
 //                 same index the roving tab stop is reported as.
 //
-// `data-part` is written on the same elements the view-based component marked
-// (day, grid, heading, month, year) so the generated composition surface and the
-// stylesheet keep the hooks they had.
+// `data-part` is written on the day, grid, heading, month and year elements; the
+// generated composition surface and the stylesheet select those hooks.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindCalendarRoot } from "../bindings/collection-behavior";
 import { createGridFocus } from "../engines/grid";

@@ -7,9 +7,9 @@
 // which is the part `readOnly` and `disabled` agree on — readOnly keeps the
 // stop, disabled removes it.
 //
-// The maths is the legacy component's own (`ratingStarCount`, `ratingValue`,
-// `ratingStarState`, `ratingStarIndex`), imported rather than copied so a star
-// state and the announced value cannot drift from the view-based component.
+// The maths is pure functions (`ratingStarCount`, `ratingValue`,
+// `ratingStarState`, `ratingStarIndex`), so a star's state and the announced
+// value come from one definition.
 //
 // `value` is a hybrid, not a React-controlled field: a host write takes over the
 // next render, while a user's click writes the primitive's own copy and reports
@@ -27,8 +27,7 @@
 // is "button"; a `readOnly` rating's adapter renders it as a span, because the
 // slider already announces the value and a read-only star is its picture.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindRatingRoot,

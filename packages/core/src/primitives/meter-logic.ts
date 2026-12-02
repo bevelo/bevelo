@@ -1,11 +1,3 @@
-// The pure logic of the `meter` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import { gaugeClamp, gaugeRegions, gaugeState } from "../foundation/gauge";
-import type { GaugeOptions, GaugeRegions, GaugeState } from "../foundation/gauge";
-
 // A meter: a value over a range, measured against low/high/optimum thresholds.
 //
 // The state is computed from the rules the HTML spec gives for <meter>, because
@@ -24,13 +16,15 @@ import type { GaugeOptions, GaugeRegions, GaugeState } from "../foundation/gauge
 // high = max and optimum in the middle of them, which makes a plain meter
 // optimal everywhere until a host supplies thresholds.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import { gaugeClamp, gaugeRegions, gaugeState } from "../foundation/gauge";
+import type { GaugeOptions, GaugeRegions, GaugeState } from "../foundation/gauge";
 
 // The gauge maths lives in the foundation (../foundation/gauge): the HTML meter
 // algorithm, the percent and the clamp are shared with progress and with any
-// host that reports a value over a range. The names this component already
-// exported stay importable from here, with their original signatures.
+// host that reports a value over a range. This module re-exports the meter's
+// names for them.
 
 export type MeterState = GaugeState;
 

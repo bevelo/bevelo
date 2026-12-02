@@ -3,8 +3,6 @@
 // timers, watch the DOM only while a drag is live, give focus back after the
 // host re-renders a dropped row, and follow the platform's reduced-motion
 // answer unless the host gives its own. Internal to the bindings.
-//
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import { trackPointerGesture } from "@bevelo/dom";
 import { createEnvironment } from "@bevelo/runtime";

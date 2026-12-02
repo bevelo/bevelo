@@ -15,22 +15,18 @@
 // Three modules carry this surface, and this file is where a host reaches them:
 //
 //   gauge-regions.ts  the spec's state rules and the threshold normalisation
-//                     (@stable — they shipped before the completion)
-//   gauge-angle.ts    value to angle and back, for a radial gauge (@experimental)
+//   gauge-angle.ts    value to angle and back, for a radial gauge
 //   gauge-layout.ts   ticks, region bands and the indeterminate decision
-//                     (@experimental)
 //
-// The completion modules are re-exported here so the module a component already
-// imports keeps publishing one gauge surface. Nothing in core imports them yet,
-// which is why they are still @experimental.
+// They are re-exported here so a component imports one gauge surface.
 //
-// @stable — follows semver.
+// @stable
 
 import { percentOf } from "./number";
 
 /** The normalised thresholds, the clamp and the spec's state rule live in a file
- * of their own so the layout completion can read them without a cycle. The names
- * are published from here, exactly as before. */
+ * of their own so the layout module can read them without a cycle. The names are
+ * published from here. */
 export { gaugeClamp, gaugeRegions, gaugeState } from "./gauge-regions";
 export type { GaugeOptions, GaugeRegions, GaugeState } from "./gauge-regions";
 
@@ -57,8 +53,7 @@ export function indeterminateValue(nowMs: number, durationMs: number): number {
   return (phase / durationMs) * 100;
 }
 
-// The completion: a radial gauge's angles and a scale's ticks, both
-// @experimental until a component ships on them.
+// A radial gauge's angles and a scale's ticks
 export {
   gaugeAngle,
   gaugeAngleRange,

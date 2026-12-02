@@ -23,15 +23,14 @@
 // cannot scroll the page behind it. The header buttons sort on Enter/Space and
 // ArrowDown steps into the body.
 //
-// What it does not own, because the kernel has no element (plan W1-11): moving
+// What it does not own, because the kernel has no element: moving
 // DOM focus. The api's `focusRow` moves the cursor; the adapter focuses the row
 // whose `data-row` is the primitive's `focused`, because only it holds the node.
 // `tablePressBelongsToRow` is exported so both adapters ask the same question the
 // primitive asks itself: a press on a control inside a cell belongs to that
 // control, not to the row.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindTableRoot, focusTableRow, tablePressProbe } from "../bindings/collection-behavior";
 import { createGridFocus } from "../engines/grid";

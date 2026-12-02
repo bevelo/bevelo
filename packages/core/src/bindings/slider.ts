@@ -3,7 +3,7 @@
 // never sees the element, its rectangle or its pointer capture; every adapter
 // binds the rendered root with this one function.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import type {
   PrimitiveSliderApi,

@@ -3,10 +3,10 @@
  * `tree`, and `calendar`).
  *
  * Keeps DOM focus queries, row-press ancestry checks, and focus-follow
- * subscriptions out of the headless primitives and eliminates duplicated glue
- * across React, Solid, Vue, Svelte, and Web adapters while preserving SSR.
+ * subscriptions out of the headless primitives, so the React, Solid, Vue,
+ * Svelte and Web adapters share one copy and server rendering stays DOM-free.
  *
- * @experimental
+ * Internal module: not a public subpath.
  */
 
 import { formatISODate } from "@bevelo/date";

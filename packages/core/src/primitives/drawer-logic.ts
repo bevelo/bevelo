@@ -1,7 +1,8 @@
-// The drawer family's shared types, extracted ahead of the legacy component
-// layer's retirement.
+// The drawer family's shared types: the edge a drawer slides in from and why it
+// closed.
+//
+// Internal module: not a public subpath.
 
-// @stable — follows semver.
 import type { DialogDismissReason } from "./dialog-logic";
 
 /** The edge the drawer slides in from. */

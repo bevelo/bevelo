@@ -13,8 +13,10 @@
 //    reports the failure so the host can say "not saved".
 //
 // The backend and the policy are arguments. There is no default storage: a store
-// that found localStorage by itself would be untestable, and the stable
-// createPreferences already covers the "I just want localStorage" case.
+// that found localStorage by itself would be untestable, and createPreferences
+// covers the "I just want localStorage" case.
+//
+// Internal module: not a public subpath.
 
 import type { BackendWrite, StorageBackend } from "../storage/backend";
 import { namespacedKey } from "../storage/key";
@@ -34,7 +36,6 @@ import { persists, preferencePolicy, removesInvalid, type PreferencePolicy } fro
  * difference is that a session-only preference meant it. "unserializable" means the
  * codec refused the value and nothing changed, which is why it is the one answer a
  * caller must not ignore.
- * @experimental
  */
 export type PreferenceWrite = "stored" | "session" | "unavailable" | "unserializable" | "unchanged";
 
@@ -42,7 +43,6 @@ export type PreferenceWrite = "stored" | "session" | "unavailable" | "unserializ
  * What the store currently holds and where it came from. "memory" is a value that
  * is in effect but not in storage: the preference is session-only, or its write
  * was refused.
- * @experimental
  */
 export interface PreferenceStatus<T> {
   readonly value: T;
@@ -53,7 +53,6 @@ export interface PreferenceStatus<T> {
 
 /**
  * What a preference store is configured with.
- * @experimental
  */
 export interface PreferenceStoreOptions<T> {
   /** The value model: key, default, codec, equality and intended lifetime. */
@@ -68,7 +67,6 @@ export interface PreferenceStoreOptions<T> {
 
 /**
  * One preference attached to one key.
- * @experimental
  */
 export interface PreferenceStore<T> {
   /** The key this store reads and writes, namespace included. */
@@ -111,7 +109,6 @@ function ownedValue<T>(definition: PreferenceDefinition<T>): T {
 
 /**
  * A preference over a backend, with the domain's policies applied.
- * @experimental
  */
 export function createPreferenceStore<T>(options: PreferenceStoreOptions<T>): PreferenceStore<T> {
   const definition = options.definition;

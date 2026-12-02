@@ -8,7 +8,7 @@
 //   the same contract the input part has.
 // - the height can be a function of the content, and the resize handle is a CSS
 //   property with no attribute equivalent. Both are measurements, so they are
-//   the adapter's (plan W1-11 has no element binding in the kernel): the
+//   the adapter's (the kernel has no element binding): the
 //   wrapper measures `scrollHeight` and writes `style.resize` on the element it
 //   owns.
 //
@@ -22,8 +22,7 @@
 // accessible name are the wrapper's to place; the primitive publishes the
 // element and the facts a render function reads.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindTextClear, bindTextControl } from "../bindings/text-field-behavior";
 import { definePrimitive } from "../primitive";

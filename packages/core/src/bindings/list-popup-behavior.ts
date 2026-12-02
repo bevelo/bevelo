@@ -3,7 +3,7 @@
 // caret panels, shortcut registration, controlled input synchronization, and
 // outside/Escape handling.
 //
-// @experimental — internal DOM binding helpers for list-popup primitives.
+// Internal module: not a public subpath.
 
 import { resolvePlacement } from "../engines/placement-props";
 import type { Placement } from "../engines/positioning";

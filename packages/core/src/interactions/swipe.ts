@@ -16,8 +16,7 @@
 // are gesture-transient and written straight to the elements, never through
 // a patch. Per-frame cost is one setProperty.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import { atom, effect } from "../signal";
 import type { Atom, Cleanup, ReadonlySignal } from "../signal";

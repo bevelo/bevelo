@@ -1,10 +1,3 @@
-// The pure logic of the `mention-menu` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import type { Child } from "../description";
-
 // A mention menu: a text field where typing "@" or "/" at a word boundary opens
 // a suggestion list anchored to the caret.
 //
@@ -33,17 +26,17 @@ import type { Child } from "../description";
 //   shifted by later edits, so typing on after Escape does not reopen it while
 //   deleting the trigger does.
 // - Group headings, the rule between two groups and the empty line are this
-//   component's own parts, painted under the reference's data-slot names. The
-//   reference's separator is host markup with no data equivalent, so the rule
-//   marks the boundary between two groups - which is where its own example puts
-//   one. No enter/exit animation is rendered: the panel is absent while closed,
+//   component's own parts, each with its own data-slot name. The items carry no
+//   separator entry, so the rule marks the boundary between two groups. No
+//   enter/exit animation is rendered: the panel is absent while closed,
 //   so data-starting-style/data-ending-style have nothing to describe.
 // - Measurement is one path only. Chromium's live value ranges would measure the
 //   caret without a mirror, but a fast path only one engine runs is code no test
 //   in this repository can execute; the mirror is what every environment gets.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import type { Child } from "../description";
 
 /** One suggestion. */
 export interface MentionItem {
@@ -112,13 +105,6 @@ export type MentionField = (typeof MENTION_FIELDS)[number];
 /** Characters a word trigger may follow: a phrase that opens, so a mention typed
  * inside a quote or a bracket still starts one. */
 const OPENERS = "([{\"'";
-
-/** How far below the caret's line the panel starts, in pixels. */
-
-
-/** The field properties the mirror has to reproduce to lay text out the same
- * way. Layout-affecting ones only: a copy that reproduced paint would still
- * measure the same boxes. */
 
 /**
  * The trigger match that ends at the caret, if there is one.
@@ -202,39 +188,4 @@ export function defaultMentionFilter(item: MentionItem, query: string): boolean 
     text.toLowerCase().includes(needle),
   );
 }
-
-/** One visible suggestion and its position in the host's array. The position is
- * what keeps an option's DOM id stable while a query filters the rows. */
-
-/** The box of the caret at an offset, in viewport coordinates. */
-
-/**
- * The range an edit replaced, from the text before and after it.
- *
- * The common prefix and suffix are the edit's frame; what is left between them
- * is the range that was replaced. It is how a dismissed match is moved along
- * without the component watching for edits it did not cause.
- */
-
-/**
- * Where a dismissed trigger starts after an edit, or null when the edit touched
- * the trigger itself.
- *
- * An edit before the trigger shifts it, an edit after it leaves it, and an edit
- * that reaches into its characters clears it: the trigger was deleted, split or
- * retyped, so the dismissal no longer describes anything.
- */
-
-/**
- * Copies the field's text layout into a hidden element and measures where the
- * caret at the offset lands.
- *
- * jsdom has no layout, so every number is 0 there; the point is that the same
- * code runs in a test and in a browser and cannot throw.
- */
-
-/** The caret's box in viewport coordinates, or null when the field cannot be
- * measured. */
-
-
 

@@ -1,10 +1,3 @@
-// The pure logic of the `waterfall-chart` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import { formatNumber, roundNumber } from "../foundation/number";
-
 // A waterfall chart: the spans of one distributed trace, each on a shared time
 // axis, indented by depth and openable like a tree.
 //
@@ -17,21 +10,21 @@ import { formatNumber, roundNumber } from "../foundation/number";
 // 2. The range covers every span, collapsed ones included. Collapsing a branch
 //    must not rescale the bars that stay on screen, so the axis is a property of
 //    the data, not of what is currently open.
-// 3. A collapsed descendant is absent from the DOM, not `hidden`. The reference
-//    keeps the rows so a virtualised list can measure them; this component
-//    renders the visible rows only, so keeping the rest would leave dead rows in
-//    the accessibility tree. The toggle stays on the parent row, which is what
+// 3. A collapsed descendant is absent from the DOM, not `hidden`. This
+//    component renders the visible rows only, so keeping the rest would leave
+//    dead rows in the accessibility tree. The toggle stays on the parent row, which is what
 //    "collapse keeps the toggle" means in practice.
-// 4. Rows are a list, not a grid. The reference models a trace as a treegrid, but
-//    the columns here are a label, the bar and one number; `role="list"` with a
+// 4. Rows are a list, not a grid. A trace could be a treegrid, but the columns
+//    here are a label, the bar and one number; `role="list"` with a
 //    listitem per span is what a screen reader can navigate, and every row's
 //    accessible name spells out the numbers the bar draws — which is why the bar
 //    and the axis are `aria-hidden`. One roving tab stop across the rows comes
 //    from `createRovingFocus`; the engine owns Up/Down/Home/End and the tabindex,
 //    this component owns Left/Right (collapse/expand) and Enter (select).
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import { formatNumber, roundNumber } from "../foundation/number";
 
 /** What a span's bar says about the span that its position cannot: a completed
  * step (`ok`), a slow one, or a failed one. It reaches the stylesheet as
@@ -307,9 +300,4 @@ export function visibleWaterfallRows(
   }
   return rows;
 }
-
-/** The arrow that collapses and expands a branch: right when closed, turned a
- * quarter by the stylesheet's `[data-expanded]` rule when open. */
-
-/** Shorthand for a boolean attribute: present when true, absent when false. */
 

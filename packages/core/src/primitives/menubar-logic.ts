@@ -1,13 +1,8 @@
-// The pure logic of the `menubar` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A menubar: a horizontal row of menu buttons, one tab stop, arrows move.
 //
 // The bar itself only manages focus and reports intent. Opening a menu needs the
-// overlay layer (positioning, dismissal, focus trap, a portal), which is a
-// separate batch, so this component never renders a popup: a click or Enter on
+// overlay layer (positioning, dismissal, focus trap, a portal), which belongs to
+// the menu, so this component never renders a popup: a click or Enter on
 // an item reports onMenuOpen(value) and the host renders the menu, then feeds the
 // open item back through `expanded` so aria-expanded and data-state are true.
 // Escape reports onMenuClose() for the host to close whatever it opened.
@@ -16,8 +11,7 @@
 // role=menuitem with aria-haspopup=menu and aria-expanded on each button, and a
 // roving tabindex from the shared engine.
 //
-// @stable — follows semver.
-
+// Internal module: not a public subpath.
 
 /** One menu in the bar. */
 export interface MenubarItem {

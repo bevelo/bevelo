@@ -1,6 +1,6 @@
 // The sidebar primitive: the open state, the landmark and the hidden/inert rule,
-// without a view. The attributes asserted here are the ones the view-based
-// component rendered; the controlled and report semantics are the machine's.
+// without a view: the attributes an adapter renders, and the machine's
+// controlled and report semantics.
 
 import { describe, expect, it, vi } from "vite-plus/test";
 import { sidebarPrimitive } from "../src/primitives/sidebar";

@@ -1,8 +1,3 @@
-// The pure logic of the `tooltip` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A tooltip: a short text label attached to an anchor the host owns.
 //
 // The host drives it through api.show()/hide() from pointer and focus events,
@@ -31,8 +26,7 @@
 // `aria-describedby` pointing at the id keeps describing the anchor: browsers
 // compute a description from a referenced element whether or not it is visible.
 //
-// @stable — follows semver.
-
+// Internal module: not a public subpath.
 
 /** A scheduled callback that can still be called off. */
 export interface ScheduleHandle {

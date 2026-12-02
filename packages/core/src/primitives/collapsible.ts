@@ -14,8 +14,7 @@
 //   uncontrolled copy) and `disabled`;
 // - the api: `open`, `toggle()` (a press; refuses while disabled and reports
 //   `onOpenChange`), and `setOpen()` (the host's channel: it ignores `disabled`
-//   and reports nothing, exactly as the view-based component's `api.setOpen`
-//   does);
+//   and reports nothing);
 // - the ids: the `-trigger`/`-panel` pair, from the host's `id` or from an id
 //   the primitive generates at creation. `idSeed` is the adapter's channel for a
 //   document-unique, render-stable prefix (React's useId, Solid's
@@ -34,15 +33,13 @@
 //            that wants to animate the close renders the panel itself.
 //
 // `collapsible` is also published as an alias part of `root` (the same element),
-// because the composition surface the kit generated for this component exports
-// `CollapsibleSurface` under the component's own name; the alias keeps that
-// exported name and its `data-part` meaningful on the primitive path.
+// because the generated composition surface exports `CollapsibleSurface` under
+// that name; the alias gives that export and its `data-part` a real element.
 //
 // The primitive does not own focus: focusing an element is DOM and the kernel
 // has none. The adapter focuses the trigger when `api.setOpen` is called.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
@@ -50,7 +47,7 @@ import { generateId } from "../id";
 import type { AttrValue } from "../description";
 import { openState, resolveOpen, toggleOpen } from "../foundation/disclosure/open";
 
-/** The presentation variants the reference authors. */
+/** The presentation variants the stylesheet defines. */
 export type PrimitiveCollapsibleVariant = "default" | "card" | "ghost";
 
 export type PrimitiveCollapsibleOptions = {
@@ -86,7 +83,7 @@ export type PrimitiveCollapsibleState = {
 export type PrimitiveCollapsibleApi = {
   /** What is open right now. */
   readonly open: boolean;
-  /** The view-based component's name for the same read. */
+  /** The same read as `open`, as a method. */
   isOpen(): boolean;
   /** Toggles, exactly as a press on the trigger would. */
   toggle(): void;
@@ -167,8 +164,7 @@ export const collapsiblePrimitive = definePrimitive<
       emit("onOpenChange", next);
     },
     setOpen(open: boolean): void {
-      // The host's channel: no disabled guard and no report, like the
-      // view-based component's `set` transition, which had no effect.
+      // The host's channel: no disabled guard and no report.
       set({ open });
     },
   }),
@@ -202,8 +198,8 @@ export const collapsiblePrimitive = definePrimitive<
         state: rootState,
         attrs: rootAttrs,
       },
-      // The component's own name for the same element, kept so the exported
-      // `CollapsibleSurface` still resolves to a real part.
+      // The same element under the name the exported `CollapsibleSurface`
+      // resolves to.
       collapsible: {
         tag: "div",
         state: rootState,

@@ -114,7 +114,7 @@ describe("accordion primitive rendering", () => {
       expect(region).not.toBeUndefined();
       expect(region?.attrs["hidden"]).toBe(true);
       expect(region?.attrs["data-state"]).toBe("closed");
-      // The panel exists, so the reference is not dangling.
+      // The panel exists, so aria-controls points at a real id.
       expect(String(trigger(accordion, index)?.attrs["aria-controls"])).toContain(
         "-panel-" + items[index]!.value,
       );

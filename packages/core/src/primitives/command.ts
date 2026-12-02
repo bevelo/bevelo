@@ -1,8 +1,7 @@
 // A command palette on the headless kernel.
 //
 // The primitive owns the two-state open graph, the query, the highlighted row
-// and the filtered tree; every element belongs to the adapter. The parts are the
-// view-based component's, under the same names:
+// and the filtered tree; every element belongs to the adapter. The parts:
 //
 //   panel          the `role=dialog` palette box. It is the root: `data-state`,
 //                  `hidden`, the fixed centring style and the key handler.
@@ -19,7 +18,7 @@
 //   option-shortcut the row's "mod+k" hint, when it has one.
 //   empty          the "no commands" status, shown when nothing matches.
 //
-// Three decisions are the component's and are preserved:
+// Three decisions shape the palette:
 //
 // 1. Focus never leaves the input. The highlighted row is published through
 //    `aria-activedescendant`; rows carry no tabindex at all.
@@ -28,16 +27,15 @@
 // 3. `open` and `query` are controlled by presence. A present prop is the truth
 //    and a request is reported through `onOpenChange`; an absent one lets the
 //    primitive move. A controlled `open` that arrives *changed* resets the
-//    palette exactly as the machine's `sync` transition did.
+//    palette.
 //
-// What stays with the adapter, because the kernel has no element (plan W1-11):
+// What stays with the adapter, because the kernel has no element:
 // the portal, `bindDismissals`/`trapFocus`, remembering and restoring focus, the
 // host's shortcut registry, and keeping the input's `value` property in line with
 // a controlled query. The primitive publishes `state.focusRequest` when a
 // gesture would have focused the field, so the adapter performs the focus.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";
@@ -94,7 +92,7 @@ export type PrimitiveCommandOptions = {
   openShortcut?: string | undefined;
   /** Id prefix for the field and the listbox; generated when absent. */
   id?: string | undefined;
-  /** The adapter's stable id seed, used when `id` is absent (SSR parity). */
+  /** The adapter's stable id seed, used when `id` is absent, so SSR ids match. */
   idSeed?: string | undefined;
 };
 
@@ -114,7 +112,7 @@ export type PrimitiveCommandState = {
   instanceId: string;
   /**
    * Bumped when a gesture would have focused the field. The adapter performs
-   * the focus; the kernel has no element (plan W1-11).
+   * the focus; the kernel has no element.
    */
   focusRequest: number;
 };
@@ -323,9 +321,8 @@ export const commandPrimitive = definePrimitive<
         emit("onOpenChange", target, reason);
         return;
       }
-      // A request for the state the machine is already in is not a transition:
-      // the view-based machine had no handler for it, so it neither reset the
-      // query nor reported.
+      // A request for the state the palette is already in is not a transition:
+      // it neither resets the query nor reports.
       if (target === get().internalOpen) {
         return;
       }

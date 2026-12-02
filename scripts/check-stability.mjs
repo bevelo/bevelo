@@ -1,65 +1,82 @@
 #!/usr/bin/env node
-// The stability gate: every public export says how settled it is.
+// The stability gate: every public module says how settled it is.
 //
-// A kit with a foundation layer holds two kinds of export — the ones a host may rely on across minor
-// releases, and the ones still being designed. Without a stated answer every consumer guesses, and the
-// guess is "stable, I will build on it". The reference kit's convention is the one that works:
-// `@stable` follows semver, `@experimental` may change in any minor release, and the tag sits where the
-// reader already is.
+// `@stable` follows semver. `@experimental` may change in any minor release. The tag is one line in
+// the module's leading comment, so it sits where a reader already is.
 //
-// Where the tag goes, and why not only per export: a file in this repo opens with a paragraph
-// explaining what it is for, so the stability of the module belongs in that paragraph. A module that
-// genuinely needs two answers can still tag its declarations, and the check accepts that — but a file
-// may not state both without saying which is which, because that is the case a reader cannot resolve.
+// A public module is the target of a `package.json` export. In other packages a public module that
+// declares exports should carry a tag (an untagged one is a warning) or tag each declaration;
+// stating both tags fails.
 //
-// Run: node scripts/check-stability.mjs [--list] [--fix] [--skip <substring>]
+// @bevelo/core is held to a stricter, derived policy:
+// - Public: an export target other than the root barrel, plus the kernel/ modules the root barrel
+//   re-exports (the root entry is the kernel's entry point).
+// - Internal (everything else): no tag anywhere in the file, and the leading comment says it is
+//   internal.
+// - @stable: the kernel (primitive, signal, description, id, markup, kernel/*), engines/*, and every
+//   other public module a shipped component reaches. "Reaches" means an adapter package imports it,
+//   directly or through other core modules.
+// - @experimental: the agent surface, and every public module no shipped component reaches.
+//
+// Run: node scripts/check-stability.mjs [--list] [--fix]
+//   --list  prints the expected tag of every core module
+//   --fix   rewrites core tags to the policy
 
-import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packagesDir = join(root, "packages");
-
-const TAGS = ["@stable", "@experimental"];
-const SKIP_DIRS = new Set(["node_modules", "dist", "test", "tests", "fixtures", "__fixtures__"]);
 const args = process.argv.slice(2);
 const listOnly = args.includes("--list");
 const fix = args.includes("--fix");
-const skipIndex = args.indexOf("--skip");
-const skip = skipIndex >= 0 ? args[skipIndex + 1] : undefined;
+
+const ADAPTERS = ["react", "solid", "svelte", "vue", "web"];
+const CORE_KERNEL = new Set(["primitive.ts", "signal.ts", "description.ts", "id.ts", "markup.ts"]);
+const CORE_AGENT = new Set(["agent.ts"]);
 
 const TAG_LINE = /^[ \t]*(?:\/\/|\*|\/\*\*)?[ \t]*@(stable|experimental)\b/m;
+const TAG_LINE_GLOBAL = /^[ \t]*(?:\/\/|\*|\/\*\*)?[ \t]*@(stable|experimental)\b/gm;
+const DECLARATION =
+  /^(?:export\s+)(?:(?:declare)\s+)?(?:async\s+)?(?:function|const|let|var|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/;
 
-/** The tag the text states, as a token at the start of a comment line rather than as prose. */
 const tagIn = (text) => {
   const match = TAG_LINE.exec(text);
-  return match === null || match[1] === undefined ? undefined : "@" + match[1];
+  return match === null ? undefined : "@" + match[1];
 };
 
-/** Every TypeScript source file in a package, minus tests and fixtures. */
-function sources(dir) {
+function walk(dir, accept) {
   const found = [];
-  const walk = (current) => {
+  const visit = (current) => {
     for (const entry of readdirSync(current)) {
       const full = join(current, entry);
       if (statSync(full).isDirectory()) {
-        if (SKIP_DIRS.has(entry)) continue;
-        walk(full);
-        continue;
+        if (entry === "node_modules" || entry === "dist" || entry === "test" || entry === "fixtures") continue;
+        visit(full);
+      } else if (accept(full)) {
+        found.push(full);
       }
-      if (!full.endsWith(".ts") && !full.endsWith(".tsx")) continue;
-      if (full.endsWith(".test.ts") || full.endsWith(".test.tsx") || full.endsWith(".d.ts")) continue;
-      found.push(full);
     }
   };
-  walk(dir);
+  visit(dir);
   return found;
 }
 
-const DECLARATION =
-  /^(?:export\s+)(?:(?:declare)\s+)?(?:async\s+)?(?:function|const|let|var|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/;
+const isSource = (file) => /\.tsx?$/.test(file) && !/\.(test|spec)\.tsx?$|\.d\.ts$/.test(file);
+
+/** The export targets of a package, as absolute paths. */
+function exportTargets(pkgDir) {
+  const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
+  const exports = manifest.exports ?? {};
+  const values = typeof exports === "string" ? [exports] : Object.values(exports);
+  const targets = new Set();
+  for (const value of values) {
+    const target = typeof value === "string" ? value : value?.import ?? value?.default;
+    if (typeof target === "string") targets.add(resolve(pkgDir, target));
+  }
+  return targets;
+}
 
 /** The exported declarations in a file, with the doc block immediately above each. */
 function declarationsIn(text) {
@@ -68,156 +85,279 @@ function declarationsIn(text) {
   for (let index = 0; index < rows.length; index += 1) {
     const match = DECLARATION.exec(rows[index].trimStart());
     if (match === null) continue;
-    let cursor = index - 1;
     let doc = "";
-    if (cursor >= 0 && rows[cursor].trim() === "*/") {
-      let open = cursor;
-      while (open >= 0 && rows[open].trimStart().indexOf("/**") !== 0) open -= 1;
-      if (open >= 0) doc = rows.slice(open, cursor + 1).join("\n");
+    if (index > 0 && rows[index - 1].trim() === "*/") {
+      let open = index - 1;
+      while (open >= 0 && !rows[open].trimStart().startsWith("/**")) open -= 1;
+      if (open >= 0) doc = rows.slice(open, index).join("\n");
     }
     found.push({ name: match[1], line: index + 1, doc });
   }
   return found;
 }
 
-/**
- * The file's leading comment block: what a module says about itself before it declares anything.
- *
- * Both comment styles are accepted, because this repo uses line comments for most modules and a doc
- * comment when the module opens with a public type.
- */
+/** The file's leading comment block, line comments or one block comment. */
 function leadingBlock(rows) {
   let start = 0;
   while (start < rows.length && rows[start].trim() === "") start += 1;
   if (start >= rows.length) return null;
   const first = rows[start].trimStart();
-  if (first.indexOf("/**") === 0) {
+  if (first.startsWith("/*")) {
     let end = start;
-    while (end < rows.length && rows[end].trimEnd().slice(-2) !== "*/") end += 1;
-    return { start, end, kind: "doc" };
+    while (end < rows.length && !rows[end].trimEnd().endsWith("*/")) end += 1;
+    return { start, end, kind: "block" };
   }
-  if (first.indexOf("//") === 0 || first.indexOf("/*") === 0) {
+  if (first.startsWith("//")) {
     let end = start;
-    while (end + 1 < rows.length) {
-      const next = rows[end + 1].trim();
-      if (next === "" || next.indexOf("//") === 0 || next.indexOf("*") === 0) {
-        end += 1;
-        continue;
-      }
-      break;
-    }
-    // Trailing blank comment lines are not part of the paragraph.
-    while (end > start && rows[end].trim() === "") end -= 1;
+    while (end + 1 < rows.length && rows[end + 1].trimStart().startsWith("//")) end += 1;
     return { start, end, kind: "line" };
   }
   return null;
 }
 
-/** Puts the tag into the file's leading block, keeping the paragraph readable. */
+// ---------------------------------------------------------------------------------------------
+// @bevelo/core
+
+const coreDir = join(packagesDir, "core");
+const coreSrc = join(coreDir, "src");
+
+function resolveRelative(fromFile, specifier) {
+  const base = resolve(dirname(fromFile), specifier.replace(/\.js$/, ""));
+  for (const candidate of [base, base + ".ts", base + ".tsx", join(base, "index.ts")]) {
+    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+  }
+  return undefined;
+}
+
+const RELATIVE_IMPORT = /(?:import|export)\s+(?:type\s+)?(?:[^;'"]*?\s+from\s+)?["'](\.{1,2}\/[^"']+)["']/g;
+const NAMED_REEXPORT = /export\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["'](\.{1,2}\/[^"']+)["']/g;
+const STAR_REEXPORT = /export\s+\*\s+from\s+["'](\.{1,2}\/[^"']+)["']/g;
+const CORE_IMPORT = /(?:import|export)\s+(?:type\s+)?(\{[^}]*\}|\*\s+as\s+\w+|\*)?\s*(?:from\s+)?["']@bevelo\/core(\/[^"']+)?["']/g;
+
+const localNames = (list) =>
+  list
+    .split(",")
+    .map((entry) => entry.trim().replace(/^type\s+/, ""))
+    .filter(Boolean)
+    .map((entry) => entry.split(/\s+as\s+/).pop().trim());
+
+/** Which core module each name of the root barrel comes from. */
+function rootBarrel() {
+  const file = join(coreSrc, "index.ts");
+  const text = readFileSync(file, "utf8");
+  const byName = new Map();
+  const starModules = new Set();
+  for (const match of text.matchAll(NAMED_REEXPORT)) {
+    const target = resolveRelative(file, match[2]);
+    if (target === undefined) continue;
+    for (const name of localNames(match[1])) byName.set(name, target);
+  }
+  for (const match of text.matchAll(STAR_REEXPORT)) {
+    const target = resolveRelative(file, match[1]);
+    if (target !== undefined) starModules.add(target);
+  }
+  return { file, byName, starModules };
+}
+
+/** The core modules the adapter packages import, followed through core's own imports. */
+function reachedByComponents(subpathTargets, barrel) {
+  const manifest = JSON.parse(readFileSync(join(coreDir, "package.json"), "utf8"));
+  const seeds = new Set();
+  for (const adapter of ADAPTERS) {
+    const src = join(packagesDir, adapter, "src");
+    if (!existsSync(src)) continue;
+    for (const file of walk(src, (f) => /\.(tsx?|vue|svelte)$/.test(f))) {
+      const text = readFileSync(file, "utf8");
+      for (const match of text.matchAll(CORE_IMPORT)) {
+        const subpath = match[2];
+        if (subpath !== undefined) {
+          const target = manifest.exports["." + subpath];
+          if (typeof target === "string") seeds.add(resolve(coreDir, target));
+          continue;
+        }
+        const clause = match[1] ?? "";
+        if (!clause.startsWith("{")) {
+          seeds.add(barrel.file);
+          continue;
+        }
+        for (const name of localNames(clause.slice(1, -1))) {
+          const owner = barrel.byName.get(name);
+          if (owner !== undefined) seeds.add(owner);
+          else for (const star of barrel.starModules) seeds.add(star);
+        }
+      }
+    }
+  }
+  const reached = new Set();
+  const queue = [...seeds];
+  while (queue.length > 0) {
+    const file = queue.pop();
+    if (reached.has(file)) continue;
+    reached.add(file);
+    for (const match of readFileSync(file, "utf8").matchAll(RELATIVE_IMPORT)) {
+      const target = resolveRelative(file, match[1]);
+      if (target !== undefined && !reached.has(target)) queue.push(target);
+    }
+  }
+  return reached;
+}
+
+/** A directory barrel counts as reached when any module of its domain is. */
+function isReached(file, reached) {
+  if (!file.endsWith("/index.ts")) return reached.has(file);
+  const domain = dirname(file) + "/";
+  return [...reached].some((other) => other.startsWith(domain));
+}
+
+/** The tag each core module must carry: "@stable", "@experimental", or "internal". */
+function corePolicy() {
+  const targets = exportTargets(coreDir);
+  const barrel = rootBarrel();
+  targets.delete(barrel.file);
+  const fromRoot = new Set([...barrel.byName.values(), ...barrel.starModules]);
+  const reached = reachedByComponents(targets, barrel);
+  const expected = new Map();
+  for (const file of walk(coreSrc, isSource)) {
+    if (file === barrel.file) continue;
+    const path = relative(coreSrc, file);
+    const kernel = CORE_KERNEL.has(path) || path.startsWith("kernel/");
+    const isPublic = targets.has(file) || (path.startsWith("kernel/") && fromRoot.has(file));
+    let tag;
+    if (!isPublic) tag = "internal";
+    else if (CORE_AGENT.has(path)) tag = "@experimental";
+    else if (kernel || path.startsWith("engines/")) tag = "@stable";
+    else tag = isReached(file, reached) ? "@stable" : "@experimental";
+    expected.set(file, tag);
+  }
+  return expected;
+}
+
+/** Removes every stability tag line, plus the prose that continued it on the following lines. */
+function stripTags(text) {
+  const rows = text.split("\n");
+  const out = [];
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index];
+    if (!TAG_LINE.test(row)) {
+      out.push(row);
+      continue;
+    }
+    const lineComment = row.trimStart().startsWith("//");
+    // Continuation prose: following comment lines with text, until a blank comment line.
+    while (index + 1 < rows.length) {
+      const next = rows[index + 1].trim();
+      const content = lineComment ? (next.startsWith("//") ? next.slice(2).trim() : null) : next.startsWith("*") && !next.startsWith("*/") ? next.slice(1).trim() : null;
+      if (content === null || content === "" || content.startsWith("@")) break;
+      index += 1;
+    }
+    // Drop the blank comment line that separated the tag from the paragraph above.
+    const previous = out.at(-1)?.trim();
+    if (previous === "//" || previous === "*") out.pop();
+  }
+  let result = out.join("\n");
+  // A doc block left with nothing in it.
+  result = result.replace(/^[ \t]*\/\*\*\s*\n(?:[ \t]*\*[ \t]*\n)*[ \t]*\*\/[ \t]*\n/gm, "");
+  return result;
+}
+
+const INTERNAL_NOTE = "Internal module: not a public subpath.";
+
+function leadingText(text) {
+  const rows = text.split("\n");
+  const block = leadingBlock(rows);
+  return block === null ? "" : rows.slice(block.start, block.end + 1).join("\n");
+}
+
 function insertTag(text, tag) {
   const rows = text.split("\n");
   const block = leadingBlock(rows);
-  const experimental = tag === "@experimental";
-  const sentence = experimental
-    ? "// " + tag + " — the shape may change in any minor release; it becomes @stable when a component ships on it."
-    : "// " + tag + " — follows semver.";
-  if (block === null) {
-    return ["/**", " * " + tag, " */"].join("\n") + "\n" + text;
-  }
-  if (block.kind === "doc") {
+  if (block === null) return "// " + tag + "\n\n" + text;
+  if (block.kind === "block") {
     rows.splice(block.end, 0, " *", " * " + tag);
     return rows.join("\n");
   }
-  rows.splice(block.end + 1, 0, "//", sentence);
+  rows.splice(block.end + 1, 0, "//", "// " + tag);
   return rows.join("\n");
 }
 
-const failures = [];
-const counts = { stable: 0, experimental: 0, untagged: 0, files: 0, fixed: 0 };
-
-for (const pkg of readdirSync(packagesDir)) {
-  const src = join(packagesDir, pkg, "src");
-  let stat;
-  try {
-    stat = statSync(src);
-  } catch {
-    continue;
+function checkCore(failures, counts) {
+  const expected = corePolicy();
+  if (listOnly) {
+    for (const [file, tag] of [...expected].sort()) console.log(tag.padEnd(14) + relative(root, file));
+    process.exit(0);
   }
-  if (!stat.isDirectory()) continue;
-  // The engine packages were born experimental and stay that way until a component ships on them.
-  const experimentalPackage = pkg === "motion" || pkg === "dnd" || pkg === "runtime";
-  for (const file of sources(src)) {
-    const relativePath = relative(root, file);
-    if (skip !== undefined && relativePath.includes(skip)) continue;
-    counts.files += 1;
+  for (const [file, want] of expected) {
+    const path = relative(root, file);
     let text = readFileSync(file, "utf8");
+    const tags = new Set([...text.matchAll(TAG_LINE_GLOBAL)].map((match) => "@" + match[1]));
+    const leading = leadingText(text);
+    counts[want === "internal" ? "internal" : want === "@stable" ? "stable" : "experimental"] += 1;
+
+    if (fix) {
+      const stripped = stripTags(text);
+      let next = stripped;
+      if (want !== "internal") next = insertTag(stripped, want);
+      else if (!/\binternal\b/i.test(leadingText(stripped))) next = insertTag(stripped, INTERNAL_NOTE);
+      if (next !== text) {
+        writeFileSync(file, next);
+        counts.fixed += 1;
+        text = next;
+      }
+      continue;
+    }
+
+    if (want === "internal") {
+      if (tags.size > 0) failures.push(path + ": internal module (no public subpath) carries " + [...tags].join(" and "));
+      if (!/\binternal\b/i.test(leading)) failures.push(path + ": internal module; its leading comment must say it is internal");
+      continue;
+    }
+    const fileTag = tagIn(leading);
+    if (tags.size !== 1 || fileTag !== want) {
+      failures.push(path + ": expected a single " + want + " line in the leading comment, found " + (tags.size === 0 ? "none" : [...tags].join(" and ") + (fileTag === undefined ? " outside it" : "")));
+    }
+    if (/becomes\s+@?stable/i.test(text)) failures.push(path + ": the tag is one line; drop the \"becomes stable when\" prose");
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Other packages
+
+function checkPackage(pkg, failures, warnings) {
+  const pkgDir = join(packagesDir, pkg);
+  if (!existsSync(join(pkgDir, "package.json")) || !existsSync(join(pkgDir, "src"))) return;
+  for (const file of exportTargets(pkgDir)) {
+    if (!isSource(file) || !existsSync(file)) continue;
+    const path = relative(root, file);
+    const text = readFileSync(file, "utf8");
     const declarations = declarationsIn(text);
     if (declarations.length === 0) continue;
-
-    const firstDeclarationLine = declarations[0].line;
-    const head = text.split("\n").slice(0, firstDeclarationLine - 1).join("\n");
+    const head = text.split("\n").slice(0, declarations[0].line - 1).join("\n");
     const fileTag = tagIn(head);
-    const perDeclaration = declarations.map((declaration) => tagIn(declaration.doc));
-    const anyTagged = fileTag !== undefined || perDeclaration.some((tag) => tag !== undefined);
-
-    if (!anyTagged) {
-      counts.untagged += declarations.length;
-      if (!fix) {
-        failures.push({ kind: "untagged", file: relativePath, names: declarations.map((d) => d.name) });
-        continue;
-      }
-      const isFoundation = relativePath.indexOf("/foundation/") >= 0;
-      const tag = isFoundation || experimentalPackage ? "@experimental" : "@stable";
-      writeFileSync(file, insertTag(text, tag));
-      counts.fixed += 1;
-      counts[tag === "@stable" ? "stable" : "experimental"] += declarations.length;
-      continue;
+    const tags = new Set([fileTag, ...declarations.map((d) => tagIn(d.doc))].filter(Boolean));
+    if (tags.size === 0) {
+      warnings.push(path + ": untagged public module");
+    } else if (tags.size > 1) {
+      failures.push(path + ": states both @stable and @experimental");
     }
-
-    const tags = new Set([
-      ...(fileTag === undefined ? [] : [fileTag]),
-      ...perDeclaration.filter((tag) => tag !== undefined),
-    ]);
-    if (tags.size > 1) {
-      failures.push({ kind: "mixed", file: relativePath });
-      continue;
-    }
-    const chosen = [...tags][0] ?? "@stable";
-    counts[chosen === "@stable" ? "stable" : "experimental"] += declarations.length;
   }
 }
+
+const failures = [];
+const warnings = [];
+const counts = { stable: 0, experimental: 0, internal: 0, fixed: 0 };
+checkCore(failures, counts);
+for (const pkg of readdirSync(packagesDir).sort()) if (pkg !== "core") checkPackage(pkg, failures, warnings);
+if (!fix) for (const warning of warnings) console.warn("stability warning: " + warning);
 
 const summary =
-  String(counts.files) +
-  " files, " +
-  String(counts.stable) +
-  " stable declarations, " +
-  String(counts.experimental) +
-  " experimental ones" +
-  (counts.fixed > 0 ? ", " + String(counts.fixed) + " files tagged" : "");
+  `${counts.stable} stable, ${counts.experimental} experimental, ${counts.internal} internal core modules` +
+  (counts.fixed > 0 ? `, ${counts.fixed} files rewritten` : "");
 
-if (failures.length === 0) {
-  console.log("stability: every public export states its stability (" + summary + ")");
+if (fix || failures.length === 0) {
+  console.log("stability: " + (fix ? "fixed" : "ok") + " (" + summary + ")");
   process.exit(0);
 }
-
-if (listOnly) {
-  console.log("stability: " + String(counts.untagged) + " untagged declarations, " + String(failures.length) + " files needing a tag");
-  process.exit(0);
-}
-
-console.error("stability: " + String(failures.length) + " problem(s)");
-for (const failure of failures.slice(0, 40)) {
-  if (failure.kind === "mixed") {
-    console.error("  " + failure.file + ": states both @stable and @experimental");
-  } else {
-    console.error("  " + failure.file + ": untagged " + failure.names.join(", "));
-  }
-}
-if (failures.length > 40) console.error("  ... and " + String(failures.length - 40) + " more files");
-console.error(
-  "\nEvery public export carries @stable (follows semver) or @experimental (may change in any minor)." +
-    "\nNew foundation blocks start @experimental; they become @stable when a component ships on them." +
-    "\nRun with --fix to tag the rest at the module level.",
-);
+console.error("stability: " + failures.length + " problem(s)");
+for (const failure of failures) console.error("  " + failure);
+console.error("\nSee the policy at the top of scripts/check-stability.mjs. --fix rewrites core tags to it.");
 process.exit(1);

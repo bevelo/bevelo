@@ -10,27 +10,22 @@
 // Five modules carry this surface, and this file is where a host reaches them:
 //
 //   image-geometry.ts     sizes, offsets, the crop rectangle and the clamps
-//                         (@stable — they shipped before the completion)
 //   image-crop.ts         cover maths, the zoom range, a pointer-anchored zoom
-//                         and the crop in the source's own pixels (@experimental)
+//                         and the crop in the source's own pixels
 //   image-srcset.ts       choosing a candidate width for a display and a ratio
-//                         (@experimental)
 //   image-orientation.ts  EXIF 1-8 as a decision: which way the picture is turned
-//                         and which way it is mirrored (@experimental)
+//                         and which way it is mirrored
 //   image-dom.ts          the one file that writes the decision onto a canvas
-//                         (@experimental)
 //
-// The completion modules are re-exported here so the module a component already
-// imports keeps publishing one image surface. Nothing in core imports them yet,
-// which is why they are still @experimental.
+// They are re-exported here so a component imports one image surface.
 //
-// @stable — follows semver.
+// @stable
 
 import type { Size } from "./image-geometry";
 import { round2 } from "./image-geometry";
 
-/** The geometry lives in a file of its own so the completions can read it
- * without a cycle. The names are published from here, exactly as before. */
+/** The geometry lives in a file of its own so the sibling image modules can read
+ * it without a cycle. The names are published from here. */
 export { clampOffset, clampZoom, computeCrop, maxOffset } from "./image-geometry";
 export type { CropRect, Offset, Size } from "./image-geometry";
 
@@ -132,10 +127,8 @@ export function dataUrlBytes(dataUrl: string): number {
   return percentEncodedBytes(payload);
 }
 
-// The completion: the covering maths, a pointer-anchored zoom, the crop in the
-// source's own pixels, srcset width selection and EXIF orientation. All
-// @experimental until a component ships on them; the adapter that writes the
-// orientation onto a canvas is the last export.
+// The covering maths, a pointer-anchored zoom, the crop in the source's own
+// pixels, srcset width selection and EXIF orientation.
 export { coverScale, coverSize, cropSourceRect, zoomAtPointer, zoomRange } from "./image-crop";
 export type { CropSourceInput, PointerZoom, ZoomRange } from "./image-crop";
 

@@ -17,10 +17,11 @@
 // shows "your saved layout was from a newer version" needs to tell that apart from
 // "nothing was saved", and collapsing them is how a corrupt payload becomes an
 // invisible default forever.
+//
+// Internal module: not a public subpath.
 
 /**
  * What one key holds, as it is written.
- * @experimental
  */
 export interface StoredEnvelope {
   /** The schema version of the value; whole numbers from 1. */
@@ -34,7 +35,6 @@ export interface StoredEnvelope {
 /**
  * Why a payload was not read: the absence, the corruption, the version, or the
  * clock.
- * @experimental
  */
 export type EnvelopeRefusal =
   | "absent"
@@ -48,7 +48,6 @@ export type EnvelopeRefusal =
  * What a payload turned out to be. A refusal carries the version when it knew one,
  * because "a payload from v3" is a different message to a user than "something
  * unreadable".
- * @experimental
  */
 export type EnvelopeRead =
   | {
@@ -61,7 +60,6 @@ export type EnvelopeRead =
 
 /**
  * What a read is judged against.
- * @experimental
  */
 export interface EnvelopeReadOptions {
   /** The version this build writes; a payload above it is refused. */
@@ -78,7 +76,6 @@ export interface EnvelopeReadOptions {
  * An expiry that is present but is not a finite number is unreadable too, not
  * ignored, because ignoring it turns one corrupt write into a permanently saved
  * value.
- * @experimental
  */
 export function readEnvelope(text: string | null, options: EnvelopeReadOptions): EnvelopeRead {
   if (text === null) {
@@ -121,7 +118,6 @@ export function readEnvelope(text: string | null, options: EnvelopeReadOptions):
 /**
  * What a write is told: the version it is writing and, when it should expire, the
  * instant.
- * @experimental
  */
 export interface EnvelopeWriteOptions {
   /** The version this build writes. */
@@ -136,7 +132,6 @@ export interface EnvelopeWriteOptions {
  * The undefined answer is the honest one for a cycle or a BigInt: a store that
  * wrote "{}" for a value it could not serialise would read back a different value
  * and report success, which is the failure mode that takes longest to find.
- * @experimental
  */
 export function encodeEnvelope(value: unknown, options: EnvelopeWriteOptions): string | undefined {
   if (value === undefined) {

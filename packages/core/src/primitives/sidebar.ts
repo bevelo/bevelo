@@ -1,19 +1,17 @@
 // A sidebar: a collapsible navigation shell, headless.
 //
-// The legacy component (components/sidebar.ts) owns a state machine and a view.
-// This primitive keeps the same public contract without either: `collapsed` is
-// derived from one boolean, the landmark's attributes are slots, and the host
-// places every element — the shell's `<aside>`, the `<nav>` inside it and the
-// content the host writes there.
+// There is no state machine and no view: `collapsed` is derived from one
+// boolean, the landmark's attributes are slots, and the host places every
+// element — the shell's `<aside>`, the `<nav>` inside it and the content the
+// host writes there.
 //
-// What is preserved from the view-based component:
+// The contract:
 //
 // - `open` is controlled when present; `defaultOpen` (default true) seeds the
 //   uncontrolled case. A controlled shell follows the host's value without
 //   reporting it back, because the host is the one who just said what it is.
 // - `open()`/`close()`/`toggle()` report through `onOpenChange` only when the
-//   request would change the state: opening an open shell is a no-op, exactly
-//   as the machine's `expanded` state had no `open` transition.
+//   request would change the state: opening an open shell is a no-op.
 // - A collapsed offcanvas shell hides and inerts the nav (a nav still in the tab
 //   order behind the edge of a window is a keyboard trap nobody can see);
 //   collapsed-to-icons keeps the content mounted, because there the links are
@@ -22,13 +20,10 @@
 //   than announcing a blank name.
 //
 // `data-part="sidebar"` on the root is also published as a separate `sidebar`
-// part: the legacy composition surface read parts from the `data-part`
-// attributes, and `SidebarSurface` was the element the root renders. Keeping the
-// part means that surface can be rebuilt without the host writing the
-// attributes.
+// part, so a composition surface that reads parts from `data-part` attributes
+// can render the root without the host writing the attributes.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
@@ -121,8 +116,7 @@ export const sidebarPrimitive = definePrimitive<
   state: (options) => ({ open: openOf(options) }),
   api: ({ get, set, emit }) => ({
     open() {
-      // The machine's `expanded` state had no `open` transition, so an open
-      // request on an open shell reported nothing.
+      // An open request on an open shell reports nothing.
       if (get().open) {
         return;
       }

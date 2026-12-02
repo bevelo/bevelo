@@ -1,4 +1,4 @@
-// Experimental strict multi-container sortable slice. The primitive receives
+// A strict multi-container sortable. The primitive receives
 // measured container/item geometry and normalized input as plain facts; the
 // adapter owns elements, pointer capture, measurement and DOM effects.
 //
@@ -7,7 +7,7 @@
 // resolved against containers, not one flat order, and the committed value is
 // the item order of every container.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import type { Point, Rect, Size } from "@bevelo/dnd/geometry";
 import { createDragInputSensor } from "@bevelo/dnd/sensors";

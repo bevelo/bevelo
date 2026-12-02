@@ -1,7 +1,6 @@
 // An image cropper on the headless kernel.
 //
-// The maths and the gesture are the legacy component's, ported rather than
-// re-invented:
+// The maths and the gesture are shared, not re-invented:
 //
 //   geometry   zoom and offsets -> the crop rectangle, and the clamp that keeps
 //              the image covering the viewport. All of it is
@@ -38,8 +37,7 @@
 // The React wrapper sets it and attaches the listener natively; every other
 // adapter leaves it off and uses the part listener.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { createPointerSensor, systemClock } from "@bevelo/dnd";
 import type {

@@ -10,8 +10,7 @@
 // normalised array keeps its identity across updates when its content is
 // unchanged so an adapter's per-render update does not look like a state change.
 //
-// @experimental — the primitive shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

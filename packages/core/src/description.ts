@@ -1,11 +1,12 @@
-// Description types shared by the strict kernel and the compatibility renderer.
+// Description types: the content shape primitives produce and renderers consume.
 //
 // A description is data: a tag, attributes, listeners, children and identity.
 // These types deliberately have no renderer in them, because headless primitives
-// expose the same attribute contract without owning a DOM tree. The DOM patcher
-// in ./render consumes this shape; nothing about that direction may reverse.
+// expose the same attribute contract without owning a DOM tree. The markup
+// serialiser in ./markup and the framework adapters consume this shape; this
+// module never depends on them.
 //
-// @stable — follows semver.
+// @stable
 
 export type AttrValue = string | number | boolean | null | undefined;
 

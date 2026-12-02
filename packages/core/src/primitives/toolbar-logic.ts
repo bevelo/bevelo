@@ -1,10 +1,3 @@
-// The pure logic of the `toolbar` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import type { Child } from "../description";
-
 // A toolbar: one labelled row of actions with a single tab stop.
 //
 // A toolbar is a roving group, not a list of tabs: nothing is selected, so the
@@ -14,15 +7,16 @@ import type { Child } from "../description";
 // toolbar that re-implemented its own keydown handler would be the first copy of
 // the engine, and menubar and pagination would be the second and third.
 //
-// The reference's toolbar is more than buttons: a divider between groups, a
+// A toolbar is more than buttons: a divider between groups, a
 // group that can be disabled as one, a text field and a link. They are entries
 // of the same list here rather than six components, because they all share the
 // one thing that makes a toolbar a toolbar — the single tab stop and the arrows
 // that move it. Each entry is a discriminated union member so an entry that is
 // an input cannot also be a link, and the renderer switches on `kind`.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import type { Child } from "../description";
 
 /** One action in the toolbar. */
 export interface ToolbarButtonItem {
@@ -92,6 +86,4 @@ export type ToolbarItem =
   | ToolbarInputItem
   | ToolbarSeparatorItem
   | ToolbarGroupItem;
-
-/** Every entry that can take focus, depth first: groups are flat to the engine. */
 

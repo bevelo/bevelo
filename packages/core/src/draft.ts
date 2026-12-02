@@ -9,9 +9,9 @@
 //
 // The draft never touches the DOM. `current` is a signal the caller renders
 // or subscribes to; `commit` is the caller's one write path, so committed
-// state keeps flowing through view() exactly as it does without a gesture.
+// state flows through the host's render exactly as it does without a gesture.
 //
-// @stable — follows semver.
+// @experimental
 
 import { atom, effect, untrack } from "./signal";
 import type { ReadonlySignal } from "./signal";
@@ -19,7 +19,7 @@ import type { ReadonlySignal } from "./signal";
 export interface Draft<T> {
   /**
    * The live gesture value; `null` when no gesture is in flight. Read it in a
-   * view or an effect — writes stay inside the draft.
+   * render or an effect — writes stay inside the draft.
    */
   readonly current: ReadonlySignal<T | null>;
   /** Starts a gesture from `base`. Idempotent-safe: beginning twice restarts

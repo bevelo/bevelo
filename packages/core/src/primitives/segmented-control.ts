@@ -14,8 +14,7 @@
 // - `activeValue` is the segment carrying `tabindex=0`. It starts at the checked
 //   segment, follows a pointer focus or a key, and falls back to the first enabled
 //   segment when the segment it names disappears or becomes disabled. When the
-//   whole control is disabled no segment carries `tabindex` at all, which is what
-//   the view-based component's stopped roving engine left behind.
+//   whole control is disabled no segment carries `tabindex` at all.
 // - `step(delta)` wraps at the ends (a radio group wraps), `edge("first"|"last")`
 //   does not; both skip disabled segments. Arrow movement also selects, because
 //   that is the radio-group contract.
@@ -25,14 +24,13 @@
 // the new `activeValue` after the primitive's key handler has run.
 //
 // RTL: the horizontal pair follows the reading direction, read from the event's
-// target at event time (the way the view-based component's roving engine does), so
+// target at event time (the way the roving engine does), so
 // a group inside `dir=rtl` (or with `direction: rtl`) swaps the arrows.
 //
 // Parts are addressed by item index (`part("control-item", { index })`): the
 // items array already has an order, and the kernel keeps no child registry.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
 import { definePrimitive } from "../primitive";
@@ -274,8 +272,7 @@ export const segmentedControlPrimitive = definePrimitive<
       current: PrimitiveSegmentedControlState,
       item: PrimitiveSegmentedControlItem,
     ): number | undefined => {
-      // The view-based component's roving engine removed every tabindex when the
-      // control was disabled, so no segment is a tab stop then.
+      // A disabled control has no tab stop, so no segment carries a tabindex.
       if (current.disabled) {
         return undefined;
       }
@@ -367,7 +364,7 @@ export const segmentedControlPrimitive = definePrimitive<
             focusRequest: (s) => s.focusRequest,
           }),
       },
-      // The reference name of the same element, kept for the generated parts
+      // A second part name for the same element, used by the generated parts
       // surface (`SegmentedControlControl`).
       control: {
         tag: "div",

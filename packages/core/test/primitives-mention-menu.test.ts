@@ -3,8 +3,6 @@
 //
 // These tests run the same paths the wrapper tests run, one layer down: a field
 // reports text and caret, and the primitive decides open, rows and highlight.
-// The view-based component's own suite (./mention-menu.test.ts) still covers the
-// DOM rendering of the legacy implementation.
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { mentionMenuPrimitive } from "../src/primitives/mention-menu";

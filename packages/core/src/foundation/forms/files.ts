@@ -11,8 +11,7 @@
 // 40 MB" belongs to the host's language, and a component that hard-coded it would
 // be wrong in every other one.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /** What the rules read: a browser `File`, or any object with its name, type and
  * size — which is what a test or a server passes. */

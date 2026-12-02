@@ -29,8 +29,7 @@
 // sheet is at its largest place is the `room` parameter, which the host reads
 // from `largestDetent(detents) - extent`.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /** Who moved for one event. */
 export type ScrollOwner =

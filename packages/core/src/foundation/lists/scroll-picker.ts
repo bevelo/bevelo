@@ -1,9 +1,8 @@
 // A picker that scrolls, like a wheel of hours: the tick nearest the centre is the
 // value, a wheel burst is a gesture that ends in a fling, and the fling settles on the
-// tick it lands nearest. The reference kit binds this to an element — measuring every
-// option's centre, listening for scrollend and pointerup, writing `--picker-offset` —
-// and the measuring half has to exist once per surface, while the arithmetic has to
-// exist once, full stop. What can be wrong in a way a reader notices is the
+// tick it lands nearest. Binding this to an element (measuring every option's centre,
+// listening for scrollend and pointerup, writing `--picker-offset`) has to exist once
+// per surface, while the arithmetic has to exist once, full stop. What can be wrong in a way a reader notices is the
 // arithmetic: which tick is nearest, what a fling settles on, where a wrapped wheel
 // starts again, and which ticks a renderer creates. That is this file; the element
 // keeps the scroll position.
@@ -19,8 +18,7 @@
 // together, and a fling is only a fling because it was fast: both are decided from the
 // timestamps the caller passes, so a test drives a whole gesture without a timer and a
 // server-rendered picker has no clock to install. Rejected alternative: sampling with
-// `performance.now()` inside, which is the reference's shape and is why its picker
-// cannot be tested without a DOM.
+// `performance.now()` inside, which makes the picker untestable without a DOM.
 //
 // Velocity is projected geometrically, with UIScrollView's deceleration: a release at
 // v ticks a second coasts `v/1000 * r/(1-r)` ticks when the velocity keeps a factor
@@ -34,7 +32,7 @@
 // to where it started reads as "the flick was ignored". A slow drag does not — it
 // settles on the nearest tick, which is what makes fine positioning possible.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 /** Ticks drawn each side of the centre when the caller gives neither a radius nor a viewport. */
 export const DEFAULT_TICKS = 3;
@@ -51,7 +49,6 @@ export const DEFAULT_FLING_VELOCITY = 8;
 
 /**
  * The picker's size: how many ticks it has, and how far apart they are.
- * @experimental
  */
 export interface PickerGeometry {
   /** Ticks in the data. A non-integer, negative or non-finite count reads as no ticks. */
@@ -86,7 +83,6 @@ function wrapInto(value: number, count: number): number {
 /**
  * The pixel offset of a tick's centre from the centre of tick 0, for positioning a
  * scroller at a value.
- * @experimental
  */
 export function pickerOffsetOfIndex(geometry: PickerGeometry, index: number): number {
   return positionOf(index) * stepOf(geometry.step);
@@ -98,7 +94,6 @@ export function pickerOffsetOfIndex(geometry: PickerGeometry, index: number): nu
  * mapping is not clamped — `pickerIndex` and `pickerTicks` decide what a position
  * outside the ring means — because a scroller briefly reports one while it is being
  * dragged.
- * @experimental
  */
 export function pickerIndexAtOffset(geometry: PickerGeometry, offset: number): number {
   return positionOf(offset) / stepOf(geometry.step);
@@ -106,7 +101,6 @@ export function pickerIndexAtOffset(geometry: PickerGeometry, offset: number): n
 
 /**
  * How a nearest tick is chosen.
- * @experimental
  */
 export interface PickerIndexInput {
   /** Ticks in the data. */
@@ -127,7 +121,6 @@ export interface PickerIndexInput {
  * decision about a tie, and it has to be one: a picker whose value depended on which
  * direction the reader arrived from would move a value the reader did not ask to move.
  * A fling is different, and `pickerSettle` is where the direction is allowed to matter.
- * @experimental
  */
 export function pickerIndex(input: PickerIndexInput): number {
   const count = ticksOf(input.count);
@@ -162,7 +155,6 @@ export function pickerIndex(input: PickerIndexInput): number {
 
 /**
  * A release: where the wheel is, and what the gesture still owes it.
- * @experimental
  */
 export interface PickerSettleInput {
   /** Ticks in the data. */
@@ -185,7 +177,6 @@ export interface PickerSettleInput {
 
 /**
  * What a release settles on.
- * @experimental
  */
 export interface PickerSettle {
   /** The tick that settles, in `[0, count)`; -1 when no tick exists or none can settle. */
@@ -246,7 +237,6 @@ function coastOf(input: PickerSettleInput): number {
  * only a third of a tick, because a flick that leaves the value where it was reads as a
  * broken wheel. A gesture that owes nothing at all (velocity 0 and no distance) is not a
  * fling, however it ended, so a picker that is already at rest stays where it is.
- * @experimental
  */
 export function pickerSettle(input: PickerSettleInput): PickerSettle {
   const count = ticksOf(input.count);
@@ -292,7 +282,6 @@ export function pickerSettle(input: PickerSettleInput): PickerSettle {
 /**
  * A wheel gesture in progress: where it has the wheel, how fast it was moving and when
  * it last moved.
- * @experimental
  */
 export interface PickerMotion {
   /** The fractional tick position at the centre. */
@@ -305,7 +294,6 @@ export interface PickerMotion {
 
 /**
  * One wheel sample.
- * @experimental
  */
 export interface PickerWheelInput {
   /** The wheel delta in pixels: positive scrolls down, which moves the tick position up. */
@@ -316,7 +304,6 @@ export interface PickerWheelInput {
 
 /**
  * What a wheel sample has to be read against.
- * @experimental
  */
 export interface PickerWheelOptions {
   /** Ticks in the data; without wrap, the position stops at the ends. */
@@ -335,14 +322,12 @@ export interface PickerWheelOptions {
  * fling", and a window would be state the host has to carry and a second source of
  * truth for the direction. A sample in the same millisecond as the last one keeps the
  * previous velocity instead of dividing by zero, and a zero delta resets it, because a
- * wheel that stopped is not still flinging. Rejected alternative: a velocity tracker
- * like the reference's, which exists to smooth a stream of samples the browser already
- * smoothed.
+ * wheel that stopped is not still flinging. Rejected alternative: a velocity tracker,
+ * which exists to smooth a stream of samples the browser already smoothed.
  *
  * Without wrap, the position is clamped to the ends as the samples arrive. Letting it
  * drift past the last tick and snapping back at rest is a visible jump; with wrap it
  * keeps going and `pickerTicks` folds it onto the ring.
- * @experimental
  */
 export function pickerWheel(
   motion: PickerMotion,
@@ -366,7 +351,6 @@ export function pickerWheel(
 
 /**
  * What a rest has to be read against.
- * @experimental
  */
 export interface PickerRestOptions {
   /** Ticks in the data. */
@@ -388,10 +372,8 @@ export interface PickerRestOptions {
  *
  * The gesture is over when the caller's clock is `settle` milliseconds past the last
  * sample; a clock that went backwards counts as still going, because a picker that
- * settles on a fling that has not ended yet is worse than one that settles late. This
- * is the reference's 120 ms rest timeout, minus the timer the reference needs to know
- * the browser has stopped scrolling.
- * @experimental
+ * settles on a fling that has not ended yet is worse than one that settles late. The
+ * caller's clock replaces a timer that waits for the browser to stop scrolling.
  */
 export function pickerRest(
   motion: PickerMotion,
@@ -418,7 +400,6 @@ export function pickerRest(
 
 /**
  * How many ticks a renderer creates each side of the centre.
- * @experimental
  */
 export interface PickerTicksInput {
   /** Ticks in the data. */
@@ -438,7 +419,6 @@ export interface PickerTicksInput {
 
 /**
  * One tick to render.
- * @experimental
  */
 export interface PickerTick {
   /** The tick's index in the data. */
@@ -449,7 +429,6 @@ export interface PickerTick {
 
 /**
  * The ticks to create, in the order they are painted.
- * @experimental
  */
 export interface PickerTicks {
   /** The fractional position they were laid out for, which an offset is relative to. */
@@ -474,14 +453,12 @@ function radiusOf(input: PickerTicksInput): number {
 
 /**
  * The ticks a renderer creates for a position, each with its distance from the centre
- * in ticks — the number a stylesheet turns into a transform (`--picker-offset` in the
- * reference's markup).
+ * in ticks — the number a stylesheet turns into a transform (`--picker-offset`).
  *
  * A ring of fewer ticks than fit shows each tick once, at its nearest position: two
  * elements for one value would be two DOM nodes claiming one identity. Rejected
  * alternative: emitting the duplicates and letting the renderer de-duplicate, which
  * every renderer then has to remember to do.
- * @experimental
  */
 export function pickerTicks(input: PickerTicksInput): PickerTicks {
   const count = ticksOf(input.count);

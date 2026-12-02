@@ -4,7 +4,7 @@
 // makes them different keys, and the join has to be unambiguous — a plain
 // namespace + ":" + key collides exactly when a namespace or a key contains a
 // colon ("a" + "b:c" and "a:b" + "c" are both "a:b:c"), which is the kind of
-// collision a support ticket describes as "the theme reset itself".
+// collision a user describes as "the theme reset itself".
 //
 // So both parts are escaped before they are joined: a percent and the separator
 // become %25 and %3A, and the first *unescaped* colon is the boundary. Escaping is
@@ -16,6 +16,8 @@
 // Rejected alternative: a length prefix ("4:a1:b"), which is unambiguous too but
 // makes every key start with a number, and a key copied into a bug report no
 // longer reads as the preference it names.
+//
+// Internal module: not a public subpath.
 
 /** The separator between a namespace and a key. */
 const SEPARATOR = ":";
@@ -56,7 +58,6 @@ function unescapePart(part: string): string | undefined {
  * An empty namespace or an empty key is still a key: a namespace of "" is the
  * store that chose to sit at the root, and the result has to be distinct from
  * every named namespace, which escaping gives for free.
- * @experimental
  */
 export function namespacedKey(namespace: string, key: string): string {
   return escapePart(namespace) + SEPARATOR + escapePart(key);
@@ -67,7 +68,6 @@ export function namespacedKey(namespace: string, key: string): string {
  *
  * A prefix test is safe precisely because the namespace is escaped: the prefix for
  * "a" cannot match a key of namespace "a:b", whose namespace is stored as "a%3Ab".
- * @experimental
  */
 export function keyPrefix(namespace: string): string {
   return escapePart(namespace) + SEPARATOR;
@@ -78,7 +78,6 @@ export function keyPrefix(namespace: string): string {
  *
  * Best-effort on purpose: a key containing a raw colon (written by something
  * else) parses as the part before it, which is what a migration wants to know.
- * @experimental
  */
 export function namespaceOf(key: string): string | undefined {
   const at = key.indexOf(SEPARATOR);
@@ -94,7 +93,6 @@ export function namespaceOf(key: string): string | undefined {
  * The local key may be empty, which is why the answer is undefined rather than
  * null for "not this namespace": an empty key is a real key, and a caller testing
  * for falsiness would drop it.
- * @experimental
  */
 export function keyWithin(key: string, namespace: string): string | undefined {
   const prefix = keyPrefix(namespace);

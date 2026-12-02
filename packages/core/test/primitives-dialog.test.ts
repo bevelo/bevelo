@@ -53,7 +53,7 @@ describe("dialogPrimitive markup", () => {
     expect(description?.attrs["data-slot"]).toBe("dialog-description");
     expect(description?.state).toMatchObject({ text: "Use your account." });
 
-    // A host id stays live, as the view-based component's did.
+    // A host id stays live across updates.
     instance.update({ id: "renamed" });
     expect(instance.part("root")?.attrs["id"]).toBe("renamed");
     expect(instance.part("root")?.attrs["aria-describedby"]).toBe("renamed-description");

@@ -8,7 +8,7 @@
 // host handler on a row runs first and can veto a press, and the gesture is
 // followed on the document so a re-rendered row does not strand it.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import { announceDrag, measureLayoutRects, startAutoscroll } from "@bevelo/dnd";
 import type { PrimitiveBoundContext } from "../primitive";

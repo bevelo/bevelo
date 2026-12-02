@@ -1,8 +1,3 @@
-// The pure logic of the `field` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A field is layout and description, not a control.
 //
 // It owns the ids that tie a caption, a hint and an error message to whatever
@@ -11,8 +6,7 @@
 // props (value, type, items), and a field that guessed them would be a second
 // input component. The host wires `aria-describedby` to `describedBy()`.
 //
-// @stable — follows semver.
-
+// Internal module: not a public subpath.
 
 /** Ids a field hands to its control. */
 export interface FieldApi {

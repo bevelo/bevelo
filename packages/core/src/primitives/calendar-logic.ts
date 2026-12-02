@@ -1,20 +1,3 @@
-// The pure logic of the `calendar` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import {
-  addDays,
-  addMonths,
-  compare,
-  endOfMonth,
-  endOfWeek,
-  generateMonthGrid,
-  startOfMonth,
-  startOfWeek,
-} from "@bevelo/date";
-import type { CivilDate, MonthGridCell, Weekday } from "@bevelo/date";
-
 // A month calendar: a grid of days with one roving tabindex and no clock.
 //
 // The component owns exactly one thing — which day carries focus — because
@@ -33,8 +16,19 @@ import type { CivilDate, MonthGridCell, Weekday } from "@bevelo/date";
 // ring on a cell that cannot be chosen is a dead end a screen reader has no way
 // to explain.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import {
+  addDays,
+  addMonths,
+  compare,
+  endOfMonth,
+  endOfWeek,
+  generateMonthGrid,
+  startOfMonth,
+  startOfWeek,
+} from "@bevelo/date";
+import type { CivilDate, MonthGridCell, Weekday } from "@bevelo/date";
 
 /**
  * The fallback for the `today` prop.
@@ -276,21 +270,8 @@ function isVisible(grid: CalendarGrid, date: CivilDate): boolean {
   return compare(date, grid.first) >= 0 && compare(date, grid.last) <= 0;
 }
 
-/**
- * Wraps any number into the 0..6 weekday the date package expects.
- *
- * `weekStartsOn` is a number prop, so hosts can hand it 7, -1 or a fractional
- * value; wrapping is what a calendar's first column should do with them, and it
- * beats throwing from a render over a one-off off-by-one.
- */
-
 // One formatter per locale: a header renders a heading and twelve month names,
 // and constructing Intl objects inside view() would do that on every patch.
-
-
-/** The month and year a heading shows, in the locale's own words. */
-
-/** A month's name alone, for the month select. */
 
 // Written apart from `defineComponent` so the setup below can name the props
 // type without the definition referencing itself.

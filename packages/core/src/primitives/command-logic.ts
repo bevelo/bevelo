@@ -1,11 +1,3 @@
-// The pure logic of the `command` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
-import { matchesQuery, rankItems } from "../foundation/lists";
-import type { Child } from "../description";
-
 // A command palette: one search field over a host-owned command list.
 //
 // The interaction has exactly two states (closed, open), so the open/closed
@@ -32,8 +24,7 @@ import type { Child } from "../description";
 // 4. Query is controlled the same way dialog's open is: a present `query` prop
 //    makes it controlled and typing is reported through `onInput`; when
 //    the prop is absent the palette owns the text. Without the callback a
-//    controlled query would be write-only, so the callback exists even though
-//    the brief did not list it.
+//    controlled query would be write-only.
 //
 // The keyboard model and the match/rank behind the filter are foundation/lists'
 // (keyboard.ts, filter.ts): this file decides what a palette does with a step —
@@ -44,8 +35,10 @@ import type { Child } from "../description";
 // restoration and collision policy — that is a shortcuts layer's job, not a
 // component's. The host binds the shortcut and calls api.open()/api.toggle().
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
+import { matchesQuery, rankItems } from "../foundation/lists";
+import type { Child } from "../description";
 
 /** Why the palette opened or closed; reported to the host. */
 export type CommandDismissReason = "escape-key" | "outside-press" | "run" | "imperative";
@@ -76,7 +69,6 @@ export interface CommandGroup {
   readonly items: readonly CommandItem[];
 }
 
-/** Decides whether an item matches the query. Pure, so a host can replace it. */
 /** The bit of a shortcuts registry the palette uses; see @bevelo/shortcuts. */
 export interface ShortcutRegistrar {
   register(
@@ -150,10 +142,4 @@ export interface CommandApi {
   /** Runs a command by id, even when the filter hides it. False when disabled or unknown. */
   run(id: string): boolean;
 }
-
-
-
-/** The machine's context is empty: the state name is the whole truth. */
-
-/** One rendered option, tagged with where it sits in the filtered tree. */
 

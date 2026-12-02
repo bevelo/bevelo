@@ -1,19 +1,15 @@
-// The pure logic of the `slider` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A slider: one thumb over a range. Everything numeric is a pure function and
-// everything interactional is a machine, so the component itself is small:
+// everything interactional is a machine:
 //
-//   geometry.ts   rect + pointer -> value, direction-aware  (no DOM, no state)
-//   the machine   idle <-> dragging, and the value in its context
-//   the view      one root element whose attributes carry the state, plus the
-//                 three decorative elements the stylesheet paints
+//   snap, clamp, valueFromPointer   rect + pointer -> value, direction-aware
+//                                   (no DOM, no state)
+//   the machine                     idle <-> dragging, and the value in its context
 //
 // Dragging lives in the machine rather than in a flag because "am I dragging"
 // changes what a pointermove means, what the element's attributes say, and what
 // a pointerup does — three things that must agree.
+//
+// Internal module: not a public subpath.
 
 // A slider is a value, not only a gesture, so it offers both forms: `value`
 // (controlled) and `defaultValue` (uncontrolled), with every settled change
@@ -22,8 +18,6 @@
 // host is the only thing that can move the thumb. `label`/`labelledBy` name the
 // role=slider element, which cannot satisfy its accessible-name requirement
 // without one of them.
-//
-// @stable — follows semver.
 
 
 /** Rounds to the step, in the step's own decimal precision, so a 0.1 step

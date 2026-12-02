@@ -1,18 +1,18 @@
 // A select on the headless kernel: a trigger and a listbox panel, no DOM.
 //
-// The select-only combobox pattern is deliberate and unchanged: focus never
+// The select-only combobox pattern is deliberate: focus never
 // leaves the trigger, the active option is named on the trigger with
 // aria-activedescendant, and the listbox inside the panel is out of the tab
 // order. The primitive owns the state, the transitions, the ids and every
 // attribute; the adapter owns the trigger's focus, the portal, the position
-// binding and the dismissals (the kernel has no element — plan W1-11).
+// binding and the dismissals (the kernel has no element).
 //
-// Decisions worth naming, all carried over from the view-based component:
+// Decisions worth naming:
 //
 // - **The open machine.** Four transitions — open, close, toggle, dismiss —
-//   with the same guards: a disabled select refuses to open, and closing a
-//   closed panel changes nothing. `onOpenChange` fires once per real transition
-//   of the state the primitive renders, which is what the machine used to do.
+//   with two guards: a disabled select refuses to open, and closing a closed
+//   panel changes nothing. `onOpenChange` fires once per real transition of the
+//   state the primitive renders.
 // - **Controlled is "the host passed `value`".** A controlled single select
 //   writes the empty choice as `null`: `undefined` already means "the host does
 //   not control me", so it cannot also mean "controlled and empty". A clear
@@ -35,8 +35,7 @@
 //   trigger (or to the search field while the panel is open). That keeps the
 //   primitive DOM-free without losing the behaviour.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { inputKeyStroke, inputValue, preventInputDefault, stopInputPropagation } from "../kernel/input";
 import { definePrimitive } from "../primitive";
@@ -318,7 +317,7 @@ function groupAt(
 }
 
 /**
- * The trigger's key model, `listIntent` semantics unchanged: Delete clears, the
+ * The trigger's key model, on `listIntent` semantics: Delete clears, the
  * arrows open and move, Enter/Space selects, Escape closes with focus and Tab
  * closes without it. A printable key stays the host's: a select's trigger is a
  * button and has never typed at itself.
@@ -777,7 +776,7 @@ export const selectPrimitive = definePrimitive<
             type: "button",
             role: "combobox",
             // The trigger is the element a select looks like, and the one a host
-            // wraps: it keeps the reference kit's part name.
+            // wraps, so its part name is the plain `button`.
             "data-part": "button",
             "data-slot": "select-trigger",
             "aria-haspopup": "listbox",

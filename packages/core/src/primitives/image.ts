@@ -21,8 +21,7 @@
 // at a time, decided by the status. The adapter renders the one it gets and puts
 // the host's fallback content (or the alt text) inside it.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

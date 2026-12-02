@@ -1,8 +1,3 @@
-// The pure logic of the `checkbox` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-
 // A checkbox, in either of its two host shapes.
 //
 // Native (`input[type=checkbox]`): the browser owns the toggle, the form value
@@ -14,12 +9,11 @@
 // keyboard path, since a button's native activation would otherwise turn Enter
 // into a toggle where APG says Space is the key.
 //
-// Markup, in both modes, is the reference's: `[data-slot="checkbox"]` is the
-// drawn box and holds the `[data-slot="checkbox-indicator"]` mark (and, in the
-// native mode, the input that carries the state); the visible label is outside
-// it. The ported reference stylesheet clamps `[data-slot="checkbox"]` to the
-// 16px box, so label text inside it would be clipped — the box is the control
-// and the text is a row around it.
+// Markup, in both modes: `[data-slot="checkbox"]` is the drawn box and holds the
+// `[data-slot="checkbox-indicator"]` mark (and, in the native mode, the input that
+// carries the state); the visible label is outside it. The stylesheet clamps
+// `[data-slot="checkbox"]` to the 16px box, so label text inside it would be
+// clipped — the box is the control and the text is a row around it.
 //
 // The outer label is the convenience shape (`label` given): the component
 // renders `label[data-slot="label"]` > box + text, and the label's own
@@ -31,8 +25,7 @@
 // The shape is a creation-time choice: the runtime replaces an element whose
 // root tag changes, so an instance keeps the shape it was built with.
 //
-// @stable — follows semver.
-
+// Internal module: not a public subpath.
 
 /** What `data-state` reports, in the vocabulary a stylesheet needs. */
 export type CheckboxState = "checked" | "unchecked" | "indeterminate";

@@ -8,27 +8,22 @@
 // supplied once, it stays controlled, so a report is a callback and not a write.
 // Uncontrolled, the primitive keeps the page itself, seeded from `defaultPage`.
 //
-// The range is the component's own pure function (`paginationRange` in
-// ../components/pagination), imported rather than copied, so the truncation edge
-// cases — and the `page` the nav renders — cannot drift from the view-based
-// component Vue, Svelte and Web still mount.
+// The range and the clamp are pure functions (`paginationRange` and `clampPage`
+// in ./pagination-logic), so the truncation edge cases and the `page` the nav
+// renders have one definition.
 //
 // Keyboard: the page numbers form one roving group (arrows move, Home/End jump),
 // while Previous/Next/First/Last stay ordinary tab stops at either end of the
 // list — a screen-reader user can reach them by Tab, and arrowing between numbers
 // does not land on a control that leaves the page. The roving rules are
-// ./roving-core's, the same ones `../engines/roving` implements.
+// ./roving-core's, which match the DOM engine in `../engines/roving`.
 //
 // Parts: root (the nav), page (one per number in the range, addressed by
 // `{ scope: String(page) }`), ellipsis (the list row carrying a truncation mark,
 // addressed by the side), and previous/next/first/last. The wrapper owns the
 // `ul`/`li` layout and the mark itself.
 //
-// The legacy component is ../components/pagination (still shipped for those
-// adapters); `clampPage` and `paginationRange` are imported from it.
-//
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
 import { inputKey, preventInputDefault } from "../kernel/input";
@@ -420,8 +415,8 @@ export const paginationPrimitive = definePrimitive<
           type: "button",
           "aria-label": spec.label,
           "data-direction": direction,
-          // The component's STEP_PARTS table spells both names per direction;
-          // they stay literals so a selector audit reads them from the source.
+          // Both names are spelled per direction and stay literals, so a search
+          // for the selector finds them in the source.
           "data-part": direction,
           "data-slot": spec.slot,
           "data-state": spec.disabled ? "disabled" : "idle",

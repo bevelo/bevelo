@@ -1,5 +1,5 @@
 // Colour is a foundation module: every format, conversion and contrast rule
-// lives here, not in the picker that happened to need it first. Nothing here
+// lives here, not in any one component. Nothing here
 // touches the DOM, so the whole surface is testable with plain values, and a
 // host that only wants "is this text readable on that background" does not have
 // to mount a component.
@@ -9,8 +9,7 @@
 // lets a text field reject a value without a throw, and lets a stylesheet fall
 // back to something visible instead of "none".
 //
-// @stable — follows semver: the picker ships on this module and a host may
-// import it directly.
+// @stable
 
 /**
  * How the picker writes a colour out.

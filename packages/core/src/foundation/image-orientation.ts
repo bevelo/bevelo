@@ -21,8 +21,7 @@
 // 1, "already upright": the alternative is to drop the image from a layout
 // because its metadata was absent.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { Size } from "./image-geometry";
 

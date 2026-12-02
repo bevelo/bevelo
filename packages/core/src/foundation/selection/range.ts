@@ -18,10 +18,11 @@
 // and appends new keys: the caller renders in list order anyway, and a stable
 // order is what lets an unchanged selection compare equal and fire no change
 // event.
+//
+// Internal module: not a public subpath.
 
 /**
  * Where a Shift range starts, and what it adds to.
- * @experimental
  */
 export interface RangeAnchor {
   /** The key the range starts from. */
@@ -32,7 +33,6 @@ export interface RangeAnchor {
 
 /**
  * What `rangeSelection` may be told about the range it builds.
- * @experimental
  */
 export interface RangeOptions {
   /**
@@ -64,7 +64,6 @@ function keysBetween(order: readonly string[], from: string, to: string): string
  * A key both lists name appears once, in its base position, so extending a
  * range back over part of itself leaves the selection's order untouched and the
  * component re-renders nothing.
- * @experimental
  */
 export function rangeSelection(
   order: readonly string[],
@@ -81,7 +80,6 @@ export function rangeSelection(
 
 /**
  * The selection with a key added, or removed when it is already there.
- * @experimental
  */
 export function toggledSelection(selected: readonly string[], key: string): string[] {
   return selected.includes(key)
@@ -96,7 +94,6 @@ export function toggledSelection(selected: readonly string[], key: string): stri
  * Keys that can be selected keep whatever state they had when it selects, and a
  * selected key the order does not name (a filter hid it) is left alone rather
  * than quietly dropped: a shortcut may not lose a selection it cannot see.
- * @experimental
  */
 export function toggleAll(selected: readonly string[], order: readonly string[]): string[] {
   const current = new Set(selected);
@@ -118,7 +115,6 @@ export function toggleAll(selected: readonly string[], order: readonly string[])
  * Inversion is defined over the order, so a selected key the order does not name
  * is not part of the universe and stays selected — dropping it would be data
  * loss dressed as an operation, and a filter is not the user asking to forget.
- * @experimental
  */
 export function invertSelection(selected: readonly string[], order: readonly string[]): string[] {
   const current = new Set(selected);
@@ -142,7 +138,6 @@ export function invertSelection(selected: readonly string[], order: readonly str
  * This is the check that stops an unchanged selection from firing a change
  * event, so it compares order too: a selection that merely reordered is not a
  * change the host asked to hear about, but it is a different value to store.
- * @experimental
  */
 export function sameKeys(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) {

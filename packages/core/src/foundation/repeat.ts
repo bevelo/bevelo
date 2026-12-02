@@ -6,8 +6,7 @@
 // tick, counting repeats already delivered so an accelerating plan speeds
 // up like a native stepper.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 /** How a held press ticks. */
 export interface RepeatPlan {

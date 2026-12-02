@@ -5,7 +5,7 @@
 // the panel may leave the document; while the host keeps it, hidden and inert
 // keep a closed panel unreachable.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { openState, resolveOpen, toggleOpen } from "../foundation/disclosure/open";
 import { panelPresence, phaseAfter } from "../foundation/disclosure/presence";

@@ -1,6 +1,6 @@
 // A carousel on the headless kernel.
 //
-// The model is the legacy component's, ported: an index that wraps with `loop`
+// The model: an index that wraps with `loop`
 // or refuses at the ends without it, a track percentage that is a value of its
 // own (an interrupted slide resumes from where the last frame left it, never
 // from the index), autoplay as a state derived from reference-counted pause
@@ -22,18 +22,16 @@
 // The pointer maths reads the event's own elements: the nearest
 // `[data-part="viewport"]` supplies the slide extent (the one fact only layout
 // knows) and the nearest `[data-part="region"]` is the element that takes
-// pointer capture once the gesture is known to be a slide. Capture on press was
-// rejected by the legacy component and stays rejected: capturing on pointerdown
-// retargets pointerup, so a click on the previous/next buttons or a dot never
-// reaches the button.
+// pointer capture once the gesture is known to be a slide. Capture on press would
+// break clicks: capturing on pointerdown retargets pointerup, so a click on the
+// previous/next buttons or a dot would never reach the button.
 //
 // Parts: region (the root), viewport, track, slide (per index), tile (per
 // index), previous, next, autoplay, dots, dot (per index) and progress. The
 // repeated parts are addressed with `{ index }`; the adapter renders one per
 // slide.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   carouselCaptureProbe,
@@ -226,7 +224,7 @@ interface CarouselDrag {
   readonly recognizer: ReturnType<typeof createGestureRecognizer>;
 }
 
-/** The percentage the track is rendered at, formatted the legacy way. */
+/** The track's CSS offset: the negated percentage, with `0%` for zero. */
 function percentOffset(percent: number): string {
   return percent === 0 ? "0%" : String(-percent) + "%";
 }
@@ -315,7 +313,7 @@ export const carouselPrimitive = definePrimitive<
       set({ index: next });
       emit("onChange", next);
       // The reason is this component's vocabulary, not a reported value: the
-      // callback carries the index alone, as it always has.
+      // callback carries the index alone.
       void reason;
       return true;
     };
