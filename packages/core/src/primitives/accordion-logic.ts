@@ -1,12 +1,3 @@
-// The pure logic of the `accordion` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
-import type { Child } from "../description";
-
 // An accordion: a list of disclosures sharing one open set and one roving tab stop.
 //
 // The open set is a *value*, not an interaction mode: `value` (controlled) or
@@ -14,9 +5,8 @@ import type { Child } from "../description";
 // the next set through `onChange`. A machine per item was the alternative
 // and it was rejected twice over: a machine's state is one value while an
 // accordion holds a set, and an item's events mean the same thing whether it is
-// open or closed, so there is no state-dependent event graph to write down. The
-// guide's open/closed machine rule describes one disclosure; collapsible.ts is
-// that component.
+// open or closed, so there is no state-dependent event graph to write down. An
+// open/closed machine fits one disclosure; collapsible.ts is that component.
 //
 // Focus is the one thing this component owns on its own. It is a value too
 // (`focus`) rather than a machine state: it moves on keys without opening
@@ -27,7 +17,10 @@ import type { Child } from "../description";
 // Each trigger sits inside an `<hN>` (`headingLevel`, default 3) so the sections
 // appear in landmark navigation. The heading is a wrapper only: the button still
 // owns the open state and is what the panel's `aria-labelledby` points at.
+//
+// Internal module: not a public subpath.
 
+import type { Child } from "../description";
 
 /** One disclosure in the accordion. */
 export interface AccordionItem {

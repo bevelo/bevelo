@@ -1,10 +1,9 @@
 // A description as HTML text, with no document.
 //
-// This is the other half of `render.ts`: the same description tree, serialised
-// instead of built. It exists so a host can server-render the kit's own markup —
-// `describe(definition, props)` produces the description without touching the
-// DOM, and this turns it into a string. Nothing here decides anything; the two
-// renderers disagree only in what they can express (see the notes below).
+// A description tree serialised instead of built as DOM, so a host can
+// server-render the kit's own markup: `toMarkup` turns a description into a
+// string without touching a document. Nothing here decides anything; it differs
+// from a DOM renderer only in what it can express (see the notes below).
 //
 // What is deliberately not serialised:
 //

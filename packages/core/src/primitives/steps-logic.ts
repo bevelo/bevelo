@@ -1,10 +1,3 @@
-// The pure logic of the `steps` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
 // Steps: where the user is in a sequence.
 //
 // Older, current and upcoming are derived from the current step's position, not
@@ -17,7 +10,8 @@
 // be skipped to and one that cannot are different promises. A disabled step is
 // never a button. The list is a list with one roving tab stop's worth of
 // semantics: aria-current="step" names where the user is.
-
+//
+// Internal module: not a public subpath.
 
 /** What a step is, relative to where the user is. */
 export type StepState = "complete" | "current" | "upcoming";

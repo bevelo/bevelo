@@ -1,8 +1,7 @@
 // The vocabulary the manipulation maths shares: a point, a size, a box.
 //
-// Three files below would otherwise each grow their own copy — the reference kit
-// has four spellings of the same rectangle across direct-manipulation, canvas and
-// image — and a rectangle that means "left, top, right, bottom" in one file and
+// Three files below would otherwise each grow their own copy, and a rectangle
+// that means "left, top, right, bottom" in one file and
 // "x, y, width, height" in the next is the bug that a type cannot catch. One
 // module names the three shapes and the three primitives they need.
 //

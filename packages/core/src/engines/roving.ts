@@ -1,5 +1,7 @@
-// Compatibility re-export while the legacy component layer is retired. The
-// DOM-owning implementation lives in @bevelo/dom.
+// `@bevelo/core/engines/roving`: the roving-focus engine (`createRovingFocus`)
+// beside the other engines. It re-exports @bevelo/dom, which owns the DOM
+// implementation.
 //
 // @stable
+
 export * from "@bevelo/dom";

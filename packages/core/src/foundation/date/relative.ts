@@ -36,7 +36,7 @@ import type { DayKey } from "./day";
 export type RelativeUnit = "day" | "week" | "month" | "year";
 
 /**
- * Which side of the reference day a date falls on, as a sign.
+ * Which side of the anchor day a date falls on, as a sign.
  */
 export type RelativeDirection = -1 | 0 | 1;
 
@@ -44,7 +44,7 @@ export type RelativeDirection = -1 | 0 | 1;
  * How far one day is from another, as a value a renderer can label.
  */
 export interface RelativeStep {
-  /** Whole calendar days from the reference to the date; negative when earlier. */
+  /** Whole calendar days from the anchor day to the date; negative when earlier. */
   readonly days: number;
   /** The count in {@link unit}, signed the same way; zero only for today. */
   readonly value: number;
@@ -62,7 +62,7 @@ const YEAR = 365;
 /**
  * How far `to` is from `from`, as a unit and a count.
  *
- * `from` is the reference (the host's today) and `to` is the day being labelled,
+ * `from` is the anchor day (the host's today) and `to` is the day being labelled,
  * which is the opposite argument order from the package's `formatRelative`
  * because it reads in the caller's sentence: "how far is this date from today".
  * A unit appears only once a whole one has passed, so every non-zero answer names

@@ -1,10 +1,3 @@
-// The pure logic of the `tree` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
 // A tree: a flat list of rows that describes a nested data set, with one roving
 // tab stop and the WAI-ARIA treeview keyboard contract.
 //
@@ -19,7 +12,8 @@
 // would disagree with the host the first time the host cleared it. `expanded`
 // works the same way: when it is present the host is in charge, and the internal
 // copy only exists for uncontrolled use.
-
+//
+// Internal module: not a public subpath.
 
 /** One node. The id is identity; the label is what the row shows. */
 export interface TreeItem {
@@ -44,7 +38,6 @@ export interface TreeRow {
   /** True when this row, or any of its ancestors, is disabled. */
   readonly disabled: boolean;
 }
-
 
 /**
  * Flattens the visible rows, depth first.
@@ -87,6 +80,3 @@ export function flattenTree(
   return rows;
 }
 
-/** The ids a tree starts expanded: the prop defaults plus each item's own flag. */
-
-/** The ancestor ids of a node, outermost first; undefined when it is not there. */

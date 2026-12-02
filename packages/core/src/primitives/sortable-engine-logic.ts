@@ -1,64 +1,44 @@
-// The pure logic of the `sortable-engine` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
+// The shared types of the sortable list built on the drag and motion engines. Each
+// framework adapter implements the component; three packages split the work:
 //
-// @experimental
-
-
-// The sortable list, rebuilt on the engine. The three packages keep their jobs; this
-// file implements none of them:
-//
-//   @bevelo/dnd     the controller owns the drag — activation, one measurement, the
-//                   collision and the prospective order — and hands over a plan
+//   @bevelo/dnd     the controller owns the drag: activation, one measurement, the
+//                   collision and the prospective order, handed over as a plan
 //   @bevelo/motion  one stage per row owns its transform; a track per axis carries the
 //                   value and the continuity
-//   this file       the component: aria wiring, keyboard input, and the one seam the
-//                   engine has no contract for
+//   the adapter     aria wiring, keyboard input, and the one seam the engine has no
+//                   contract for
 //
-// The old file kept a Motion record per item — applied offset, running animation,
-// cancellation token — and that record *was* the track: a value plus the segment in
-// flight. Here the plan is applied as intent (the controller says "b is at -100", the
-// component writes -100 into b's y intent, the stage travels there), so interruption
-// is the track's job and there is no per-item state left to keep in sync. Rejected
-// alternative: both records and stages, which makes two things believe they own one
-// transform.
+// The plan is applied as intent: the controller says "b is at -100", the component
+// writes -100 into b's y intent, and the stage travels there. Interruption is the
+// track's job, so no per-item state needs to stay in sync. Keeping a per-item record
+// beside the stages would make two things believe they own one transform.
 //
-// The dragged row is not a plan entry: the plan omits it on purpose, because it follows
-// the pointer and an entry would make two subsystems write one transform. The component
-// therefore puts the snapshot's delta into the row's own intent and `jump`s both lanes:
-// direct manipulation is not motion, so it lands in the same tick, with no segment and
-// no easing curve. Reduced motion does not suppress that — it is the pointer's position,
-// not an animation — which is why it bypasses the policy.
+// The dragged row is not a plan entry, because it follows the pointer and an entry
+// would make two subsystems write one transform. The component puts the snapshot's
+// delta into the row's own intent and `jump`s both lanes: direct manipulation is not
+// motion, so it lands in the same tick, with no segment and no easing curve. Reduced
+// motion does not suppress it, because it is the pointer's position, not an animation.
 //
-// Keyboard dragging has no engine contract yet: the controller's only input is the
-// runtime pointer tracker and there is no keyboard input adapter. Rather than drop the
-// behaviour, the keyboard path lives here, built from the same pure helpers a list move
-// needs — `reorder` for the permutation, `moveWithin` for the slot offsets — and
-// applies its answer through the same target map a pointer plan uses. The arrows outside
-// a drag stay roving focus, as before.
+// The controller's only input is the runtime pointer tracker, so the keyboard path
+// lives in the component. It uses the pure helpers a list move needs (`reorder` for
+// the permutation, `moveWithin` for the slot offsets) and applies its answer through
+// the same target map a pointer plan uses. Outside a drag the arrows move roving focus.
 //
-// The list is controlled, for the same reason as before: a drag only *shows* a
-// prospective order by transform, and onSortChange tells the host what to render next.
-// Reordering the DOM nodes here was rejected because a host that ignores the callback
-// would find its list reordered anyway.
+// The list is controlled: a drag only *shows* a prospective order by transform, and
+// onSortChange tells the host what to render next. Reordering the DOM nodes in the
+// component would leave a host that ignores the callback with a reordered list anyway.
 //
-// Aria is carried over: role=list, listitem rows, one roving tab stop, and a visually
-// hidden instructions element referenced from the list and every row (the APG pattern).
-// A keyboard move is announced through the platform's live region, or the host's
+// Aria: role=list, listitem rows, one roving tab stop, and a visually hidden
+// instructions element referenced from the list and every row (the APG pattern). A
+// keyboard move is announced through the platform's live region, or the host's
 // `announce`, because a transform is invisible to a screen reader.
-
+//
+// @experimental
 
 /** The axis the list runs along; it decides the axis a gap opens on. */
 export type SortableEngineOrientation = "vertical" | "horizontal";
 
-/** One row's offset from its layout slot, in pixels. The plan's unit, and the tracks'. */
-
-/** What the view needs from a drag: no delta, no order — those are not rendered as attributes. */
-
-/** One keyboard lift: the order it shows, the slot it is on, and the layout it started from. */
-
-/** The imperative surface an adapter exposes, mirroring the old component's. */
+/** The imperative surface an adapter exposes. */
 export interface SortableEngineApi {
   /** The id order currently shown: prospective while dragging, props order otherwise. */
   order(): string[];
@@ -69,42 +49,3 @@ export interface SortableEngineApi {
   /** Ends a drag from outside the inputs, as a route change would. */
   cancel(): void;
 }
-
-
-/**
- * Default duration of a gap closing. Short enough that the eye reads it as the list
- * rearranging rather than as an item travelling; longer would lag the pointer. A host
- * overrides it with `gapDurationMs`.
- */
-/**
- * How long a drop's offsets wait for the host to render the committed order,
- * in frames. The host's update is its own commit, and clearing the offsets in
- * the drop's commit would paint the old layout for a frame — the collapse the
- * drop used to flash. Thirty frames is ~500ms at 60fps: generous for a
- * committed tree, short enough that a host which ignores onSortChange gets
- * its rows back without looking stuck.
- */
-/** The dead band around a slot boundary, as a fraction of the active item's axis size. */
-
-/**
- * The default keyboard contract, in the component's own words. A screen-reader user who
- * lands on a row has no other way to learn that Space lifts it.
- */
-
-/**
- * Visually hidden but still in the accessibility tree: display:none or visibility:hidden
- * can drop the description in some screen readers, and the point of this element is to
- * be an aria-describedby target.
- */
-
-/**
- * Reads the user's motion preference from the platform.
- *
- * The engine's environment is the default, but the component owns the host's override
- * seam (`reducedMotion`), so it resolves the answer here and hands the stage a function.
- */
-
-
-/** The roving-focus step an arrow asks for, along the list's axis. */
-
-

@@ -12,11 +12,9 @@
 //            clicks would let a user act on something that is leaving
 //   closed   hidden or unmounted, inert
 //
-// The dialog, menu, popover and tooltip in this kit each wrote this decision with
-// a different pair of booleans (`open || exiting` for "painted", `exiting` for
-// inert, `hidden: !painted`), and the accordion wrote a third shape with
-// `keepMounted`. The decisions are the same ones; only the host's retention
-// policy differs, which is why `keepMounted` is the single option here.
+// A dialog, a menu, a popover, a tooltip and an accordion make the same
+// decisions; only the host's retention policy differs, which is why
+// `keepMounted` is the single option here.
 //
 // `state` is the phase read the way a stylesheet reads it: a closing panel is
 // already "closed" (that is what its exit animation styles), even though it is

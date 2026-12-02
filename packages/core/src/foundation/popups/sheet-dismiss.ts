@@ -16,8 +16,7 @@
 // bounced back.
 //
 // The number is 40px rather than a fraction of the sheet. "Half the height" is
-// the more satisfying-looking rule, and it is the one Base UI's drawer uses,
-// but a fraction has to be measured against a sheet whose height changes while
+// the more satisfying-looking rule, but a fraction has to be measured against a sheet whose height changes while
 // the finger is on it — the keyboard opens, the phone rotates — so the same
 // gesture dismisses one moment and settles the next. A fixed distance is the
 // same gesture everywhere; a host that wants the fraction passes it as
@@ -29,15 +28,15 @@
  * The travel, in px, that a release has to cover before it closes the sheet.
  *
  * It is the length of a thumb's deliberate push rather than a nudge: below it a
- * sheet settles back, above it the sheet is on its way out.
+ * sheet settles back, above it the sheet closes.
  */
 export const DISMISS_DISTANCE = 40;
 
 /**
  * The speed, in px/ms, that turns a release into a flick.
  *
- * 0.5 is the same number Base UI's drawer and the reference kit use, so a sheet
- * ported from either keeps its feel. Above it, the finger's intent is read from
+ * 0.5 is a common drawer threshold, so a sheet feels like the drawers a user
+ * already knows. Above it, the finger's intent is read from
  * the direction rather than the distance, which is why a 10px flick closes a
  * sheet that a 39px crawl does not.
  */

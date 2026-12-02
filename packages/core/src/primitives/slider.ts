@@ -1,9 +1,7 @@
 // A slider on the headless kernel: one thumb over a range.
 //
-// The geometry and the range maths are the legacy component's own functions
-// (`snap`, `clamp`, `valueFromPointer`), imported rather than copied so the
-// primitive and the view can never report different numbers for the same range.
-// A slider is a value, not only a gesture, so it offers both forms: `value`
+// The geometry and the range maths are pure functions in ./slider-logic
+// (`snap`, `clamp`, `valueFromPointer`). A slider is a value, not only a gesture, so it offers both forms: `value`
 // (controlled) and `defaultValue` (uncontrolled), with every settled change
 // reported through `onChange`.
 //
@@ -480,9 +478,9 @@ export const sliderPrimitive = definePrimitive<
           return { ...(carrier ?? {}), "data-part": "input" };
         },
       },
-      // The value as text. The component never renders it by default; the
-      // reference's composition places it beside the track, so the slot exists
-      // for a host that does. It carries no role and no listener.
+      // The value as text. The component never renders it by default; the slot
+      // exists for a host that places it beside the track. It carries no role
+      // and no listener.
       value: {
         tag: "span",
         selects: (current, opts) => [settleValue(opts.value ?? current.value, opts), rangeOf(opts).min, rangeOf(opts).max],

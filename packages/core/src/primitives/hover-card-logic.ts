@@ -1,14 +1,7 @@
-// The pure logic of the `hover-card` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
 // A hover card: a richer preview that appears next to an anchor after a hover.
 //
-// It sits between the other two panels this batch owns, and the differences are
-// the whole design:
+// It sits between the tooltip and the popover, and the differences are the
+// whole design:
 //
 // - Versus the tooltip: it holds content (a description tree), not a sentence,
 //   and it is a dialog rather than a role="tooltip", because a preview with a
@@ -36,7 +29,8 @@
 // children are only rendered while open: unlike the tooltip's text, they are not
 // part of any accessible description, so there is nothing to keep for the closed
 // state.
-
+//
+// Internal module: not a public subpath.
 
 export type HoverCardStates = "closed" | "open";
 

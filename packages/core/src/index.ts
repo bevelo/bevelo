@@ -1,9 +1,10 @@
-// The public surface of the core package: the kernel, the platform layer, the
-// engines, and the components. Subpath exports (./platform, ./signal, ./button,
+// The root barrel of the core package. It re-exports the kernel, the platform
+// layer, the engines and the components. Each name has the stability of the
+// module it comes from; names re-exported from internal modules follow the
+// component they belong to. Subpath exports (./platform, ./signal, ./button,
 // ...) exist for consumers and adapters that want one module without the rest.
 
 
-// Infrastructure exports restored after the barrel rewrite.
 export {
   atom,
   batch,
@@ -1278,9 +1279,7 @@ export type {
 } from "./primitives/slider-logic";
 
 
-// The same list rebuilt on the engine: one drag space, one controller, one stage per row.
-// It ships beside the old component so a host can adopt it deliberately; the old one is
-// deleted once every host has moved, not before.
+// Sortable list: one drag space, one controller, one stage per row.
 
 export type {
   SortableApi,
@@ -1345,7 +1344,7 @@ export type {
   VirtualListVisibleRange,
 } from "./primitives/virtual-list-logic";
 
-// Anchored overlays: the positioning engine plus the three components built on it.
+// Anchored overlays: popover, tooltip and hover card.
 
 export type {
   PopoverCloseReason,
@@ -1387,8 +1386,8 @@ export type {
 } from "./primitives/drawer-logic";
 
 // The sheet is the family's third configuration: the drawer's edge and drag,
-// with detents, a rubber band and a scroll body of its own. The maths it is
-// wired to is ./foundation/popups' sheet modules, exported further below.
+// with detents, a rubber band and a scroll body of its own. Its maths comes from
+// the sheet modules in ./foundation/popups.
 
 export type {
   SheetDismissReason,
@@ -1536,7 +1535,7 @@ export {
 } from "./primitives/waterfall-logic";
 
 // A waterfall chart: the spans of one distributed trace on a shared time axis.
-// It is not the masonry `waterfall` above — same reference name, different chart.
+// It is not the masonry `waterfall` above — same word, different chart.
 export {
   visibleWaterfallRows,
   waterfallFormat,
@@ -1570,8 +1569,6 @@ export {
 } from "./primitives/token-input-logic";
 
 
-// Attaching: behaviour on markup the host already wrote. The components above own
-// their DOM; this layer is the opposite half of the contract.
 
 
 
@@ -1661,10 +1658,6 @@ export type {
 } from "./primitives/waterfall-logic";
 
 
-// Foundation: the maths a component needs, kept out of the component. Each module
-// is pure except storage (which takes a Storage) — no DOM, no clocks, no randomness.
-// Names a component already exports at the root are not repeated here: the component
-// re-exports the same binding from the foundation module it now imports.
 
 export type {
   CheckboxGroupItem,
@@ -1672,9 +1665,6 @@ export type {
 } from "./primitives/checkbox-group-logic";
 
 
-// Slots: elements a component renders for the host's own content. An adapter
-// fills them (React portals children into one; the web adapter adopts light DOM),
-// which is what lets a React component live inside a kit component.
 
 export type {
   ToolbarButtonItem,
@@ -1685,14 +1675,6 @@ export type {
 } from "./primitives/toolbar-logic";
 
 
-// Foundation: lists — the decisions behind listbox, select, combobox,
-// autocomplete, tree and command menus: where the highlight goes, what is chosen,
-// which rows a query leaves, how a long list is windowed, whether a log follows its
-// end, what an in-place edit is doing and which rows find-in-page can reach. Every
-// export is @experimental until a component ships on it (docs/FOUNDATION-PLAN.md).
-// Names a component already exports at the root (the option-model helpers on
-// ./components/listbox) are not repeated here; the domain's shape is the id-based
-// one in ./foundation/lists.
 
 export type {
   AlertVariant,
@@ -1797,8 +1779,7 @@ export type {
 
 
 // The headless primitive kernel: no view, no DOM. Adapters put the parts on
-// host-owned elements. This coexists with the view-based components above while
-// they migrate.
+// host-owned elements.
 export { definePrimitive } from "./primitive";
 export type {
   OptionKind,
@@ -1853,8 +1834,7 @@ export {
 } from "./primitives/switch";
 
 // Headless primitives: the kernel factories and their Primitive* types. The
-// React and Solid adapters import them from the package root. Generated from
-// packages/core/src/primitives/*.ts; regenerate instead of hand-editing.
+// React and Solid adapters import them from the package root.
 export {
   type PrimitiveAccordionItem,
   type PrimitiveAccordionType,
@@ -2681,8 +2661,7 @@ export {
 } from "./primitives/waterfall";
 
 
-// Kernel details and placement props: formerly reached consumers through the
-// component modules; with the components gone they export from their true homes.
+// Kernel details and placement props, from the modules that define them.
 export {
   resolvePlacement,
 } from "./engines/placement-props";

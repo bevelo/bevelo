@@ -12,7 +12,7 @@
 // it is worth speaking is when an action produced it, and the host says that with
 // its own announcement region.
 //
-// The parts are the view-based component's parts, in its reading order:
+// The parts, in reading order:
 // icon, title, content (where the adapter puts the host's nodes), description,
 // action. Order is not encoded in the slot map — a slot is a name, not a
 // position — so the adapter that renders the default chrome places them; the

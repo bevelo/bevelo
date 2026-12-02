@@ -4,11 +4,11 @@
 // the decision a press makes, the id, the disabled rule and the focus-return
 // rule. The panel itself — its items, keyboard model, layers and positioning —
 // is ./menu's, and the adapter hosts it as a real instance beside this one. That
-// split is deliberate: the kernel has no child instances (plan W2-23), so a
+// split is deliberate: the kernel has no child instances, so a
 // primitive that "mounted a menu" would either duplicate the menu or lie about
 // owning it.
 //
-// Two decisions worth naming, both carried over from the view-based component:
+// Two decisions worth naming:
 //
 // - **A disabled trigger never opens, but always closes.** A stuck panel is
 //   worse than a trigger that cannot reopen, so `toggle()` only refuses the
@@ -209,9 +209,8 @@ export const triggerMenuPrimitive = definePrimitive<
           },
         }),
       },
-      // The element the view-based component appended the hosted panel into.
-      // The panel is portalled, so this stays an empty marker, but the hook is
-      // part of the markup contract.
+      // The marker element for the hosted panel. The panel is portalled, so
+      // this stays empty, but the hook is part of the markup contract.
       "menu-host": {
         tag: "div",
         attrs: (): Record<string, AttrValue> => ({ "data-menu-host": "" }),

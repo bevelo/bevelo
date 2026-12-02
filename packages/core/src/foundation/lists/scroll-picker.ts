@@ -1,9 +1,8 @@
 // A picker that scrolls, like a wheel of hours: the tick nearest the centre is the
 // value, a wheel burst is a gesture that ends in a fling, and the fling settles on the
-// tick it lands nearest. The reference kit binds this to an element — measuring every
-// option's centre, listening for scrollend and pointerup, writing `--picker-offset` —
-// and the measuring half has to exist once per surface, while the arithmetic has to
-// exist once, full stop. What can be wrong in a way a reader notices is the
+// tick it lands nearest. Binding this to an element (measuring every option's centre,
+// listening for scrollend and pointerup, writing `--picker-offset`) has to exist once
+// per surface, while the arithmetic has to exist once, full stop. What can be wrong in a way a reader notices is the
 // arithmetic: which tick is nearest, what a fling settles on, where a wrapped wheel
 // starts again, and which ticks a renderer creates. That is this file; the element
 // keeps the scroll position.
@@ -19,8 +18,7 @@
 // together, and a fling is only a fling because it was fast: both are decided from the
 // timestamps the caller passes, so a test drives a whole gesture without a timer and a
 // server-rendered picker has no clock to install. Rejected alternative: sampling with
-// `performance.now()` inside, which is the reference's shape and is why its picker
-// cannot be tested without a DOM.
+// `performance.now()` inside, which makes the picker untestable without a DOM.
 //
 // Velocity is projected geometrically, with UIScrollView's deceleration: a release at
 // v ticks a second coasts `v/1000 * r/(1-r)` ticks when the velocity keeps a factor
@@ -324,9 +322,8 @@ export interface PickerWheelOptions {
  * fling", and a window would be state the host has to carry and a second source of
  * truth for the direction. A sample in the same millisecond as the last one keeps the
  * previous velocity instead of dividing by zero, and a zero delta resets it, because a
- * wheel that stopped is not still flinging. Rejected alternative: a velocity tracker
- * like the reference's, which exists to smooth a stream of samples the browser already
- * smoothed.
+ * wheel that stopped is not still flinging. Rejected alternative: a velocity tracker,
+ * which exists to smooth a stream of samples the browser already smoothed.
  *
  * Without wrap, the position is clamped to the ends as the samples arrive. Letting it
  * drift past the last tick and snapping back at rest is a visible jump; with wrap it
@@ -375,9 +372,8 @@ export interface PickerRestOptions {
  *
  * The gesture is over when the caller's clock is `settle` milliseconds past the last
  * sample; a clock that went backwards counts as still going, because a picker that
- * settles on a fling that has not ended yet is worse than one that settles late. This
- * is the reference's 120 ms rest timeout, minus the timer the reference needs to know
- * the browser has stopped scrolling.
+ * settles on a fling that has not ended yet is worse than one that settles late. The
+ * caller's clock replaces a timer that waits for the browser to stop scrolling.
  */
 export function pickerRest(
   motion: PickerMotion,
@@ -457,8 +453,7 @@ function radiusOf(input: PickerTicksInput): number {
 
 /**
  * The ticks a renderer creates for a position, each with its distance from the centre
- * in ticks — the number a stylesheet turns into a transform (`--picker-offset` in the
- * reference's markup).
+ * in ticks — the number a stylesheet turns into a transform (`--picker-offset`).
  *
  * A ring of fewer ticks than fit shows each tick once, at its nearest position: two
  * elements for one value would be two DOM nodes claiming one identity. Rejected

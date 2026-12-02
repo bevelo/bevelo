@@ -1,10 +1,3 @@
-// The pure logic of the `otp-input` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
 // A one-time-code input: N single-character fields that behave as one control.
 //
 // The interesting part is not the boxes, it is the focus contract. Typing has to
@@ -25,13 +18,12 @@
 // the same ids should pass `id` for a stable id in server-rendered output. Two
 // instances rendering the same id is a host error — ids must be unique in a
 // document.
-
+//
+// Internal module: not a public subpath.
 
 export const OTP_TYPES = ["numeric", "alphanumeric"] as const;
 
 export type OtpType = (typeof OTP_TYPES)[number];
-
-/** The longest code this input will render; longer props are clamped. */
 
 const NUMERIC = /^[0-9]$/;
 const ALPHANUMERIC = /^[0-9a-zA-Z]$/;
@@ -58,6 +50,4 @@ export function sanitizeOtp(text: string, type: OtpType): string {
   }
   return out;
 }
-
-/** The cell count a length prop asks for, kept finite and sane. */
 

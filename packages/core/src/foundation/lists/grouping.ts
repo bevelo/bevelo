@@ -1,8 +1,7 @@
 // Grouping is a foundation module: a list with headings is the same question
 // twice over. A table of contents buckets rows into their sections; a command
-// palette has headings whose rows a query can empty. The reference kit keeps the
-// bucketing inside its listbox engine, next to filtering, so the two decisions
-// cannot be used apart; here they are separate functions over arrays.
+// palette has headings whose rows a query can empty. Bucketing and filtering are
+// separate functions over arrays, so either can be used without the other.
 //
 // Two shapes, because lists disagree about headings. `groupItems` collects every
 // row under its section wherever it appears in the data, which is what a menu of

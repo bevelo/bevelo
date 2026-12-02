@@ -31,7 +31,7 @@ const key = (instance: SwitchInstance, name: string): KeyboardEvent => {
 };
 
 describe("switch primitive", () => {
-  it("renders the bare control in the reference markup", () => {
+  it("renders the bare control in the stylesheet's markup", () => {
     const instance = switchPrimitive({ ariaLabel: "Wi-Fi" });
     const root = rootOf(instance);
     expect(root.tag).toBe("button");

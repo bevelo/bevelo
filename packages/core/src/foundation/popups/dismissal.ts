@@ -6,8 +6,7 @@
 // component can ask "would this close me" without performing the close. The
 // layer stack supplies the ordering; this module supplies the rules.
 //
-// Three rules are the whole of it, and each replaces something a component
-// currently decides on its own:
+// Three rules are the whole of it:
 //
 // 1. Which layer hears the gesture. Escape goes to the layer that accepts it
 //    (which may be under a decoration); everything else goes to the innermost

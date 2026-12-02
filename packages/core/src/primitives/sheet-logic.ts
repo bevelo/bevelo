@@ -1,5 +1,4 @@
-// The sheet family's shared types, extracted ahead of the legacy component
-// layer's retirement.
+// The sheet family's shared type: why a sheet closed.
 //
 // Internal module: not a public subpath.
 

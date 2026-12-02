@@ -24,7 +24,7 @@ const at = (year: number, month: number, day: number, hour = 0, minute = 0): num
 const HOUR = 3_600_000;
 
 describe("relative days", () => {
-  it("calls the reference day today", () => {
+  it("calls the anchor day today", () => {
     expect(relativeStep(date(2024, 3, 10), date(2024, 3, 10))).toEqual({
       days: 0,
       value: 0,

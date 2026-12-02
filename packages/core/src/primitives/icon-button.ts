@@ -5,7 +5,7 @@
 // button has no prop for — its accessible name, its size, its material and the
 // pressed state of a toolbar toggle.
 //
-// The markup keeps the component's shape so the stylesheet keeps working:
+// The markup the stylesheet selects:
 //
 //   div[data-slot=icon-button-wrapper][data-icon-button][data-size][data-variant]
 //     span[data-icon-button-host]           (display: contents)

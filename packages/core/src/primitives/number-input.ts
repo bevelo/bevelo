@@ -6,20 +6,16 @@
 // anything it cannot parse), and its spinner is impossible to label. Here the
 // text the user sees and the number the host gets are separate: while the field
 // is focused it shows exactly what was typed (`draft`), and parsing, clamping and
-// formatting happen at the commit points the spec names (blur, Enter, a step).
+// formatting happen at the commit points (blur, Enter, a step).
 //
-// Three things the view-based component did to elements are now adapter work,
-// because the kernel has no element:
+// Press-and-hold repeat is adapter work, because the kernel has no element. The
+// primitive owns the step (`api.step`); the adapter binds `createRepeat` to the
+// button's ref and calls it. The click listener ignores pointer presses
+// (`detail !== 0`) because the repeat already stepped.
 //
-// - pressing and holding a step button repeated. The primitive still owns the
-//   step (`api.step`); the adapter binds `createRepeat` to the button's ref and
-//   calls it. The click listener ignores pointer presses (`detail !== 0`) for
-//   exactly the same reason: the repeat already stepped.
-// - stepping while the field was focused replaced its text. `step` clears the
-//   draft, so the field shows the formatted number either way.
-// - the agent contract read and restored the field text. `api.text`/`api.restore`
-//   are that contract; registering it needs an element, so an adapter does that
-//   (see the note in the plan: primitives have no agent registration yet).
+// A step while the field is focused clears the draft, so the field shows the
+// formatted number either way. The agent contract reads and restores the field
+// text through `api.text` and `api.restore`.
 //
 // Bounds are optional. An unbounded input simply never disables its buttons and
 // omits aria-valuemin/max, which is how the ARIA spec describes a spinbutton
@@ -354,8 +350,8 @@ export const numberInputPrimitive = definePrimitive<
         }),
       },
       // The visual control grouping: the field and its two step buttons are one
-      // bordered control, and the reference names it separately from the root so
-      // a host can style the frame without the label.
+      // bordered control, a part separate from the root so a host can style the
+      // frame without the label.
       group: {
         tag: "div",
         selects: () => [],

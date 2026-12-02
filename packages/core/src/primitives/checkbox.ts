@@ -8,11 +8,10 @@
 // because a button's native activation would otherwise turn Enter into a toggle
 // where APG says Space is the key.
 //
-// Markup, in both shapes, is the reference's: `[data-slot="checkbox"]` is the
-// drawn box and holds the `[data-indicator]` mark (and, in the native shape, the
-// input that carries the state); the visible label is outside it, in the
-// `label[data-slot="label"]` row. The ported reference stylesheet clamps the box,
-// so text inside it would be clipped.
+// Markup, in both shapes: `[data-slot="checkbox"]` is the drawn box and holds
+// the `[data-indicator]` mark (and, in the native shape, the input that carries
+// the state); the visible label is outside it, in the `label[data-slot="label"]`
+// row. The stylesheet clamps the box, so text inside it would be clipped.
 //
 // Parts, and why the shape-specific ones are separate (a kernel slot's tag is
 // static, so one part cannot be a `span` in one shape and a `button` in the
@@ -30,14 +29,12 @@
 // `control` as well. The wrapper below picks by shape.
 //
 // The shape is a creation-time choice (`state.asButton`, `state.labelled` are
-// computed from the first options and never written by `sync`), the same rule the
-// view-based component follows: a root tag cannot change across patches without
-// replacing the element and losing focus.
+// computed from the first options and never written by `sync`): a root tag
+// cannot change across patches without replacing the element and losing focus.
 //
 // `indeterminate` is not a plain controlled field. The host's prop is followed
 // when it *changes* (`indeterminateSource` remembers the last one), while a
-// toggle clears the mixed state locally — the same bookkeeping the view-based
-// component does with its `seenIndeterminate`.
+// toggle clears the mixed state locally.
 //
 // @stable
 
@@ -98,7 +95,7 @@ export type PrimitiveCheckboxApi = {
   setChecked(checked: boolean): void;
   getChecked(): boolean;
   getIndeterminate(): boolean;
-  /** The view-based component's names. */
+  /** Aliases of `getChecked` and `getIndeterminate`. */
   checked(): boolean;
   indeterminate(): boolean;
 };
@@ -118,8 +115,7 @@ function buttonAttributes(
     role: "checkbox",
     "data-slot": "checkbox",
     "aria-checked": state.indeterminate ? "mixed" : state.checked ? "true" : "false",
-    // Dead props on a `type=button`, kept because the view-based component
-    // renders them and a host may read them back.
+    // Inert on a `type=button`, written so a host may read them back.
     name: options.name || undefined,
     value: options.value || undefined,
     "aria-disabled": state.disabled ? "true" : undefined,
@@ -131,7 +127,7 @@ function buttonAttributes(
     "data-readonly": state.readOnly ? "" : undefined,
     "data-invalid": state.invalid ? "" : undefined,
     "data-required": state.required ? "" : undefined,
-    // The reference's checked vocabulary: presence is the state.
+    // Presence is the checked state, for the stylesheet's attribute selectors.
     "data-checked": state.checked ? "" : undefined,
     "data-unchecked": state.checked ? undefined : "",
     "data-indeterminate": state.indeterminate ? "" : undefined,

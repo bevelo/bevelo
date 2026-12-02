@@ -1,10 +1,3 @@
-// The pure logic of the `segmented-control` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
 // A segmented control: one choice out of a short row, with a roving tab stop.
 //
 // It IS a single-choice control, unlike toggle-group: exactly one segment is
@@ -18,7 +11,8 @@
 // signal when only `defaultValue` is given. Both paths report through
 // onChange; the controlled path never writes back, so the host's copy stays
 // the single source of truth.
-
+//
+// Internal module: not a public subpath.
 
 /** One segment. */
 export interface SegmentedItem {

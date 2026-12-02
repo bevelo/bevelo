@@ -44,7 +44,7 @@ describe("day rules", () => {
     expect(withinWindow(date(2024, 3, 1), {})).toBe(true);
   });
 
-  it("treats the reference day as neither past nor future", () => {
+  it("treats the anchor day as neither past nor future", () => {
     const today = date(2024, 3, 10);
     expect(isPast(today, today)).toBe(false);
     expect(isFuture(today, today)).toBe(false);
@@ -76,7 +76,7 @@ describe("day policy", () => {
     expect(policy.reasonFor(date(2024, 3, 10))).toBeUndefined();
   });
 
-  it("closes the past and the future relative to the reference day", () => {
+  it("closes the past and the future relative to the anchor day", () => {
     const pastClosed = dayPolicy({ today, past: false });
     expect(pastClosed.reasonFor(date(2024, 3, 9))).toBe("past");
     expect(pastClosed.reasonFor(today)).toBeUndefined();

@@ -4,13 +4,9 @@
 //
 // 1. The placement arithmetic is the popups foundation's: `solvePosition` chooses
 //    the side and the position, and `solveSize` turns the room that side leaves
-//    into the size a stylesheet caps with. This file used to carry its own copy of
-//    that arithmetic — a candidate list, a flip test, two clamps — and three of its
-//    answers disagreed with the solver's: a box with no room above or below fell
-//    over to a perpendicular side no native menu uses, the cross-axis clamp dropped
-//    the anchor-follow, and the main-axis clamp could lift a menu up over its own
-//    trigger. There is one copy now, and it is the foundation's; what stays here is
-//    only the half that needs a document.
+//    into the size a stylesheet caps with. This file holds no copy of that
+//    arithmetic, so every popup flips and clamps the same way; it holds only the
+//    half that needs a document.
 // 2. `positionElement` is the one DOM binding in the engine: it reads the two
 //    rects and the visible viewport, hands them to the solvers, writes the answer
 //    onto the element and keeps it correct while the anchor moves or the floating
@@ -118,8 +114,7 @@ export interface ComputedPosition {
  * The placement and viewport position of a floating element.
  *
  * The answer is `solvePosition`'s; this shape only restates it in the three
- * fields the engine has always reported, because the package's public surface
- * publishes that shape. The viewport is the boundary, so the origin is the
+ * fields the package's public surface publishes. The viewport is the boundary, so the origin is the
  * origin.
  */
 export function computePosition(input: ComputePositionInput): ComputedPosition {

@@ -3,8 +3,8 @@
 // of its own.
 //
 // Three shapes share this module because they are one behaviour with a flag, not
-// three components (the same decision the view-based ./components/menu makes):
-// the panel itself (role=menu), the submenus inside it (separate panels opened
+// three components: the panel itself (role=menu), the submenus inside it
+// (separate panels opened
 // beside their row, by hover intent or by keys) and the checkbox/radio items
 // (menuitems whose aria-checked is the command's state).
 //
@@ -46,7 +46,7 @@
 // ## Why the tree is data, not markup
 //
 // A menu's rows are `items`, not host children, and the kernel cannot render
-// children at all (plan W1-14). So `menuTree()` is a pure function of state and
+// children at all. So `menuTree()` is a pure function of state and
 // options, exported for the adapters: both walk the same tree and call `part()`
 // with the node's index. The address is what keeps two adapters' markup
 // identical without either one owning the tree.
@@ -76,7 +76,7 @@ export type PrimitiveMenuItemKind =
   | "checkbox"
   | "radio";
 
-/** One entry of a menu. The shape `components/menu.ts` ships. */
+/** One entry of a menu. */
 export interface PrimitiveMenuItem {
   /** Reported through onSelect and used to build the item's path key. */
   readonly id: string;
@@ -581,8 +581,7 @@ export const menuPrimitive = definePrimitive<
       highlighted: undefined,
       phase: "idle",
       contextOpen: false,
-      // A menu that mounts open focuses its first row, the view-based
-      // component's first reconcile.
+      // A menu that mounts open focuses its first row.
       pendingFocus: open ? { kind: "panel" as const, key: MENU_ROOT_KEY } : undefined,
     };
   },
@@ -1019,8 +1018,8 @@ export const menuPrimitive = definePrimitive<
             : "menuitem";
       return {
         role,
-        // The kind decides the reference part: a plain row is menu-item, a
-        // checked one is menu-checkbox-item or menu-radio-item.
+        // The kind decides the data-slot: a plain row is menu-item, a checked
+        // one is menu-checkbox-item or menu-radio-item.
         "data-slot":
           node.kind === "checkbox"
             ? "menu-checkbox-item"
@@ -1036,11 +1035,11 @@ export const menuPrimitive = definePrimitive<
         "data-value": node.item.id,
         "aria-disabled": node.disabled ? "true" : undefined,
         "aria-checked": node.checked === undefined ? undefined : node.checked ? "true" : "false",
-        // The reference's presence form of the same checked state.
+        // The presence form of the same checked state, for attribute selectors.
         "data-checked": node.checked === true ? "" : undefined,
         "data-state": node.disabled ? "disabled" : submenu && node.expanded ? "open" : "closed",
         "data-disabled": node.disabled ? "" : undefined,
-        // The reference's name for "the keyboard is on this row".
+        // The stylesheet's hook for "the keyboard is on this row".
         "data-highlighted": !node.disabled && state.highlighted === node.key ? "" : undefined,
         "aria-haspopup": submenu ? "menu" : undefined,
         "aria-expanded": submenu ? (node.expanded ? "true" : "false") : undefined,
@@ -1096,7 +1095,7 @@ export const menuPrimitive = definePrimitive<
           const open = state.open;
           const current = state.phase;
           // The closing panel keeps its rows while it fades; the exit attributes
-          // are what the ported stylesheets animate it with, and `inert` keeps
+          // are what the stylesheets animate it with, and `inert` keeps
           // the dismissed panel out of the keyboard order.
           const painted = open || current === "exiting";
           return {

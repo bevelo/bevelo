@@ -1,9 +1,8 @@
 // Filtering is a foundation module: every list with a query — combobox,
 // autocomplete, command palette, a table of contents — asks the same three
 // questions. Does this row match what was typed, how well, and what counts as the
-// same letter? The reference kit answers them inside its listbox engine, wired to
-// that engine's stores; here they are functions over an array, so a host that only
-// wants "does this label match" does not have to build a list to find out.
+// same letter? Here they are functions over an array, so a host that only wants
+// "does this label match" does not have to build a list to find out.
 //
 // Matching folds case and accents, because a person typing "cafe" expects "Café"
 // and one typing "Café" expects "cafe": the fold happens once per text, at the

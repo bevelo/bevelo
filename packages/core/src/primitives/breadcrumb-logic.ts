@@ -1,10 +1,3 @@
-// The pure logic of the `breadcrumb` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
 // A breadcrumb: the trail from the root to where the user is.
 //
 // The trail is data — pages plus a maximum — because the maths of what survives
@@ -13,10 +6,10 @@
 // show both the root and the current page. A NaN max disables truncation rather
 // than collapsing the trail to nothing.
 //
-// The current page is text with aria-current="page", never a link to itself: the
-// rejected alternative is the reference's link-shaped page with aria-disabled,
-// which is a link that cannot be followed.
-
+// The current page is text with aria-current="page", never a link to itself: a
+// link-shaped page with aria-disabled would be a link that cannot be followed.
+//
+// Internal module: not a public subpath.
 
 export interface BreadcrumbItem {
   /** Reported to onNavigate; not an id in the document. */

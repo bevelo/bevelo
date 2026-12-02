@@ -321,7 +321,7 @@ describe("menu primitive", () => {
       "help",
     ]);
     // `align`'s children are not rows: only a group or a submenu renders its
-    // children, which is the item model the view-based component shipped.
+    // children.
     // Indices are document order across the whole tree, which is what part()
     // addresses.
     expect(commands.map((node) => node.index)).toEqual([0, 1, 2, 3, 4, 5]);

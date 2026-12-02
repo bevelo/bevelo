@@ -1,13 +1,3 @@
-// The pure logic of the `combobox` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
-import { matchesQuery } from "../foundation/lists";
-import type { ListboxOption } from "./listbox";
-
 // A combobox: a text input that filters a listbox in a positioned, portalled
 // panel.
 //
@@ -33,9 +23,11 @@ import type { ListboxOption } from "./listbox";
 // moves the highlight and how far. What is left here is the combobox's own
 // policy — that the displayed label is not a query, when the panel opens, and
 // what a choice fills the field with.
+//
+// Internal module: not a public subpath.
 
-
-
+import { matchesQuery } from "../foundation/lists";
+import type { ListboxOption } from "./listbox";
 
 /** The default filter: the folded substring match filter.ts defines, so "cafe"
  * reaches "Café" and a reader never has to type the accent. */

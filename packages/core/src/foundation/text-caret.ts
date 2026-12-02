@@ -1,9 +1,8 @@
 // Caret arithmetic over the string a field actually holds: which line and column
 // an offset is, where the word under the caret starts and ends, and which offsets
-// a word-wise key should stop at. The reference kit answers this inside its
-// <input> adapter, where the answer can only be read in a browser; here it is a
-// function of the value, so a textarea, a token field's shadow value and a test
-// share one answer without a mounted element.
+// a word-wise key should stop at. It is a function of the value rather than of an
+// <input>, so a textarea, a token field's shadow value and a test share one answer
+// without a mounted element.
 //
 // Offsets are UTF-16 code units, the units `selectionStart` reports and
 // `String.length` counts, so an offset goes back to the field unchanged. Every

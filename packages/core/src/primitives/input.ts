@@ -2,12 +2,12 @@
 //
 // The browser already owns typing, selection and the form value; this primitive
 // adds only the contract around it — the mirrored attributes, the ARIA a host
-// would otherwise repeat, and the two extras the kit promises: Escape-to-clear
-// and Enter-as-a-callback.
+// would otherwise repeat, and two extras: Escape-to-clear and
+// Enter-as-a-callback.
 //
 // The value is a controlled field when the host supplies one, and the primitive
-// keeps its own copy when it does not. The kernel's controlled latch
-// (primitive.ts:296-306) does the bookkeeping; `setValue` reports every change
+// keeps its own copy when it does not. The kernel's controlled latch (the
+// `controlled` list in ../primitive) does the bookkeeping; `setValue` reports every change
 // to `onChange` either way, so a controlled host that refuses a keystroke sees
 // the DOM snap back to the prop it kept.
 //
@@ -21,12 +21,12 @@
 //   control    the `input` itself.
 //   clear      the clear button, `when` clearable and the value is not empty.
 //   clear-icon the `span` inside it that carries the glyph. It is a part of its
-//              own because the kernel has no content slot (plan W1-14): the host
+//              own because the kernel has no content slot: the host
 //              places the `×`, the primitive places the element.
 //
-// Element binding is the adapter's, not the kernel's (plan W1-11 has no element
-// ref yet): focusing the control after a clear, and restoring a controlled
-// field's DOM value in Solid, are wrapper work.
+// Element binding is the adapter's, not the kernel's (the kernel has no element
+// ref): focusing the control after a clear, and restoring a controlled field's
+// DOM value in Solid, are wrapper work.
 //
 // @stable
 
@@ -59,8 +59,8 @@ export type PrimitiveInputOptions = {
   readOnly?: boolean;
   required?: boolean;
   invalid?: boolean;
-  /** The value is known-good: the reference's data-valid state. Invalid wins
-   * when both are set. */
+  /** The value is known-good: the `data-valid` state. Invalid wins when both
+   * are set. */
   valid?: boolean;
   name?: string;
   /** Accessible name when the host has no separate label element. */
@@ -125,7 +125,7 @@ function partState(
   };
 }
 
-/** The control's attributes: the view-based component's, written here once. */
+/** The control's attributes, written here once. */
 function controlAttributes(
   state: PrimitiveInputState,
   options: PrimitiveInputOptions,
@@ -210,9 +210,8 @@ export const inputPrimitive = definePrimitive<
     onClear: "callback",
   },
   controlled: ["value"],
-  // `defaultValue` seeds the state once and is never folded back in, exactly as
-  // the view-based component's own signal was: a later `defaultValue` is not a
-  // value the user has, so it must not overwrite one.
+  // `defaultValue` seeds the state once and is never folded back in: a later
+  // `defaultValue` is not a value the user has, so it must not overwrite one.
   state: (options) => ({ value: options.value ?? options.defaultValue ?? "" }),
   api: ({ get, set, options, emit }) => {
     const report = (next: string): void => {
@@ -257,8 +256,8 @@ export const inputPrimitive = definePrimitive<
         const empty = current.value === "";
         return {
           "data-part": "input-wrapper",
-          // The wrapper groups the control with its clear button, which is the
-          // reference's input-group (its clear button alone is input-clear).
+          // The wrapper groups the control with its clear button, so it carries
+          // the input-group hook (its clear button alone is input-clear).
           "data-slot": "input-group",
           "data-state": empty ? "empty" : "filled",
           "data-disabled": options.disabled === true ? "" : undefined,

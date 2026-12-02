@@ -11,7 +11,7 @@
 
 import { definePrimitive } from "../primitive";
 
-/** The three sizes the ported stylesheet has rules for. */
+/** The three sizes the stylesheet has rules for. */
 export type PrimitiveSpinnerSize = "sm" | "md" | "lg";
 
 export type PrimitiveSpinnerOptions = {

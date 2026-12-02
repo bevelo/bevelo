@@ -1,10 +1,8 @@
 // A meter, as a primitive: a value over a range, measured against
 // low/high/optimum thresholds.
 //
-// The state is computed from the rules the HTML spec gives for `<meter>`,
-// through the same ../foundation/gauge functions components/meter.ts uses, so a
-// meter rendered by a headless adapter cannot disagree with a meter rendered by
-// the legacy view. The rules, in the spec's order:
+// The state is computed through ../foundation/gauge from the rules the HTML
+// standard gives for `<meter>`. The rules, in the standard's order:
 //
 //   1. The low region is values below low, the high region above high, and the
 //      middle region is everything between.

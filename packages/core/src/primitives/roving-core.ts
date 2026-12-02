@@ -6,8 +6,7 @@
 // a key lands on — and the adapter supplies the only DOM part: focusing the
 // element the primitive names.
 //
-// The keyboard contract is the engine's, so the view-based components (Vue,
-// Svelte and Web still mount them) and the primitives cannot drift:
+// The keyboard contract matches the engine's:
 //
 // - exactly one enabled item carries tabindex=0; a group with no enabled item
 //   has no tab stop at all;

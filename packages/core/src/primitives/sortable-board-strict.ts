@@ -1,4 +1,4 @@
-// Experimental strict multi-container sortable slice. The primitive receives
+// A strict multi-container sortable. The primitive receives
 // measured container/item geometry and normalized input as plain facts; the
 // adapter owns elements, pointer capture, measurement and DOM effects.
 //

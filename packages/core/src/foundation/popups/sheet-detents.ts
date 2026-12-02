@@ -8,8 +8,7 @@
 // `sheet-drag`'s business, and a second resolver per axis is how the two start
 // rounding a half-screen differently.
 //
-// Three rules make the numbers a caller can rely on, and each replaces a
-// decision a component currently makes for itself:
+// Three rules make the numbers a caller can rely on:
 //
 // 1. A detent cannot be larger than the sheet. A "100%" detent on a sheet whose
 //    measured content is 380px asks for 800px of sheet that does not exist, and
@@ -36,9 +35,9 @@
  * above 1 is px, and `"content"` is the sheet's own measured size. Fractions are
  * the unit that survives a rotation and a keyboard change; px is the unit a
  * designer writes for a fixed panel; content is the unit a sheet that fits its
- * list needs. The reference kit also accepts `"…rem"`, `"…px"` and `"…%"`
- * strings; those are three spellings of numbers this resolver already takes, and
- * a string parser is a second place for a typo to become a snap point.
+ * list needs. Strings such as `"…rem"`, `"…px"` and `"…%"` are not accepted:
+ * they are three spellings of numbers this resolver already takes, and a string
+ * parser is a second place for a typo to become a snap point.
  */
 export type SheetDetent = number | "content";
 

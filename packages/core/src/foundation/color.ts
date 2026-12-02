@@ -1,5 +1,5 @@
 // Colour is a foundation module: every format, conversion and contrast rule
-// lives here, not in the picker that happened to need it first. Nothing here
+// lives here, not in any one component. Nothing here
 // touches the DOM, so the whole surface is testable with plain values, and a
 // host that only wants "is this text readable on that background" does not have
 // to mount a component.

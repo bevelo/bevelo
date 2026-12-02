@@ -1,7 +1,6 @@
 // Stick-to-bottom is a foundation module: a log that follows its end — a chat
-// streaming a reply, a build output, a terminal — is one decision, and the
-// reference kit's version wraps it around a scroller, a ResizeObserver and a wheel
-// listener. The part that can be wrong in a way a reader notices is the decision
+// streaming a reply, a build output, a terminal — is one decision, usually wrapped
+// in a scroller, a ResizeObserver and a wheel listener. The part that can be wrong in a way a reader notices is the decision
 // itself, so it is asked here as a pure function of the previous state, the
 // distance from the end and what the reader just did.
 //

@@ -1,10 +1,8 @@
 // The four text-entry primitives on the headless kernel.
 //
-// The view-based component tests (input.test.ts, textarea.test.ts,
-// password-input.test.ts, file-input.test.ts) stay where they are: they prove
-// the DOM the legacy path still ships. These prove the kernel half — state, the
-// controlled latch, the event aliases, the parts and (for file-input) the
-// indexed collection — with no element anywhere.
+// These cover the kernel half: state, the controlled latch, the event aliases,
+// the parts and (for file-input) the indexed collection, with no element
+// anywhere.
 
 import { describe, expect, it, vi } from "vite-plus/test";
 import { inputPrimitive } from "../src/primitives/input";

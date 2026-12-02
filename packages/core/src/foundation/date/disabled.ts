@@ -8,11 +8,11 @@
 //
 // Precedence is the order a person can check: the window first (a date outside the
 // allowed range is outside it whatever weekday it is), then the rules relative to
-// the reference day, then the weekend, then the holidays, then the host's own
+// the anchor day, then the weekend, then the holidays, then the host's own
 // rule. First answer wins, so a day that is both a holiday and a Saturday reads as
 // a weekend, which is the one the reader can verify against the cell beside it.
 //
-// A relative rule without a reference day is ignored rather than refused:
+// A relative rule without an anchor day is ignored rather than refused:
 // `past: false` with no `today` has nothing to compare against, and the
 // alternative is a calendar that cannot render until the host supplies a clock
 // reading the component was not going to read either.
@@ -83,7 +83,7 @@ export function withinWindow(day: DayKey, window: DayWindow): boolean {
 }
 
 /**
- * Whether a day is before the reference day.
+ * Whether a day is before the anchor day.
  *
  * "Today" is neither past nor future, which is what makes both functions say
  * false for it: a picker that treats today as past by a millisecond is a picker
@@ -94,7 +94,7 @@ export function isPast(day: DayKey, today: DayKey): boolean {
 }
 
 /**
- * Whether a day is after the reference day.
+ * Whether a day is after the anchor day.
  */
 export function isFuture(day: DayKey, today: DayKey): boolean {
   return compareDays(day, today) > 0;
@@ -106,7 +106,7 @@ export function isFuture(day: DayKey, today: DayKey): boolean {
 export interface DayPolicyOptions {
   /** The allowed window; either end may be open. */
   readonly window?: DayWindow;
-  /** The reference day for `past` and `future`; usually the host's today. */
+  /** The anchor day for `past` and `future`; usually the host's today. */
   readonly today?: DayKey;
   /** Whether days before `today` may be chosen. Defaults to true. */
   readonly past?: boolean;

@@ -1,8 +1,8 @@
 // An autocomplete on the headless kernel.
 //
-// The primitive owns the two facts the view-based component kept in its machine
-// — the committed value and the field's text, each with a controlled prop that
-// wins while it is present — plus the open/closed state, the highlighted
+// The primitive owns two facts, the committed value and the field's text, each
+// with a controlled prop that wins while it is present. It also owns the
+// open/closed state, the highlighted
 // suggestion and the filter. Everything else is a part:
 //
 //   root          the field's box: `data-state`, `data-disabled` and the key
@@ -25,7 +25,7 @@
 //                 that suggestion.
 //   option-label  the row's text box.
 //
-// Three decisions are the component's and are preserved here:
+// Three decisions shape the state:
 //
 // 1. Text and value are separate facts. Typing changes the text (and is reported
 //    through `onInput`); choosing a suggestion changes both (reported through
@@ -34,12 +34,11 @@
 //    everything" rather than filtering by the value that was just picked.
 // 3. `value` and `query` are controlled by presence: a present prop is the
 //    truth, an absent one leaves the state to the primitive. A controlled value
-//    that arrives *changed* also resets the text, exactly as the machine's
-//    `syncValue` guard did — a re-render with the same value does not reset text
-//    the user is typing into.
+//    that arrives *changed* also resets the text. A re-render with the same
+//    value does not reset text the user is typing into.
 //
-// The DOM facts the kernel has no element for stay with the adapter (plan
-// W1-11): focusing the field, keeping the input's `value` property in line with
+// The DOM facts the kernel has no element for stay with the adapter:
+// focusing the field, keeping the input's `value` property in line with
 // a controlled text, and closing on `focusout`. The primitive publishes the
 // intent — `state.focusRequest` bumps when a gesture would have focused the
 // field — and the adapter performs it.
@@ -94,7 +93,7 @@ export type PrimitiveAutocompleteOptions = {
   filter?: AutocompleteFilter | undefined;
   /** Id prefix for the field, popup and listbox; generated when absent. */
   id?: string | undefined;
-  /** The adapter's stable id seed, used when `id` is absent (SSR parity). */
+  /** The adapter's stable id seed, used when `id` is absent, so SSR ids match. */
   idSeed?: string | undefined;
 };
 
@@ -116,7 +115,7 @@ export type PrimitiveAutocompleteState = {
   instanceId: string;
   /**
    * Bumped when a gesture would have focused the field. The adapter performs
-   * the focus; the kernel has no element (plan W1-11).
+   * the focus; the kernel has no element.
    */
   focusRequest: number;
 };
@@ -426,7 +425,7 @@ export const autocompletePrimitive = definePrimitive<
         if (options().disabled === true) {
           return;
         }
-        // The machine records the text even when the query prop controls it: the
+        // The state records the text even when the query prop controls it: the
         // record is the uncontrolled fallback, and the parts read the prop first.
         set({ internalText: next, open: true, active: undefined });
         emit("onInput", next);

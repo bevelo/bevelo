@@ -1,28 +1,26 @@
 // A tree-grid on the headless kernel: a tree flattened into rows, with a column
 // grid laid over them. No DOM.
 //
-// The rows are the same flattened run `../components/tree`'s `flattenTree`
-// produces — tree-grid imports it (through ./tree's re-export of the same
-// function) instead of walking the data again, so the tree and the tree-grid can
-// never disagree about which nodes are visible, what depth a row is at or what
-// "disabled" means (it inherits down a subtree). This is why the two primitives
-// ship together.
+// The rows are the flattened run `flattenTree` from ./tree-logic produces, the
+// same function ./tree uses, so the tree and the tree-grid can never disagree
+// about which nodes are visible, what depth a row is at or what "disabled"
+// means (it inherits down a subtree).
 //
-// Three decisions carried over from the view-based component:
+// Three decisions:
 //
 // - The first column is never data. It always renders the expand/collapse
 //   twisty and the node's label, which is what makes the row a tree row; a
 //   column[0].cell would have nowhere to put the twisty, so it is ignored. The
 //   remaining columns take cell(item) and render nothing when it is absent.
 // - Sorting is not here. The table has sortedBy/sortDirection/onSortChange; the
-//   tree-grid's spec gives it none of those, so a sortable header would be a
+//   tree-grid has none of those, so a sortable header would be a
 //   button that reports nothing. Headers stay static th[scope=col].
 // - Expansion and selection are the host's when it passes expanded/selected, and
 //   internal otherwise, exactly like the tree. The kernel's controlled latch
 //   keeps a local write out of a controlled field; the request is still
 //   reported.
 //
-// The parts are the view-based markup: `root` (table[role=treegrid]), `caption`,
+// The parts: `root` (table[role=treegrid]), `caption`,
 // `head`, `column`/`row`/`cell` (addressed by index, a cell also by its column
 // id), the first column's `tree-cell`/`indent`/`toggle`/`toggle-placeholder`,
 // and the `empty-row`/`empty-cell`/`empty-status` shape an empty grid renders.
@@ -411,8 +409,7 @@ export const treeGridPrimitive = definePrimitive<
       if (next.length === current.length && next.every((entry) => current.includes(entry))) {
         return;
       }
-      // Report-only while the host controls the field, exactly as the
-      // view-based component does.
+      // Report-only while the host controls the field.
       if (options().expanded === undefined) {
         set({ expanded: next });
       }

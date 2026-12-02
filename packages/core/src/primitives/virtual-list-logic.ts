@@ -1,13 +1,3 @@
-// The pure logic of the `virtual-list` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
-import type { VirtualizerAlign } from "@bevelo/virtual";
-import type {} from "../foundation/lists";
-
 // A virtual list: the root is the scroller, and only the rows in view exist in
 // the DOM. The window itself is not this component's maths: foundation/lists'
 // listWindow turns a count, a scroll position, a viewport and a row height into
@@ -26,7 +16,7 @@ import type {} from "../foundation/lists";
 // every row carries aria-setsize (the data count) and aria-posinset (its
 // 1-based position in that set) — that is what lets a screen reader announce
 // "row 4 of 5000" while four rows exist. Rejected: the spacer as the items'
-// wrapper (the first version's markup), which puts a non-list element between
+// wrapper, which puts a non-list element between
 // the list and its items, and aria-rowcount, which is a table/grid attribute
 // no screen reader reads on a list. Rejected alternative: a render prop
 // returning row content, which would make the description tree depend on host
@@ -38,7 +28,11 @@ import type {} from "../foundation/lists";
 // The fixed height is what keeps the window honest: a row that grew with its
 // content would move every row below it and invalidate the range it was rendered
 // for.
+//
+// Internal module: not a public subpath.
 
+import type { VirtualizerAlign } from "@bevelo/virtual";
+import type {} from "../foundation/lists";
 
 /** Where {@link virtualList}'s scrollToIndex puts an item in the viewport. */
 export type VirtualListAlign = VirtualizerAlign;
@@ -51,21 +45,3 @@ export interface VirtualListVisibleRange {
   readonly end: number;
 }
 
-/**
- * A range the binding reported, tagged with the props it was measured under.
- *
- * The tag is the whole point: a range computed for 100 items must not describe a
- * list that now holds 5, and the virtualizer only hears about data changes
- * through the next scroll or resize it sees. Comparing the tag is what lets a
- * prop change re-window immediately, without an effect that would render the
- * window twice.
- */
-
-/**
- * A windowed list.
- *
- * The host owns the data; this component owns which slice of it exists. Rows are
- * empty, fixed-height placeholders keyed by data-index for the host to fill,
- * which is what keeps a windowed list cheap while the content stays the host's
- * business.
- */

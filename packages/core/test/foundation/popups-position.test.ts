@@ -263,10 +263,9 @@ describe("solvePosition", () => {
     }
   });
 
-  it("has replaced the engine's perpendicular fallback: a box with no room stays on its side", () => {
-    // The engine used to answer "right-start" here, beside its trigger. It now
-    // takes solvePosition's answer, so the two agree — the cross-check is that
-    // the wrapper has not re-derived anything.
+  it("keeps a box with no room on its side, as solvePosition does", () => {
+    // The engine takes solvePosition's answer, so the two agree; the
+    // cross-check is that the wrapper has not re-derived anything.
     const noRoom: Rect = { x: 100, y: 0, width: 120, height: 600 };
     const engine = computePosition({
       anchor: noRoom,

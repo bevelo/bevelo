@@ -1,12 +1,3 @@
-// The pure logic of the `table` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
-import type { Child } from "../description";
-
 // A table: the host's rows in typed columns, with one roving row cursor.
 //
 // The component owns exactly one thing — which row carries the tab stop — and
@@ -46,7 +37,10 @@ import type { Child } from "../description";
 //
 // An empty table still renders the header band and a `role="status"` cell, so a
 // screen reader hears "No rows" instead of an unexplained absence of content.
+//
+// Internal module: not a public subpath.
 
+import type { Child } from "../description";
 
 /** What a column renders: plain text, or elements the host built. */
 export type TableCell = Child[] | string;
@@ -94,22 +88,6 @@ export interface TableSort {
   readonly id: string;
   readonly direction: "asc" | "desc";
 }
-
-/**
- * The keys the table's cursor owns. The engine handles all of them: the table is
- * one column of rows, so Left/Right are not movements here and stay the
- * browser's, exactly as before the engine.
- */
-
-/** The elements a press belongs to rather than to the row: a control inside a
- * cell must keep its own click and double click. */
-
-
-/** The alignment a column renders with: explicit first, then the kind's habit. */
-
-/** The inline width a header carries, or undefined when the column is elastic. */
-
-/** A cell as children. A missing cell renders nothing; a string is text. */
 
 /** The selection modes the table offers. */
 export type TableSelectionMode = "none" | "single" | "multiple";

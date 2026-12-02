@@ -2,7 +2,7 @@
 // can help.
 //
 // It is the empty state's layout with an assertive live region and a retry, and
-// it borrows the layout from ../primitives/empty-state rather than repeating it,
+// it borrows the layout from ./empty-state rather than repeating it,
 // so the two screens cannot drift. The rejected alternative was a tone prop on
 // empty-state: a prop that changes the role, the live region and the presence of
 // a button is three decisions wearing one name.

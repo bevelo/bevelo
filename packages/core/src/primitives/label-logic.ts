@@ -1,19 +1,13 @@
-// The pure logic of the `label` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
-import type { Description } from "../description";
-
 // A label: the words beside a control, a required marker, and the one
 // behaviour a label element needs that the browser does not give away — a click
 // must not reach a disabled control.
 //
 // The same element is rendered by `field`, so the association (`for`), the
 // required marker's aria-hidden and the disabled guard are written once, here.
+//
+// Internal module: not a public subpath.
 
+import type { Description } from "../description";
 
 /** Everything a `<label>` element needs, whether it is this component's root or
  * a field's caption. */
@@ -27,9 +21,9 @@ export interface LabelPartsOptions {
   readonly required: boolean;
   readonly disabled: boolean;
   /**
-   * The reference slot name this label answers to. A standalone label is
+   * The data-slot name this label answers to. A standalone label is
    * `label`; the same element inside a field is the field's caption, which the
-   * ported stylesheets select as `field-label`.
+   * stylesheet selects as `field-label`.
    */
   readonly slot?: string;
   /** The part name the label carries, when its owner publishes one (a field's

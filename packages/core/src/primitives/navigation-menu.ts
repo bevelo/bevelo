@@ -15,7 +15,7 @@
 //   the host supplies it; the kernel's controlled latch keeps a local write out
 //   and `onOpenChange` still fires, so a controlled host sees the same event
 //   stream as an uncontrolled one. A value that names no section leaves the
-//   viewport and the indicator closed, exactly as the view-based component did.
+//   viewport and the indicator closed.
 // - **Hover intent.** A pointer open runs through the injected `schedule`
 //   function (the frozen overlay clock from ./tooltip), so a host can share one
 //   clock across overlays and a test can move time without waiting. Leaving the
@@ -34,7 +34,7 @@
 //   panel per section (present but hidden while closed, so aria-controls always
 //   resolves), the shared viewport and the indicator under the open trigger.
 //
-// What it does not own, because the kernel has no element (plan W1-11): moving
+// What it does not own, because the kernel has no element: moving
 // DOM focus, the portal, the position binding, the viewport and indicator
 // measurements and the ResizeObserver. The adapters do those on the nodes they
 // render, and report nothing back: every attribute above is a function of the

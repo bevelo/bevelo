@@ -1,15 +1,3 @@
-// The pure logic of the `carousel` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
-import {} from "@bevelo/dnd";
-import {} from "../foundation/number";
-import type { Child } from "../description";
-import type {} from "../description";
-
 // A carousel: slides on one axis, moved by arrows, dots, the keyboard, a swipe
 // and an optional timer.
 //
@@ -69,22 +57,15 @@ import type {} from "../description";
 //
 // Slides are host content, one Child per slide, taken positionally: rendering a
 // callback per slide would make the description tree depend on host data.
+//
+// Internal module: not a public subpath.
 
+import {} from "@bevelo/dnd";
+import {} from "../foundation/number";
+import type { Child } from "../description";
+import type {} from "../description";
 
-/** How long one slide takes to travel, in milliseconds. */
-
-/**
- * Pixels a press may travel along the slides' axis before the gesture is
- * committed. Eight is this component's policy for “a swipe is deliberate”,
- * handed to the foundation's session rather than re-implemented as a distance
- * test here.
- */
-
-/** Percent of travel one drag may give the track: one whole slide, either way. */
-
-/** The session's phase rule is the foundation's; only the distance is this file's. */
-
-/** Why the index changed; reported to no callback today, kept for hosts that
+/** Why the index changed. No callback reports it; it is named for hosts that
  * want to mirror the component's vocabulary in their own analytics. */
 export type CarouselReason =
   | "next"
@@ -109,30 +90,9 @@ export interface CarouselApi {
   isPlaying(): boolean;
 }
 
-
-/** Why autoplay is holding still; each reason is added and removed on its own. */
-
-
-
-/** The user's motion preference, read once per motion start. */
-
-
-/**
- * What the pointer has told us so far.
- *
- * The session is the gesture's phases and its value (the track's percent):
- * pending until the pointer travels past the slop, active while the slides
- * follow it, and cancelled when the axis decision gives the gesture to the
- * page. `basePercent` is the percent the track had when the gesture took over,
- * which every move is measured from, so a press during an animation takes over
- * where the animation had reached instead of jumping to where it started.
- */
-
 /** How many slides there are: the declared count, else the supplied children. */
 export function carouselSlideCount(slideCount: number, children: readonly Child[]): number {
   const declared = Number.isFinite(slideCount) ? Math.floor(slideCount) : 0;
   return declared > 0 ? declared : children.length;
 }
-
-/** The arrow glyph: an inline chevron, decorative, so the button name is its aria-label. */
 

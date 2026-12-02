@@ -113,8 +113,8 @@ export function createInlineEdit(options: InlineEditOptions): InlineEditBinding 
   let releaseInput: (() => void) | undefined;
   let origin: HTMLElement | undefined;
   let inputHolder: HTMLElement | null = null;
-  let saveTicket = 0;
-  let pendingSave: { readonly ticket: number } | undefined;
+  let saveCount = 0;
+  let pendingSave: { readonly attempt: number } | undefined;
   let disposed = false;
 
   function invalidateSave(): void {
@@ -148,9 +148,9 @@ export function createInlineEdit(options: InlineEditOptions): InlineEditBinding 
     restoreFocus();
   }
 
-  function settleSave(ticket: number, accepted: boolean): void {
+  function settleSave(attempt: number, accepted: boolean): void {
     const pending = pendingSave;
-    if (disposed || pending === undefined || ticket !== pending.ticket) return;
+    if (disposed || pending === undefined || attempt !== pending.attempt) return;
     const reason = phase.kind === "editing" && phase.saving !== null ? phase.saving : undefined;
     pendingSave = undefined;
     apply({ kind: "settle", accepted });
@@ -165,8 +165,8 @@ export function createInlineEdit(options: InlineEditOptions): InlineEditBinding 
     reason: InlineEditEndReason,
     event: Event | undefined,
   ): void {
-    const ticket = ++saveTicket;
-    pendingSave = { ticket };
+    const attempt = ++saveCount;
+    pendingSave = { attempt };
     const details: InlineEditCommitDetails = {
       reason,
       ...(event === undefined ? {} : { event }),
@@ -175,16 +175,16 @@ export function createInlineEdit(options: InlineEditOptions): InlineEditBinding 
     try {
       result = options.commit(id, text, details);
     } catch (error) {
-      settleSave(ticket, false);
+      settleSave(attempt, false);
       throw error;
     }
     if (typeof result === "boolean") {
-      settleSave(ticket, result);
+      settleSave(attempt, result);
       return;
     }
     void result.then(
-      (accepted) => settleSave(ticket, accepted),
-      () => settleSave(ticket, false),
+      (accepted) => settleSave(attempt, accepted),
+      () => settleSave(attempt, false),
     );
   }
 

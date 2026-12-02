@@ -1,11 +1,3 @@
-// The pure logic of the `toast` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
-
 // Toasts: a host-owned list of transient messages, announced by their own live
 // region and removed on a timer the host supplies.
 //
@@ -36,7 +28,8 @@
 //
 // The region is portalled so an ancestor's `overflow: hidden` or stacking
 // context cannot clip it.
-
+//
+// Internal module: not a public subpath.
 
 /** How a message is announced and styled. */
 export type ToastStatus = "info" | "success" | "error" | "warning";
@@ -84,13 +77,4 @@ export interface ToastApi {
   /** Removes a message and reports it, exactly like its close button. */
   dismiss(id: string): void;
 }
-
-/** The one true promise both a function handle and an object handle satisfy. */
-
-/** The status glyph: a 16px stroke icon, decorative — the live region's text is
- * the announcement, so the mark is hidden from the tree. */
-
-/** The remaining-time ring on an action toast: a circle that depletes over the
- * message's own duration, paused with the dismiss timer while the region is
- * hovered or focused (the stylesheet keys the pause off data-expanded). */
 

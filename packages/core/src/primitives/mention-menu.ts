@@ -1,21 +1,20 @@
 // A mention menu on the headless kernel: the match, the rows and the insertion,
 // with no element of its own.
 //
-// The view-based component derives everything from the field: every input, caret
-// move and focus re-reads the text before the caret, so the menu cannot stay open
-// over a word that is no longer there. That derivation is this primitive's state
-// machine. What it owns:
+// Everything derives from the field: every input, caret move and focus re-reads
+// the text before the caret, so the menu cannot stay open over a word that has
+// been deleted. That derivation is this primitive's state machine. What it owns:
 //
 // - **The match.** `findMentionMatch`, `replaceMention`, `defaultMentionInsert`
-//   and `defaultMentionFilter` are the view-based module's own functions
-//   (`./components/mention-menu`), re-used unchanged so the two implementations
-//   cannot disagree about a word boundary, a range or the default insertion.
+//   and `defaultMentionFilter` live in ./mention-menu-logic and are imported,
+//   so every caller agrees about a word boundary, a range or the default
+//   insertion.
 // - **The open value and its report.** A successful derivation opens, and an
 //   empty one closes; `onOpenChange` fires once per real transition. Escape
 //   records the trigger's start as dismissed and shifts that offset through later
 //   edits, so typing on inside a declined word stays closed while deleting the
 //   trigger reopens it.
-// - **The active row.** The listbox option model (`./components/listbox`) decides
+// - **The active row.** The listbox option model (./listbox-logic) decides
 //   which rows a query leaves, where a step goes and which row is disabled, exactly
 //   as select and combobox do. The highlight is the item's id, so a filter that
 //   reorders nothing but hides rows keeps it.
@@ -26,14 +25,14 @@
 //   item rows with their icon/label/hint, group wrappers and their labels, the
 //   rule between groups, the empty row and the polite status region.
 //
-// What it does not own, because the kernel has no element (plan W1-11): writing
+// What it does not own, because the kernel has no element: writing
 // the field's value, measuring the caret, the anchor, the position binding, the
 // portal and the dismissal layer. The adapters do those on the nodes they render:
 // `typeText`/`syncCaret`/`hostText` carry the field's text and caret in, and
 // `commitToken`/`focusToken` carry the write and the focus back out. That split is
 // why `text` is *live* state rather than a mirror of the controlled prop: the
 // field is what the user is editing, and the prop is applied by the adapter when
-// it changes (the same hybrid the view-based component documents).
+// it changes.
 //
 // Option ids are derived from the position in the host's array, not from the
 // visible order, so a filtering query keeps an option's id stable. The seed comes
@@ -684,8 +683,8 @@ export const mentionMenuPrimitive = definePrimitive<
           "aria-autocomplete": "list",
           "aria-haspopup": "listbox",
           "aria-expanded": live ? "true" : "false",
-          // The listbox only exists while the panel is open, so the reference to
-          // it is only present then (select and combobox do the same).
+          // The listbox only exists while the panel is open, so the id reference
+          // to it is only present then (select and combobox do the same).
           "aria-controls": live ? listboxId : undefined,
           "data-part": "input",
           "data-slot": "trigger-menu-input",
@@ -796,9 +795,8 @@ export const mentionMenuPrimitive = definePrimitive<
         when: () => live,
         state: () => ({ count: entries.length }),
         attrs: (): Record<string, AttrValue> => ({
-          // The panel is the listbox, following the reference's markup where the
-          // content element is the listbox; the scroll container between it and
-          // the rows is structural.
+          // The panel is the listbox: the content element carries the role, and
+          // the scroll container between it and the rows is structural.
           role: "presentation",
           "data-part": "list",
           "data-slot": "trigger-menu-list",

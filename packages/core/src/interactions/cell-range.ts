@@ -2,7 +2,7 @@
 //
 // `createCellRange` owns only the *selection rect* — the anchor cell, the
 // cell the pointer currently covers, and the `CellRange` between them.
-// The maths (`cellBounds`, TSV copy/paste) already lives in
+// The maths (`cellBounds`, TSV copy/paste) lives in
 // `foundation/cells`; focus movement stays with `engines/grid`; marking
 // the covered cells is the host's render, fed by the `range` signal.
 //

@@ -1,10 +1,3 @@
-// The pure logic of the `kbd` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
 // A keyboard key, or a chord of keys.
 //
 // The element is a real kbd, the only element a reader is told is a key. A chord
@@ -16,5 +9,5 @@
 //
 // Keys are text, never markup: a host that wants an icon in a keycap puts it in
 // children and loses the chord form.
-
-
+//
+// Internal module: not a public subpath.

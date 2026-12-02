@@ -12,7 +12,7 @@
 // The defaults (`DEFAULT_OFFSET`, `DEFAULT_PADDING`, `DEFAULT_ARROW_PADDING`)
 // are deliberately not published: the positioning engine already exports two of
 // them, and a second public constant holding the same number is the drift this
-// layer exists to remove. They become aliases when the engine adopts the solver.
+// layer exists to remove.
 //
 // @stable
 

@@ -9,16 +9,16 @@
 // places AvatarImage itself) keeps the same behaviour as the whole one.
 //
 // What the kernel cannot do is render the fallback's text: SlotDefinition has
-// no children (plan W1-14), so a wrapper supplies `initials(name)` as the
+// no children, so a wrapper supplies `initials(name)` as the
 // part's content. The api exposes the same string so both surfaces agree.
 //
 // `parts` selects the composed shape: both parts render, each carrying its own
 // `hidden` flag, because the host placed both and neither may vanish. The
 // whole shape renders only the one that is on screen.
 //
-// The data model (`initials`, `AvatarStatus`, `AvatarSize`) lives in the
-// view-based component until that component is retired; importing it keeps one
-// definition of the initials rule and one union of statuses.
+// The data model is imported, not copied: `initials` from ../foundation/text and
+// `AvatarStatus`/`AvatarSize` from ./avatar-logic, so there is one initials rule
+// and one union of statuses.
 //
 // @stable
 
@@ -107,8 +107,7 @@ export const avatarPrimitive = definePrimitive<
     const declared = options.status;
     // A different source is a new attempt; a host-declared status is a
     // correction of the current one. Both arrive as options, so both are folded
-    // here; the src reset wins when the two change together, as it does in the
-    // view-based component.
+    // here; the src reset wins when the two change together.
     if (declared !== state.declared) {
       return {
         declared,

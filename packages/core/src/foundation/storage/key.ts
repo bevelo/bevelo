@@ -4,7 +4,7 @@
 // makes them different keys, and the join has to be unambiguous — a plain
 // namespace + ":" + key collides exactly when a namespace or a key contains a
 // colon ("a" + "b:c" and "a:b" + "c" are both "a:b:c"), which is the kind of
-// collision a support ticket describes as "the theme reset itself".
+// collision a user describes as "the theme reset itself".
 //
 // So both parts are escaped before they are joined: a percent and the separator
 // become %25 and %3A, and the first *unescaped* colon is the boundary. Escaping is

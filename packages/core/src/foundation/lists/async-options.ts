@@ -1,10 +1,9 @@
 // Remote options: the state machine behind a combobox whose list comes from a
 // request. A text is typed, typing pauses, one request runs, a later text makes it
-// stale, an answer lands — and only the answer to the newest text may land. The
-// reference kit ships this as `createAsyncOptions`, a store that owns a
-// `setTimeout`, an `AbortController` and a listener set; that version cannot be
-// tested without fake timers, cannot live inside a framework's own store, and cannot
-// be handed a clock by a test that wants to watch a debounce from the outside.
+// stale, an answer lands — and only the answer to the newest text may land. A store
+// that owns a `setTimeout`, an `AbortController` and a listener set cannot be tested
+// without fake timers, cannot live inside a framework's own store, and cannot be
+// handed a clock by a test that wants to watch a debounce from the outside.
 //
 // So this is a reducer. The host supplies the loader, schedules the wake-up and owns
 // the abort controller; the machine says what to request and what to abandon. Time

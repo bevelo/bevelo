@@ -6,12 +6,9 @@
 // gaps testable with plain numbers, and it is why nothing here measures: an
 // item's height is a prop, not something read from the DOM.
 //
-// The legacy module (components/waterfall.ts) still exports the same four pure
-// functions for the view-based component the other adapters use. They are
-// reproduced here rather than imported so the primitive path can outlive that
-// module; the primitive test pins this copy against the legacy one on the cases
-// that matter (ties, zero heights, non-integer columns), so the two cannot drift
-// without a failure.
+// ./waterfall-logic exports the same four pure functions; the two copies must
+// stay in step on the cases that matter (ties, zero heights, non-integer
+// columns).
 //
 // A primitive owns no element, so the scroll half is an explicit seam:
 //
@@ -26,7 +23,7 @@
 //
 // Virtualisation is deliberately absent: every item renders so the layout is
 // inspectable and the visible-set callback has something real to report.
-// Composing it with @bevelo/virtual later means rendering the window's slice and
+// Composing it with @bevelo/virtual means rendering the window's slice and
 // keeping `layoutWaterfall` as the position source; the two do not conflict,
 // because both express position as absolute top/height.
 //
@@ -246,8 +243,8 @@ export const waterfallPrimitive = definePrimitive<
     let viewport: WaterfallViewportChannel | undefined;
     let frame: number | null = null;
     let lastReported: string | undefined;
-    // The host's scheduler when it gave one, else the same frame driver the
-    // view-based component creates: scroll coalescing is one frame either way.
+    // The host's scheduler when it gave one, else an own frame driver: scroll
+    // coalescing is one frame either way.
     const ownScheduler = createScheduler();
 
     const scheduler = (): Scheduler => options().scheduler ?? ownScheduler;
@@ -399,8 +396,8 @@ export const waterfallPrimitive = definePrimitive<
         bind: bindWaterfallRoot,
         on: scrollListener,
       },
-      // The component's own name for the same element, kept so the exported
-      // `WaterfallContainer` still resolves to a real part.
+      // A second part name for the same element, so the exported
+      // `WaterfallContainer` resolves to a real part.
       container: {
         tag: "div",
         role: "list",

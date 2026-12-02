@@ -1,7 +1,5 @@
-// The pure logic of the `resizable` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
+// The shared types of the resizable panel group: panels sized in percent of the
+// group's length, laid out along one axis.
 //
 // Internal module: not a public subpath.
 

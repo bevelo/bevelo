@@ -6,9 +6,9 @@
 // tree. There is no content slot: the word (or the host's nodes) is the
 // wrapper's children, because SlotDefinition cannot carry text.
 //
-// The variant union is repeated here rather than imported from the view-based
-// component, so this module does not depend on a definition that is on its way
-// out; the two lists are pinned by the same public type and by tests.
+// The variant union repeats `BADGE_VARIANTS` from ./badge-logic rather than
+// importing it, so this module depends only on the kernel; the two lists are
+// pinned by the same public type and by tests.
 //
 // @stable
 

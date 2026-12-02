@@ -3,9 +3,7 @@
 // The rules a chosen file and a dropped file are judged by have to be the same
 // lines of code, or the two paths drift and a file is refused by the picker and
 // accepted by the drop zone. They live here so the primitive can state them
-// once. (`components/file-input.ts` still carries its own copy for the
-// view-based path Vue/Svelte/Web use until they migrate; the two are kept
-// identical by test, and the legacy copy goes when the component does.)
+// once.
 //
 // Nothing here touches a DOM global: a `File` is read through the properties it
 // has (name, size, type) and a list is read by index, so the module stays pure.

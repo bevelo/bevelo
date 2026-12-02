@@ -1,6 +1,6 @@
 // Windowing is a foundation module: which slice of a long list exists is the same
-// arithmetic for a table, a chat transcript, a command palette and a picker, and
-// the reference kit's virtualizer is that arithmetic wrapped around a measured DOM.
+// arithmetic for a table, a chat transcript, a command palette and a picker, and a
+// virtualizer is that arithmetic wrapped around a measured DOM.
 // What a component actually decides is a pure question — how many rows, how tall
 // each one is, where the scroller is, how tall the viewport is — so it is asked
 // here, with no element and no observer involved.

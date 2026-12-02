@@ -6,10 +6,9 @@
 // configurations differ in what they add to the panel (a side and a size, a
 // detent) and in which dismissal reasons they can report (`swipe`, `drag`).
 // Keeping the shared half here is what stops a drawer's `aria-modal` and a
-// dialog's from drifting apart; it is the primitive counterpart of
-// `setupDialog`, which the view-based family still uses.
+// dialog's from drifting apart.
 //
-// What is *not* here, because the kernel has no element (plan W1-11):
+// What is *not* here, because the kernel has no element:
 //
 // - the layer entry, the inert page, the scroll lock, the focus trap, the focus
 //   hand-back and the dismissals. `pushLayer`, `bindDismissals`, `trapFocus` and
@@ -37,11 +36,7 @@ import type { DismissReason } from "@bevelo/runtime";
 import type { AttrValue } from "../description";
 
 /**
- * The family's reasons, the same union `components/dialog` reports.
- *
- * Written here rather than imported from the component so a primitive does not
- * depend on a view-based module; the members are identical, so a handler typed
- * with either name is assignable to the other.
+ * The reasons every configuration of the family can report.
  */
 export type DialogFamilyReason = DismissReason | "close-press" | "imperative";
 
@@ -132,8 +127,8 @@ export function createDialogFamilyApi<
     const controlled = context.options().open;
     if (controlled !== undefined) {
       // The host owns the value, so every request is reported — even one that
-      // matches what the host already sent. That is the view-based family's
-      // rule, and a host that counts requests relies on it.
+      // matches what the host already sent. A host that counts requests relies
+      // on it.
       report(target, reason);
       return;
     }

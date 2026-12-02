@@ -1,8 +1,8 @@
 // Resizing a box by one of its eight grips: a cropper's frame, a dashboard
-// widget, a window, a shape on a canvas. The reference kit folds this maths, the
-// pointer session that feeds it and the announcement it makes into one primitive;
-// here it is a function over a start box, a grip and a delta, so a component can
-// ask what a gesture would produce without starting one.
+// widget, a window, a shape on a canvas. It is a function over a start box, a
+// grip and a delta, apart from the pointer session that feeds it and the
+// announcement it makes, so a component can ask what a gesture would produce
+// without starting one.
 //
 // The one rule that makes the arithmetic non-obvious: **the edge or corner the
 // grip does not touch never moves**. A west grip changes the left edge and the

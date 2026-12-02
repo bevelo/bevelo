@@ -3,10 +3,8 @@
 // Decorative and semantic separators are different things, not a flag on one
 // thing: a decorative line is removed from the accessibility tree entirely
 // (role=none and no ARIA), while a semantic one is exposed as a separator and
-// needs a name when it is not obvious from context. The attributes are the ones
-// components/separator.ts has always emitted, moved here so an adapter can put
-// them on the host's own element; that file stays for the Vue/Svelte/Web
-// adapters until they migrate.
+// needs a name when it is not obvious from context. An adapter puts these
+// attributes on the host's own element.
 //
 // @stable
 

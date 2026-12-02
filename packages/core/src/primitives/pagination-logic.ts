@@ -1,10 +1,3 @@
-// The pure logic of the `pagination` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
 // Pagination: a labelled nav of page buttons, with ellipses, a roving tab stop
 // and a controlled page.
 //
@@ -19,7 +12,8 @@
 // while Previous/Next stay ordinary tab stops at either end of the list — a
 // screen reader user can reach them by Tab, and arrowing between numbers does
 // not land on a button that leaves the page.
-
+//
+// Internal module: not a public subpath.
 
 /** A page number in the rendered range. */
 export interface PaginationPageItem {
@@ -132,14 +126,4 @@ export function paginationRange(
     ...pages(count, count),
   ];
 }
-
-/**
- * The two names every step button carries: `data-part` is this kit's name for
- * the element, `data-slot` is the reference stylesheet's.
- *
- * They live in tables rather than in a ternary inside the view because the
- * selector audit reads the component sources as text: a name computed from a
- * variable reads as a part nobody emits. Two literals, one per step, are the
- * whole reason this table exists.
- */
 

@@ -1,25 +1,20 @@
 // The tree's shape as data. A nested data set becomes one flat run in draw order
 // with each node's parent, depth, place and whether it can open; a set of expanded
 // ids turns that run into the rows a renderer creates; and the moves between those
-// rows — parent, child, sibling — are steps over the same array. tree.ts already
-// carries a private `flattenTree` for the middle of that, and tree-grid imports it
-// so the two cannot disagree; this is the version a host can use for a menu, an
-// outline or a collection-view, and the one that grows the links tri-state
+// rows — parent, child, sibling — are steps over the same array. A host can use it
+// for a menu, an outline or a collection-view, and it carries the links tri-state
 // checks need (ancestors, descendants, inherited disabled).
 //
 // Three decisions shape the file.
 //
 // The collection is plain data with maps, not a getter object. "The parent of this
-// id" is asked once per visible row per frame, and a map read says what it costs; the
-// reference's `createTreeCollection` returns methods, which reads the same at the
-// call site while hiding both the cost and the fact that a test can compare two
-// collections. Rejected alternative: closures over the data.
+// id" is asked once per visible row per frame, and a map read says what it costs.
+// Rejected alternative: closures over the data, which read the same at the call site
+// while hiding both the cost and the fact that a test can compare two collections.
 //
 // A node is expandable when it *declares* children, empty ones included. A branch
 // whose children arrive from a request declares `children: []` and still draws a
-// twisty; the tree component's `children.length > 0` rule is the one behaviour that
-// changes when it moves onto this module. It is also why an empty branch checks like
-// a leaf (see tree-checked).
+// twisty. It is also why an empty branch checks like a leaf (see tree-checked).
 //
 // Expanding an id expands its ancestors with it. An id in the set under a collapsed
 // parent is never drawn, so a search result, a restored value or an imperative "open

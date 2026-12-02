@@ -1,8 +1,5 @@
 // The accessible name computation, as a function of a described element rather
-// than of a live one. The kit's a11y.ts held a deliberate subset — no mixed-content
-// concatenation, contents for every element regardless of role, a labelledby target
-// read as textContent — and every consumer that needed more wrote its own. This is
-// the computation (https://www.w3.org/TR/accname-1.2/#computation-steps) with the
+// than of a live one. This is the computation (https://www.w3.org/TR/accname-1.2/#computation-steps) with the
 // sources a component actually uses, so the agent, the testing toolkit and a
 // component's own warning can agree on the answer.
 //

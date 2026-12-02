@@ -1,12 +1,3 @@
-// The pure logic of the `autocomplete` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
-import { filterItems, matchesQuery } from "../foundation/lists";
-
 // An autocomplete: a text field with a suggestion list, for a value the host
 // already has as plain strings.
 //
@@ -29,7 +20,7 @@ import { filterItems, matchesQuery } from "../foundation/lists";
 //    the field shows after a choice.
 //
 // Home/End follow the same split: they are the caret's keys until the popup is
-// open, and only then do they move the highlight (the combobox rule, bug #6).
+// open, and only then do they move the highlight (the combobox rule).
 //
 // Closing on blur is handled with focusout and the popup swallows pointerdown so
 // a click on a suggestion cannot blur the input before the click lands. The
@@ -41,7 +32,10 @@ import { filterItems, matchesQuery } from "../foundation/lists";
 // which key moves the highlight, how far, and when Home/End stop being the
 // caret's. This file decides what the field means — text vs value, and that the
 // text's own value is not a query.
+//
+// Internal module: not a public subpath.
 
+import { filterItems, matchesQuery } from "../foundation/lists";
 
 /** Decides whether an option matches the typed text. */
 export type AutocompleteFilter = (option: string, query: string) => boolean;
@@ -62,14 +56,14 @@ export function filterOptions(
     return [...options];
   }
   // The default is filter.ts' match; a host's predicate is asked the query as it
-  // was typed, which is the contract this function has always had.
+  // was typed.
   return filter === defaultAutocompleteFilter
     ? filterItems(options, needle, (option) => option)
     : options.filter((option) => filter(option, query));
 }
 
-/** Why the popup opened or closed, reported in no callback today; kept named so
- * a host's own analytics can mirror the component's vocabulary. */
+/** Why the popup opened or closed. No callback reports it; it is named so a
+ * host's own analytics can mirror the component's vocabulary. */
 export type AutocompleteReason =
   | "focus"
   | "input"

@@ -29,9 +29,8 @@
 // the new `activeId`. That split also keeps the host's elements the only ones
 // that ever receive focus.
 //
-// RTL is the one behaviour the view-based component had that this cannot
-// reproduce without DOM: the roving engine read the computed direction to swap
-// the horizontal arrows. A headless primitive has no element to ask, so the
+// RTL needs DOM: swapping the horizontal arrows means reading the computed
+// direction. A headless primitive has no element to ask, so the
 // horizontal pair is left-to-right; a host that needs the swap flips the
 // `orientation` it passes or handles the keys itself.
 //
@@ -208,8 +207,7 @@ export const checkboxGroupPrimitive = definePrimitive<
           set({ selected: ids });
         }
         emit("onChange", ids);
-        // Clicking a box also makes it the tab stop, as a pointer focus does in
-        // the view-based component.
+        // Clicking a box also makes it the tab stop, as pointer focus does.
         setActive(id);
       },
       setActive,
@@ -268,7 +266,8 @@ export const checkboxGroupPrimitive = definePrimitive<
     };
 
     return {
-      // The group element. `data-part="group"` keeps the reference slot name.
+      // The group element. `data-part="group"` is the slot name the stylesheet
+      // selects.
       root: {
         tag: "div",
         role: "group",

@@ -52,8 +52,8 @@ export interface Preview<T> {
 }
 
 /**
- * Creates the preview state. DOM-free — safe inside `setup()` during
- * `describe()` (SSR) and inside `create()` before mount.
+ * Creates the preview state. DOM-free, so it is safe during server rendering
+ * and before an instance mounts.
  */
 export function createPreview<T>(options: PreviewOptions<T> = {}): Preview<T> {
   const candidate = atom<T | undefined>(undefined);

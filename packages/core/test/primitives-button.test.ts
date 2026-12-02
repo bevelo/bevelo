@@ -1,11 +1,6 @@
 // The button family's primitive contract: the machine, the alias, the two
 // attribute renders, and the structural parts of an icon button, an input group
 // and a button group. These are kernel tests — no adapter, no host elements.
-//
-// The legacy component tests (button.test.ts, icon-button.test.ts,
-// input-group.test.ts) stay green beside these: they cover the view for
-// Vue/Svelte/Web, and the two implementations are expected to agree on the
-// attributes both publish.
 
 import { describe, expect, it, vi } from "vite-plus/test";
 import {

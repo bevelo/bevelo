@@ -19,8 +19,8 @@
 // adapter decides the nesting, because a slot cannot contain another slot.
 //
 // The code is controlled or the instance's own. `toCells` and `sanitizeOtp` come
-// from components/otp-input.ts, so the two halves cannot disagree about what a
-// cell is or which characters a numeric code accepts.
+// from ./otp-input-logic, the one definition of what a cell is and which
+// characters a numeric code accepts.
 //
 // @stable
 
@@ -36,8 +36,7 @@ import type { SlotDefinition } from "../primitive";
 import { inputClipboardText, inputKeyStroke, preventInputDefault } from "../kernel/input";
 import type { AttrValue } from "../description";
 
-/** The longest code this input will render; longer props are clamped. Mirrors
- * components/otp-input.ts, which stays until the other adapters migrate. */
+/** The longest code this input will render; longer props are clamped. */
 const MAX_LENGTH = 32;
 
 export type PrimitiveOtpInputOptions = {
@@ -221,7 +220,7 @@ export const otpInputPrimitive = definePrimitive<
       const joined = next.join("");
       // A controlled code is written by the host's prop, not by the gesture. The
       // adapter restores the cells from state, so a host that ignores onChange
-      // sees the code snap back — exactly what the view-based component did.
+      // sees the code snap back.
       if (options().value === undefined) {
         set({ cells: [...next] });
       }
@@ -270,8 +269,7 @@ export const otpInputPrimitive = definePrimitive<
           // Everything typed was refused (a letter in a numeric code). The state
           // does not change, so there is nothing to re-render; an adapter that
           // owns the cell re-asserts its `value` after this listener (React's and
-          // Solid's wrappers do), exactly as the view-based component's syncDom
-          // wrote the state back.
+          // Solid's wrappers do).
           return;
         }
         const next = [...current.cells];

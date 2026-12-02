@@ -1,9 +1,9 @@
 // What a gauge draws: the ticks along its scale, the bands its thresholds cut
 // the ring into, and whether it has a value at all.
 //
-// The bands are the meter spec's regions made visible. Their states are not
+// The bands are the HTML meter element's regions made visible. Their states are not
 // re-derived here: each band asks `gaugeState` at a value inside it, and the
-// answer is constant across the band by the spec's own definition (the state
+// answer is constant across the band by the HTML spec's own definition (the state
 // changes only at `low`, `high` and `optimum`, and `optimum` only moves which
 // region is optimal). Re-deriving the colours in a layout module is exactly how a
 // meter's bar and its dial end up disagreeing.

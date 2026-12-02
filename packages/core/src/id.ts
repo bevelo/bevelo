@@ -13,7 +13,7 @@
 //   render and the hydration pass produce the same markup whatever else
 //   rendered first.
 // - **The document's counter**, when there is no seed. An instance created by
-//   hand (`create()`, or a DOM binding over host markup) takes the next number in
+//   hand (a primitive factory called directly, or a DOM binding over host markup) takes the next number in
 //   its component's own sequence: `bevelo-dialog-1`, `bevelo-dialog-2`. The
 //   number depends on how many ids of that kind the process has handed out, so
 //   a server render without seeds will not match its hydration; such a host
@@ -22,7 +22,7 @@
 // A host-supplied `id` always wins; a component calls this only for the ids the
 // host did not give, and once per instance, so the value never changes for the
 // instance's life (a changing `aria-describedby` target would silently break the
-// reference).
+// relationship).
 //
 // @stable
 

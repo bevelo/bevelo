@@ -163,9 +163,8 @@ describe("computePosition flipping", () => {
   it("stays on the roomier side when neither preferred nor opposite fits", () => {
     // An anchor taller than the free space above and below it.
     //
-    // The perpendicular fallback this used to assert is gone: a menu with no
-    // room above or below belongs on its side, which is what solvePosition in
-    // foundation/popups decides. The roomier side is "bottom" here, and the box
+    // A menu with no room above or below belongs on its side, which is what
+    // solvePosition in foundation/popups decides. The roomier side is "bottom" here, and the box
     // stays attached to the anchor instead of being lifted over its trigger.
     const result = computePosition({
       anchor: anchorAt(150, 20, 80, 240),

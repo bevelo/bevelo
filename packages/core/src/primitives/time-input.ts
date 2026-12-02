@@ -8,16 +8,13 @@
 // whatever was typed. Sixty minutes and twenty-four hours wrap while stepping,
 // because a time of day is a circle.
 //
-// The legacy component wrote the field elements in an effect to keep the caret
-// still. A headless part carries `value` instead, and both adapters write it only
-// when it changed, so the caret stays still for the same reason: the field's text
-// and its state agree after every keystroke.
+// A part carries the field's `value`, and both adapters write it only when it
+// changed, so the caret stays still: the field's text and its state agree after
+// every keystroke.
 //
 // The pure helpers below (`parseField`, `parseSingle`, `fieldTexts`, `syncKey`,
-// `sameTime`, `clampField`) mirror the ones in components/time-input.ts, which
-// stays until Vue/Svelte/Web migrate. `displayHour`, `MINUTE_STEPS` and
-// `TimeValue` are imported from it, so the two halves cannot disagree about the
-// clock; a behaviour test pins the derived field text against the component's.
+// `sameTime`, `clampField`) convert between field text and a time.
+// `displayHour`, `MINUTE_STEPS` and `TimeValue` come from ./time-input-logic.
 //
 // @stable
 
@@ -75,8 +72,7 @@ export type PrimitiveTimeInputState = {
 export type PrimitiveTimeInputApi = {
   /**
    * The time the fields currently spell, or undefined while either field is
-   * invalid. Reads the fields, not the last committed value — the view-based
-   * component's contract.
+   * invalid. Reads the fields, not the last committed value.
    */
   value(): TimeValue | undefined;
   /** Settles whatever the fields spell: blur and Enter take this path. */

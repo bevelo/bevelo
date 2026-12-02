@@ -2,8 +2,7 @@
 // tree and command menu all move one highlight through one list of ids, and all of
 // them get the details wrong in the same three ways — disabled rows that can be
 // reached, an end that either wraps or traps, and Home/End that is the caret's key
-// in one widget and the list's in another. The reference kit splits this between a
-// listbox engine and a keyboard adapter; here it is a key in, an intent out, and a
+// in one widget and the list's in another. Here it is a key in, an intent out, and a
 // list stepped through, so a component can test its contract without an event.
 //
 // Two decisions shape the module. It takes a key stroke, not an event: a

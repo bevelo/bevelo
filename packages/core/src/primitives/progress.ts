@@ -4,9 +4,8 @@
 // announce, so aria-valuenow, data-value and data-percent disappear rather than
 // defaulting to zero. Zero is a value and must render as one.
 //
-// The share and the clamp come from ../foundation/gauge, the same functions
-// components/progress.ts uses, so the primitive and the legacy view cannot
-// report different numbers for the same range.
+// The share and the clamp come from ../foundation/gauge, the same functions the
+// meter uses, so the two report the same numbers for the same range.
 //
 // Parts: label (optional, visible name), track, bar (data-percent for the
 // stylesheet), value (optional, the human-readable readout). Track and bar are

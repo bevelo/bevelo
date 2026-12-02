@@ -1,10 +1,3 @@
-// The pure logic of the `checkbox-group` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
 // A checkbox group: a labelled set of independent choices with one tab stop.
 //
 // It is not a radio group wearing a different hat. A radio group holds exactly
@@ -47,7 +40,8 @@
 // Disabled: an item's `disabled` (or the group's) removes it from the arrows and
 // from the tab order, and a press is refused. A fully disabled group has no tab
 // stop at all, which is the honest answer rather than one that goes nowhere.
-
+//
+// Internal module: not a public subpath.
 
 /** One box in the group. */
 export interface CheckboxGroupItem {
@@ -63,12 +57,4 @@ export interface CheckboxGroupItem {
 
 /** Which arrow pair moves between boxes. */
 export type CheckboxGroupOrientation = "horizontal" | "vertical";
-
-/**
- * The ids in item order, deduplicated, with ids no item carries dropped.
- *
- * This is the one normalisation the component needs: it makes "item order" a
- * fact of the reported array rather than a convention a host could break by
- * echoing back a click-ordered list.
- */
 

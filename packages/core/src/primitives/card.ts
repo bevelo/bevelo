@@ -6,8 +6,7 @@
 // action row, the body and the footer are the host's nodes, so a wrapper places
 // them inside the parts this primitive describes.
 //
-// Ids. The view-based component mints its heading id from the render pass's
-// sequence; a primitive has no sequence and no DOM. The adapter hands it a
+// Ids. A primitive has no render sequence and no DOM, so the adapter hands it a
 // document-unique `idSeed` instead (React's useId / Solid's createUniqueId), and
 // the heading id is derived from that, so a server render and the hydration pass
 // agree. A caller that drives the primitive without an adapter and gives no seed
@@ -74,8 +73,8 @@ function sizeOf(options: PrimitiveCardOptions): "sm" | "default" {
 }
 
 function namedOf(options: PrimitiveCardOptions): boolean {
-  // The view-based card names itself from its title or an action row only: a
-  // footer alone is not a name, so it does not make the surface a group.
+  // The card names itself from its title or an action row only: a footer alone
+  // is not a name, so it does not make the surface a group.
   return (options.title ?? "") !== "" || given(options.action);
 }
 

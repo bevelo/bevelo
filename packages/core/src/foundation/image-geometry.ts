@@ -1,12 +1,10 @@
 // The image cropper's geometry: a size, an offset, a crop rectangle and the
 // clamp that keeps the photograph covering its viewport.
 //
-// This block used to live inside `image.ts`. It moved here unchanged when the
-// image domain grew its crop, srcset and orientation completions: those modules
-// read the clamp and the rectangle shapes, and reading them from `image.ts`
-// while `image.ts` re-exported the completions would be an import cycle. The
-// public names are still published from `image.ts`, so nothing a host imports
-// moved.
+// It is a module of its own because the crop, srcset and orientation modules read
+// the clamp and the rectangle shapes, and reading them from `image.ts` while
+// `image.ts` re-exports those modules would be an import cycle. The public names
+// are published from `image.ts`.
 //
 // The model is the cropper's: the image covers its viewport at zoom 1 (a
 // stylesheet does that with object-fit: cover), so the overflow at zoom Z is
@@ -40,7 +38,7 @@ export interface CropRect {
  *
  * Two decimals, not whole pixels: a fractional CSS pixel is a real position and
  * rounding it to an integer would make a pan jump by a pixel at some zoom levels.
- * Exported because the image completion rounds the same way and a second
+ * Exported because image-crop.ts rounds the same way and a second
  * precision would make a crop report a different rectangle than the box it was
  * computed from.
  */

@@ -33,8 +33,7 @@ export type PrimitiveButtonGroupOptions = {
 
 /**
  * The render-prop snapshot. A group has no machine, so the shared PrimitiveState
- * fields are their empty values and the group's own facts sit beside them —
- * exactly the shape the React wrapper published before the migration.
+ * fields are their empty values and the group's own facts sit beside them.
  */
 export type PrimitiveButtonGroupState = {
   state: undefined;

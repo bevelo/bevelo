@@ -12,7 +12,7 @@
 // owns the group's structure and the two facts the button mount needs
 // (`buttonLabel`, `buttonDisabled`), plus the per-side addon text.
 //
-// Markup, preserved from the component:
+// Markup:
 //
 //   div[role=group][data-slot=input-group][data-disabled][data-invalid]
 //     span[data-slot=input-group-addon][data-part=addon-start][data-align=inline-start]   (when asked)

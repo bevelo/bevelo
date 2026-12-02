@@ -7,15 +7,13 @@
 // `disabled` are facts for the stylesheet, and the control the host puts in the
 // trailing region owns the interaction.
 //
-// The view-based component (components/item.ts) also owns a swipe gesture. Its
-// behaviour lives in `interactions/swipe` and needs one thing a headless kernel
-// cannot own: an element to bind to. So the primitive keeps the behaviour object
-// and publishes `bindSwipe(scope)`, which is the call the adapter makes on the
-// row it rendered; the behaviour itself, its parts selectors and its committed /
-// transient attribute writes are unchanged, so a row's DOM after a swipe is
-// exactly what the view-based component produced.
+// A row with action trays can be swiped. The gesture lives in
+// `interactions/swipe` (`bindSwipeActions`) and needs one thing a headless
+// kernel cannot own: an element to bind to. So the adapter binds it on the row
+// it rendered, and this primitive describes the row, frame and tray parts the
+// gesture's selectors key on.
 //
-// Which regions exist is state, because the legacy markup is conditional:
+// Which regions exist is state, because the markup is conditional:
 //
 //   leading   only when the host gave content for it
 //   content   always (the title and description live inside it)
@@ -35,8 +33,8 @@ import type { PartAddress } from "../primitive";
 import type { SwipeSide } from "../foundation/direct-manipulation/swipe";
 
 // The variant list is private on purpose: `ITEM_VARIANTS` is already a public
-// name of the view-based component, and two same-named exports from one barrel
-// would collide while both modules exist.
+// name exported from ./item-logic, and two same-named exports from one barrel
+// would collide.
 const ITEM_VARIANTS = ["default", "outline", "muted"] as const;
 
 export type PrimitiveItemVariant = (typeof ITEM_VARIANTS)[number];
@@ -122,8 +120,8 @@ function stateOf(options: PrimitiveItemOptions): PrimitiveItemState {
  * Which reading edge a repeated `swipe-actions` part is.
  *
  * The wrapper names the edges with `scope`; `index` is accepted because a
- * composition host places the parts in source order, and the legacy markup
- * rendered the start tray first.
+ * composition host places the parts in source order, and the start tray comes
+ * first.
  */
 function sideOf(address: PartAddress): SwipeSide | undefined {
   if (address.scope === "start" || address.scope === "end") {

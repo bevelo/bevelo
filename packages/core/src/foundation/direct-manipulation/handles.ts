@@ -1,16 +1,13 @@
 // The eight resize grips and the one rotate grip: where they sit, which edges
 // they move, and which of them a pointer is over.
 //
-// The reference kit writes the compass points out in its markup and computes the
-// hit maths inside the resize primitive; the cropper in this kit writes the same
-// eight names in its own file and marks them aria-hidden because nothing can grab
-// them. A handle is a place with a size and a meaning, so it is data here: the
+// A handle is a place with a size and a meaning, so it is data here: the
 // vocabulary, the point each one sits at, and the hit test that answers "which
 // grip did the pointer land on" — the same call answers hover and press, which is
 // the only way the two can agree.
 //
-// The compass order is clockwise from the top-left, the order the cropper's own
-// markup already uses and the order a stylesheet's selectors read; a list in a
+// The compass order is clockwise from the top-left, the order the cropper's
+// markup uses and the order a stylesheet's selectors read; a list in a
 // different order would make the tie-break below depend on which file you read.
 //
 // Internal module: not a public subpath.

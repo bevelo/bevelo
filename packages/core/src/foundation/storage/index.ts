@@ -1,6 +1,6 @@
 // The storage domain's public surface. One module per question — where the bytes
 // live, what a key says, what a payload is, how versions move, and the store that
-// puts them together — plus the stable pair this domain shipped with, unchanged.
+// puts them together — plus createPreferences and memoryStorage.
 // A component imports only the behaviour it needs; nothing in core imports this
 // file, so a host that wants createPreferences does not pay for the migration
 // chain.

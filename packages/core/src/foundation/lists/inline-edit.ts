@@ -1,14 +1,13 @@
 // Inline editing is a foundation module: changing a value where it is shown — a
-// table cell, a card's title, a file name — is one small state machine, and every
-// grid and tree in the reference kit wires its own copy of it. The machine is here
+// table cell, a card's title, a file name — is one small state machine that every
+// grid and tree needs. The machine is here
 // as a reducer with no input element and no focus: a phase in, an action in, the
 // next phase plus the intent the host should carry out.
 //
 // Splitting the intent from the phase is what keeps the machine pure. "Save" is a
 // request — the host validates the text and may refuse it — so the phase stays
 // editing and frozen until the host settles it, which is why a rejected value
-// leaves the input open with the text the reader typed rather than closing on them. The
-// reference's `commit` returning false is the same contract, synchronously.
+// leaves the input open with the text the reader typed rather than closing on them.
 //
 // The key mapping is here too, because "Enter or F2 edits, a printable character
 // edits and replaces, Enter or Tab saves, Escape cancels" is behaviour the domain

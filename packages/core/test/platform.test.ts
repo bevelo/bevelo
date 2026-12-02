@@ -582,7 +582,7 @@ describe("trapFocus with nested modal layers", () => {
     track(inner.close);
     const innerButton = inner.element.querySelector("#inner");
 
-    // The two traps used to re-focus each other until the stack overflowed.
+    // The two traps must not re-focus each other until the stack overflows.
     expect(uncaught).toEqual([]);
     expect(document.activeElement).toBe(innerButton);
     expect(page.hasAttribute("inert")).toBe(true);

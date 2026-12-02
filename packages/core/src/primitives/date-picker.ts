@@ -13,8 +13,7 @@
 // bounds and `api.calendarDisabled`, so the grid, its keyboard contract and its
 // roving tabindex have one implementation. That is also why the panel is a set
 // of parts rather than one element: `calendar-host` is the node the adapter puts
-// that calendar in, exactly where the view-based component appended the child
-// instance.
+// that calendar in.
 //
 // Opening has two paths, and the kernel records which one started it
 // (`api.openedFrom()`): Enter/Space on the field, or a press on the disclosure
@@ -262,7 +261,7 @@ export const datePickerPrimitive = definePrimitive<
     }
     if (options.open !== undefined) {
       // A controlled open enters the state the same way the internal toggle
-      // moves it, so api/state agree with the prop (bug #37) and dropping host
+      // moves it, so api/state agree with the prop and dropping host
       // control later leaves the panel where the user sees it.
       partial.internalOpen = options.open === true && options.disabled !== true;
     }
@@ -386,7 +385,7 @@ export const datePickerPrimitive = definePrimitive<
         writeValue(date);
         set({ visibleMonth: startOfMonth(date) });
         // Choosing a day continues in the field, whichever control opened the
-        // panel: that is where the value now lives.
+        // panel: that is where the value is shown.
         openedFrom = "field";
         setOpen(false);
         focusDatePickerField(apiObj);
@@ -709,8 +708,8 @@ export const datePickerPrimitive = definePrimitive<
         when: () => open,
         attrs: (): Record<string, AttrValue> => ({ "data-calendar-host": "" }),
       },
-      // The panel's own content slot: the view-based component's `panelSlot`, a
-      // `display: contents` div the host's markup goes into.
+      // The panel's own content slot: a `display: contents` div the host's
+      // markup goes into.
       "panel-content": {
         tag: "div",
         when: () => open,

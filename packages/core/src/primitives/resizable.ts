@@ -1,13 +1,10 @@
 // A resizable panel group on the headless kernel.
 //
-// The model is the legacy component's, ported rather than re-invented: the
-// sizes are percentages that always sum to 100, every edit is a transfer
+// The sizes are percentages that always sum to 100, every edit is a transfer
 // between one adjacent pair, and a gesture reports once when it ends. The
 // per-panel seeding, the pair limits, the residual redistribution and the
-// separator's ARIA range live in this module as pure functions because
-// ./components/resizable keeps them private; the foundation maths they call
-// (resizeRect, clampNumber, roundNumber) is imported, so a group and the
-// legacy view cannot disagree about an edge.
+// separator's ARIA range live in this module as pure functions; the foundation
+// maths they call (resizeRect, clampNumber, roundNumber) is imported.
 //
 // The kernel has no element, so the pointer maths reads the element an event
 // happened on: the nearest `[data-part="resizable"]` is the group whose length
@@ -24,8 +21,7 @@
 //            splitter with the pair's reachable range and the key handlers.
 //
 // `data-part="resizable"` on the root is load-bearing: the pointer listeners
-// find the group through it. It is the attribute the legacy view already
-// wrote, so a host stylesheet keeps working.
+// find the group through it, and a host stylesheet can select it.
 //
 // @stable
 

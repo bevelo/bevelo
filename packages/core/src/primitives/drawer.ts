@@ -2,7 +2,7 @@
 // inline size and a drag toward the drawer's own edge.
 //
 // The family's half — the open value, the reasons, the panel/title/description
-// attributes — is ./dialog-family, the primitive counterpart of `setupDialog`.
+// attributes — is ./dialog-family.
 // What this file adds is the drawer's own policy:
 //
 // - `data-side` and `data-size` on the panel, and the inline width/height the
@@ -32,10 +32,10 @@
 // `swipeToDismiss: false`, or one that is not `dismissible`, ignores the drag
 // entirely.
 //
-// What stays with the adapter, because the kernel has no element (plan W1-11):
+// What stays with the adapter, because the kernel has no element:
 // the layer (inert page, scroll lock), the focus trap and hand-back, the
 // dismissals, the presence observer, the portal, the pointer capture and the
-// initial/restored focus. The drawer's `handle` part is still a real button and
+// initial/restored focus. The drawer's `handle` part is a real button and
 // its click is the same request a short press makes.
 //
 // @stable

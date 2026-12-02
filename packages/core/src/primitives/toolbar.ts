@@ -3,10 +3,9 @@
 // A toolbar is a roving group, not a list of tabs: nothing is selected, so the
 // primitive owns no selection — only the tab stop and the activation report. The
 // keyboard contract (one tab stop, arrows move, Home/End jump) is ./roving-core's,
-// which mirrors `../engines/roving` so the view-based component Vue, Svelte and
-// Web still mount and this primitive cannot drift.
+// which matches the DOM engine in `../engines/roving`.
 //
-// The reference's toolbar is more than buttons: a divider between groups, a group
+// A toolbar is more than buttons: a divider between groups, a group
 // that can be disabled as one, a text field and a link. They are entries of the
 // same list here rather than six components, because they all share the one thing
 // that makes a toolbar a toolbar — the single tab stop and the arrows that move
@@ -19,14 +18,10 @@
 // with its inherited disabled flag. A host composes its own tree; it never has to
 // flatten it for the primitive.
 //
-// The part names and markup are the component's: `separator`, `group`, `input`,
-// `link`, `button` on the root (`role=toolbar`, no `data-part`), each carrying the
-// same `data-slot`/`data-part`/`data-toolbar-item` hooks the stylesheet and the
-// engine keyed on.
-//
-// The legacy component is ../components/toolbar (still shipped for those
-// adapters); the item types are imported from it so a host's `ToolbarItem[]`
-// type-checks against both.
+// The parts are `separator`, `group`, `input`, `link` and `button`, under the
+// root (`role=toolbar`, no `data-part`), each carrying the
+// `data-slot`/`data-part`/`data-toolbar-item` hooks the stylesheet and the
+// engine key on.
 //
 // @stable
 

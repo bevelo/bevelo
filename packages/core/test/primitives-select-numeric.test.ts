@@ -1,9 +1,5 @@
 // The four select/numeric primitives on the headless kernel: state, attributes,
 // listeners, controlled fields and the form carrier — with no element anywhere.
-//
-// The view-based component tests (native-select.test.ts, time-input.test.ts,
-// number-input.test.ts, otp-input.test.ts) stay where they are: they prove the
-// DOM the legacy path still ships. These prove the kernel half.
 
 import { describe, expect, it, vi } from "vite-plus/test";
 import { nativeSelectPrimitive, nativeSelectPrompt } from "../src/primitives/native-select";

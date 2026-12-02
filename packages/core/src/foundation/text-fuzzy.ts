@@ -1,7 +1,6 @@
 // Fuzzy matching for a list that is filtered as the reader types: a command
-// palette, a mention picker, a settings search. The reference kit scores inside its
-// listbox engine; the kit's palette ranks with lists/filter's bands, which answer
-// "does this label contain the query" and cannot answer "did the reader type the
+// palette, a mention picker, a settings search. lists/filter's bands answer "does
+// this label contain the query" and cannot answer "did the reader type the
 // initials of two words" — "sd" finds nothing under a substring filter, and so does
 // "usr st", while both name a command that exists.
 //

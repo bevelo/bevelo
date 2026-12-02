@@ -9,10 +9,10 @@
 // branches from the leaves makes "mixed" a statement about the data rather than a
 // flag someone remembered to clear, and it makes the awkward press — unchecking one
 // child of a checked parent — correct by construction: the leaf leaves, the parent
-// counts again, and the parent above it counts the parent. Rejected alternative: the
-// reference kit's four strategies for what the checked value lists; a host that wants
-// one of those filters `treeChecked` instead, because the tri-state answer is the same
-// map for all four.
+// counts again, and the parent above it counts the parent. Rejected alternative:
+// several strategies for what the checked value lists; a host that wants another one
+// filters `treeChecked` instead, because the tri-state answer is the same map for all
+// of them.
 //
 // A leaf is "checkable" when it is not disabled, and disabled is inherited, so
 // disabling a branch disables its subtree. An uncheckable leaf is not part of the

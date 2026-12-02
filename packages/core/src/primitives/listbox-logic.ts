@@ -1,24 +1,3 @@
-// The pure logic of the `listbox` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
-import {
-  enabledIds,
-  firstEnabledId,
-  lastEnabledId,
-  moveTarget,
-  rowIndex,
-  sectionItems,
-  selectionHas,
-  selectionOf,
-  typeaheadStep,
-} from "../foundation/lists";
-import type { TypeaheadRow } from "../foundation/lists";
-import type { Child } from "../description";
-
 // A listbox: a list of options with a single tab stop and an active row.
 //
 // Focus stays on the listbox; the active row is announced through
@@ -47,7 +26,22 @@ import type { Child } from "../description";
 //   later is a second role=group with the same label.
 // - Disabled options are rendered and announced, but skipped by navigation,
 //   typeahead and selection, and carry no click handler at all.
+//
+// Internal module: not a public subpath.
 
+import {
+  enabledIds,
+  firstEnabledId,
+  lastEnabledId,
+  moveTarget,
+  rowIndex,
+  sectionItems,
+  selectionHas,
+  selectionOf,
+  typeaheadStep,
+} from "../foundation/lists";
+import type { TypeaheadRow } from "../foundation/lists";
+import type { Child } from "../description";
 
 /** One row of a listbox. */
 export interface ListboxOption {

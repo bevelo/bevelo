@@ -1,8 +1,7 @@
 // Selection is a foundation module: what is chosen, what a press toggles, what a
 // shift-press extends from, and what "select all" means once a query has narrowed
 // the list. Select, combobox, listbox, table and tree all ask it, and each of them
-// carries the same small state — the chosen ids plus the anchor a range grows from
-// — in its own component today.
+// carries the same small state: the chosen ids plus the anchor a range grows from.
 //
 // The value is a plain object, and every function takes one and returns one, so a
 // component can hold it in a signal, compare it by reference, or send it to the
@@ -122,7 +121,7 @@ export function extendSelection(
  * "Select all" over the rows a filter left: every one of them joins the selection,
  * or, when they are all already chosen, all of them leave.
  *
- * The toggle is the reference's behaviour and the one a reader expects from a
+ * The toggle is the behaviour a reader expects from a
  * checkbox heading a list: clicking it twice puts the list back. `ids` is what is
  * visible — an empty list changes nothing, since "all of nothing" is not a
  * selection and clearing the whole value from an empty query would lose a choice

@@ -12,7 +12,7 @@
 //
 // ## Who drives the transitions
 //
-// The kernel has no effects (plan W1-11): a primitive cannot watch an option and
+// The kernel has no effects: a primitive cannot watch an option and
 // react to it later, and it cannot own a timer's lifetime. So the adapter calls
 // `api.syncLoading()` after every commit, and the primitive compares the current
 // `loading` against the last one it acted on. That keeps the whole policy — the
@@ -39,7 +39,7 @@ import type { Schedule, ScheduleHandle } from "./tooltip";
 /** The loader's three states: armed-but-invisible is its own state for a reason. */
 export type PrimitiveLoaderStateName = "idle" | "waiting" | "shown";
 
-/** The user-visible sizes. Kept in step with ./components/loader. */
+/** The user-visible sizes. */
 export const LOADER_SIZES = ["sm", "md", "lg"] as const;
 export type PrimitiveLoaderSize = (typeof LOADER_SIZES)[number];
 

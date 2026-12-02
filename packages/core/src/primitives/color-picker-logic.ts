@@ -1,20 +1,3 @@
-// The pure logic of the `color-picker` component, extracted ahead of the legacy
-// component layer's retirement: the primitives are the only consumers, and the
-// logic is theirs — DOM-free, testable without a render. Nothing here imports
-// the legacy component machinery.
-//
-// Internal module: not a public subpath.
-
-import { clampNumber, roundNumber } from "../foundation/number";
-import {
-  hexToRgb,
-  hsvToRgb,
-  rgbToHex,
-  rgbToHsv,
-} from "../foundation/color";
-import type { Hsv, Rgba } from "../foundation/color";
-import type {} from "../description";
-
 // A colour picker: a trigger that shows the current colour, and a panel with a
 // saturation/brightness square, a hue slider, a hex field, presets and a preview.
 //
@@ -34,7 +17,18 @@ import type {} from "../description";
 // Keys are the engine's keyboard contract: arrows adjust by one, Shift by ten,
 // and the square maps Left/Right to saturation and Up/Down to brightness, which
 // is the APG's two-axis reading of a 2-D control.
+//
+// Internal module: not a public subpath.
 
+import { clampNumber, roundNumber } from "../foundation/number";
+import {
+  hexToRgb,
+  hsvToRgb,
+  rgbToHex,
+  rgbToHsv,
+} from "../foundation/color";
+import type { Hsv, Rgba } from "../foundation/color";
+import type {} from "../description";
 
 // The names the picker already published stay importable from here, so a host
 // does not have to move an import when the maths moved, and the barrel keeps
@@ -87,18 +81,6 @@ export function hueFromPoint(
 // The screen picker
 // ---------------------------------------------------------------------------
 
-/** Whether this browser can read a pixel from the screen. */
-
-/**
- * Opens the platform picker and resolves with the colour it read.
- *
- * Undefined when the API is missing: there is no promise to await, and a caller
- * that checked `hasEyeDropper()` first never reaches this. Synchronous so the
- * click handler can tell "no API" from "a pick that will settle later".
- */
-
-/** A pipette, as an inline SVG so the core stays free of an icon dependency. */
-
 // ---------------------------------------------------------------------------
 // The component
 // ---------------------------------------------------------------------------
@@ -110,9 +92,4 @@ export interface ColorPickerEvents {
   close: undefined;
   toggle: undefined;
 }
-
-
-
-/** The rgb channels a composed picker offers as number inputs, in the order the
- * reference lists them, with the reader for each one's current value. */
 

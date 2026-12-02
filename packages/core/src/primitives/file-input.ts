@@ -16,14 +16,14 @@
 // list in effect. Without `value`, `defaultValue` seeds the list and a form
 // reset returns to it.
 //
-// This is the first primitive with *collection* parts: the chosen files are a
-// list, and the kernel's part addresses (primitive.ts:38-52) let a host render
+// The chosen files are *collection* parts: the kernel's part addresses
+// (`PartAddress` in ../primitive) let a host render
 // `input-item`, `file-name`, `file-size` and `input-item-remove` once per file
 // by `index`. `when` reads the address, so an index past the end renders
 // nothing and a shrinking list drops its rows instead of leaving stale ones.
 //
 // One operation is deliberately not here: the picker's click, which has to call
-// `click()` on the hidden input. Core has no element binding (plan W1-11), so
+// `click()` on the hidden input. Core has no element binding, so
 // the adapter that owns the node wires it — the trigger part publishes the
 // button and its name, and the wrapper opens the picker.
 //
@@ -31,9 +31,8 @@
 //
 //   root               the `div[role=group]` that carries the label and the
 //                      list's state (`data-state`, `data-dragover`, ...).
-//   input              the root again, under the name the component's own
-//                      `data-part` uses; a composition surface exposes it as
-//                      the root element.
+//   input              the root again, under the name its `data-part` carries;
+//                      a composition surface exposes it as the root element.
 //   input-input        the hidden native input.
 //   input-trigger      the labelled picker button.
 //   input-dropzone     the drop target, when `dropzone` is on.
@@ -470,8 +469,8 @@ export const fileInputPrimitive = definePrimitive<
       }),
       attrs: (current) => rootAttributes(current, options),
     },
-    // The same element under the name the component's `data-part` has carried
-    // since before this migration, so the composition surface can expose it.
+    // The same element under the name its `data-part` carries, so the
+    // composition surface can expose it.
     input: {
       tag: "div",
       selects: (current, opts) => [
@@ -509,7 +508,7 @@ export const fileInputPrimitive = definePrimitive<
         tabindex: "-1",
         accept: options.accept || undefined,
         multiple: takesMany(options) ? true : undefined,
-        // The standard spelling for a folder picker, plus the older one some
+        // The standard spelling for a folder picker, plus the prefixed one some
         // browsers read; `directory` in the options means both.
         webkitdirectory: options.directory === true ? "" : undefined,
         directory: options.directory === true ? "" : undefined,

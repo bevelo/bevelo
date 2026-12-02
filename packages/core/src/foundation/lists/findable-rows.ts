@@ -1,7 +1,7 @@
 // Findable rows are a foundation module: a table or list that renders only part of
 // its data still has to answer the reader's "find in page" for the rows that are
-// not mounted. The reference kit does that with hidden `until-found` stand-ins in
-// the DOM; the part that is a decision rather than a browser trick is here — what
+// not mounted. A renderer does that with hidden `until-found` stand-ins in the
+// DOM; the part that is a decision rather than a browser trick is here — what
 // a row's text is, which rows a query matches, and which match comes next when the
 // reader presses Enter in the find bar.
 //

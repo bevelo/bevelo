@@ -13,8 +13,8 @@
 //    reports the failure so the host can say "not saved".
 //
 // The backend and the policy are arguments. There is no default storage: a store
-// that found localStorage by itself would be untestable, and the stable
-// createPreferences already covers the "I just want localStorage" case.
+// that found localStorage by itself would be untestable, and createPreferences
+// covers the "I just want localStorage" case.
 //
 // Internal module: not a public subpath.
 

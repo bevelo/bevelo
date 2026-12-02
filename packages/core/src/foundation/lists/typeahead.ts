@@ -1,8 +1,7 @@
 // Type-ahead is a foundation module: typing letters to reach a row is one
 // behaviour with one buffer, and every list that has it — listbox, combobox,
-// select, tree, command menu — keeps its own copy of the same three rules. The
-// reference kit drives it from a listbox engine that also measures, scrolls and
-// filters; here it is a buffer in and a target out, which is all a type-ahead is.
+// select, tree, command menu — needs the same three rules. Here it is a buffer in
+// and a target out, which is all a type-ahead is.
 //
 // The rules are the ones a person actually tests. A letter starts a search; the
 // next letter extends it while the extension still matches, and restarts it when
@@ -96,10 +95,9 @@ function searchFrom(
  * `typed` is the buffer so far, `from` the row the highlight is on, and `text`
  * the key that just arrived. When extending the buffer stops matching, the new
  * character starts a fresh search — that is what lets "ban" follow "ba" and still
- * let "banana" be reached after a pause without a clock deciding it. A clock is
- * the alternative the reference kit does not use either: a timer would make the
- * same two keystrokes behave differently on a slow machine, and this kit keeps
- * wall time out of components.
+ * let "banana" be reached after a pause without a clock deciding it. Rejected
+ * alternative: a clock. A timer would make the same two keystrokes behave
+ * differently on a slow machine, and this kit keeps wall time out of components.
  */
 export function typeaheadStep(
   rows: readonly TypeaheadRow[],

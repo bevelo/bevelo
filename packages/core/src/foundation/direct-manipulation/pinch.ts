@@ -4,11 +4,10 @@
 // element's centre) and what happens when one finger lifts.
 //
 // The maths is per-frame and pure: a start pair, a current pair, and the change
-// between them. The reference kit measures a pinch only once, when the first
-// finger lifts, because its gesture recogniser is built to answer "was that a
-// pinch, and how far" for a settled gesture. A canvas that follows the fingers
-// needs the continuous answer, which is this module; the two do not conflict and
-// the component binds the recogniser's verdict to this module's per-frame value.
+// between them. A gesture recogniser answers "was that a pinch, and how far" once
+// the gesture has settled; a canvas that follows the fingers needs the continuous
+// answer, which is this module. The two do not conflict: a component binds the
+// recogniser's verdict to this module's per-frame value.
 //
 // The one-finger case is deliberately *not* folded into the pinch result. When a
 // finger lifts, the midpoint has already moved by half of what the lifted finger

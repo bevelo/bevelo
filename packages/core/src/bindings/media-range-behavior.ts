@@ -1,8 +1,9 @@
-// Shared DOM bindings for Sub-wave 8C media, viewport, and range primitives.
+// Shared DOM bindings for the media, viewport and range primitives (scroll
+// area, resizable, image cropper, color picker, rating).
 //
-// Moves adapter-duplicated measurement (`ResizeObserver`), scroll channels,
-// non-passive wheel listeners, and `@bevelo/dom` pointer/pad probes behind
-// slot `bind()` hooks while leaving headless SSR and Node unit tests DOM-free.
+// Measurement (`ResizeObserver`), scroll channels, non-passive wheel listeners
+// and `@bevelo/dom` pointer/pad probes run in slot `bind()` hooks, so every
+// adapter shares them and headless SSR and Node unit tests stay DOM-free.
 //
 // @internal — shared across core primitive slots.
 

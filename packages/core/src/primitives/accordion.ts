@@ -3,8 +3,8 @@
 //
 // The open set is a *value*, not an interaction mode: `value` (controlled) or
 // `defaultValue` (uncontrolled) decides what is open, and every gesture reports
-// the next set through `onChange`. A machine per item was the alternative and it was rejected twice
-// over: a machine's state is one value while an accordion holds a set, and an
+// the next set through `onChange`. A machine per item does not fit, for two
+// reasons: a machine's state is one value while an accordion holds a set, and an
 // item's events mean the same thing whether it is open or closed, so there is no
 // state-dependent event graph to write down. The guide's open/closed machine
 // rule describes one disclosure; ./collapsible is that component, and both
@@ -35,16 +35,16 @@
 // the new `focusValue()` after the primitive's key handler has run.
 //
 // Parts are addressed by item index (`part("trigger", { index })`). `root` is
-// also published as `accordion` — the same element, the component's own name for
-// it — so the composition surface's `AccordionSurface` still resolves.
+// also published as `accordion`, the same element under the name the
+// composition surface's `AccordionSurface` resolves.
 //
-// Divergences from the view-based component, both deliberate and documented:
+// Two deliberate limits:
 //
 // - Horizontal/RTL movement does not exist: an accordion is a vertical stack, so
 //   only ArrowUp/ArrowDown move.
 // - `aria-controls` is written only while the panel it names is in the DOM
-//   (open, or closed with `keepMounted`), which is the rule the view-based
-//   component follows; a dangling reference is worse than none.
+//   (open, or closed with `keepMounted`); a dangling id reference is worse than
+//   none.
 //
 // @stable
 
@@ -403,8 +403,8 @@ export const accordionPrimitive = definePrimitive<
             focusRequest: (s) => s.focusRequest,
           }),
       },
-      // The component's own name for the same element, kept so the exported
-      // `AccordionSurface` still resolves to a real part.
+      // The same element under the name the exported `AccordionSurface`
+      // resolves to.
       accordion: {
         tag: "div",
         state: rootState,
@@ -462,7 +462,7 @@ export const accordionPrimitive = definePrimitive<
             id: prefix + "-trigger-" + item.value,
             "aria-expanded": isOpen ? "true" : "false",
             // Only while the panel it names exists; `keepMounted` keeps the
-            // panel mounted, so it keeps the reference.
+            // panel mounted, so it keeps the attribute.
             "aria-controls":
               isOpen || keepMounted ? prefix + "-panel-" + item.value : undefined,
             "aria-disabled": disabled ? "true" : undefined,
