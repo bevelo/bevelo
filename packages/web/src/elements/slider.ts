@@ -4,6 +4,7 @@
 // @stable — follows semver.
 
 import { sliderPrimitive } from "@bevelo/core/primitives/slider";
+import type { PrimitiveSliderApi } from "@bevelo/core/primitives/slider";
 import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
@@ -27,10 +28,21 @@ export const UiSliderElement = defineStrictElement(sliderPrimitive, {
   events: {
     onChange: "bevelo-change",
   },
-  compose: ({ part }) => [
+  api: (api: PrimitiveSliderApi, host) => ({
+    ...api,
+    get value() {
+      return api.value;
+    },
+    get dragging() {
+      return api.dragging;
+    },
+    getValue: () => api.value,
+    focus: () => host.querySelector<HTMLElement>("[role='slider']")?.focus(),
+  }),
+  compose: ({ part, slotted }) => [
     part("root", [
       part("track", [part("fill")]),
-      part("thumb"),
+      part("thumb", [...slotted("thumb")]),
       part("input"),
     ]),
   ],

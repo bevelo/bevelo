@@ -31,6 +31,18 @@ Every reported value is already rounded to `step` — drag, arrow keys and the a
 <ComponentExample name="slider/rtl"
   caption={"Inside dir=rtl the horizontal arrows follow the reading direction and a pointer drag counts from the right edge; the value still runs from min at the right to max at the left."} />
 
+## Forms, Thumb Content and the Imperative API
+
+With `name` set, a hidden input carries the value; `form` joins it to a form elsewhere in the page. The `thumb` snippet places content inside the thumb and receives the thumb's state (`value`, `percent`, ...).
+
+The component exports `api()`: the primitive's `value`, `dragging`, `setValue(next)`, `beginDrag()`, `endDrag()` and `pointerDown(input)`, plus `getValue()` and `focus()`.
+
+```svelte
+<Slider bind:this={volume} label="Volume" name="volume" form="settings">
+  {#snippet thumb(state)}{state.value}{/snippet}
+</Slider>
+```
+
 ## Keyboard
 
 <ComponentTable component="slider" />

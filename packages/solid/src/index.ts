@@ -95,7 +95,7 @@ export { Select } from "./select";
 export type { SelectProps } from "./select";
 export { Separator } from "./separator";
 export type { SeparatorProps } from "./separator";
-export { Slider } from "./slider";
+export { Slider, createSliderController } from "./slider";
 export type { SliderProps } from "./slider";
 export { Sortable } from "./sortable";
 export type { SortableProps } from "./sortable";
