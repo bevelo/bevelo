@@ -191,7 +191,7 @@ export type { TooltipProps } from "./tooltip";
 export { TreeGrid } from "./tree-grid";
 export type { TreeGridProps } from "./tree-grid";
 export { Tree } from "./tree";
-export type { TreeProps } from "./tree";
+export type { TreeActionDetails, TreeApi, TreeLoadChildren, TreeProps, TreeRowSlotProps } from "./tree";
 export { TriggerMenu } from "./trigger-menu";
 export type { TriggerMenuProps } from "./trigger-menu";
 export { VirtualList } from "./virtual-list";
