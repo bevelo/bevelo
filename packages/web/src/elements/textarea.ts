@@ -48,3 +48,9 @@ export const UiTextareaElement = defineStrictElement(textareaPrimitive, {
     ];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-textarea": InstanceType<typeof UiTextareaElement>;
+  }
+}

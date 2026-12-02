@@ -29,3 +29,9 @@ export const UiProgressElement = defineStrictElement(progressPrimitive, {
     ];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-progress": InstanceType<typeof UiProgressElement>;
+  }
+}

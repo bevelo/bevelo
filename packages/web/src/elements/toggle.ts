@@ -26,3 +26,9 @@ export const UiToggleElement = defineStrictElement(togglePrimitive, {
     return [part("root", [part("icon"), ...children])];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-toggle": InstanceType<typeof UiToggleElement>;
+  }
+}

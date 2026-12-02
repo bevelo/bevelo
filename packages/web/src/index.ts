@@ -5,37 +5,18 @@
 
 
 // The distribution: one class per component plus the runtime that makes them elements.
-export {
-  UiButtonElement,
-  UiInputElement,
-  UiSwitchElement,
-  UiCheckboxElement,
-  UiSliderElement,
-  UiSelectElement,
-  UiDialogElement,
-  UiPopoverElement,
-  UiTooltipElement,
-  UiTabsElement,
-  UiAccordionElement,
-  UiMenuElement,
-  UiProgressElement,
-  UiMeterElement,
-  UiAvatarElement,
-  UiToggleElement,
-  UiTextareaElement,
-  UiToastElement,
-  UiFieldElement,
-  UiSeparatorElement,
-  UiSheetElement,
-} from "./elements";
-export { UiDialogTriggerElement, UiDialogCloseElement, composeDialogParts } from "./elements/dialog";
-export {
-  UiAlertDialogElement,
-  UiAlertDialogTriggerElement,
-  UiAlertDialogCloseElement,
-} from "./elements/alert-dialog";
-export { UiPopoverTriggerElement } from "./elements/popover";
+export * from "./elements";
 export type { OverlayActionDetail } from "./strict/overlay-parts";
+export type {
+  FormValue,
+  ReportDetail,
+  StrictElementConstructor,
+  StrictElementEvents,
+  StrictElementInstance,
+  StrictElementProps,
+  StrictEventMap,
+  StrictFormControl,
+} from "./strict/element";
 export { definePreferencesElements } from "./preferences";
 export type { UiPreferencesElement } from "./preferences";
 export {

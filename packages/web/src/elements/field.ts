@@ -70,3 +70,9 @@ export const UiFieldElement = defineStrictElement(fieldPrimitive, {
     return [part("root", content)];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-field": InstanceType<typeof UiFieldElement>;
+  }
+}

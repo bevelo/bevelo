@@ -469,12 +469,14 @@ describe("slots: light DOM in, the component's own element out", () => {
     expect(element.querySelector("button")).toBeNull();
   });
 
-  it("adopts a property with no string form through the property channel only", () => {
-    const element = mount("ui-checkbox") as InstanceType<typeof UiCheckboxElement>;
-    element.indicator = [{ tag: "span", attrs: { "data-icon": "tick" }, children: [] }];
+  it("renders authored children as the checkbox mark", () => {
+    const element = document.createElement("ui-checkbox");
+    const tick = document.createElement("span");
+    tick.setAttribute("data-icon", "tick");
+    element.append(tick);
+    document.body.append(element);
     flush();
-    expect(element.hasAttribute("indicator")).toBe(false);
-    expect(element.querySelector("[data-icon=tick]")).not.toBeNull();
+    expect(element.querySelector("[data-indicator] [data-icon=tick]")).not.toBeNull();
   });
 });
 

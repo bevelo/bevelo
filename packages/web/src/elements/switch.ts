@@ -34,3 +34,9 @@ export const UiSwitchElement = defineStrictElement(switchPrimitive, {
     return [part("label", [part("label-text", [label]), control])];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-switch": InstanceType<typeof UiSwitchElement>;
+  }
+}

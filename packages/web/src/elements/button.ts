@@ -31,3 +31,9 @@ export const UiButtonElement = defineStrictElement(buttonPrimitive, {
     return [part("root", children)];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-button": InstanceType<typeof UiButtonElement>;
+  }
+}

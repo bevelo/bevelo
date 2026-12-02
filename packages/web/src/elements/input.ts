@@ -40,3 +40,9 @@ export const UiInputElement = defineStrictElement(inputPrimitive, {
     ]),
   ],
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-input": InstanceType<typeof UiInputElement>;
+  }
+}

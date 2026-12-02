@@ -28,3 +28,11 @@ export const UiAlertDialogCloseElement = defineOverlayCloseElement({
   tag: "ui-alert-dialog-close",
   targetSelector: "ui-alert-dialog",
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-alert-dialog": InstanceType<typeof UiAlertDialogElement>;
+    "ui-alert-dialog-trigger": InstanceType<typeof UiAlertDialogTriggerElement>;
+    "ui-alert-dialog-close": InstanceType<typeof UiAlertDialogCloseElement>;
+  }
+}

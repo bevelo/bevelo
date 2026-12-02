@@ -63,3 +63,11 @@ export const UiDialogCloseElement = defineOverlayCloseElement({
   tag: "ui-dialog-close",
   targetSelector: "ui-dialog",
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-dialog": InstanceType<typeof UiDialogElement>;
+    "ui-dialog-trigger": InstanceType<typeof UiDialogTriggerElement>;
+    "ui-dialog-close": InstanceType<typeof UiDialogCloseElement>;
+  }
+}

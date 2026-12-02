@@ -29,3 +29,9 @@ export const UiMeterElement = defineStrictElement(meterPrimitive, {
     ];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-meter": InstanceType<typeof UiMeterElement>;
+  }
+}

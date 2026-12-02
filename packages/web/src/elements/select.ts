@@ -124,3 +124,9 @@ export const UiSelectElement = defineStrictElement(selectPrimitive, {
     return [part("root", [trigger, ...carriers]), content];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-select": InstanceType<typeof UiSelectElement>;
+  }
+}

@@ -33,3 +33,9 @@ export const UiSliderElement = defineStrictElement(sliderPrimitive, {
     ]),
   ],
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-slider": InstanceType<typeof UiSliderElement>;
+  }
+}
