@@ -11,7 +11,14 @@ import { act, createRef } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Drawer, SheetDrawer } from "../src/drawer";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle,
+  SheetDrawer,
+  createDrawerController,
+} from "../src/drawer";
 import { DrawerClosePart, DrawerHandlePart, DrawerRootPart } from "../src/drawer-parts";
 import { SheetBodyPart, SheetClosePart, SheetRootPart } from "../src/sheet-parts";
 
@@ -324,5 +331,30 @@ describe("composition surfaces", () => {
     expect(root.querySelector('[data-part="body"]')?.textContent).toBe("body");
     expect(root.querySelector('[data-part="close"]')?.textContent).toBe("close");
     view.unmount();
+  });
+
+  it("opens from a controller with { payload } and resolves with the close part's value", async () => {
+    const controller = createDrawerController<{ readonly file: string }, string>();
+    const onOpenChange = vi.fn();
+    render(
+      <Drawer controller={controller} onOpenChange={onOpenChange}>
+        <DrawerContent>
+          <DrawerTitle>Share</DrawerTitle>
+          <DrawerClose value="copy">Copy</DrawerClose>
+        </DrawerContent>
+      </Drawer>,
+    );
+    let pending!: ReturnType<typeof controller.open>;
+    await act(async () => {
+      pending = controller.open({ payload: { file: "roadmap" } });
+    });
+    await settle();
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, "imperative");
+    expect(controller._getState().payload).toEqual({ file: "roadmap" });
+    const copy = document.querySelector<HTMLButtonElement>('[data-part="close"]');
+    await act(async () => {
+      copy?.click();
+    });
+    await expect(pending).resolves.toEqual({ reason: "close-press", returnValue: "copy" });
   });
 });

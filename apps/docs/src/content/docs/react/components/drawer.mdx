@@ -142,7 +142,7 @@ An Outlet wraps page content that should react to the drawer. It carries `data-o
 
 ## Opening from Anywhere
 
-Pass a `createDrawerController<Payload, Result>()` to the drawer to open it from code. `open()` returns a Promise that resolves with the `returnValue` when the drawer closes. `close(value)` and `toggle()` also work from code. The [controller guide](../controllers) covers the shared pattern.
+Pass a `createDrawerController<Payload, Result>()` to the drawer to open it from code. It has the same shape as the dialog and popover controllers: `open({ payload, anchor })` returns a Promise that resolves with the close `reason` and the `returnValue` when the drawer closes. `close(value)` and `toggle()` also work from code. The [controller guide](../controllers) covers the shared pattern.
 
 ```tsx
 const share = createDrawerController<SharedFile, "copy" | "email">()
@@ -154,7 +154,7 @@ const share = createDrawerController<SharedFile, "copy" | "email">()
   </DrawerContent>
 </Drawer>
 
-const { returnValue } = await share.open(roadmap)
+const { returnValue } = await share.open({ payload: roadmap })
 ```
 
 ## Action Sheet
