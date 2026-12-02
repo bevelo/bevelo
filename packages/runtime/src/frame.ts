@@ -102,12 +102,8 @@ interface FrameCore {
 function createCore(readNow: () => number): FrameCore {
   /** One sorted job list per kind, in pass order: read, compute, write. */
   const lists: JobRecord[][] = [[], [], []];
-
-  // Scheduler callbacks due next frame, and the batch the current frame is draining.
-  // Two maps, not one, so a callback that asks for another frame cannot also run in
-  // this one: "the next frame" means the next frame for every caller.
-  let pending = new Map<number, (now: number) => void>();
-  let due: Map<number, (now: number) => void> | null = null;
+  /** Scheduler callbacks not yet run, by handle, with the removal of the job that runs each. */
+  const callbacks = new Map<number, () => void>();
   let nextHandle = 1;
 
   let keepAlives = 0;
@@ -121,16 +117,15 @@ function createCore(readNow: () => number): FrameCore {
     demandListener();
   }
 
-  function job(definition: FrameJob): () => void {
-    if (disposed) return NOOP;
-    const kind = rankIn(KINDS, definition.kind);
+  /** Files a job under a kind and beat rank; returns its idempotent removal. */
+  function add(kind: number, beat: number, definition: FrameJob): () => void {
     const list = lists[kind]!;
-    const record: JobRecord = { job: definition, beat: rankIn(BEATS, definition.beat ?? DEFAULT_BEATS[kind]!) };
+    const record: JobRecord = { job: definition, beat };
     // Insertion keeps the list sorted, which keeps registration order inside a beat
     // for free. Rejected alternative: sort a copy per frame, which allocates and
     // re-sorts the same list sixty times a second.
     let index = list.length;
-    while (index > 0 && list[index - 1]!.beat > record.beat) index -= 1;
+    while (index > 0 && list[index - 1]!.beat > beat) index -= 1;
     list.splice(index, 0, record);
     // Registering is itself a request: a job added while the loop sleeps, or from
     // inside a frame, must get one frame to run in. It is *not* a standing demand --
@@ -138,13 +133,16 @@ function createCore(readNow: () => number): FrameCore {
     // loop awake, which makes an idle page with a settled stage spend a frame every
     // 16 ms forever and makes keepAlive meaningless.
     ask();
-    let live = true;
     return () => {
-      if (!live) return;
-      live = false;
       const at = list.indexOf(record);
       if (at >= 0) list.splice(at, 1);
     };
+  }
+
+  function job(definition: FrameJob): () => void {
+    if (disposed) return NOOP;
+    const kind = rankIn(KINDS, definition.kind);
+    return add(kind, rankIn(BEATS, definition.beat ?? DEFAULT_BEATS[kind]!), definition);
   }
 
   function request(): void {
@@ -185,15 +183,6 @@ function createCore(readNow: () => number): FrameCore {
     }
   }
 
-  function runCallbacks(batch: Map<number, (now: number) => void>, now: number): void {
-    for (const [handle, callback] of batch) {
-      if (disposed) return;
-      // Delete before invoking: a callback that cancels itself must not run twice.
-      batch.delete(handle);
-      callback(now);
-    }
-  }
-
   function runFrame(now: number): void {
     if (disposed) return;
     // Consume the demand this frame is paying for *before* any job runs: a job that
@@ -205,46 +194,47 @@ function createCore(readNow: () => number): FrameCore {
     // belongs to the next frame, and a job unsubscribed mid-frame still runs the frame
     // it was registered for -- its owner cannot make another job skip by unsubscribing.
     const [frameReads, frameComputes, frameWrites] = lists.map((list) => list.slice());
-    // Callbacks requested before this frame ran are the ones this frame delivers; a
-    // request made while the frame runs waits for the next one.
-    const batch = pending;
-    pending = new Map();
-    due = batch;
     try {
       runPass(frameReads!, now, "read");
-      // Scheduler callbacks sit between the reads and the computes. They are code that
-      // only knows the clock seam, so they could write; running them after every read
-      // means such a write cannot force a reflow inside the pass built to prevent one,
-      // and running them before the computes means a compute sees what they produced.
-      // Rejected alternative: run them first -- simpler, and it would let a clock
-      // callback's DOM write precede every read of the frame.
-      runCallbacks(batch, now);
       runPass(frameComputes!, now, "compute");
       runPass(frameWrites!, now, "write");
     } finally {
-      due = null;
       inFrame = false;
     }
   }
 
+  /**
+   * A scheduler callback is a one-shot compute job ranked before every beat: it runs after
+   * every read, so a callback that writes cannot force a reflow inside the pass built to
+   * prevent one, and before every compute, so a compute sees what it produced. Rejected
+   * alternative: run callbacks first -- simpler, and it would let a clock callback's DOM
+   * write precede every read of the frame. Handles are the scheduler's own, so a cancel can
+   * only ever reach a callback a caller scheduled, never the loop's private frame request.
+   */
   const scheduler: Scheduler = {
     now: readNow,
     request(callback: (now: number) => void): number {
       const handle = nextHandle;
       nextHandle += 1;
       if (!disposed) {
-        pending.set(handle, callback);
-        ask();
+        const stop = add(1, -1, {
+          kind: "compute",
+          name: "scheduler",
+          run(now) {
+            // Deleted before invoking: a callback that cancels itself must not run twice,
+            // and one cancelled earlier in this frame must not run at all.
+            if (!callbacks.delete(handle)) return;
+            stop();
+            callback(now);
+          },
+        });
+        callbacks.set(handle, stop);
       }
       return handle;
     },
     cancel(handle: number): void {
-      // The loop's own frame request is a private handle that never enters these maps,
-      // so a cancel can only ever reach a callback a caller scheduled. Rejected
-      // alternative: hand the raw requestAnimationFrame id out -- it shares an id space
-      // with the loop's request, so a cancel could kill the loop itself.
-      pending.delete(handle);
-      due?.delete(handle);
+      callbacks.get(handle)?.();
+      callbacks.delete(handle);
     },
   };
 
@@ -255,8 +245,7 @@ function createCore(readNow: () => number): FrameCore {
     keepAlives = 0;
     demandListener = NOOP;
     for (const list of lists) list.length = 0;
-    pending.clear();
-    due = null;
+    callbacks.clear();
   }
 
   return {
