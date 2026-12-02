@@ -44,7 +44,7 @@
 //
 // @experimental — may change in any minor release.
 
-import { canMeasureLayout, createRectCache, getDocumentRuntime } from "@bevelo/runtime";
+import { canMeasureLayout, createRectCache, environmentOf } from "@bevelo/runtime";
 import type { FrameLoop, Rect, RectCache } from "@bevelo/runtime";
 import { linear } from "../easing";
 import type { Easing } from "../easing";
@@ -246,7 +246,7 @@ function crossfadeSegment(durationMs: number): Segment {
  * five-copies problem the runtime package exists to delete.
  */
 function inheritedReducedMotion(): boolean {
-  return getDocumentRuntime().env.reducedMotion();
+  return environmentOf().reducedMotion();
 }
 
 /** One channel of one projection: a segment from the inverting value to its identity. */

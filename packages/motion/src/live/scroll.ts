@@ -50,7 +50,7 @@
 //
 // @experimental — may change in any minor release.
 
-import { createRectCache, getDocumentRuntime } from "@bevelo/runtime";
+import { createRectCache, environmentOf } from "@bevelo/runtime";
 import { processFrameLoop } from "./frame";
 import type { Environment, FrameLoop, Rect, RectCache } from "@bevelo/runtime";
 
@@ -557,7 +557,7 @@ export function createInView(element: Element, options: InViewOptions = {}): InV
     const cache: RectCache = options.cache ?? createRectCache(element.ownerDocument);
     const ownedCache = options.cache === undefined ? cache : null;
     const environment: Environment =
-      options.environment ?? getDocumentRuntime(element.ownerDocument ?? undefined).env;
+      options.environment ?? environmentOf(element.ownerDocument ?? undefined);
     const rootElement = isElement(root) ? root : null;
 
     const measure = (): boolean => {
