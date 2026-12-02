@@ -1,6 +1,5 @@
 "use client"
 
-import { Switch, SwitchThumb } from "@bevelo/react/switch"
 import {
   Tree,
   TreeGroup,
@@ -10,7 +9,6 @@ import {
   type TreeItemData,
 } from "@bevelo/react/tree"
 import { ChevronRightIcon } from "lucide-react"
-import * as React from "react"
 
 const items: TreeItemData[] = [
   {
@@ -52,26 +50,10 @@ function Items({ items }: { items: TreeItemData[] }) {
 }
 
 function Example() {
-  const [focusable, setFocusable] = React.useState(true)
   return (
-    <div data-slot="stack">
-      <div data-slot="controls">
-        <label data-slot="label">
-          <Switch checked={focusable} onCheckedChange={setFocusable}>
-            <SwitchThumb />
-          </Switch>
-          Focusable when disabled
-        </label>
-      </div>
-      <Tree
-        aria-label="Plans"
-        items={items}
-        defaultExpanded={["plans"]}
-        focusableWhenDisabled={focusable}
-      >
-        <Items items={items} />
-      </Tree>
-    </div>
+    <Tree aria-label="Plans" items={items} defaultExpanded={["plans"]}>
+      <Items items={items} />
+    </Tree>
   )
 }
 

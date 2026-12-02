@@ -27,11 +27,8 @@ function Example() {
     <div data-slot="stack">
       <DatePicker
         defaultOpen={false}
-        presentation="auto"
         container={container}
         onOpenChange={(open) => log(open ? "Opened" : "Closed")}
-        onOpenChangeComplete={(open) => open || log("Finished closing")}
-        onMonthChange={(month) => log(`Showing ${month}`)}
       >
         <div data-slot="row" ref={setAnchor}>
           <DatePickerInput aria-label="Due date" />
@@ -44,7 +41,6 @@ function Example() {
           anchor={anchor}
           sideOffset={6}
           collisionPadding={16}
-          keepMounted
         >
           <div data-slot="row">
             <CalendarPrevious data-variant="ghost">

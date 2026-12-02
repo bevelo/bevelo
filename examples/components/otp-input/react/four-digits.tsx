@@ -7,7 +7,7 @@ function Example() {
   return (
     <Field>
       <FieldLabel>PIN</FieldLabel>
-      <OTPInput maxLength={4} textAlign="center">
+      <OTPInput maxLength={4}>
         <OTPInputGroup>
           {[0, 1, 2, 3].map((index) => (
             <OTPInputSlot key={index} index={index} />

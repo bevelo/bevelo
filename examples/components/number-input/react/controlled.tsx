@@ -34,9 +34,6 @@ function Example() {
             setValue(next ?? null)
             log(`Value ${next ?? "empty"}`)
           }}
-          onValueCommit={(next) =>
-            log(`Committed ${next ?? "empty"}`)
-          }
           min={1}
           max={12}
         >

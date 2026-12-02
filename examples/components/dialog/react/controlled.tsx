@@ -44,9 +44,6 @@ function Example() {
           setOpen(next)
           log(`${next ? "Opened" : "Closed"} (${details.reason})`)
         }}
-        onOpenChangeComplete={(next) =>
-          log(next ? "Finished opening" : "Finished closing")
-        }
       >
         <DialogTrigger>Notification Settings</DialogTrigger>
         <DialogBackdrop />

@@ -157,22 +157,20 @@ Set `closeOnSelect` to `false` to keep the calendar open after choosing a date, 
 
 ## Keep It Open Until Both Dates Are Picked
 
-Set `dismissible` to `false` while a choice is incomplete. Escape, an outside press, or the system back gesture then leave the popup open. `onDismissAttempt` reports intentional attempts, so you can explain what is missing. Focus leaving is refused quietly. The trigger and imperative controls can still close it.
+Set `dismissible` to `false` while a choice is incomplete. Escape, an outside press, or the system back gesture then leave the popup open. Focus leaving is refused quietly. The trigger and imperative controls can still close it.
 
 <ComponentExample
   name="date-picker/dismissible"
-  caption="Choose a check-in date, then press outside the calendar. The message asks for a check-out date before the popup can be dismissed."
+  caption="Choose a check-in date, then press outside the calendar. The popup stays open until you pick a check-out date."
 />
 
-## Popup and Presentation
+## Popup
 
-`DatePickerContent` opens below the input by default. Position it with `side`, `align`, and offsets, or provide a custom `anchor`. `container` changes where it renders; `keepMounted` retains it while closed, and `finalFocus` controls focus after it closes. [Popups](../popups) covers these shared options.
-
-`presentation="auto"` uses a sheet on small touch screens and a popover elsewhere. `presentation="sheet"` always uses a sheet. Style the two layouts using `data-presentation`.
+`DatePickerContent` opens below the input by default. Position it with `side`, `align`, and offsets, or provide a custom `anchor`. `container` changes where it renders. [Popups](../popups) covers these shared options.
 
 <ComponentExample
   name="date-picker/popup"
-  caption="Open the calendar. On a small touch screen it opens as a sheet, and the console logs each open, close and month change."
+  caption="Open the calendar. The console logs each open and close."
 />
 
 ## Forms
@@ -188,9 +186,9 @@ In a [Field](./field), the field connects the label, description, and errors to 
 
 ## Controlled
 
-The selected value, displayed month, and open state are separate. `value` uses the shape for the chosen mode; `month` is the first displayed month, such as `"2026-10"`; `open` is a boolean.
+The selected value and open state are separate. `value` uses the shape for the chosen mode; `open` is a boolean.
 
-Use `value` with `onValueChange`, `month` with `onMonthChange`, and `open` with `onOpenChange` to control them. `defaultValue`, `defaultMonth`, and `defaultOpen` set initial state instead. Change details carry a reason; `details.cancel()` rejects the requested change. [State and Events](../state-and-events) covers the binding pattern, and the [reason tables](#reasons) list Date Picker’s reasons.
+Use `value` with `onValueChange` and `open` with `onOpenChange` to control them. `defaultValue` and `defaultOpen` set initial state instead. Change details carry a reason; `details.cancel()` rejects the requested change. [State and Events](../state-and-events) covers the binding pattern, and the [reason tables](#reasons) list Date Picker’s reasons.
 
 <ComponentExample
   name="date-picker/controlled"

@@ -26,8 +26,6 @@ function Example() {
     <Field>
       <FieldLabel>Message</FieldLabel>
       <TokenInput
-        codec={chat}
-        copy="label"
         defaultValue={draft}
         onValueChange={(value) => log(toText(value, chat))}
       >

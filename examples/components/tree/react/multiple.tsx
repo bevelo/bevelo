@@ -64,7 +64,6 @@ function Example() {
       onValueChange={(value) =>
         log(`${value.length} selected: ${value.join(", ")}`)
       }
-      expandOnPress={false}
       defaultExpanded={["inbox", "projects"]}
     >
       <Items items={items} />

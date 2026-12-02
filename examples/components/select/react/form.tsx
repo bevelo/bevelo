@@ -47,7 +47,6 @@ function Example() {
           <FieldLabel>Country</FieldLabel>
           <Select
             name="country"
-            autoComplete="country"
             required
             placeholder="Select a country"
           >

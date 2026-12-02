@@ -200,17 +200,17 @@ Groups with no matching items hide automatically. `SelectItemText` can highlight
   caption="Open Country and type “ja”. Only Asia Pacific and Japan remain. Try “zz” to see the empty message, then clear the search to show every country."
 />
 
-Arrow keys move the highlight while focus stays in the search field. On a touch screen reader, focus moves into the items instead. To show recent choices before a search, pass `emptyItems` alongside `items`. [Lists and Menus](../lists-and-menus#search-and-load-items) covers filtering options.
+Arrow keys move the highlight while focus stays in the search field. On a touch screen reader, focus moves into the items instead. [Lists and Menus](../lists-and-menus#search-and-load-items) covers filtering options.
 
 ## Async Search
 
-Use `filter={false}` when the server already filters your options. Connect `query` and `onQueryChange` to your loader, and pass its items and status to `Select`.
+Connect `onQueryChange` to your loader, and pass its items and status to `Select`.
 
-This example uses [Async Options](../hooks/async-options) to replace stale requests and load another page through `onLoadMore`. `SelectStatus` shows loading and result counts. Without a status part, Select announces result counts through the page's live region.
+This example uses [Async Options](../hooks/async-options) to replace stale requests. `SelectStatus` shows loading and result counts.
 
 <ComponentExample
   name="select/async-search"
-  caption="Open Country and type “an”. Results arrive after a short delay. Clear the search and move or scroll to the last result to load another page."
+  caption="Open Country and type “an”. Results arrive after a short delay."
 />
 
 ## Object Values
@@ -239,15 +239,6 @@ The example includes its own small row-windowing helpers. You can use the same p
   caption="Open Item and press End to reach Item 10000, then Home to return to the beginning. Scroll through the list; only nearby rows render."
 />
 
-## Align Item with Trigger
-
-Set `alignItemWithTrigger` on `SelectContent` to place the selected item over the trigger. It falls back to normal popup placement when opened by touch or when there isn't enough room.
-
-<ComponentExample
-  name="select/align-item"
-  caption="Open Priority: Medium sits over the trigger. Close it, uncheck Align item with trigger, and open it again to compare placement."
-/>
-
 ## Scrollable
 
 Limit the content's height and allow vertical scrolling. `--available-height` tells you how much room the popup has; the highlighted item scrolls into view as you move with the keyboard.
@@ -270,25 +261,12 @@ Inside a [Field](./field), the field's label names the trigger, its description 
 
 Set `name` to include a select in form submission. `required` blocks submission until something is selected; resetting the form restores `defaultValue`. Multiple values submit as separate entries under the same name.
 
-The example also uses `autoComplete="country"` for autofill and `form="select-newsletter"` to associate the Frequency select with a form it sits outside.
+The example also uses `form="select-newsletter"` to associate the Frequency select with a form it sits outside.
 
 <ComponentExample
   name="select/form"
   caption="Choose a country and some topics, change Frequency, then press Save; the console logs all three fields. Reset restores the initial choices."
 />
-
-## Presentation
-
-Use `presentation="sheet"` to open the options in a bottom sheet, or `"auto"` to use a sheet on small touch screens. Choosing an item still selects it and closes the single-select list.
-
-The content gets `data-presentation`, and its render state includes `presentation`. Use either to give sheet items more space. Keep the sheet's `translate` property free for its drag behavior, and include safe-area padding at the bottom.
-
-<ComponentExample
-  name="select/presentation"
-  caption="Open Status to show the bottom sheet. Choose an option to close it, or drag down to dismiss it without changing the value."
-/>
-
-A sheet makes the page behind it inert and locks scrolling unless `modal={false}`. [Popups](../popups#modals-and-sheets) explains the shared presentation options.
 
 ## Controlled
 
@@ -304,17 +282,13 @@ Use `value` with `onValueChange` to own the selection, and `open` with `onOpenCh
 
 Use `side`, `align`, and offsets to place the popup. `SelectArrow` follows the side it lands on. [Popups](../popups#place-the-content) covers anchoring and collisions.
 
-## Modal
-
-By default, pressing outside closes the list without activating the element behind it. `modal={true}` also locks scrolling and makes the page inert. `modal={false}` allows outside presses through. See [Control Dismissal](../popups#control-dismissal).
-
 ## Container
 
 The popup uses the top layer without a portal. Use `container` when it must render in another DOM container. [Mounting and Containers](../popups#mounting-and-containers) covers the shared setup.
 
 ## Animation
 
-Select keeps closing content mounted until its exit animation finishes. `onOpenChangeComplete` runs afterward. Use `keepMounted` when your animation library needs the closed content to remain in the DOM. [Styling and Animation](../styling-and-animation) covers the lifecycle attributes.
+Select keeps closing content mounted until its exit animation finishes. [Styling and Animation](../styling-and-animation) covers the lifecycle attributes.
 
 ## Custom Rendering
 
@@ -404,6 +378,4 @@ The select follows the [WAI-ARIA select-only combobox pattern](https://www.w3.or
 
 ### Keyboard
 
-Arrow keys move through the open list; Home and End reach its first and last items. Set `loop={false}` to stop arrow keys at either end. The popup follows the trigger's inherited text direction; use logical CSS properties for spacing in right-to-left layouts.
-
-Set `virtualFocus` to keep focus on the trigger while the list is open, as on a native select: arrow keys, Home, End and typing move the highlight, the trigger points at it with `aria-activedescendant`, and Tab closes the list and moves on. A search field in the list still takes focus.
+Arrow keys move through the open list; Home and End reach its first and last items. The popup follows the trigger's inherited text direction; use logical CSS properties for spacing in right-to-left layouts.

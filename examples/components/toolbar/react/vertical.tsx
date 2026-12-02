@@ -25,7 +25,6 @@ function Example() {
     <Toolbar orientation="vertical" aria-label="Canvas">
       <ToggleGroup
         defaultValue={["select"]}
-        deselectable={false}
         orientation="vertical"
         aria-label="Tool"
         onValueChange={([value]) =>

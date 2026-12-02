@@ -5,7 +5,7 @@ description: Run an action, show that it's working, and keep it reachable when d
 
 <ComponentMeta component="button" />
 
-Button renders a native `button` and adds what it doesn't do on its own: it stays pending while an async action runs, so a form can't submit twice, announces slow actions to screen readers, can stay focusable while disabled, and keeps the same behavior when it renders a link. For a plain click handler, a native `button` is enough.
+Button renders a native `button` and adds what it doesn't do on its own: it stays pending while an async action runs, so a form can't submit twice, marks itself busy for assistive technology, can stay focusable while disabled, and keeps the same behavior when it renders a link. For a plain click handler, a native `button` is enough.
 
 <ComponentExample
   name="button/basic"
@@ -33,15 +33,10 @@ import { Button } from "@bevelo/react/button"
 Return a Promise from `onClick` to keep the button pending until it settles. The button keeps focus and ignores further presses while it waits.
 
 ```tsx
-<Button
-  onClick={() => new Promise((resolve) => setTimeout(resolve, 1500))}
-  pendingAnnouncement="Saving"
->
+<Button onClick={() => new Promise((resolve) => setTimeout(resolve, 1500))}>
   Save
 </Button>
 ```
-
-After one second, it announces "Loading" to screen readers. Set `pendingAnnouncement` to change that message, as above, or use an empty string to silence it.
 
 <ComponentExample
   name="button/pending"
@@ -223,12 +218,11 @@ Give the button a clear text label. If it contains only an icon, add an `aria-la
 While its action runs, the button tells assistive technology it's busy, so you don't need to add anything:
 
 - It sets `aria-busy="true"` and `aria-disabled="true"`, and ignores presses until the action settles. It keeps focus the whole time.
-- After a second, it announces `pendingAnnouncement` ("Loading" by default) through a polite live region. Quick actions stay silent. This is a status message: people hear it without focus moving.
 
-To show progress, keep the label and change only the visual, like a spinner. Changing the text renames the button while it has focus: screen readers don't reliably announce a new name on the focused element, so the change mostly helps sighted users, and the button's width shifts as the text changes length. The announcement already tells everyone it's working.
+To show progress, keep the label and change only the visual, like a spinner. Changing the text renames the button while it has focus: screen readers don't reliably announce a new name on the focused element, so the change mostly helps sighted users, and the button's width shifts as the text changes length. `aria-busy` already tells assistive technology it's working.
 
 ```tsx title="Do"
-<Button onClick={save} pendingAnnouncement="Saving">
+<Button onClick={save}>
   <ArrowDownToLineIcon data-show="idle" aria-hidden="true" />
   <LoaderCircleIcon data-show="pending" aria-hidden="true" />
   Save
@@ -242,7 +236,7 @@ To show progress, keep the label and change only the visual, like a spinner. Cha
 </Button>
 ```
 
-The second button tracks `saving` itself, shows text its accessible name doesn't contain, and announces the same state twice. If the text has to change anyway, swap it with `data-show` and leave out `aria-label`, so the button's name always contains the text on screen. See [Pending Content](#pending-content) for the markup.
+The second button tracks `saving` itself, shows text its accessible name doesn't contain, and reports the same state twice. If the text has to change anyway, swap it with `data-show` and leave out `aria-label`, so the button's name always contains the text on screen. See [Pending Content](#pending-content) for the markup.
 
 References:
 

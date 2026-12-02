@@ -125,22 +125,13 @@ See [State and Events](../state-and-events) for controlled state, cancellation a
 
 ## Form
 
-Each radio renders a button with the `radio` role and a hidden native radio, so the group takes part in forms. Set `name` to submit the checked value; the group submits nothing without a name or a checked radio. `required` blocks submission until there's a choice, and a reset returns to `defaultValue`.
+Each radio renders a button with the `radio` role and a hidden native radio, so the group takes part in forms. Set `name` to submit the checked value; the group submits nothing without a name or a checked radio. A reset returns to `defaultValue`.
 
 Set `form` to a form's id to join it from elsewhere on the page, as this group does.
 
 <ComponentExample
   name="radio/form"
   caption="Choose Express and press Continue. The console logs the submitted value, and Reset returns the choice to Standard."
-/>
-
-## Validation
-
-Put a required group in a [Field](./field) with a `FieldError`. Submitting without a choice shows the error under the group and moves focus to it. The [Forms guide](../forms) covers the shared field behavior.
-
-<ComponentExample
-  name="radio/invalid"
-  caption="Press Save without a choice to see the error. Choose SMS only and save again; the console logs the saved value."
 />
 
 ## Animation
@@ -196,7 +187,7 @@ The group, radio and indicator take `render`. Pass an element and its props merg
 
 ## Styling
 
-Use `data-checked` and `data-unchecked` for the checked state, and `data-disabled`, `data-readonly` and `data-required` for the rest. The indicator gets the same state attributes as its radio, and the group gets `data-disabled`, `data-readonly` and `data-required`.
+Use `data-checked` and `data-unchecked` for the checked state, and `data-disabled` and `data-readonly` for the rest. The indicator gets the same state attributes as its radio, and the group gets `data-disabled` and `data-readonly`.
 
 Each part has a `data-slot`, such as `radio`, and its state attributes are listed under [Data Attributes](#data-attributes).
 

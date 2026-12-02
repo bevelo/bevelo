@@ -12,13 +12,13 @@ import {
 
 function Example() {
   return (
-    <Tabs defaultValue="reply">
+    <Tabs defaultValue="reply" mountAllPanels>
       <TabsList aria-label="Comment">
         <TabsTab value="reply">Reply</TabsTab>
         <TabsTab value="formatting">Formatting</TabsTab>
         <TabsIndicator />
       </TabsList>
-      <TabsPanel value="reply" keepMounted>
+      <TabsPanel value="reply">
         <Field>
           <FieldLabel>Message</FieldLabel>
           <Textarea rows={3} placeholder="Write a reply…" />

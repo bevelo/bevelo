@@ -10,7 +10,6 @@ import {
   SelectValue,
 } from "@bevelo/react/select"
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
-import { useLog } from "../../../shared/react/log"
 
 const roles = [
   { value: "viewer", label: "Viewer" },
@@ -20,17 +19,10 @@ const roles = [
 ]
 
 function Example() {
-  const log = useLog()
-
   return (
     <Field>
       <FieldLabel>Role</FieldLabel>
-      <Select
-        defaultValue="editor"
-        onOpenChangeComplete={(open) =>
-          log(open ? "Finished opening" : "Finished closing")
-        }
-      >
+      <Select defaultValue="editor">
         <SelectTrigger>
           <SelectValue />
           <ChevronDownIcon />

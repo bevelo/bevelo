@@ -148,15 +148,6 @@ Set `disabled` on the toolbar to disable every item. The toolbar keeps its tab s
 </Toolbar>
 ```
 
-## Loop
-
-Arrow keys wrap from the last item to the first by default. Set `loop` to `false` to stop at the ends.
-
-<ComponentExample
-  name="toolbar/loop"
-  caption="Focus Last and press Right. Focus stays there; Home still moves to First."
-/>
-
 ## Controller
 
 Create a controller with `createToolbarController` and pass it as `controller`. Its `focus()` moves focus to the item focused last, like the Alt+F10 shortcut editors give their toolbars. Create one controller per toolbar.

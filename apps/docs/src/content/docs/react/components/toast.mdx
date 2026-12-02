@@ -162,12 +162,7 @@ Return a promise from an action to keep the toast open while it runs. The action
 
 ## Keyboard Shortcut
 
-F6 moves focus to the newest toast and back. Set the region's `shortcut` to use another key, or `null` to turn it off. The region advertises it through `aria-keyshortcuts`.
-
-<ComponentExample
-  name="toast/shortcut"
-  caption="Press Send Message, then Alt+T (Option+T on a Mac) to focus the toast. Press Escape to dismiss it, or Alt+T again to go back."
-/>
+F6 moves focus to the newest toast and back.
 
 ## Overlay Host and Confirm
 
@@ -299,4 +294,4 @@ Toasts are announced through shared [live regions](https://developer.mozilla.org
 
 ### Keyboard
 
-F6, or the region's `shortcut`, moves focus to the newest toast, and pressing it again returns focus to where it came from. Tab moves through the toasts and their buttons, and Tab past the last one goes back too. Escape dismisses the focused toast; focus then moves to the next toast, or back where it came from after the last one. The region stays reachable while a modal dialog is open, and its timers pause while focus is inside.
+F6 moves focus to the newest toast, and pressing it again returns focus to where it came from. Tab moves through the toasts and their buttons, and Tab past the last one goes back too. Escape dismisses the focused toast; focus then moves to the next toast, or back where it came from after the last one. The region stays reachable while a modal dialog is open, and its timers pause while focus is inside.

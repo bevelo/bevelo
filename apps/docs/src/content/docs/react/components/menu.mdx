@@ -33,7 +33,7 @@ Menu
 
 Give items a `value` and handle `onAction` on the menu to run the selected command. A Group and GroupLabel can organize related actions; a Separator divides them without becoming a focus stop.
 
-Return a promise from `onAction` or an item’s `onSelect` to keep the item pending. It gets `data-pending`, `aria-busy` and `aria-disabled`, the menu stays open, and choosing it again does nothing until the promise settles. The menu closes once it resolves. A rejection keeps it open and puts the reason in the item’s `error` state until the next try. After a second, screen readers hear `pendingAnnouncement`, “Loading” by default.
+Return a promise from `onAction` or an item’s `onSelect` to keep the item pending. It gets `data-pending`, `aria-busy` and `aria-disabled`, the menu stays open, and choosing it again does nothing until the promise settles. The menu closes once it resolves. A rejection keeps it open and puts the reason in the item’s `error` state until the next try.
 
 ## Usage
 
@@ -90,7 +90,7 @@ Put decorative icons in ItemIcon so screen readers and typeahead ignore them. `m
 
 ## Checkboxes
 
-Checkbox items toggle independently and stay open by default. Use `checked` with `onCheckedChange`, or `defaultChecked` for an uncontrolled item. An ItemIndicator renders the check; `keepMounted` preserves its space while unchecked. Style `data-checked` and `data-unchecked` for each state.
+Checkbox items toggle independently and stay open by default. Use `checked` with `onCheckedChange`, or `defaultChecked` for an uncontrolled item. An ItemIndicator renders the check. Style `data-checked` and `data-unchecked` for each state.
 
 <ComponentExample
   name="menu/checkboxes"
@@ -180,11 +180,7 @@ A menu holds items, groups and separators. For a text field beside a list of cho
 
 ## Focus After Closing
 
-When the menu closes with focus inside it, focus returns to the trigger. If an action removes the trigger or moves people on to something else, set `finalFocus` on the content to a selector, an element or a function returning one, or to `"none"` to leave focus where the action put it. See [popup focus](../popups#focus) for the shared focus rules.
-
-```tsx
-<MenuContent finalFocus="#file-list" />
-```
+When the menu closes with focus inside it, focus returns to the trigger. See [popup focus](../popups#focus) for the shared focus rules.
 
 ## Disabled Items
 
@@ -218,22 +214,11 @@ Menus render in place and use the top layer. `container` moves the popup to anot
 
 ## Animation
 
-The menu stays mounted through an exit animation. `data-starting-style`, `data-ending-style`, `data-side`, and `--transform-origin` describe the transition. `keepMounted` leaves the closed content hidden afterward; `onOpenChangeComplete` reports when it finishes.
+The menu stays mounted through an exit animation. `data-starting-style`, `data-ending-style`, `data-side`, and `--transform-origin` describe the transition.
 
 <ComponentExample
   name="menu/animation"
-  caption="Open Animated, then its More tools submenu, and close them. The console logs Opening or Closing, then when the animation finishes."
-/>
-
-## Presentation
-
-`presentation="auto"` uses a sheet on small touch screens and a popover elsewhere; `"sheet"` always requests a sheet. The sheet keeps menu roles and keys. Submenus replace the current level, and Escape or the arrow toward the parent goes back. Context menus and menus in a menubar remain popovers.
-
-Use `data-presentation` or the content’s `presentation` state for the two layouts. Leave a sheet’s translation to the SDK. `--sheet-backdrop` sets its dimming color, and the sheet is modal unless `modal` is false. The [popup guide](../popups) covers shared presentation behavior.
-
-<ComponentExample
-  name="menu/presentation"
-  caption="Open Options as a sheet, enter Move to, then go back or choose a destination. You can drag downward to dismiss the sheet."
+  caption="Open Animated, then its More tools submenu, and close them. The console logs Opening or Closing."
 />
 
 ## Controlled

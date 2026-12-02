@@ -70,7 +70,6 @@ function Example() {
           log(`open: ${next}`)
         }}
         itemToLabel={countryLabel}
-        debug
       >
         <div data-slot="stack">
           <ComboboxLabel>Country</ComboboxLabel>

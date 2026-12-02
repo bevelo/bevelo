@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { createCheckboxGroupController } from "../../../shared/react/compat"
 import {
   Checkbox,
   CheckboxGroup,
@@ -26,16 +25,15 @@ const weekdays: Day[] = ["mon", "tue", "wed", "thu", "fri"]
 
 function Example() {
   const log = useLog()
-  const [schedule] = React.useState(() => createCheckboxGroupController<Day>())
   const [value, setValue] = React.useState<Day[]>(["mon", "tue"])
 
   return (
     <div data-slot="stack">
       <div data-slot="controls">
-        <button type="button" onClick={() => schedule.setValue(weekdays)}>
+        <button type="button" onClick={() => setValue(weekdays)}>
           Select Weekdays
         </button>
-        <button type="button" onClick={() => schedule.setValue([])}>
+        <button type="button" onClick={() => setValue([])}>
           Clear
         </button>
       </div>
@@ -50,7 +48,6 @@ function Example() {
             .map((day) => day.label)
           log(`${names.join(", ") || "No days"}`)
         }}
-        controller={schedule}
       >
         {days.map((day) => (
           <label data-slot="label" key={day.value}>

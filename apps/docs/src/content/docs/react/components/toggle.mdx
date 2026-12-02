@@ -75,14 +75,14 @@ The group owns which toggles are pressed, so a toggle's own `pressed` and `defau
 
 ## Single Selection
 
-Without `multiple`, pressing a toggle unpresses the others. Pressing the pressed toggle again clears the selection, unless you set `deselectable` to `false`, as this alignment group does. `deselectable` doesn't choose an initial value for you, so pair it with `defaultValue`. It only limits what people can do: the controller's `setValue([])` still clears the group.
+Without `multiple`, pressing a toggle unpresses the others. Pressing the pressed toggle again clears the selection.
 
 <ComponentExample
   name="toggle/group-single"
   caption="Press Align center to replace Align start, then press Align center again. One alignment always stays pressed."
 />
 
-`mirror` on Align start and Align end flips their icons in right-to-left text. Use [Radio](./radio) instead when the arrow keys should select an option as they move; a toggle group moves focus first and waits for a press.
+Use [Radio](./radio) instead when the arrow keys should select an option as they move; a toggle group moves focus first and waits for a press.
 
 ## Icon and Label
 
@@ -221,16 +221,6 @@ Set `orientation="vertical"` to move with Up and Down instead of Left and Right.
 
 ```tsx
 <ToggleGroup orientation="vertical" aria-label="Tool">
-  ...
-</ToggleGroup>
-```
-
-## Loop
-
-Arrow keys wrap from the last toggle to the first. Set `loop` to `false` to stop at the ends.
-
-```tsx
-<ToggleGroup multiple loop={false} aria-label="Text formatting">
   ...
 </ToggleGroup>
 ```

@@ -178,7 +178,7 @@ Pass `emptyItems` alongside `items` to show suggested or recent commands while t
 
 Use [async options](../hooks/async-options) to wait for typing to pause and discard stale results. Send query changes to `setQuery()`, render the returned items, and pass `status`. Set `filter` to `false` to keep the server’s order.
 
-`CommandStatus` describes loading and failures, and the list gets `aria-busy` while loading. `onLoadMore` can request another page when scrolling or highlighting reaches the last command. Without a status part, `announcement` controls the result-count message after typing pauses.
+`CommandStatus` describes loading and failures, and the list gets `aria-busy` while loading.
 
 <ComponentExample
   name="command/async"

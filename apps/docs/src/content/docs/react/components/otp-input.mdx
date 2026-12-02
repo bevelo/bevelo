@@ -67,20 +67,11 @@ Set `maxLength` to the code's length and render that many slots. The default len
 
 ## Alphanumeric
 
-Set `pattern` to `digits`, `letters`, or `alphanumeric`. The default is `digits`. The pattern filters characters and selects a suitable keyboard on touch devices.
+Set `type` to `numeric` or `alphanumeric`. The default is `numeric`. The type filters characters and selects a suitable keyboard on touch devices.
 
 <ComponentExample
   name="otp-input/alphanumeric"
   caption="Type letters and digits into Recovery code, or paste ab12-cd34. The hyphen is removed and the eight characters fill the slots."
-/>
-
-## Custom Pattern
-
-Pass a regular expression, such as `/[0-9A-F]/i` to accept hexadecimal characters. Use `inputMode` to choose the keyboard separately. The example displays letters in uppercase without changing their stored case.
-
-<ComponentExample
-  name="otp-input/pattern"
-  caption="Try typing 12zzab into Device code. The z characters are rejected; the accepted value is 12ab, displayed as 12AB."
 />
 
 ## Validation
@@ -94,7 +85,7 @@ Inside a [Field](./field), pass `invalid` when your code rejects the value, such
 
 ## Controlled
 
-Pass `value` and update it in `onValueChange`. Call `details.cancel()` in the change callback to reject a change. Incoming values are filtered by the pattern and limited to `maxLength`, just like typed values.
+Pass `value` and update it in `onValueChange`. Call `details.cancel()` in the change callback to reject a change. Incoming values are filtered by the type and limited to `maxLength`, just like typed values.
 
 <ComponentExample
   name="otp-input/controlled"
@@ -114,24 +105,22 @@ See [State and Events](../state-and-events) for the shared state conventions. Th
 
 ## Forms
 
-Set `name` to include the code in `FormData`. `required` blocks an empty code, and a partial code fails length validation. Reset restores the default value. Use `form` to associate a control outside the form with its ID.
+Set `name` to include the code in `FormData`. Use `form` to associate a control outside the form with its ID.
 
 <ComponentExample
   name="otp-input/form"
-  caption="Choose Verify with an empty or partial code to see validation. Enter all six digits and choose Verify to log the form values. Recovery code sits outside the form but submits with it. Reset clears both fields."
+  caption="Enter all six digits and choose Verify to log the form values. Recovery code sits outside the form but submits with it. Reset clears both fields."
 />
-
-A typed partial code reports `tooShort`. Partial default values and controller writes are checked through the native input's pattern, because browsers do not apply minlength validation to those values.
 
 ## Disabled and Read-Only
 
 A disabled input cannot be focused, changed, or submitted. `readOnly` prevents changes while keeping the input focusable and included in form data.
 
 ```tsx
-<OTPInput disabled defaultValue="123456" aria-label="Disabled code">
+<OTPInput disabled value="123456" aria-label="Disabled code">
   ...
 </OTPInput>
-<OTPInput readOnly defaultValue="654321" aria-label="Read-only code">
+<OTPInput readOnly value="654321" aria-label="Read-only code">
   ...
 </OTPInput>
 ```

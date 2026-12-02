@@ -51,7 +51,6 @@ function Example() {
       filter={false}
       status={issues.status}
       onQueryChange={(query) => issues.setQuery(query)}
-      onLoadMore={issues.loadMore}
     >
       <CommandInput aria-label="Search issues" placeholder="Search issues…" />
       <CommandStatus>

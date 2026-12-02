@@ -12,7 +12,7 @@ const cities = ["القاهرة", "القدس", "الرباط", "الرياض", 
 export function Example() {
   return (
     <div dir="rtl">
-      <Autocomplete inlineComplete>
+      <Autocomplete>
         <div data-slot="stack">
           <AutocompleteLabel>المدينة</AutocompleteLabel>
           <AutocompleteInput placeholder="مثلاً: دبي" />

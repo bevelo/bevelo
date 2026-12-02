@@ -1,6 +1,6 @@
 ---
 title: Resizable
-description: Resize, collapse, and save panel layouts with pointer and keyboard controls.
+description: Resize panel layouts with pointer and keyboard controls.
 ---
 
 <ComponentMeta component="resizable" />
@@ -106,15 +106,6 @@ Put anything inside a handle, like a grip that shows it can be dragged. The hand
   caption="Grab the grip beside Channels, or focus the handle and use the arrow keys."
 />
 
-## Collapsible
-
-`collapsible` lets a panel collapse below its `minSize` to `collapsedSize`, 0 by default: by dragging past the midpoint to its collapsed size, with Enter or a double-click on its handle, or through the controller. Dragging back past the same point opens it at its minimum, and Enter restores the size it had. A collapsed panel gets `data-collapsed`, and at size 0 its content leaves the tab order and the accessibility tree.
-
-<ComponentExample
-  name="resizable/collapsible"
-  caption="Drag the sidebar closed to leave only its icons, or focus its handle and press Enter to collapse and restore it."
-/>
-
 ## Sizes in Pixels
 
 Sizes are percentages as numbers, or strings with `%`, `px` or `rem`. Pixel and rem bounds hold as the group resizes, so a navigation with `minSize="160px"` never gets narrower, and a change they cause reports the `resize` reason.
@@ -124,105 +115,14 @@ Sizes are percentages as numbers, or strings with `%`, `px` or `rem`. Pixel and 
   caption="Resize Docs. It stays between 160 and 320 pixels wide, whatever the width of the group."
 />
 
-## Default Layout
-
-`defaultLayout` sets every panel's size at once, in order. Otherwise panels without `defaultSize` share what's left evenly.
-
-<ComponentExample
-  name="resizable/default-layout"
-  caption="The three mail panels start at 25, 35 and 40 percent. Resize any of them."
-/>
-
-## Controlled
-
-Pass `layout` and `onLayoutChange` to control the group. The layout is one percentage per panel, in order, adding up to 100. Every change carries a [reason](#reasons), like `drag`, `step-key` or `collapse`, and `details.cancel()` keeps the current layout.
-
-<ComponentExample
-  name="resizable/controlled"
-  caption="Resize Files to log the layout and its reason. Split Evenly and Reset set the layout from outside."
-/>
-
 ## Saving on Complete
 
-`onLayoutChange` runs on every frame of a drag. `onLayoutCommit` runs once, when the interaction that changed the layout ends: the pointer lifts, the key comes up, or a panel collapses. Save there. Escape during a drag puts the panels back where they started, and nothing commits.
+`onLayoutChange` runs on every frame of a drag. `onLayoutCommit` runs once, when the interaction that changed the layout ends: the pointer lifts or the key comes up. Save there. Escape during a drag puts the panels back where they started, and nothing commits.
 
 <ComponentExample
   name="resizable/complete"
   caption="Drag the handle and release it, or press an arrow key. The console logs the layout once, when you let go."
 />
-
-## Persistence
-
-`autoSaveId` saves the layout in `localStorage` when an interaction completes and restores it when the group attaches in the browser. Server markup starts with the default sizes. Each set of panels keeps its own layout, so a panel that comes and goes gets its sizes back. Give panels an `id` so the saved layout survives changes elsewhere on the page.
-
-It's the same idea as [Preferences](./preferences), which saves one choice between visits, like a theme. Resizable saves the whole layout, under its `autoSaveId`.
-
-<ComponentExample
-  name="resizable/persistence"
-  caption="Resize Outline, then reload this page to restore its saved width."
-/>
-
-## Storage
-
-`storage` takes anything with `getItem` and `setItem`, like `sessionStorage` or a cookie. That's the browser's storage shape, not the [storage](./preferences#save-the-value) helpers Preferences takes, such as `createLocalStorage`, which each keep one value. Choose between local storage, session storage and a cookie as you would for a preference, under [Remember the Choice](../../core/behaviors/preferences#remember-the-choice).
-
-This example keeps the layout in `sessionStorage`, for the tab's session:
-
-<ComponentExample
-  name="resizable/storage"
-  caption="Resize Messages, then reload. The width comes back in this tab, but not in a new one."
-/>
-
-A server can't read `localStorage`, so it renders each panel's `defaultSize` and the saved layout arrives when the page hydrates. To render the saved layout on the first paint, keep it in a cookie and pass the sizes back as each panel's `defaultSize`. Here a Next.js page reads the cookie on the server. It imports `resizableStorageKey`, which names the cookie, from `@bevelo/core/resizable`, since the component entries are client modules:
-
-```tsx title="app/page.tsx"
-import { resizableStorageKey } from "@bevelo/core/resizable"
-import { cookies } from "next/headers"
-import { Editor } from "./editor"
-
-export default async function Page() {
-  const saved = JSON.parse(
-    (await cookies()).get(resizableStorageKey("editor"))?.value ?? "{}"
-  )
-  const [sidebar = 25, main = 75] = saved["sidebar,main"] ?? []
-  return <Editor sidebar={sidebar} main={main} />
-}
-```
-
-```tsx title="app/editor.tsx"
-"use client"
-
-import {
-  Resizable,
-  ResizableHandle,
-  ResizablePanel,
-  type ResizableStorage,
-} from "@bevelo/react/resizable"
-
-const cookieStorage: ResizableStorage = {
-  getItem: (key) => {
-    const value = document.cookie.match(
-      new RegExp(`(?:^|; )${key}=([^;]*)`)
-    )?.[1]
-    return value === undefined ? null : decodeURIComponent(value)
-  },
-  setItem: (key, value) => {
-    document.cookie = `${key}=${encodeURIComponent(value)}; path=/; max-age=31536000`
-  },
-}
-
-function Editor({ sidebar, main }: { sidebar: number; main: number }) {
-  return (
-    <Resizable autoSaveId="editor" storage={cookieStorage}>
-      <ResizablePanel id="sidebar" defaultSize={sidebar} />
-      <ResizableHandle aria-label="Resize sidebar" />
-      <ResizablePanel id="main" defaultSize={main} />
-    </Resizable>
-  )
-}
-
-export { Editor }
-```
 
 ## Controller
 
@@ -233,22 +133,13 @@ A controller, from `createResizableController()`, collapses, expands and resizes
   caption="Use Collapse, Expand and 240px to move Files from outside the group, and Read to log its sizes."
 />
 
-## Step Size
-
-`step` sets how far an arrow key moves a handle, 1% by default, and `largeStep` how far Shift with an arrow moves it, 10% by default.
-
-<ComponentExample
-  name="resizable/keyboard"
-  caption="Focus the handle between Original and Changes. The arrow keys move it 5%, Shift with an arrow 25%, and Home and End as far as it goes."
-/>
-
 ## Disabled
 
-`disabled` on a handle fixes it in place. On the group it fixes every handle. Disabled handles leave the tab order, and their panels keep their sizes. A disabled `<fieldset>` around the group fixes every handle too.
+`disabled` on the group fixes every handle. Disabled handles leave the tab order, and their panels keep their sizes. A disabled `<fieldset>` around the group fixes every handle too.
 
 <ComponentExample
   name="resizable/disabled"
-  caption="The handle after Pinned stays fixed. Drag the one after Inbox, then check Lock layout to fix it too."
+  caption="Drag a handle, then check Lock layout to fix both."
 />
 
 ## Custom Rendering
@@ -257,7 +148,7 @@ A controller, from `createResizableController()`, collapses, expands and resizes
 
 <ComponentExample
   name="resizable/render"
-  caption="Resize Files to see both panels report their size, or collapse it to see Collapsed."
+  caption="Resize Files to see both panels report their size."
 />
 
 The primitive writes drag sizes directly to panel styles. Reading `size` or `layout` in a render function also renders that part on every frame of the drag.
@@ -299,4 +190,4 @@ Handles follow the [WAI-ARIA window splitter pattern](https://www.w3.org/WAI/ARI
 
 ### Keyboard
 
-Focus a handle and press the arrow keys along the group's axis to move it by `step`, or with Shift by `largeStep`. Home and End move it as far as the panels allow, and Enter collapses or restores a collapsible panel beside it. A panel at its minimum passes the rest of a move on to the next one. Disabled handles leave the tab order.
+Focus a handle and press the arrow keys along the group's axis to move it. Home and End move it as far as the panels allow. A panel at its minimum passes the rest of a move on to the next one. Disabled handles leave the tab order.

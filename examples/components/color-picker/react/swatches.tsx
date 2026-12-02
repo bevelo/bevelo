@@ -24,7 +24,6 @@ function Example() {
   return (
     <ColorPicker
       aria-label="Label color"
-      space="srgb"
       format="hex"
       defaultValue="#0ea5e9"
     >

@@ -81,37 +81,15 @@ Combine file suggestions, skills, and a send action. This example marks files as
   caption="Type @ for files or / at the start for skills. For /search, enter a query and press Enter to insert the command. Press Enter again to send, and the console logs the message."
 />
 
-## Deleting Tokens
-
-Choose what Backspace does at a token with `tokenDeletion`:
-
-- `whole` removes the token in one press.
-- `select` selects it first, then removes it on the next press.
-- `revert` turns it back into editable text, so the trigger menu opens on it again.
-
-<ComponentExample
-  name="token-input/deletion"
-  caption="Choose a Backspace behavior, click just after routes.ts, and press Backspace. Undo to try another behavior."
-/>
-
 ## Codec
 
-A codec converts tokens to text for the clipboard, forms, and saved drafts. The default writes `[@label](type:value)`. Copy that text into another app and paste it back to restore the token.
+A codec converts tokens to text for saved drafts. The default writes `[@label](type:value)`.
 
-Use `toText`, `fromText`, and `toLabel` to convert values yourself. Supply a custom codec for another format, as this example does for `<@hollis>`. With `copy="label"`, copying writes what people read, and pasting back into a token input still restores the tokens. The default parser accepts letters, digits, `_`, and `-` in token types; other types need a custom codec.
+Use `toText`, `fromText`, and `toLabel` to convert values. Pass a custom codec to them for another format, as this example does for `<@hollis>`. The default parser accepts letters, digits, `_`, and `-` in token types; other types need a custom codec.
 
 <ComponentExample
   name="token-input/codec"
   caption="Edit the message. The console logs it in the custom format, with each mention as <@id>."
-/>
-
-## Form
-
-Give the input a `name` to submit its serialized text. `required`, `disabled`, and `readOnly` control form behavior. The `form` option associates it with a form elsewhere on the page, as shown here.
-
-<ComponentExample
-  name="token-input/form"
-  caption="Press Submit to log the prompt's serialized value. Try Disabled and Read-only, then Reset."
 />
 
 ## Controlled
@@ -130,15 +108,6 @@ Use `createTokenInputController()` to insert, update, or remove tokens from code
 <ComponentExample
   name="token-input/controller"
   caption="Attach a file and watch it load. Show the first token's full path or remove it, then use Undo or Clear."
-/>
-
-## Submit Shortcut
-
-Set `submitShortcut` to `mod+enter` for a multiline message. Enter then inserts a line, and Command or Control+Enter submits.
-
-<ComponentExample
-  name="token-input/submit-shortcut"
-  caption="Write a message. Enter adds a line; Command+Enter on a Mac or Control+Enter elsewhere sends it to the console."
 />
 
 ## Custom Rendering
@@ -183,10 +152,9 @@ The editor is a multiline text box: it has the `textbox` role with `aria-multili
 
 | Key                          | Does                                                                         |
 | ---------------------------- | ---------------------------------------------------------------------------- |
-| Backspace, Delete            | Removes the token before or after the caret, as `tokenDeletion` says         |
+| Backspace, Delete            | Removes the token before or after the caret                                  |
 | ArrowLeft, ArrowRight        | Moves the caret past a token in one press; the caret never stops inside one  |
 | Enter                        | Submits. While a trigger menu is open, chooses the highlighted suggestion    |
 | Shift+Enter                  | Starts a new line                                                            |
-| Command+Enter, Control+Enter | Submits when `submitShortcut` is `"mod+enter"`; Enter then starts a new line |
 | Command+Z, Control+Z         | Undoes the last step. Typing is grouped; pastes and token changes are steps  |
 | Shift+Command+Z, Control+Y   | Redoes the last undone step                                                  |

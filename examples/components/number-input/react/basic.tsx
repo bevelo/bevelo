@@ -21,7 +21,7 @@ function Example() {
       <NumberInput
         defaultValue={1}
         min={1}
-        onValueCommit={(value) => log(`Quantity ${value ?? "empty"}`)}
+        onValueChange={(value) => log(`Quantity ${value ?? "empty"}`)}
       >
         <NumberInputScrubArea pixelsPerStep={4}>
           <FieldLabel>Quantity</FieldLabel>

@@ -5,7 +5,6 @@ import { Field, FieldLabel } from "@bevelo/react/field"
 import { Select, SelectContent, SelectEmpty, SelectItem, SelectItemIndicator, SelectList, SelectTrigger, SelectValue } from "@bevelo/react/select";
 import { SelectInput, SelectStatus } from "@bevelo/react/select/parts";
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
-import * as React from "react"
 
 const countryList = [
   { value: "ar", label: "Argentina" },
@@ -59,7 +58,6 @@ function searchCountries(
 }
 
 function Example() {
-  const [query, setQuery] = React.useState("")
   const results = useAsyncOptions(searchCountries, { immediate: true })
 
   return (
@@ -67,14 +65,8 @@ function Example() {
       <FieldLabel>Country</FieldLabel>
       <Select
         items={results.items}
-        filter={false}
         status={results.status}
-        query={query}
-        onQueryChange={(next) => {
-          setQuery(next)
-          results.setQuery(next)
-        }}
-        onLoadMore={results.loadMore}
+        onQueryChange={results.setQuery}
         placeholder="Select a country"
       >
         <SelectTrigger>

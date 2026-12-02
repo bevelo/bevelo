@@ -124,7 +124,7 @@ function Example() {
 
 Pass `paths` for a file explorer. Folders become branches and sort before files; a path ending in `/` represents an empty folder. `treeFromPaths()` returns the same data when you want to render the rows yourself.
 
-Selection and activation are separate. This example uses `activation="automatic"` so arrow keys select a file, then `onAction` opens it. Return a promise from the action callback to show a pending state while it opens.
+Selection and activation are separate. In this example `onAction` opens a file. Return a promise from the action callback to show a pending state while it opens.
 
 <ComponentExample
   name="tree/paths"
@@ -135,11 +135,9 @@ Selection and activation are separate. This example uses `activation="automatic"
 
 The default `mode="single"` uses one string value or `null`. Use `"multiple"` for an array, or `"none"` when items should only navigate or perform actions.
 
-`activation="automatic"` selects while arrow keys move in single selection mode. Pressing a branch also expands or collapses it; set `expandOnPress` to `false` to leave expansion to the indicator and arrow keys.
-
 ## Multiple Selection
 
-`mode="multiple"` makes the value an array. Cmd-click or Ctrl-click toggles one item, Shift extends a range, and Cmd+A or Ctrl+A selects the visible items. This example sets `expandOnPress` to `false`, so clicking Inbox or Projects selects the folder without closing it.
+`mode="multiple"` makes the value an array. Cmd-click or Ctrl-click toggles one item, Shift extends a range, and Cmd+A or Ctrl+A selects the visible items.
 
 <ComponentExample
   name="tree/multiple"
@@ -148,45 +146,36 @@ The default `mode="single"` uses one string value or `null`. Use `"multiple"` fo
 
 ## Checkboxes
 
-Add `checkable` and `TreeItemCheckbox` for a checked state separate from selection. Space checks the focused item. Checking a branch checks its descendants, and a partly checked branch reports a mixed state.
-
-`checkStrategy` chooses what the `checked` array reports:
-
-| Strategy        | Reported Values                          |
-| --------------- | ---------------------------------------- |
-| `"leaf"`        | Checked leaves. This is the default.     |
-| `"trunk"`       | The outermost fully checked items.       |
-| `"branch"`      | Every fully checked item.                |
-| `"independent"` | Each item on its own, without cascading. |
+Add `TreeItemCheckbox` for a checked state separate from selection. Space checks the focused item. Checking a branch checks its descendants, and a partly checked branch reports a mixed state.
 
 <ComponentExample
   name="tree/checkboxes"
-  caption="Press Space on Vue, then on Frontend. Frontend is mixed while only some of its items are checked, and the console logs the trunk strategy's values."
+  caption="Press Space on Vue, then on Frontend. Frontend is mixed while only some of its items are checked, and the console logs the checked values."
 />
 
 ## Links
 
-Set `mode="none"` for a navigation tree, then render labels as links. `current` identifies the current page with `aria-current="page"`, expands its ancestors, and gives it the initial Tab stop. Update it when your route changes. A tree written with `TreeItem` parts only knows an item once it renders, and a collapsed branch doesn't render its children. List the current page's ancestors in `defaultExpanded` too, or set `keepMounted`.
+Set `mode="none"` for a navigation tree, then render labels as links.
 
 <ComponentExample
   name="tree/links"
-  caption="Choose Dialog. The current-page marker moves to it, and you stay on this docs page."
+  caption="Choose Dialog. You stay on this docs page."
 />
 
 ## Disabled
 
-Disabled items can't be selected, checked, expanded, or run. They stay focusable so screen readers can find them. Set `focusableWhenDisabled` to `false` to skip them, or `disabled` on the root to disable the whole tree. A disabled `<fieldset>` around the tree disables it too.
+Disabled items can't be selected, checked, expanded, or run. Set `disabled` on the root to disable the whole tree. A disabled `<fieldset>` around the tree disables it too.
 
 <ComponentExample
   name="tree/disabled"
-  caption="Arrow through Enterprise while Focusable when disabled is on. Turn it off and the same arrow keys skip disabled items."
+  caption="Arrow through Enterprise. Disabled items can't be selected or expanded."
 />
 
 ## Loading Children
 
 Mark an item as a `branch` before its children exist. `loadChildren` runs the first time that branch expands while empty. Load and render its children, then let the promise resolve; the tree expands the branch once they are ready.
 
-Use the supplied `signal` to cancel a request. Trying to expand the branch again while it loads aborts it. A rejection sets `data-failed`, and the next attempt retries. `announcement` lets you customize loading and failure messages.
+Use the supplied `signal` to cancel a request. Trying to expand the branch again while it loads aborts it. A rejection sets `data-failed`, and the next attempt retries.
 
 <ComponentExample
   name="tree/lazy"
@@ -202,15 +191,6 @@ Pass the full `items` hierarchy and use `visibleTreeRows(items, expanded)` to fl
 <ComponentExample
   name="tree/virtualized"
   caption="Expand folders or press End to focus Folder 100. The tree has 10,100 items, but only nearby rows render."
-/>
-
-## Find in Page
-
-`hiddenUntilFound` keeps collapsed groups in the DOM with `hidden="until-found"`. In browsers that support it, Find in Page can match a hidden item and open its ancestors. Use `keepMounted` when you only need collapsed content to stay mounted, without browser search.
-
-<ComponentExample
-  name="tree/find-in-page"
-  caption="Use your browser's Find command to look for Phobos, a moon of Mars. The matching branches open to reveal it."
 />
 
 ## Animation
@@ -300,11 +280,11 @@ Each part has a `data-slot`, such as `tree-label`, and its state attributes are 
 
 ## Accessibility
 
-The tree follows the [WAI-ARIA tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). Items have the `treeitem` role with `aria-level`, `aria-expanded` on branches, and `aria-checked` when the tree is checkable.
+The tree follows the [WAI-ARIA tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). Items have the `treeitem` role with `aria-level`, `aria-expanded` on branches, and `aria-checked` on items with a `TreeItemCheckbox`.
 
 ### Keyboard
 
-The tree has one tab stop. Tab enters at the current page, the selected item, or the first item, then returns to the item focused last.
+The tree has one tab stop. Tab enters at the selected item, or the first item, then returns to the item focused last.
 
 | Key                         | Action                                                 |
 | --------------------------- | ------------------------------------------------------ |
@@ -315,7 +295,7 @@ The tree has one tab stop. Tab enters at the current page, the selected item, or
 | Alt+Right / Alt+Left Arrow  | Expand or collapse a branch and its descendants.       |
 | `*`                         | Expand sibling branches.                               |
 | Enter                       | Select and run the item's action, or follow its link.  |
-| Space                       | Check the item when checkable, otherwise select it.    |
+| Space                       | Check the item when it has a checkbox, otherwise select it. |
 | Shift+Down / Shift+Up Arrow | Extend a multiple selection.                           |
 | Cmd+A / Ctrl+A              | Select visible items in multiple selection mode.       |
 | Typing                      | Focus the next item whose label starts with that text. |

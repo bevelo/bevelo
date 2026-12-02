@@ -32,7 +32,7 @@ Tooltip
 
 Wrap the trigger and its hint in a tooltip. The arrow and the shortcut are optional.
 
-The content has the `tooltip` role, and it's in the page from the start, hidden, so it names or describes its trigger before focus reaches it. It names a trigger without a name of its own, like a button with only an icon, and describes any other: one with text, an `aria-label` or a `title`. `type="label"` or `type="description"` overrides the guess. The guess happens in the browser, so server-rendered HTML describes a trigger with only an icon until then. Pass `type="label"` to name it from the first HTML. Keep it to plain text: a tooltip can't be focused, so links or buttons inside it can't be reached. For anything interactive, use a [Popover](./popover) or a [Hover Card](./hover-card).
+The content has the `tooltip` role, and it's in the page from the start, hidden, so it names or describes its trigger before focus reaches it. It names a trigger without a name of its own, like a button with only an icon, and describes any other: one with text, an `aria-label` or a `title`. The guess happens in the browser, so server-rendered HTML describes a trigger with only an icon until then. Keep it to plain text: a tooltip can't be focused, so links or buttons inside it can't be reached. For anything interactive, use a [Popover](./popover) or a [Hover Card](./hover-card).
 
 ## Usage
 
@@ -82,38 +82,20 @@ Position the tooltip against something other than the trigger with `anchor`: an 
 
 ## Keyboard Shortcut
 
-`shortcut` on the tooltip, like `"mod+s"`, is a hint for what the trigger's action is bound to, where `mod` is Command on Apple platforms and Control elsewhere. `TooltipShortcut` shows the keys for the platform, `⌘S` or `Ctrl+S`, hidden from screen readers, and the trigger gets `aria-keyshortcuts` so they hear it instead. A `TooltipShortcut` can show other keys with its own `shortcut`.
-
-The tooltip doesn't bind the keys. Register the shortcut yourself with [`registerShortcut`](../hooks/shortcuts), as the example does, or use the `shortcut` of a component that binds keys, like a [Dialog](./dialog#keyboard-shortcut) trigger.
+`TooltipShortcut` shows a key hint inside the tooltip, hidden from screen readers. The tooltip doesn't bind or format keys. `useShortcutHint` from `@bevelo/react/shortcuts` turns `"mod+s"` into `⌘S` or `Ctrl+S` for the platform, plus an `aria-keyshortcuts` value for the trigger. Bind the keys with `useShortcut`, as the example does.
 
 <ComponentExample
   name="tooltip/shortcut"
   caption="Hover Save or Share to read its shortcut, then press the button or the keys. The console logs Saved or Shared."
 />
 
-## Disabled Buttons
-
-A natively disabled button can't receive focus, and some browsers send it no pointer events, so its tooltip never shows. When the tooltip explains why an action is unavailable, use `aria-disabled="true"` instead and ignore the button's presses yourself. The button stays in the Tab order, screen readers announce it as dimmed, and the tooltip explains what's missing. `disabled` on the tooltip turns the explanation off once the button works.
-
-<ComponentExample
-  name="tooltip/disabled-button"
-  caption="Hover or focus Publish to learn what's missing. Type a title, and Publish works and its tooltip goes away."
-/>
-
 ## Touch
 
 Touch screens have no hover. A tap on a plain tooltip's trigger only presses it, and the tooltip stays closed, so don't hide anything important in a tooltip.
 
-For an info button whose only job is the tip, add `toggleable`: pressing the trigger opens and closes the tooltip, with a finger, a mouse or the keyboard, and its text is announced when a press opens it. An outside press or Escape closes it too.
+## Copy Button
 
-<ComponentExample
-  name="tooltip/toggleable"
-  caption="Press the info button to open the tip, including on a touch screen. Press it again or anywhere else to close it."
-/>
-
-## Keep Open on Press
-
-Pressing the trigger closes the tooltip, so it doesn't cover what the press changed, and it stays closed until the pointer leaves. `closeOnPress={false}` keeps it open, like for a copy button whose tooltip turns into "Copied".
+Pressing the trigger leaves the tooltip open, so a copy button can change its tooltip to "Copied". Reset the text in `onOpenChange` once the tooltip closes.
 
 <ComponentExample
   name="tooltip/copy"
@@ -122,7 +104,7 @@ Pressing the trigger closes the tooltip, so it doesn't cover what the press chan
 
 ## Truncated Text
 
-To show a tooltip only when text is cut off, cancel the open in `onOpenChange` when the text fits. Compare `scrollWidth` with `clientWidth` in the callback. The tooltip repeats the name, so `type="label"` keeps screen readers from hearing it twice.
+To show a tooltip only when text is cut off, cancel the open in `onOpenChange` when the text fits. Compare `scrollWidth` with `clientWidth` in the callback.
 
 <ComponentExample
   name="tooltip/truncated"
@@ -173,23 +155,21 @@ The content has `data-starting-style` while it opens and `data-ending-style` whi
 }
 ```
 
-For people who ask for less motion, drop the scale in a `prefers-reduced-motion` query and keep the fade. `onOpenChangeComplete` runs once the tooltip has finished opening or closing, after any animation, with the new open state.
+For people who ask for less motion, drop the scale in a `prefers-reduced-motion` query and keep the fade.
 
 <ComponentExample
   name="tooltip/animation"
-  caption="Hover Archive, then move away. The tooltip grows out of the button and fades, and the console logs Opening, Open, Closing and Closed."
+  caption="Hover Archive, then move away. The tooltip grows out of the button and fades, and the console logs Opening and Closing."
 />
 
 ## Delay and Grouping
 
-`delay` is how long the pointer rests on the trigger before the tooltip opens, 600 milliseconds by default. `closeDelay` is how long it stays once the pointer leaves the trigger and the tooltip, 0 by default. Keyboard focus opens it at once.
+`delayDuration` is how long the pointer rests on the trigger before the tooltip opens, 400 milliseconds by default. `closeDelay` is how long it stays once the pointer leaves the trigger and the tooltip, 0 by default. Keyboard focus opens it at once.
 
 Tooltips group without a provider. Once one is open, or was a moment ago, hovering the next opens it at once, and only one is open at a time, so moving along a toolbar reads like one tooltip that follows the pointer. A tooltip that opened at once gets `data-instant`, so it can skip its animation.
 
-`disabled` stops a tooltip from opening, while its trigger keeps working.
-
 ```tsx
-<Tooltip delay={300} closeDelay={150} disabled={!showHints}>
+<Tooltip delayDuration={300} closeDelay={150}>
 ```
 
 ## Offset
@@ -275,4 +255,4 @@ The trigger is named or described by the tooltip, following the [WAI-ARIA toolti
 | ------------ | ---------------------------------------------------------------------------------------------- |
 | Tab          | Focus on the trigger opens the tooltip at once; focus leaving it closes the tooltip            |
 | Escape       | Closes the tooltip and leaves focus on the trigger, without closing a dialog or menu around it |
-| Enter, Space | Presses the trigger and closes the tooltip; on a `toggleable` trigger, opens and closes it     |
+| Enter, Space | Presses the trigger                                                                            |

@@ -43,23 +43,20 @@ function Example() {
       <Accordion
         multiple
         value={value}
-        onValueChange={setValue}
+        onValueChange={(next) => {
+          if (
+            value.includes("security") &&
+            !next.includes("security") &&
+            !window.confirm("Close the security settings?")
+          ) {
+            return
+          }
+          setValue(next)
+        }}
         controller={accordion}
       >
         {items.map((item) => (
-          <AccordionItem
-            key={item.value}
-            value={item.value}
-            onOpenChange={(open, details) => {
-              if (
-                !open &&
-                item.value === "security" &&
-                !window.confirm("Close the security settings?")
-              ) {
-                details.cancel()
-              }
-            }}
-          >
+          <AccordionItem key={item.value} value={item.value}>
             <AccordionHeader>
               <AccordionTrigger>
                 {item.label}

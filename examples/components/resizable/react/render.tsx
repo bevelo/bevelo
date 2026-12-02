@@ -9,7 +9,7 @@ import {
 function Example() {
   return (
     <Resizable>
-      <ResizablePanel defaultSize={35} minSize={20} collapsible>
+      <ResizablePanel defaultSize={35} minSize={20}>
         {(state) => (
           <>
             <h3>Files</h3>

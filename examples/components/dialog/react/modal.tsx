@@ -19,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@bevelo/react/select"
-import { Checkbox, CheckboxIndicator } from "@bevelo/react/checkbox"
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 
 const modes = [
@@ -40,7 +39,6 @@ const notes = {
 
 function Example() {
   const [mode, setMode] = React.useState<Mode>("false")
-  const [outside, setOutside] = React.useState(false)
   const modal = mode === "true" ? true : mode === "false" ? false : "trap-focus"
   return (
     <div data-slot="stack">
@@ -66,19 +64,8 @@ function Example() {
             ))}
           </SelectContent>
         </Select>
-        <label data-slot="label">
-          <Checkbox
-            checked={outside}
-            onCheckedChange={(next) => setOutside(next === true)}
-          >
-            <CheckboxIndicator>
-              <CheckIcon aria-hidden="true" />
-            </CheckboxIndicator>
-          </Checkbox>
-          Close on outside press
-        </label>
       </div>
-      <Dialog modal={modal} closeOnOutsidePress={outside}>
+      <Dialog modal={modal}>
         <DialogTrigger>Open Notes</DialogTrigger>
         {modal === true && <DialogBackdrop />}
         <DialogContent>

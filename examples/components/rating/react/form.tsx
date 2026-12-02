@@ -18,7 +18,7 @@ function Example() {
     >
       <Field>
         <FieldLabel>Rate your stay</FieldLabel>
-        <Rating name="stay" required>
+        <Rating name="stay">
           <RatingItem>
             <StarIcon aria-hidden="true" />
           </RatingItem>

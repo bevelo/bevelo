@@ -66,9 +66,7 @@ function Example() {
     <Tree
       aria-label="Stack"
       items={items}
-      checkable
       mode="none"
-      checkStrategy="trunk"
       defaultChecked={["react", "postgres"]}
       onCheckedChange={(checked) =>
         log(`Checked ${checked.join(", ") || "nothing"}`)

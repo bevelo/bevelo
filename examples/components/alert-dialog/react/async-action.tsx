@@ -23,7 +23,7 @@ function Example() {
 
   return (
     <div data-slot="stack">
-      <AlertDialog pendingAnnouncement="Deleting project">
+      <AlertDialog>
         <AlertDialogTrigger>Delete Project</AlertDialogTrigger>
         <AlertDialogBackdrop />
         <AlertDialogContent>

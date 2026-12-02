@@ -1,6 +1,6 @@
 ---
 title: Collapsible
-description: Show and hide a panel, preserve its contents, and animate its height.
+description: Show and hide a panel and animate its height.
 ---
 
 <ComponentMeta component="collapsible" />
@@ -96,26 +96,6 @@ Set `disabled` on the root to stop its trigger from opening or closing the panel
 </Collapsible>
 ```
 
-## Keep Mounted
-
-Panels unmount when they close, so Tab skips their contents. Set `keepMounted` on the panel to keep it mounted and hidden, so a field keeps what you typed into it.
-
-<ComponentExample
-  name="collapsible/keep-mounted"
-  caption="Open Add a delivery note, type a note, then close and reopen the panel. Your note is still there."
-/>
-
-## Find in Page
-
-Set `hiddenUntilFound` on the panel to keep it in the DOM as `hidden="until-found"`. Browser Find and links to content inside the panel can reveal it. The panel opens without an animation so the match is visible immediately.
-
-React serializes `hidden` as a boolean on the server. The closed panel becomes findable after hydration.
-
-<ComponentExample
-  name="collapsible/find-in-page"
-  caption="Leave Ingredients closed. Open your browser's Find command and search for cardamom to reveal the panel."
-/>
-
 ## Controlled
 
 Pass `open` and update it in `onOpenChange`. Call `details.cancel()` in the callback to cancel the change.
@@ -151,11 +131,9 @@ Animate the measured `--collapsible-panel-height` between zero and the content's
 
 </StyleTabs>
 
-`onOpenChangeComplete` reports when opening or closing has finished.
-
 <ComponentExample
   name="collapsible/animation"
-  caption="Open and close Release notes. The console logs when each animation finishes."
+  caption="Open and close Release notes to watch the panel's height animate."
 />
 
 ## Custom Rendering

@@ -20,7 +20,7 @@ function Example() {
   return (
     <Field>
       <FieldLabel>Email me about</FieldLabel>
-      <Listbox multiple activation="automatic" defaultValue={["mentions"]}>
+      <Listbox multiple defaultValue={["mentions"]}>
         {topics.map((topic) => (
           <ListboxItem key={topic.value} value={topic.value}>
             {topic.label}

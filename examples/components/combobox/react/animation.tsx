@@ -10,7 +10,6 @@ import {
   ComboboxTrigger,
 } from "@bevelo/react/combobox"
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
-import { useLog } from "../../../shared/react/log"
 
 const frameworks = [
   { value: "next", label: "Next.js" },
@@ -23,14 +22,8 @@ const frameworks = [
 ]
 
 function Example() {
-  const log = useLog()
-
   return (
-    <Combobox
-      onOpenChangeComplete={(open) =>
-        log(open ? "Finished opening" : "Finished closing")
-      }
-    >
+    <Combobox>
       <div data-slot="stack">
         <ComboboxLabel>Framework</ComboboxLabel>
         <div data-slot="row">

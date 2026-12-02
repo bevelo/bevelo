@@ -55,7 +55,7 @@ Every part is optional, so use the ones your picker needs.
 - **ColorPickerEyeDropper** picks a color from anywhere on the screen, where the browser can.
 - **ColorPickerSwatches** and **ColorPickerSwatchItem** are a list of preset colors.
 
-Each part writes the color as `--color-picker-color`, so a thumb or a swatch fills itself with `background: var(--color-picker-color)`. The picker also renders a hidden input that the form submits.
+Each part writes the color as `--color-picker-color`, so a thumb or a swatch fills itself with `background: var(--color-picker-color)`.
 
 ## Usage
 
@@ -92,23 +92,13 @@ export { BrandColor }
 
 Name the picker with `aria-label`, or put it in a [Field](./field) whose label names it. Without `defaultValue`, it starts at black.
 
-## Spaces and Channels
+## Channels
 
-`space` decides which channels the parts edit, and what the value is written in:
-
-| `space` | Area, across and up    | Slider | Value written as              |
-| ------- | ---------------------- | ------ | ----------------------------- |
-| `hsv`   | saturation, brightness | hue    | hex, like `#0ea5e9`           |
-| `hsl`   | saturation, lightness  | hue    | `hsl(198.63 88.66% 48.43%)`   |
-| `srgb`  | red, green             | blue   | `rgb(14 165 233)`             |
-| `oklch` | chroma, lightness      | hue    | `oklch(0.6847 0.1479 237.32)` |
-
-Set `format` to write the value another way, like `format="hex"` in any space. Every space has an `alpha` channel too. Set `x` and `y` on the area, or `channel` on a slider, to edit other channels:
+Set `format` to write the value another way, like `format="hex"`. Set `x` and `y` on the area, or `channel` on a slider, to edit other channels:
 
 ```tsx
 <ColorPicker
   aria-label="Background"
-  space="hsl"
   defaultValue="hsl(220 60% 50%)"
 >
   <ColorPickerArea x="hue" y="lightness">
@@ -137,7 +127,6 @@ While a drag holds a color past the edge, the value is already the closest color
 ```tsx
 <ColorPicker
   aria-label="Accent"
-  space="oklch"
   gamut="p3"
   defaultValue="oklch(0.7 0.25 150)"
 >
@@ -187,25 +176,14 @@ Set `readOnly` to keep the parts focusable and the value submitted, while drags,
 
 Pass `value` and update it in `onValueChange`. Each change carries a [reason](#reasons), like `drag`, `step-key` or `input-commit`, and `details.color`, the color the parts hold, which keeps a hue while the value turns gray. Call `details.cancel()` in the callback to keep the current value.
 
-`onValueChange` runs on every step of a drag. `onValueCommit` runs once, when the drag, key press or typed color ends, so use it to save. A controller from `createColorPickerController()` sets the color from anywhere with `setValue()`, like the Use Purple button below.
+`onValueChange` runs on every step of a drag. A controller from `createColorPickerController()` sets the color from anywhere with `setValue()`, like the Use Purple button below.
 
 <ComponentExample
   name="color-picker/controlled"
-  caption="Drag across the area and let go, or press Use Purple. The console logs each committed color and its reason."
+  caption="Drag across the area and let go, or press Use Purple. The value updates on every step."
 />
 
 See [State and Events](../state-and-events) for controlled state, cancellation and debugging.
-
-## Form
-
-The hidden input submits the value under `name`, like `#f97316`, and a disabled picker submits nothing. A form reset returns it to `defaultValue`. Set `form` to join a form by its id.
-
-<ComponentExample
-  name="color-picker/form"
-  caption="Change the color and press Save to log the submitted value. Reset restores the orange."
-/>
-
-A color picker always has a value, so `required` only adds `data-required`.
 
 ## Custom Rendering
 

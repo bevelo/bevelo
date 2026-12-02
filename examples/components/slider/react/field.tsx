@@ -15,7 +15,6 @@ function Example() {
     <Field>
       <Slider
         defaultValue={0.3}
-        format={{ style: "percent" }}
         min={0}
         max={1}
         step={0.01}

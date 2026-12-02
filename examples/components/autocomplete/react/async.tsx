@@ -56,7 +56,6 @@ function Example() {
       filter={false}
       status={results.status}
       onValueChange={(value) => results.setQuery(value)}
-      onLoadMore={results.loadMore}
     >
       <div data-slot="stack">
         <AutocompleteLabel>City</AutocompleteLabel>

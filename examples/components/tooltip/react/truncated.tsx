@@ -17,7 +17,6 @@ function FileRow({ name }: { name: string }) {
   return (
     <li>
       <Tooltip
-        type="label"
         onOpenChange={(open, details) => {
           const span = text.current
           if (open && span && span.scrollWidth <= span.clientWidth) {

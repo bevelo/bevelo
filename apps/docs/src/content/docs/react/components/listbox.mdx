@@ -81,48 +81,6 @@ Changing a Shift range preserves the options selected before that range began.
   caption="Choose Basil, then hold Shift and choose Pepper to select a range. Use Ctrl+A or ⌘A to select every option, then again to clear. The console logs each change."
 />
 
-## Selection That Follows Focus
-
-A single list selects as arrow keys, Page Up and Page Down, Home, End, or typing move focus. Page Up and Page Down move ten options, and stop at the ends. A multiple list can do the same with `activation="automatic"`, like a file list: a press or arrow replaces the selection, Ctrl or Cmd adds to it, and Ctrl or Cmd with an arrow moves focus without selecting.
-
-Taps and screen-reader presses toggle an option instead, since they do not have modifier keys.
-
-```tsx
-<Listbox multiple activation="automatic" aria-label="Files" />
-```
-
-<ComponentExample
-  name="listbox/activation"
-  caption="Choose index.ts to replace the selection. Hold Ctrl or Cmd while choosing another file to add it; Shift selects a range."
-/>
-
-## Manual Activation
-
-Set `activation="manual"` on a single list to browse without selecting. Space, Enter, or a press chooses the focused option.
-
-<ComponentExample
-  name="listbox/manual"
-  caption="Move through the options with the arrow keys. Nothing is selected until you press Space or Enter, and the console logs the choice."
-/>
-
-## Focus on the List
-
-Set `virtualFocus` to keep focus on the list itself while arrow keys, Home, End, and typing move a highlight through the options. The list points at the highlighted option with `aria-activedescendant`, so screen readers still announce it. Style the highlight with `[data-highlighted]`, since the options don't take focus.
-
-<ComponentExample
-  name="listbox/virtual-focus"
-  caption="Tab into the list and move through it with the arrow keys. Focus stays on the list, and Space or Enter chooses the highlighted option."
-/>
-
-## Deselectable
-
-Add `deselectable` to let pressing the selected option clear a single selection. Without it, the selection stays as it is.
-
-<ComponentExample
-  name="listbox/deselectable"
-  caption="Press Astro again to clear the selection, or choose another framework. The console logs each change."
-/>
-
 ## Groups
 
 Use `ListboxGroup` and `ListboxGroupLabel` to name a group. Arrow keys and ranges continue across groups. Separators stay out of the accessibility tree.
@@ -143,13 +101,13 @@ Wrap an icon in `ListboxItemIcon` so screen readers and typeahead skip it. Add `
 
 ## Horizontal
 
-Set `orientation="horizontal"` to move with Left and Right Arrow. Arrow keys normally wrap; set `loop={false}` to stop at the ends, as this example does. Shift ranges never wrap.
+Set `orientation="horizontal"` to move with Left and Right Arrow. Shift ranges never wrap.
 
 The list reads `dir="rtl"` from the page or an ancestor, so Left Arrow moves to the next option in right-to-left text.
 
 <ComponentExample
   name="listbox/horizontal"
-  caption="Focus M, then use Left and Right Arrow to choose a size. The list stops at its ends; XL cannot be selected."
+  caption="Focus M, then use Left and Right Arrow to choose a size. XL cannot be selected."
 />
 
 ## Disabled
@@ -168,19 +126,6 @@ Use `readOnly` when people should be able to browse the list without changing it
 <ComponentExample
   name="listbox/read-only"
   caption="Move focus through the frameworks. Nuxt stays selected because the list is read-only."
-/>
-
-## Form
-
-Add `name` to submit the selection. Multiple selections submit one entry per value. Reset restores `defaultValue`, and `required` prevents submission when nothing is selected.
-
-The server HTML includes the hidden inputs for the current selection, so those values can submit before hydration.
-
-The list can live outside its form: set `form` to the form’s ID, as this example does. A disabled fieldset also disables the list. [Forms](../forms) covers the shared integration.
-
-<ComponentExample
-  name="listbox/form"
-  caption="Choose Basil and press Order: the console logs both toppings. Reset restores Extra cheese; clearing every option makes the required list block the order."
 />
 
 ## Object Values
@@ -218,7 +163,7 @@ Set `keepInView={false}` when something else scrolls the list, like a wheel that
 
 ## Custom Rendering
 
-Render an option as a link when choosing it should navigate. A press or Enter follows the link and selects the option. This example uses manual activation so arrow keys only browse.
+Render an option as a link when choosing it should navigate. A press or Enter follows the link and selects the option.
 
 ```tsx
 <ListboxItem value="remix" render={<a href="#remix" />}>
@@ -273,6 +218,6 @@ Follows the [WAI-ARIA listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/
 
 ### Focus
 
-The list is one tab stop. Tab returns to the last focused option, then falls back to the first selected or enabled option. Options receive real DOM focus, so `focus-visible` works directly. With `virtualFocus`, the list is the tab stop and keeps focus instead.
+The list is one tab stop. Tab returns to the last focused option, then falls back to the first selected or enabled option. Options receive real DOM focus, so `focus-visible` works directly.
 
 The root forwards focus into the options, including when you press a Field label or the list’s padding. Escape stays available to an enclosing dialog.

@@ -29,11 +29,6 @@ function Example() {
       items={topics}
       emptyItems={recentSearches}
       openOnFocus
-      announcement={(change) =>
-        change.type === "results"
-          ? `${change.count} ${change.count === 1 ? "topic" : "topics"}`
-          : null
-      }
     >
       <AutocompleteInput
         type="search"

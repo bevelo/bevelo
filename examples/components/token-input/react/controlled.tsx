@@ -45,10 +45,6 @@ function Example() {
             `${toText(next)} (${details.reason}${removed ? `, removed ${removed}` : ""})`
           )
         }}
-        history={{ limit: 50, groupDelay: 1000 }}
-        getTokenDescription={(token) =>
-          token.type === "file" ? "attached file" : token.type
-        }
       >
         <TokenInputEditor />
         <TriggerMenu triggers={[{ char: "@", type: "file", items: files }]}>

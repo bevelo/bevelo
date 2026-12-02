@@ -19,10 +19,10 @@ const paragraphs = [
 
 function Example() {
   return (
-    <Dialog>
+    <Dialog initialFocus="panel">
       <DialogTrigger>Scrollable Content</DialogTrigger>
       <DialogBackdrop />
-      <DialogContent initialFocus="content">
+      <DialogContent>
         <div data-slot="stack">
           <DialogTitle>Terms of service</DialogTitle>
           <DialogDescription>

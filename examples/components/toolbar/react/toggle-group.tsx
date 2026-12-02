@@ -29,7 +29,6 @@ function Example() {
     <Toolbar aria-label="Paragraph">
       <ToggleGroup
         defaultValue={["left"]}
-        deselectable={false}
         aria-label="Alignment"
         onValueChange={([value]) => log(`Align ${value}`)}
       >

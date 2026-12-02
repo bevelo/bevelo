@@ -155,23 +155,9 @@ Add `openOnFocus` to offer suggestions as soon as the input receives focus. This
   caption="Focus Search docs to see recent searches before typing. Escape closes them; pressing the field opens them again."
 />
 
-## Auto Highlight
+## Looping
 
-`autoHighlight` highlights the first match while typing, so Enter can choose it immediately. Set `loop` to `false` to stop arrow keys at either end of the list.
-
-<ComponentExample
-  name="autocomplete/auto-highlight"
-  caption="Type “pe” and press Enter to choose the first match. Arrow keys stop at the ends because this example disables looping."
-/>
-
-## Inline Completion
-
-`inlineComplete` fills in the rest of the first suggestion that starts with the typed text, with the added text selected. Arrow keys fill in the suggestion they highlight. End or Right Arrow accepts the completion; Backspace or Escape takes it back out.
-
-<ComponentExample
-  name="autocomplete/inline"
-  caption="Type “bl” to complete blackberry inline. Backspace removes the completion; Down Arrow fills in Blueberry. Press End to accept the text."
-/>
+Set `loop` to `false` to stop arrow keys at either end of the list.
 
 ## Highlight Matches
 
@@ -240,15 +226,6 @@ Create a `createAutocompleteController()` for one instance and pass it as `contr
   caption="Use the buttons to open the suggestions, type Pea, clear the field or focus it from outside."
 />
 
-## Positioning
-
-Use `side`, `align`, offsets, or a custom `anchor` to position the suggestions. `container` chooses where they render, and `keepMounted` keeps closed content in the DOM. [Popups](../popups) covers positioning, portals, animation, and modal behavior.
-
-<ComponentExample
-  name="autocomplete/positioning"
-  caption="Open the suggestions. They appear above the card, aligned to its end."
-/>
-
 ## Animation
 
 The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the popup stays mounted until the exit finishes:
@@ -277,19 +254,6 @@ The content has `data-starting-style` while it opens and `data-ending-style` whi
 <ComponentExample
   name="autocomplete/animation"
   caption="Type to open the suggestions. They slide and fade in, and fade out before they unmount."
-/>
-
-## Presentation
-
-`presentation="sheet"` opens suggestions in a sheet. `"auto"` chooses a sheet on small touch screens and a popover elsewhere, each time the list opens. The server starts with the popover.
-
-The same input moves into the sheet’s header. Opening by touch leaves the keyboard closed; tapping the input opens it and expands the sheet. Choosing a suggestion or swiping down closes it. Keyboard and mouse opening preserve input focus.
-
-A sheet is modal unless `modal` is `false`. Give it a height, keep suggestions inside `AutocompleteList`, and leave the content’s `translate` alone so dragging can move it. Use `data-presentation` to style both presentations and `--sheet-backdrop` to set the dimmed background.
-
-<ComponentExample
-  name="autocomplete/presentation"
-  caption="Open the field to see a sheet. On touch, tap the field in its header to show the keyboard, or swipe down to close it."
 />
 
 ## Forms
@@ -325,7 +289,7 @@ Pair `emptyItems` with `items` to show one collection while the field is empty a
 
 Use [async options](../hooks/async-options) to wait for typing to pause and discard stale results. Pass its `items` and `status`, set `filter` to `false`, and send text changes to its `setQuery()` method.
 
-`AutocompleteStatus` and `AutocompleteEmpty` provide loading, error, and empty messages. Without a status part, `announcement` controls what screen readers hear when typing pauses. `onLoadMore` can request another page when scrolling or highlighting reaches the last suggestion.
+`AutocompleteStatus` and `AutocompleteEmpty` provide loading, error, and empty messages.
 
 <ComponentExample
   name="autocomplete/async"
@@ -411,9 +375,9 @@ While focus stays in the input, use the content’s `data-modality="keyboard"` w
 
 ## Accessibility
 
-The autocomplete follows the [WAI-ARIA combobox pattern with list autocomplete](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/), and [list and inline](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-both/) with `inlineComplete`.
+The autocomplete follows the [WAI-ARIA combobox pattern with list autocomplete](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/).
 
-Typing filters the suggestions. Arrow keys move the highlight; Enter fills in the highlighted text and Escape closes the list. Focus usually stays in the input while `aria-activedescendant` identifies the highlighted suggestion. A touch screen-reader trigger can move focus into the list, and a sheet has its own [focus behavior](#presentation).
+Typing filters the suggestions. Arrow keys move the highlight; Enter fills in the highlighted text and Escape closes the list. Focus usually stays in the input while `aria-activedescendant` identifies the highlighted suggestion. A touch screen-reader trigger can move focus into the list.
 
 Every line below is an automated test.
 

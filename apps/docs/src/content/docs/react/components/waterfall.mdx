@@ -99,13 +99,13 @@ Without children, the waterfall renders a row for every span, with its header an
 
 ## Network Requests
 
-The first example adds a header row. `WaterfallAxis` renders a `WaterfallTick` at round times, at most `maxTicks` of them, and `WaterfallMark` draws a moment across every row, like DOMContentLoaded, placed by `--waterfall-mark`. The axis is hidden from screen readers, who hear each bar's own times instead. `getBarLabel` changes what a bar says; this one adds the request's size.
+The first example adds a header row. `WaterfallAxis` renders a `WaterfallTick` at round times, at most `maxTicks` of them, and `WaterfallMark` draws a moment across every row, like DOMContentLoaded, placed by `--waterfall-mark`. The axis is hidden from screen readers, who hear each bar's own times instead.
 
 ## Nested Spans
 
 Spans with `children` expand and collapse. Click a span's indicator, or press Right and Left on its row. To render only the rows that show, keep `expanded` in state and pass it to `visibleWaterfallRows(items, expanded)`, which flattens the open spans in order.
 
-Clicking a row, or pressing Enter or Space on it, selects it. `value` and `onValueChange` hold the selected span, like the one a details panel shows. `format` changes how times read, here as narrow milliseconds.
+Clicking a row, or pressing Enter or Space on it, selects it. `value` and `onValueChange` hold the selected span, like the one a details panel shows.
 
 <ComponentExample
   name="waterfall/trace"
@@ -129,7 +129,7 @@ You can also render every row and let the waterfall hide the ones inside a colla
 
 A trace can have thousands of spans. Render only the rows in view: flatten the open spans with `visibleWaterfallRows`, and render the nearby rows at their offsets. The waterfall still reports every row's level and place among its siblings, so screen readers hear the whole hierarchy. Give the waterfall `aria-rowcount` with the number of rows that show, and each row `aria-rowindex` with its index plus one, so a screen reader counts rows in the whole trace, not just the ones in the page.
 
-`onHighlight` reports the index of the row the keyboard moves to. Scroll it into view there, so a row that isn't rendered yet takes focus once it is. An arrow key changes only the two rows it moves between, however long the trace is.
+An arrow key changes only the two rows it moves between, however long the trace is.
 
 <ComponentExample
   name="waterfall/virtualized"
