@@ -238,6 +238,7 @@ interface AutocompleteCompoundScope {
   readonly clear: () => void;
   readonly open: boolean;
   readonly setOpen: (o: boolean) => void;
+  readonly openOnFocus: boolean;
   readonly activeValue: string | undefined;
   readonly setActiveValue: (v: string | undefined, idx?: number) => void;
   readonly filter: AutocompleteMatchFilter;
@@ -467,10 +468,8 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
         commitValue,
         clear,
         open: isOpen,
-        setOpen: (o) => {
-          if (openOnFocus || o === false) setOpen(o);
-          else setOpen(o);
-        },
+        setOpen,
+        openOnFocus,
         activeValue,
         setActiveValue,
         filter,
@@ -527,7 +526,7 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
     open: _op,
     defaultOpen: _do,
     loop: _lp,
-    openOnFocus: _oof,
+    openOnFocus = false,
     submitOnSelect: _sos,
     onSubmit: _osub,
     items: _its,
@@ -585,6 +584,14 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
     // React needs a change handler beside a controlled `value`; the primitive's
     // own listener is the `onInput` one.
     onChange: noop,
+    // The primitive opens on every focus; without `openOnFocus` the veto keeps
+    // it closed until the user types, presses an arrow or the trigger.
+    onFocus: (event: React.FocusEvent<HTMLInputElement>) => {
+      if (!openOnFocus) event.preventDefault();
+    },
+    onClick: () => {
+      if (openOnFocus) api.open();
+    },
   });
   const triggerNode = usePart(handle as never, "trigger", {
     children: createElement("span", { "aria-hidden": "true" }, "\u25be"),
@@ -666,7 +673,7 @@ export function AutocompleteInput(props: ComponentPropsWithoutRef<"input">): Rea
   if (ctx === null) {
     return AutocompleteParts.AutocompleteInputPart(props as never);
   }
-  const { onChange, onFocus, ...rest } = props;
+  const { onChange, onFocus, onClick, ...rest } = props;
   return createElement("input", {
     type: "text",
     role: "combobox",
@@ -678,8 +685,12 @@ export function AutocompleteInput(props: ComponentPropsWithoutRef<"input">): Rea
     ...rest,
     value: ctx.query,
     onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
-      ctx.setOpen(true);
+      if (ctx.openOnFocus) ctx.setOpen(true);
       onFocus?.(e);
+    },
+    onClick: (e: React.MouseEvent<HTMLInputElement>) => {
+      if (ctx.openOnFocus) ctx.setOpen(true);
+      onClick?.(e);
     },
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
       ctx.setQuery(e.target.value);

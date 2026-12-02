@@ -98,9 +98,17 @@ function City(props: Record<string, unknown>) {
 }
 
 describe("compound Autocomplete", () => {
-  it("opens on focus and from the trigger", () => {
+  it("stays closed on focus unless openOnFocus is set", () => {
+    const view = render(<City />);
+    act(() => input(view.container).focus());
+    expect(input(view.container).getAttribute("aria-expanded")).toBe("false");
+    type(input(view.container), "B");
+    expect(input(view.container).getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("opens on focus with openOnFocus and closes from the trigger", () => {
     const onOpenChange = vi.fn();
-    const view = render(<City onOpenChange={onOpenChange} />);
+    const view = render(<City openOnFocus onOpenChange={onOpenChange} />);
     const root = view.container.querySelector('[data-slot="autocomplete"]') as HTMLElement;
     expect(root.getAttribute("role")).toBe("group");
     expect(root.getAttribute("aria-label")).toBe("City");
