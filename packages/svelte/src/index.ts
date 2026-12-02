@@ -127,7 +127,7 @@ export { default as TimeInput, type TimeInputProps } from "./time-input.svelte";
 export { default as Timeline, type TimelineProps } from "./timeline.svelte";
 export { default as Toast, type ToastItemControls, type ToastProps } from "./toast.svelte";
 export { createToaster } from "./toaster.js";
-export type { Toaster, ToasterOptions, ToastInput } from "./toaster.js";
+export type { Toaster, ToasterItem, ToasterOptions, ToasterStatus, ToastInput } from "./toaster.js";
 export {
   default as ToggleGroup,
   type ToggleGroupItemState,
@@ -137,6 +137,15 @@ export { default as Toggle, type ToggleProps } from "./toggle.svelte";
 export { default as TokenInput, type TokenInputProps } from "./token-input.svelte";
 export { default as Toolbar, type ToolbarProps } from "./toolbar.svelte";
 export { default as Tooltip, type TooltipProps } from "./tooltip.svelte";
+export {
+  createOverlayController,
+  createOverlayController as createDialogController,
+  createOverlayController as createDrawerController,
+  createOverlayController as createPopoverController,
+  createOverlayController as createTooltipController,
+  overlayTrigger,
+} from "./overlay.svelte.js";
+export type { OverlayController, OverlaySnippetProps, OverlayTriggerOptions } from "./overlay.svelte.js";
 export {
   default as TreeGrid,
   type TreeGridRowState,
