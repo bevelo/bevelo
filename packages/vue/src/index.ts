@@ -216,6 +216,30 @@ export { Tree } from "./tree";
 export type { TreeProps } from "./tree";
 export { TriggerMenu } from "./trigger-menu";
 export type { TriggerMenuProps } from "./trigger-menu";
+export {
+  TriggerMenuContent,
+  TriggerMenuEmpty,
+  TriggerMenuGroup,
+  TriggerMenuGroupLabel,
+  TriggerMenuHint,
+  TriggerMenuInput,
+  TriggerMenuItem,
+  TriggerMenuItemIcon,
+  TriggerMenuList,
+  TriggerMenuSeparator,
+  TriggerMenuStatus,
+  textFieldAdapter,
+} from "./trigger-menu";
+export type {
+  TextEditorAdapter,
+  TriggerDefinition,
+  TriggerItemsSource,
+  TriggerMenuApi,
+  TriggerMenuArgument,
+  TriggerMenuDataItem,
+  TriggerMenuListState,
+  TriggerMenuSelectDetails,
+} from "./trigger-menu";
 export { VirtualList } from "./virtual-list";
 export type { VirtualListProps } from "./virtual-list";
 export { WaterfallChart } from "./waterfall-chart";
