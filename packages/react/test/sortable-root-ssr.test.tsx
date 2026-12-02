@@ -1,24 +1,24 @@
 // @vitest-environment node
 
-// A strict sortable composition renders on a server with no document: React owns
+// A sortable composition renders on a server with no document: React owns
 // the markup and the primitive supplies only deterministic state and attributes.
 
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  SortableStrictInstructions,
-  SortableStrictItem,
-  SortableStrictRoot,
-} from "../src/sortable-strict";
+  SortableInstructions,
+  SortableItem,
+  SortableRoot,
+} from "../src/sortable-root";
 
-describe("SortableStrict server rendering", () => {
+describe("SortableRoot server rendering", () => {
   it("renders the composed rows with no DOM", () => {
     const html = renderToString(
-      <SortableStrictRoot items={["a", "b"]} label="Sections" id="sections">
-        <SortableStrictInstructions />
-        <SortableStrictItem index={0}>Row a</SortableStrictItem>
-        <SortableStrictItem index={1}>Row b</SortableStrictItem>
-      </SortableStrictRoot>,
+      <SortableRoot items={["a", "b"]} label="Sections" id="sections">
+        <SortableInstructions />
+        <SortableItem index={0}>Row a</SortableItem>
+        <SortableItem index={1}>Row b</SortableItem>
+      </SortableRoot>,
     );
     expect(html).toContain('role="list"');
     expect(html).toContain('aria-label="Sections"');

@@ -1,4 +1,4 @@
-// The strict multi-container sortable composition surface on React. The host
+// The multi-container sortable (board) composition on React. The host
 // composes containers and rows; React renders the parts. Every DOM effect
 // (measurement, input, the drag copy, autoscroll, focus, timers) is
 // the root slot's own binding, wired by the kernel.
@@ -58,11 +58,11 @@ const OPTION_NAMES = new Set([
 
 function useBoard(part: string): BoardHandle {
   const handle = useContext(BoardContext);
-  if (handle === null) throw new Error(part + " must be rendered inside SortableBoardStrictRoot");
+  if (handle === null) throw new Error(part + " must be rendered inside SortableBoardRoot");
   return handle;
 }
 
-function splitRootProps(props: SortableBoardStrictRootProps): {
+function splitRootProps(props: SortableBoardRootProps): {
   options: PrimitiveSortableBoardOptions;
   host: Record<string, unknown>;
 } {
@@ -76,7 +76,7 @@ function splitRootProps(props: SortableBoardStrictRootProps): {
   return { options: options as PrimitiveSortableBoardOptions, host };
 }
 
-export type SortableBoardStrictRootProps = Omit<PrimitiveSortableBoardOptions, "onBoardChange" | "onSelectionChange"> & {
+export type SortableBoardRootProps = Omit<PrimitiveSortableBoardOptions, "onBoardChange" | "onSelectionChange"> & {
   readonly onBoardChange?: ((containers: readonly { readonly id: string; readonly items: readonly string[] }[]) => void) | undefined;
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
   /** Edge scrolling while a pointer drag is active. */
@@ -101,7 +101,7 @@ export type SortableBoardStrictRootProps = Omit<PrimitiveSortableBoardOptions, "
   readonly [key: string]: unknown;
 };
 
-export function SortableBoardStrictRoot(props: SortableBoardStrictRootProps): ReactNode {
+export function SortableBoardRoot(props: SortableBoardRootProps): ReactNode {
   const { options, host } = splitRootProps(props);
   const handle = usePrimitive(sortableBoardStrictPrimitive, {
     ...options,
@@ -152,48 +152,48 @@ function useBoardPart(
   );
 }
 
-export type SortableBoardStrictInstructionsProps = PartProps;
+export type SortableBoardInstructionsProps = PartProps;
 
-export function SortableBoardStrictInstructions(props: SortableBoardStrictInstructionsProps): ReactNode {
-  return useBoardPart("SortableBoardStrictInstructions", "instructions", props, (state) => state.text ?? "");
+export function SortableBoardInstructions(props: SortableBoardInstructionsProps): ReactNode {
+  return useBoardPart("SortableBoardInstructions", "instructions", props, (state) => state.text ?? "");
 }
 
-export type SortableBoardStrictAnnouncerProps = PartProps;
+export type SortableBoardAnnouncerProps = PartProps;
 
 /** The live region; the binding writes each announcement into it. */
-export function SortableBoardStrictAnnouncer(props: SortableBoardStrictAnnouncerProps): ReactNode {
-  return useBoardPart("SortableBoardStrictAnnouncer", "announcer", props);
+export function SortableBoardAnnouncer(props: SortableBoardAnnouncerProps): ReactNode {
+  return useBoardPart("SortableBoardAnnouncer", "announcer", props);
 }
 
-export type SortableBoardStrictContainerProps = PartProps & { readonly containerId: string };
+export type SortableBoardContainerProps = PartProps & { readonly containerId: string };
 
-export function SortableBoardStrictContainer(props: SortableBoardStrictContainerProps): ReactNode {
-  return useBoardPart("SortableBoardStrictContainer", "container", props);
+export function SortableBoardContainer(props: SortableBoardContainerProps): ReactNode {
+  return useBoardPart("SortableBoardContainer", "container", props);
 }
 
-export type SortableBoardStrictEmptyProps = PartProps & { readonly containerId: string };
+export type SortableBoardEmptyProps = PartProps & { readonly containerId: string };
 
 /** Placeholder content for a container whose committed board is empty; renders nothing otherwise. */
-export function SortableBoardStrictEmpty(props: SortableBoardStrictEmptyProps): ReactNode {
-  return useBoardPart("SortableBoardStrictEmpty", "empty", props);
+export function SortableBoardEmpty(props: SortableBoardEmptyProps): ReactNode {
+  return useBoardPart("SortableBoardEmpty", "empty", props);
 }
 
-export type SortableBoardStrictHandleProps = PartProps & {
+export type SortableBoardHandleProps = PartProps & {
   readonly containerId: string;
   /** Position among the rows inside this container, matching the repeated primitive part. */
   readonly index: number;
 };
 
-export function SortableBoardStrictHandle(props: SortableBoardStrictHandleProps): ReactNode {
-  return useBoardPart("SortableBoardStrictHandle", "handle", props);
+export function SortableBoardHandle(props: SortableBoardHandleProps): ReactNode {
+  return useBoardPart("SortableBoardHandle", "handle", props);
 }
 
-export type SortableBoardStrictItemProps = PartProps & {
+export type SortableBoardItemProps = PartProps & {
   readonly containerId: string;
   /** Position among the rows inside this container, matching the repeated primitive part. */
   readonly index: number;
 };
 
-export function SortableBoardStrictItem(props: SortableBoardStrictItemProps): ReactNode {
-  return useBoardPart("SortableBoardStrictItem", "item", props);
+export function SortableBoardItem(props: SortableBoardItemProps): ReactNode {
+  return useBoardPart("SortableBoardItem", "item", props);
 }

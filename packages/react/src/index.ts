@@ -521,43 +521,37 @@ export {
   SliderValue,
 } from "./slider";
 export type { ComposedSliderProps, SliderApi, SliderPartProps, SliderProps, SliderValueHandler } from "./slider";
-export { Sortable } from "./sortable";
-export type { SortableProps } from "./sortable";
-export { SortableEngine } from "./sortable-engine";
-export type { SortableEngineApi, SortableEngineOrientation, SortableEngineProps } from "./sortable-engine";
 export {
-  SortableStrictAnnouncer,
-  SortableStrictHandle,
-  SortableStrictInstructions,
-  SortableStrictItem,
-  SortableStrictRoot,
-  useStrictSortableHandle,} from "./sortable-strict";
-
-export {
-  SortableBoardStrictAnnouncer,
-  SortableBoardStrictContainer,
-  SortableBoardStrictEmpty,
-  SortableBoardStrictHandle,
-  SortableBoardStrictInstructions,
-  SortableBoardStrictItem,
-  SortableBoardStrictRoot,
-} from "./sortable-board-strict";
+  Sortable,
+  SortableAnnouncer,
+  SortableBoardAnnouncer,
+  SortableBoardContainer,
+  SortableBoardEmpty,
+  SortableBoardHandle,
+  SortableBoardInstructions,
+  SortableBoardItem,
+  SortableBoardRoot,
+  SortableHandle,
+  SortableInstructions,
+  SortableItem,
+  SortableRoot,
+  useSortableHandle,
+} from "./sortable";
 export type {
-  SortableBoardStrictAnnouncerProps,
-  SortableBoardStrictContainerProps,
-  SortableBoardStrictEmptyProps,
-  SortableBoardStrictHandleProps,
-  SortableBoardStrictInstructionsProps,
-  SortableBoardStrictItemProps,
-  SortableBoardStrictRootProps,
-} from "./sortable-board-strict";
-export type {
-  SortableStrictAnnouncerProps,
-  SortableStrictHandleProps,
-  SortableStrictInstructionsProps,
-  SortableStrictItemProps,
-  SortableStrictRootProps,
-} from "./sortable-strict";
+  SortableAnnouncerProps,
+  SortableBoardAnnouncerProps,
+  SortableBoardContainerProps,
+  SortableBoardEmptyProps,
+  SortableBoardHandleProps,
+  SortableBoardInstructionsProps,
+  SortableBoardItemProps,
+  SortableBoardRootProps,
+  SortableHandleProps,
+  SortableInstructionsProps,
+  SortableItemProps,
+  SortableProps,
+  SortableRootProps,
+} from "./sortable";
 export { createSwitchController, Switch, SwitchThumb } from "./switch";
 export type { SwitchApi, SwitchProps } from "./switch";
 export { Table } from "./table";
@@ -1019,7 +1013,6 @@ export { createPasswordInputController } from "./password-input";
 export { createScrollAreaController } from "./scroll-area";
 export { createSelectController } from "./select";
 export { createSidebarController } from "./sidebar";
-export { createSortableEngineController } from "./sortable-engine";
 export { createTextareaController } from "./textarea";
 export { createToastController } from "./toast";
 export { createToolbarController } from "./toolbar";

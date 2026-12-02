@@ -134,9 +134,6 @@
     "./slider": "./src/slider.tsx",
     "./sortable": "./src/sortable.tsx",
     "./sortable/parts": "./src/sortable-parts.tsx",
-    "./sortable-engine": "./src/sortable-engine.tsx",
-    "./sortable-strict": "./src/sortable-strict.tsx",
-    "./sortable-board-strict": "./src/sortable-board-strict.tsx",
     "./spinner": "./src/spinner.tsx",
     "./spinner/parts": "./src/spinner-parts.tsx",
     "./steps": "./src/steps.tsx",
@@ -744,18 +741,6 @@
       "./sortable/parts": {
         "types": "./dist/sortable-parts.d.ts",
         "import": "./dist/sortable-parts.js"
-      },
-      "./sortable-engine": {
-        "types": "./dist/sortable-engine.d.ts",
-        "import": "./dist/sortable-engine.js"
-      },
-      "./sortable-strict": {
-        "types": "./dist/sortable-strict.d.ts",
-        "import": "./dist/sortable-strict.js"
-      },
-      "./sortable-board-strict": {
-        "types": "./dist/sortable-board-strict.d.ts",
-        "import": "./dist/sortable-board-strict.js"
       },
       "./spinner": {
         "types": "./dist/spinner.d.ts",

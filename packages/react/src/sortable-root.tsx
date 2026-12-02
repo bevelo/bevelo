@@ -1,4 +1,4 @@
-// The strict sortable composition surface on React. The host composes rows;
+// The sortable list composition on React. The host composes rows;
 // React renders the parts. Every DOM effect (measurement, input, autoscroll,
 // focus, timers) is the root slot's own binding, wired by the kernel.
 //
@@ -16,13 +16,13 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
 
-type StrictHandle = HeadlessHandle<
+type SortableInstance = HeadlessHandle<
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictState,
   PrimitiveSortableStrictApi
 >;
 
-const StrictSortableContext = createContext<StrictHandle | null>(null);
+const SortableContext = createContext<SortableInstance | null>(null);
 
 const OPTION_NAMES = new Set([
   "autoScroll",
@@ -49,18 +49,18 @@ const OPTION_NAMES = new Set([
   "keyboardInstructions",
 ]);
 
-function useStrictSortable(part: string): StrictHandle {
-  const handle = useContext(StrictSortableContext);
-  if (handle === null) throw new Error(part + " must be rendered inside SortableStrictRoot");
+function useSortableContext(part: string): SortableInstance {
+  const handle = useContext(SortableContext);
+  if (handle === null) throw new Error(part + " must be rendered inside SortableRoot");
   return handle;
 }
 
-/** The strict instance inside a root, for adapter-level bridges like controllers. */
-export function useStrictSortableHandle(): StrictHandle {
-  return useStrictSortable("useStrictSortableHandle");
+/** The sortable instance inside a root, for adapter-level bridges like controllers. */
+export function useSortableHandle(): SortableInstance {
+  return useSortableContext("useSortableHandle");
 }
 
-export type SortableStrictRootProps = Omit<PrimitiveSortableStrictOptions, "onSortChange" | "onSelectionChange"> & {
+export type SortableRootProps = Omit<PrimitiveSortableStrictOptions, "onSortChange" | "onSelectionChange"> & {
   readonly onSortChange?: ((ids: string[]) => void) | undefined;
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
   readonly children?: ReactNode;
@@ -70,7 +70,7 @@ export type SortableStrictRootProps = Omit<PrimitiveSortableStrictOptions, "onSo
   readonly [key: string]: unknown;
 };
 
-export function SortableStrictRoot(props: SortableStrictRootProps): ReactNode {
+export function SortableRoot(props: SortableRootProps): ReactNode {
   const options: Record<string, unknown> = {};
   const host: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(props)) {
@@ -78,7 +78,7 @@ export function SortableStrictRoot(props: SortableStrictRootProps): ReactNode {
     if (OPTION_NAMES.has(key)) options[key] = value;
     else host[key] = value;
   }
-  const handle = usePrimitive(sortableStrictPrimitive, options as PrimitiveSortableStrictOptions) as StrictHandle;
+  const handle = usePrimitive(sortableStrictPrimitive, options as PrimitiveSortableStrictOptions) as SortableInstance;
 
   const rootNode = usePart(
     handle,
@@ -91,7 +91,7 @@ export function SortableStrictRoot(props: SortableStrictRootProps): ReactNode {
     props.render,
     props.tag === undefined ? undefined : { tag: props.tag },
   );
-  return <StrictSortableContext.Provider value={handle}>{rootNode}</StrictSortableContext.Provider>;
+  return <SortableContext.Provider value={handle}>{rootNode}</SortableContext.Provider>;
 }
 
 interface PartProps {
@@ -108,7 +108,7 @@ function useListPart(
   props: PartProps & { readonly index?: number },
   fallback?: (state: { readonly text?: string }) => string,
 ): ReactNode {
-  const handle = useStrictSortable(component);
+  const handle = useSortableContext(component);
   const { index, children, render, tag, ...host } = props;
   const address = useMemo(() => ({
     ...(index === undefined ? {} : { index }),
@@ -123,33 +123,33 @@ function useListPart(
   );
 }
 
-export type SortableStrictInstructionsProps = PartProps;
+export type SortableInstructionsProps = PartProps;
 
-export function SortableStrictInstructions(props: SortableStrictInstructionsProps): ReactNode {
-  return useListPart("SortableStrictInstructions", "instructions", props, (state) => state.text ?? "");
+export function SortableInstructions(props: SortableInstructionsProps): ReactNode {
+  return useListPart("SortableInstructions", "instructions", props, (state) => state.text ?? "");
 }
 
-export type SortableStrictAnnouncerProps = PartProps;
+export type SortableAnnouncerProps = PartProps;
 
 /** The live region; the binding writes each announcement into it. */
-export function SortableStrictAnnouncer(props: SortableStrictAnnouncerProps): ReactNode {
-  return useListPart("SortableStrictAnnouncer", "announcer", props);
+export function SortableAnnouncer(props: SortableAnnouncerProps): ReactNode {
+  return useListPart("SortableAnnouncer", "announcer", props);
 }
 
-export type SortableStrictHandleProps = PartProps & {
+export type SortableHandleProps = PartProps & {
   /** Position among the rows, matching the repeated primitive part. */
   readonly index: number;
 };
 
-export function SortableStrictHandle(props: SortableStrictHandleProps): ReactNode {
-  return useListPart("SortableStrictHandle", "handle", props);
+export function SortableHandle(props: SortableHandleProps): ReactNode {
+  return useListPart("SortableHandle", "handle", props);
 }
 
-export type SortableStrictItemProps = PartProps & {
+export type SortableItemProps = PartProps & {
   /** Position among the rows, matching the repeated primitive part. */
   readonly index: number;
 };
 
-export function SortableStrictItem(props: SortableStrictItemProps): ReactNode {
-  return useListPart("SortableStrictItem", "item", props);
+export function SortableItem(props: SortableItemProps): ReactNode {
+  return useListPart("SortableItem", "item", props);
 }

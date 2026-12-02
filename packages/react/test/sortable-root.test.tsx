@@ -1,4 +1,4 @@
-// The strict sortable boundary on React: the host composes the rows, React
+// The sortable composition on React: the host composes the rows, React
 // normalizes DOM input and owns capture/focus/measurement, and the primitive
 // answers with state plus declarative part attributes.
 
@@ -8,12 +8,12 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
-  SortableStrictAnnouncer,
-  SortableStrictHandle,
-  SortableStrictInstructions,
-  SortableStrictItem,
-  SortableStrictRoot,
-} from "../src/sortable-strict";
+  SortableAnnouncer,
+  SortableHandle,
+  SortableInstructions,
+  SortableItem,
+  SortableRoot,
+} from "../src/sortable-root";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -62,14 +62,14 @@ afterEach(() => {
 
 function list(items: readonly string[] = ITEMS, onSortChange?: (ids: string[]) => void) {
   return (
-    <SortableStrictRoot items={items} label="Sections" id="sections" onSortChange={onSortChange}>
-      <SortableStrictInstructions />
+    <SortableRoot items={items} label="Sections" id="sections" onSortChange={onSortChange}>
+      <SortableInstructions />
       {items.map((id, index) => (
-        <SortableStrictItem index={index} key={id}>
+        <SortableItem index={index} key={id}>
           Row {id}
-        </SortableStrictItem>
+        </SortableItem>
       ))}
-    </SortableStrictRoot>
+    </SortableRoot>
   );
 }
 
@@ -172,7 +172,7 @@ function dragAToC(view: HTMLElement): HTMLElement {
   return element;
 }
 
-describe("SortableStrict composition", () => {
+describe("SortableRoot composition", () => {
   it("renders the root, instructions and host-positioned rows", () => {
     const view = render(list());
     const root = rootOf(view.container);
@@ -189,11 +189,11 @@ describe("SortableStrict composition", () => {
 
   it("lets the host choose the compositional markup", () => {
     const view = render(
-      <SortableStrictRoot items={["a"]} tag="ul">
-        <SortableStrictItem index={0} tag="li" className="row">
+      <SortableRoot items={["a"]} tag="ul">
+        <SortableItem index={0} tag="li" className="row">
           Custom row
-        </SortableStrictItem>
-      </SortableStrictRoot>,
+        </SortableItem>
+      </SortableRoot>,
     );
     const root = rootOf(view.container);
     expect(root.tagName).toBe("UL");
@@ -316,18 +316,18 @@ describe("SortableStrict composition", () => {
 
   it("activates a long press through an adapter-owned held-point tick", async () => {
     const view = render(
-      <SortableStrictRoot
+      <SortableRoot
         items={ITEMS}
         label="Sections"
         id="sections"
         activationDistance={1000}
         activationDelayMs={20}
       >
-        <SortableStrictInstructions />
+        <SortableInstructions />
         {ITEMS.map((id, index) => (
-          <SortableStrictItem index={index} key={id}>Row {id}</SortableStrictItem>
+          <SortableItem index={index} key={id}>Row {id}</SortableItem>
         ))}
-      </SortableStrictRoot>,
+      </SortableRoot>,
     );
     stubLayout(view.container);
     const element = row(view.container, "a");
@@ -344,18 +344,18 @@ describe("SortableStrict composition", () => {
   it("settles through the adapter's timer rather than a core-owned timeout", async () => {
     const onSortChange = vi.fn();
     const view = render(
-      <SortableStrictRoot
+      <SortableRoot
         items={ITEMS}
         label="Sections"
         id="sections"
         settleDurationMs={20}
         onSortChange={onSortChange}
       >
-        <SortableStrictInstructions />
+        <SortableInstructions />
         {ITEMS.map((id, index) => (
-          <SortableStrictItem index={index} key={id}>Row {id}</SortableStrictItem>
+          <SortableItem index={index} key={id}>Row {id}</SortableItem>
         ))}
-      </SortableStrictRoot>,
+      </SortableRoot>,
     );
     stubLayout(view.container);
     const element = dragAToC(view.container);
@@ -382,18 +382,18 @@ describe("SortableStrict composition", () => {
   it("drags a horizontal composition with horizontal arrows", () => {
     const onSortChange = vi.fn();
     const view = render(
-      <SortableStrictRoot
+      <SortableRoot
         items={ITEMS}
         orientation="horizontal"
         label="Sections"
         id="sections"
         onSortChange={onSortChange}
       >
-        <SortableStrictInstructions />
+        <SortableInstructions />
         {ITEMS.map((id, index) => (
-          <SortableStrictItem index={index} key={id}>Row {id}</SortableStrictItem>
+          <SortableItem index={index} key={id}>Row {id}</SortableItem>
         ))}
-      </SortableStrictRoot>,
+      </SortableRoot>,
     );
     stubHorizontalLayout(view.container);
     const element = row(view.container, "a");
@@ -409,13 +409,13 @@ describe("SortableStrict composition", () => {
 
   it("writes lift, move and drop announcements into the host-rendered live region", () => {
     const view = render(
-      <SortableStrictRoot items={ITEMS} label="Sections" id="sections">
-        <SortableStrictInstructions />
-        <SortableStrictAnnouncer />
+      <SortableRoot items={ITEMS} label="Sections" id="sections">
+        <SortableInstructions />
+        <SortableAnnouncer />
         {ITEMS.map((id, index) => (
-          <SortableStrictItem index={index} key={id}>Row {id}</SortableStrictItem>
+          <SortableItem index={index} key={id}>Row {id}</SortableItem>
         ))}
-      </SortableStrictRoot>,
+      </SortableRoot>,
     );
     stubLayout(view.container);
     const announcer = view.container.querySelector<HTMLElement>('[data-part="announcer"]');
@@ -435,12 +435,12 @@ describe("SortableStrict composition", () => {
 
   it("autoscrolls through adapter-owned timers and stops when the drop ends", async () => {
     const view = render(
-      <SortableStrictRoot items={ITEMS} label="Sections" id="sections" autoScroll>
-        <SortableStrictInstructions />
+      <SortableRoot items={ITEMS} label="Sections" id="sections" autoScroll>
+        <SortableInstructions />
         {ITEMS.map((id, index) => (
-          <SortableStrictItem index={index} key={id}>Row {id}</SortableStrictItem>
+          <SortableItem index={index} key={id}>Row {id}</SortableItem>
         ))}
-      </SortableStrictRoot>,
+      </SortableRoot>,
     );
     const root = rootOf(view.container);
     Object.defineProperty(root, "clientHeight", { configurable: true, value: 100 });
@@ -498,15 +498,15 @@ describe("SortableStrict composition", () => {
 
   it("starts a pointer drag only from the composed handle when handleOnly is set", () => {
     const view = render(
-      <SortableStrictRoot items={ITEMS} label="Sections" id="sections" handleOnly>
-        <SortableStrictInstructions />
+      <SortableRoot items={ITEMS} label="Sections" id="sections" handleOnly>
+        <SortableInstructions />
         {ITEMS.map((id, index) => (
-          <SortableStrictItem index={index} key={id}>
-            <SortableStrictHandle index={index}>Grip {id}</SortableStrictHandle>
+          <SortableItem index={index} key={id}>
+            <SortableHandle index={index}>Grip {id}</SortableHandle>
             Row {id}
-          </SortableStrictItem>
+          </SortableItem>
         ))}
-      </SortableStrictRoot>,
+      </SortableRoot>,
     );
     stubLayout(view.container);
     const root = rootOf(view.container);
@@ -529,12 +529,12 @@ describe("SortableStrict composition", () => {
 
   it("runs pure modifiers before collision and declarative transforms", () => {
     const view = render(
-      <SortableStrictRoot items={ITEMS} label="Sections" id="sections" modifiers={[axisLock("y")]}>
-        <SortableStrictInstructions />
+      <SortableRoot items={ITEMS} label="Sections" id="sections" modifiers={[axisLock("y")]}>
+        <SortableInstructions />
         {ITEMS.map((id, index) => (
-          <SortableStrictItem index={index} key={id}>Row {id}</SortableStrictItem>
+          <SortableItem index={index} key={id}>Row {id}</SortableItem>
         ))}
-      </SortableStrictRoot>,
+      </SortableRoot>,
     );
     stubLayout(view.container);
     const element = row(view.container, "a");
@@ -555,12 +555,12 @@ describe("SortableStrict composition", () => {
       y: state.point.y - state.delta.y,
     });
     const view = render(
-      <SortableStrictRoot items={ITEMS} label="Sections" id="sections" modifiers={[useViewportWidth]}>
-        <SortableStrictInstructions />
+      <SortableRoot items={ITEMS} label="Sections" id="sections" modifiers={[useViewportWidth]}>
+        <SortableInstructions />
         {ITEMS.map((id, index) => (
-          <SortableStrictItem index={index} key={id}>Row {id}</SortableStrictItem>
+          <SortableItem index={index} key={id}>Row {id}</SortableItem>
         ))}
-      </SortableStrictRoot>,
+      </SortableRoot>,
     );
     stubLayout(view.container);
     const element = row(view.container, "a");
@@ -574,12 +574,12 @@ describe("SortableStrict composition", () => {
   });
 });
 
-describe("SortableStrict multi-select composition", () => {
+describe("SortableRoot multi-select composition", () => {
   const GROUP_ITEMS = ["a", "b", "c", "d", "e"] as const;
 
   function groupList(onSortChange?: (ids: string[]) => void, onSelectionChange?: (ids: string[]) => void) {
     return (
-      <SortableStrictRoot
+      <SortableRoot
         items={GROUP_ITEMS}
         multiSelect
         selectedIds={["b", "d"]}
@@ -588,11 +588,11 @@ describe("SortableStrict multi-select composition", () => {
         onSortChange={onSortChange}
         onSelectionChange={onSelectionChange}
       >
-        <SortableStrictInstructions />
+        <SortableInstructions />
         {GROUP_ITEMS.map((id, index) => (
-          <SortableStrictItem index={index} key={id}>Row {id}</SortableStrictItem>
+          <SortableItem index={index} key={id}>Row {id}</SortableItem>
         ))}
-      </SortableStrictRoot>
+      </SortableRoot>
     );
   }
 

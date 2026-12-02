@@ -1,4 +1,4 @@
-// The strict multi-container sortable boundary on React: the host composes the
+// The multi-container sortable composition on React: the host composes the
 // board, React normalizes DOM input and owns capture/focus/measurement, and the
 // primitive answers with pure board state plus declarative part attributes.
 
@@ -7,13 +7,13 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
-  SortableBoardStrictAnnouncer,
-  SortableBoardStrictContainer,
-  SortableBoardStrictHandle,
-  SortableBoardStrictInstructions,
-  SortableBoardStrictItem,
-  SortableBoardStrictRoot,
-} from "../src/sortable-board-strict";
+  SortableBoardAnnouncer,
+  SortableBoardContainer,
+  SortableBoardHandle,
+  SortableBoardInstructions,
+  SortableBoardItem,
+  SortableBoardRoot,
+} from "../src/sortable-board";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -70,28 +70,28 @@ function board(
   options: { handleOnly?: boolean; settleDurationMs?: number; multiSelect?: boolean; selectedIds?: readonly string[] } = {},
 ) {
   return (
-    <SortableBoardStrictRoot
+    <SortableBoardRoot
       containers={input}
       label="Board"
       id="board"
       onBoardChange={onBoardChange}
       {...options}
     >
-      <SortableBoardStrictInstructions />
-      <SortableBoardStrictAnnouncer />
+      <SortableBoardInstructions />
+      <SortableBoardAnnouncer />
       {input.map((column) => (
-        <SortableBoardStrictContainer containerId={column.id} key={column.id}>
+        <SortableBoardContainer containerId={column.id} key={column.id}>
           {column.items.map((id, index) => (
-            <SortableBoardStrictItem containerId={column.id} index={index} key={id}>
+            <SortableBoardItem containerId={column.id} index={index} key={id}>
               {options.handleOnly === true ? (
-                <SortableBoardStrictHandle containerId={column.id} index={index}>Grip</SortableBoardStrictHandle>
+                <SortableBoardHandle containerId={column.id} index={index}>Grip</SortableBoardHandle>
               ) : null}
               Card {id}
-            </SortableBoardStrictItem>
+            </SortableBoardItem>
           ))}
-        </SortableBoardStrictContainer>
+        </SortableBoardContainer>
       ))}
-    </SortableBoardStrictRoot>
+    </SortableBoardRoot>
   );
 }
 
@@ -183,7 +183,7 @@ function dragBToRight(view: HTMLElement): HTMLElement {
   return element;
 }
 
-describe("SortableBoardStrict composition", () => {
+describe("SortableBoard composition", () => {
   it("renders host-composed containers, rows and instructions", () => {
     const view = render(board());
     const root = rootOf(view.container);
@@ -200,13 +200,13 @@ describe("SortableBoardStrict composition", () => {
 
   it("lets the host choose compositional markup", () => {
     const view = render(
-      <SortableBoardStrictRoot containers={BOARD} tag="section">
-        <SortableBoardStrictContainer containerId="left" tag="ul">
-          <SortableBoardStrictItem containerId="left" index={0} tag="li" className="card">
+      <SortableBoardRoot containers={BOARD} tag="section">
+        <SortableBoardContainer containerId="left" tag="ul">
+          <SortableBoardItem containerId="left" index={0} tag="li" className="card">
             Custom
-          </SortableBoardStrictItem>
-        </SortableBoardStrictContainer>
-      </SortableBoardStrictRoot>,
+          </SortableBoardItem>
+        </SortableBoardContainer>
+      </SortableBoardRoot>,
     );
     expect(rootOf(view.container).tagName).toBe("SECTION");
     expect(column(view.container, "left").tagName).toBe("UL");
@@ -354,7 +354,7 @@ describe("SortableBoardStrict composition", () => {
   });
 });
 
-describe("SortableBoardStrict multi-select composition", () => {
+describe("SortableBoard multi-select composition", () => {
   const MULTI_BOARD = [
     { id: "left", items: ["a", "b", "c"] },
     { id: "right", items: ["d", "e"] },
@@ -362,7 +362,7 @@ describe("SortableBoardStrict multi-select composition", () => {
 
   function multiBoard(onBoardChange?: (containers: readonly { readonly id: string; readonly items: readonly string[] }[]) => void, onSelectionChange?: (ids: string[]) => void) {
     return (
-      <SortableBoardStrictRoot
+      <SortableBoardRoot
         containers={MULTI_BOARD}
         multiSelect
         selectedIds={["b", "d"]}
@@ -372,15 +372,15 @@ describe("SortableBoardStrict multi-select composition", () => {
         onBoardChange={onBoardChange}
         onSelectionChange={onSelectionChange}
       >
-        <SortableBoardStrictInstructions />
+        <SortableBoardInstructions />
         {MULTI_BOARD.map((column) => (
-          <SortableBoardStrictContainer containerId={column.id} key={column.id}>
+          <SortableBoardContainer containerId={column.id} key={column.id}>
             {column.items.map((id, index) => (
-              <SortableBoardStrictItem containerId={column.id} index={index} key={id}>Card {id}</SortableBoardStrictItem>
+              <SortableBoardItem containerId={column.id} index={index} key={id}>Card {id}</SortableBoardItem>
             ))}
-          </SortableBoardStrictContainer>
+          </SortableBoardContainer>
         ))}
-      </SortableBoardStrictRoot>
+      </SortableBoardRoot>
     );
   }
 

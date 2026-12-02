@@ -46,8 +46,8 @@ const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const INTERNAL = new Map([
   ["attached-tabs", "a behaviour for markup the host already wrote; there is no element to demo"],
   ["sortable-engine", "the interaction machine under `sortable`; `sortable`'s demo mounts it"],
-  ["sortable-strict", "the strict facade `sortable` composes with; `sortable`'s demo mounts it"],
-  ["sortable-board-strict", "the strict facade `sortable-board` composes with; the board demo mounts it"],
+  ["sortable-strict", "the composition `Sortable` is built from; `sortable`'s demo mounts it"],
+  ["sortable-board-strict", "the multi-container composition exported beside `Sortable`; the board demo mounts it"],
 ]);
 
 /**
@@ -63,6 +63,8 @@ const NO_WRAPPER = new Map([
 /** The React wrappers whose names differ from the core component's. */
 const WRAPPER_ALIASES = new Map([
   ["switch-control", "switch"],
+  ["sortable-strict", "sortable-root"],
+  ["sortable-board-strict", "sortable-board"],
 ]);
 
 /** The core definitions: every primitive the primitives directory declares. */
