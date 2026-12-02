@@ -297,7 +297,7 @@ describe("alertDialogPrimitive", () => {
     instance.dispose();
   });
 
-  it("confirms, then closes with the imperative reason", () => {
+  it("confirms with its own close reason", () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
     const onOpenChange = vi.fn();
@@ -306,7 +306,56 @@ describe("alertDialogPrimitive", () => {
     click?.(new Event("click"));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "imperative" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "confirm-press" }));
+    instance.dispose();
+  });
+
+  it("reports onCancel after onOpenChange, for the Cancel button and Escape alike", () => {
+    for (const run of [
+      (i: ReturnType<typeof alertDialogPrimitive>) => i.part("cancel")?.on["click"]?.(new Event("click")),
+      (i: ReturnType<typeof alertDialogPrimitive>) => i.api.dismiss("escape-key"),
+    ]) {
+      const calls: string[] = [];
+      const instance = alertDialogPrimitive({
+        defaultOpen: true,
+        dismissible: true,
+        onCancel: () => calls.push("cancel"),
+        onOpenChange: () => calls.push("open-change"),
+      });
+      run(instance);
+      expect(calls).toEqual(["open-change", "cancel"]);
+      instance.dispose();
+    }
+  });
+
+  it("does not report onCancel when the dismissal does not go ahead", () => {
+    const onCancel = vi.fn();
+    const closed = alertDialogPrimitive({ dismissible: true, onCancel });
+    expect(closed.api.dismiss("escape-key")).toBe(false);
+    closed.part("cancel")?.on["click"]?.(new Event("click"));
+    expect(onCancel).not.toHaveBeenCalled();
+    closed.dispose();
+
+    const vetoed = alertDialogPrimitive({
+      defaultOpen: true,
+      dismissible: true,
+      onCancel,
+      onOpenChange: (_open, details) => details.cancel(),
+    });
+    expect(vetoed.api.dismiss("escape-key")).toBe(false);
+    vetoed.part("cancel")?.on["click"]?.(new Event("click"));
+    expect(vetoed.api.isOpen()).toBe(true);
+    expect(onCancel).not.toHaveBeenCalled();
+    vetoed.dispose();
+  });
+
+  it("reports onCancel for a controlled dialog once onOpenChange(false) went uncanceled", () => {
+    const onCancel = vi.fn();
+    const onOpenChange = vi.fn();
+    const instance = alertDialogPrimitive({ open: true, dismissible: true, onCancel, onOpenChange });
+    expect(instance.api.dismiss("escape-key")).toBe(true);
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: "escape-key" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
     instance.dispose();
   });
 
