@@ -131,16 +131,18 @@ function positionAmong(
   let before = 0;
   for (let row = at - 1; row >= 0; row -= 1) {
     const key = track.keyAt(row);
+    if (carried.has(key)) continue;
     const d = depthIn(zone, key);
     if (d < depth) break;
-    if (d === depth && !carried.has(key)) before += 1;
+    if (d === depth) before += 1;
   }
   let after = 0;
   for (let row = at; row < track.count; row += 1) {
     const key = track.keyAt(row);
+    if (carried.has(key)) continue;
     const d = depthIn(zone, key);
     if (d < depth) break;
-    if (d === depth && !carried.has(key)) after += 1;
+    if (d === depth) after += 1;
   }
   return { position: before + 1, total: before + after };
 }
