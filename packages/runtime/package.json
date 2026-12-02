@@ -5,7 +5,10 @@
   "type": "module",
   "description": "The live-DOM foundation: one frame loop, one measurement cache, one environment, one pointer pipeline.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./geometry": "./src/pure/geometry.ts",
+    "./store": "./src/pure/store.ts",
+    "./scroll": "./src/scroll.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -30,6 +33,18 @@
       ".": {
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
+      },
+      "./geometry": {
+        "types": "./dist/pure/geometry.d.ts",
+        "import": "./dist/pure/geometry.js"
+      },
+      "./store": {
+        "types": "./dist/pure/store.d.ts",
+        "import": "./dist/pure/store.js"
+      },
+      "./scroll": {
+        "types": "./dist/scroll.d.ts",
+        "import": "./dist/scroll.js"
       }
     }
   }

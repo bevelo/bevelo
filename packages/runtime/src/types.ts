@@ -14,6 +14,9 @@ export interface Size { readonly width: number; readonly height: number }
 /** A rectangle in viewport coordinates. */
 export interface Rect extends Point, Size {}
 
+/** One element's layout change, for FLIP. `from` is the painted rect before, `to` the layout rect after. */
+export interface LayoutMove { readonly el: Element; readonly from: Rect; readonly to: Rect }
+
 /**
  * What a job does to the DOM, which decides the ordering guarantee it gets:
  * `read` may measure, `compute` sees no DOM, `write` may style, mutate or scroll.

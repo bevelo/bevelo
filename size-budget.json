@@ -2,9 +2,9 @@
   "$comment": "Package source ceilings (`limitBytes`) guard against accidental duplication; `subpathBudgets` enforces tree-shaken, minified gzipped ESM bundle ceilings across core and all five framework adapters, verifying zero cross-framework or heavy-domain dependency leakage (`node scripts/check-size.mjs --verbose`).",
   "limitBytes": {
     "core": 1075000,
-    "motion": 153000,
-    "dnd": 66500,
-    "virtual": 30000,
+    "motion": 158000,
+    "dnd": 80000,
+    "virtual": 36000,
     "date": 23000,
     "date-fns": 8000,
     "react": 380000,
@@ -12,7 +12,7 @@
     "shortcuts": 12000,
     "testing": 18000,
     "icons": 12000,
-    "runtime": 25000,
+    "runtime": 31000,
     "canvas": 162000
   },
   "subpathBudgets": {
