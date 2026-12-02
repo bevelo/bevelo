@@ -37,8 +37,20 @@ export { Skeleton } from "./skeleton";
 export type { SkeletonProps } from "./skeleton";
 export { Spinner } from "./spinner";
 export type { SpinnerProps } from "./spinner";
-export { Calendar } from "./calendar";
-export type { CalendarProps } from "./calendar";
+export { Calendar, createCalendarController } from "./calendar";
+export type { CalendarController, CalendarControllerApi, CalendarProps } from "./calendar";
+export {
+  CalendarDay,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarMonthSelect,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarWeeks,
+  CalendarYearSelect,
+} from "./calendar-compound";
 export { Card } from "./card";
 export type { CardProps } from "./card";
 export { Carousel } from "./carousel";
@@ -127,11 +139,19 @@ export type {
 } from "./command";
 export { ContextMenu } from "./context-menu";
 export type { ContextMenuProps } from "./context-menu";
-export { DateInput } from "./date-input";
-export type { DateInputProps } from "./date-input";
-export { DatePicker } from "./date-picker";
-export type { DatePickerProps } from "./date-picker";
 export { Dialog, createDialogController } from "./dialog";
+export { DateInput, DateInputSegment, createDateInputController } from "./date-input";
+export type { DateInputApi, DateInputController, DateInputProps } from "./date-input";
+export { DatePicker, createDatePickerController } from "./date-picker";
+export type { DatePickerApi, DatePickerController, DatePickerProps } from "./date-picker";
+export {
+  DatePickerClear,
+  DatePickerContent,
+  DatePickerHint,
+  DatePickerInput,
+  DatePickerPreset,
+  DatePickerTrigger,
+} from "./date-picker-compound";
 export type { DialogProps } from "./dialog";
 export { Direction } from "./direction";
 export type { DirectionProps } from "./direction";

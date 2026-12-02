@@ -1,0 +1,42 @@
+{
+  "capabilities": {
+    "mode": {
+      "react": ["mode", "value", "defaultValue", "onChange"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "unavailable": {
+      "react": ["unavailable", "allowUnavailable"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "deselectable": {
+      "react": ["deselectable"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "range-limits": {
+      "react": ["minDays", "maxDays"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "months": {
+      "react": ["months", "pageBy"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "formats": {
+      "react": ["monthFormat", "weekdayFormat"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "parts": {
+      "react": [
+        "CalendarPrevious", "CalendarNext", "CalendarHeading", "CalendarMonthSelect", "CalendarYearSelect",
+        "CalendarGrid", "CalendarWeekdays", "CalendarWeekday", "CalendarWeeks", "CalendarDay"
+      ],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    }
+  },
+  "reactOnly": {
+    "id": "lands on the grid root, which receives host attributes (id included) in every adapter"
+  }
+}

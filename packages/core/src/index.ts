@@ -1184,6 +1184,54 @@ export type {
   FocusResolveOptions,
 } from "./primitives/calendar-logic";
 
+export {
+  calendarDayMarks,
+  calendarHeadingText,
+  calendarMonthText,
+  calendarMonthWeeks,
+  calendarSelection,
+  calendarStepBounds,
+  calendarWeekdayLabels,
+  datePlaceholder,
+  longDateText,
+  matchesDate,
+  rangeHasBlockedDay,
+  selectCalendarDay,
+  toCivilDate,
+} from "./primitives/calendar-selection";
+export type {
+  CalendarDayMarks,
+  CalendarMode,
+  CalendarSelection,
+  CalendarSelectRules,
+  CalendarSelectValue,
+  CalendarValueInput,
+  CalendarWeekCell,
+  CalendarWeekdayLabel,
+  DateMatcher,
+} from "./primitives/calendar-selection";
+
+export {
+  dateSegmentKey,
+  dateSegmentList,
+  dateSegmentsHour12,
+  dateSegmentsInvalid,
+  dateSegmentsIso,
+  EMPTY_DATE_SEGMENTS,
+  EMPTY_SEGMENT_BUFFER,
+  isDateUnavailable,
+  parseDateSegments,
+} from "./primitives/date-segments";
+export type {
+  DateGranularity,
+  DateSegment,
+  DateSegmentBuffer,
+  DateSegmentKeyResult,
+  DateSegmentType,
+  DateSegmentValues,
+  DateUnavailable,
+} from "./primitives/date-segments";
+
 
 export type {
   CheckboxState,
@@ -1446,6 +1494,8 @@ export {
 export {
   displayHour,
   MINUTE_STEPS,
+  parseTimeText,
+  timeValueText,
 } from "./primitives/time-input-logic";
 export type {
   TimeValue,

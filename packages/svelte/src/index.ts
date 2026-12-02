@@ -112,7 +112,8 @@ export { default as CommandStatus, type CommandStatusProps } from "./command-sta
 export type { CommandApi, CommandItemState, CommandListState } from "./command-inline.svelte.js";
 export type { CommandData, CommandDataItem, CommandFilterMode } from "@bevelo/core";
 export { default as ContextMenu, type ContextMenuProps } from "./context-menu.svelte";
-export { default as DateInput, type DateInputProps } from "./date-input.svelte";
+export { default as DateInput, type DateInputApi, type DateInputProps } from "./date-input.svelte";
+export { default as DateInputSegment, type DateInputSegmentProps } from "./date-input-segment.svelte";
 export { default as DatePicker, type DatePickerProps } from "./date-picker.svelte";
 export { default as Dialog, type DialogProps } from "./dialog.svelte";
 export { default as Direction, type DirectionProps } from "./direction.svelte";

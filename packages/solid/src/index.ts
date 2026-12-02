@@ -24,8 +24,21 @@ export { Avatar, AvatarImage, AvatarFallback } from "./avatar";
 export type { AvatarProps } from "./avatar";
 export { Button } from "./button";
 export type { ButtonProps } from "./button";
-export { Calendar } from "./calendar";
-export type { CalendarProps } from "./calendar";
+export { Calendar, createCalendarController } from "./calendar";
+export type { CalendarControllerApi, CalendarProps } from "./calendar";
+export {
+  CalendarDay,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarMonthSelect,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarWeeks,
+  CalendarYearSelect,
+} from "./calendar-compound";
+export type { CalendarDayState, CalendarWeekCellState } from "./calendar-compound";
 export { Carousel } from "./carousel";
 export type { CarouselProps } from "./carousel";
 export { CheckboxGroup } from "./checkbox-group";
@@ -114,11 +127,19 @@ export type {
   CommandItemState,
   CommandListState,
 } from "./command";
-export { DateInput } from "./date-input";
-export type { DateInputProps } from "./date-input";
-export { DatePicker } from "./date-picker";
-export type { DatePickerProps } from "./date-picker";
 export { Dialog, createDialogController } from "./dialog";
+export { DateInput, DateInputSegment, createDateInputController } from "./date-input";
+export type { DateInputApi, DateInputProps } from "./date-input";
+export { DatePicker, createDatePickerController } from "./date-picker";
+export type { DatePickerApi, DatePickerProps } from "./date-picker";
+export {
+  DatePickerClear,
+  DatePickerContent,
+  DatePickerHint,
+  DatePickerInput,
+  DatePickerPreset,
+  DatePickerTrigger,
+} from "./date-picker-compound";
 export type { DialogProps } from "./dialog";
 export { Drawer, createDrawerController } from "./drawer";
 export type { DrawerProps } from "./drawer";

@@ -32,7 +32,7 @@ vi.mock("../src/headless.svelte.js", async (importOriginal) => {
 /**
  * Public components that are not one primitive's options: `icon` draws a glyph.
  */
-const NOT_PRIMITIVE_BACKED = new Set(["icon"]);
+const NOT_PRIMITIVE_BACKED = new Set(["icon", "date-input-segment"]);
 
 /**
  * Schema options a component sets itself and does not take from the host,

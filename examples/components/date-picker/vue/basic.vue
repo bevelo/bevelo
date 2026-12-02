@@ -1,40 +1,56 @@
 <!--
   The Vue version of components/date-picker/react/basic.tsx (date-picker-basic): the same
-  props and visible behaviour, using @bevelo/vue.
+  composition (field, trigger, hint, and a panel built from the calendar parts), using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { DatePicker } from "@bevelo/vue";
+  import {
+    CalendarDay,
+    CalendarGrid,
+    CalendarHeading,
+    CalendarNext,
+    CalendarPrevious,
+    CalendarWeekday,
+    CalendarWeekdays,
+    CalendarWeeks,
+    DatePicker,
+    DatePickerContent,
+    DatePickerHint,
+    DatePickerInput,
+    DatePickerTrigger,
+  } from "@bevelo/vue";
 
-  interface Day {
-    year: number;
-    month: number;
-    day: number;
-  }
+  const last = ref("2026-10-16");
 
-  const last = ref("2026-03-18");
-
-  function iso(date: Day | undefined): string {
-    if (date === undefined) {
-      return "nothing selected";
-    }
-    const month = String(date.month).padStart(2, "0");
-    const day = String(date.day).padStart(2, "0");
-    return date.year + "-" + month + "-" + day;
-  }
-
-  function changed(date: Day | undefined): void {
-    last.value = iso(date);
+  function changed(value: string | null): void {
+    last.value = value ?? "nothing selected";
   }
 </script>
 
 <template>
   <div class="stack">
-    <DatePicker
-      label="Start date"
-      :default-value="{ year: 2026, month: 3, day: 18 }"
-      @change="changed"
-    />
+    <DatePicker default-value="2026-10-16" @change="changed">
+      <div data-slot="row">
+        <DatePickerInput aria-label="Due date" />
+        <DatePickerTrigger data-variant="ghost"><span aria-hidden="true">▦</span></DatePickerTrigger>
+      </div>
+      <DatePickerHint />
+      <DatePickerContent>
+        <div data-slot="row">
+          <CalendarPrevious data-variant="ghost"><span aria-hidden="true">‹</span></CalendarPrevious>
+          <CalendarHeading />
+          <CalendarNext data-variant="ghost"><span aria-hidden="true">›</span></CalendarNext>
+        </div>
+        <CalendarGrid>
+          <CalendarWeekdays v-slot="{ index }">
+            <CalendarWeekday :index="index" />
+          </CalendarWeekdays>
+          <CalendarWeeks v-slot="cell">
+            <CalendarDay :value="cell.date" />
+          </CalendarWeeks>
+        </CalendarGrid>
+      </DatePickerContent>
+    </DatePicker>
     <p class="muted" data-log>reported: {{ last }}</p>
   </div>
 </template>
