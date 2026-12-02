@@ -173,6 +173,28 @@ export function resolveCommandFilter(mode: CommandFilterMode | undefined): Comma
   return defaultCommandFilter;
 }
 
+/** A command entry inside `CommandData`. */
+export interface CommandDataItem {
+  readonly value: string;
+  readonly label?: string | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly shortcut?: string | undefined;
+  readonly keywords?: readonly string[] | undefined;
+  readonly items?: CommandData | undefined;
+  readonly icon?: unknown;
+}
+
+/**
+ * Structured command data an inline list hands back to the host's list
+ * rendering: plain strings, entries, separators and titled groups.
+ */
+export type CommandData = readonly (
+  | string
+  | CommandDataItem
+  | { readonly type: "separator" }
+  | { readonly type: "group"; readonly label?: string | undefined; readonly items: CommandData }
+)[];
+
 /** One row a host registered with an inline command list. */
 export interface CommandEntry {
   /** What `onRun` and `onHighlight` report. */
