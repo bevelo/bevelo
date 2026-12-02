@@ -1707,6 +1707,42 @@ export {
   filterSuggestions,
   tokenIdFor,
 } from "./primitives/token-input-logic";
+export {
+  insertSegment,
+  joinSegmentText,
+  pushSegmentsHistory,
+  removedSegmentTokens,
+  removeSegmentToken,
+  segmentKeyAction,
+  segmentsFromText,
+  segmentsLabel,
+  segmentsToText,
+  segmentsWithDraft,
+  segmentTokens,
+  updateSegmentToken,
+  withSegmentIds,
+} from "./primitives/token-segments-logic";
+export type {
+  SegmentToken,
+  TokenSegment,
+  TokenSegmentCodec,
+  TokenSegmentInsertion,
+  TokenSegmentKey,
+  TokenSegmentKeyAction,
+  TokenSegmentPosition,
+  TokenSegments,
+  TokenSegmentsChangeDetails,
+  TokenSegmentsChangeReason,
+  TokenSegmentsEditorState,
+} from "./primitives/token-segments-logic";
+export { createTokenSegments } from "./bindings/token-segments";
+export type {
+  TokenSegmentsEditor,
+  TokenSegmentsInsertOptions,
+  TokenSegmentsOptions,
+  TokenSegmentsProps,
+  TokenSegmentsStore,
+} from "./bindings/token-segments";
 
 
 
