@@ -168,8 +168,22 @@ export { VirtualList, createVirtualListController } from "./virtual-list";
 export type { VirtualListApi, VirtualListProps } from "./virtual-list";
 export { WaterfallChart, createWaterfallChartController } from "./waterfall-chart";
 export type { WaterfallChartProps } from "./waterfall-chart";
-export { Waterfall, createWaterfallController } from "./waterfall";
-export type { WaterfallProps } from "./waterfall";
+export {
+  Waterfall,
+  createWaterfallController,
+  visibleWaterfallRows,
+  WaterfallAxis,
+  WaterfallBar,
+  WaterfallCell,
+  WaterfallColumnHeader,
+  WaterfallHeaderRow,
+  WaterfallIndicator,
+  WaterfallMark,
+  WaterfallRow,
+  WaterfallRowHeader,
+  WaterfallTick,
+} from "./waterfall";
+export type { WaterfallApi, WaterfallData, WaterfallDataItem, WaterfallProps, WaterfallTickData } from "./waterfall";
 
 // Composition surfaces: a root plus one component per part, generated from the
 // components own data-part attributes by scripts/generate-parts.mjs.

@@ -197,10 +197,13 @@ import VirtualListBasic from "../../../examples/components/virtual-list/svelte/b
 import VirtualListRenderRow from "../../../examples/components/virtual-list/svelte/render-row.svelte";
 import VirtualListOverscan from "../../../examples/components/virtual-list/svelte/overscan.svelte";
 import VirtualListEmpty from "../../../examples/components/virtual-list/svelte/empty.svelte";
+import VirtualListScrollToIndex from "../../../examples/components/virtual-list/svelte/scroll-to-index.svelte";
 import WaterfallBasic from "../../../examples/components/waterfall/svelte/basic.svelte";
 import WaterfallGap from "../../../examples/components/waterfall/svelte/gap.svelte";
 import WaterfallColumns from "../../../examples/components/waterfall/svelte/columns.svelte";
 import WaterfallVisible from "../../../examples/components/waterfall/svelte/visible.svelte";
+import WaterfallTrace from "../../../examples/components/waterfall/svelte/trace.svelte";
+import WaterfallZoom from "../../../examples/components/waterfall/svelte/zoom.svelte";
 
 const EXAMPLES = [
   ["accordion/basic", AccordionBasic],
@@ -392,10 +395,13 @@ const EXAMPLES = [
   ["virtual-list/render-row", VirtualListRenderRow],
   ["virtual-list/overscan", VirtualListOverscan],
   ["virtual-list/empty", VirtualListEmpty],
+  ["virtual-list/scroll-to-index", VirtualListScrollToIndex],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
   ["waterfall/visible", WaterfallVisible],
+  ["waterfall/trace", WaterfallTrace],
+  ["waterfall/zoom", WaterfallZoom],
 ] as const;
 
 afterEach(() => {
@@ -404,7 +410,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(196);
   });
 
   for (const [name, Example] of EXAMPLES) {

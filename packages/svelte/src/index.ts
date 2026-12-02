@@ -147,6 +147,7 @@ export { default as Tree, type TreeRowState, type TreeProps } from "./tree.svelt
 export { default as TriggerMenu, type TriggerMenuProps } from "./trigger-menu.svelte";
 export {
   default as VirtualList,
+  type VirtualListApi,
   type VirtualListRowContent,
   type VirtualListProps,
 } from "./virtual-list.svelte";
@@ -157,9 +158,22 @@ export {
 } from "./waterfall-chart.svelte";
 export {
   default as Waterfall,
+  visibleWaterfallRows,
+  type WaterfallApi,
   type WaterfallItemState,
   type WaterfallProps,
 } from "./waterfall.svelte";
+export { default as WaterfallAxis, type WaterfallAxisProps } from "./waterfall-axis.svelte";
+export { default as WaterfallBar, type WaterfallBarProps } from "./waterfall-bar.svelte";
+export { default as WaterfallCell, type WaterfallCellProps } from "./waterfall-cell.svelte";
+export { default as WaterfallColumnHeader, type WaterfallColumnHeaderProps } from "./waterfall-column-header.svelte";
+export { default as WaterfallHeaderRow, type WaterfallHeaderRowProps } from "./waterfall-header-row.svelte";
+export { default as WaterfallIndicator, type WaterfallIndicatorProps } from "./waterfall-indicator.svelte";
+export { default as WaterfallMark, type WaterfallMarkProps } from "./waterfall-mark.svelte";
+export { default as WaterfallRow, type WaterfallRowProps } from "./waterfall-row.svelte";
+export { default as WaterfallRowHeader, type WaterfallRowHeaderProps } from "./waterfall-row-header.svelte";
+export { default as WaterfallTick, type WaterfallTickProps } from "./waterfall-tick.svelte";
+export type { WaterfallData, WaterfallDataItem, WaterfallTickData } from "@bevelo/core";
 
 export {
   default as StrictVirtualList,

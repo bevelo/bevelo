@@ -198,10 +198,13 @@ import VirtualListBasic from "../../../examples/components/virtual-list/vue/basi
 import VirtualListRenderRow from "../../../examples/components/virtual-list/vue/render-row.vue";
 import VirtualListOverscan from "../../../examples/components/virtual-list/vue/overscan.vue";
 import VirtualListEmpty from "../../../examples/components/virtual-list/vue/empty.vue";
+import VirtualListScrollToIndex from "../../../examples/components/virtual-list/vue/scroll-to-index.vue";
 import WaterfallBasic from "../../../examples/components/waterfall/vue/basic.vue";
 import WaterfallGap from "../../../examples/components/waterfall/vue/gap.vue";
 import WaterfallColumns from "../../../examples/components/waterfall/vue/columns.vue";
 import WaterfallVisible from "../../../examples/components/waterfall/vue/visible.vue";
+import WaterfallTrace from "../../../examples/components/waterfall/vue/trace.vue";
+import WaterfallZoom from "../../../examples/components/waterfall/vue/zoom.vue";
 
 const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["accordion/basic", AccordionBasic],
@@ -393,10 +396,13 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["virtual-list/render-row", VirtualListRenderRow],
   ["virtual-list/overscan", VirtualListOverscan],
   ["virtual-list/empty", VirtualListEmpty],
+  ["virtual-list/scroll-to-index", VirtualListScrollToIndex],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
   ["waterfall/visible", WaterfallVisible],
+  ["waterfall/trace", WaterfallTrace],
+  ["waterfall/zoom", WaterfallZoom],
 ];
 
 afterEach(() => {
@@ -405,7 +411,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(196);
   });
 
   for (const [name, Example] of EXAMPLES) {

@@ -195,11 +195,24 @@ export type { TreeProps } from "./tree";
 export { TriggerMenu } from "./trigger-menu";
 export type { TriggerMenuProps } from "./trigger-menu";
 export { VirtualList } from "./virtual-list";
-export type { VirtualListProps } from "./virtual-list";
+export type { VirtualListApi, VirtualListProps } from "./virtual-list";
 export { WaterfallChart } from "./waterfall-chart";
 export type { WaterfallChartProps } from "./waterfall-chart";
-export { Waterfall } from "./waterfall";
-export type { WaterfallProps } from "./waterfall";
+export {
+  Waterfall,
+  visibleWaterfallRows,
+  WaterfallAxis,
+  WaterfallBar,
+  WaterfallCell,
+  WaterfallColumnHeader,
+  WaterfallHeaderRow,
+  WaterfallIndicator,
+  WaterfallMark,
+  WaterfallRow,
+  WaterfallRowHeader,
+  WaterfallTick,
+} from "./waterfall";
+export type { WaterfallApi, WaterfallData, WaterfallDataItem, WaterfallProps, WaterfallTickData } from "./waterfall";
 
 // Composition surfaces: a root plus one component per part, generated from the
 // components own data-part attributes by scripts/generate-parts.mjs.
@@ -256,7 +269,13 @@ export { SeparatorRootPart, SeparatorSurfacePart } from "./separator-parts";
 export { SheetRootPart, SheetBodyPart, SheetHandlePart, SheetClosePart } from "./sheet-parts";
 export { SidebarRootPart, SidebarSurfacePart, SidebarNavPart } from "./sidebar-parts";
 export { SkeletonRootPart, SkeletonLinePart, SkeletonSurfacePart } from "./skeleton-parts";
-export { SortableRootPart, SortableInstructionsPart } from "./sortable-parts";
+export {
+  SortableRootPart,
+  SortableInstructionsPart,
+  SortableAnnouncerPart,
+  SortableItemPart,
+  SortableHandlePart,
+} from "./sortable-parts";
 export { SpinnerRootPart, SpinnerRingPart } from "./spinner-parts";
 export { StepsRootPart, StepsIndicatorPart, StepsLabelsPart, StepsLabelPart, StepsDescriptionPart, StepsStepPart } from "./steps-parts";
 export { SwitchRootPart, SwitchThumbPart } from "./switch-parts";

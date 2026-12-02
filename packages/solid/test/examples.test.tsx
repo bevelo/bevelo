@@ -198,10 +198,13 @@ import { Example as VirtualListBasic } from "../../../examples/components/virtua
 import { Example as VirtualListRenderRow } from "../../../examples/components/virtual-list/solid/render-row";
 import { Example as VirtualListOverscan } from "../../../examples/components/virtual-list/solid/overscan";
 import { Example as VirtualListEmpty } from "../../../examples/components/virtual-list/solid/empty";
+import { Example as VirtualListScrollToIndex } from "../../../examples/components/virtual-list/solid/scroll-to-index";
 import { Example as WaterfallBasic } from "../../../examples/components/waterfall/solid/basic";
 import { Example as WaterfallGap } from "../../../examples/components/waterfall/solid/gap";
 import { Example as WaterfallColumns } from "../../../examples/components/waterfall/solid/columns";
 import { Example as WaterfallVisible } from "../../../examples/components/waterfall/solid/visible";
+import { Example as WaterfallTrace } from "../../../examples/components/waterfall/solid/trace";
+import { Example as WaterfallZoom } from "../../../examples/components/waterfall/solid/zoom";
 
 const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["accordion/basic", AccordionBasic],
@@ -393,10 +396,13 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["virtual-list/render-row", VirtualListRenderRow],
   ["virtual-list/overscan", VirtualListOverscan],
   ["virtual-list/empty", VirtualListEmpty],
+  ["virtual-list/scroll-to-index", VirtualListScrollToIndex],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
   ["waterfall/visible", WaterfallVisible],
+  ["waterfall/trace", WaterfallTrace],
+  ["waterfall/zoom", WaterfallZoom],
 ];
 
 let container: HTMLDivElement | undefined;
@@ -420,7 +426,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(196);
   });
 
   for (const [name, Example] of EXAMPLES) {

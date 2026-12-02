@@ -7,7 +7,7 @@
 import { defineComponent, h, Fragment } from "vue";
 import type { VNodeChild } from "vue";
 import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart";
-import type { WaterfallSpan } from "@bevelo/core/primitives/waterfall-chart";
+import type { PrimitiveWaterfallChartApi, WaterfallSpan } from "@bevelo/core/primitives/waterfall-chart";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
 import { vueOptions } from "./options";
@@ -36,7 +36,7 @@ export const WaterfallChart = defineComponent({
     format: { type: Function, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  setup(props, { attrs, expose }) {
     const handle = usePrimitive(waterfallChartPrimitive, schema.bind(props, () => ({
       spans: (props.spans as readonly WaterfallSpan[] | undefined) ?? NO_SPANS,
       expanded: props.expanded as readonly string[] | undefined,
@@ -45,9 +45,8 @@ export const WaterfallChart = defineComponent({
       emptyLabel: props.emptyLabel ?? "No spans",
       maxTicks: props.maxTicks ?? 5,
     })));
-    const api = handle.api as {
-      visibleIds(): readonly string[];
-    };
+    const api = handle.api as PrimitiveWaterfallChartApi;
+    expose({ api });
 
     const stateOf = (name: string, address?: { index: number }): Record<string, unknown> => {
       return (handle.part(name, address)?.state ?? {}) as Record<string, unknown>;
