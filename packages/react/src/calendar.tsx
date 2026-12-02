@@ -96,7 +96,7 @@ export type CalendarProps = {
   mode?: CalendarMode;
   value?: CalendarValueInput;
   defaultValue?: CalendarValueInput;
-  onValueChange?: (value: any, details?: any) => void;
+  onChange?: (value: any, details?: any) => void;
   month?: CivilDate | string;
   defaultMonth?: CivilDate | string;
   today?: CivilDate | string;
@@ -291,7 +291,7 @@ export function Calendar(props: CalendarProps): ReactElement {
     mode = "single",
     value: controlledValue,
     defaultValue,
-    onValueChange,
+    onChange,
     month: monthInput,
     defaultMonth: defaultMonthInput,
     today: todayInput,
@@ -366,16 +366,11 @@ export function Calendar(props: CalendarProps): ReactElement {
     [],
   );
 
-  const emitValueChange = useCallback(
+  const emitChange = useCallback(
     (next: unknown, reason: string) => {
-      if (!onValueChange) return;
-      if (onValueChange.length >= 2) {
-        onValueChange(next, { reason });
-      } else {
-        onValueChange(next);
-      }
+      onChange?.(next, { reason });
     },
-    [onValueChange],
+    [onChange],
   );
 
   const apiRef = useRef<PrimitiveCalendarApi | null>(null);
@@ -387,7 +382,7 @@ export function Calendar(props: CalendarProps): ReactElement {
     if (disabled || readOnly) return;
     if (!allowUnavailable && matchesDate(date, unavailableRef.current)) return;
     onSelect?.(date);
-    if (onValueChange || controlledValue === undefined) {
+    if (onChange || controlledValue === undefined) {
       const iso = formatISODate(date);
       let next: unknown = iso;
       if (mode === "single") {
@@ -433,7 +428,7 @@ export function Calendar(props: CalendarProps): ReactElement {
       if (controlledValue === undefined) {
         setUncontrolledValue(next as CalendarValueInput);
       }
-      emitValueChange(next, "day-press");
+      emitChange(next, "day-press");
     }
   };
   const selectDayRef = useRef(selectDayImpl);
@@ -498,8 +493,8 @@ export function Calendar(props: CalendarProps): ReactElement {
   apiRef.current = api;
   const controlledRef = useRef(controlledValue !== undefined);
   controlledRef.current = controlledValue !== undefined;
-  const emitValueRef = useRef(emitValueChange);
-  emitValueRef.current = emitValueChange;
+  const emitValueRef = useRef(emitChange);
+  emitValueRef.current = emitChange;
 
   const controllerApi = useMemo<CalendarControllerApi>(
     () => ({
@@ -621,7 +616,7 @@ export function Calendar(props: CalendarProps): ReactElement {
               if (controlledValue === undefined) {
                 setUncontrolledValue(restored);
               }
-              emitValueChange(restored, "escape");
+              emitChange(restored, "escape");
             }
           },
         },

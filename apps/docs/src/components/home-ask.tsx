@@ -53,7 +53,7 @@ const excerpt: { text: string; behavior?: string }[] = [
     behavior: "definePrimitive",
   },
   {
-    text: '      emit("onValueChange", [next])',
+    text: '      emit("onChange", [next])',
     behavior: "definePrimitive",
   },
   { text: "    },", behavior: "definePrimitive" },
@@ -323,7 +323,7 @@ function Picker() {
   return (
     <div className="flex flex-col gap-2">
       <span className={cn(label, "text-muted-foreground")}>Assign to</span>
-      <UserPicker value={value} onValueChange={setValue}>
+      <UserPicker value={value} onChange={setValue}>
         <UserPickerTrigger
           className={cn(
             "flex h-12 w-full items-center gap-3 bg-background px-3 text-start text-base outline-none hover:bg-foreground/[0.03] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue",

@@ -39,7 +39,7 @@ function Example() {
       <FieldLabel>Prompt</FieldLabel>
       <TokenInput
         value={value}
-        onValueChange={(next, details) => {
+        onChange={(next, details) => {
           setValue(next)
           const removed = details.removed.map((token) => token.label).join(", ")
           log(

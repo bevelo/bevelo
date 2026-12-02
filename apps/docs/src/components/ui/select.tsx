@@ -202,12 +202,10 @@ function mapSelectChildren(
 function Select({
   items: _items,
   options,
-  onValueChange,
   children,
   ...props
 }: ComponentProps<typeof SelectPrimitive> & {
   items?: readonly SelectItemOption[];
-  onValueChange?: (value: string, details?: Record<string, unknown>) => void;
 }) {
   const placement: {
     side?: ComponentProps<typeof SelectPrimitive>["side"];
@@ -220,13 +218,6 @@ function Select({
     <SelectPrimitive
       {...placement}
       {...(children === undefined ? { options: options ?? _items } : {})}
-      onChange={
-        onValueChange
-          ? (next) => {
-              if (typeof next === "string") onValueChange(next, {});
-            }
-          : undefined
-      }
       {...props}
     >
       {mapped}

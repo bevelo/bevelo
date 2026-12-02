@@ -96,7 +96,7 @@ Use `toText`, `fromText`, and `toLabel` to convert values. Pass a custom codec t
 
 ## Controlled
 
-Pass `value` and update it in `onValueChange`. The change details include the reason, input type, and removed tokens. The input still manages its editing history.
+Pass `value` and update it in `onChange`. With composed children, `onChange` receives the next segments and details with the reason and the removed tokens. The input still manages its editing history.
 
 <ComponentExample
   name="token-input/controlled"

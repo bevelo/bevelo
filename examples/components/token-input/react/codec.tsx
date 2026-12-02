@@ -28,7 +28,7 @@ function Example() {
       <FieldLabel>Message</FieldLabel>
       <TokenInput
         defaultValue={draft}
-        onValueChange={(value) => log(toText(value, chat))}
+        onChange={(value) => log(toText(value, chat))}
       >
         <TokenInputEditor />
       </TokenInput>

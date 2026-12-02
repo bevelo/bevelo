@@ -101,7 +101,7 @@ Checkbox items toggle independently and stay open by default. Use `checked` with
 
 ## Radio Group
 
-Radio items choose one value in their group and stay open by default. Use `value` with `onValueChange`, or `defaultValue` for an uncontrolled group. Give the group a `name` when it should identify itself in the menu’s value-change callback.
+Radio items choose one value in their group and stay open by default. Use `value` with `onChange`, or `defaultValue` for an uncontrolled group. The menu’s own `onChange` reports a change in any radio group inside it.
 
 <ComponentExample
   name="menu/radio-group"

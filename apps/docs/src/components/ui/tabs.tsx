@@ -37,19 +37,11 @@ function collectTabItems(
   return out;
 }
 
-function Tabs({
-  items: givenItems,
-  onValueChange,
-  children,
-  ...props
-}: ComponentProps<typeof TabsPrimitive> & {
-  onValueChange?: ((value: string, details?: { event?: Event }) => void) | undefined;
-}) {
+function Tabs({ items: givenItems, children, ...props }: ComponentProps<typeof TabsPrimitive>) {
   const items = givenItems ?? collectTabItems(children);
   return (
     <TabsPrimitive
       items={items}
-      {...(onValueChange ? { onChange: (value: string) => onValueChange(value, {}) } : {})}
       {...props}
     >
       {children}

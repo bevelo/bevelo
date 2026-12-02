@@ -107,7 +107,7 @@ The first example adds a header row. `WaterfallAxis` renders a `WaterfallTick` a
 
 Spans with `children` expand and collapse. Click a span's indicator, or press Right and Left on its row. To render only the rows that show, keep `expanded` in state and pass it to `visibleWaterfallRows(items, expanded)`, which flattens the open spans in order.
 
-Clicking a row, or pressing Enter or Space on it, selects it. `value` and `onValueChange` hold the selected span, like the one a details panel shows.
+Clicking a row, or pressing Enter or Space on it, selects it. `value` and `onChange` hold the selected span, like the one a details panel shows.
 
 <ComponentExample
   name="waterfall/trace"
@@ -144,7 +144,7 @@ Selection and expanded spans are independent:
 
 | Value      | Shape                    | Change Notification |
 | ---------- | ------------------------ | ------------------- |
-| `value`    | A string or `null`.      | `onValueChange`     |
+| `value`    | A string or `null`.      | `onChange`          |
 | `expanded` | An array of span values. | `onExpandedChange`  |
 
 Supply a value and its change callback to control it, or use `defaultValue` and `defaultExpanded` for starting state. Call `details.cancel()` in a change callback to reject a change. [State and Events](../state-and-events) covers the shared binding pattern.

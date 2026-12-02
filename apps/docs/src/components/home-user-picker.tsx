@@ -16,7 +16,7 @@ type UserPickerOptions = {
   onOpenChange?: (open: boolean) => void
   value?: string[]
   defaultValue?: string[]
-  onValueChange?: (value: string[]) => void
+  onChange?: (value: string[]) => void
 }
 
 type UserPickerState = {
@@ -48,7 +48,7 @@ const userPicker = definePrimitive<
     "onOpenChange",
     "value",
     "defaultValue",
-    "onValueChange",
+    "onChange",
   ],
   controlled: ["open", "value"],
   state: (options) => ({
@@ -73,7 +73,7 @@ const userPicker = definePrimitive<
     const pick = (next: string) => {
       const wasOpen = get().open
       set({ value: [next], open: false })
-      emit("onValueChange", [next])
+      emit("onChange", [next])
       if (wasOpen) emit("onOpenChange", false)
     }
     const dismiss = () => {

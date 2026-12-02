@@ -8,7 +8,7 @@ const STAR_KEYS = ["1", "2", "3", "4", "5"] as const
 type RatingOptions = {
   value?: number
   defaultValue?: number
-  onValueChange?: (value: number) => void
+  onChange?: (value: number) => void
 }
 
 type RatingState = {
@@ -42,7 +42,7 @@ const rating = definePrimitive<RatingOptions, RatingState, RatingApi>({
   options: {
     value: "number",
     defaultValue: "number",
-    onValueChange: "callback",
+    onChange: "callback",
   },
   controlled: ["value"],
   state: (options) => {
@@ -63,7 +63,7 @@ const rating = definePrimitive<RatingOptions, RatingState, RatingApi>({
   api: ({ get, set, emit }) => ({
     rate: (next) => {
       set({ value: next, focused: String(next) })
-      emit("onValueChange", next)
+      emit("onChange", next)
     },
     focusAndRate: (next) => {
       set({
@@ -71,7 +71,7 @@ const rating = definePrimitive<RatingOptions, RatingState, RatingApi>({
         focused: String(next),
         focusRequest: get().focusRequest + 1,
       })
-      emit("onValueChange", next)
+      emit("onChange", next)
     },
   }),
   slots: () => ({

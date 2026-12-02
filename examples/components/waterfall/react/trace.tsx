@@ -89,7 +89,7 @@ function Example() {
         expanded={expanded}
         onExpandedChange={setExpanded}
         value={value}
-        onValueChange={(next) => {
+        onChange={(next) => {
           setValue(next)
           log(`Selected ${next}`)
         }}

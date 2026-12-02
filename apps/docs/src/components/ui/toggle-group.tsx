@@ -18,7 +18,7 @@ import {
 
 interface ToggleGroupContextValue {
   readonly values: readonly string[];
-  readonly toggleValue: (value: string, event: Event) => void;
+  readonly toggleValue: (value: string) => void;
 }
 
 const ToggleGroupContext = createContext<ToggleGroupContextValue | null>(null);
@@ -28,15 +28,14 @@ function ToggleGroup({
   value: controlledValue,
   defaultValue = [],
   multiple = false,
-  onValueChange,
+  onChange,
   items,
   children,
   ...props
-}: Omit<ComponentProps<typeof ToggleGroupPrimitive>, "className" | "onValueChange"> & {
+}: Omit<ComponentProps<typeof ToggleGroupPrimitive>, "className"> & {
   className?: string;
   multiple?: boolean;
   children?: ReactNode;
-  onValueChange?: (value: string[], details: { event: Event }) => void;
 }) {
   const [uncontrolled, setUncontrolled] = useState<readonly string[]>(defaultValue);
   const values = controlledValue ?? uncontrolled;
@@ -47,7 +46,7 @@ function ToggleGroup({
       <ToggleGroupPrimitive
         value={values}
         type={multiple ? "multiple" : "single"}
-        onChange={(next) => onValueChange?.(next, { event: new Event("change") })}
+        {...(onChange === undefined ? {} : { onChange })}
         items={items}
         className={cn("flex w-fit items-center gap-1", className)}
         {...props}
@@ -55,7 +54,7 @@ function ToggleGroup({
     );
   }
 
-  const toggleValue = (itemValue: string, event: Event) => {
+  const toggleValue = (itemValue: string) => {
     const active = values.includes(itemValue);
     let next: string[];
     if (multiple) {
@@ -66,7 +65,7 @@ function ToggleGroup({
     if (controlledValue === undefined) {
       setUncontrolled(next);
     }
-    onValueChange?.(next, { event });
+    onChange?.(next);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -138,7 +137,7 @@ function Toggle({
             aria-label={ariaLabelProp ?? props.ariaLabel}
             className={baseClass}
             onClick={(event) => {
-              group.toggleValue(value, event.nativeEvent);
+              group.toggleValue(value);
               onClick?.(event);
             }}
           >

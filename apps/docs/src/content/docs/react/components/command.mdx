@@ -200,7 +200,7 @@ An item’s `onSelect` runs before `onRun`. Call `preventDefault()` on its event
 
 ## Virtualized
 
-Pass the full `items` collection so filtering and keyboard navigation include commands that are not mounted. Render only visible rows, giving each its index in the current results. `onValueChange` includes that index so you can scroll a newly highlighted row into view.
+Pass the full `items` collection so filtering and keyboard navigation include commands that are not mounted. Render only visible rows, giving each its index in the current results. `onHighlight` includes that index so you can scroll a newly highlighted row into view.
 
 <ComponentExample
   name="command/virtualized"
@@ -209,15 +209,14 @@ Pass the full `items` collection so filtering and keyboard navigation include co
 
 ## Controlled
 
-The highlighted command, search text, and page stack are separate:
+The search text and page stack are separate:
 
-| Value   | Shape                               | Change Notification |
-| ------- | ----------------------------------- | ------------------- |
-| `value` | A command’s string value or `null`. | `onValueChange`     |
-| `query` | The search text.                    | `onInput`     |
-| `pages` | An array of page values.            | `onPagesChange`     |
+| Value   | Shape                    | Change Notification |
+| ------- | ------------------------ | ------------------- |
+| `query` | The search text.         | `onInput`           |
+| `pages` | An array of page values. | `onPagesChange`     |
 
-Supply a value and its change callback to control it, or use `defaultValue`, `defaultQuery`, and `defaultPages` for starting state. Change callbacks receive details; call `details.cancel()` to reject a change. `value` is the highlighted command, not a chosen one, and it changes as the highlight moves. `onRun` reports activation, so moving the highlight alone does not run a command. [State and Events](../state-and-events) covers the shared binding pattern.
+Supply a value and its change callback to control it. `onHighlight` reports the highlighted command and its index as the highlight moves; the highlight is not a chosen command. `onRun` reports activation, so moving the highlight alone does not run a command. [State and Events](../state-and-events) covers the shared binding pattern.
 
 <ComponentExample
   name="command/controlled"

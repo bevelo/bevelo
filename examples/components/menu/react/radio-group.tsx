@@ -23,7 +23,7 @@ function Example() {
         <MenuRadioGroup
           name="position"
           defaultValue="bottom"
-          onValueChange={(value) => log(`Panel at the ${value}`)}
+          onChange={(value) => log(`Panel at the ${value}`)}
         >
           <MenuGroupLabel>Position</MenuGroupLabel>
           {["Top", "Bottom", "Right"].map((option) => (
@@ -36,7 +36,7 @@ function Example() {
         <MenuSeparator />
         <MenuRadioGroup
           defaultValue="comfortable"
-          onValueChange={(value) => log(`${value} density`)}
+          onChange={(value) => log(`${value} density`)}
         >
           <MenuGroupLabel>Density</MenuGroupLabel>
           {["Compact", "Comfortable"].map((option) => (
