@@ -51,8 +51,16 @@ export { Command } from "./command";
 export type { CommandProps } from "./command";
 export { DateInput, DateInputSegment, createDateInputController } from "./date-input";
 export type { DateInputApi, DateInputProps } from "./date-input";
-export { DatePicker } from "./date-picker";
-export type { DatePickerProps } from "./date-picker";
+export { DatePicker, createDatePickerController } from "./date-picker";
+export type { DatePickerApi, DatePickerProps } from "./date-picker";
+export {
+  DatePickerClear,
+  DatePickerContent,
+  DatePickerHint,
+  DatePickerInput,
+  DatePickerPreset,
+  DatePickerTrigger,
+} from "./date-picker-compound";
 export { Dialog } from "./dialog";
 export type { DialogProps } from "./dialog";
 export { Drawer, createDrawerController } from "./drawer";
