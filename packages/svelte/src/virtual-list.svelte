@@ -2,10 +2,19 @@
   // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type { Child, PrimitiveVirtualListOptions } from "@bevelo/core";
+  import type { VirtualListAlign, VirtualListVisibleRange } from "@bevelo/core/primitives/virtual-list";
   import type { PrimitiveProps } from "./props.js";
 
   /** What `renderRow` may return for one row: text, or a description of elements. */
   export type VirtualListRowContent = string | number | Child | readonly Child[] | null | undefined;
+
+  /** What `api()` returns: DOM effects happen here, not in core. */
+  export interface VirtualListApi {
+    /** Scrolls so `index` sits at the start, centre or end of the viewport. */
+    scrollToIndex(index: number, align?: VirtualListAlign): void;
+    /** The window on screen right now. */
+    visibleRange(): VirtualListVisibleRange;
+  }
 
   /** Props for `VirtualList`. */
   export interface VirtualListProps
@@ -27,7 +36,8 @@
   // The Svelte adapter for `VirtualList` on the headless path: the primitive
   // owns the windowing machine; core's binding reports plain scroll facts;
   // Svelte owns the rows. Row content is the host's `row` snippet, or its
-  // `renderRow` rendered through the description channel.
+  // `renderRow` rendered through the description channel. `api()` reaches
+  // `scrollToIndex` and `visibleRange` through `bind:this`.
   import { virtualListPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
@@ -37,6 +47,16 @@
   const split = $derived(splitOptions(virtualListPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(virtualListPrimitive, () => split.options, _uid);
+
+  /** The list's api: scroll a row into view, read the rendered window. */
+  export function api(): VirtualListApi {
+    return {
+      scrollToIndex: (index, align) => {
+        handle.api.scrollToIndex(index, align);
+      },
+      visibleRange: () => handle.api.visibleRange(),
+    };
+  }
 
   const root = $derived(handle.part("root"));
   const spacer = $derived(handle.part("spacer"));

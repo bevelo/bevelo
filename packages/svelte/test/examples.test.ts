@@ -1,3 +1,4 @@
+/// <reference types="vite-plus/client" />
 // The generated Svelte example tree, compiled and mounted.
 //
 // The examples package typechecks the React tree only (it is a React program), so
@@ -15,6 +16,11 @@ import AccordionControlled from "../../../examples/components/accordion/svelte/c
 import AccordionMultiple from "../../../examples/components/accordion/svelte/multiple.svelte";
 import AlertDialogDecision from "../../../examples/components/alert-dialog/svelte/decision.svelte";
 import AutocompleteBasic from "../../../examples/components/autocomplete/svelte/basic.svelte";
+import AutocompleteAsync from "../../../examples/components/autocomplete/svelte/async.svelte";
+import AutocompleteController from "../../../examples/components/autocomplete/svelte/controller.svelte";
+import AutocompleteGroups from "../../../examples/components/autocomplete/svelte/groups.svelte";
+import AutocompleteRecent from "../../../examples/components/autocomplete/svelte/recent.svelte";
+import AutocompleteForm from "../../../examples/components/autocomplete/svelte/form.svelte";
 import AvatarImage from "../../../examples/components/avatar/svelte/image.svelte";
 import AvatarSizes from "../../../examples/components/avatar/svelte/sizes.svelte";
 import AvatarBrokenSource from "../../../examples/components/avatar/svelte/broken-source.svelte";
@@ -73,11 +79,13 @@ import LabelDisabled from "../../../examples/components/label/svelte/disabled.sv
 import LabelRequired from "../../../examples/components/label/svelte/required.svelte";
 import ListboxBasic from "../../../examples/components/listbox/svelte/basic.svelte";
 import MenuBasic from "../../../examples/components/menu/svelte/basic.svelte";
+import MenuRadioGroup from "../../../examples/components/menu/svelte/radio-group.svelte";
 import MenubarBasic from "../../../examples/components/menubar/svelte/basic.svelte";
 import MeterBasic from "../../../examples/components/meter/svelte/basic.svelte";
 import MeterOutOfRange from "../../../examples/components/meter/svelte/out-of-range.svelte";
 import MeterThresholds from "../../../examples/components/meter/svelte/thresholds.svelte";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/svelte/basic.svelte";
+import NavigationMenuCustomRendering from "../../../examples/components/navigation-menu/svelte/custom-rendering.svelte";
 import NumberInputBasic from "../../../examples/components/number-input/svelte/basic.svelte";
 import NumberInputStates from "../../../examples/components/number-input/svelte/states.svelte";
 import NumberInputFormatted from "../../../examples/components/number-input/svelte/formatted.svelte";
@@ -100,6 +108,7 @@ import PasswordInputControlled from "../../../examples/components/password-input
 import PopoverBasic from "../../../examples/components/popover/svelte/basic.svelte";
 import PopoverDisabled from "../../../examples/components/popover/svelte/disabled.svelte";
 import PopoverPlacement from "../../../examples/components/popover/svelte/placement.svelte";
+import PreferencesBasic from "../../../examples/components/preferences/svelte/basic.svelte";
 import PopoverModal from "../../../examples/components/popover/svelte/modal.svelte";
 import ProgressBasic from "../../../examples/components/progress/svelte/basic.svelte";
 import ProgressClamped from "../../../examples/components/progress/svelte/clamped.svelte";
@@ -131,6 +140,9 @@ import SelectDisabled from "../../../examples/components/select/svelte/disabled.
 import SelectGroups from "../../../examples/components/select/svelte/groups.svelte";
 import SelectMultiple from "../../../examples/components/select/svelte/multiple.svelte";
 import SelectControlled from "../../../examples/components/select/svelte/controlled.svelte";
+import SelectAsyncSearch from "../../../examples/components/select/svelte/async-search.svelte";
+import SelectController from "../../../examples/components/select/svelte/controller.svelte";
+import SelectCustomRendering from "../../../examples/components/select/svelte/custom-rendering.svelte";
 import SeparatorHorizontal from "../../../examples/components/separator/svelte/horizontal.svelte";
 import SliderBasic from "../../../examples/components/slider/svelte/basic.svelte";
 import SliderDisabled from "../../../examples/components/slider/svelte/disabled.svelte";
@@ -183,6 +195,7 @@ import ToggleGroupDisabled from "../../../examples/components/toggle-group/svelt
 import ToggleGroupMultiple from "../../../examples/components/toggle-group/svelte/multiple.svelte";
 import TokenInputBasic from "../../../examples/components/token-input/svelte/basic.svelte";
 import ToolbarBasic from "../../../examples/components/toolbar/svelte/basic.svelte";
+import ToolbarController from "../../../examples/components/toolbar/svelte/controller.svelte";
 import ToolbarIcons from "../../../examples/components/toolbar/svelte/icons.svelte";
 import ToolbarDisabled from "../../../examples/components/toolbar/svelte/disabled.svelte";
 import ToolbarVertical from "../../../examples/components/toolbar/svelte/vertical.svelte";
@@ -191,16 +204,21 @@ import TooltipOpenAtMount from "../../../examples/components/tooltip/svelte/open
 import TooltipControlled from "../../../examples/components/tooltip/svelte/controlled.svelte";
 import TooltipInstant from "../../../examples/components/tooltip/svelte/instant.svelte";
 import TreeBasic from "../../../examples/components/tree/svelte/basic.svelte";
+import TreeCheckboxes from "../../../examples/components/tree/svelte/checkboxes.svelte";
+import TreeLazy from "../../../examples/components/tree/svelte/lazy.svelte";
 import TreeGridBasic from "../../../examples/components/tree-grid/svelte/basic.svelte";
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/svelte/basic.svelte";
 import VirtualListBasic from "../../../examples/components/virtual-list/svelte/basic.svelte";
 import VirtualListRenderRow from "../../../examples/components/virtual-list/svelte/render-row.svelte";
 import VirtualListOverscan from "../../../examples/components/virtual-list/svelte/overscan.svelte";
 import VirtualListEmpty from "../../../examples/components/virtual-list/svelte/empty.svelte";
+import VirtualListScrollToIndex from "../../../examples/components/virtual-list/svelte/scroll-to-index.svelte";
 import WaterfallBasic from "../../../examples/components/waterfall/svelte/basic.svelte";
 import WaterfallGap from "../../../examples/components/waterfall/svelte/gap.svelte";
 import WaterfallColumns from "../../../examples/components/waterfall/svelte/columns.svelte";
 import WaterfallVisible from "../../../examples/components/waterfall/svelte/visible.svelte";
+import WaterfallTrace from "../../../examples/components/waterfall/svelte/trace.svelte";
+import WaterfallZoom from "../../../examples/components/waterfall/svelte/zoom.svelte";
 
 const EXAMPLES = [
   ["accordion/basic", AccordionBasic],
@@ -210,6 +228,11 @@ const EXAMPLES = [
   ["accordion/multiple", AccordionMultiple],
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
+  ["autocomplete/async", AutocompleteAsync],
+  ["autocomplete/controller", AutocompleteController],
+  ["autocomplete/groups", AutocompleteGroups],
+  ["autocomplete/recent", AutocompleteRecent],
+  ["autocomplete/form", AutocompleteForm],
   ["avatar/image", AvatarImage],
   ["avatar/sizes", AvatarSizes],
   ["avatar/broken-source", AvatarBrokenSource],
@@ -268,11 +291,13 @@ const EXAMPLES = [
   ["label/required", LabelRequired],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
+  ["menu/radio-group", MenuRadioGroup],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
+  ["navigation-menu/custom-rendering", NavigationMenuCustomRendering],
   ["number-input/basic", NumberInputBasic],
   ["number-input/states", NumberInputStates],
   ["number-input/formatted", NumberInputFormatted],
@@ -295,6 +320,7 @@ const EXAMPLES = [
   ["popover/basic", PopoverBasic],
   ["popover/disabled", PopoverDisabled],
   ["popover/placement", PopoverPlacement],
+  ["preferences/basic", PreferencesBasic],
   ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
   ["progress/clamped", ProgressClamped],
@@ -326,6 +352,9 @@ const EXAMPLES = [
   ["select/groups", SelectGroups],
   ["select/multiple", SelectMultiple],
   ["select/controlled", SelectControlled],
+  ["select/async-search", SelectAsyncSearch],
+  ["select/controller", SelectController],
+  ["select/custom-rendering", SelectCustomRendering],
   ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
   ["slider/step", SliderStep],
@@ -378,6 +407,7 @@ const EXAMPLES = [
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
+  ["toolbar/controller", ToolbarController],
   ["toolbar/icons", ToolbarIcons],
   ["toolbar/disabled", ToolbarDisabled],
   ["toolbar/vertical", ToolbarVertical],
@@ -386,16 +416,21 @@ const EXAMPLES = [
   ["tooltip/controlled", TooltipControlled],
   ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
+  ["tree/checkboxes", TreeCheckboxes],
+  ["tree/lazy", TreeLazy],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
   ["virtual-list/render-row", VirtualListRenderRow],
   ["virtual-list/overscan", VirtualListOverscan],
   ["virtual-list/empty", VirtualListEmpty],
+  ["virtual-list/scroll-to-index", VirtualListScrollToIndex],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
   ["waterfall/visible", WaterfallVisible],
+  ["waterfall/trace", WaterfallTrace],
+  ["waterfall/zoom", WaterfallZoom],
 ] as const;
 
 afterEach(() => {
@@ -404,7 +439,12 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    // Every example file on disk has an entry, and every entry names a file.
+    const onDisk = Object.keys(import.meta.glob("../../../examples/components/*/svelte/*.svelte"))
+      .map((path) => /components\/([^/]+)\/svelte\/([^/]+)\.svelte$/.exec(path))
+      .filter((match): match is RegExpExecArray => match !== null)
+      .map((match) => `${match[1]}/${match[2]}`);
+    expect([...EXAMPLES.map(([name]) => name)].sort()).toEqual(onDisk.sort());
   });
 
   for (const [name, Example] of EXAMPLES) {

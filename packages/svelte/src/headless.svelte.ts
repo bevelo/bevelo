@@ -303,7 +303,10 @@ export function bindPartAction(
 }
 
 /** The portal as a Svelte action, honoring ancestor `setPortalTarget` if set. */
-export function portal(node: HTMLElement, explicit?: HTMLElement): { destroy(): void } {
+export function portal(
+  node: HTMLElement,
+  explicit?: HTMLElement | DocumentFragment | undefined,
+): { destroy(): void } {
   const fromContext = getPortalTarget()?.();
   const target = explicit ?? fromContext ?? layerRoot(node.ownerDocument ?? document);
   target.append(node);

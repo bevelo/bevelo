@@ -7,6 +7,9 @@ import { popoverPrimitive } from "@bevelo/core/primitives/popover";
 import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 import { defineOverlayTriggerElement } from "../strict/overlay-parts";
+import { overlayController } from "../strict/overlay-controller";
+import type { OverlayControllerProperties } from "../strict/overlay-controller";
+import type { PortalContainerProperty } from "../strict/element";
 
 
 function portalled(child: Child): Child {
@@ -18,6 +21,7 @@ function portalled(child: Child): Child {
 
 export const UiPopoverElement = defineStrictElement(popoverPrimitive, {
   tag: "bevelo-popover",
+  bind: (host) => popoverOverlay.bind(host),
   bindings: {
     open: "boolean",
     defaultOpen: "boolean",
@@ -48,7 +52,17 @@ export const UiPopoverElement = defineStrictElement(popoverPrimitive, {
     }))];
   },
   extraOptions: {},
+  properties: ["container"],
 });
+
+const popoverOverlay = overlayController(
+  (api: { open(): void; close(): void }, open) => {
+    if (open) api.open();
+    else api.close();
+  },
+  true,
+);
+popoverOverlay.install(UiPopoverElement);
 
 export const UiPopoverTriggerElement = defineOverlayTriggerElement({
   tag: "bevelo-popover-trigger",
@@ -59,7 +73,7 @@ export const UiPopoverTriggerElement = defineOverlayTriggerElement({
 
 declare global {
   interface HTMLElementTagNameMap {
-    "bevelo-popover": InstanceType<typeof UiPopoverElement>;
+    "bevelo-popover": InstanceType<typeof UiPopoverElement> & OverlayControllerProperties & PortalContainerProperty;
     "bevelo-popover-trigger": InstanceType<typeof UiPopoverTriggerElement>;
   }
 }

@@ -141,3 +141,163 @@ export function visibleWaterfallItems(
   return visible;
 }
 
+
+// The trace mode of a waterfall: spans with a start and a duration, laid on a
+// time axis as rows the host renders itself. The adapters keep the expansion
+// and selection state; these helpers are the arithmetic they share. Offsets are
+// not clamped, so a zoomed range lets a bar run off either end of the axis.
+
+/** One span of a trace: its value, a label, where it starts, how long it runs, and its child spans. */
+export interface WaterfallDataItem {
+  readonly value: string;
+  readonly id?: string | undefined;
+  readonly label?: string | undefined;
+  readonly start?: number | undefined;
+  readonly duration?: number | undefined;
+  readonly height?: number | undefined;
+  readonly children?: readonly WaterfallDataItem[] | undefined;
+  readonly [key: string]: unknown;
+}
+
+/** A trace: the top-level spans, each carrying its children. */
+export type WaterfallData = readonly WaterfallDataItem[];
+
+/** One axis tick: a time and its label. */
+export interface WaterfallTickData {
+  readonly time: number;
+  readonly label: string;
+}
+
+/** One row {@link waterfallTraceRows} shows: the span, its nesting depth and its position among the shown rows. */
+export interface WaterfallTraceRow {
+  readonly item: WaterfallDataItem;
+  readonly depth: number;
+  readonly index: number;
+}
+
+/** A span's key: its value, else its id, else the empty string. */
+export function waterfallTraceKey(item: WaterfallDataItem): string {
+  return item.value ?? item.id ?? "";
+}
+
+/**
+ * Whether a waterfall renders a trace rather than a masonry grid: span data
+ * (items with a start, a duration or a value) is a trace, and so is host
+ * content with no items to place.
+ */
+export function isWaterfallTrace(items: readonly object[] | undefined, hasContent: boolean): boolean {
+  if (Array.isArray(items) && items.some((item) => "start" in item || "duration" in item || "value" in item)) {
+    return true;
+  }
+  const hasItems = Array.isArray(items) && items.length > 0;
+  return !hasItems && hasContent;
+}
+
+/** Every span of a trace by key, nested spans included. */
+export function waterfallTraceIndex(items: WaterfallData): Map<string, WaterfallDataItem> {
+  const index = new Map<string, WaterfallDataItem>();
+  const walk = (list: WaterfallData): void => {
+    for (const item of list) {
+      const key = waterfallTraceKey(item);
+      if (key) index.set(key, item);
+      if (item.children) walk(item.children);
+    }
+  };
+  walk(items);
+  return index;
+}
+
+/** The visible time window: the host's range, else `[0, latest end]` with an end of at least 100. */
+export function waterfallTraceRange(
+  spans: Iterable<WaterfallDataItem>,
+  range?: readonly [number, number],
+): readonly [number, number] {
+  if (range) return range;
+  let end = 100;
+  for (const span of spans) {
+    end = Math.max(end, (span.start ?? 0) + (span.duration ?? 0));
+  }
+  return [0, end];
+}
+
+/** Where a time sits on the range, as a percentage of its width. */
+export function waterfallTraceOffset(time: number, range: readonly [number, number]): number {
+  return ((time - range[0]) / Math.max(1, range[1] - range[0])) * 100;
+}
+
+/** The custom properties a span's bar carries: its start and its size, as percentages. */
+export function waterfallTraceBarStyle(
+  item: WaterfallDataItem | undefined,
+  range: readonly [number, number],
+): { readonly "--waterfall-start": string; readonly "--waterfall-size": string } {
+  const start = waterfallTraceOffset(item?.start ?? 0, range);
+  const size = Math.max(0, ((item?.duration ?? 0) / Math.max(1, range[1] - range[0])) * 100);
+  return { "--waterfall-start": `${start}%`, "--waterfall-size": `${size}%` };
+}
+
+/** Evenly spaced ticks across the range: `maxTicks` of them, five when left out or below two. */
+export function waterfallTraceTicks(
+  range: readonly [number, number],
+  maxTicks?: number,
+): WaterfallTickData[] {
+  const [start, end] = range;
+  const span = Math.max(1, end - start);
+  const count = Math.max(1, maxTicks && maxTicks > 1 ? maxTicks - 1 : 4);
+  return Array.from({ length: count + 1 }, (_, index) => {
+    const time = Math.round(start + (span * index) / count);
+    return { time, label: `${time} ms` };
+  });
+}
+
+/** The keys of every span that has children, parents before their descendants. */
+export function waterfallTraceBranches(items: WaterfallData): string[] {
+  const out: string[] = [];
+  const walk = (list: WaterfallData): void => {
+    for (const item of list) {
+      if (item.children && item.children.length > 0) {
+        out.push(waterfallTraceKey(item));
+        walk(item.children);
+      }
+    }
+  };
+  walk(items);
+  return out.filter(Boolean);
+}
+
+/** The expanded keys after toggling one: removed when present, appended when not. */
+export function toggleWaterfallTraceExpanded(expanded: readonly string[], value: string): string[] {
+  return expanded.includes(value) ? expanded.filter((key) => key !== value) : [...expanded, value];
+}
+
+/**
+ * The rows an expansion shows, in order: every top-level span, and the
+ * children of each expanded one. Given a start and a count instead of an
+ * expansion, it is the slice of a flat row list a scroll window shows.
+ */
+export function waterfallTraceRows(
+  items: WaterfallData,
+  expanded: readonly string[] | ReadonlySet<string>,
+): WaterfallTraceRow[];
+export function waterfallTraceRows<T>(rows: readonly T[], start?: number, count?: number): T[];
+export function waterfallTraceRows<T>(
+  rows: readonly T[] | WaterfallData,
+  startOrExpanded: number | readonly string[] | ReadonlySet<string> = 0,
+  count?: number,
+): T[] | WaterfallTraceRow[] {
+  if (typeof startOrExpanded === "number") {
+    const start = Math.max(0, startOrExpanded);
+    return (rows as readonly T[]).slice(start, start + Math.max(0, count ?? rows.length));
+  }
+  const open = startOrExpanded instanceof Set ? startOrExpanded : new Set(startOrExpanded as readonly string[]);
+  const out: WaterfallTraceRow[] = [];
+  const walk = (list: WaterfallData, depth: number): void => {
+    for (const item of list) {
+      out.push({ item, depth, index: out.length });
+      if (item.children && item.children.length > 0 && open.has(waterfallTraceKey(item))) {
+        walk(item.children, depth + 1);
+      }
+    }
+  };
+  walk(rows as WaterfallData, 0);
+  return out;
+}

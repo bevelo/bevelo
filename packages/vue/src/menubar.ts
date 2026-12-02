@@ -27,10 +27,12 @@ export const Menubar = defineComponent({
     expanded: { type: String, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  setup(props, { attrs, expose }) {
     const handle = usePrimitive(menubarPrimitive, schema.bind(props, () => ({
       items: props.items as readonly MenubarItemModel[] | undefined,
     })));
+    // The template ref's `api`: `focusItem`, `trackFocus` and `activeValue`.
+    expose({ api: handle.api });
 
     return () => {
       void handle.revision.value;

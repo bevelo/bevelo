@@ -9,12 +9,15 @@
 // viewport, hidden while closed and the open one the only visible child. The
 // panels stay where they render so Solid keeps ownership of its nodes, and a
 // closed viewport therefore contains its hidden panels instead of being empty.
+// The `item` and `panel` render functions put the host's own JSX in a trigger
+// and in the open panel.
 //
 // @stable — follows semver.
 
 import { Index, createEffect, createSignal, onCleanup } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
-import type { Child } from "@bevelo/core";
+import { resolvePlacement } from "@bevelo/core";
+import type { Child, Placement, PopupPlacementProps } from "@bevelo/core";
 import {
   navigationMenuPrimitive,
   type NavigationMenuItem,
@@ -22,8 +25,16 @@ import {
   type PrimitiveNavigationMenuOrientation,
 } from "@bevelo/core/primitives/navigation-menu";
 import { descriptionNodes, hostProps } from "./headless-props";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+
+/** One section, as the `item` and `panel` render functions receive it. */
+export interface NavigationMenuItemState {
+  readonly item: NavigationMenuItem;
+  readonly open: boolean;
+}
 
 interface NavigationMenuHandle {
   readonly api: PrimitiveNavigationMenuApi;
@@ -37,7 +48,7 @@ interface NavigationPartState {
   readonly open: boolean;
 }
 
-export type NavigationMenuProps = {
+export type NavigationMenuProps = PopupPlacementProps & {
   /** The sections of the bar, in order. */
   items?: readonly NavigationMenuItem[] | undefined;
   /** Which axis the bar lies on; also which arrow pair moves. */
@@ -54,6 +65,18 @@ export type NavigationMenuProps = {
   schedule?: ((run: () => void, delayMs: number) => { cancel(): void }) | undefined;
   /** Id prefix for the bar's buttons and panels. */
   id?: string | undefined;
+  /** Preferred side of an open panel; flips when there is no room. `side`/`align` compose into this. */
+  placement?: Placement | undefined;
+  /** The arrow element, positioned along the panel's anchor-facing edge. */
+  arrow?: (() => HTMLElement | undefined) | undefined;
+  /** Distance kept between the arrow and the panel's corners. */
+  arrowPadding?: number | undefined;
+  /** Receives `open()`, `close()` and the rest of the bar's api while mounted. */
+  controller?: Controller<PrimitiveNavigationMenuApi> | undefined;
+  /** A trigger's content; the item's label when left out. */
+  item?: ((state: NavigationMenuItemState) => JSX.Element) | undefined;
+  /** The open panel's content; the item's `content` list when left out. */
+  panel?: ((state: NavigationMenuItemState) => JSX.Element) | undefined;
   class?: string | undefined;
   /** The React spelling, accepted for hosts porting a wrapper. */
   className?: string | undefined;
@@ -78,6 +101,18 @@ const OWNED = [
   "hoverDelay",
   "schedule",
   "id",
+  "placement",
+  "side",
+  "align",
+  "offset",
+  "alignOffset",
+  "padding",
+  "boundary",
+  "arrow",
+  "arrowPadding",
+  "controller",
+  "item",
+  "panel",
   "class",
   "className",
   "style",
@@ -92,6 +127,8 @@ interface TriggerProps {
   readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
   readonly index: number;
   readonly item: Accessor<NavigationMenuItem>;
+  readonly open: Accessor<boolean>;
+  readonly render: ((state: NavigationMenuItemState) => JSX.Element) | undefined;
 }
 
 /** One section: its row and its trigger. */
@@ -101,7 +138,10 @@ function NavigationTrigger(props: TriggerProps): JSX.Element {
     props.handle,
     "trigger",
     () => ({
-      children: props.item().label,
+      children:
+        props.render === undefined
+          ? props.item().label
+          : props.render({ item: props.item(), open: props.open() }),
     }),
     undefined,
     address,
@@ -115,6 +155,7 @@ interface PanelProps {
   readonly item: Accessor<NavigationMenuItem>;
   /** Read inside the part's factory, so a change re-renders the panel's content. */
   readonly open: Accessor<boolean>;
+  readonly render: ((state: NavigationMenuItemState) => JSX.Element) | undefined;
 }
 
 /** One panel. Closed panels stay mounted (and hidden) so aria-controls resolves;
@@ -125,7 +166,9 @@ function NavigationPanel(props: PanelProps): JSX.Element {
     "panel",
     () => ({
       children: props.open()
-        ? descriptionNodes(props.item().content as readonly Child[] | undefined)
+        ? props.render === undefined
+          ? descriptionNodes(props.item().content as readonly Child[] | undefined)
+          : props.render({ item: props.item(), open: true })
         : undefined,
     }),
     undefined,
@@ -146,9 +189,33 @@ export function NavigationMenu(props: NavigationMenuProps): JSX.Element {
     ...(props.hoverDelay === undefined ? {} : { hoverDelay: props.hoverDelay }),
     ...(props.schedule === undefined ? {} : { schedule: props.schedule }),
     ...(props.id === undefined ? {} : { id: props.id }),
-    position: () => ({ placement: "bottom-start" }),
+    // A thunk: the panel binding reads it on every reposition, so a placement
+    // prop that changes is seen without resynchronizing the kernel.
+    position: () => {
+      const resolved = resolvePlacement({
+        placement: props.placement,
+        side: props.side,
+        align: props.align,
+        offset: props.offset,
+        alignOffset: props.alignOffset,
+        padding: props.padding,
+        boundary: props.boundary,
+        defaultPlacement: "bottom-start",
+        defaultOffset: 8,
+      });
+      return {
+        placement: resolved.placement,
+        offset: resolved.offset ?? 8,
+        alignOffset: resolved.alignOffset,
+        padding: resolved.padding,
+        boundary: resolved.boundary,
+        arrow: props.arrow,
+        arrowPadding: props.arrowPadding,
+      };
+    },
   }));
   const api = handle.api;
+  useControllerAttach(props.controller, api);
   const loose = handle as unknown as HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 
   // The root node feeds the host's handle; every other element concern
@@ -179,7 +246,13 @@ export function NavigationMenu(props: NavigationMenuProps): JSX.Element {
   const rowNodes = [
     <Index each={items()}>
       {(item, index) => (
-        <NavigationTrigger handle={loose} index={index} item={item} />
+        <NavigationTrigger
+          handle={loose}
+          index={index}
+          item={item}
+          open={() => visibleOpen() === item().id}
+          render={props.item}
+        />
       )}
     </Index>,
   ];
@@ -192,6 +265,7 @@ export function NavigationMenu(props: NavigationMenuProps): JSX.Element {
           index={index}
           item={item}
           open={() => visibleOpen() === item().id}
+          render={props.panel}
         />
       )}
     </Index>,
@@ -218,4 +292,9 @@ export function NavigationMenu(props: NavigationMenuProps): JSX.Element {
     }),
     props.render,
   ) as JSX.Element;
+}
+
+/** A controller for a `NavigationMenu`: its api (`open`, `close`, ...), once it is mounted. */
+export function createNavigationMenuController(): Controller<PrimitiveNavigationMenuApi> {
+  return createController<PrimitiveNavigationMenuApi>();
 }

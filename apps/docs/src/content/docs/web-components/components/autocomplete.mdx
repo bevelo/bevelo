@@ -20,6 +20,22 @@ The two callbacks are the contract: `onInput` fires on every keystroke with the 
 
 `filter` receives the query and the options and returns the filtered list, so a host can match on more than the visible string; `loading` swaps the list for a pending state while an async source catches up.
 
+## Groups and Recent Suggestions
+
+The `items` property takes strings, `{ type: "separator" }` and `{ type: "group", label, items }` and wins over `options`; groups render as labelled `role="group"` sections. `emptyItems` is the list while the field is blank.
+
+## Rendering, Status and Behaviour
+
+`renderOption(option, state)` renders a suggestion from `{ option, index, active, segments }`, where `segments` splits the text around the query. The `status` attribute ("loading" shows the loading part) feeds `renderStatus` (a `div[role=status][data-part=status]` region) and `renderEmpty`, which receive `{ loading, count, query, empty, status }`. `open` and `default-open` control the popup and `bevelo-open-change` reports it; `read-only` keeps it shut; `loop` wraps the arrows; `submit-on-select` dispatches `bevelo-submit` after a choice; `bevelo-highlight` carries `[value, { index }]`.
+
+## Forms
+
+The element is form-associated: it submits the field's text under its `name`, joins the form its `form` attribute names, and reports a missing value when `required` is set.
+
+## Remote Suggestions and the api
+
+`createAsyncOptionsLoader` from `@bevelo/web/async-options` feeds `items` and `status` from a loader as `bevelo-input` reports the text. `element.api` is the primitive's api plus `focus()`.
+
 ## Keyboard
 
 <ComponentTable component="autocomplete" />

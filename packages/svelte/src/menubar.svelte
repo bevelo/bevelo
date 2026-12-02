@@ -1,7 +1,7 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { MenubarItem, PrimitiveMenubarOptions } from "@bevelo/core";
+  import type { MenubarItem, PrimitiveMenubarApi, PrimitiveMenubarOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** One menu trigger's state, as the `item` snippet receives it. */
@@ -53,6 +53,11 @@
       },
     };
   }, _uid);
+
+  /** The primitive's api: `focusItem`, `trackFocus` and `activeValue`. */
+  export function api(): PrimitiveMenubarApi {
+    return handle.api;
+  }
 
   const root = $derived(handle.part("root"));
   const itemList = $derived(split.options.items ?? NO_ITEMS);

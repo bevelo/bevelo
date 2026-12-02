@@ -229,7 +229,7 @@ describe("Solid WaterfallChart", () => {
     expect(empty?.querySelector('[role="status"]')).not.toBeNull();
   });
 
-  it("hands ref the chart element and reaches the api through the controller", async () => {
+  it("capability(waterfall-chart.controller) hands ref the chart element and reaches the api through the controller", async () => {
     const chart = createWaterfallChartController();
     let element: HTMLElement | undefined;
     const rendered = renderView(() => (

@@ -18,6 +18,10 @@ NavigationMenu is a site navigation bar with dropdown panels — disclosure navi
 
 Unlike [menu](/docs/components/menu), the items are navigation — links the user follows, not commands that fire. `openId` names which item's panel is open; `onOpenChange` reports the id or `undefined` when all close. Hover opens after `hoverDelay`; click pins it open; Escape closes the panel and returns focus to its trigger.
 
+## Placement and the Api
+
+The `side`, `align`, `offset`, `align-offset` and `padding` attributes place the panel (`placement` wins when both are given), and the `boundary`, `arrow` and `arrowPadding` properties take the values an attribute cannot carry. The element's `api` property opens and closes sections (`open(id)`, `close()`, `visibleOpenId()`). A panel's content is the item's `content` description list, which can carry any element tree, links with `aria-current` included.
+
 ## Keyboard
 
 <ComponentTable component="navigation-menu" />

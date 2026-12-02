@@ -19,8 +19,10 @@ export { default as AlertDialog, type AlertDialogProps } from "./alert-dialog.sv
 export { default as AspectRatio, type AspectRatioProps } from "./aspect-ratio.svelte";
 export {
   default as Autocomplete,
+  type AutocompleteApi,
   type AutocompleteOptionState,
   type AutocompleteProps,
+  type AutocompleteStatusState,
 } from "./autocomplete.svelte";
 export { default as Avatar, type AvatarProps } from "./avatar.svelte";
 export { default as Badge, type BadgeProps } from "./badge.svelte";
@@ -103,7 +105,23 @@ export {
   type SegmentedControlItemState,
   type SegmentedControlProps,
 } from "./segmented-control.svelte";
-export { default as Select, type SelectOptionState, type SelectProps } from "./select.svelte";
+export {
+  default as Select,
+  type SelectApi,
+  type SelectContainer,
+  type SelectListState,
+  type SelectOptionState,
+  type SelectProps,
+  type SelectValueState,
+} from "./select.svelte";
+export {
+  useAsyncOptions,
+  type AsyncOptionsAnswer,
+  type AsyncOptionsContext,
+  type AsyncOptionsOptions,
+  type AsyncOptionsResult,
+  type AsyncOptionsStatus,
+} from "./async-options.svelte.js";
 export { default as Separator, type SeparatorProps } from "./separator.svelte";
 export { default as Sheet, type SheetProps } from "./sheet.svelte";
 export { default as Sidebar, type SidebarProps } from "./sidebar.svelte";
@@ -129,7 +147,7 @@ export { default as TimeInput, type TimeInputProps } from "./time-input.svelte";
 export { default as Timeline, type TimelineProps } from "./timeline.svelte";
 export { default as Toast, type ToastItemControls, type ToastProps } from "./toast.svelte";
 export { createToaster } from "./toaster.js";
-export type { Toaster, ToasterOptions, ToastInput } from "./toaster.js";
+export type { Toaster, ToasterItem, ToasterOptions, ToasterStatus, ToastInput } from "./toaster.js";
 export {
   default as ToggleGroup,
   type ToggleGroupItemState,
@@ -137,18 +155,34 @@ export {
 } from "./toggle-group.svelte";
 export { default as Toggle, type ToggleProps } from "./toggle.svelte";
 export { default as TokenInput, type TokenInputProps } from "./token-input.svelte";
-export { default as Toolbar, type ToolbarProps } from "./toolbar.svelte";
+export { default as Toolbar, type ToolbarApi, type ToolbarProps } from "./toolbar.svelte";
 export { default as Tooltip, type TooltipProps } from "./tooltip.svelte";
+export {
+  createOverlayController,
+  createOverlayController as createDialogController,
+  createOverlayController as createDrawerController,
+  createOverlayController as createPopoverController,
+  createOverlayController as createTooltipController,
+  overlayTrigger,
+} from "./overlay.svelte.js";
+export type { OverlayController, OverlaySnippetProps, OverlayTriggerOptions } from "./overlay.svelte.js";
 export {
   default as TreeGrid,
   type TreeGridRowState,
   type TreeGridCellState,
   type TreeGridProps,
 } from "./tree-grid.svelte";
-export { default as Tree, type TreeRowState, type TreeProps } from "./tree.svelte";
+export {
+  default as Tree,
+  type TreeActionDetails,
+  type TreeApi,
+  type TreeRowState,
+  type TreeProps,
+} from "./tree.svelte";
 export { default as TriggerMenu, type TriggerMenuProps } from "./trigger-menu.svelte";
 export {
   default as VirtualList,
+  type VirtualListApi,
   type VirtualListRowContent,
   type VirtualListProps,
 } from "./virtual-list.svelte";
@@ -159,9 +193,22 @@ export {
 } from "./waterfall-chart.svelte";
 export {
   default as Waterfall,
+  visibleWaterfallRows,
+  type WaterfallApi,
   type WaterfallItemState,
   type WaterfallProps,
 } from "./waterfall.svelte";
+export { default as WaterfallAxis, type WaterfallAxisProps } from "./waterfall-axis.svelte";
+export { default as WaterfallBar, type WaterfallBarProps } from "./waterfall-bar.svelte";
+export { default as WaterfallCell, type WaterfallCellProps } from "./waterfall-cell.svelte";
+export { default as WaterfallColumnHeader, type WaterfallColumnHeaderProps } from "./waterfall-column-header.svelte";
+export { default as WaterfallHeaderRow, type WaterfallHeaderRowProps } from "./waterfall-header-row.svelte";
+export { default as WaterfallIndicator, type WaterfallIndicatorProps } from "./waterfall-indicator.svelte";
+export { default as WaterfallMark, type WaterfallMarkProps } from "./waterfall-mark.svelte";
+export { default as WaterfallRow, type WaterfallRowProps } from "./waterfall-row.svelte";
+export { default as WaterfallRowHeader, type WaterfallRowHeaderProps } from "./waterfall-row-header.svelte";
+export { default as WaterfallTick, type WaterfallTickProps } from "./waterfall-tick.svelte";
+export type { WaterfallData, WaterfallDataItem, WaterfallTickData } from "@bevelo/core";
 
 export {
   default as StrictVirtualList,

@@ -15,10 +15,6 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 <Sortable label="Playlist" items={tracks} orientation="vertical" onReorder={reordered} />
 ```
 
-<Callout>
-Web components do not ship a sortable element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
 ## Drag Is a Proposal
 
 `onReorder` fires with the new id order when a drag completes — the host owns the data and re-renders in the new order. `activationDistance` keeps clicks and text selection working; `animateGaps` makes room for the dragged item as siblings slide aside. Keyboard: Space lifts an item, arrows move it, Space drops — the same reorder without a pointer.
@@ -39,6 +35,43 @@ Web components do not ship a sortable element yet; the snippets cover React, Vue
 
 <ComponentExample name="sortable/gap-speed"
   caption={"gapDurationMs decides how long the other rows take to slide into their new slots, and animateGaps={false} removes the motion entirely — the rows jump. Both keep the order the drop reported."} />
+
+## Compose the List
+
+`PartsRoot` and `PartsPart` with `sortableStrictPrimitive` let the host place every part. The root takes the strict options (`items` as an id list, `onSortChange`, `handleOnly`, `label`); `item` and `handle` parts take the row's `index`, and `as` picks the element. A part's `children` snippet receives the part's state, which is how the instructions part renders its text.
+
+```svelte
+<PartsRoot factory={sortableStrictPrimitive} as="ul" items={ids} label="Sections" handleOnly={true} onSortChange={(next) => (ids = next)}>
+  <PartsPart factory={sortableStrictPrimitive} name="instructions">
+    {#snippet children(state)}{state.text}{/snippet}
+  </PartsPart>
+  <PartsPart factory={sortableStrictPrimitive} name="announcer" />
+  {#each ids as id, index (id)}
+    <PartsPart factory={sortableStrictPrimitive} name="item" as="li" {index}>
+      <PartsPart factory={sortableStrictPrimitive} name="handle" {index}>⠿</PartsPart>
+      {id}
+    </PartsPart>
+  {/each}
+</PartsRoot>
+```
+
+## Boards
+
+`StrictSortableBoard` moves rows between containers. Write the board as markup in `children`: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup; `containers` is bindable and `onBoardChange` reports each commit.
+
+```svelte
+<StrictSortableBoard bind:containers label="Board">
+  {#each containers as column (column.id)}
+    <ul data-container-id={column.id}>
+      {#each column.items as id (id)}
+        <li data-id={id}>{id}</li>
+      {:else}
+        <li data-empty-for={column.id}>Drop cards here</li>
+      {/each}
+    </ul>
+  {/each}
+</StrictSortableBoard>
+```
 
 ## Keyboard
 

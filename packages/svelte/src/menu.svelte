@@ -21,6 +21,10 @@
         arrowPadding?: number | undefined;
         /** Receives the menu's api while it is mounted. */
         controller?: { api?: PrimitiveMenuApi } | undefined;
+        /** A checkbox row toggled: its next checked state and its id. */
+        onCheckedChange?: ((checked: boolean, details: { readonly value: string }) => void) | undefined;
+        /** A radio row was chosen: its id. */
+        onChange?: ((value: string) => void) | undefined;
         /** Renders a command row's content in place of its label text. */
         item?: Snippet<[PrimitiveMenuCommandNode]> | undefined;
         /** A checked checkbox row's mark. */
@@ -39,7 +43,7 @@
   // tree, the typeahead, the hover intent, and the dismissal arbitration;
   // core's slot bindings own every element concern; Svelte owns the recursive
   // rendering.
-  import { menuPrimitive, resolvePlacement } from "@bevelo/core";
+  import { menuCheckChange, menuPrimitive, resolvePlacement } from "@bevelo/core";
   import type {
     ChangeDetails,
     PrimitiveMenuTreeNode,
@@ -55,7 +59,7 @@
 
   let {
     open = $bindable(), side, align, offset, alignOffset, padding,
-    boundary, arrow, arrowPadding, controller, item, checkmark = "✓",
+    boundary, arrow, arrowPadding, controller, onCheckedChange, onChange, item, checkmark = "✓",
     radioMark = "•", submenuArrow = "›", ...rest
   }: MenuProps = $props();
 
@@ -88,8 +92,17 @@
   const _uid = $props.id();
   const handle = usePrimitive(menuPrimitive, () => {
     const reportOpen = split.options.onOpenChange;
+    const reportSelect = split.options.onSelect;
     return {
       ...split.options,
+      // Always present, so a checkbox or radio row reports its change even when
+      // the host does not handle onSelect.
+      onSelect: (id: string) => {
+        reportSelect?.(id);
+        const change = menuCheckChange(split.options.items ?? [], id, (key) => handle.api.isChecked(key));
+        if (change?.kind === "checkbox") onCheckedChange?.(change.checked, { value: change.value });
+        else if (change?.kind === "radio") onChange?.(change.value);
+      },
       placement: resolved.placement,
       // A thunk, not the object: the kernel's payload diff exempts function
       // identities, and a fresh object would resynchronize state every pass.
@@ -104,12 +117,15 @@
       },
     };
   }, _uid);
-  const api = handle.api;
+  /** The primitive's api: open, close, toggle, isOpen, isChecked and the rest. */
+  export function api(): PrimitiveMenuApi {
+    return handle.api;
+  }
 
   // The bridge a host passes at mount receives the api for the menu's lifetime.
   const bridge = untrack(() => controller);
   if (bridge !== undefined) {
-    bridge.api = api;
+    bridge.api = handle.api;
   }
   onDestroy(() => {
     if (bridge !== undefined) {
@@ -126,7 +142,7 @@
     if (rootState.showing !== true) {
       return [] as readonly PrimitiveMenuTreeNode[];
     }
-    return api.nodes();
+    return handle.api.nodes();
   });
 
   const rootAttrs = $derived({

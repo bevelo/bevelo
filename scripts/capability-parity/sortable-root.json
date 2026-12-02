@@ -1,0 +1,14 @@
+{
+  "capabilities": {
+    "parts": {
+      "react": ["SortableInstructions", "SortableAnnouncer", "SortableHandle", "SortableItem"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "tag": "chooses the element a part renders, markup only: Vue's Sortable*Part components take `tag`, Svelte's PartsRoot and PartsPart take `as`, Solid's SortableStrict* parts take `tag`, and a <bevelo-sortable> host writes its own row markup inside each item"
+  }
+}

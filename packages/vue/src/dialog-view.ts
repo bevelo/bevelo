@@ -25,10 +25,11 @@ export function renderDialogSurface<Options extends PrimitiveOptions, State, Api
   attrs: Record<string, unknown>,
   slots: Slots,
   alert: boolean,
+  slotProps?: object,
 ): VNodeChild[] {
   const given = props.children as readonly Child[] | undefined;
   const descriptionList = isDescriptionList(given) ? given : undefined;
-  const slotContent = slots["default"]?.();
+  const slotContent = slots["default"]?.(slotProps);
   const hostContent =
     descriptionList === undefined && slotContent !== undefined && slotContent.length > 0
       ? slotContent

@@ -26,6 +26,10 @@ Web components do not ship a menubar element yet; the snippets cover React, Vue,
 <ComponentExample name="menubar/basic"
   caption={"Clicking or pressing a menu button reports it. The bar shows the reported value as aria-expanded and data-state=open on that button."} />
 
+## Moving Focus From Elsewhere
+
+A host shortcut reaches the bar through the exported `api()`, reached through `bind:this`: `focusItem(value)` moves the tab stop and focus to one menu's trigger, and `activeValue` names the trigger that holds it.
+
 ## Keyboard
 
 <ComponentTable component="menubar" />

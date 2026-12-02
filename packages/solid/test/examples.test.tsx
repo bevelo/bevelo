@@ -1,3 +1,4 @@
+/// <reference types="vite-plus/client" />
 // The generated Solid example tree, compiled and mounted.
 //
 // The examples package typechecks the React tree only (it is a React program), so
@@ -16,6 +17,14 @@ import { Example as AccordionControlled } from "../../../examples/components/acc
 import { Example as AccordionMultiple } from "../../../examples/components/accordion/solid/multiple";
 import { Example as AlertDialogDecision } from "../../../examples/components/alert-dialog/solid/decision";
 import { Example as AutocompleteBasic } from "../../../examples/components/autocomplete/solid/basic";
+import { Example as AutocompleteAsync } from "../../../examples/components/autocomplete/solid/async";
+import { Example as AutocompleteController } from "../../../examples/components/autocomplete/solid/controller";
+import { Example as AutocompleteGroups } from "../../../examples/components/autocomplete/solid/groups";
+import { Example as AutocompleteRecent } from "../../../examples/components/autocomplete/solid/recent";
+import { Example as AutocompleteForm } from "../../../examples/components/autocomplete/solid/form";
+import { Example as SelectAsyncSearch } from "../../../examples/components/select/solid/async-search";
+import { Example as SelectController } from "../../../examples/components/select/solid/controller";
+import { Example as SelectCustomRendering } from "../../../examples/components/select/solid/custom-rendering";
 import { Example as AvatarImage } from "../../../examples/components/avatar/solid/image";
 import { Example as AvatarSizes } from "../../../examples/components/avatar/solid/sizes";
 import { Example as AvatarBrokenSource } from "../../../examples/components/avatar/solid/broken-source";
@@ -74,11 +83,13 @@ import { Example as LabelDisabled } from "../../../examples/components/label/sol
 import { Example as LabelRequired } from "../../../examples/components/label/solid/required";
 import { Example as ListboxBasic } from "../../../examples/components/listbox/solid/basic";
 import { Example as MenuBasic } from "../../../examples/components/menu/solid/basic";
+import { Example as MenuRadioGroup } from "../../../examples/components/menu/solid/radio-group";
 import { Example as MenubarBasic } from "../../../examples/components/menubar/solid/basic";
 import { Example as MeterBasic } from "../../../examples/components/meter/solid/basic";
 import { Example as MeterOutOfRange } from "../../../examples/components/meter/solid/out-of-range";
 import { Example as MeterThresholds } from "../../../examples/components/meter/solid/thresholds";
 import { Example as NavigationMenuBasic } from "../../../examples/components/navigation-menu/solid/basic";
+import { Example as NavigationMenuCustomRendering } from "../../../examples/components/navigation-menu/solid/custom-rendering";
 import { Example as NumberInputBasic } from "../../../examples/components/number-input/solid/basic";
 import { Example as NumberInputStates } from "../../../examples/components/number-input/solid/states";
 import { Example as NumberInputFormatted } from "../../../examples/components/number-input/solid/formatted";
@@ -101,6 +112,7 @@ import { Example as PasswordInputControlled } from "../../../examples/components
 import { Example as PopoverBasic } from "../../../examples/components/popover/solid/basic";
 import { Example as PopoverDisabled } from "../../../examples/components/popover/solid/disabled";
 import { Example as PopoverPlacement } from "../../../examples/components/popover/solid/placement";
+import { Example as PreferencesBasic } from "../../../examples/components/preferences/solid/basic";
 import { Example as PopoverModal } from "../../../examples/components/popover/solid/modal";
 import { Example as ProgressBasic } from "../../../examples/components/progress/solid/basic";
 import { Example as ProgressClamped } from "../../../examples/components/progress/solid/clamped";
@@ -184,6 +196,7 @@ import { Example as ToggleGroupDisabled } from "../../../examples/components/tog
 import { Example as ToggleGroupMultiple } from "../../../examples/components/toggle-group/solid/multiple";
 import { Example as TokenInputBasic } from "../../../examples/components/token-input/solid/basic";
 import { Example as ToolbarBasic } from "../../../examples/components/toolbar/solid/basic";
+import { Example as ToolbarController } from "../../../examples/components/toolbar/solid/controller";
 import { Example as ToolbarIcons } from "../../../examples/components/toolbar/solid/icons";
 import { Example as ToolbarDisabled } from "../../../examples/components/toolbar/solid/disabled";
 import { Example as ToolbarVertical } from "../../../examples/components/toolbar/solid/vertical";
@@ -192,16 +205,21 @@ import { Example as TooltipOpenAtMount } from "../../../examples/components/tool
 import { Example as TooltipControlled } from "../../../examples/components/tooltip/solid/controlled";
 import { Example as TooltipInstant } from "../../../examples/components/tooltip/solid/instant";
 import { Example as TreeBasic } from "../../../examples/components/tree/solid/basic";
+import { Example as TreeCheckboxes } from "../../../examples/components/tree/solid/checkboxes";
+import { Example as TreeLazy } from "../../../examples/components/tree/solid/lazy";
 import { Example as TreeGridBasic } from "../../../examples/components/tree-grid/solid/basic";
 import { Example as TriggerMenuBasic } from "../../../examples/components/trigger-menu/solid/basic";
 import { Example as VirtualListBasic } from "../../../examples/components/virtual-list/solid/basic";
 import { Example as VirtualListRenderRow } from "../../../examples/components/virtual-list/solid/render-row";
 import { Example as VirtualListOverscan } from "../../../examples/components/virtual-list/solid/overscan";
 import { Example as VirtualListEmpty } from "../../../examples/components/virtual-list/solid/empty";
+import { Example as VirtualListScrollToIndex } from "../../../examples/components/virtual-list/solid/scroll-to-index";
 import { Example as WaterfallBasic } from "../../../examples/components/waterfall/solid/basic";
 import { Example as WaterfallGap } from "../../../examples/components/waterfall/solid/gap";
 import { Example as WaterfallColumns } from "../../../examples/components/waterfall/solid/columns";
 import { Example as WaterfallVisible } from "../../../examples/components/waterfall/solid/visible";
+import { Example as WaterfallTrace } from "../../../examples/components/waterfall/solid/trace";
+import { Example as WaterfallZoom } from "../../../examples/components/waterfall/solid/zoom";
 
 const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["accordion/basic", AccordionBasic],
@@ -211,6 +229,11 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["accordion/multiple", AccordionMultiple],
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
+  ["autocomplete/async", AutocompleteAsync],
+  ["autocomplete/controller", AutocompleteController],
+  ["autocomplete/groups", AutocompleteGroups],
+  ["autocomplete/recent", AutocompleteRecent],
+  ["autocomplete/form", AutocompleteForm],
   ["avatar/image", AvatarImage],
   ["avatar/sizes", AvatarSizes],
   ["avatar/broken-source", AvatarBrokenSource],
@@ -269,11 +292,13 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["label/required", LabelRequired],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
+  ["menu/radio-group", MenuRadioGroup],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
+  ["navigation-menu/custom-rendering", NavigationMenuCustomRendering],
   ["number-input/basic", NumberInputBasic],
   ["number-input/states", NumberInputStates],
   ["number-input/formatted", NumberInputFormatted],
@@ -296,6 +321,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["popover/basic", PopoverBasic],
   ["popover/disabled", PopoverDisabled],
   ["popover/placement", PopoverPlacement],
+  ["preferences/basic", PreferencesBasic],
   ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
   ["progress/clamped", ProgressClamped],
@@ -323,6 +349,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["segmented-control/disabled", SegmentedControlDisabled],
   ["segmented-control/controlled", SegmentedControlControlled],
   ["select/basic", SelectBasic],
+  ["select/async-search", SelectAsyncSearch],
+  ["select/controller", SelectController],
+  ["select/custom-rendering", SelectCustomRendering],
   ["select/disabled", SelectDisabled],
   ["select/groups", SelectGroups],
   ["select/multiple", SelectMultiple],
@@ -379,6 +408,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
+  ["toolbar/controller", ToolbarController],
   ["toolbar/icons", ToolbarIcons],
   ["toolbar/disabled", ToolbarDisabled],
   ["toolbar/vertical", ToolbarVertical],
@@ -387,16 +417,21 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["tooltip/controlled", TooltipControlled],
   ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
+  ["tree/checkboxes", TreeCheckboxes],
+  ["tree/lazy", TreeLazy],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
   ["virtual-list/render-row", VirtualListRenderRow],
   ["virtual-list/overscan", VirtualListOverscan],
   ["virtual-list/empty", VirtualListEmpty],
+  ["virtual-list/scroll-to-index", VirtualListScrollToIndex],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
   ["waterfall/visible", WaterfallVisible],
+  ["waterfall/trace", WaterfallTrace],
+  ["waterfall/zoom", WaterfallZoom],
 ];
 
 let container: HTMLDivElement | undefined;
@@ -420,7 +455,12 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    // Every example file on disk has an entry, and every entry names a file.
+    const onDisk = Object.keys(import.meta.glob("../../../examples/components/*/solid/*.tsx"))
+      .map((path) => /components\/([^/]+)\/solid\/([^/]+)\.tsx$/.exec(path))
+      .filter((match): match is RegExpExecArray => match !== null)
+      .map((match) => `${match[1]}/${match[2]}`);
+    expect([...EXAMPLES.map(([name]) => name)].sort()).toEqual(onDisk.sort());
   });
 
   for (const [name, Example] of EXAMPLES) {

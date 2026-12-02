@@ -7,6 +7,7 @@
     "./agent": "./src/agent.ts",
     "./accordion": "./src/accordion.tsx",
     "./alert-dialog": "./src/alert-dialog.tsx",
+    "./async-options": "./src/async-options.ts",
     "./autocomplete": "./src/autocomplete.tsx",
     "./avatar": "./src/avatar.tsx",
     "./button": "./src/button.tsx",
@@ -145,6 +146,10 @@
       "./alert-dialog": {
         "types": "./dist/alert-dialog.d.ts",
         "import": "./dist/alert-dialog.js"
+      },
+      "./async-options": {
+        "types": "./dist/async-options.d.ts",
+        "import": "./dist/async-options.js"
       },
       "./autocomplete": {
         "types": "./dist/autocomplete.d.ts",

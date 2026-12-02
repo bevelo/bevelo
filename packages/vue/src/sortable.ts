@@ -75,7 +75,13 @@ export const Sortable = defineComponent({
           { index },
         ),
       );
-      const instructions = renderPart(handle, "instructions", { key: "instructions" });
+      const instructionsText = (handle.part("instructions")?.state as { text?: unknown } | undefined)?.text;
+      const instructions = renderPart(
+        handle,
+        "instructions",
+        { key: "instructions" },
+        typeof instructionsText === "string" ? instructionsText : undefined,
+      );
       const announcer = renderPart(handle, "announcer", { key: "announcer" });
       return renderPart(handle, "root", { ...attrs }, [h(Fragment, null, [instructions, announcer, ...items])]);
     };

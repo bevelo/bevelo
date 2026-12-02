@@ -1,0 +1,56 @@
+{
+  "capabilities": {
+    "read-only": {
+      "react": ["readOnly"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "status": {
+      "react": ["status", "AutocompleteStatus", "AutocompleteEmpty"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "open": {
+      "react": ["open", "defaultOpen", "onOpenChange"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "loop": {
+      "react": ["loop"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "submit": {
+      "react": ["submitOnSelect", "onSubmit"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "items": {
+      "react": ["items", "emptyItems", "AutocompleteGroup", "AutocompleteGroupLabel", "AutocompleteSeparator"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "form": {
+      "react": ["name", "form", "required"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "highlight": {
+      "react": ["onHighlight"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "custom-rendering": {
+      "react": ["AutocompleteItem", "AutocompleteItemText", "AutocompleteItemIcon", "AutocompleteList"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "async": {
+      "react": [],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    }
+  },
+  "reactOnly": {
+    "openOnFocus": "focusing the field opens the suggestions in every adapter (the primitive's input focus handler); React's prop does not change that in either of its paths",
+    "AutocompleteContent": "places the popup; the other adapters render the popup part and expose AutocompletePopupPart",
+    "AutocompleteInput": "places the field; the other adapters render the input part and expose AutocompleteInputPart",
+    "AutocompleteTrigger": "places the trigger; the other adapters render it with the core `trigger` option and take its glyph through a slot, snippet or prop",
+    "AutocompleteClear": "places the clear button; the other adapters render the clear part and take its glyph through a slot, snippet or prop",
+    "AutocompleteLabel": "places the label; the other adapters render it with the core `label` and `showLabel` options"
+  }
+}

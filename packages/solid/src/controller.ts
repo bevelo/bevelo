@@ -32,6 +32,14 @@ export function createController<Api extends object>(): Controller<Api> {
           current = api;
         };
       }
+      // A value member (a toolbar's `activeValue`) reads through while mounted;
+      // wrapping it in a function would hand the host a function, not the value.
+      if (current !== null && key in current) {
+        const member = (current as Record<string | symbol, unknown>)[key];
+        if (typeof member !== "function") {
+          return member;
+        }
+      }
       return (...args: unknown[]) => {
         if (current === null) {
           throw new Error("controller: the component is not mounted, so there is nothing to act on");

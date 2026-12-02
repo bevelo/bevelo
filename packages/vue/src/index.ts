@@ -20,6 +20,9 @@ export { AspectRatio } from "./aspect-ratio";
 export type { AspectRatioProps } from "./aspect-ratio";
 export { Autocomplete } from "./autocomplete";
 export type { AutocompleteProps } from "./autocomplete";
+export type { AutocompleteApi, AutocompleteItem, AutocompleteOptionSlotProps, AutocompleteStatusSlotProps, MatchSegment } from "./autocomplete";
+export { useAsyncOptions } from "./async-options";
+export type { AsyncOptionsContext, AsyncOptionsLoad, AsyncOptionsOptions, AsyncOptionsResult, AsyncOptionsStatus } from "./async-options";
 export { Avatar } from "./avatar";
 export type { AvatarProps } from "./avatar";
 export { Breadcrumb } from "./breadcrumb";
@@ -58,11 +61,11 @@ export { DateInput } from "./date-input";
 export type { DateInputProps } from "./date-input";
 export { DatePicker } from "./date-picker";
 export type { DatePickerProps } from "./date-picker";
-export { Dialog } from "./dialog";
+export { Dialog, createDialogController } from "./dialog";
 export type { DialogProps } from "./dialog";
 export { Direction } from "./direction";
 export type { DirectionProps } from "./direction";
-export { Drawer } from "./drawer";
+export { Drawer, createDrawerController } from "./drawer";
 export type { DrawerProps } from "./drawer";
 export { EmptyState } from "./empty-state";
 export type { EmptyStateProps } from "./empty-state";
@@ -72,8 +75,8 @@ export { Field } from "./field";
 export type { FieldProps } from "./field";
 export { FileInput } from "./file-input";
 export type { FileInputProps } from "./file-input";
-export { HoverCard } from "./hover-card";
-export type { HoverCardProps } from "./hover-card";
+export { HoverCard, createHoverCardController } from "./hover-card";
+export type { HoverCardProps, HoverCardController } from "./hover-card";
 export { IconButton } from "./icon-button";
 export type { IconButtonProps } from "./icon-button";
 export { Image } from "./image";
@@ -103,7 +106,7 @@ export type { MeterProps } from "./meter";
 export { NativeSelect } from "./native-select";
 export type { NativeSelectProps } from "./native-select";
 export { NavigationMenu } from "./navigation-menu";
-export type { NavigationMenuProps } from "./navigation-menu";
+export type { NavigationMenuItemState, NavigationMenuProps } from "./navigation-menu";
 export { NumberInput } from "./number-input";
 export type { NumberInputProps } from "./number-input";
 export { OtpInput } from "./otp-input";
@@ -113,7 +116,7 @@ export type { PaginationProps } from "./pagination";
 export { PasswordInput } from "./password-input";
 export type { PasswordInputProps } from "./password-input";
 export { Preferences, usePreference } from "./preferences";
-export { Popover } from "./popover";
+export { Popover, createPopoverController } from "./popover";
 export type { PopoverProps } from "./popover";
 export { Progress } from "./progress";
 export type { ProgressProps } from "./progress";
@@ -129,6 +132,7 @@ export { SegmentedControl, SegmentedControlIndicator } from "./segmented-control
 export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-control";
 export { Select } from "./select";
 export type { SelectProps } from "./select";
+export type { SelectApi, SelectEmptySlotProps, SelectValueSlotProps } from "./select";
 export { Separator } from "./separator";
 export type { SeparatorProps } from "./separator";
 export { Sheet, SheetDrawer } from "./sheet";
@@ -185,21 +189,36 @@ export type { ToggleProps } from "./toggle";
 export { TokenInput } from "./token-input";
 export type { TokenInputProps } from "./token-input";
 export { Toolbar } from "./toolbar";
-export type { ToolbarProps } from "./toolbar";
-export { Tooltip } from "./tooltip";
+export type { ToolbarApi, ToolbarProps } from "./toolbar";
+export { Tooltip, createTooltipController } from "./tooltip";
+export { vOverlayTrigger, createOverlayController } from "./overlay-controller";
+export type { OverlayController, OverlaySlotProps, OverlayTriggerOptions } from "./overlay-controller";
 export type { TooltipProps } from "./tooltip";
 export { TreeGrid } from "./tree-grid";
 export type { TreeGridProps } from "./tree-grid";
 export { Tree } from "./tree";
-export type { TreeProps } from "./tree";
+export type { TreeActionDetails, TreeApi, TreeLoadChildren, TreeProps, TreeRowSlotProps } from "./tree";
 export { TriggerMenu } from "./trigger-menu";
 export type { TriggerMenuProps } from "./trigger-menu";
 export { VirtualList } from "./virtual-list";
-export type { VirtualListProps } from "./virtual-list";
+export type { VirtualListApi, VirtualListProps } from "./virtual-list";
 export { WaterfallChart } from "./waterfall-chart";
 export type { WaterfallChartProps } from "./waterfall-chart";
-export { Waterfall } from "./waterfall";
-export type { WaterfallProps } from "./waterfall";
+export {
+  Waterfall,
+  visibleWaterfallRows,
+  WaterfallAxis,
+  WaterfallBar,
+  WaterfallCell,
+  WaterfallColumnHeader,
+  WaterfallHeaderRow,
+  WaterfallIndicator,
+  WaterfallMark,
+  WaterfallRow,
+  WaterfallRowHeader,
+  WaterfallTick,
+} from "./waterfall";
+export type { WaterfallApi, WaterfallData, WaterfallDataItem, WaterfallProps, WaterfallTickData } from "./waterfall";
 
 // Composition surfaces: a root plus one component per part, generated from the
 // components own data-part attributes by scripts/generate-parts.mjs.
@@ -256,7 +275,13 @@ export { SeparatorRootPart, SeparatorSurfacePart } from "./separator-parts";
 export { SheetRootPart, SheetBodyPart, SheetHandlePart, SheetClosePart } from "./sheet-parts";
 export { SidebarRootPart, SidebarSurfacePart, SidebarNavPart } from "./sidebar-parts";
 export { SkeletonRootPart, SkeletonLinePart, SkeletonSurfacePart } from "./skeleton-parts";
-export { SortableRootPart, SortableInstructionsPart } from "./sortable-parts";
+export {
+  SortableRootPart,
+  SortableInstructionsPart,
+  SortableAnnouncerPart,
+  SortableItemPart,
+  SortableHandlePart,
+} from "./sortable-parts";
 export { SpinnerRootPart, SpinnerRingPart } from "./spinner-parts";
 export { StepsRootPart, StepsIndicatorPart, StepsLabelsPart, StepsLabelPart, StepsDescriptionPart, StepsStepPart } from "./steps-parts";
 export { SwitchRootPart, SwitchThumbPart } from "./switch-parts";

@@ -16,6 +16,10 @@ export { AlertDialog } from "./alert-dialog";
 export type { AlertDialogProps } from "./alert-dialog";
 export { Autocomplete } from "./autocomplete";
 export type { AutocompleteProps } from "./autocomplete";
+export { createAutocompleteController } from "./autocomplete";
+export type { AutocompleteApi, AutocompleteItem, AutocompleteItemState, AutocompleteStatusState, MatchSegment } from "./autocomplete";
+export { createAsyncOptions } from "./async-options";
+export type { AsyncOptionsContext, AsyncOptionsLoad, AsyncOptionsOptions, AsyncOptionsResult, AsyncOptionsStatus } from "./async-options";
 export { Avatar } from "./avatar";
 export type { AvatarProps } from "./avatar";
 export { Button } from "./button";
@@ -40,7 +44,7 @@ export { DateInput } from "./date-input";
 export type { DateInputProps } from "./date-input";
 export { DatePicker } from "./date-picker";
 export type { DatePickerProps } from "./date-picker";
-export { Dialog } from "./dialog";
+export { Dialog, createDialogController } from "./dialog";
 export type { DialogProps } from "./dialog";
 export { Drawer, createDrawerController } from "./drawer";
 export type { DrawerProps } from "./drawer";
@@ -48,7 +52,7 @@ export { Field } from "./field";
 export type { FieldProps } from "./field";
 export { FileInput } from "./file-input";
 export type { FileInputProps } from "./file-input";
-export { HoverCard } from "./hover-card";
+export { HoverCard, createHoverCardController } from "./hover-card";
 export type { HoverCardProps } from "./hover-card";
 export { ImageCropper } from "./image-cropper";
 export type { ImageCropperProps } from "./image-cropper";
@@ -60,14 +64,14 @@ export { Listbox } from "./listbox";
 export type { ListboxProps } from "./listbox";
 export { MentionMenu } from "./mention-menu";
 export type { MentionMenuProps } from "./mention-menu";
-export { Menu } from "./menu";
+export { Menu, createMenuController } from "./menu";
 export type { MenuProps } from "./menu";
 export { Menubar, createMenubarController } from "./menubar";
 export type { MenubarProps } from "./menubar";
 export { Meter } from "./meter";
 export type { MeterProps } from "./meter";
-export { NavigationMenu } from "./navigation-menu";
-export type { NavigationMenuProps } from "./navigation-menu";
+export { NavigationMenu, createNavigationMenuController } from "./navigation-menu";
+export type { NavigationMenuItemState, NavigationMenuProps } from "./navigation-menu";
 export { NumberInput } from "./number-input";
 export type { NumberInputProps } from "./number-input";
 export { OtpInput } from "./otp-input";
@@ -77,7 +81,7 @@ export type { PaginationProps } from "./pagination";
 export { PasswordInput } from "./password-input";
 export type { PasswordInputProps } from "./password-input";
 export { Preferences, usePreference } from "./preferences";
-export { Popover } from "./popover";
+export { Popover, createPopoverController } from "./popover";
 export type { PopoverProps } from "./popover";
 export { Progress } from "./progress";
 export type { ProgressProps } from "./progress";
@@ -93,6 +97,8 @@ export { SegmentedControl, SegmentedControlIndicator, createSegmentedControlCont
 export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-control";
 export { Select } from "./select";
 export type { SelectProps } from "./select";
+export { createSelectController } from "./select";
+export type { SelectApi, SelectContainer, SelectItemState, SelectListState, SelectValueState } from "./select";
 export { Separator } from "./separator";
 export type { SeparatorProps } from "./separator";
 export { Slider } from "./slider";
@@ -146,8 +152,17 @@ export { TimeInput } from "./time-input";
 export type { TimeInputProps } from "./time-input";
 export { Timeline } from "./timeline";
 export type { TimelineProps } from "./timeline";
-export { Toast } from "./toast";
-export type { ToastProps } from "./toast";
+export {
+  Toast,
+  ToastRegion,
+  ToastTitle,
+  ToastDescription,
+  ToastClose,
+  ToastAction,
+  createToaster,
+  createToastController,
+} from "./toast";
+export type { ToastProps, ToastRegionProps, Toaster, ToasterItem } from "./toast";
 export { ToggleGroup } from "./toggle-group";
 export type { ToggleGroupProps } from "./toggle-group";
 export { Toggle } from "./toggle";
@@ -155,21 +170,37 @@ export type { ToggleProps } from "./toggle";
 export { TokenInput } from "./token-input";
 export type { TokenInputProps } from "./token-input";
 export { Toolbar, createToolbarController } from "./toolbar";
-export type { ToolbarProps } from "./toolbar";
-export { Tooltip } from "./tooltip";
+export type { ToolbarApi, ToolbarProps } from "./toolbar";
+export { Tooltip, createTooltipController } from "./tooltip";
+export { createOverlayController, overlayTrigger } from "./overlay-controller";
+export type { OverlayController, OverlayScope, OverlayTriggerOptions } from "./overlay-controller";
 export type { TooltipProps } from "./tooltip";
 export { TreeGrid } from "./tree-grid";
 export type { TreeGridProps } from "./tree-grid";
-export { Tree } from "./tree";
-export type { TreeProps } from "./tree";
+export { Tree, createTreeController } from "./tree";
+export type { TreeActionDetails, TreeApi, TreeProps, TreeRowRenderState } from "./tree";
 export { TriggerMenu } from "./trigger-menu";
 export type { TriggerMenuProps } from "./trigger-menu";
 export { VirtualList, createVirtualListController } from "./virtual-list";
 export type { VirtualListApi, VirtualListProps } from "./virtual-list";
 export { WaterfallChart, createWaterfallChartController } from "./waterfall-chart";
 export type { WaterfallChartProps } from "./waterfall-chart";
-export { Waterfall, createWaterfallController } from "./waterfall";
-export type { WaterfallProps } from "./waterfall";
+export {
+  Waterfall,
+  createWaterfallController,
+  visibleWaterfallRows,
+  WaterfallAxis,
+  WaterfallBar,
+  WaterfallCell,
+  WaterfallColumnHeader,
+  WaterfallHeaderRow,
+  WaterfallIndicator,
+  WaterfallMark,
+  WaterfallRow,
+  WaterfallRowHeader,
+  WaterfallTick,
+} from "./waterfall";
+export type { WaterfallApi, WaterfallData, WaterfallDataItem, WaterfallProps, WaterfallTickData } from "./waterfall";
 
 // Composition surfaces: a root plus one component per part, generated from the
 // components own data-part attributes by scripts/generate-parts.mjs.
@@ -255,7 +286,7 @@ export { Breadcrumb } from "./breadcrumb";
 export type { BreadcrumbProps } from "./breadcrumb";
 export { Card } from "./card";
 export type { CardProps } from "./card";
-export { ContextMenu } from "./context-menu";
+export { ContextMenu, createContextMenuController } from "./context-menu";
 export type { ContextMenuHandle, ContextMenuPartState, ContextMenuProps } from "./context-menu";
 export { Direction } from "./direction";
 export type { DirectionProps } from "./direction";

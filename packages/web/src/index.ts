@@ -9,6 +9,25 @@ export { UiAlertElement } from "./elements/alert";
 export { UiAlertDialogElement, UiAlertDialogTriggerElement, UiAlertDialogCloseElement } from "./elements/alert-dialog";
 export { UiAspectRatioElement } from "./elements/aspect-ratio";
 export { UiAutocompleteElement } from "./elements/autocomplete";
+export type {
+  AutocompleteApi,
+  AutocompleteElementEventMap,
+  AutocompleteElementOptions,
+  AutocompleteItem,
+  AutocompleteOptionState,
+  AutocompleteRendered,
+  MatchSegment,
+  AutocompleteStatusState,
+} from "./elements/autocomplete";
+export { createAsyncOptionsLoader } from "./async-options";
+export type {
+  AsyncOptionsContext,
+  AsyncOptionsLoad,
+  AsyncOptionsLoader,
+  AsyncOptionsOptions,
+  AsyncOptionsState,
+  AsyncOptionsStatus,
+} from "./async-options";
 export { UiAvatarElement } from "./elements/avatar";
 export { UiBadgeElement } from "./elements/badge";
 export { UiBreadcrumbElement } from "./elements/breadcrumb";
@@ -46,6 +65,7 @@ export { UiListboxElement } from "./elements/listbox";
 export { UiLoaderElement } from "./elements/loader";
 export { UiMentionMenuElement } from "./elements/mention-menu";
 export { UiMenuElement } from "./elements/menu";
+export type { UiMenuEventMap } from "./elements/menu";
 export { UiMenubarElement } from "./elements/menubar";
 export { UiMeterElement } from "./elements/meter";
 export { UiNativeSelectElement } from "./elements/native-select";
@@ -62,6 +82,16 @@ export { UiResizableElement } from "./elements/resizable";
 export { UiScrollAreaElement } from "./elements/scroll-area";
 export { UiSegmentedControlElement } from "./elements/segmented-control";
 export { UiSelectElement } from "./elements/select";
+export type {
+  SelectApi,
+  SelectElementEventMap,
+  SelectElementOptions,
+  SelectEmptyState,
+  SelectContainer,
+  SelectOptionState,
+  SelectRendered,
+  SelectValueState,
+} from "./elements/select";
 export { UiSeparatorElement } from "./elements/separator";
 export { UiSheetElement } from "./elements/sheet";
 export { UiSidebarElement } from "./elements/sidebar";
@@ -78,17 +108,34 @@ export { UiTextareaElement } from "./elements/textarea";
 export { UiTimeInputElement } from "./elements/time-input";
 export { UiTimelineElement } from "./elements/timeline";
 export { UiToastElement } from "./elements/toast";
+export type { ToastItemControls, ToastItemRenderer, ToastToasterProperties } from "./elements/toast";
+export { createToaster } from "@bevelo/core/primitives/toast";
+export type { Toaster, ToasterItem } from "@bevelo/core/primitives/toast";
+export {
+  bindOverlayTrigger,
+  createOverlayController,
+  createOverlayController as createDialogController,
+  createOverlayController as createDrawerController,
+  createOverlayController as createPopoverController,
+  createOverlayController as createTooltipController,
+} from "@bevelo/core";
+export type { OverlayController, OverlayTriggerOptions } from "@bevelo/core";
+export type { OverlayControllerProperties } from "./strict/overlay-controller";
+export type { PortalContainerProperty } from "./strict/element";
 export { UiToggleElement } from "./elements/toggle";
 export { UiToggleGroupElement } from "./elements/toggle-group";
 export { UiTokenInputElement } from "./elements/token-input";
 export { UiToolbarElement } from "./elements/toolbar";
+export type { UiToolbarApi } from "./elements/toolbar";
 export { UiTooltipElement } from "./elements/tooltip";
 export { UiTreeElement } from "./elements/tree";
+export type { TreeApi, TreeEventMap, TreeLoadChildren } from "./elements/tree";
 export { UiTreeGridElement } from "./elements/tree-grid";
 export { UiTriggerMenuElement } from "./elements/trigger-menu";
 export { UiVirtualListElement } from "./elements/virtual-list";
 export type { VirtualListRowRenderer } from "./elements/virtual-list";
-export { UiWaterfallElement } from "./elements/waterfall";
+export { UiWaterfallElement, UiWaterfallTraceElement } from "./elements/waterfall";
+export type { WaterfallApi, WaterfallTraceEventMap } from "./elements/waterfall";
 export { UiWaterfallChartElement } from "./elements/waterfall-chart";
 // End of element classes.
 export type { OverlayActionDetail } from "./strict/overlay-parts";

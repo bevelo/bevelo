@@ -152,6 +152,13 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
    * element contract carries, for one. */
   readonly mapReport?: (callback: string, args: readonly unknown[]) => readonly unknown[];
   /**
+   * The element's `api`: the primitive's, plus the methods only the element can
+   * answer (focusing its own nodes, say). Built once per connected instance;
+   * `refresh` re-reads the options after the api changes element-owned state.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly extendApi?: (api: any, host: HTMLElement, refresh: () => void) => object;
+  /**
    * DOM effects that need the rendered tree, run once after the first render:
    * a measurement or gesture binding that patches cannot express. The return is
    * the cleanup, run on disconnect.
@@ -166,6 +173,20 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
    * needs, driven with the panel's attributes already patched.
    */
   readonly afterRender?: (host: HTMLElement, instance: StrictElementContext["instance"]) => void;
+  /**
+   * Derives the options the primitive receives from the ones the host gave:
+   * element-level props (a `side` beside `placement`, an `items` list) folded
+   * into the primitive's own, and element-owned state a wrapper keeps beside the
+   * primitive. `host` and `instance` are undefined on a server render and on
+   * the first read before the instance exists; `refresh` re-reads the options
+   * after that element-owned state changes.
+   */
+  readonly mapOptions?: (
+    options: Record<string, unknown>,
+    host: HTMLElement | undefined,
+    instance: StrictElementContext["instance"] | undefined,
+    refresh: () => void,
+  ) => Record<string, unknown>;
 }
 
 interface RenderState {
@@ -268,6 +289,16 @@ export function partChild(
     on: on as never,
     children: children as readonly Child[],
   } as Child;
+}
+
+/** A `container` property: where the element portals its overlay parts instead of the layer root. */
+export interface PortalContainerProperty {
+  container: HTMLElement | (() => HTMLElement | undefined) | undefined;
+}
+
+function portalTargetOf(host: HTMLElement): HTMLElement | undefined {
+  const given = (host as Partial<PortalContainerProperty>).container;
+  return typeof given === "function" ? given() : given;
 }
 
 /** The DOM event detail a report carries: nothing is `null`, one argument is itself, more are the list. */
@@ -435,8 +466,22 @@ export function defineStrictElement<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     get api(): any {
       if (this.inner === undefined) throw new Error(`${definition.tag} is not connected`);
-      return this.inner.api;
+      if (definition.extendApi === undefined) return this.inner.api;
+      if (this.extendedApi?.inner !== this.inner) {
+        this.extendedApi = { inner: this.inner, api: definition.extendApi(this.inner.api, this, this.refreshOptions) };
+      }
+      return this.extendedApi.api;
     }
+    private extendedApi: { readonly inner: Instance; readonly api: object } | undefined;
+
+    /** Re-reads the options into the live instance, for state `mapOptions` holds. */
+    private readonly refreshOptions = (): void => {
+      if (this.inner === undefined) return;
+      this.instance.update(this.readOptions() as never);
+      // The state may live beside the options, so the composition runs even
+      // when the primitive saw nothing change.
+      this.renderNow();
+    };
     private unsubscribe: (() => void) | undefined;
     private readonly renderState: RenderState = { children: [] };
     private readonly portalState: RenderState = { children: [] };
@@ -655,7 +700,7 @@ export function defineStrictElement<
         out.name = undefined;
         if (this.formDisabled) out.disabled = true;
       }
-      return out;
+      return definition.mapOptions === undefined ? out : definition.mapOptions(out, this, this.inner, this.refreshOptions);
     }
 
     private partRefFor(name: string, address?: number | PartAddress): (el: HTMLElement | null) => void {
@@ -723,7 +768,30 @@ export function defineStrictElement<
       };
     }
 
+    // A part's ref binds it during `patch`, and a binding may notify the
+    // instance at once; that render waits for the running one to finish,
+    // because a nested `patch` would reconcile against stale children and
+    // append a second tree.
+    private rendering = false;
+    private renderAgain = false;
+
     renderNow(): void {
+      if (this.rendering) {
+        this.renderAgain = true;
+        return;
+      }
+      this.rendering = true;
+      try {
+        do {
+          this.renderAgain = false;
+          this.renderOnce();
+        } while (this.renderAgain);
+      } finally {
+        this.rendering = false;
+      }
+    }
+
+    private renderOnce(): void {
       if (this.inner === undefined) return;
       const tree = definition.compose(this.context());
       const hostChildren: unknown[] = [];
@@ -745,7 +813,10 @@ export function defineStrictElement<
           this.portalContainer.setAttribute("data-portal", definition.tag);
           hostPortalContainers.set(this, this.portalContainer);
           portalContainerHosts.set(this.portalContainer, this);
-          layerRoot(this.ownerDocument).append(this.portalContainer);
+          (portalTargetOf(this) ?? layerRoot(this.ownerDocument)).append(this.portalContainer);
+        } else {
+          const target = portalTargetOf(this);
+          if (target !== undefined && this.portalContainer.parentNode !== target) target.append(this.portalContainer);
         }
         patch(this.portalContainer, portalChildren, this.portalState, this.ownerDocument);
         if (portalChildren.length === 0 && this.portalContainer !== undefined) {
@@ -844,10 +915,11 @@ export function defineStrictElement<
   /** The server render: attributes for the props that have them, and the
    * serialized composition inside. */
   function render(props: Record<string, unknown> = {}, _options: { hydrate?: boolean } = {}): string {
-    const input: Record<string, unknown> = { ...props };
+    const given: Record<string, unknown> = { ...props };
     for (const callback of Object.keys(definition.events)) {
-      delete input[callback];
+      delete given[callback];
     }
+    const input = definition.mapOptions === undefined ? given : definition.mapOptions(given, undefined, undefined, () => {});
     const instance = (primitive as (input?: PrimitiveInput<never>) => Instance)(input as never);
     let inner = "";
     const context: StrictElementContext = {

@@ -35,6 +35,44 @@ Each item lands in the column with the least height, so tall and short items int
 <ComponentExample name="waterfall/gap"
   caption={"gap is vertical only: it is the space between two cards stacked in the same column, while the horizontal gutter stays the card's own padding."} />
 
+## Traces
+
+Give `items` spans with a `value`, a `start` and a `duration` (nested spans go in `children`), and the waterfall renders a trace instead: a treegrid whose rows you compose from `WaterfallHeaderRow`, `WaterfallColumnHeader`, `WaterfallRow`, `WaterfallRowHeader`, `WaterfallCell`, `WaterfallBar`, `WaterfallIndicator`, `WaterfallAxis`, `WaterfallTick` and `WaterfallMark`. `range` sets the visible time window; without it the axis runs from 0 to the latest end.
+
+`bind:value` is the selected span (a row press also calls `onChange` with its value) and `bind:expanded` the expanded spans (an indicator press calls `onExpandedChange` with the next list, without selecting the row). `defaultValue` and `defaultExpanded` seed them when you do not bind. `visibleWaterfallRows(items, expanded)` flattens the rows an expansion shows. `WaterfallAxis`'s `children` snippet receives `{ ticks }`.
+
+```svelte
+<Waterfall bind:this={trace} aria-label="Checkout trace" items={spans} bind:value bind:expanded>
+  <WaterfallHeaderRow>
+    <WaterfallColumnHeader>Span</WaterfallColumnHeader>
+    <WaterfallColumnHeader aria-label="Timeline">
+      <WaterfallAxis>
+        {#snippet children({ ticks })}
+          {#each ticks as tick (tick.time)}<WaterfallTick time={tick.time}>{tick.label}</WaterfallTick>{/each}
+        {/snippet}
+      </WaterfallAxis>
+    </WaterfallColumnHeader>
+  </WaterfallHeaderRow>
+  {#each visibleWaterfallRows(spans, expanded) as { item } (item.value)}
+    <WaterfallRow value={item.value}>
+      <WaterfallRowHeader>
+        {#if item.children}<WaterfallIndicator>›</WaterfallIndicator>{/if}
+        {item.label}
+      </WaterfallRowHeader>
+      <WaterfallBar />
+    </WaterfallRow>
+  {/each}
+</Waterfall>
+```
+
+Bind the instance with `bind:this` and call `api()`: `expandAll()` and `collapseAll()` open every branch or none, beside the placement methods (`placements`, `visibleIds`, `sync`) a masonry waterfall uses.
+
+<ComponentExample name="waterfall/trace"
+  caption={"Expand All and Collapse All go through api(); a row press selects the span."} />
+
+<ComponentExample name="waterfall/zoom"
+  caption={"range zooms the time axis; the ticks come from WaterfallAxis's children snippet."} />
+
 ## Keyboard
 
 <ComponentTable component="waterfall" />

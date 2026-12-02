@@ -94,7 +94,7 @@ describe("createToaster", () => {
 });
 
 describe("Toast with a toaster", () => {
-  it("renders the toaster's messages and routes close and action back to it", () => {
+  it("capability(toast.toaster) renders the toaster's messages and routes close and action back to it", () => {
     const toaster = createToaster();
     const undo = vi.fn();
     const onDismiss = vi.fn();
@@ -133,13 +133,45 @@ describe("Toast with a toaster", () => {
 
     expect(document.querySelector(".custom b")?.textContent).toBe("Archived");
     expect(document.querySelector('[data-part="close"]')).toBeNull();
-    click(".act");
-    expect(onAction).toHaveBeenCalledWith("a");
     click(".bye");
+    expect(toaster.messages()).toEqual([]);
+    toaster.toast({ id: "b", title: "Moved", action: { label: "Undo", onAction: vi.fn() } });
+    flushSync();
+    click(".act");
+    expect(onAction).toHaveBeenCalledWith("b");
     expect(toaster.messages()).toEqual([]);
   });
 
-  it("exposes the primitive api on the instance", () => {
+  it("capability(toast.item-parts) hands the item snippet the toaster's data and an async action's pending state", async () => {
+    const toaster = createToaster();
+    let finish = (): void => {};
+    toaster.toast({
+      id: "u",
+      title: "Upload",
+      data: { file: "a.png" },
+      action: { label: "Retry", onAction: () => new Promise<void>((done) => (finish = done)) },
+    });
+    let read = (): ToastItemControls | undefined => undefined;
+    const item = createRawSnippet((_get: () => PrimitiveToastItem, controls: () => ToastItemControls) => ({
+      render: () => `<button class="act">Retry</button>`,
+      setup(element: Element) {
+        read = controls;
+        (element as HTMLElement).onclick = () => controls().action();
+      },
+    }));
+    mountToast({ toaster, item });
+    expect(read()?.entry?.data).toEqual({ file: "a.png" });
+    click(".act");
+    await Promise.resolve();
+    expect(read()?.pending).toBe(true);
+    expect(toaster.messages()).toHaveLength(1);
+    finish();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    flushSync();
+    expect(toaster.messages()).toEqual([]);
+  });
+
+  it("capability(toast.controller) exposes the primitive api on the instance", () => {
     const onDismiss = vi.fn();
     const app = mountToast({ messages: [{ id: "m", title: "Hello" }], onDismiss }) as {
       api(): { dismiss(id: string): void };

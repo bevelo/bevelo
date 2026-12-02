@@ -1396,12 +1396,18 @@ export type {
 
 export type {
   ToastApi,
+  ToastInput,
   ToastMessage,
   ToastPosition,
   ToastSchedule,
   ToastScheduleHandle,
   ToastStatus,
+  Toaster,
+  ToasterItem,
+  ToasterOptions,
+  ToasterStatus,
 } from "./primitives/toast-logic";
+export { createToaster } from "./primitives/toast-logic";
 
 // Specialised inputs.
 export {
@@ -1460,10 +1466,19 @@ export { RESIZABLE_COLLAPSED_AT, resizableController, resizePanelIn } from "./pr
 
 export {
   flattenTree,
+  toggleTreeId,
+  treeAncestorIds,
+  treeBranchIds,
+  treeFromPaths,
+  treeOpenedIds,
+  treeSelectionIds,
+  treeSelectStep,
 } from "./primitives/tree-logic";
 export type {
   TreeItem,
   TreeRow,
+  TreeSelectionMode,
+  TreeSelectStep,
 } from "./primitives/tree-logic";
 
 
@@ -1520,8 +1535,12 @@ export {
 } from "./primitives/command-logic";
 
 export {
+  autocompleteItemValues,
+  autocompleteLoopStep,
+  autocompleteSections,
   defaultAutocompleteFilter,
   filterOptions,
+  matchSegments,
 } from "./primitives/autocomplete-logic";
 
 // Media and layout extras.
@@ -1534,6 +1553,22 @@ export {
   visibleWaterfallItems,
   waterfallColumns,
   waterfallContentHeight,
+  isWaterfallTrace,
+  toggleWaterfallTraceExpanded,
+  waterfallTraceBarStyle,
+  waterfallTraceBranches,
+  waterfallTraceIndex,
+  waterfallTraceKey,
+  waterfallTraceOffset,
+  waterfallTraceRange,
+  waterfallTraceRows,
+  waterfallTraceTicks,
+} from "./primitives/waterfall-logic";
+export type {
+  WaterfallData,
+  WaterfallDataItem,
+  WaterfallTickData,
+  WaterfallTraceRow,
 } from "./primitives/waterfall-logic";
 
 // A waterfall chart: the spans of one distributed trace on a shared time axis.
@@ -1600,7 +1635,11 @@ export type {
 export type {
   AutocompleteApi,
   AutocompleteFilter,
+  AutocompleteItem,
   AutocompleteReason,
+  AutocompleteRow,
+  AutocompleteSection,
+  MatchSegment,
 } from "./primitives/autocomplete-logic";
 export type {
   CarouselApi,
@@ -2163,11 +2202,13 @@ export {
   type PrimitiveMenuOptions,
   type PrimitiveMenuState,
   type PrimitiveMenuApi,
+  type PrimitiveMenuCheckChange,
   MENU_ROOT_KEY,
   MENU_ITEM_SELECTOR,
   MENU_TYPEAHEAD_RESET_MS,
   MENU_SUBMENU_PLACEMENT,
   findMenuItem,
+  menuCheckChange,
   menuNodes,
   menuCommandNodes,
   menuSeparatorNodes,
@@ -2461,6 +2502,18 @@ export type {
   ToggleGroupBindingOptions,
   ToggleGroupBindingType,
 } from "./bindings/toggle-group";
+export { bindOverlayTrigger, connectOverlay, createOverlayController } from "./bindings/overlay-controller";
+export type {
+  OverlayConnection,
+  OverlayController,
+  OverlayControllerState,
+  OverlayHandlers,
+  OverlayHost,
+  OverlayOpenOptions,
+  OverlayResult,
+  OverlayTriggerBinding,
+  OverlayTriggerOptions,
+} from "./bindings/overlay-controller";
 export { createHoverPopup } from "./bindings/hover-popup";
 export type {
   HoverPopupBinding,

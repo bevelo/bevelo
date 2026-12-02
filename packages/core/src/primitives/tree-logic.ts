@@ -25,6 +25,11 @@ export interface TreeItem {
   readonly disabled?: boolean;
   /** Initial expanded state, used only while the host does not control `expanded`. */
   readonly expanded?: boolean;
+  /**
+   * A branch whose children are not known yet: it expands like a parent while
+   * `children` is empty, so an async tree can load them when it opens.
+   */
+  readonly branch?: boolean;
 }
 
 /** A visible row: one node with the facts the keyboard and the markup need. */
@@ -61,7 +66,8 @@ export function flattenTree(
   ): void => {
     for (const item of list) {
       const rowDisabled = ancestorDisabled || item.disabled === true;
-      const hasChildren = item.children !== undefined && item.children.length > 0;
+      const hasChildren =
+        item.branch === true || (item.children !== undefined && item.children.length > 0);
       const isExpanded = hasChildren && expanded.has(item.id);
       rows.push({
         item,
@@ -78,5 +84,121 @@ export function flattenTree(
   };
   walk(items, 1, undefined, disabled);
   return rows;
+}
+
+/** How a row press changes the selection: one row, a toggled set, or none at all. */
+export type TreeSelectionMode = "single" | "multiple" | "none";
+
+/** A selection value as a list: a single id, a list of ids, or nothing. */
+export function treeSelectionIds(value: string | readonly string[] | null | undefined): string[] {
+  if (value === undefined || value === null) return [];
+  return typeof value === "string" ? [value] : [...value];
+}
+
+/** What one row press does to the selection, and which reports it makes. */
+export interface TreeSelectStep {
+  /** The next selected ids; undefined when the press leaves the selection alone. */
+  readonly selected: readonly string[] | undefined;
+  /** Whether the press reports `onSelect(id)`. */
+  readonly select: boolean;
+  /** Whether the press reports `onAction(id, details)`. */
+  readonly action: boolean;
+}
+
+/**
+ * One row press under a selection mode.
+ *
+ * `none` selects nothing and only reports the action; `multiple` toggles the
+ * row in the set and reports the selection; `single` replaces the selection
+ * and reports both. An unknown mode is `single`, the default.
+ */
+export function treeSelectStep(
+  mode: string | undefined,
+  selected: readonly string[],
+  id: string,
+): TreeSelectStep {
+  if (mode === "none") return { selected: undefined, select: false, action: true };
+  if (mode === "multiple") {
+    return { selected: toggleTreeId(selected, id), select: true, action: false };
+  }
+  return { selected: [id], select: true, action: true };
+}
+
+/** The list with `id` removed when present, appended when not. */
+export function toggleTreeId(ids: readonly string[], id: string): string[] {
+  return ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id];
+}
+
+/** Every id that owns children or is marked `branch`, depth first. */
+export function treeBranchIds(items: readonly TreeItem[]): string[] {
+  const out: string[] = [];
+  const walk = (list: readonly TreeItem[]): void => {
+    for (const item of list) {
+      const children = item.children ?? [];
+      if (item.branch === true || children.length > 0) out.push(item.id);
+      walk(children);
+    }
+  };
+  walk(items);
+  return out;
+}
+
+/** The ids of a node's ancestors, outermost first; empty for a root or an unknown id. */
+export function treeAncestorIds(items: readonly TreeItem[], id: string): string[] {
+  const walk = (list: readonly TreeItem[], trail: readonly string[]): string[] | undefined => {
+    for (const item of list) {
+      if (item.id === id) return [...trail];
+      if (item.children !== undefined) {
+        const found = walk(item.children, [...trail, item.id]);
+        if (found !== undefined) return found;
+      }
+    }
+    return undefined;
+  };
+  return walk(items, []) ?? [];
+}
+
+/** The ids `next` adds to `previous`: the branches one expansion change opened. */
+export function treeOpenedIds(previous: readonly string[], next: readonly string[]): string[] {
+  return next.filter((id) => !previous.includes(id));
+}
+
+/**
+ * A tree from slash-separated paths: one node per segment, its id the path up
+ * to it and its label the segment. Trailing slashes and empty paths are
+ * ignored; paths that share a prefix share its nodes.
+ */
+export function treeFromPaths(paths: readonly string[]): TreeItem[] {
+  interface Draft {
+    readonly id: string;
+    readonly label: string;
+    readonly children: Draft[];
+    readonly bySegment: Map<string, Draft>;
+  }
+  const roots: Draft[] = [];
+  const rootIndex = new Map<string, Draft>();
+  for (const raw of paths) {
+    const clean = raw.replace(/\/+$/u, "");
+    if (clean === "") continue;
+    let list = roots;
+    let index = rootIndex;
+    let prefix = "";
+    for (const segment of clean.split("/")) {
+      prefix = prefix === "" ? segment : prefix + "/" + segment;
+      let node = index.get(segment);
+      if (node === undefined) {
+        node = { id: prefix, label: segment, children: [], bySegment: new Map() };
+        index.set(segment, node);
+        list.push(node);
+      }
+      list = node.children;
+      index = node.bySegment;
+    }
+  }
+  const finish = (draft: Draft): TreeItem =>
+    draft.children.length > 0
+      ? { id: draft.id, label: draft.label, children: draft.children.map(finish) }
+      : { id: draft.id, label: draft.label };
+  return roots.map(finish);
 }
 

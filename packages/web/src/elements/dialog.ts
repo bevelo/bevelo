@@ -9,6 +9,8 @@ import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 import type { StrictElementContext } from "../strict/element";
 import { defineOverlayCloseElement, defineOverlayTriggerElement } from "../strict/overlay-parts";
+import { overlayController } from "../strict/overlay-controller";
+import type { OverlayControllerProperties } from "../strict/overlay-controller";
 
 export function composeDialogParts(
   context: StrictElementContext,
@@ -47,12 +49,19 @@ const REASON_MAP = (_callback: string, args: readonly unknown[]): unknown[] =>
 
 export const UiDialogElement = defineStrictElement(dialogPrimitive, {
   tag: "bevelo-dialog",
+  bind: (host) => dialogOverlay.bind(host),
   events: {
     onOpenChange: "bevelo-open-change",
   },
   mapReport: REASON_MAP,
   compose: (context) => composeDialogParts(context, { defaultLabel: "Dialog" }),
 });
+
+const dialogOverlay = overlayController((api: { open(reason?: string): void; close(reason?: string): boolean }, open, reason) => {
+  if (open) api.open(reason);
+  else api.close(reason);
+});
+dialogOverlay.install(UiDialogElement);
 
 export const UiDialogTriggerElement = defineOverlayTriggerElement({
   tag: "bevelo-dialog-trigger",
@@ -66,7 +75,7 @@ export const UiDialogCloseElement = defineOverlayCloseElement({
 
 declare global {
   interface HTMLElementTagNameMap {
-    "bevelo-dialog": InstanceType<typeof UiDialogElement>;
+    "bevelo-dialog": InstanceType<typeof UiDialogElement> & OverlayControllerProperties;
     "bevelo-dialog-trigger": InstanceType<typeof UiDialogTriggerElement>;
     "bevelo-dialog-close": InstanceType<typeof UiDialogCloseElement>;
   }

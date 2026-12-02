@@ -37,6 +37,21 @@ Submenus are separate layers: Escape closes one level per press, an outside pres
 <ComponentExample name="menu/basic"
   caption={"A trigger button opens a panel of commands. MenuGroup labels a related set, MenuItem takes a shortcut hint, and onSelect reports the value of the chosen command before the panel closes."} />
 
+## Checked Items, Placement and the Api
+
+A checkbox row's toggle dispatches `bevelo-checked-change` with `[checked, { value }]` as its detail, and a radio row's choice dispatches `bevelo-change` with its id, both after `bevelo-select`. A row whose `checked` is set is the host's: the element reports the change and the host writes the value back, as the example below does for both radio groups. The `side`, `align`, `offset`, `align-offset` and `padding` attributes place the panel (`placement` wins when both are given), and the `boundary`, `arrow` and `arrowPadding` properties take the values an attribute cannot carry. The element's `api` property is the primitive's api (`open`, `close`, `toggle`, `isOpen`, `isChecked`). `<bevelo-trigger-menu>` is the menu with its own trigger button, and the `contextTrigger` property opens the panel at the pointer from an area the host renders.
+
+```html
+<bevelo-menu side="right" align="start" offset="4"></bevelo-menu>
+<script>
+  menu.addEventListener("bevelo-checked-change", (event) => console.log(event.detail));
+  menu.api.open();
+</script>
+```
+
+<ComponentExample name="menu/radio-group"
+  caption={"Two radio groups whose choice is the host's: bevelo-change reports the chosen id and the host writes it back into the items."} />
+
 ## Keyboard
 
 <ComponentTable component="menu" />

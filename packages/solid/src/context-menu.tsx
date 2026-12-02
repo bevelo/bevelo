@@ -22,6 +22,8 @@ import type {
   PrimitiveContextMenuOptions,
 } from "@bevelo/core/primitives/context-menu";
 import type { PrimitiveMenuItem, PrimitiveMenuOpenReason } from "@bevelo/core/primitives/menu";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { Menu } from "./menu";
@@ -73,6 +75,8 @@ export type ContextMenuProps = {
   closeOnSelect?: boolean | undefined;
   hoverDelay?: number | undefined;
   schedule?: Schedule | undefined;
+  /** Receives `openAt()`, `close()`, `point()` and the rest of the api while mounted. */
+  controller?: Controller<PrimitiveContextMenuApi> | undefined;
   class?: string | undefined;
   className?: string | undefined;
   style?: JSX.CSSProperties | string | undefined;
@@ -97,6 +101,7 @@ const OPTION_KEYS = [
   "closeOnSelect",
   "hoverDelay",
   "schedule",
+  "controller",
   "class",
   "className",
   "style",
@@ -124,6 +129,7 @@ export function ContextMenu(props: ContextMenuProps): JSX.Element {
 
   const handle = usePrimitive(contextMenuPrimitive, options);
   const api = handle.api;
+  useControllerAttach(local.controller, api);
 
   let rootElement: HTMLElement | null = null;
   let anchorElement: HTMLElement | null = null;
@@ -224,3 +230,8 @@ export function ContextMenu(props: ContextMenuProps): JSX.Element {
 }
 
 export { ContextMenuRootPart, ContextMenuAnchorPart } from "./context-menu-parts";
+
+/** A controller for a `ContextMenu`: its api (`openAt`, `point`, ...), once it is mounted. */
+export function createContextMenuController(): Controller<PrimitiveContextMenuApi> {
+  return createController<PrimitiveContextMenuApi>();
+}

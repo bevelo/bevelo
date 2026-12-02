@@ -9,6 +9,7 @@
     "./alert": "./src/alert.ts",
     "./alert-dialog": "./src/alert-dialog.ts",
     "./aspect-ratio": "./src/aspect-ratio.ts",
+    "./async-options": "./src/async-options.ts",
     "./autocomplete": "./src/autocomplete.ts",
     "./avatar": "./src/avatar.ts",
     "./badge": "./src/badge.ts",
@@ -152,6 +153,10 @@
       "./aspect-ratio": {
         "types": "./dist/aspect-ratio.d.ts",
         "import": "./dist/aspect-ratio.js"
+      },
+      "./async-options": {
+        "types": "./dist/async-options.d.ts",
+        "import": "./dist/async-options.js"
       },
       "./autocomplete": {
         "types": "./dist/autocomplete.d.ts",

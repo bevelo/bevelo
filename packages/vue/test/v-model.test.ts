@@ -73,8 +73,8 @@ describe("v-model", () => {
               expanded.value = next;
             },
             ...(selected.value === undefined ? {} : { selected: selected.value }),
-            "onUpdate:selected": (next: string) => {
-              selected.value = next;
+            "onUpdate:selected": (next: string | string[]) => {
+              selected.value = typeof next === "string" ? next : next[0];
             },
           }),
       }),

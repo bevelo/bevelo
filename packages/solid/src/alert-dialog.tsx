@@ -2,6 +2,7 @@
  * @stable
  */
 import type { JSX } from "solid-js";
+import type { Child } from "@bevelo/core";
 import { DialogSurface } from "./dialog-view";
 import { hostProps } from "./headless-props";
 import type { DialogProps } from "./dialog";
@@ -33,7 +34,9 @@ const OWNED = [
   "ref",
 ] as const;
 
-export interface AlertDialogProps extends Omit<DialogProps, "label"> {
+export interface AlertDialogProps extends Omit<DialogProps, "label" | "children" | "controller"> {
+  /** The panel's content, or a description list. */
+  children?: JSX.Element | readonly Child[] | undefined;
   /** The panel's title and accessible name. */
   label?: string | undefined;
   /** The affirmative answer's text. */

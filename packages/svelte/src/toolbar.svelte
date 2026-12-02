@@ -1,7 +1,12 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { PrimitiveToolbarOptions, ToolbarButtonItem, ToolbarLinkItem } from "@bevelo/core";
+  import type {
+    PrimitiveToolbarApi,
+    PrimitiveToolbarOptions,
+    ToolbarButtonItem,
+    ToolbarLinkItem,
+  } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** Props for `Toolbar`. */
@@ -14,6 +19,12 @@
       },
       HTMLDivElement
     > {}
+
+  /** A toolbar's imperative handle: the primitive's api plus `focus()`. */
+  export type ToolbarApi = PrimitiveToolbarApi & {
+    /** Moves focus to the entry that holds the tab stop. */
+    focus(): void;
+  };
 </script>
 
 <script lang="ts">
@@ -35,6 +46,20 @@
     ...split.options,
     items: split.options.items ?? NO_ITEMS,
   }), _uid);
+
+  const toolbarApi: ToolbarApi = {
+    get activeValue() {
+      return handle.api.activeValue;
+    },
+    focusItem: (value) => handle.api.focusItem(value),
+    trackFocus: (value) => handle.api.trackFocus(value),
+    focus: () => handle.api.focusItem(handle.api.activeValue),
+  };
+
+  /** The toolbar's api: `focus`, `focusItem`, `trackFocus` and `activeValue`. */
+  export function api(): ToolbarApi {
+    return toolbarApi;
+  }
 
   function partOf(name: string, scope: string): PrimitivePart | undefined {
     return handle.part(name, { scope });

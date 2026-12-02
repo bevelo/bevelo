@@ -1,7 +1,7 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { PrimitiveWaterfallChartOptions, WaterfallSpan } from "@bevelo/core";
+  import type { PrimitiveWaterfallChartApi, PrimitiveWaterfallChartOptions, WaterfallSpan } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** One visible row, as the `item` snippet receives it. */
@@ -15,7 +15,10 @@
     readonly status: WaterfallSpan["status"];
   }
 
-  /** Props for `WaterfallChart`. `selectedId` and `expanded` are bindable. */
+  /**
+   * Props for `WaterfallChart`. `selectedId` and `expanded` are bindable. Bind
+   * the instance with `bind:this` and call `api()` for the chart's api.
+   */
   export interface WaterfallChartProps
     extends PrimitiveProps<
       PrimitiveWaterfallChartOptions,
@@ -73,6 +76,11 @@
     return handle.api.visibleIds();
   });
   const tickCount = $derived(Number((axis?.state as { tickCount?: unknown } | undefined)?.tickCount ?? 0));
+
+  /** The chart's api: toggle, select, the visible and expanded ids, and the selected id. */
+  export function api(): PrimitiveWaterfallChartApi {
+    return handle.api;
+  }
 </script>
 
 {#if root}
