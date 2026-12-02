@@ -2,7 +2,7 @@
   "name": "@bevelo/motion",
   "version": "0.1.0",
   "type": "module",
-  "description": "Animation: springs, easings, keyframes, presence \u2014 with a deterministic clock.",
+  "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
   "exports": {
     ".": "./src/index.ts",
     "./flip": "./src/live/flip.ts",

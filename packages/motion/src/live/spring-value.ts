@@ -43,7 +43,7 @@ interface Run {
   readonly target: number;
   readonly duration: number;
   readonly resolve: (atRest: boolean) => void;
-  /** Frame time of the first sample, set by the first compute pass after `to`. */
+  /** Frame time the solution starts at: the last sample on a retarget, else the first compute pass after `to`. */
   start: number | null;
 }
 
@@ -55,9 +55,12 @@ export function createSpringValue(initial: number, options: SpringValueOptions):
   let run: Run | null = null;
   let dirty = false;
   let jobs: (() => void) | null = null;
+  /** Frame time of the last sample while moving; a retarget starts from it so no frame is held. */
+  let lastSample: number | null = null;
 
   function compute(now: number): void {
     if (run === null) return;
+    lastSample = now;
     if (run.start === null) run.start = now;
     const seconds = (now - run.start) / 1000;
     dirty = true;
@@ -113,6 +116,7 @@ export function createSpringValue(initial: number, options: SpringValueOptions):
       return velocity;
     },
     to(target: number, spring?: SpringConfig): Promise<boolean> {
+      const moving = run !== null && run.start !== null;
       interrupt();
       if (target === value && velocity === 0) return Promise.resolve(true);
       const config = spring ?? options.spring ?? {};
@@ -120,7 +124,7 @@ export function createSpringValue(initial: number, options: SpringValueOptions):
       // The tolerance scales with the travel, so a pixel move and a 0..1 progress settle alike.
       const epsilon = Math.max(1e-4, Math.abs(target - value) * 1e-3);
       return new Promise<boolean>((resolve) => {
-        run = { solution, target, duration: solution.duration(epsilon), resolve, start: null };
+        run = { solution, target, duration: solution.duration(epsilon), resolve, start: moving ? lastSample : null };
         wake();
       });
     },
