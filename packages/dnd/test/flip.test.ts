@@ -48,16 +48,17 @@ function previewRect(el: HTMLElement): DOMRect {
 }
 
 /** A column at viewport x `left`; each row's box comes from its place among its parent's children. */
-function column(keys: readonly string[], left = 0): { el: HTMLElement; rows: Map<string, HTMLElement> } {
+function column(keys: readonly string[], left = 0, width = WIDTH): { el: HTMLElement; rows: Map<string, HTMLElement> } {
   const el = document.createElement("ul");
-  el.getBoundingClientRect = () => rect(left, 0, WIDTH, 400);
+  el.getBoundingClientRect = () => rect(left, 0, width, 400);
   const rows = new Map<string, HTMLElement>();
   for (const k of keys) {
     const row = document.createElement("li");
     row.tabIndex = 0;
     row.getBoundingClientRect = () => {
       const parent = row.parentElement!;
-      return painted(row, rect(parent.getBoundingClientRect().x, [...parent.children].indexOf(row) * ROW, WIDTH, ROW));
+      const box = parent.getBoundingClientRect();
+      return painted(row, rect(box.x, [...parent.children].indexOf(row) * ROW, box.width, ROW));
     };
     el.append(row);
     rows.set(k, row);
@@ -76,8 +77,14 @@ function setup(options: Partial<DndOptions<"move">> = {}): Dnd<"move"> {
   return handle;
 }
 
-function register(handle: Dnd<"move">, id: string, keys: readonly string[], left = 0): { rows: Map<string, HTMLElement>; zone: DndZone } {
-  const col = column(keys, left);
+function register(
+  handle: Dnd<"move">,
+  id: string,
+  keys: readonly string[],
+  left = 0,
+  width = WIDTH,
+): { rows: Map<string, HTMLElement>; zone: DndZone } {
+  const col = column(keys, left, width);
   const zone = handle.zone({ id, items: keys });
   zone.attach(col.el);
   for (const [k, row] of col.rows) handle.item(k, row);
@@ -102,7 +109,9 @@ function hold(row: HTMLElement, dx: number, dy: number): () => void {
   return () => document.dispatchEvent(pointer("pointerup", start.x + dx, start.y + dy));
 }
 
-const inverse = (from: DOMRect, x: number, y: number): string => `translate3d(${from.x - x}px, ${from.y - y}px, 0)`;
+/** The engine's inverse paint for an element laid out at (x, y) with `width`, painted over `from`. */
+const inverse = (from: DOMRect, x: number, y: number, width = WIDTH): string =>
+  `translate3d(${from.x - x}px, ${from.y - y}px, 0) scale(${from.width / width}, 1)`;
 
 const boxOf = HTMLElement.prototype.getBoundingClientRect;
 const computedOf = window.getComputedStyle;
@@ -161,7 +170,7 @@ describe("springSettle", () => {
       zone.update({ id: "list", items: ["b", "a", "c"] });
       tick();
       expect(a.style.transform).toBe(inverse(from, 0, ROW));
-      expect(b.style.transform).toBe("translate3d(0px, 0px, 0)");
+      expect(b.style.transform).toBe("translate3d(0px, 0px, 0) scale(1, 1)");
       expect(document.querySelector("[data-drag-preview]")).toBeNull();
       tick(48);
       expect(a.style.transformOrigin).toBe("0 0");
@@ -188,8 +197,8 @@ describe("springSettle", () => {
     tick(48);
     vi.advanceTimersByTime(100);
     tick();
-    expect(b.style.transform).toBe("translate3d(0px, -20px, 0)");
-    expect(a.style.transform).toBe("translate3d(0px, 20px, 0)");
+    expect(b.style.transform).toBe("translate3d(0px, -20px, 0) scale(1, 1)");
+    expect(a.style.transform).toBe("translate3d(0px, 20px, 0) scale(1, 1)");
     tick(48);
     const travelled = translateOf(b).y;
     expect(travelled).toBeGreaterThan(-20);
@@ -227,7 +236,7 @@ describe("springSettle", () => {
     b.after(a);
     zone.update({ id: "list", items: ["b", "a", "c"] });
     tick();
-    expect(a.style.transform).toBe("translate3d(0px, -20px, 0)");
+    expect(a.style.transform).toBe("translate3d(0px, -20px, 0) scale(1, 1)");
     tick(48);
     expect(a.style.transformOrigin).toBe("0 0");
     key(c, " ");
@@ -261,10 +270,33 @@ describe("springSettle", () => {
     done.zone.update({ id: "done", items: ["x", "a"] });
     tick();
     expect(a.style.transform).toBe(inverse(from, 200, ROW));
-    expect(b.style.transform).toBe("translate3d(0px, 0px, 0)");
+    expect(b.style.transform).toBe("translate3d(0px, 0px, 0) scale(1, 1)");
     tick(2000);
     await flush();
     expect(handle.state.get().phase).toBe("idle");
     expect(styles([a, b, x])).toEqual(["", "", ""]);
+  });
+
+  it("paints the same translate and scale inverse the spring starts from when a card changes width", async () => {
+    const handle = setup({ preview: clonePreview });
+    const todo = register(handle, "todo", ["a", "b"]);
+    const done = register(handle, "done", ["x"], 200, 160);
+    const a = todo.rows.get("a")!;
+    const release = hold(a, 200, 20);
+    const from = document.querySelector<HTMLElement>("[data-drag-preview]")!.getBoundingClientRect();
+    release();
+    done.rows.get("x")!.after(a);
+    todo.zone.update({ id: "todo", items: ["b"] });
+    done.zone.update({ id: "done", items: ["x", "a"] });
+    tick();
+    expect(a.style.transform).toBe(inverse(from, 200, ROW, 160));
+    expect(a.style.transformOrigin).toBe("0 0");
+    tick(1);
+    const scale = Number(/scale\((-?[\d.e-]+),/.exec(a.style.transform)?.[1]);
+    expect(scale).toBeCloseTo(WIDTH / 160, 2);
+    tick(2000);
+    await flush();
+    expect(handle.state.get().phase).toBe("idle");
+    expect(a.getAttribute("style") ?? "").toBe("");
   });
 });

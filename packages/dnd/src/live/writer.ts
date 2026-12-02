@@ -6,7 +6,7 @@ import type { Point } from "@bevelo/runtime";
 import { isDragged, shiftOf } from "../pure/state";
 import type { DragState } from "../pure/state";
 
-type Prop = "transform" | "visibility";
+type Prop = "transform" | "transformOrigin" | "visibility";
 
 /** The attributes the writer sets; `reset` removes them from every element it flagged. */
 const FLAGS = ["data-dragging", "data-drop-target", "data-drag-over", "data-drag-operation"] as const;
@@ -42,7 +42,7 @@ export function createWriter(): Writer {
     let own = originals.get(el);
     if (own === undefined) {
       if (value === null) return;
-      own = { transform: el.style.transform, visibility: el.style.visibility };
+      own = { transform: el.style.transform, transformOrigin: el.style.transformOrigin, visibility: el.style.visibility };
       originals.set(el, own);
     }
     const next = value ?? own[prop];
@@ -84,10 +84,7 @@ export function createWriter(): Writer {
       if (preview !== null) put(preview.el, "transform", translate(preview.at));
     },
     reset() {
-      for (const [el, own] of originals) {
-        el.style.transform = own.transform;
-        el.style.visibility = own.visibility;
-      }
+      for (const [el, own] of originals) Object.assign(el.style, own);
       originals.clear();
       for (const el of flagged) for (const name of FLAGS) el.removeAttribute(name);
       flagged.clear();
