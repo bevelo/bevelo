@@ -28,13 +28,17 @@ const RULES = [
 ];
 
 // Files that are allowed to name the upstream project: attribution only.
-const ATTRIBUTION = new Set(["README.md", "NOTICE", "LICENSES/Apache-2.0.txt", "apps/docs/LICENSE", "examples/LICENSE", "CHANGELOG.md"]);
+const ATTRIBUTION = new Set(["README.md", "NOTICE", "LICENSES/UI-SDK-Apache-2.0.txt", "apps/docs/LICENSE", "examples/LICENSE", "CHANGELOG.md", "scripts/mark-derived.mjs"]);
+
+// The per-file header scripts/mark-derived.mjs writes into adapted files.
+const DERIVED_HEADER = "Adapted from UI SDK (https://github.com/vercel-labs/ui)";
 
 const SKIP = [
   /^pnpm-lock\.yaml$/,
   /(^|\/)generated\//,
   /\.(png|jpg|jpeg|gif|webp|ico|woff2?|ttf|otf)$/,
   /^scripts\/check-hygiene\.mjs$/,
+  /^LICENSES\//,
 ];
 
 const files = execFileSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: root, encoding: "utf8" })
@@ -53,7 +57,7 @@ for (const file of files) {
   const lines = text.split("\n");
   for (let i = 0; i < lines.length; i += 1) {
     for (const rule of RULES) {
-      if (rule.name === "upstream reference" && ATTRIBUTION.has(file)) continue;
+      if (rule.name === "upstream reference" && (ATTRIBUTION.has(file) || lines[i].includes(DERIVED_HEADER))) continue;
       if (rule.pattern.test(lines[i])) {
         hits.push({ file, line: i + 1, rule: rule.name, text: lines[i].trim().slice(0, 140) });
       }

@@ -1,0 +1,9 @@
+The contents of this directory are licensed under the Apache License,
+Version 2.0. The full license text is in ../../LICENSES/UI-SDK-Apache-2.0.txt.
+
+This directory contains documentation adapted from UI SDK
+(https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., licensed
+under the Apache License, Version 2.0. Files adapted from UI SDK carry a header
+stating so. Modifications Copyright 2026 Bevelo contributors.
+
+See ../../NOTICE for a description of the changes.

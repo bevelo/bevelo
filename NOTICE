@@ -1,0 +1,50 @@
+Bevelo
+Copyright 2026 Bevelo contributors
+
+Bevelo is licensed under the MIT License (see LICENSE), except for the
+directories listed under "Material derived from UI SDK", which are licensed
+under the Apache License, Version 2.0.
+
+------------------------------------------------------------------------------
+UI SDK
+------------------------------------------------------------------------------
+
+Bevelo is based on UI SDK (https://github.com/vercel-labs/ui), a library of
+UI behaviors with adapters for React, Vue, Svelte, Solid and Web Components.
+
+  UI SDK
+  Copyright 2026 Vercel, Inc.
+  Licensed under the Apache License, Version 2.0.
+  The full license text is in LICENSES/UI-SDK-Apache-2.0.txt.
+
+UI SDK and Vercel are names of their respective owners. Their use here
+describes the origin of this work and does not imply endorsement.
+
+Design ideas taken from UI SDK
+------------------------------
+
+The library packages under packages/ are an independent implementation. They
+follow UI SDK's architecture: a framework-free core that declares each
+component once (options, state and named parts), thin renderers for each
+framework, description trees as a framework-neutral children channel,
+data-attribute based styling, and an inspection surface for agents. The code
+in packages/ was written for Bevelo and is licensed under the MIT License.
+
+Material derived from UI SDK
+----------------------------
+
+The following directories contain material adapted from UI SDK. They are
+distributed under the Apache License, Version 2.0, and each carries its own
+LICENSE file. Files in them that were adapted from UI SDK carry a header
+stating so.
+
+  apps/docs   Documentation content (MDX pages) and documentation site
+              components. Changes by Bevelo contributors: rewritten for the
+              @bevelo/* packages and their APIs, reorganized per framework,
+              pages added for the motion, drag and drop, virtualization,
+              canvas, date and shortcut engines, and the site rebuilt on
+              TanStack Start and fumadocs.
+
+  examples    Component examples. Changes by Bevelo contributors: ported to
+              the @bevelo/* packages, extended with examples for every
+              framework adapter, and supplemented with engine experiments.
