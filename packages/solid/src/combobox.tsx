@@ -11,6 +11,11 @@
 //   the portalled panel mounts.
 // - `focusToken` says when a gesture would have called `.focus()`.
 //
+// Given children or `items`, the combobox is composed instead: the host writes
+// the markup with the parts in ./combobox-compound.tsx, and `multiple`,
+// `maxSelected`, `allowCustomValue`, `readOnly`, `loop` and `onHighlight` apply
+// there. Both forms attach their api to a `controller`.
+//
 // The markup: `div[data-slot=combobox]` with the
 // optional value icon and visible label, the input, the optional trigger and clear
 // buttons, and a portalled panel holding the listbox, the groups, the create row,
@@ -20,9 +25,13 @@
 
 import { For, createEffect, onCleanup, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { comboboxPrimitive } from "@bevelo/core";
+import { comboboxPrimitive, resolvePlacement } from "@bevelo/core";
 import type {
+  Alignment,
   ChangeDetails,
+  ComboboxCompoundApi,
+  ComboboxFilterSpec,
+  Side,
   IndexedOption,
   ListboxOption,
   OptionSection,
@@ -34,6 +43,10 @@ import type {
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+import { ComboboxCompoundRoot } from "./combobox-compound";
+import type { ComboboxListData } from "./combobox-compound";
 
 /** The root's part state, as a render function sees it. */
 export interface ComboboxPartState {
@@ -53,9 +66,48 @@ export interface ComboboxHandle {
   readonly element: HTMLDivElement;
 }
 
+/**
+ * The imperative surface a `controller` receives: the primitive's api (or the
+ * composed form's) plus focus, value and query helpers.
+ */
+export type ComboboxApi = ComboboxCompoundApi;
+
 export interface ComboboxProps {
-  value?: string | undefined;
-  defaultValue?: string | undefined;
+  /** A string, or the list of values when `multiple`. */
+  value?: string | readonly string[] | null | undefined;
+  defaultValue?: string | readonly string[] | null | undefined;
+  /** Composed form: the selection holds many values. */
+  multiple?: boolean | undefined;
+  /** Composed form: the most values a multiple selection takes. */
+  maxSelected?: number | undefined;
+  /** Composed form: Enter with no highlighted row chooses the typed text. */
+  allowCustomValue?: boolean | undefined;
+  /** Composed form: the text the field starts with. */
+  defaultQuery?: string | undefined;
+  /** Composed form: reports the row the keyboard or pointer highlights. */
+  onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
+  /** Composed form: shows the value but refuses changes and never opens. */
+  readOnly?: boolean | undefined;
+  /** Composed form: the arrows wrap from the last row to the first. Defaults to `true`. */
+  loop?: boolean | undefined;
+  /** Composed form: the data a `ComboboxList` function child receives. */
+  items?: ComboboxListData | undefined;
+  /** Composed form: the data the list receives while the query is empty. */
+  emptyItems?: ComboboxListData | undefined;
+  /** Composed form: the label a value shows in the field and in `ComboboxValue`. */
+  itemToLabel?: ((value: string) => string) | undefined;
+  /** Preferred side; `side` and `align` compose into `placement`. */
+  side?: Side | undefined;
+  align?: Alignment | undefined;
+  placement?: PrimitiveComboboxOptions["placement"] | undefined;
+  offset?: number | undefined;
+  alignOffset?: number | undefined;
+  /** The element the panel portals into instead of the layer root. */
+  container?: HTMLElement | (() => HTMLElement | undefined) | undefined;
+  /** Receives the api while the combobox is mounted. */
+  controller?: Controller<ComboboxApi> | undefined;
+  /** The composed form: the host's markup made of the combobox parts. */
+  children?: JSX.Element;
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   inputValue?: string | undefined;
@@ -73,9 +125,11 @@ export interface ComboboxProps {
   form?: string | undefined;
   required?: boolean | undefined;
   options?: readonly ListboxOption[] | undefined;
-  filter?: ((option: ListboxOption, query: string) => boolean) | undefined;
+  /** A predicate; the composed form also takes `false`, `"contains"`, `"startsWith"` or `"fuzzy"`. */
+  filter?: ComboboxFilterSpec | undefined;
+  /** Reports the value: a string, or the list of values when `multiple`. */
   onChange?:
-    | ((value: string | undefined, details: ChangeDetails<string>) => void)
+    | ((value: never, details: ChangeDetails<string>) => void)
     | undefined;
   onInput?: PrimitiveComboboxValueChange | undefined;
   onOpenChange?:
@@ -130,6 +184,23 @@ const OWNED = [
   "id",
   "render",
   "ref",
+  "multiple",
+  "maxSelected",
+  "allowCustomValue",
+  "defaultQuery",
+  "onHighlight",
+  "readOnly",
+  "loop",
+  "items",
+  "emptyItems",
+  "itemToLabel",
+  "side",
+  "align",
+  "placement",
+  "offset",
+  "alignOffset",
+  "container",
+  "controller",
 ] as const;
 
 /** Where the panel sits before the engine writes a transform. */
@@ -207,11 +278,34 @@ function ComboboxGroup(props: SectionProps): JSX.Element {
 }
 
 export function Combobox(props: ComboboxProps): JSX.Element {
+  // `in` reads the presence without evaluating the children outside the root.
+  if ("children" in props || props.items !== undefined) {
+    return ComboboxCompoundRoot(props as never);
+  }
+  return ComboboxData(props);
+}
+
+function ComboboxData(props: ComboboxProps): JSX.Element {
   const [local, _element] = splitProps(props, OWNED);
+  const single = (value: string | readonly string[] | null | undefined): string | undefined =>
+    typeof value === "string" ? value : undefined;
+  const placed = () =>
+    resolvePlacement({
+      placement: local.placement,
+      side: local.side,
+      align: local.align,
+      offset: local.offset,
+      alignOffset: local.alignOffset,
+      defaultPlacement: "bottom",
+      defaultOffset: 8,
+    });
 
   const handle = usePrimitive(comboboxPrimitive, () => ({
-    ...(local.value === undefined ? {} : { value: local.value }),
-    ...(local.defaultValue === undefined ? {} : { defaultValue: local.defaultValue }),
+    ...(single(local.value) === undefined ? {} : { value: single(local.value) }),
+    ...(single(local.defaultValue) === undefined ? {} : { defaultValue: single(local.defaultValue) }),
+    placement: placed().placement,
+    offset: placed().offset ?? 8,
+    ...(local.alignOffset === undefined ? {} : { alignOffset: local.alignOffset }),
     ...(local.open === undefined ? {} : { open: local.open }),
     ...(local.defaultOpen === undefined ? {} : { defaultOpen: local.defaultOpen }),
     ...(local.inputValue === undefined ? {} : { inputValue: local.inputValue }),
@@ -229,8 +323,8 @@ export function Combobox(props: ComboboxProps): JSX.Element {
     ...(local.form === undefined ? {} : { form: local.form }),
     required: local.required === true,
     options: local.options ?? EMPTY_OPTIONS,
-    ...(local.filter === undefined ? {} : { filter: local.filter }),
-    ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
+    ...(typeof local.filter === "function" ? { filter: local.filter } : {}),
+    ...(local.onChange === undefined ? {} : { onChange: local.onChange as PrimitiveComboboxOptions["onChange"] }),
     ...(local.onInput === undefined ? {} : { onInput: local.onInput }),
     ...(local.onOpenChange === undefined ? {} : { onOpenChange: local.onOpenChange }),
     ...(local.id === undefined ? {} : { id: local.id }),
@@ -255,6 +349,19 @@ export function Combobox(props: ComboboxProps): JSX.Element {
 
   let inputNode: HTMLInputElement | undefined;
   let root: HTMLDivElement | undefined;
+
+  useControllerAttach(local.controller, {
+    ...api,
+    focus: () => inputNode?.focus(),
+    setValue: (next: string | readonly string[] | null) => {
+      if (typeof next === "string") api.choose(next);
+      else if (next === null) api.clear();
+    },
+    getValue: () => api.value(),
+    setQuery: (query: string) => api.typeText(query),
+  } as unknown as ComboboxApi);
+  const container = (): HTMLElement | undefined =>
+    typeof local.container === "function" ? local.container() : local.container;
 
   createEffect(() => {
     handle.revision();
@@ -359,7 +466,7 @@ export function Combobox(props: ComboboxProps): JSX.Element {
       ),
     }),
     undefined,
-    { portal: true },
+    { portal: true, portalTarget: container() },
   );
 
   return usePart<ComboboxPartState>(
@@ -385,6 +492,45 @@ export function Combobox(props: ComboboxProps): JSX.Element {
     local.render,
   );
 }
+
+/** A controller for a `Combobox`: its api, once the field is mounted. */
+export function createComboboxController(): Controller<ComboboxApi> {
+  return createController<ComboboxApi>();
+}
+
+export {
+  ComboboxChip,
+  ComboboxChipRemove,
+  ComboboxChips,
+  ComboboxChipsOverflow,
+  ComboboxClear,
+  ComboboxContent,
+  ComboboxCreate,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxGroupLabel,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIcon,
+  ComboboxItemIndicator,
+  ComboboxItemText,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxSelectAll,
+  ComboboxSeparator,
+  ComboboxStatus,
+  ComboboxTrigger,
+  ComboboxValue,
+  ComboboxValueIcon,
+} from "./combobox-compound";
+export type {
+  ComboboxCreateState,
+  ComboboxListData,
+  ComboboxListItem,
+  ComboboxListState,
+  ComboboxStatusState,
+  ComboboxValueState,
+} from "./combobox-compound";
 
 export {
   ComboboxRootPart,

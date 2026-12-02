@@ -32,8 +32,43 @@ export { Collapsible } from "./collapsible";
 export type { CollapsibleProps } from "./collapsible";
 export { ColorPicker } from "./color-picker";
 export type { ColorPickerProps } from "./color-picker";
-export { Combobox } from "./combobox";
-export type { ComboboxProps } from "./combobox";
+export {
+  Combobox,
+  createComboboxController,
+  ComboboxChip,
+  ComboboxChipRemove,
+  ComboboxChips,
+  ComboboxChipsOverflow,
+  ComboboxClear,
+  ComboboxContent,
+  ComboboxCreate,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxGroupLabel,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIcon,
+  ComboboxItemIndicator,
+  ComboboxItemText,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxSelectAll,
+  ComboboxSeparator,
+  ComboboxStatus,
+  ComboboxTrigger,
+  ComboboxValue,
+  ComboboxValueIcon,
+} from "./combobox";
+export type {
+  ComboboxProps,
+  ComboboxApi,
+  ComboboxCreateState,
+  ComboboxListData,
+  ComboboxListItem,
+  ComboboxListState,
+  ComboboxStatusState,
+  ComboboxValueState,
+} from "./combobox";
 export { Command } from "./command";
 export type { CommandProps } from "./command";
 export { DateInput } from "./date-input";
