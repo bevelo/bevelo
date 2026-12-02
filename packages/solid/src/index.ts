@@ -10,8 +10,8 @@
 export { Icon } from "./icon";
 export type { IconProps } from "./icon";
 
-export { Accordion } from "./accordion";
-export type { AccordionProps } from "./accordion";
+export { Accordion, createAccordionController } from "./accordion";
+export type { AccordionApi, AccordionProps } from "./accordion";
 export { AlertDialog } from "./alert-dialog";
 export type { AlertDialogProps } from "./alert-dialog";
 export { Autocomplete } from "./autocomplete";

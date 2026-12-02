@@ -8,6 +8,16 @@ import type { AccordionItem } from "@bevelo/core";
 import { renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+
+/** The imperative half of an `Accordion`. Each call is a press on the named triggers, so it reports through `onChange`. */
+export interface AccordionApi {
+  open(value: string): void;
+  close(value: string): void;
+  openAll(): void;
+  closeAll(): void;
+}
 
 // The Solid adapter for the accordion primitive.
 //
@@ -48,11 +58,12 @@ const OPTION_KEYS = [
   "onChange",
   "render",
   "ref",
+  "controller",
 ] as const;
 
 // Shared with every omitting render: the kernel diffs payloads by identity,
 // so a fresh fallback array would resynchronize state every pass.
-const EMPTY_ITEMS: readonly never[] = [];
+const EMPTY_ITEMS: readonly AccordionItem[] = [];
 
 export type AccordionProps = {
   /** The host's open set. A present value makes the accordion controlled. */
@@ -82,6 +93,8 @@ export type AccordionProps = {
   render?: HeadlessPartRender<Record<string, unknown>>;
   /** The root element. */
   ref?: unknown;
+  /** Receives the component's api (`open`, `close`, `openAll`, `closeAll`) while mounted. */
+  controller?: Controller<AccordionApi>;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
@@ -147,6 +160,22 @@ export function Accordion(props: AccordionProps): JSX.Element {
   });
 
   const handle = usePrimitive(accordionPrimitive, options);
+  const raw = handle.api as unknown as { isOpen(value: string): boolean; toggle(value: string): void };
+  const api: AccordionApi = {
+    open: (value) => {
+      if (!raw.isOpen(value)) raw.toggle(value);
+    },
+    close: (value) => {
+      if (raw.isOpen(value)) raw.toggle(value);
+    },
+    openAll: () => {
+      for (const item of local.items ?? EMPTY_ITEMS) api.open(item.value);
+    },
+    closeAll: () => {
+      for (const item of local.items ?? EMPTY_ITEMS) api.close(item.value);
+    },
+  };
+  useControllerAttach(local.controller, api);
 
   // Memoised on the item list so a state change does not rebuild the rows: each
   // row reads the state it needs through its own parts.
@@ -170,6 +199,11 @@ export function Accordion(props: AccordionProps): JSX.Element {
     }),
     local.render,
   );
+}
+
+/** A controller for an `Accordion`: its api, once the accordion is mounted. */
+export function createAccordionController(): Controller<AccordionApi> {
+  return createController<AccordionApi>();
 }
 
 export { AccordionRootPart, AccordionItemPart, AccordionTriggerPart, AccordionPanelPart, AccordionSurfacePart } from "./accordion-parts";

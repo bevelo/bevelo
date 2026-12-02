@@ -11,7 +11,7 @@ export { Icon } from "./icon";
 export type { IconProps } from "./icon";
 
 export { Accordion } from "./accordion";
-export type { AccordionProps } from "./accordion";
+export type { AccordionApi, AccordionProps } from "./accordion";
 export { Alert } from "./alert";
 export type { AlertProps } from "./alert";
 export { AlertDialog } from "./alert-dialog";

@@ -23,6 +23,14 @@
       },
       HTMLDivElement
     > {}
+
+  /** The imperative half of an `Accordion`, returned by the instance's `api()`. Each call is a press, so it reports through `onChange`. */
+  export interface AccordionApi {
+    open(value: string): void;
+    close(value: string): void;
+    openAll(): void;
+    closeAll(): void;
+  }
 </script>
 
 <script lang="ts">
@@ -50,6 +58,26 @@
       },
     };
   }, _uid);
+
+  /** Opens or closes the named items as presses on their triggers would. */
+  export function api(): AccordionApi {
+    const open = (target: string): void => {
+      if (!handle.api.isOpen(target)) handle.api.toggle(target);
+    };
+    const close = (target: string): void => {
+      if (handle.api.isOpen(target)) handle.api.toggle(target);
+    };
+    return {
+      open,
+      close,
+      openAll: () => {
+        for (const entry of split.options.items ?? []) open(entry.value);
+      },
+      closeAll: () => {
+        for (const entry of split.options.items ?? []) close(entry.value);
+      },
+    };
+  }
 
   const root = $derived(handle.part("root"));
   const rows = $derived(split.options.items ?? []);

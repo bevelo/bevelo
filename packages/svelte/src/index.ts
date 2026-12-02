@@ -12,6 +12,7 @@ export {
   default as Accordion,
   type AccordionItemState,
   type AccordionProps,
+  type AccordionApi,
 } from "./accordion.svelte";
 export { default as Alert, type AlertProps } from "./alert.svelte";
 export { default as AlertDialog, type AlertDialogProps } from "./alert-dialog.svelte";
