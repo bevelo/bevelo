@@ -28,6 +28,10 @@ The list is one tab stop with roving focus inside: arrows move the focused optio
 <ComponentExample name="listbox/basic"
   caption={"Arrows move the active row, Enter or Space selects it, and a click on a row selects it too. The line below is the reported value."} />
 
+## Read-only, highlight and api
+
+`readOnly` keeps the selection while the arrows still move (`aria-readonly` on the list), `orientation` is written as `data-orientation`, and `@highlight` reports the keyboard's row as `(value, { index })`. The `groupLabel` slot draws a visible heading inside each group from `{ group, index }`; the group is already named by its `aria-label`, so the heading is hidden from assistive technology. A template ref reaches `api`: the primitive's methods plus `focus`, `selectAll` and `clear`.
+
 ## Keyboard
 
 <ComponentTable component="listbox" />

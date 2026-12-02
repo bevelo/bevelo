@@ -21,10 +21,6 @@ Combobox is a text field with a list of options the user can filter by typing â€
 />
 ```
 
-<Callout>
-Web components do not ship a combobox element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
 ## Value vs Input
 
 `value` and `inputValue` are deliberately separate: typing filters but does not commit, and committing an option sets both. A controlled host that owns `value` but not `inputValue` gets a field that filters locally while the committed choice stays put â€” the two callbacks let each half be controlled independently.
@@ -33,6 +29,37 @@ Web components do not ship a combobox element yet; the snippets cover React, Vue
 
 <ComponentExample name="combobox/basic"
   caption={"An uncontrolled combobox with a value selected by default, so the field opens showing its label. Click the field or start typing to open the panel; one option is disabled and cannot be chosen."} />
+
+## Composed form
+
+Given children (or `items`), `Combobox` is composed from parts instead: `ComboboxInput`, `ComboboxTrigger`, `ComboboxClear`, `ComboboxLabel`, `ComboboxContent`, `ComboboxList`, `ComboboxItem` (with `ComboboxItemText`, `ComboboxItemIndicator`, `ComboboxItemIcon`), `ComboboxGroup`, `ComboboxGroupLabel`, `ComboboxSeparator`, `ComboboxEmpty`, `ComboboxStatus`, `ComboboxCreate`, `ComboboxValue`, `ComboboxChips`, `ComboboxChip`, `ComboboxChipRemove`, `ComboboxChipsOverflow` and `ComboboxSelectAll`. The parts read the root through context.
+
+The composed form takes `multiple` (`value` and `onChange` then carry an array), `maxSelected`, `allowCustomValue` (Enter commits the typed text), `defaultQuery`, `readOnly`, `loop` and `onHighlight` (`(value, { index })`). A part's function child receives its state: `ComboboxItem` gets `{ selected, highlighted, disabled, maxReached }`, `ComboboxItemText` the label split into `segments`, `ComboboxList` the `items` (or `emptyItems` while the query is empty), `ComboboxValue` the `values` and `labels`. `ComboboxCreate` calls `onCreate` with the trimmed text and shows `pending` while a returned promise runs.
+
+```tsx
+<Combobox multiple value={frameworks()} onChange={setFrameworks} itemToLabel={labelOf}>
+  <ComboboxChips>
+    <ComboboxValue>
+      {(state) => (
+        <For each={state.values}>
+          {(value, i) => <ComboboxChip value={value}>{state.labels[i()]}<ComboboxChipRemove aria-label="Remove" /></ComboboxChip>}
+        </For>
+      )}
+    </ComboboxValue>
+  </ComboboxChips>
+  <ComboboxInput />
+  <ComboboxContent>
+    <ComboboxList>
+      <For each={all}>{(f) => <ComboboxItem value={f.value} label={f.label}>{f.label}</ComboboxItem>}</For>
+    </ComboboxList>
+  </ComboboxContent>
+</Combobox>
+```
+
+`createComboboxController()` passed as `controller` works in both forms: `open`, `close`, `choose`, `setValue`, `getValue`, `setQuery`, `clear` and `focus`. `side`/`align` compose the panel's placement and `container` moves the panel into another element.
+
+<ComponentExample name="combobox/groups"
+  caption={"A composed combobox: rows in labelled groups with separators, an empty state and a trigger."} />
 
 ## Keyboard
 
