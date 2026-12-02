@@ -1,7 +1,7 @@
 // Strict virtual-list proof on Vue: Vue owns the elements and the scroller,
 // the shared binding turns them into plain facts, and the DOM-free primitive
 // owns only the window calculation. Rows are rendered from `part()` on every
-// primitive notification; there is no legacy component instance or hidden DOM.
+// primitive notification; there is no component instance or hidden DOM.
 //
 // @experimental — proof adapter; the shape may change in any minor release.
 

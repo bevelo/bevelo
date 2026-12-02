@@ -60,9 +60,18 @@ export type ModelMap<Options> = { readonly [name: string]: ModelSpec<Options> };
 /** One `undefined`-defaulted prop declaration. */
 type OptionalProp<Value> = { type: PropType<Exclude<Value, undefined>>; default: undefined };
 
+/**
+ * The reading-direction probe a roving primitive accepts, spelled out: core
+ * declares it under a type name its public entry does not export, and a
+ * published declaration file cannot name that.
+ */
+type DirectionProbe = (input: unknown) => "ltr" | "rtl";
+
 /** The props a primitive's value options declare. */
 export type OptionProps<Options> = {
-  [Key in Exclude<keyof Options & string, EventKeys<Options> | VueOwned>]-?: OptionalProp<Options[Key]>;
+  [Key in Exclude<keyof Options & string, EventKeys<Options> | VueOwned>]-?: Key extends "directionForKey"
+    ? OptionalProp<DirectionProbe>
+    : OptionalProp<Options[Key]>;
 };
 
 /** Props a model adds when its name is not already an option (`modelValue`). */
