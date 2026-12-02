@@ -1,13 +1,29 @@
 <script module lang="ts">
   // @stable — follows semver.
-  import type { PrimitiveTimeInputOptions } from "@bevelo/core";
+  import type { PrimitiveTimeInputOptions, TimeValue } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
+
+  /** A time as a `TimeValue`, or as `"HH:MM"` text. */
+  export type TimeInputValue = TimeValue | string | null;
 
   /** Props for `TimeInput`. `value` is bindable. */
   export interface TimeInputProps
     extends PrimitiveProps<
       PrimitiveTimeInputOptions,
       {
+        /** Controlled time. Text in means text out: `onChange` then reports `"HH:MM"` or `null`. */
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- bindable to a `TimeValue` or to text
+        value?: any;
+        defaultValue?: TimeInputValue | undefined;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a `TimeValue` or `"HH:MM"` text, following the value the host passed
+        onChange?: ((value: any) => void) | undefined;
+        /** `12` shows a 12-hour clock, `24` a 24-hour one; `hour12` wins when both are set. */
+        hourCycle?: 12 | 24 | undefined;
+        /** `"second"` submits `HH:MM:00`; the fields stay hour and minute. */
+        granularity?: "hour" | "minute" | "second" | undefined;
+        /** Form field name: a named time renders a hidden `HH:MM` input. */
+        name?: string | undefined;
+        required?: boolean | undefined;
         /** The text between the hour and minute fields. */
         separator?: string | undefined;
         /** The 12-hour period button's text before noon. */
@@ -23,31 +39,42 @@
   // The Svelte adapter for `TimeInput` on the headless path: the primitive owns
   // the segment machines; Svelte owns the elements — one field, or hour,
   // separator, minute and, on a 12-hour clock, the period button.
-  import { timeInputPrimitive } from "@bevelo/core";
+  import { parseTimeText, timeInputPrimitive, timeValueText } from "@bevelo/core";
   import type { PrimitiveInput } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
 
   let {
     value = $bindable(),
+    defaultValue,
+    onChange,
+    hourCycle,
+    granularity,
+    name,
+    required = false,
     separator = ":",
     amLabel = "AM",
     pmLabel = "PM",
     ...rest
   }: TimeInputProps = $props();
 
+  const toTime = (input: TimeInputValue | undefined): TimeValue | undefined =>
+    input === undefined || input === null ? undefined : typeof input === "string" ? parseTimeText(input) : input;
+
   const split = $derived(splitOptions(timeInputPrimitive, rest));
-  const valueBound = bound(value);
+  const valueBound = bound(toTime(value));
   const optionsOf = (): PrimitiveInput<PrimitiveTimeInputOptions> => {
-    const report = split.options.onChange;
+    const textMode = typeof value === "string" || value === null || typeof defaultValue === "string";
     return {
       ...split.options,
-      value: valueBound.option(value),
-      defaultValue: value ?? split.options.defaultValue,
+      value: valueBound.option(toTime(value)),
+      defaultValue: toTime(value) ?? toTime(defaultValue),
+      hour12: split.options.hour12 ?? hourCycle === 12,
       onChange: (next) => {
         valueBound.reported(next);
-        value = next;
-        report?.(next);
+        const reported = textMode ? (next === undefined ? null : timeValueText(next)) : next;
+        value = reported;
+        onChange?.(reported);
       },
     };
   };
@@ -81,7 +108,7 @@
   }
 
   const root = $derived(handle.part("root"));
-  const timeState = $derived(handle.state as { singleField?: boolean });
+  const timeState = $derived(handle.state as { singleField?: boolean; value?: TimeValue });
   const input = $derived(handle.part("input"));
   const hour = $derived(handle.part("input-segment", { index: 0 }));
   const minute = $derived(handle.part("input-segment", { index: 1 }));
@@ -90,10 +117,12 @@
   const pm = $derived((period?.state as { pm?: boolean } | undefined)?.pm === true);
 </script>
 
+{#snippet carrier()}{#if name !== undefined}<input type="hidden" {name} required={required || undefined} value={timeValueText(timeState.value, granularity === "second")} />{/if}{/snippet}
+
 {#if root}
   {#if timeState.singleField === true}
-    <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if input}<svelte:element this={input.tag} {...afterPrimitive(input)}></svelte:element>{/if}</svelte:element>
+    <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if input}<svelte:element this={input.tag} {...afterPrimitive(input)}></svelte:element>{/if}{@render carrier()}</svelte:element>
   {:else}
-    <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if hour}<svelte:element this={hour.tag} {...afterPrimitive(hour)}></svelte:element>{/if}{#if separatorPart}<svelte:element this={separatorPart.tag} {...partProps(separatorPart)}>{separator}</svelte:element>{/if}{#if minute}<svelte:element this={minute.tag} {...afterPrimitive(minute)}></svelte:element>{/if}{#if period}<svelte:element this={period.tag} {...partProps(period)}>{pm ? pmLabel : amLabel}</svelte:element>{/if}</svelte:element>
+    <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if hour}<svelte:element this={hour.tag} {...afterPrimitive(hour)}></svelte:element>{/if}{#if separatorPart}<svelte:element this={separatorPart.tag} {...partProps(separatorPart)}>{separator}</svelte:element>{/if}{#if minute}<svelte:element this={minute.tag} {...afterPrimitive(minute)}></svelte:element>{/if}{#if period}<svelte:element this={period.tag} {...partProps(period)}>{pm ? pmLabel : amLabel}</svelte:element>{/if}{@render carrier()}</svelte:element>
   {/if}
 {/if}
