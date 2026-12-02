@@ -732,8 +732,6 @@ export function ToastAction({
   );
 }
 
-export { ToastRoot } from "./toast-parts";
-export type { ToastRootProps } from "./toast-parts";
 
 /** A controller for a `Toast`: its api, once the region is mounted. */
 export function createToastController(): Controller<PrimitiveToastApi> {

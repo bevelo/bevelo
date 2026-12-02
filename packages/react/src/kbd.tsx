@@ -133,5 +133,3 @@ export function Kbd(props: KbdProps): ReactNode {
 }
 
 /** Props for `Kbd`. */
-export { KbdRoot, KbdKey } from "./kbd-parts";
-export type { KbdRootProps } from "./kbd-parts";

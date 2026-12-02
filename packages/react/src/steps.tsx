@@ -130,11 +130,3 @@ export function Steps(props: StepsProps): ReactNode {
   );
 }
 
-export {
-  StepsDescription,
-  StepsIndicator,
-  StepsLabel,
-  StepsLabels,
-  StepsStep,
-} from "./steps-parts";
-export type { StepsRootProps } from "./steps-parts";

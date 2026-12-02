@@ -261,7 +261,3 @@ export function createRatingController(): Controller<RatingApi> {
   return createController<RatingApi>();
 }
 
-export {
-  RatingStar,
-} from "./rating-parts";
-export type { RatingRootProps } from "./rating-parts";

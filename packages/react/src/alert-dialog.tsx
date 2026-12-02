@@ -18,13 +18,13 @@ import {
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode } from "react";
 import type { PrimitiveDialogChangeDetails } from "@bevelo/core/primitives/dialog";
 import { DialogSurface } from "./dialog-view";
-import type { DialogProps } from "./dialog";
+import type { DialogProps } from "./dialog-surface";
 import {
   createOverlayController,
   nodeText,
   pickDOMAttrs,
   type OverlayController,
-} from "./compound/_helpers";
+} from "./compound-helpers";
 import { sharedOverlays, type Overlays } from "./overlays";
 
 // An alert dialog: the same panel as dialog, but a decision the user must
@@ -517,10 +517,3 @@ export function AlertDialog(props: AlertDialogProps): ReactNode {
 
 AlertDialog.displayName = "alert-dialog";
 
-export {
-  AlertDialogRoot,
-  AlertDialogActions,
-  AlertDialogCancel,
-  AlertDialogConfirm,
-} from "./alert-dialog-parts";
-export type { AlertDialogRootProps } from "./alert-dialog-parts";

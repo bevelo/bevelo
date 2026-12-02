@@ -3,7 +3,7 @@
  */
 import { Fragment, createContext, createElement, isValidElement, useContext, useMemo, useRef, useState } from "react";
 import type { ComponentPropsWithRef, ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref, RefObject } from "react";
-import { nodeText } from "./compound/_helpers";
+import { nodeText } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
@@ -347,5 +347,3 @@ export function createSegmentedControlController(): Controller<SegmentedControlA
   return createController<SegmentedControlApi>();
 }
 
-export { SegmentedControlRoot, SegmentedControlControlItem, SegmentedControlControl } from "./segmented-control-parts";
-export type { SegmentedControlRootProps } from "./segmented-control-parts";

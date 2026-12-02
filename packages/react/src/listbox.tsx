@@ -20,8 +20,8 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { mergeRefs, renderElement } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { flattenListData, nodeText } from "./compound/_helpers";
-import type { ListDataItem } from "./compound/_helpers";
+import { flattenListData, nodeText } from "./compound-helpers";
+import type { ListDataItem } from "./compound-helpers";
 
 // The headless path for Listbox: the primitive owns the option model, the
 // selection, the active row and the keyboard; React owns every element.
@@ -500,5 +500,3 @@ export function ListboxSeparator(props: ComponentPropsWithoutRef<"div">): ReactN
   return createElement("div", { role: "separator", "data-part": "separator", ...props });
 }
 
-export { ListboxIcon, ListboxIndicator } from "./listbox-parts";
-export type { ListboxRootProps } from "./listbox-parts";

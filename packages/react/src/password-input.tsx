@@ -393,8 +393,3 @@ export function PasswordInputToggle({
   return createElement("button", buttonProps, content);
 }
 
-export {
-  PasswordInputCapsLock,
-  PasswordInputStrength,
-} from "./password-input-parts";
-export type { PasswordInputRootProps } from "./password-input-parts";

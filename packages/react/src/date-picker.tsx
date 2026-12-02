@@ -1384,5 +1384,3 @@ export {
   CalendarDay,
 } from "./calendar";
 
-export { DatePickerRoot, DatePickerHeading } from "./date-picker-parts";
-export type { DatePickerRootProps } from "./date-picker-parts";

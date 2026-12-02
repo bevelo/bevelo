@@ -19,8 +19,8 @@ import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
-import { ToggleGroupScopeContext } from "./compound/_helpers";
-import type { ToggleGroupScope } from "./compound/_helpers";
+import { ToggleGroupScopeContext } from "./compound-helpers";
+import type { ToggleGroupScope } from "./compound-helpers";
 import { ToggleIcon as TogglePartsIcon } from "./toggle-parts";
 
 /**
@@ -209,6 +209,4 @@ export function Toggle(props: ToggleProps): ReactNode {
 }
 Toggle.displayName = "toggle";
 
-export { ToggleRoot, ToggleSurface } from "./toggle-parts";
 export { ToggleGroup, type ToggleGroupProps } from "./toggle-group";
-export type { ToggleRootProps } from "./toggle-parts";

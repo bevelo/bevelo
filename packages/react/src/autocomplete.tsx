@@ -53,7 +53,7 @@ import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, PartOptions } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { buildMatchSegments, nodeText } from "./compound/_helpers";
+import { buildMatchSegments, nodeText } from "./compound-helpers";
 import type { ListData } from "./listbox";
 
 /** The filter contract, re-exported so a host names its predicate the same way. */
@@ -973,11 +973,3 @@ export function AutocompleteItem({
   );
 }
 
-export {
-  AutocompleteRoot,
-  AutocompleteLoading,
-  AutocompleteOption,
-  AutocompleteIcon,
-  AutocompletePopup,
-} from "./autocomplete-parts";
-export type { AutocompleteRootProps } from "./autocomplete-parts";

@@ -193,5 +193,3 @@ export function TimeInput(props: TimeInputProps): ReactNode {
 
 TimeInput.displayName = "time-input";
 
-export { TimeInputRoot, TimeInputInputSegment, TimeInputInput } from "./time-input-parts";
-export type { TimeInputRootProps } from "./time-input-parts";

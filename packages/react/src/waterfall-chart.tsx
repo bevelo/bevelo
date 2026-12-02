@@ -244,18 +244,3 @@ export function createWaterfallChartController(): Controller<PrimitiveWaterfallC
   return createController<PrimitiveWaterfallChartApi>();
 }
 
-export {
-  WaterfallChartAxis,
-  WaterfallChartBar,
-  WaterfallChartCell,
-  WaterfallChartColumnHeader,
-  WaterfallChartEmpty,
-  WaterfallChartHeaderRow,
-  WaterfallChartIndicator,
-  WaterfallChartLabel,
-  WaterfallChartMark,
-  WaterfallChartRow,
-  WaterfallChartRowHeader,
-  WaterfallChartTick,
-} from "./waterfall-chart-parts";
-export type { WaterfallChartRootProps } from "./waterfall-chart-parts";

@@ -27,7 +27,7 @@ import type { PrimitiveMenuItem } from "@bevelo/core/primitives/menu";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { Menu, createMenuController } from "./menu";
+import { Menu, createMenuController } from "./menu-surface";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { useIsomorphicLayoutEffect } from "./primitive";
@@ -190,5 +190,3 @@ export function createContextMenuController(): Controller<PrimitiveContextMenuAp
   return createController<PrimitiveContextMenuApi>();
 }
 
-export { ContextMenuRoot, ContextMenuAnchor } from "./context-menu-parts";
-export type { ContextMenuRootProps } from "./context-menu-parts";

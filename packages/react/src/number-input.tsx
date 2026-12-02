@@ -397,5 +397,3 @@ export function NumberInputScrubAreaCursor({
   });
 }
 
-export { NumberInputRoot, NumberInputInput } from "./number-input-parts";
-export type { NumberInputRootProps } from "./number-input-parts";

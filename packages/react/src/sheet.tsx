@@ -215,5 +215,3 @@ Sheet.displayName = "Sheet";
 // The reason a sheet closed, widened with the gesture that is its own.
 export type { PrimitiveSheetDismissReason as SheetDismissReason } from "@bevelo/core/primitives/sheet";
 
-export { SheetRoot, SheetBody, SheetHandle, SheetClose } from "./sheet-parts";
-export type { SheetRootProps } from "./sheet-parts";

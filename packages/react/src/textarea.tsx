@@ -219,5 +219,3 @@ export function createTextareaController(): Controller<TextareaApi> {
 }
 
 export { createInputController } from "./input";
-export { TextareaRoot, TextareaTextareaWrapper } from "./textarea-parts";
-export type { TextareaRootProps } from "./textarea-parts";

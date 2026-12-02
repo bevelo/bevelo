@@ -271,5 +271,3 @@ export function Switch(props: SwitchProps): ReactNode {
   );
 }
 
-export { SwitchRoot } from "./switch-parts";
-export type { SwitchRootProps } from "./switch-parts";

@@ -190,8 +190,3 @@ export async function cropImage(
   return blob ?? new Blob();
 }
 
-export {
-  ImageFallback,
-  ImageFrame,
-} from "./image-parts";
-export type { ImageRootProps } from "./image-parts";

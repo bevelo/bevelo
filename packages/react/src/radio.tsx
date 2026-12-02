@@ -31,7 +31,7 @@ import type { HeadlessHandle } from "./headless";
 import { renderElement } from "./primitive";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 import * as RadioParts from "./radio-parts";
-import { nodeText } from "./compound/_helpers";
+import { nodeText } from "./compound-helpers";
 
 // The headless path for a radio group.
 //
@@ -536,5 +536,3 @@ export function createRadioGroupController<_Value = string>(): Controller<RadioG
   return createController<RadioGroupApi>();
 }
 
-export { RadioRoot, RadioSurface, RadioLabel, RadioGroupPart } from "./radio-parts";
-export type { RadioRootProps } from "./radio-parts";

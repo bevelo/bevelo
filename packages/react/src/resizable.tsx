@@ -446,5 +446,3 @@ export function ResizableHandle(
   );
 }
 
-export { ResizableRoot, ResizableSurface } from "./resizable-parts";
-export type { ResizableRootProps } from "./resizable-parts";

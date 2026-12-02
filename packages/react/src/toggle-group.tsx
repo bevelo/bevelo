@@ -10,7 +10,7 @@ import type {
   PrimitiveToggleGroupOptions,
   PrimitiveToggleGroupState,
 } from "@bevelo/core/primitives/toggle-group";
-import { nodeText, ToggleGroupScopeContext } from "./compound/_helpers";
+import { nodeText, ToggleGroupScopeContext } from "./compound-helpers";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -220,5 +220,3 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
 
 ToggleGroup.displayName = "toggle-group";
 
-export { ToggleGroupRoot, ToggleGroupIcon, ToggleGroupToggle, ToggleGroupGroup } from "./toggle-group-parts";
-export type { ToggleGroupRootProps } from "./toggle-group-parts";

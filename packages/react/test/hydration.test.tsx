@@ -65,7 +65,7 @@ describe("hydration", () => {
   });
 
   it("hydrates a component that owns ids when the host passes them", async () => {
-    const { Dialog } = await import("../src/dialog");
+    const { Dialog } = await import("../src/dialog-surface");
     const tree = createElement(
       Dialog,
       { id: "signin", label: "Sign in", description: "Use your account.", defaultOpen: true },

@@ -79,6 +79,12 @@ for (const name of packages) {
     if (RENAMED_SUBPATHS.has(name + ":" + subpath)) {
       continue;
     }
+    // `./<component>/parts` is the headless parts layer. It is published beside
+    // the component on purpose and stays off the root entry, so its part names
+    // never compete with the component's compound parts there.
+    if (subpath.endsWith("/parts")) {
+      continue;
+    }
     const subNames = exportedNames(readFileSync(file, "utf8"));
     const missing = [...subNames].filter((exported) => !rootNames.has(exported));
     if (missing.length > 0) {

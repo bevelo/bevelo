@@ -5,7 +5,8 @@ import { act } from "react";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { AspectRatio, AspectRatioFrame, AspectRatioRoot } from "../src/aspect-ratio";
+import { AspectRatio } from "../src/aspect-ratio";
+import { AspectRatioFrame, AspectRatioRoot } from "../src/aspect-ratio-parts";
 
 let root: Root | undefined;
 afterEach(() => { act(() => { root?.unmount(); }); root = undefined; document.body.innerHTML = ""; });

@@ -262,5 +262,3 @@ export function CollapsiblePanel({
   );
 }
 
-export { CollapsibleRoot, CollapsibleSurface } from "./collapsible-parts";
-export type { CollapsibleRootProps } from "./collapsible-parts";

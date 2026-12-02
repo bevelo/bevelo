@@ -304,5 +304,3 @@ export function OTPInputSeparator({
   return createElement("span", { "data-part": "separator", "aria-hidden": "true", ...rest }, children ?? "\u2013");
 }
 
-export { OtpInputRoot, OtpInputSeparator, OtpInputGroup } from "./otp-input-parts";
-export type { OtpInputRootProps } from "./otp-input-parts";

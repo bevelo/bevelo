@@ -10,11 +10,11 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Button } from "../src/button";
-import { Dialog } from "../src/dialog";
+import { Dialog } from "../src/dialog-surface";
 import { Field } from "../src/field";
 import { Icon } from "../src/icon";
-import { Popover } from "../src/popover";
-import { Tooltip } from "../src/tooltip";
+import { Popover } from "../src/popover-surface";
+import { Tooltip } from "../src/tooltip-surface";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

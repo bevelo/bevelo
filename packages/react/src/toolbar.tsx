@@ -269,14 +269,6 @@ export function Toolbar(props: ToolbarProps): ReactElement | null {
 
 Toolbar.displayName = "toolbar";
 
-export {
-  ToolbarButton,
-  ToolbarGroup,
-  ToolbarInput,
-  ToolbarLink,
-  ToolbarSeparator,
-} from "./toolbar-parts";
-export type { ToolbarRootProps } from "./toolbar-parts";
 
 /** A controller for a `Toolbar`: its api, once the toolbar is mounted. */
 export function createToolbarController(): Controller<ToolbarApi> {

@@ -1,6 +1,6 @@
 import { createContext, Fragment, isValidElement } from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
-import type { HeadlessHandle } from "../headless";
+import type { HeadlessHandle } from "./headless";
 
 /** Options passed when opening an imperative overlay controller. */
 export interface OverlayOpenOptions<TPayload = unknown> {

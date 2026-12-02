@@ -200,5 +200,3 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
   return createElement(CheckboxGroupScopeContext.Provider, { value: scope }, root);
 }
 
-export { CheckboxGroupRoot, CheckboxGroupIndicator, CheckboxGroupCheckbox, CheckboxGroupGroup } from "./checkbox-group-parts";
-export type { CheckboxGroupRootProps } from "./checkbox-group-parts";

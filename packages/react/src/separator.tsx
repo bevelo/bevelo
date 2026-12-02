@@ -63,5 +63,3 @@ export function Separator(props: SeparatorProps): ReactNode {
   );
 }
 
-export { SeparatorRoot, SeparatorSurface } from "./separator-parts";
-export type { SeparatorRootProps } from "./separator-parts";

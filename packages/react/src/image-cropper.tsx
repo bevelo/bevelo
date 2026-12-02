@@ -261,5 +261,3 @@ export function ImageCropperHandle(
   });
 }
 
-export { ImageCropperPreview } from "./image-cropper-parts";
-export type { ImageCropperRootProps } from "./image-cropper-parts";

@@ -275,7 +275,3 @@ export function TimelineMarker(props: ComponentPropsWithoutRef<"div">): ReactNod
   return createElement("div", { "data-part": "icon", ...props });
 }
 
-export {
-  TimelineIcon,
-} from "./timeline-parts";
-export type { TimelineRootProps } from "./timeline-parts";

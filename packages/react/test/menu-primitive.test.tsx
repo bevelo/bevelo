@@ -11,7 +11,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Schedule } from "@bevelo/core";
 import { ContextMenu, createContextMenuController } from "../src/context-menu";
-import { Menu } from "../src/menu";
+import { Menu } from "../src/menu-surface";
 import { TriggerMenu, createTriggerMenuController } from "../src/trigger-menu";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

@@ -394,14 +394,3 @@ export function FileInputItemRemove({
   );
 }
 
-export {
-  FileInputRoot,
-  FileInputInputInput,
-  FileInputInputTrigger,
-  FileInputInputDropzone,
-  FileInputInputList,
-  FileInputInputItem,
-  FileInputInputItemRemove,
-  FileInputInput,
-} from "./file-input-parts";
-export type { FileInputRootProps } from "./file-input-parts";

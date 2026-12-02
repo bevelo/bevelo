@@ -476,11 +476,6 @@ export function PaginationNext({
   );
 }
 
-export {
-  PaginationFirst,
-  PaginationLast,
-} from "./pagination-parts";
-export type { PaginationRootProps } from "./pagination-parts";
 
 /** A controller for a `Pagination`: its api, once the nav is mounted. */
 export function createPaginationController(): Controller<PrimitivePaginationApi> {

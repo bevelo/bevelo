@@ -124,7 +124,11 @@ export {
   CarouselIndicator,
   CarouselIndicatorGroup,
   CarouselItem,
+  CarouselNext,
   CarouselPlayToggle,
+  CarouselPrevious,
+  CarouselProgress,
+  CarouselViewport,
   createCarouselController,
 } from "./carousel";
 export type { CarouselApi, CarouselProps } from "./carousel";
@@ -234,11 +238,6 @@ export {
   DatePickerTrigger,
 } from "./date-picker";
 export type { DatePickerProps, DatePickerValue, DatePickerValueInput } from "./date-picker";
-// The compound dialog is the React API (`Dialog` plus its parts); the data-driven
-// wrapper keeps its behaviour under `DialogData`, exactly like `MenuData`. The
-// two props types are exported under names that cannot collide.
-export { Dialog as DialogData } from "./dialog";
-export type { DialogProps as DialogDataProps } from "./dialog";
 export {
   createDialogController,
   Dialog,
@@ -250,10 +249,11 @@ export {
   DialogShortcut,
   DialogTitle,
   DialogTrigger,
-} from "./compound/dialog";
+} from "./dialog";
 export type {
   DialogActionsProps,
   DialogBackdropProps,
+  DialogChangeDetails,
   DialogCloseProps,
   DialogContentProps,
   DialogController,
@@ -262,7 +262,7 @@ export type {
   DialogShortcutProps,
   DialogTitleProps,
   DialogTriggerProps,
-} from "./compound/dialog";
+} from "./dialog";
 export {
   createDrawerController,
   Drawer,
@@ -336,11 +336,6 @@ export {
   ListboxSeparator,
 } from "./listbox";
 export type { ListboxProps, ListData } from "./listbox";
-// The compound menu is the React API (`Menu` plus its parts); the data-driven
-// wrapper keeps its behaviour under `MenuData`. The two props types are
-// exported under names that cannot collide.
-export { Menu as MenuData } from "./menu";
-export type { MenuProps as MenuDataProps } from "./menu";
 export { MentionMenu } from "./mention-menu";
 export type { MentionMenuProps } from "./mention-menu";
 export {
@@ -362,7 +357,7 @@ export {
   MenuSubContent,
   MenuSubTrigger,
   MenuTrigger,
-} from "./compound/menu";
+} from "./menu";
 export type {
   MenuCheckboxItemProps,
   MenuContentProps,
@@ -380,7 +375,7 @@ export type {
   MenuSubProps,
   MenuSubTriggerProps,
   MenuTriggerProps,
-} from "./compound/menu";
+} from "./menu";
 export { Menubar } from "./menubar";
 export type { MenubarProps } from "./menubar";
 export { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from "./meter";
@@ -431,10 +426,6 @@ export {
   PasswordInputToggle,
 } from "./password-input";
 export type { PasswordInputProps } from "./password-input";
-// The compound popover is the React API (`Popover` plus its parts); the
-// data-driven wrapper keeps its behaviour under `PopoverData`.
-export { Popover as PopoverData } from "./popover";
-export type { PopoverProps as PopoverDataProps } from "./popover";
 export {
   createPopoverController,
   Popover,
@@ -445,7 +436,7 @@ export {
   PopoverShortcut,
   PopoverTitle,
   PopoverTrigger,
-} from "./compound/popover";
+} from "./popover";
 export type {
   PopoverArrowProps,
   PopoverCloseProps,
@@ -455,7 +446,7 @@ export type {
   PopoverProps,
   PopoverTitleProps,
   PopoverTriggerProps,
-} from "./compound/popover";
+} from "./popover";
 export { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "./progress";
 export type { ProgressPartState, ProgressProps } from "./progress";
 export {
@@ -482,6 +473,7 @@ export type { ResizableController, ResizableProps, ResizableStorage } from "./re
 export {
   ScrollArea,
   ScrollAreaContent,
+  ScrollAreaCorner,
   ScrollAreaScrollbar,
   ScrollAreaThumb,
   ScrollAreaViewport,
@@ -497,6 +489,8 @@ export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-con
 export {
   Select,
   SelectArrow,
+  SelectButton,
+  SelectClear,
   SelectContent,
   SelectEmpty,
   SelectGroup,
@@ -564,7 +558,7 @@ export type {
   SortableStrictItemProps,
   SortableStrictRootProps,
 } from "./sortable-strict";
-export { createSwitchController, Switch } from "./switch";
+export { createSwitchController, Switch, SwitchThumb } from "./switch";
 export type { SwitchApi, SwitchProps } from "./switch";
 export { Table } from "./table";
 export type { TableProps } from "./table";
@@ -612,7 +606,7 @@ export type {
   ToastProps,
   ToastRegionProps,
 } from "./toast";
-export { Toggle } from "./toggle";
+export { Toggle, ToggleIcon } from "./toggle";
 export type { ToggleProps } from "./toggle";
 export { ToggleGroup } from "./toggle-group";
 export type { ToggleGroupProps } from "./toggle-group";
@@ -637,10 +631,6 @@ export type {
 } from "./token-input";
 export { Toolbar } from "./toolbar";
 export type { ToolbarApi, ToolbarProps } from "./toolbar";
-// The compound tooltip is the React API (`Tooltip` plus its parts); the
-// data-driven wrapper keeps its behaviour under `TooltipData`.
-export { Tooltip as TooltipData } from "./tooltip";
-export type { TooltipProps as TooltipDataProps } from "./tooltip";
 export {
   createTooltipController,
   Tooltip,
@@ -648,7 +638,7 @@ export {
   TooltipContent,
   TooltipShortcut,
   TooltipTrigger,
-} from "./compound/tooltip";
+} from "./tooltip";
 export type {
   TooltipArrowProps,
   TooltipContentProps,
@@ -656,7 +646,7 @@ export type {
   TooltipProps,
   TooltipShortcutProps,
   TooltipTriggerProps,
-} from "./compound/tooltip";
+} from "./tooltip";
 export {
   createTreeController,
   Tree,
@@ -731,7 +721,7 @@ export type { WaterfallChartProps } from "./waterfall-chart";
 // children into it; one whose content is a data prop keeps the data prop. The
 // core components are @experimental, so these wrappers are too.
 export { Alert } from "./alert";
-export { AspectRatio, AspectRatioFrame, AspectRatioRoot } from "./aspect-ratio";
+export { AspectRatio } from "./aspect-ratio";
 export { Badge, InlineBadge } from "./badge";
 export { Breadcrumb } from "./breadcrumb";
 export { Card } from "./card";
@@ -751,7 +741,7 @@ export { Skeleton } from "./skeleton";
 export { Spinner } from "./spinner";
 export { Steps } from "./steps";
 export type { AlertProps } from "./alert";
-export type { AspectRatioProps, AspectRatioRootProps } from "./aspect-ratio";
+export type { AspectRatioProps } from "./aspect-ratio";
 export type { BadgeProps, InlineBadgeProps } from "./badge";
 export type { BreadcrumbProps } from "./breadcrumb";
 export type { CardProps } from "./card";
@@ -972,147 +962,9 @@ export type {
 export { createHistory, describeEntry, stageChanges } from "./history";
 export type { HistoryEntry, HistoryOptions } from "./history";
 
-// Composition surfaces: a root plus one component per part, generated from the
-// components own data-part attributes by scripts/generate-parts.mjs.
-export { AccordionRoot, AccordionSurface } from "./accordion-parts";
-export type { AccordionRootProps } from "./accordion-parts";
-export { AlertDialogRoot, AlertDialogActions, AlertDialogCancel, AlertDialogConfirm } from "./alert-dialog-parts";
-export type { AlertDialogRootProps } from "./alert-dialog-parts";
-export { AlertRoot, AlertClose, AlertTitle, AlertDescription, AlertIcon } from "./alert-parts";
-export type { AlertRootProps } from "./alert-parts";
-export { AutocompleteRoot, AutocompleteLoading, AutocompleteOption, AutocompleteIcon, AutocompletePopup } from "./autocomplete-parts";
-export type { AutocompleteRootProps } from "./autocomplete-parts";
-export { BreadcrumbRoot, BreadcrumbEllipsis, BreadcrumbLink, BreadcrumbItem, BreadcrumbSeparator } from "./breadcrumb-parts";
-export type { BreadcrumbRootProps } from "./breadcrumb-parts";
-export { CalendarRoot, CalendarMonth, CalendarYear } from "./calendar-parts";
-export type { CalendarRootProps } from "./calendar-parts";
-export { CardRoot, CardAction, CardTitle, CardDescription, CardFooter, CardContent } from "./card-parts";
-export type { CardRootProps } from "./card-parts";
-export { CarouselRoot, CarouselSlide, CarouselTile, CarouselDot, CarouselRegion, CarouselViewport, CarouselTrack, CarouselPrevious, CarouselNext, CarouselAutoplay, CarouselDots, CarouselProgress } from "./carousel-parts";
-export type { CarouselRootProps } from "./carousel-parts";
-export { CheckboxGroupRoot, CheckboxGroupIndicator, CheckboxGroupCheckbox, CheckboxGroupGroup } from "./checkbox-group-parts";
-export type { CheckboxGroupRootProps } from "./checkbox-group-parts";
-export { CheckboxRoot } from "./checkbox-parts";
+// The headless parts layer (a root plus one component per data-part) is not on
+// this barrel: each component publishes it at `@bevelo/react/<name>/parts`.
 export { CheckboxIndicator } from "./checkbox";
-export type { CheckboxRootProps } from "./checkbox-parts";
-export { CollapsibleRoot, CollapsibleSurface } from "./collapsible-parts";
-export type { CollapsibleRootProps } from "./collapsible-parts";
-export { ComboboxRoot, ComboboxIcon, ComboboxIndicator } from "./combobox-parts";
-export type { ComboboxRootProps } from "./combobox-parts";
-export { CommandRoot, CommandOption, CommandOptionLabel, CommandOptionShortcut, CommandPanel } from "./command-parts";
-export type { CommandRootProps } from "./command-parts";
-export { ContextMenuRoot, ContextMenuAnchor } from "./context-menu-parts";
-export type { ContextMenuRootProps } from "./context-menu-parts";
-export { DateInputRoot, DateInputInput } from "./date-input-parts";
-export type { DateInputRootProps } from "./date-input-parts";
-export { DatePickerHeading, DatePickerRoot } from "./date-picker-parts";
-export type { DatePickerRootProps } from "./date-picker-parts";
-export { DialogRoot } from "./dialog-parts";
-export type { DialogRootProps } from "./dialog-parts";
-export { DirectionRoot, DirectionSurface } from "./direction-parts";
-export type { DirectionRootProps } from "./direction-parts";
-export { DrawerRoot } from "./drawer-parts";
-export type { DrawerRootProps } from "./drawer-parts";
-export { EmptyStateRoot, EmptyStateIcon, EmptyStateTitle, EmptyStateDescription, EmptyStateAction, EmptyStateEmpty } from "./empty-state-parts";
-export type { EmptyStateRootProps } from "./empty-state-parts";
-export { ErrorStateRoot, ErrorStateRetry, ErrorStateError } from "./error-state-parts";
-export type { ErrorStateRootProps } from "./error-state-parts";
-export { FileInputRoot, FileInputInputInput, FileInputInputTrigger, FileInputInputDropzone, FileInputInputList, FileInputInputItem, FileInputInputItemRemove, FileInputInput } from "./file-input-parts";
-export type { FileInputRootProps } from "./file-input-parts";
-export { ImageCropperRoot, ImageCropperPreview } from "./image-cropper-parts";
-export type { ImageCropperRootProps } from "./image-cropper-parts";
-export { ImageRoot, ImageSurface, ImageFallback, ImageFrame } from "./image-parts";
-export type { ImageRootProps } from "./image-parts";
-export { InputGroupRoot, InputGroupAddonStart, InputGroupControl, InputGroupAddonEnd, InputGroupButton } from "./input-group-parts";
-export type { InputGroupRootProps } from "./input-group-parts";
-export { InputRoot, InputInputWrapper } from "./input-parts";
-export type { InputRootProps } from "./input-parts";
-export { ItemRoot, ItemLeading, ItemContent, ItemTitle, ItemDescription, ItemTrailing, ItemMeta } from "./item-parts";
-export type { ItemRootProps } from "./item-parts";
-export { KbdRoot, KbdKey } from "./kbd-parts";
-export type { KbdRootProps } from "./kbd-parts";
-export { ListboxRoot, ListboxIndicator, ListboxIcon } from "./listbox-parts";
-export type { ListboxRootProps } from "./listbox-parts";
-export { LoaderRoot, LoaderStatus, LoaderLabel } from "./loader-parts";
-export type { LoaderRootProps } from "./loader-parts";
-export { MentionMenuRoot, MentionMenuItem, MentionMenuIcon, MentionMenuLabel, MentionMenuHint, MentionMenuSeparator, MentionMenuGroup, MentionMenuGroupLabel, MentionMenuEmpty, MentionMenuStatus, MentionMenuPanel, MentionMenuList, MentionMenuInput } from "./mention-menu-parts";
-export type { MentionMenuRootProps } from "./mention-menu-parts";
-export { MenuRoot, MenuIndicator, MenuIcon, MenuArrow, MenuLabel } from "./menu-parts";
-export type { MenuRootProps } from "./menu-parts";
-export { MenubarRoot, MenubarMenuTrigger, MenubarSurface } from "./menubar-parts";
-export type { MenubarRootProps } from "./menubar-parts";
-export { MeterRoot, MeterBar } from "./meter-parts";
-export type { MeterRootProps } from "./meter-parts";
-export { NativeSelectRoot, NativeSelectIcon } from "./native-select-parts";
-export type { NativeSelectRootProps } from "./native-select-parts";
-export { NavigationMenuRoot, NavigationMenuIndicator } from "./navigation-menu-parts";
-export type { NavigationMenuRootProps } from "./navigation-menu-parts";
-export { NumberInputRoot, NumberInputInput } from "./number-input-parts";
-export type { NumberInputRootProps } from "./number-input-parts";
-export { OtpInputRoot, OtpInputSeparator, OtpInputGroup } from "./otp-input-parts";
-export type { OtpInputRootProps } from "./otp-input-parts";
-export { PaginationRoot, PaginationFirst, PaginationLast } from "./pagination-parts";
-export type { PaginationRootProps } from "./pagination-parts";
-export { PasswordInputRoot, PasswordInputCapsLock, PasswordInputStrength } from "./password-input-parts";
-export type { PasswordInputRootProps } from "./password-input-parts";
-export { ProgressRoot, ProgressBar } from "./progress-parts";
-export type { ProgressRootProps } from "./progress-parts";
-export { RadioRoot, RadioSurface, RadioLabel, RadioGroupPart } from "./radio-parts";
-export type { RadioRootProps } from "./radio-parts";
-export { RatingRoot, RatingStar, RatingSurface } from "./rating-parts";
-export type { RatingRootProps } from "./rating-parts";
-export { ResizableRoot, ResizableSurface } from "./resizable-parts";
-export type { ResizableRootProps } from "./resizable-parts";
-export { ScrollAreaRoot, ScrollAreaCorner } from "./scroll-area-parts";
-export type { ScrollAreaRootProps } from "./scroll-area-parts";
-export { SegmentedControlRoot, SegmentedControlControlItem, SegmentedControlControl } from "./segmented-control-parts";
-export type { SegmentedControlRootProps } from "./segmented-control-parts";
-export { SelectRoot, SelectOption, SelectIcon, SelectIndicator, SelectAll, SelectInput, SelectStatus, SelectListbox, SelectButton, SelectClear } from "./select-parts";
-export type { SelectRootProps } from "./select-parts";
-export { SeparatorRoot, SeparatorSurface } from "./separator-parts";
-export type { SeparatorRootProps } from "./separator-parts";
-export { SheetRoot, SheetBody, SheetHandle, SheetClose } from "./sheet-parts";
-export type { SheetRootProps } from "./sheet-parts";
-export { SidebarRoot, SidebarSurface, SidebarNav } from "./sidebar-parts";
-export type { SidebarRootProps } from "./sidebar-parts";
-export { SkeletonRoot, SkeletonLine, SkeletonSurface } from "./skeleton-parts";
-export type { SkeletonRootProps } from "./skeleton-parts";
-export { SortableRoot, SortableInstructions } from "./sortable-parts";
-export type { SortableRootProps } from "./sortable-parts";
-export { SpinnerRoot, SpinnerRing } from "./spinner-parts";
-export type { SpinnerRootProps } from "./spinner-parts";
-export { StepsRoot, StepsIndicator, StepsLabels, StepsLabel, StepsDescription, StepsStep } from "./steps-parts";
-export type { StepsRootProps } from "./steps-parts";
-export { SwitchRoot, SwitchThumb } from "./switch-parts";
-export type { SwitchRootProps } from "./switch-parts";
-export { TableRoot, TableCaption, TableHead, TableBody } from "./table-parts";
-export type { TableRootProps } from "./table-parts";
-export { TextareaRoot, TextareaTextareaWrapper } from "./textarea-parts";
-export type { TextareaRootProps } from "./textarea-parts";
-export { TimeInputRoot, TimeInputInputSegment, TimeInputInput } from "./time-input-parts";
-export type { TimeInputRootProps } from "./time-input-parts";
-export { TimelineRoot, TimelineSurface, TimelineIcon } from "./timeline-parts";
-export type { TimelineRootProps } from "./timeline-parts";
-export { ToastRoot } from "./toast-parts";
-export type { ToastRootProps } from "./toast-parts";
-export { ToggleGroupRoot, ToggleGroupIcon, ToggleGroupToggle, ToggleGroupGroup } from "./toggle-group-parts";
-export type { ToggleGroupRootProps } from "./toggle-group-parts";
-export { ToggleRoot, ToggleSurface, ToggleIcon } from "./toggle-parts";
-export type { ToggleRootProps } from "./toggle-parts";
-export { TokenInputRoot, TokenInputInputToken, TokenInputInputTokenRemove, TokenInputInput, TokenInputInputEditor } from "./token-input-parts";
-export type { TokenInputRootProps } from "./token-input-parts";
-export { ToolbarRoot, ToolbarSeparator, ToolbarGroup, ToolbarInput, ToolbarLink, ToolbarButton } from "./toolbar-parts";
-export type { ToolbarRootProps } from "./toolbar-parts";
-export { TreeGridRoot, TreeGridCaption, TreeGridHead, TreeGridBody } from "./tree-grid-parts";
-export type { TreeGridRootProps } from "./tree-grid-parts";
-export { TreeRoot, TreeIndicator, TreeLabel } from "./tree-parts";
-export type { TreeRootProps } from "./tree-parts";
-export { VirtualListRoot, VirtualListRows, VirtualListSpacer } from "./virtual-list-parts";
-export type { VirtualListRootProps, VirtualListRowsProps } from "./virtual-list-parts";
-export { WaterfallChartRoot, WaterfallChartMark, WaterfallChartAxis, WaterfallChartTick, WaterfallChartHeaderRow, WaterfallChartColumnHeader, WaterfallChartRow, WaterfallChartRowHeader, WaterfallChartIndicator, WaterfallChartLabel, WaterfallChartCell, WaterfallChartBar, WaterfallChartEmpty, WaterfallChartSurface } from "./waterfall-chart-parts";
-export type { WaterfallChartRootProps } from "./waterfall-chart-parts";
-export { WaterfallRoot, WaterfallItem, WaterfallSpacer, WaterfallContainer } from "./waterfall-parts";
-export type { WaterfallRootProps } from "./waterfall-parts";
 
 // Part-state and api types of the headless wrappers, re-exported so the subpath
 // entry points and the root entry name the same types.
@@ -1125,7 +977,6 @@ export type { InputApi } from "./input";
 export type { DateInputApi } from "./date-input";
 export type { DatePickerApi } from "./date-picker";
 export type { ListboxApi, ListboxPartState } from "./listbox";
-export type { MenuPartState } from "./menu";
 export type { PasswordInputApi } from "./password-input";
 export type { SelectApi, SelectPartState } from "./select";
 export type { TablePartState } from "./table";

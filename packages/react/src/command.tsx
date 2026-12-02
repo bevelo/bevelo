@@ -53,7 +53,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { defaultCommandFilter } from "./text-match";
-import { nodeText } from "./compound/_helpers";
+import { nodeText } from "./compound-helpers";
 import * as CommandParts from "./command-parts";
 
 /** A command entry inside `CommandData`. */
@@ -1153,11 +1153,3 @@ export function CommandStatus({
   );
 }
 
-export {
-  CommandRoot,
-  CommandOption,
-  CommandOptionLabel,
-  CommandOptionShortcut,
-  CommandPanel,
-} from "./command-parts";
-export type { CommandRootProps } from "./command-parts";

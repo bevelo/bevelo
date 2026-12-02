@@ -16,7 +16,7 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { mergeRefs, renderElement, useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { nodeText } from "./compound/_helpers";
+import { nodeText } from "./compound-helpers";
 
 export interface TreeItemData {
   readonly id?: string | undefined;
@@ -951,5 +951,3 @@ export function TreeItemLabel({
   );
 }
 
-export { TreeIndicator, TreeLabel } from "./tree-parts";
-export type { TreeRootProps } from "./tree-parts";

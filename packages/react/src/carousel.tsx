@@ -755,13 +755,3 @@ export function createCarouselController(): Controller<CarouselApi> {
   return createController<CarouselApi>();
 }
 
-export {
-  CarouselAutoplay,
-  CarouselDot,
-  CarouselDots,
-  CarouselRegion,
-  CarouselSlide,
-  CarouselTile,
-  CarouselTrack,
-} from "./carousel-parts";
-export type { CarouselRootProps } from "./carousel-parts";

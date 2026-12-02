@@ -22,7 +22,7 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { renderElement, type PartElementProps, type PartHostProps, type RenderProp } from "./primitive";
 import * as AccordionParts from "./accordion-parts";
-import { nodeText } from "./compound/_helpers";
+import { nodeText } from "./compound-helpers";
 
 export interface AccordionApi {
   open(value: string): void;
@@ -363,5 +363,3 @@ export function AccordionPanel(props: AccordionPartProps<Record<string, unknown>
   return usePart<Record<string, unknown>>(scope.handle, "panel", rest, render as never, { index });
 }
 
-export { AccordionRoot, AccordionSurface } from "./accordion-parts";
-export type { AccordionRootProps } from "./accordion-parts";

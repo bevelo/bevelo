@@ -38,7 +38,7 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { buildMatchSegments, nodeText } from "./compound/_helpers";
+import { buildMatchSegments, nodeText } from "./compound-helpers";
 import type { ListData } from "./listbox";
 import * as ComboboxParts from "./combobox-parts";
 
@@ -1589,9 +1589,3 @@ export function ComboboxSelectAll({
   );
 }
 
-export {
-  ComboboxRoot,
-  ComboboxIcon,
-  ComboboxIndicator,
-} from "./combobox-parts";
-export type { ComboboxRootProps } from "./combobox-parts";

@@ -7,7 +7,8 @@ import type { ReactElement } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Collapsible, CollapsiblePanel, CollapsibleRoot, CollapsibleSurface, CollapsibleTrigger } from "../src/collapsible";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../src/collapsible";
+import { CollapsibleRoot, CollapsibleSurface } from "../src/collapsible-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

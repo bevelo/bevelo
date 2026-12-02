@@ -205,5 +205,3 @@ export function InputClear({
 }
 
 export { InputGroup, type InputGroupProps } from "./input-group";
-export { InputRoot, InputInputWrapper } from "./input-parts";
-export type { InputRootProps } from "./input-parts";

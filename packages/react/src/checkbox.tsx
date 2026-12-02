@@ -283,6 +283,4 @@ export function CheckboxIndicator(
   );
 }
 
-export { CheckboxRoot } from "./checkbox-parts";
-export type { CheckboxRootProps } from "./checkbox-parts";
 export { CheckboxGroup, type CheckboxGroupProps } from "./checkbox-group";

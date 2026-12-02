@@ -48,5 +48,3 @@ export function Direction(props: DirectionProps): ReactNode {
   );
 }
 
-export { DirectionRoot, DirectionSurface } from "./direction-parts";
-export type { DirectionRootProps } from "./direction-parts";

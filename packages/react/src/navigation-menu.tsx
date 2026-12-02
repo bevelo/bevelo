@@ -24,7 +24,7 @@ import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import { renderElement, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
 import * as NavigationParts from "./navigation-menu-parts";
-import { nodeText } from "./compound/_helpers";
+import { nodeText } from "./compound-helpers";
 
 // The headless path for the navigation menu.
 //
@@ -594,5 +594,3 @@ export function NavigationMenuViewport(
   });
 }
 
-export { NavigationMenuRoot, NavigationMenuIndicator } from "./navigation-menu-parts";
-export type { NavigationMenuRootProps } from "./navigation-menu-parts";

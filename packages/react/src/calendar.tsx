@@ -1337,9 +1337,3 @@ export function CalendarDay({
   );
 }
 
-export {
-  CalendarRoot,
-  CalendarMonth,
-  CalendarYear,
-} from "./calendar-parts";
-export type { CalendarRootProps } from "./calendar-parts";

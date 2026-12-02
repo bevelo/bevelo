@@ -143,5 +143,3 @@ export function Sortable(props: SortableProps): ReactNode {
 
 Sortable.displayName = "sortable";
 
-export { SortableRoot, SortableInstructions } from "./sortable-parts";
-export type { SortableRootProps } from "./sortable-parts";

@@ -71,7 +71,7 @@ import {
   createOverlayController,
   nodeText,
   pickDOMAttrs,
-} from "./compound/_helpers";
+} from "./compound-helpers";
 
 /** The panel's part state, as a render function sees it. */
 interface DrawerPartState {
@@ -673,5 +673,3 @@ SheetDrawer.displayName = "SheetDrawer";
 // The reason a drawer or a sheet closed, widened with the gesture that is its own.
 export type { SheetDismissReason } from "./sheet";
 
-export { DrawerRoot } from "./drawer-parts";
-export type { DrawerRootProps } from "./drawer-parts";

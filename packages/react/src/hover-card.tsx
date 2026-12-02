@@ -14,7 +14,7 @@ import {
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { hoverCardPrimitive } from "@bevelo/core";
-import { joinClassNames, pickDOMAttrs } from "./compound/_helpers";
+import { joinClassNames, pickDOMAttrs } from "./compound-helpers";
 import { hoverCapability } from "@bevelo/dom";
 import type {
   Child,

@@ -268,5 +268,3 @@ export function MeterValue(
   return createElement("span", { "data-part": "value", ...rest }, content);
 }
 
-export { MeterBar } from "./meter-parts";
-export type { MeterRootProps } from "./meter-parts";

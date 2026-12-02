@@ -306,7 +306,6 @@ export function ScrollAreaCorner(props: ScrollAreaPartProps): ReactNode {
   );
 }
 
-export type { ScrollAreaRootProps } from "./scroll-area-parts";
 
 /** A controller for a `ScrollArea`: its api, once the region is mounted. */
 export function createScrollAreaController(): Controller<ScrollAreaApi> {

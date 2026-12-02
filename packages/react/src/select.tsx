@@ -33,7 +33,7 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { flattenListData, nodeText } from "./compound/_helpers";
+import { flattenListData, nodeText } from "./compound-helpers";
 import type { ListData } from "./listbox";
 export type { ListData } from "./listbox";
 import * as SelectParts from "./select-parts";
@@ -1131,14 +1131,3 @@ export function SelectSeparator(props: ComponentPropsWithoutRef<"div">): ReactNo
   return createElement("div", { role: "separator", "data-part": "separator", ...props });
 }
 
-export {
-  SelectRoot,
-  SelectOption,
-  SelectIcon,
-  SelectIndicator,
-  SelectAll,
-  SelectInput,
-  SelectStatus,
-  SelectListbox,
-} from "./select-parts";
-export type { SelectRootProps } from "./select-parts";

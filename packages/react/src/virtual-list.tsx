@@ -175,5 +175,3 @@ export function createVirtualListController(): Controller<VirtualListApi> {
   return createController<VirtualListApi>();
 }
 
-export { VirtualListRoot, VirtualListRows, VirtualListSpacer } from "./virtual-list-parts";
-export type { VirtualListRootProps, VirtualListRowsProps } from "./virtual-list-parts";

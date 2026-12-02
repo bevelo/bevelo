@@ -549,5 +549,3 @@ export function WaterfallMark({
   });
 }
 
-export { WaterfallContainer, WaterfallItem, WaterfallSpacer } from "./waterfall-parts";
-export type { WaterfallRootProps } from "./waterfall-parts";

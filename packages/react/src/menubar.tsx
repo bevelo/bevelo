@@ -158,5 +158,3 @@ export function createMenubarController(): Controller<PrimitiveMenubarApi> {
   return createController<PrimitiveMenubarApi>();
 }
 
-export { MenubarRoot, MenubarMenuTrigger, MenubarSurface } from "./menubar-parts";
-export type { MenubarRootProps } from "./menubar-parts";

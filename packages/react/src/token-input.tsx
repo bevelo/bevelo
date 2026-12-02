@@ -5,7 +5,7 @@ import { createContext, createElement, Fragment, useCallback, useContext, useMem
 import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
-import { nodeText } from "./compound/_helpers";
+import { nodeText } from "./compound-helpers";
 import { tokenInputPrimitive } from "@bevelo/core/primitives/token-input";
 import type {
   PrimitiveToken,
@@ -602,5 +602,3 @@ export function TokenInputTokenRemove({
   return usePart(ctx.handle as never, "input-token-remove", { ...rest, children: children ?? "\u00d7" }, undefined, { index });
 }
 
-export { TokenInputRoot, TokenInputInputToken, TokenInputInputTokenRemove, TokenInputInput, TokenInputInputEditor } from "./token-input-parts";
-export type { TokenInputRootProps } from "./token-input-parts";
