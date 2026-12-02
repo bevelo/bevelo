@@ -19,7 +19,7 @@ import type { Experiment } from "../types";
 //     translate3d(0,0,0), so the only moment they can contest is a drag that
 //     is still moving when the exit's scale starts — a held pointer after the
 //     threshold writes identity over the scale for a frame or two, then the
-//     stage's next sample wins. The reference composes both through one value
+//     stage's next sample wins. framer-motion composes both through one value
 //     graph; this bridge has two writers and says so rather than hiding it.
 
 interface Notice {

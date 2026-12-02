@@ -4,7 +4,7 @@ import type { Experiment } from "../types";
 
 // motion.create() wraps a host component so it animates through the same
 // compat pipeline as motion.div — ref, style and children forward to the
-// host's DOM node. m.* is the LazyMotion-era alias for the same proxy.
+// host's DOM node. m.* is the same proxy under LazyMotion's name.
 
 interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   readonly label: string;

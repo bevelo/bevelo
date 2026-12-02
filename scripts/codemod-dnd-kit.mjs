@@ -559,7 +559,7 @@ for (const file of files) {
   let introducedTransformCss = false;
   let callShapes = false;
 
-  /** The call shapes and payloads that changed, applied to both the real text and the reference copy. */
+  /** The call shapes and payloads that changed, applied to both the real text and the comparison copy. */
   const rewriteBody = (source, record) => {
     let out = source;
     if (out.includes("CSS.Transform.toString")) {

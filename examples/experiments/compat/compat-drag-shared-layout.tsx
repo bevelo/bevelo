@@ -7,7 +7,7 @@ import type { Experiment } from "../types";
 // shared layoutId; drag it across the midpoint and it "becomes" the other
 // half's element — the box un-mounts on one side and mounts on the other,
 // and the layoutId registry hands it the box it left so the arrival inverts
-// from there (plus the reference's cross-fade, which this bridge does paint).
+// from there (plus framer-motion's cross-fade, which this bridge does paint).
 //
 // Two adaptations the bridge forces, stated because they change the mechanism:
 //   - The source flips on onLayoutMeasure (= onProjectionUpdate), which fires
@@ -17,13 +17,13 @@ import type { Experiment } from "../types";
 //     (mid-drag, while the pointer is still down), different instrument. The
 //     callback stays on the element as the measured-box readout.
 //   - The source's dragConstraints={{top:0,left:0,right:0,bottom:0}} +
-//     dragElastic={1} was the reference's way of saying "free drag": elastic 1
+//     dragElastic={1} was framer-motion's way of saying "free drag": elastic 1
 //     passes overshoot through untouched. The drag here is simply
 //     unconstrained — the demo's point is the hand-off, not the constraint
 //     maths.
 //   - After the flip the pointer is still down but the new element was never
 //     pressed, so the drag ends with the swap — re-press to bring it back,
-//     which is also what the reference does.
+//     which is also what framer-motion does.
 
 function fmt(rect: LayoutSnapshot["rect"]): string {
   return (

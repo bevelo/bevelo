@@ -11,7 +11,7 @@ import type { Experiment } from "../types";
 //   - The FLIP itself is a fixed 180ms settle in this bridge; a `transition`
 //     prop on a layout element still drives its animate targets (the parent's
 //     borderRadius, the child's own tracks) but does not retime the box
-//     inversion, so the reference's `delay: 0.5` on the avatar and the
+//     inversion, so framer-motion's `delay: 0.5` on the avatar and the
 //     per-property x/y map are carried over as written and simply do not
 //     reach the flip.
 //   - onLayoutMeasure is read into a DOM node, not React state: the callback
@@ -142,7 +142,7 @@ function DelayChildrenPanel(): JSX.Element {
       </div>
       <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
         Both boxes FLIP on the same commit; the parent's corners round off through the stage
-        while the avatar grows. The child's <code>delay: 0.5</code> shaped the reference's
+        while the avatar grows. The child's <code>delay: 0.5</code> shaped framer-motion's
         projection timing — this bridge's inversion is a fixed 180ms, so it lands with the
         parent.
       </div>
@@ -212,7 +212,7 @@ function SeparateChildrenPanel(): JSX.Element {
         ball <span data-slot="lm-separate-ball-measure" ref={ballMeasure} />
       </div>
       <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-        The reference gave x and y their own curves so the box would arrive as a slide plus a
+        framer-motion gave x and y their own curves so the box would arrive as a slide plus a
         grow; here the per-property map is accepted but the FLIP settles both axes on one
         180ms curve — the readouts still show each commit's measured box.
       </div>

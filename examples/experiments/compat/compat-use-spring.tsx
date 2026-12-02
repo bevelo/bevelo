@@ -10,18 +10,18 @@ import type { Experiment } from "../types";
 // read as one comparison (values, imperative writes, renders).
 //
 // Adaptations the bridge forces, stated because they change the spelling:
-//   - useSpring takes a facade SOURCE here, not a number: the reference's
+//   - useSpring takes a facade SOURCE here, not a number: framer-motion's
 //     useSpring(0).set(v) lands instantly on a facade — set() has no physics —
 //     so the pointer panel keeps a target MotionValue and springs off it.
 //   - The drag panel's useTransform(dragX, v => `${v}%`) produced a string
 //     facade; useTransform here is numeric-only, so the springs chase the px
 //     deltas directly. Same trailing read, honest units.
-//   - useSpring's config is stiffness/damping/mass only; the reference's
+//   - useSpring's config is stiffness/damping/mass only; framer-motion's
 //     restDelta/restSpeed live on transition bags, so the rerender panel's
 //     animate() transition keeps them and the hook bags drop them.
 //   - frame.postRender is not exported; the rerender panel batches with rAF,
 //     the same after-paint slot.
-//   - The reference's panels are fullscreen, so clientX IS the target. These
+//   - framer-motion's panels are fullscreen, so clientX IS the target. These
 //     are gallery panels: both imperative panels measure against their own
 //     box, which is what the source's offsetLeft math already did for one.
 
@@ -112,7 +112,7 @@ function PointerPanel(): JSX.Element {
   const targetY = useMotionValue(0);
   const x = useSpring(targetX, HOOK_SPRING);
   const y = useSpring(targetY, HOOK_SPRING);
-  // The reference calls x.set() on the spring itself; a facade's set() lands
+  // framer-motion calls x.set() on the spring itself; a facade's set() lands
   // instantly, so the writes go to the target the spring is chasing.
   const onMove = useRef((event: MouseEvent) => {
     const el = ref.current;
@@ -201,7 +201,7 @@ function Demo(): JSX.Element {
       <p className="muted">
         Three spellings of "follow a moving value on a spring": <code>_dragX/_dragY</code> readouts
         into <code>useSpring</code> facades in <code>style</code>, an imperative target written from a
-        window listener, and plain state through <code>animate</code> — the reference's useSpring
+        window listener, and plain state through <code>animate</code> — framer-motion's useSpring
         example with the value-graph parts translated to facades.
       </p>
     </div>

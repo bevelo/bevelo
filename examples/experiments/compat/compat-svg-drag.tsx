@@ -6,13 +6,13 @@ import type { Experiment } from "../types";
 // Drag inside SVG, two coordinate stories at once — the Drag-svg and
 // Drag-svg-viewbox examples from the motion repo.
 //
-// The reference wraps its mismatched-viewBox demo in
+// framer-motion wraps its mismatched-viewBox demo in
 // MotionConfig transformPagePoint={transformViewBoxPoint(svgRef)} so pointer
 // px become viewBox units before the drag math sees them. This bridge reads
 // the ancestor <svg>'s viewBox itself: the drag keeps pointer truth in px and
 // only the transform write converts into user units, so a translate lands
 // under the pointer either way — no MotionConfig needed. The honest
-// difference is units: dragConstraints here are pointer px (the reference's
+// difference is units: dragConstraints here are pointer px (framer-motion's
 // were viewBox units), so the viewBox panel's ±40-unit box is written as
 // ±120px at this render scale.
 
@@ -160,7 +160,7 @@ function Demo(): JSX.Element {
         <code>motion.circle drag</code> works on SVG children: pointer deltas stay in client px
         and the transform write scales them into viewBox units, so the element tracks the
         pointer at any render size. <code>dragConstraints</code> bounds are px here — the
-        viewBox panel's ±120px is the reference's ±40 units at 3 px/unit — and{" "}
+        viewBox panel's ±120px is framer-motion's ±40 units at 3 px/unit — and{" "}
         <code>_dragX/_dragY</code> report the constrained px offset for readouts.
       </p>
     </div>

@@ -8,7 +8,7 @@ import type { Experiment } from "../types";
 // animate of their own, and the parent's transition prop fans them out with
 // staggerChildren/delayChildren.
 //
-// This simplified demo intentionally omits the reference's when/staggerDirection
+// This simplified demo intentionally omits framer-motion's when/staggerDirection
 // choreography and runs the slide with the items. Both fields are now supported;
 // the unmodified official example is registered alongside these experiments.
 // The stagger itself sits on the parent's transition prop rather than inside

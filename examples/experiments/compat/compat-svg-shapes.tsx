@@ -5,7 +5,7 @@ import type { Experiment } from "../types";
 // Motion's "Path drawing" example: twelve primitives, three repeating motifs, one draw-on
 // animation each, staggered by the number each element carries.
 //
-// The container is the bare one the reference renders — a div and the svg, nothing else.
+// The container is the bare one framer-motion renders — a div and the svg, nothing else.
 // The gallery supplies the frame around it (and its own Replay), so an example that grows a
 // toolbar here would be showing chrome twice.
 //
@@ -25,7 +25,7 @@ import type { Experiment } from "../types";
 const STEP_S = 0.5;
 const DRAW_S = 1.5;
 
-/** The reference's static shape style, kept as style (not attributes) exactly as it is there. */
+/** framer-motion's static shape style, kept as style (not attributes) exactly as it is there. */
 const shapeStyle = {
   strokeWidth: 10,
   strokeLinecap: "round",
@@ -68,7 +68,7 @@ type ShapeProps = ShapeCommon & Geometry;
 function Shape(props: ShapeProps): JSX.Element {
   const { color, custom, ...geometry } = props;
   const pathLength = useMotionValue(0);
-  // The reference's derivation: opacity is a reading of the draw, not its own timeline.
+  // framer-motion's derivation: opacity is a reading of the draw, not its own timeline.
   // 0.1 rather than 0.3 of the way through so the colour is on screen by the first frames.
   const opacity = useTransform(pathLength, [0, 0.1], [0, 1]);
 

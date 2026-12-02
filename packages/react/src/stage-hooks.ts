@@ -287,7 +287,7 @@ function bindValueTrack(name: string, initial: number | string, intent: () => St
  * resolved policy source. Tween and keyframes policies carry both; a spring
  * has neither (it is a curve, not a timetable), so a spring-animated
  * property falls back to the engine's default keyframes duration — the same
- * answer the reference gives a spring transition on a keyframe target.
+ * answer framer-motion gives a spring transition on a keyframe target.
  */
 export function stageKeyframeTiming(
   policy: Policy | ResolvedPolicy | undefined,

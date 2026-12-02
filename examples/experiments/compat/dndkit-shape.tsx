@@ -21,7 +21,7 @@ import type { Experiment } from "../types";
 // active row's `transform` is the drag delta while the drag is live, and null again the
 // moment the drop commits, because the settling phase belongs to the overlay's flight.
 //
-// The DragOverlay is the reference's own pattern: the source row dims through `isDragging`
+// The DragOverlay is dnd-kit's own pattern: the source row dims through `isDragging`
 // (which stays true for the whole drop AND return flight), and the portalled ghost is the
 // visual that flies to the committed home on drop — or back to its origin on Escape.
 // pointercancel (a touch scrolling away, a system gesture) takes the same return flight;
@@ -70,7 +70,7 @@ function Demo(): JSX.Element {
   const onDragEnd = (event: DndDragEvent): void => {
     // The engine reports the order it would produce; a sortable host adopts it.
     // dnd-kit hosts recompute this from over.id and arrayMove — order is this
-    // bridge's one addition over the reference's event shape (GAPS.22).
+    // bridge's one addition over dnd-kit's event shape (GAPS.22).
     if (event.order.length > 0) setItems([...event.order]);
     setOver(undefined);
   };

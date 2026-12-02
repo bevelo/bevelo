@@ -11,7 +11,7 @@ import type { Experiment } from "../types";
 // bounceStiffness/bounceDamping) and it snaps back to centre.
 //
 // Faithful to the source now that the bridge's elastic mixes overshoot like
-// the reference (elastic 1 = free drag) instead of saturating at a pixel cap.
+// framer-motion (elastic 1 = free drag) instead of saturating at a pixel cap.
 
 function Demo(): JSX.Element {
   const [activeDirection, setActiveDirection] = useState<"x" | "y" | null>(null);

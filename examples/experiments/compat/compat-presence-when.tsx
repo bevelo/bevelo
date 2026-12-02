@@ -6,13 +6,13 @@ import type { Experiment } from "../types";
 // `when: "beforeChildren"` orchestration — the one field the earlier
 // presence experiments had to leave out.
 //
-// The reference puts the orchestration inside the variant bag
+// framer-motion puts the orchestration inside the variant bag
 // (listVariants.open.transition = { delayChildren: stagger(1), when:
 // "beforeChildren" }). This bridge reads orchestration from the parent's
 // `transition` PROP — that is where variant context inherits it — so the
 // ul's prop carries duration + when + delayChildren + staggerChildren, and
 // the variant bags stay pure targets. The plain 0.7 below is a demo-paced
-// stand-in for the reference's stagger(1); the stagger() helper now exists too.
+// stand-in for framer-motion's stagger(1); the stagger() helper now exists too.
 //
 // This simplified demo predates full afterChildren and variant propagation.
 // It deliberately keeps explicit per-item exit/initial labels and a simultaneous
@@ -104,7 +104,7 @@ function Demo(): JSX.Element {
         Enter: the <code>ul</code> fades over its own 1s while every child waits it out —{" "}
         <code>when: &quot;beforeChildren&quot;</code> makes each adopted child start only after
         the parent's travel, then <code>delayChildren</code> +{" "}
-        <code>index × staggerChildren</code> fan them out. Exit: the reference wanted the
+        <code>index × staggerChildren</code> fan them out. Exit: framer-motion wanted the
         children to lead and the container to follow. This simplified demo keeps the items
         simultaneous instead; the official fixture exercises the full afterChildren sequence.
       </p>

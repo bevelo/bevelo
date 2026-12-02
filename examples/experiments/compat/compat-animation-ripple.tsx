@@ -7,7 +7,7 @@ import type { Experiment } from "../types";
 // then it drops, shrinks and dims, pulsing forever (repeat: Infinity,
 // repeatType: "reverse").
 //
-// The reference drives this with a per-cell useAnimation whose start()
+// framer-motion drives this with a per-cell useAnimation whose start()
 // carries a transition object; per-call transition overrides remain refused.
 // This demo therefore remounts the grid per click (key={generation}) and lets
 // each cell's own transition prop carry the delay its distance earned — same wave,

@@ -11,7 +11,7 @@ import type { Experiment } from "../types";
 //   - `custom` is refused, so the tick's `pressed: (isChecked) => ...` dynamic
 //     variant is gone.
 //   - Gesture variant labels resolve against the element's OWN bag (GAPS.7):
-//     the reference's whileHover/whileTap on the <svg> would never reach the
+//     framer-motion's whileHover/whileTap on the <svg> would never reach the
 //     paths, so they live on the box path — the only child with hover/pressed
 //     entries.
 //   - `pathLength` as an animated channel needs the element's getTotalLength(),
@@ -46,7 +46,7 @@ const TICK_DRAWN = "M 0 128.666 L 128.658 257.373 L 341.808 0";
 const TICK_COLLAPSED = "M 0 128.666 L 0 128.666 L 0 128.666";
 
 // The tick: `d` morphs on a slower clock while `opacity` runs a shorter one —
-// the reference's useTransform(pathLength, [0.1, 0.3], [0, 1]) approximation,
+// framer-motion's useTransform(pathLength, [0.1, 0.3], [0, 1]) approximation,
 // opacity saturating a third of the way through the draw in both directions.
 const TICK_VARIANTS = {
   checked: {

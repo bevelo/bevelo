@@ -112,19 +112,19 @@
   }
 }
 
-/* Path drawing: the reference page's own dark canvas.
+/* Path drawing: the dark canvas of framer-motion's example page.
    
    examples.motion.dev renders this example inside `#page-container[data-scheme="blue"]`,
    which is not a card on a default background — it is a dark room with a faint blue dot
    grid, and the twelve strokes are drawn on it. The gallery's stage is a light surface, so
-   the example brings the reference's canvas with it rather than asking the gallery to
+   the example brings framer-motion's canvas with it rather than asking the gallery to
    repaint itself; everything here is scoped to this one experiment.
 
-   Values read from the reference stylesheet: --background #0c0d11, dots rgba(96,165,250,.12)
+   Values read from the framer-motion example stylesheet: --background #0c0d11, dots rgba(96,165,250,.12)
    at 1px on a 20px grid, and the 60% vertical fade that keeps the dots off the lower third.
 
    The negative margin and matching padding cancel the stage's own 25px inset, so the dark
-   room reaches the stage edges the way #sandbox does in the reference. Without it the light
+   room reaches the stage edges the way #sandbox does on framer-motion's example page. Without it the light
    gallery surface shows as a frame around the example, which is the white border this rule
    exists to remove. */
 @scope ([data-example="compat-svg-shapes"]) {

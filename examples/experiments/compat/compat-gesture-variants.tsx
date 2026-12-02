@@ -13,7 +13,7 @@ import type { Experiment } from "../types";
 // and opacity rest at 1, everything else at 0), so every colour a gesture
 // animates also appears in the `rest` variant; and gesture labels resolve
 // against the element's own bag — a parent's whileTap does not reach its
-// children the way the reference's variant propagation does (GAPS.7).
+// children the way framer-motion's variant propagation does (GAPS.7).
 
 const FRUITS = [
   { name: "Apple", color: "#4ade80" },
