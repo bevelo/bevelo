@@ -1,6 +1,6 @@
 <script lang="ts">
   import { createAttributePreference, memoryStorage } from "@bevelo/core";
-  import { usePreference } from "../src/preferences.svelte";
+  import { usePreference } from "../src/preferences.svelte.js";
 
   const preference = createAttributePreference({
     key: "svelte-files-view",

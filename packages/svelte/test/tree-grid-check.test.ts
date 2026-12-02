@@ -4,6 +4,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import TreeGrid from "../src/tree-grid.svelte";
+import RefuseHarness from "./tree-grid-refuse-harness.svelte";
 import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 
 const apps: Array<Record<string, never>> = [];
@@ -16,10 +17,10 @@ afterEach(async () => {
   document.body.innerHTML = "";
 });
 
-function mountGrid(props: Record<string, unknown>): HTMLDivElement {
+function mountGrid(props: Record<string, unknown>, component: unknown = TreeGrid): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(TreeGrid, { target, props }) as never);
+  apps.push(mount(component as typeof TreeGrid, { target, props }) as never);
   flushSync();
   return target;
 }
@@ -138,9 +139,9 @@ describe("svelte tree-grid", () => {
     expect(document.activeElement).toBe(row(host, "readme"));
   });
 
-  it("lets controlled expanded win over the item flag", () => {
+  it("lets a refused expansion win over the item flag", () => {
     const onExpandedChange = vi.fn<(ids: string[]) => void>();
-    const host = mountGrid({ columns: COLUMNS, items: ITEMS, expanded: [], onExpandedChange });
+    const host = mountGrid({ columns: COLUMNS, items: ITEMS, onExpandedChange }, RefuseHarness);
     expect(row(host, "docs")?.getAttribute("aria-expanded")).toBe("false");
     click(twisty(host, "docs"));
     expect(onExpandedChange).toHaveBeenLastCalledWith(["docs"]);

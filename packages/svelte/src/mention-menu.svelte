@@ -1,3 +1,29 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { MentionItem, PrimitiveMentionMenuOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** One suggestion row's state, as the `item` snippet receives it. */
+  export interface MentionMenuItemState {
+    readonly index: number;
+    readonly highlighted: boolean;
+    readonly disabled: boolean;
+  }
+
+  /** Props for `MentionMenu`. `text` is bindable. */
+  export interface MentionMenuProps
+    extends PrimitiveProps<
+      PrimitiveMentionMenuOptions,
+      {
+        /** Renders a suggestion's content in place of its label text. */
+        item?: Snippet<[MentionItem, MentionMenuItemState]> | undefined;
+        /** Text shown when no suggestion matches. */
+        emptyText?: string | Snippet | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `MentionMenu` on the headless path: the primitive
   // owns the trigger detection, the filter machine and the text commits; the
@@ -5,35 +31,31 @@
   // rows. Text flows both ways: a commit token writes the machine's text into
   // the field, a controlled host text writes back into the machine.
   import { mentionMenuPrimitive } from "@bevelo/core";
-  import type { Child } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
-  const EMPTY_ITEMS: readonly never[] = [];
+  let { text = $bindable(), item, emptyText = "No matches", ...rest }: MentionMenuProps = $props();
 
-  let {
-    defaultText = undefined, trigger = undefined, items = EMPTY_ITEMS,
-    disabled = undefined, label = undefined, placeholder = undefined,
-    field = undefined, status = "", text = undefined, id = undefined,
-    filter = undefined, insert = undefined,
-    ontextchange = undefined, onselect = undefined, onopenchange = undefined,
-    onTextChange = undefined, onSelect = undefined, onOpenChange = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
+  const split = $derived(splitOptions(mentionMenuPrimitive, rest));
+  const textBound = bound(text);
 
   const _uid = $props.id();
-  const handle = usePrimitive(mentionMenuPrimitive, () => ({
-    defaultText, trigger, items, disabled, label, placeholder, field, status, text, id,
-    filter, insert,
-    onTextChange: onTextChange ?? ontextchange,
-    onSelect: onSelect ?? onselect,
-    onOpenChange: onOpenChange ?? onopenchange,
-  } as never), _uid);
+  const handle = usePrimitive(mentionMenuPrimitive, () => {
+    const report = split.options.onTextChange;
+    return {
+      ...split.options,
+      text: textBound.option(text),
+      defaultText: text ?? split.options.defaultText,
+      onTextChange: (next: string) => {
+        textBound.reported(next);
+        text = next;
+        report?.(next);
+      },
+    };
+  }, _uid);
 
-  const api = handle.api as unknown as {
-    entries(): readonly { item: { id: string; label: string; description?: string; icon?: Child } }[];
-    sections(): readonly { group?: string; options: readonly { index: number }[] }[];
-  };
+  const api = handle.api;
 
   const root = $derived(handle.part("root"));
   const input = $derived(handle.part("input"));
@@ -50,18 +72,18 @@
     handle.revision;
     return api.sections();
   });
-  const fieldTag = $derived(field === "input" ? "input" : "textarea");
+  const fieldTag = $derived(split.options.field === "input" ? "input" : "textarea");
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if input}
-      <svelte:element this={fieldTag} use:bindPartAction={{ handle: handle as never, name: "input", revision: handle.revision }} {...partProps(input, { onchange: () => {} })}></svelte:element>
+      <svelte:element this={fieldTag} use:bindPartAction={{ handle, name: "input", revision: handle.revision }} {...partProps(input, { onchange: () => {} })}></svelte:element>
     {/if}
     {#if panel}
-      <svelte:element this={panel.tag} use:portal use:bindPartAction={{ handle: handle as never, name: "panel", revision: handle.revision }} {...partProps(panel)}>
-        {#if statusPart}<svelte:element this={statusPart.tag} {...partProps(statusPart)}>{status === "" ? "" : status as string}</svelte:element>{/if}
-        {#if emptyPart}<svelte:element this={emptyPart.tag} {...partProps(emptyPart)}>No matches</svelte:element>{/if}
+      <svelte:element this={panel.tag} use:portal use:bindPartAction={{ handle, name: "panel", revision: handle.revision }} {...partProps(panel)}>
+        {#if statusPart}<svelte:element this={statusPart.tag} {...partProps(statusPart)}>{split.options.status ?? ""}</svelte:element>{/if}
+        {#if emptyPart}<svelte:element this={emptyPart.tag} {...partProps(emptyPart)}>{#if typeof emptyText === "function"}{@render emptyText()}{:else}{emptyText}{/if}</svelte:element>{/if}
         {#if listPart}
           <svelte:element this={listPart.tag} {...partProps(listPart)}>
             {#each sections as section, sectionIndex ("section:" + sectionIndex)}
@@ -78,7 +100,8 @@
                     {@const labelNode = handle.part("label", address)}
                     {@const hint = handle.part("hint", address)}
                     {#if itemPart}
-                      <svelte:element this={itemPart.tag} use:bindPartAction={{ handle: handle as never, name: "item", address, revision: handle.revision }} {...partProps(itemPart)}>{#if iconPart && entry.item.icon !== undefined}<svelte:element this={iconPart.tag} {...partProps(iconPart)}><Describe node={entry.item.icon} /></svelte:element>{/if}{#if labelNode}<svelte:element this={labelNode.tag} {...partProps(labelNode)}>{entry.item.label}</svelte:element>{:else}{entry.item.label}{/if}{#if hint}<svelte:element this={hint.tag} {...partProps(hint)}>{entry.item.description ?? ""}</svelte:element>{/if}</svelte:element>
+                      {@const itemState = itemPart.state as unknown as MentionMenuItemState}
+                      <svelte:element this={itemPart.tag} use:bindPartAction={{ handle, name: "item", address, revision: handle.revision }} {...partProps(itemPart)}>{#if iconPart && entry.item.icon !== undefined}<svelte:element this={iconPart.tag} {...partProps(iconPart)}><Describe node={entry.item.icon} /></svelte:element>{/if}{#if labelNode}<svelte:element this={labelNode.tag} {...partProps(labelNode)}>{#if item}{@render item(entry.item, itemState)}{:else}{entry.item.label}{/if}</svelte:element>{:else if item}{@render item(entry.item, itemState)}{:else}{entry.item.label}{/if}{#if hint}<svelte:element this={hint.tag} {...partProps(hint)}>{entry.item.description ?? ""}</svelte:element>{/if}</svelte:element>
                     {/if}
                   {/if}
                 {/each}

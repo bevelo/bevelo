@@ -1,31 +1,54 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { Child, PrimitiveResizableOptions, ResizablePanel } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** One panel, as the `panel` snippet receives it. */
+  export interface ResizablePanelState {
+    readonly panel: ResizablePanel;
+    readonly index: number;
+  }
+
+  /** Props for `Resizable`. Sizes are reported through `onResize`; the primitive has no controlled layout. */
+  export interface ResizableProps
+    extends PrimitiveProps<
+      PrimitiveResizableOptions,
+      {
+        /** Renders a panel's content; the matching `children` entry when left out. */
+        panel?: Snippet<[ResizablePanelState]> | undefined;
+        /** Panel content as a description list, one entry per panel. */
+        children?: readonly Child[] | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Resizable` on the headless path: the primitive owns
   // the layout machine; the dom probes measure and settle drags; Svelte owns
-  // the panels. Panel content is the host's snippet, dealt by index.
+  // the panels. Panel content is the host's snippet, or its description list
+  // dealt by index.
   import { resizablePrimitive } from "@bevelo/core";
-  import type { Snippet } from "svelte";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import Describe from "./describe.svelte";
 
-  const EMPTY_PANELS: readonly never[] = [];
+  const EMPTY_PANELS: readonly ResizablePanel[] = [];
 
-  let {
-    direction = undefined, panels = EMPTY_PANELS, disabled = undefined,
-    label = undefined, id = undefined, children = undefined,
-    onresize = undefined, onResize = undefined, ...rest
-  }: Record<string, unknown> & { children?: Snippet | readonly Snippet[] } = $props();
+  let { panel: panelSnippet, children, ...rest }: ResizableProps = $props();
 
+  const split = $derived(splitOptions(resizablePrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(resizablePrimitive, () => ({
-    direction, panels, disabled, label,
-    onResize: onResize ?? onresize,
-  } as never), _uid);
+    ...split.options,
+    panels: split.options.panels ?? EMPTY_PANELS,
+  }), _uid);
 
   const root = $derived(handle.part("root"));
-  const panelList = $derived(panels as readonly { id: string }[]);
+  const panelList = $derived(split.options.panels ?? EMPTY_PANELS);
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, { ...rest, ...(id !== undefined ? { id } : {}) })}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
     {#each panelList as panel, index (panel.id)}
       {#if index > 0}
         {@const separator = handle.part("handle", { index: index - 1 })}
@@ -33,7 +56,7 @@
       {/if}
       {@const panelPart = handle.part("panel", { index })}
       {#if panelPart}
-        <svelte:element this={panelPart.tag} {...partProps(panelPart)}></svelte:element>
+        <svelte:element this={panelPart.tag} {...partProps(panelPart)}>{#if panelSnippet}{@render panelSnippet({ panel, index })}{:else if children !== undefined && children[index] !== undefined}<Describe node={children[index]} />{/if}</svelte:element>
       {/if}
     {/each}
   </svelte:element>

@@ -16,9 +16,8 @@
   let open = $state(false);
   let log = $state("nothing has happened yet");
 
-  function changed(next: boolean, reason: string): void {
-    open = next;
-    log = "onOpenChange(" + next + ", " + reason + ")";
+  function changed(next: boolean, details: { readonly reason: string }): void {
+    log = "onOpenChange(" + next + ", " + details.reason + ")";
   }
 </script>
 
@@ -27,7 +26,7 @@
     <button type="button" onclick={() => (open = true)}>Open settings</button>
   </div>
   <Dialog
-    {open}
+    bind:open
     label="Settings"
     description="These changes apply to this document only."
     children={body}

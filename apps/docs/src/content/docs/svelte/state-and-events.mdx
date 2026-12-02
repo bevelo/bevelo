@@ -1,6 +1,6 @@
 ---
 title: State and events
-description: Snippet children moved into the content slot, event aliases, the generic composition parts, and which grouping component to use.
+description: Event aliases, snippet children, the generic composition parts, bindable state, typed props and custom rows.
 ---
 
 Every wrapper composes the same headless surface: `usePrimitive` creates the instance from the props getter, each part renders as a Svelte element carrying `partProps(part, rest)`, and state changes re-read the parts through the handle's revision. Svelte owns every node; the primitive owns attributes and listeners. Destroying the component disposes the instance.
@@ -62,4 +62,46 @@ React is the adapter with a different composition API: its Menu, Popover, Dialog
 
 ## Controlled or uncontrolled
 
-An overlay or input is uncontrolled by default: it keeps its own value and reports changes through its callback. Pass the value prop (`open`, `value`, `checked`) and that prop becomes the truth — the component reports every request but renders only what you pass back, so a handler that ignores the write freezes it.
+An overlay or input keeps its own value when you pass nothing, and reports changes through its callback. Its state prop (`open`, `value`, `checked`, `pressed`, `page`, `expanded`) is bindable, so `bind:` keeps your variable and the component in step, and the callback still fires once per change:
+
+```svelte
+<script lang="ts">
+  import { Dialog, Select, Switch } from "@bevelo/svelte";
+
+  let open = $state(false);
+  let fruit = $state<string | string[] | null | undefined>("apple");
+  let wifi = $state(true);
+</script>
+
+<Switch bind:checked={wifi} label="Wi-Fi" onChange={(on) => console.log(on)} />
+<Select bind:value={fruit} label="Fruit" options={[{ value: "apple", label: "Apple" }]} />
+<Dialog bind:open label="Settings">…</Dialog>
+```
+
+A plain `value={x}` is a starting value the component writes back to. To decide every change yourself, use a function binding: the getter is the truth and the setter may refuse.
+
+```svelte
+<Switch bind:checked={() => locked, (next) => { if (allowed) locked = next; }} />
+```
+
+## Typed props
+
+Every component exports its props interface (`SwitchProps`, `SelectProps`, …) from `@bevelo/svelte` and from its subpath. Each interface holds every option the component's primitive declares, the lowercase spelling of each event (`onchange` beside `onChange`), the component's own props, and the HTML attributes of the element the rest spread onto. A misspelled prop or a wrong type is a type error in `svelte-check`.
+
+```ts
+import type { ComponentProps } from "svelte";
+import { Switch, type SwitchProps } from "@bevelo/svelte";
+
+const props: SwitchProps = { checked: true, label: "Wi-Fi" };
+type Same = ComponentProps<typeof Switch>;
+```
+
+## Custom rows and text
+
+Components that render items from data take an `item` snippet (some also take `cell`, `header`, `panel` or `day`). It receives the item and its part state and renders inside the part, so the attributes and keyboard behaviour stay the kit's. Built-in text and glyphs (`emptyText`, `checkmark`, `clearIcon`, `closeIcon`, `previousLabel`) are props with English defaults.
+
+```svelte
+<Select options={fruits} label="Fruit">
+  {#snippet item(option)}<strong>{option.label}</strong>{/snippet}
+</Select>
+```

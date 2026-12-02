@@ -1,30 +1,30 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { PrimitivePart, ToolbarButtonItem, ToolbarItem, ToolbarLinkItem } from "@bevelo/core";
+
+  /** Props for the internal `ToolbarItemNode`. */
+  export interface ToolbarItemNodeProps {
+    /** The entry this node renders. */
+    item: ToolbarItem;
+    /** Looks up the toolbar's part for an entry kind and value. */
+    partOf: (name: string, scope: string) => PrimitivePart | undefined;
+    /** Renders a button's or link's label, after its icon. */
+    label?: Snippet<[ToolbarButtonItem | ToolbarLinkItem]> | undefined;
+  }
+</script>
+
 <script lang="ts">
   // One toolbar item, recursive through groups: a group's children are more
   // toolbar items, rendered by this same component.
   import ToolbarItemNode from "./toolbar-item.svelte";
   import Describe from "./describe.svelte";
-  import { partProps } from "./headless.svelte";
-  import type { Child } from "@bevelo/core";
+  import { partProps } from "./headless.svelte.js";
 
-  let {
-    item,
-    partOf,
-  }: {
-    item: {
-      value: string;
-      kind?: string;
-      label?: string;
-      icon?: readonly Child[];
-      items?: readonly never[];
-    };
-    partOf: (name: string, scope: string) => { tag: string; attrs: Record<string, unknown>; on: Record<string, unknown> } | undefined;
-  } = $props();
+  let { item, partOf, label }: ToolbarItemNodeProps = $props();
 
-  const kind = $derived(item.kind ?? "button");
-  const part = $derived(partOf(kind, item.value));
-  const content = $derived([...(item.icon ?? []), item.label ?? ""] as Child[]);
+  const part = $derived(partOf(item.kind ?? "button", item.value));
 </script>
 
 {#if part}
-  <svelte:element this={part.tag} {...partProps(part as never)}>{#if item.kind === "group"}{#each item.items ?? [] as child (child.value)}<ToolbarItemNode item={child} {partOf} />{/each}{:else if item.kind !== "separator" && item.kind !== "input"}{#each content as child}<Describe node={child} />{/each}{/if}</svelte:element>
+  <svelte:element this={part.tag} {...partProps(part)}>{#if item.kind === "group"}{#each item.items as child (child.value)}<ToolbarItemNode item={child} {partOf} {label} />{/each}{:else if item.kind === undefined || item.kind === "button" || item.kind === "link"}{#each item.icon ?? [] as child}<Describe node={child} />{/each}{#if label}{@render label(item)}{:else}{item.label}{/if}{/if}</svelte:element>
 {/if}

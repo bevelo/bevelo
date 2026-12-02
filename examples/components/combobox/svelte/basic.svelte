@@ -15,14 +15,10 @@
     { value: "cherry", label: "Cherry" },
     { value: "durian", label: "Durian", disabled: true },
   ];
-  let value = $state("banana");
-
-  function changed(next: string): void {
-    value = next;
-  }
+  let value = $state<string | undefined>("banana");
 </script>
 
 <div class="stack">
-  <Combobox label="Fruit" defaultValue="banana" {options} onValueChange={changed} />
-  <p class="muted" data-log>value: {value}</p>
+  <Combobox label="Fruit" bind:value {options} />
+  <p class="muted" data-log>value: {value ?? ""}</p>
 </div>

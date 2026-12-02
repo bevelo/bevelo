@@ -10,17 +10,9 @@
 
   let narrow = $state(15);
   let wide = $state(15);
-
-  function narrowChanged(next: number): void {
-    narrow = next;
-  }
-
-  function wideChanged(next: number): void {
-    wide = next;
-  }
 </script>
 
 <div class="stack">
-  <Pagination {narrow} pageCount={30} siblingCount={0} onPageChange={narrowChanged} />
-  <Pagination {wide} pageCount={30} siblingCount={2} onPageChange={wideChanged} />
+  <Pagination bind:page={narrow} pageCount={30} siblingCount={0} />
+  <Pagination bind:page={wide} pageCount={30} siblingCount={2} />
 </div>

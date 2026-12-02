@@ -155,6 +155,8 @@ describe("Svelte missing components behavioral suite", () => {
     const nextBtn = carousel.querySelector<HTMLButtonElement>('[data-action="next"]');
     nextBtn?.click();
     flushSync();
+    const described = mountSvelte(Carousel, { label: "Slides", children: ["One", "Two"] });
+    expect([...described.querySelectorAll('[data-part="slide"], [aria-roledescription="slide"]')].map((slide) => slide.textContent)).toEqual(["One", "Two"]);
 
     const timeline = mountSvelte(Timeline, {
       label: "History",

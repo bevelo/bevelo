@@ -1,47 +1,60 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { Child, PrimitiveRadioItem, PrimitiveRadioOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `Radio`. `value` is bindable. */
+  export interface RadioProps
+    extends PrimitiveProps<
+      PrimitiveRadioOptions,
+      {
+        /** The host's mark inside every radio, as a description list. */
+        indicator?: readonly Child[] | undefined;
+        /** Renders a row's content inside its label-text part; the item's label when left out. */
+        item?: Snippet<[PrimitiveRadioItem]> | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Radio` on the headless path: the primitive owns the
   // selection machine and the roving tab stop; Svelte owns the rows and the
   // per-item carriers. Focus follows clicks and keys through the DOM probe —
   // the machine moves the tab stop, the probe puts the focus ring on it.
   import { radioPrimitive } from "@bevelo/core";
-  import type { Child } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
-  let {
-    value = undefined, defaultValue = undefined, disabled = undefined,
-    readOnly = undefined, invalid = undefined, orientation = undefined,
-    loop = undefined, label = undefined, indicator = undefined, items = [],
-    name = undefined, onchange = undefined, onvaluechange = undefined,
-    onChange = undefined, onValueChange = undefined, ...rest
-  }: Record<string, unknown> = $props();
+  const NO_ITEMS: readonly PrimitiveRadioItem[] = [];
 
+  let { value = $bindable(), indicator, item, ...rest }: RadioProps = $props();
+
+  const split = $derived(splitOptions(radioPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(radioPrimitive, () => ({
-    value, defaultValue, disabled, readOnly, invalid, orientation, loop, label,
-    indicator: Array.isArray(indicator) && indicator.length > 0,
-    items, name,
-    onChange: onChange ?? onchange,
-    onValueChange: onValueChange ?? onvaluechange,
-  } as never), _uid);
+  const indicatorContent = $derived(indicator !== undefined && indicator.length > 0 ? indicator : undefined);
+  const handle = usePrimitive(radioPrimitive, () => {
+    const report = split.options.onChange ?? split.options.onValueChange;
+    return {
+      ...split.options,
+      value,
+      indicator: indicatorContent !== undefined,
+      onChange: (next: string) => {
+        value = next;
+        report?.(next);
+      },
+      onValueChange: undefined,
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
-  const rows = $derived(items as readonly {
-    value: string;
-    label: string;
-    disabled?: boolean;
-    description?: string;
-    icon?: readonly Child[];
-  }[]);
-  const indicatorContent = $derived(
-    Array.isArray(indicator) && indicator.length > 0 ? (indicator as readonly Child[]) : undefined,
-  );
+  const rows = $derived(split.options.items ?? NO_ITEMS);
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
-    {#each rows as item, index (item.value)}
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+    {#each rows as row, index (row.value)}
       {@const address = { index }}
       {@const labelPart = handle.part("label", address)}
       {@const control = handle.part("radio", address)}
@@ -50,8 +63,8 @@
       {@const text = handle.part("label-text", address)}
       {@const descriptionPart = handle.part("description", address)}
       {@const input = handle.part("input", address)}
-      {#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{#if control}<svelte:element this={control.tag} {...partProps(control)}>{#if mark}<svelte:element this={mark.tag} {...partProps(mark)}>{#if indicatorContent}{#each indicatorContent as child}<Describe node={child} />{/each}{/if}</svelte:element>{/if}</svelte:element>{/if}{#if iconPart && item.icon !== undefined && item.icon.length > 0}<svelte:element this={iconPart.tag} {...partProps(iconPart)}>{#each item.icon as child}<Describe node={child} />{/each}</svelte:element>{/if}{#if text}<svelte:element this={text.tag} {...partProps(text)}>{item.label}</svelte:element>{/if}{#if descriptionPart && (item.description ?? "") !== ""}<svelte:element this={descriptionPart.tag} {...partProps(descriptionPart)}>{item.description}</svelte:element>{/if}</svelte:element>{/if}
-      <HiddenInput part={input as never} handle={handle as never} address={address} />
+      {#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{#if control}<svelte:element this={control.tag} {...partProps(control)}>{#if mark}<svelte:element this={mark.tag} {...partProps(mark)}>{#if indicatorContent}{#each indicatorContent as child}<Describe node={child} />{/each}{/if}</svelte:element>{/if}</svelte:element>{/if}{#if iconPart && row.icon !== undefined && row.icon.length > 0}<svelte:element this={iconPart.tag} {...partProps(iconPart)}>{#each row.icon as child}<Describe node={child} />{/each}</svelte:element>{/if}{#if text}<svelte:element this={text.tag} {...partProps(text)}>{#if item}{@render item(row)}{:else}{row.label}{/if}</svelte:element>{/if}{#if descriptionPart && (row.description ?? "") !== ""}<svelte:element this={descriptionPart.tag} {...partProps(descriptionPart)}>{row.description}</svelte:element>{/if}</svelte:element>{/if}
+      <HiddenInput part={input} {handle} {address} />
     {/each}
   </svelte:element>
 {/if}

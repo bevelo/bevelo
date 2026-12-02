@@ -2,6 +2,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import TimeInput from "../src/time-input.svelte";
+import BindHarness from "./time-input-bind-harness.svelte";
 
 const apps: Array<Record<string, never>> = [];
 afterEach(async () => {
@@ -9,10 +10,10 @@ afterEach(async () => {
   flushSync();
   document.body.innerHTML = "";
 });
-function mountTime(props: Record<string, unknown>): HTMLDivElement {
+function mountTime(props: Record<string, unknown>, component: unknown = TimeInput): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(TimeInput, { target, props }) as never);
+  apps.push(mount(component as typeof TimeInput, { target, props }) as never);
   flushSync();
   return target;
 }
@@ -92,12 +93,22 @@ describe("svelte time input", () => {
     expect(onChange).toHaveBeenLastCalledWith({ hour: 21, minute: 30 });
   });
 
-  it("keeps a controlled time the host did not accept", () => {
+  it("writes a bound time back and keeps one the host refused", () => {
     const onChange = vi.fn();
-    const view = mountTime({ value: { hour: 9, minute: 30 }, onChange });
+    const view = mountTime({ onChange }, BindHarness);
     typeInto(segmentsOf(view)[0]!, "10");
     expect(onChange).toHaveBeenCalledWith({ hour: 10, minute: 30 });
-    expect(segmentsOf(view)[0]?.value).toBe("9");
+    expect(view.querySelector("output")?.textContent).toBe("10:30");
+
+    const refused = mountTime({ refuse: true, onChange }, BindHarness);
+    typeInto(segmentsOf(refused)[0]!, "11");
+    expect(onChange).toHaveBeenLastCalledWith({ hour: 11, minute: 30 });
+    expect(segmentsOf(refused)[0]?.value).toBe("9");
+  });
+
+  it("renders the period button on a 12-hour clock with the given words", () => {
+    const view = mountTime({ hour12: true, defaultValue: { hour: 21, minute: 5 }, amLabel: "am", pmLabel: "pm" });
+    expect(view.querySelector("[data-period]")?.textContent).toBe("pm");
   });
 
   it("locks the fields when disabled or readOnly", () => {

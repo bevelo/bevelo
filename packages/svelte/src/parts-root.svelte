@@ -13,7 +13,7 @@
   import { setContext } from "svelte";
   import type { Snippet } from "svelte";
   import type { PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     factory,

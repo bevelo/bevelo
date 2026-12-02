@@ -7,7 +7,7 @@ description: The Svelte adapter and what it needs beside it.
 pnpm add @bevelo/core @bevelo/svelte
 ```
 
-The components are Svelte 5 components and use runes (`$state`, `$derived`, `$effect`) on the host side; there is no legacy-mode build to configure. `@bevelo/core` and the packages the components build on come with `@bevelo/svelte` as dependencies.
+The components are Svelte 5 components and use runes (`$state`, `$derived`, `$effect`) on the host side, and ship typed props: every component exports its props interface. `@bevelo/core` and the packages the components build on come with `@bevelo/svelte` as dependencies.
 
 The stylesheet is optional: `@bevelo/styles` ships the design tokens by default, with `base.css` as an optional look written against the attributes components emit, and a host with its own design system can skip it.
 

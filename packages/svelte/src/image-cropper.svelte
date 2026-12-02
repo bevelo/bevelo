@@ -1,26 +1,28 @@
+<script module lang="ts">
+  import type { PrimitiveImageCropperOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /**
+   * Props for `ImageCropper`. `zoom`, `offsetX` and `offsetY` are not bindable:
+   * while one is set, the primitive reports the host's value rather than the
+   * proposed one, so a binding would hold the crop still.
+   */
+  export interface ImageCropperProps
+    extends PrimitiveProps<PrimitiveImageCropperOptions, object, HTMLDivElement> {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `ImageCropper` on the headless path: the primitive
   // owns the crop machine; the dom probes measure the viewport, capture the
-  // pointer and settle drags; Svelte owns the elements. The measure is the
-  // adapter's: viewport box plus the image's natural size, re-run each commit.
+  // pointer and settle drags; Svelte owns the elements.
   import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
-  let {
-    src = undefined, minZoom = undefined, maxZoom = undefined, disabled = undefined,
-    label = undefined, shape = undefined, preview = undefined, aspect = undefined,
-    zoom = undefined, offsetX = undefined, offsetY = undefined, id = undefined,
-    onchange = undefined, oncropchange = undefined,
-    onChange = undefined, onCropChange = undefined, ...rest
-  }: Record<string, unknown> = $props();
+  let { ...rest }: ImageCropperProps = $props();
 
+  const split = $derived(splitOptions(imageCropperPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(imageCropperPrimitive, () => ({
-    src, minZoom, maxZoom, disabled, label, shape, preview,
-    aspect, zoom, offsetX, offsetY,
-    onChange: onChange ?? onchange,
-    onCropChange: onCropChange ?? oncropchange,
-  } as never), _uid);
+  const handle = usePrimitive(imageCropperPrimitive, () => split.options, _uid);
 
   const root = $derived(handle.part("root"));
   const viewport = $derived(handle.part("viewport"));
@@ -37,10 +39,10 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, { ...rest, ...(id !== undefined ? { id } : {}) })}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if viewport}
-      <svelte:element this={viewport.tag} use:bindPartAction={{ handle: handle as never, name: "viewport", revision: handle.revision }} {...partProps(viewport)}>
-        {#if image}<svelte:element this={image.tag} use:bindPartAction={{ handle: handle as never, name: "image", revision: handle.revision }} {...partProps(image)}></svelte:element>{/if}
+      <svelte:element this={viewport.tag} use:bindPartAction={{ handle, name: "viewport", revision: handle.revision }} {...partProps(viewport)}>
+        {#if image}<svelte:element this={image.tag} use:bindPartAction={{ handle, name: "image", revision: handle.revision }} {...partProps(image)}></svelte:element>{/if}
         {#if crop}
           <svelte:element this={crop.tag} {...partProps(crop)}>
             {#if grid}<svelte:element this={grid.tag} {...partProps(grid)}></svelte:element>{/if}

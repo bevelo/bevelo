@@ -1,35 +1,23 @@
+<script module lang="ts">
+  import type { PrimitiveProgressOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `Progress`. */
+  export interface ProgressProps extends PrimitiveProps<PrimitiveProgressOptions, object, HTMLDivElement> {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Progress` on the headless path: the primitive owns
-  // the range, the clamp and the ARIA; Svelte owns the elements. The composition
-  // is the React one's: label, then track with the bar inside it, then the
-  // readout.
+  // the range, the clamp and the ARIA; Svelte owns the elements: label, then
+  // track with the bar inside it, then the readout.
   import { progressPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
-  let {
-    value = undefined,
-    min = undefined,
-    max = undefined,
-    label = undefined,
-    valueText = undefined,
-    showValue = undefined,
-    showLabel = undefined,
-    ...rest
-  }: {
-    value?: number;
-    min?: number;
-    max?: number;
-    label?: string;
-    valueText?: string;
-    showValue?: boolean;
-    showLabel?: boolean;
-    [key: string]: unknown;
-  } = $props();
+  let { ...rest }: ProgressProps = $props();
 
+  const split = $derived(splitOptions(progressPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(progressPrimitive, () => ({
-    value, min, max, label, valueText, showValue, showLabel,
-  }), _uid);
+  const handle = usePrimitive(progressPrimitive, () => split.options, _uid);
 
   const root = $derived(handle.part("root"));
   const labelPart = $derived(handle.part("label"));
@@ -40,5 +28,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>{#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{state.label ?? "Progress"}</svelte:element>{/if}{#if track}<svelte:element this={track.tag} {...partProps(track)}>{#if bar}<svelte:element this={bar.tag} {...partProps(bar)}></svelte:element>{/if}</svelte:element>{/if}{#if valuePart}<svelte:element this={valuePart.tag} {...partProps(valuePart)}>{state.shown ?? ""}</svelte:element>{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{state.label ?? ""}</svelte:element>{/if}{#if track}<svelte:element this={track.tag} {...partProps(track)}>{#if bar}<svelte:element this={bar.tag} {...partProps(bar)}></svelte:element>{/if}</svelte:element>{/if}{#if valuePart}<svelte:element this={valuePart.tag} {...partProps(valuePart)}>{state.shown ?? ""}</svelte:element>{/if}</svelte:element>
 {/if}

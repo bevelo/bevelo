@@ -1,7 +1,9 @@
 // The checkbox's native and button-shaped toggle contracts in svelte.
 import { flushSync, mount, unmount } from "svelte";
+import type { Component } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Checkbox from "../src/checkbox.svelte";
+import BindHarness from "./form-bind-harness.svelte";
 
 const apps: Array<Record<string, never>> = [];
 afterEach(async () => {
@@ -9,10 +11,13 @@ afterEach(async () => {
   flushSync();
   document.body.innerHTML = "";
 });
-function mountCheckbox(props: Record<string, unknown>): HTMLDivElement {
+function mountCheckbox(
+  props: Record<string, unknown>,
+  component: Component<never> = Checkbox as Component<never>,
+): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(Checkbox, { target, props }) as never);
+  apps.push(mount(component, { target, props: props as never }) as never);
   flushSync();
   return target;
 }
@@ -44,12 +49,18 @@ describe("svelte checkbox", () => {
     expect(inputOf(view).checked).toBe(false);
   });
 
-  it("keeps a controlled value", () => {
+  it("writes the next value through bind:checked and keeps one the host refuses", () => {
     const onChange = vi.fn();
-    const view = mountCheckbox({ checked: false, onChange });
+    const view = mountCheckbox({ kind: "checkbox", initial: false, props: { onChange } }, BindHarness);
     click(inputOf(view));
     expect(onChange).toHaveBeenCalledWith(true);
-    expect(inputOf(view).checked).toBe(false);
+    expect(view.querySelector("output")?.textContent).toBe("true");
+    expect(inputOf(view).checked).toBe(true);
+
+    const refused = mountCheckbox({ kind: "checkbox", initial: false, refuse: true, props: { onChange } }, BindHarness);
+    click(inputOf(refused));
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(inputOf(refused).checked).toBe(false);
   });
 
   it("starts indeterminate and clears that property on toggle", () => {

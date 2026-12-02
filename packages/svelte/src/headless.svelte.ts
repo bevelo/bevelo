@@ -23,6 +23,7 @@ import type {
   PartAddress,
   PrimitiveFactory,
   PrimitiveInput,
+  PrimitiveOptions,
   PrimitivePart,
 } from "@bevelo/core";
 
@@ -63,15 +64,13 @@ export interface PrimitiveHandle<Api = unknown> {
   part(name: string, address?: number | PartAddress): PrimitivePart | undefined;
 }
 
-type OptionsSource = () => Record<string, unknown>;
-
 /** Creates the instance and keeps it fed. The options source re-runs in an
  * effect, so any `$props` it reads stay live; an `undefined` value is absence
  * and never overrides a default, while a previously seen option that disappears
  * is resent as `undefined`. */
-export function usePrimitive<Api = unknown>(
-  primitive: PrimitiveFactory<never, unknown, Api>,
-  options: OptionsSource,
+export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
+  primitive: PrimitiveFactory<Options, State, Api>,
+  options: () => PrimitiveInput<Options>,
   explicitIdSeed?: string,
 ): PrimitiveHandle<Api> {
   const sanitizedExplicit = explicitIdSeed?.replace(/[^a-zA-Z0-9_-]/gu, "");
@@ -83,7 +82,7 @@ export function usePrimitive<Api = unknown>(
 
   const initial: Record<string, unknown> = {};
   const seen = new Set<string>();
-  for (const [key, value] of Object.entries(options())) {
+  for (const [key, value] of Object.entries(options() as Record<string, unknown>)) {
     if (value !== undefined) {
       seen.add(key);
       initial[key] = value;
@@ -125,7 +124,7 @@ export function usePrimitive<Api = unknown>(
   }
 
   $effect(() => {
-    const given = options();
+    const given = options() as Record<string, unknown>;
     const payload: Record<string, unknown> = {};
     for (const key of Object.keys(given)) {
       const value = given[key];
@@ -167,6 +166,59 @@ export function usePrimitive<Api = unknown>(
       return instance.part(name, address);
     },
   };
+}
+
+/**
+ * Splits a component's remaining props into the primitive's options and the
+ * attributes for its root element. An event option also arrives under Svelte's
+ * lowercase spelling (`onchange` for `onChange`); the schema spelling wins when
+ * a host passes both. Older event names pass through as options, and the kernel
+ * folds them onto their canonical name.
+ */
+export function splitOptions<Options extends PrimitiveOptions>(
+  primitive: PrimitiveFactory<Options, unknown, unknown>,
+  props: Record<string, unknown>,
+): { readonly options: PrimitiveInput<Options>; readonly attrs: Record<string, unknown> } {
+  const { names, lowercase } = optionIndex(primitive);
+  const options: Record<string, unknown> = {};
+  const attrs: Record<string, unknown> = {};
+  for (const key of Object.keys(props)) {
+    const value = props[key];
+    if (names.has(key)) {
+      options[key] = value;
+      continue;
+    }
+    const event = lowercase.get(key);
+    if (event === undefined) {
+      attrs[key] = value;
+    } else if (value !== undefined && props[event] === undefined) {
+      options[event] = value;
+    }
+  }
+  return { options: options as PrimitiveInput<Options>, attrs };
+}
+
+interface OptionIndex {
+  readonly names: ReadonlySet<string>;
+  /** Svelte's lowercase event spelling -> the schema's event option. */
+  readonly lowercase: ReadonlyMap<string, string>;
+}
+
+const optionIndexes = new WeakMap<object, OptionIndex>();
+
+function optionIndex(primitive: { readonly optionNames: readonly string[] }): OptionIndex {
+  let index = optionIndexes.get(primitive);
+  if (index === undefined) {
+    const lowercase = new Map<string, string>();
+    for (const name of primitive.optionNames) {
+      if (name.startsWith("on") && name !== name.toLowerCase()) {
+        lowercase.set(name.toLowerCase(), name);
+      }
+    }
+    index = { names: new Set(primitive.optionNames), lowercase };
+    optionIndexes.set(primitive, index);
+  }
+  return index;
 }
 
 /** Svelte's event prop for one of the kernel's lowercase event names. */
@@ -229,15 +281,15 @@ export function bindPartAction(
   params: {
     readonly handle: PrimitiveHandle<unknown>;
     readonly name: string;
-    readonly address?: PartAddress;
-    readonly revision?: number;
+    readonly address?: PartAddress | undefined;
+    readonly revision?: number | undefined;
   },
 ): {
   update(next: {
     readonly handle: PrimitiveHandle<unknown>;
     readonly name: string;
-    readonly address?: PartAddress;
-    readonly revision?: number;
+    readonly address?: PartAddress | undefined;
+    readonly revision?: number | undefined;
   }): void;
   destroy(): void;
 } {

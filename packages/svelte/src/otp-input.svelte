@@ -1,3 +1,20 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { PrimitiveOtpInputOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `OtpInput`. `value` is bindable. */
+  export interface OtpInputProps
+    extends PrimitiveProps<
+      PrimitiveOtpInputOptions,
+      {
+        /** The mark between two groups of cells. */
+        separator?: string | Snippet | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `OtpInput` on the headless path: the primitive owns
   // the cell machine; Svelte owns the cells. A rejected edit is re-asserted
@@ -5,32 +22,31 @@
   // the cells exist — `focusRequest` is 0 until a gesture asks, so a mount
   // never steals focus.
   import { otpInputPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import HiddenInput from "./hidden-input.svelte";
 
-  let {
-    value = undefined, defaultValue = undefined, length = 6, groupSize = 0,
-    disabled = undefined, readOnly = undefined, label = undefined, name = undefined,
-    type = undefined, id = undefined, mask = undefined, autocomplete = undefined, inputMode = undefined,
-    oncomplete = undefined, onchange = undefined, onvaluechange = undefined,
-    onComplete = undefined, onChange = undefined, onValueChange = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
+  let { value = $bindable(), separator = "–", ...rest }: OtpInputProps = $props();
 
+  const split = $derived(splitOptions(otpInputPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(otpInputPrimitive, () => ({
-    value, defaultValue, length, groupSize, disabled, readOnly, label, name,
-    type, id,
-    onComplete: onComplete ?? oncomplete,
-    onChange: onChange ?? onchange,
-    onValueChange: onValueChange ?? onvaluechange,
-  } as never), _uid);
+  const handle = usePrimitive(otpInputPrimitive, () => {
+    const report = split.options.onChange ?? split.options.onValueChange;
+    return {
+      ...split.options,
+      value,
+      onChange: (next: string) => {
+        value = next;
+        report?.(next);
+      },
+      onValueChange: undefined,
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
-  const input = $derived(handle.part("input") as never);
-  const state = $derived(handle.state as { length?: number; groupSize?: number });
-  const count = $derived(state.length ?? (length as number));
-  const grouping = $derived(state.groupSize ?? (groupSize as number));
+  const input = $derived(handle.part("input"));
+  const state = $derived(handle.state as { length: number; groupSize: number });
+  const count = $derived(state.length);
+  const grouping = $derived(state.groupSize);
   const indices = $derived(Array.from({ length: count }, (_, index) => index));
   const runs = $derived.by(() => {
     if (grouping > 0 && count > grouping) {
@@ -52,12 +68,12 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
     {#if grouping > 0 && count > grouping}
       {#each runs as run, runIndex ("group-" + runIndex)}
         {#if runIndex > 0}
-          {@const separator = handle.part("separator", { index: runIndex })}
-          {#if separator}<svelte:element this={separator.tag} {...partProps(separator)}>–</svelte:element>{/if}
+          {@const separatorPart = handle.part("separator", { index: runIndex })}
+          {#if separatorPart}<svelte:element this={separatorPart.tag} {...partProps(separatorPart)}>{#if typeof separator === "function"}{@render separator()}{:else}{separator}{/if}</svelte:element>{/if}
         {/if}
         {@const group = handle.part("group", { index: runIndex })}
         {#if group}
@@ -73,6 +89,6 @@
         {@render cell(index)}
       {/each}
     {/if}
-    <HiddenInput part={input} handle={handle as never} />
+    <HiddenInput part={input} {handle} />
   </svelte:element>
 {/if}

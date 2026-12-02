@@ -2,6 +2,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Switch from "../src/switch.svelte";
+import BindHarness from "./switch-bind-harness.svelte";
 
 const apps: Array<Record<string, never>> = [];
 afterEach(async () => {
@@ -9,10 +10,10 @@ afterEach(async () => {
   flushSync();
   document.body.innerHTML = "";
 });
-function mountSwitch(props: Record<string, unknown>): HTMLDivElement {
+function mountSwitch(props: Record<string, unknown>, component: unknown = Switch): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(Switch, { target, props }) as never);
+  apps.push(mount(component as typeof Switch, { target, props }) as never);
   flushSync();
   return target;
 }
@@ -50,12 +51,18 @@ describe("svelte switch", () => {
     expect(controlOf(view).getAttribute("data-part")).toBe("switch");
   });
 
-  it("keeps a controlled value", () => {
+  it("writes the next value through bind:checked and keeps one the host refuses", () => {
     const onChange = vi.fn();
-    const view = mountSwitch({ checked: false, onChange });
+    const view = mountSwitch({ onChange }, BindHarness);
     click(controlOf(view));
     expect(onChange).toHaveBeenCalledWith(true);
-    expect(controlOf(view).getAttribute("aria-checked")).toBe("false");
+    expect(view.querySelector("output")?.textContent).toBe("true");
+    expect(controlOf(view).getAttribute("aria-checked")).toBe("true");
+
+    const refused = mountSwitch({ refuse: true, onChange }, BindHarness);
+    click(controlOf(refused));
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(controlOf(refused).getAttribute("aria-checked")).toBe("false");
   });
 
   it("toggles on Space and suppresses Enter", () => {

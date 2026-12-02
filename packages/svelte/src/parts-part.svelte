@@ -7,8 +7,8 @@
   import { getContext } from "svelte";
   import type { Snippet } from "svelte";
   import type { PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
-  import { partProps } from "./headless.svelte";
-  import type { PrimitiveHandle } from "./headless.svelte";
+  import { partProps } from "./headless.svelte.js";
+  import type { PrimitiveHandle } from "./headless.svelte.js";
 
   let {
     factory,

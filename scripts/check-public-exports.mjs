@@ -67,7 +67,7 @@ for (const name of packages) {
     if (subpath === "." || !subpath.startsWith("./")) {
       continue;
     }
-    const file = join(dir, typeof target === "string" ? target : target?.import ?? "");
+    const file = join(dir, typeof target === "string" ? target : target?.import ?? target?.default ?? "");
     if (!existsSync(file)) {
       problems.push(`${name}: subpath "${subpath}" points at a missing file`);
       continue;

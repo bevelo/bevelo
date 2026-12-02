@@ -24,10 +24,48 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const tsc = join(root, "node_modules", "typescript", "bin", "tsc");
 
-// svelte ships .svelte sources and styles ships CSS; tsc cannot check either.
-const SKIP = new Set(["svelte", "styles"]);
+// styles ships CSS; tsc cannot check it.
+const SKIP = new Set(["styles"]);
 
-const PEERS = ["react", "react-dom", "@types/react", "@types/react-dom", "vue", "solid-js", "date-fns"];
+const PEERS = ["react", "react-dom", "@types/react", "@types/react-dom", "vue", "solid-js", "svelte", "date-fns"];
+
+// @bevelo/svelte ships each component as a .svelte file with a generated
+// .svelte.d.ts. Importing every subpath only proves the declarations compile, so
+// the svelte check also asserts the props are the real interfaces (a wrong type
+// is an error, a bindable prop is bindable) with tsc, and runs svelte-check over
+// a consumer component that uses `bind:` and an `item` snippet.
+const SVELTE_ASSERTIONS = `
+import type { Component, ComponentProps } from "svelte";
+import { Dialog, Select, Switch, createToaster } from "@bevelo/svelte";
+import type { SwitchProps } from "@bevelo/svelte";
+
+export const switchProps: ComponentProps<typeof Switch> = { checked: true, onChange: (next: boolean) => void next };
+// @ts-expect-error checked is a boolean
+export const wrongType: SwitchProps = { checked: "yes" };
+// @ts-expect-error Switch has no such prop
+export const unknownProp: SwitchProps = { checkedd: true };
+export const bindable: Component<SwitchProps, {}, "checked"> = Switch;
+export const dialogOpen: ComponentProps<typeof Dialog>["open"] = true;
+export const selectValue: ComponentProps<typeof Select>["value"] = "a";
+export const toaster = createToaster();
+`;
+
+const SVELTE_CONSUMER = `<script lang="ts">
+  import { Dialog, Select, Switch } from "@bevelo/svelte";
+
+  let checked = $state(false);
+  let open = $state(false);
+  let value = $state<string | string[] | null | undefined>("a");
+</script>
+
+<Switch bind:checked label="Wi-Fi" />
+<Dialog bind:open label="Settings" />
+<Select bind:value label="Fruit" options={[{ value: "a", label: "Apple" }]}>
+  {#snippet item(option)}<b>{option.label}</b>{/snippet}
+</Select>
+`;
+
+const svelteCheck = join(root, "packages", "svelte", "node_modules", ".bin", "svelte-check");
 
 function argValue(name) {
   const idx = process.argv.indexOf(name);
@@ -120,14 +158,37 @@ for (const { dir, manifest } of selected) {
   writeFileSync(join(project, "package.json"), JSON.stringify({ name: `check-${dir}`, type: "module", private: true }));
   writeFileSync(
     join(project, "index.ts"),
-    subpaths.map((spec, i) => `import * as m${i} from "${spec}";\nexport { m${i} };`).join("\n") + "\n",
+    subpaths.map((spec, i) => `import * as m${i} from "${spec}";\nexport { m${i} };`).join("\n") +
+      "\n" +
+      (dir === "svelte" ? SVELTE_ASSERTIONS : ""),
   );
-  writeFileSync(join(project, "tsconfig.json"), JSON.stringify({ compilerOptions, files: ["index.ts"] }, null, 2));
+  // A .svelte file only runs through a bundler's Svelte compiler, so a Svelte
+  // consumer resolves modules the way its Vite or SvelteKit tsconfig does.
+  const options =
+    dir === "svelte" ? { ...compilerOptions, module: "esnext", moduleResolution: "bundler" } : compilerOptions;
+  writeFileSync(join(project, "tsconfig.json"), JSON.stringify({ compilerOptions: options, files: ["index.ts"] }, null, 2));
 
   const result = spawnSync(process.execPath, [tsc, "-p", "tsconfig.json"], { cwd: project, encoding: "utf8" });
-  const output = `${result.stdout}${result.stderr}`.trim();
-  const errors = output.split("\n").filter((line) => line.includes("error TS")).length;
-  if (result.status === 0) {
+  let output = `${result.stdout}${result.stderr}`.trim();
+  let errors = output.split("\n").filter((line) => line.includes("error TS")).length;
+  let ok = result.status === 0;
+  if (dir === "svelte") {
+    writeFileSync(join(project, "Consumer.svelte"), SVELTE_CONSUMER);
+    writeFileSync(
+      join(project, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: options, files: ["index.ts"], include: ["*.svelte"] }, null, 2),
+    );
+    const check = spawnSync(svelteCheck, ["--workspace", project, "--tsconfig", "./tsconfig.json", "--threshold", "error"], {
+      cwd: project,
+      encoding: "utf8",
+    });
+    if (check.status !== 0) {
+      ok = false;
+      errors += 1;
+      output += `\nsvelte-check:\n${check.stdout}${check.stderr}`;
+    }
+  }
+  if (ok) {
     console.log(`ok   ${manifest.name} (${subpaths.length} subpaths)`);
   } else {
     console.log(`FAIL ${manifest.name} (${subpaths.length} subpaths, ${errors} errors)`);

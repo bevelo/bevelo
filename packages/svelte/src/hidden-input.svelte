@@ -5,8 +5,8 @@
   // It is also the input slot's binding attachment point, so slot bindings such
   // as checkbox's indeterminate sync cannot be stranded inside this helper.
   import type { PrimitivePart, PartAddress } from "@bevelo/core";
-  import { bindPartAction, partProps } from "./headless.svelte";
-  import type { PrimitiveHandle } from "./headless.svelte";
+  import { bindPartAction, partProps } from "./headless.svelte.js";
+  import type { PrimitiveHandle } from "./headless.svelte.js";
 
   let {
     part,
@@ -28,7 +28,7 @@
     if ("indeterminate" in state) node.indeterminate = state.indeterminate === true;
   }
 
-  const props = $derived.by(() => {
+  const inputProps = $derived.by(() => {
     if (part === undefined) return {};
     const merged = partProps(part, { onchange: reassert });
     delete merged["defaultChecked"];
@@ -40,5 +40,5 @@
 </script>
 
 {#if part}
-  <svelte:element this={part.tag} use:bindPartAction={{ handle: handle as never, name, address, revision: handle.revision }} {...props}></svelte:element>
+  <svelte:element this={part.tag} use:bindPartAction={{ handle, name, address, revision: handle.revision }} {...inputProps}></svelte:element>
 {/if}

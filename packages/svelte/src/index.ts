@@ -1,103 +1,170 @@
-// Every component, wrapped for Svelte. The wrapper only places the instance's
-// element and forwards props; behaviour lives in @bevelo/core.
-//
-// A Svelte 5 component is a compiled .svelte file, so each wrapper is a
-// generated .svelte file delegating to one generic adapter; the props types live
-// in ./props and are re-exported here.
+// Every component, wrapped for Svelte. A component places the primitive's parts
+// and forwards its props; behaviour lives in @bevelo/core. Each component
+// declares its props interface in its module script, and this entry re-exports
+// the component with that interface and the types its snippets receive.
 
 export { default as PartsRoot } from "./parts-root.svelte";
 export { default as PartsPart } from "./parts-part.svelte";
-export { default as Icon } from "./icon.svelte";
-export type { IconProps } from "./props";
+export { default as Icon, type IconProps } from "./icon.svelte";
+export type { LowercaseEvents, PrimitiveProps } from "./props.js";
 
-export { default as Accordion } from "./accordion.svelte";
-export { default as Alert } from "./alert.svelte";
-export { default as AlertDialog } from "./alert-dialog.svelte";
-export { default as AspectRatio } from "./aspect-ratio.svelte";
-export { default as Autocomplete } from "./autocomplete.svelte";
-export { default as Avatar } from "./avatar.svelte";
-export { default as Badge } from "./badge.svelte";
-export { default as Breadcrumb } from "./breadcrumb.svelte";
-export { default as Button } from "./button.svelte";
-export { default as Calendar } from "./calendar.svelte";
-export { default as Card } from "./card.svelte";
-export { default as Carousel } from "./carousel.svelte";
-export { default as CheckboxGroup } from "./checkbox-group.svelte";
-export { default as Checkbox } from "./checkbox.svelte";
-export { default as Collapsible } from "./collapsible.svelte";
-export { default as ColorPicker } from "./color-picker.svelte";
-export { default as Combobox } from "./combobox.svelte";
-export { default as Command } from "./command.svelte";
-export { default as ContextMenu } from "./context-menu.svelte";
-export { default as DateInput } from "./date-input.svelte";
-export { default as DatePicker } from "./date-picker.svelte";
-export { default as Dialog } from "./dialog.svelte";
-export { default as Direction } from "./direction.svelte";
-export { default as Drawer } from "./drawer.svelte";
-export { default as EmptyState } from "./empty-state.svelte";
-export { default as ErrorState } from "./error-state.svelte";
-export { default as Field } from "./field.svelte";
-export { default as FileInput } from "./file-input.svelte";
-export { default as HoverCard } from "./hover-card.svelte";
-export { default as IconButton } from "./icon-button.svelte";
-export { default as Image } from "./image.svelte";
-export { default as ImageCropper } from "./image-cropper.svelte";
-export { default as Input } from "./input.svelte";
-export { default as InputGroup } from "./input-group.svelte";
-export { default as Item } from "./item.svelte";
-export { default as Kbd } from "./kbd.svelte";
-export { default as Label } from "./label.svelte";
-export { default as Listbox } from "./listbox.svelte";
-export { default as Loader } from "./loader.svelte";
-export { default as MentionMenu } from "./mention-menu.svelte";
-export { default as Menu } from "./menu.svelte";
-export { default as Menubar } from "./menubar.svelte";
-export { default as Meter } from "./meter.svelte";
-export { default as NativeSelect } from "./native-select.svelte";
-export { default as NavigationMenu } from "./navigation-menu.svelte";
-export { default as NumberInput } from "./number-input.svelte";
-export { default as OtpInput } from "./otp-input.svelte";
-export { default as Pagination } from "./pagination.svelte";
-export { default as PasswordInput } from "./password-input.svelte";
-export { Preferences, usePreference } from "./preferences";
-export { default as Popover } from "./popover.svelte";
-export { default as Progress } from "./progress.svelte";
-export { default as Radio } from "./radio.svelte";
-export { default as Rating } from "./rating.svelte";
-export { default as Resizable } from "./resizable.svelte";
-export { default as ScrollArea } from "./scroll-area.svelte";
-export { default as SegmentedControl } from "./segmented-control.svelte";
-export { default as Select } from "./select.svelte";
-export { default as Separator } from "./separator.svelte";
-export { default as Sheet } from "./sheet.svelte";
-export { default as Sidebar } from "./sidebar.svelte";
-export { default as Skeleton } from "./skeleton.svelte";
-export { default as Slider } from "./slider.svelte";
-export { default as Sortable } from "./sortable.svelte";
-export { default as StrictSortableBoard } from "./sortable-board-strict.svelte";
-export { default as SortableEngine } from "./sortable-engine.svelte";
-export { default as Spinner } from "./spinner.svelte";
-export { default as Steps } from "./steps.svelte";
-export { default as Switch } from "./switch.svelte";
-export { default as Table } from "./table.svelte";
-export { default as Tabs } from "./tabs.svelte";
-export { default as Textarea } from "./textarea.svelte";
-export { default as TimeInput } from "./time-input.svelte";
-export { default as Timeline } from "./timeline.svelte";
-export { default as Toast } from "./toast.svelte";
-export { default as ToggleGroup } from "./toggle-group.svelte";
-export { default as Toggle } from "./toggle.svelte";
-export { default as TokenInput } from "./token-input.svelte";
-export { default as Toolbar } from "./toolbar.svelte";
-export { default as Tooltip } from "./tooltip.svelte";
-export { default as TreeGrid } from "./tree-grid.svelte";
-export { default as Tree } from "./tree.svelte";
-export { default as TriggerMenu } from "./trigger-menu.svelte";
-export { default as VirtualList } from "./virtual-list.svelte";
-export { default as WaterfallChart } from "./waterfall-chart.svelte";
-export { default as Waterfall } from "./waterfall.svelte";
+export {
+  default as Accordion,
+  type AccordionItemState,
+  type AccordionProps,
+} from "./accordion.svelte";
+export { default as Alert, type AlertProps } from "./alert.svelte";
+export { default as AlertDialog, type AlertDialogProps } from "./alert-dialog.svelte";
+export { default as AspectRatio, type AspectRatioProps } from "./aspect-ratio.svelte";
+export {
+  default as Autocomplete,
+  type AutocompleteOptionState,
+  type AutocompleteProps,
+} from "./autocomplete.svelte";
+export { default as Avatar, type AvatarProps } from "./avatar.svelte";
+export { default as Badge, type BadgeProps } from "./badge.svelte";
+export {
+  default as Breadcrumb,
+  type BreadcrumbItemState,
+  type BreadcrumbProps,
+} from "./breadcrumb.svelte";
+export { default as Button, type ButtonProps } from "./button.svelte";
+export { default as Calendar, type CalendarProps } from "./calendar.svelte";
+export { default as Card, type CardProps } from "./card.svelte";
+export { default as Carousel, type CarouselProps } from "./carousel.svelte";
+export { default as CheckboxGroup, type CheckboxGroupProps } from "./checkbox-group.svelte";
+export { default as Checkbox, type CheckboxProps } from "./checkbox.svelte";
+export { default as Collapsible, type CollapsibleProps } from "./collapsible.svelte";
+export { default as ColorPicker, type ColorPickerProps } from "./color-picker.svelte";
+export {
+  default as Combobox,
+  type ComboboxOptionState,
+  type ComboboxProps,
+} from "./combobox.svelte";
+export { default as Command, type CommandOptionState, type CommandProps } from "./command.svelte";
+export { default as ContextMenu, type ContextMenuProps } from "./context-menu.svelte";
+export { default as DateInput, type DateInputProps } from "./date-input.svelte";
+export { default as DatePicker, type DatePickerProps } from "./date-picker.svelte";
+export { default as Dialog, type DialogProps } from "./dialog.svelte";
+export { default as Direction, type DirectionProps } from "./direction.svelte";
+export { default as Drawer, type DrawerProps } from "./drawer.svelte";
+export { default as EmptyState, type EmptyStateProps } from "./empty-state.svelte";
+export { default as ErrorState, type ErrorStateProps } from "./error-state.svelte";
+export { default as Field, type FieldProps } from "./field.svelte";
+export { default as FileInput, type FileInputRow, type FileInputProps } from "./file-input.svelte";
+export { default as HoverCard, type HoverCardProps } from "./hover-card.svelte";
+export { default as IconButton, type IconButtonProps } from "./icon-button.svelte";
+export { default as Image, type ImageProps } from "./image.svelte";
+export { default as ImageCropper, type ImageCropperProps } from "./image-cropper.svelte";
+export { default as Input, type InputProps } from "./input.svelte";
+export { default as InputGroup, type InputGroupProps } from "./input-group.svelte";
+export { default as Item, type ItemProps } from "./item.svelte";
+export { default as Kbd, type KbdProps } from "./kbd.svelte";
+export { default as Label, type LabelProps } from "./label.svelte";
+export { default as Listbox, type ListboxOptionState, type ListboxProps } from "./listbox.svelte";
+export { default as Loader, type LoaderProps } from "./loader.svelte";
+export {
+  default as MentionMenu,
+  type MentionMenuItemState,
+  type MentionMenuProps,
+} from "./mention-menu.svelte";
+export { default as Menu, type MenuProps } from "./menu.svelte";
+export { default as Menubar, type MenubarItemState, type MenubarProps } from "./menubar.svelte";
+export { default as Meter, type MeterProps } from "./meter.svelte";
+export { default as NativeSelect, type NativeSelectProps } from "./native-select.svelte";
+export {
+  default as NavigationMenu,
+  type NavigationMenuItemState,
+  type NavigationMenuProps,
+} from "./navigation-menu.svelte";
+export { default as NumberInput, type NumberInputProps } from "./number-input.svelte";
+export { default as OtpInput, type OtpInputProps } from "./otp-input.svelte";
+export {
+  default as Pagination,
+  type PaginationPageState,
+  type PaginationProps,
+} from "./pagination.svelte";
+export { default as PasswordInput, type PasswordInputProps } from "./password-input.svelte";
+export { Preferences, usePreference } from "./preferences.js";
+export { default as Popover, type PopoverProps } from "./popover.svelte";
+export { default as Progress, type ProgressProps } from "./progress.svelte";
+export { default as Radio, type RadioProps } from "./radio.svelte";
+export { default as Rating, type RatingStarView, type RatingProps } from "./rating.svelte";
+export {
+  default as Resizable,
+  type ResizablePanelState,
+  type ResizableProps,
+} from "./resizable.svelte";
+export { default as ScrollArea, type ScrollAreaProps } from "./scroll-area.svelte";
+export {
+  default as SegmentedControl,
+  type SegmentedControlItemState,
+  type SegmentedControlProps,
+} from "./segmented-control.svelte";
+export { default as Select, type SelectOptionState, type SelectProps } from "./select.svelte";
+export { default as Separator, type SeparatorProps } from "./separator.svelte";
+export { default as Sheet, type SheetProps } from "./sheet.svelte";
+export { default as Sidebar, type SidebarProps } from "./sidebar.svelte";
+export { default as Skeleton, type SkeletonProps } from "./skeleton.svelte";
+export { default as Slider, type SliderProps } from "./slider.svelte";
+export { default as Sortable, type SortableRowState, type SortableProps } from "./sortable.svelte";
+export {
+  default as StrictSortableBoard,
+  type StrictSortableBoardProps,
+} from "./sortable-board-strict.svelte";
+export {
+  default as SortableEngine,
+  type SortableEngineApi,
+  type SortableEngineProps,
+} from "./sortable-engine.svelte";
+export { default as Spinner, type SpinnerProps } from "./spinner.svelte";
+export { default as Steps, type StepsItemState, type StepsProps } from "./steps.svelte";
+export { default as Switch, type SwitchProps } from "./switch.svelte";
+export { default as Table, type TableCellState, type TableProps } from "./table.svelte";
+export { default as Tabs, type TabsItemState, type TabsProps } from "./tabs.svelte";
+export { default as Textarea, type TextareaProps } from "./textarea.svelte";
+export { default as TimeInput, type TimeInputProps } from "./time-input.svelte";
+export { default as Timeline, type TimelineProps } from "./timeline.svelte";
+export { default as Toast, type ToastItemControls, type ToastProps } from "./toast.svelte";
+export { createToaster } from "./toaster.js";
+export type { Toaster, ToasterOptions, ToastInput } from "./toaster.js";
+export {
+  default as ToggleGroup,
+  type ToggleGroupItemState,
+  type ToggleGroupProps,
+} from "./toggle-group.svelte";
+export { default as Toggle, type ToggleProps } from "./toggle.svelte";
+export { default as TokenInput, type TokenInputProps } from "./token-input.svelte";
+export { default as Toolbar, type ToolbarProps } from "./toolbar.svelte";
+export { default as Tooltip, type TooltipProps } from "./tooltip.svelte";
+export {
+  default as TreeGrid,
+  type TreeGridRowState,
+  type TreeGridCellState,
+  type TreeGridProps,
+} from "./tree-grid.svelte";
+export { default as Tree, type TreeRowState, type TreeProps } from "./tree.svelte";
+export { default as TriggerMenu, type TriggerMenuProps } from "./trigger-menu.svelte";
+export {
+  default as VirtualList,
+  type VirtualListRowContent,
+  type VirtualListProps,
+} from "./virtual-list.svelte";
+export {
+  default as WaterfallChart,
+  type WaterfallChartRowState,
+  type WaterfallChartProps,
+} from "./waterfall-chart.svelte";
+export {
+  default as Waterfall,
+  type WaterfallItemState,
+  type WaterfallProps,
+} from "./waterfall.svelte";
 
-export { default as StrictVirtualList } from "./virtual-list-strict.svelte";
+export {
+  default as StrictVirtualList,
+  type StrictVirtualListProps,
+} from "./virtual-list-strict.svelte";
 
 export {
   act,
@@ -113,7 +180,7 @@ export {
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,
-} from "./agent";
+} from "./agent.js";
 export type {
   AgentAction,
   AgentAllow,
@@ -134,4 +201,4 @@ export type {
   CreateAgentOptions,
   ObserveMeta,
   ObserveSource,
-} from "./agent";
+} from "./agent.js";

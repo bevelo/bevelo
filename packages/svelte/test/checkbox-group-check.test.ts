@@ -1,7 +1,9 @@
 // The checkbox group's selection order, roving tab stop, and keyboard grammar in svelte.
 import { flushSync, mount, unmount } from "svelte";
+import type { Component } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import CheckboxGroup from "../src/checkbox-group.svelte";
+import BindHarness from "./form-bind-harness.svelte";
 
 const ITEMS = [
   { id: "email", label: "Email" },
@@ -14,10 +16,13 @@ afterEach(async () => {
   flushSync();
   document.body.innerHTML = "";
 });
-function mountGroup(props: Record<string, unknown>): HTMLDivElement {
+function mountGroup(
+  props: Record<string, unknown>,
+  component: Component<never> = CheckboxGroup as Component<never>,
+): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(CheckboxGroup, { target, props }) as never);
+  apps.push(mount(component, { target, props: props as never }) as never);
   flushSync();
   return target;
 }
@@ -68,7 +73,10 @@ describe("svelte checkbox group", () => {
 
   it("keeps a controlled list", () => {
     const onChange = vi.fn();
-    const view = mountGroup({ items: ITEMS, value: ["email"], onChange });
+    const view = mountGroup(
+      { kind: "checkbox-group", initial: ["email"], refuse: true, props: { items: ITEMS, onChange } },
+      BindHarness,
+    );
     expect(controlFor(view, "email").getAttribute("aria-checked")).toBe("true");
     click(controlFor(view, "sms"));
     expect(onChange).toHaveBeenCalledWith(["email", "sms"]);

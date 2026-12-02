@@ -1,36 +1,57 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { Child, PrimitiveCollapsibleOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `Collapsible`. `open` is bindable. */
+  export interface CollapsibleProps
+    extends PrimitiveProps<
+      PrimitiveCollapsibleOptions,
+      {
+        /** The panel's content: a snippet or a description list. */
+        children?: Snippet | readonly Child[] | undefined;
+        /** The trigger's content in place of `label`, with the open state. */
+        trigger?: Snippet<[{ readonly open: boolean }]> | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Collapsible` on the headless path: the primitive
   // owns the open machine and the trigger's keyboard contract; Svelte owns the
   // elements and the panel's content.
   import { collapsiblePrimitive } from "@bevelo/core";
-  import type { Child } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
-  let {
-    open = undefined, defaultOpen = undefined, disabled = undefined,
-    variant = undefined, label = undefined, id = undefined,
-    children = undefined, onopenchange = undefined, onOpenChange = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
+  let { open = $bindable(), children, trigger: triggerContent, ...rest }: CollapsibleProps = $props();
 
+  const split = $derived(splitOptions(collapsiblePrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(collapsiblePrimitive, () => ({
-    open, defaultOpen, disabled, variant, label, id,
-    onOpenChange: onOpenChange ?? onopenchange,
-  } as never), _uid);
+  const handle = usePrimitive(collapsiblePrimitive, () => {
+    const report = split.options.onOpenChange;
+    return {
+      ...split.options,
+      open,
+      onOpenChange: (next: boolean) => {
+        open = next;
+        report?.(next);
+      },
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
   const trigger = $derived(handle.part("trigger"));
   const panel = $derived(handle.part("panel"));
-  const description = $derived(
-    Array.isArray(children) && children.every((c) => c === null || typeof c !== "function")
-      ? (children as readonly Child[])
-      : undefined,
-  );
+  const isOpen = $derived.by(() => {
+    handle.revision;
+    return handle.api.isOpen();
+  });
+  const description = $derived(Array.isArray(children) ? (children as readonly Child[]) : undefined);
   const snippet = $derived(typeof children === "function" ? children : undefined);
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>{#if trigger}<svelte:element this={trigger.tag} {...partProps(trigger)}>{label as string}</svelte:element>{/if}{#if panel}<svelte:element this={panel.tag} {...partProps(panel)}>{#if description}{#each description as child}<Describe node={child} />{/each}{:else if snippet}{@render (snippet as never)()}{/if}</svelte:element>{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if trigger}<svelte:element this={trigger.tag} {...partProps(trigger)}>{#if triggerContent}{@render triggerContent({ open: isOpen })}{:else}{split.options.label}{/if}</svelte:element>{/if}{#if panel}<svelte:element this={panel.tag} {...partProps(panel)}>{#if description}{#each description as child}<Describe node={child} />{/each}{:else if snippet}{@render snippet()}{/if}</svelte:element>{/if}</svelte:element>
 {/if}

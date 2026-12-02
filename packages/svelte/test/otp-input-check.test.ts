@@ -1,7 +1,9 @@
 // The OTP input's cell machine, focus movement, completion, and carrier in svelte.
 import { flushSync, mount, unmount } from "svelte";
+import type { Component } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import OtpInput from "../src/otp-input.svelte";
+import BindHarness from "./form-bind-harness.svelte";
 
 const apps: Array<Record<string, never>> = [];
 afterEach(async () => {
@@ -9,10 +11,13 @@ afterEach(async () => {
   flushSync();
   document.body.innerHTML = "";
 });
-function mountOtp(props: Record<string, unknown>): HTMLDivElement {
+function mountOtp(
+  props: Record<string, unknown>,
+  component: Component<never> = OtpInput as Component<never>,
+): HTMLDivElement {
   const target = document.createElement("div");
   document.body.append(target);
-  apps.push(mount(OtpInput, { target, props }) as never);
+  apps.push(mount(component, { target, props: props as never }) as never);
   flushSync();
   return target;
 }
@@ -103,7 +108,10 @@ describe("svelte otp input", () => {
 
   it("carries the code into a named form field and keeps a controlled code", () => {
     const onChange = vi.fn();
-    const view = mountOtp({ name: "code", value: [], onChange, id: "otp" });
+    const view = mountOtp(
+      { kind: "otp-input", initial: "", refuse: true, props: { name: "code", onChange, id: "otp" } },
+      BindHarness,
+    );
     const carrier = view.querySelector<HTMLInputElement>('[data-slot="otp-input-input"]');
     expect(carrier?.type).toBe("hidden");
     expect(carrier?.name).toBe("code");

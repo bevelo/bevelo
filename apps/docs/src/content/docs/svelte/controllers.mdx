@@ -1,19 +1,48 @@
 ---
 title: Controllers
-description: No instance api on this adapter — controlled props, events and the DOM contract are the channels.
+description: Bindable props and events first; a controller bridge, an instance method or the toaster store for the imperative cases.
 ---
 
-The Svelte adapter creates each component's instance inside the wrapper and does not expose it: there is no `api` object, no exported handle, nothing to call `open()` on. That is deliberate — the instance is an implementation detail the kernel owns, and the supported channels are the ones that survive server rendering and rune updates.
+Most components need nothing imperative: bindable props (`bind:open`, `bind:value`), events and the DOM contract cover them. A few actions are commands rather than state, and those components offer an imperative channel.
 
-## What you use instead
+## What you use first
 
-- **Controlled props.** `open`, `value`, `defaultOpen` and friends are ordinary props — pass them and drive changes through `onOpenChange`-style callbacks.
+- **Bindable props.** `bind:open`, `bind:value`, `bind:checked` and friends keep your variable and the component in step. See [state and events](/docs/svelte/state-and-events).
 - **Events.** `onOpenChange`-style callbacks report every transition the machine makes, whoever caused it.
-- **The DOM contract.** `data-state`, `data-part`, `aria-*` and `data-*` attributes on the rendered element are readable and observable — a `MutationObserver` or a test can read exactly what the machine believes.
-- **Composition.** `PartsRoot`/`PartsPart` give you the instance's *shape* — which parts exist and what they carry — without handing you the instance.
+- **The DOM contract.** `data-state`, `data-part`, `aria-*` and `data-*` attributes on the rendered element are readable and observable, so a `MutationObserver` or a test can read exactly what the machine believes.
 
-## The one exception
+## Controller bridges
 
-`PartsRoot` creates the primitive instance and provides its handle through Svelte context keyed by the factory — the same channel `PartsPart` uses. A component you write inside the root can `getContext(factory)` and reach `handle.instance.api`, the same per-primitive api every framework sees. That is [custom parts](/docs/svelte/custom-parts) territory: you opted into the composition layer, so the instance is yours to drive.
+`Menu`, `ContextMenu`, `TriggerMenu`, `Sheet` and `SortableEngine` take a `controller` object. The component puts its primitive api on `controller.api` while it is mounted and removes it on destroy.
 
-Reach for it only when props and events genuinely cannot say what you need. Everything else belongs in props.
+```svelte
+<script lang="ts">
+  import { Sheet } from "@bevelo/svelte";
+  import type { PrimitiveSheetApi } from "@bevelo/core";
+
+  const controller: { api?: PrimitiveSheetApi } = {};
+</script>
+
+<Sheet {controller} label="Filters">…</Sheet>
+<button onclick={() => controller.api?.close()}>Close from outside</button>
+```
+
+## Toasts
+
+`createToaster()` returns a store you call from anywhere (`toaster.success("Saved")`, `toaster.promise(task, messages)`, `toaster.dismiss(id)`). Pass it to `Toast` and the region renders its messages and routes dismissals and actions back to it. The region's own api is the instance method `api()`, reached through `bind:this`.
+
+```svelte
+<script lang="ts">
+  import { Toast, createToaster } from "@bevelo/svelte";
+
+  const toaster = createToaster({ duration: 4000 });
+  let region: ReturnType<typeof Toast> | undefined = $state();
+</script>
+
+<button onclick={() => toaster.success("Saved")}>Save</button>
+<Toast bind:this={region} {toaster} label="Notifications" />
+```
+
+## Composition parts
+
+`PartsRoot` creates the primitive instance and provides its handle through Svelte context keyed by the factory, the same channel `PartsPart` uses. A component you write inside the root can `getContext(factory)` and reach `handle.instance.api`. That is [custom parts](/docs/svelte/custom-parts) territory.

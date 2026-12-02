@@ -1,33 +1,61 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { PrimitiveWaterfallChartOptions, WaterfallSpan } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** One visible row, as the `item` snippet receives it. */
+  export interface WaterfallChartRowState {
+    readonly id: string;
+    readonly label: string;
+    readonly level: number;
+    readonly branch: boolean;
+    readonly expanded: boolean;
+    readonly selected: boolean;
+    readonly status: WaterfallSpan["status"];
+  }
+
+  /** Props for `WaterfallChart`. `selectedId` and `expanded` are bindable. */
+  export interface WaterfallChartProps
+    extends PrimitiveProps<
+      PrimitiveWaterfallChartOptions,
+      {
+        /** Renders a row's label content; the span's label when left out. */
+        item?: Snippet<[WaterfallChartRowState]> | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `WaterfallChart` on the headless path: the primitive
   // owns the expansion machine, the bar math and the axis ticks; the dom probe
   // roves focus over the rows; Svelte owns the grid.
   import { waterfallChartPrimitive } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
+  import { usePrimitive, partProps, bindPartAction, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
-  const NO_SPANS: readonly never[] = [];
+  let { selectedId = $bindable(), expanded = $bindable(), item, ...rest }: WaterfallChartProps = $props();
 
-  let {
-    spans = NO_SPANS, expanded = undefined, defaultExpanded = undefined,
-    selectedId = undefined, defaultSelectedId = undefined, disabled = undefined,
-    label = undefined, emptyLabel = undefined, maxTicks = undefined, format = undefined,
-    onselect = undefined, onexpandedchange = undefined,
-    onSelect = undefined, onExpandedChange = undefined, ...rest
-  }: Record<string, unknown> = $props();
-
+  const split = $derived(splitOptions(waterfallChartPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(waterfallChartPrimitive, () => ({
-    spans, expanded, defaultExpanded, selectedId, defaultSelectedId, label,
-    emptyLabel, maxTicks, format,
-    onSelect: onSelect ?? onselect,
-    onExpandedChange: onExpandedChange ?? onexpandedchange,
-  } as never), _uid);
-
-  const api = handle.api as {
-    visibleIds(): readonly string[];
-  };
+  const handle = usePrimitive(waterfallChartPrimitive, () => {
+    const reportSelect = split.options.onSelect;
+    const reportExpanded = split.options.onExpandedChange;
+    return {
+      ...split.options,
+      selectedId,
+      expanded,
+      onSelect: (id) => {
+        selectedId = id;
+        reportSelect?.(id);
+      },
+      onExpandedChange: (ids) => {
+        expanded = ids;
+        reportExpanded?.(ids);
+      },
+    };
+  }, _uid);
 
   function stateOf(name: string, address?: { index: number }): Record<string, unknown> {
     return (handle.part(name, address)?.state ?? {}) as Record<string, unknown>;
@@ -41,16 +69,13 @@
 
   const ids = $derived.by(() => {
     handle.revision;
-    return api.visibleIds();
+    return handle.api.visibleIds();
   });
-  const tickCount = $derived.by(() => {
-    handle.revision;
-    return Number(handle.part("axis")?.state["tickCount"] ?? 0);
-  });
+  const tickCount = $derived(Number((axis?.state as { tickCount?: unknown } | undefined)?.tickCount ?? 0));
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
     {#if headerRow}
       {@const labelHeader = handle.part("column-header", { index: 0 })}
       {@const axisHeader = handle.part("column-header", { index: 1 })}
@@ -85,7 +110,7 @@
           {#if rowHeaderPart}
             <svelte:element this={rowHeaderPart.tag} {...partProps(rowHeaderPart)}>
               {#if indicator}<svelte:element this={indicator.tag} {...partProps(indicator, { onclick: (event: MouseEvent) => event.stopPropagation() })}>{#if icon !== undefined}<Describe node={icon as Child} />{/if}</svelte:element>{/if}
-              {#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{String(stateOf("label", address)["label"] ?? "")}</svelte:element>{/if}
+              {#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{#if item}{@render item(row.state as unknown as WaterfallChartRowState)}{:else}{String(stateOf("label", address)["label"] ?? "")}{/if}</svelte:element>{/if}
             </svelte:element>
           {/if}
           {#if cell}<svelte:element this={cell.tag} {...partProps(cell)}>{String(stateOf("cell", address)["label"] ?? "")}</svelte:element>{/if}

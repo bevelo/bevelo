@@ -329,7 +329,7 @@ export function Example() {
 
   let log = $state("nothing pressed yet");
 
-  function pressed(_event: Event | undefined, details: { source: string }): void {
+  function pressed(_event: unknown, details: { source: string }): void {
     log = "pressed via " + details.source;
   }
 </script>
@@ -3163,9 +3163,8 @@ export function Example() {
   let open = $state(false);
   let log = $state("nothing has happened yet");
 
-  function changed(next: boolean, reason: string): void {
-    open = next;
-    log = "onOpenChange(" + next + ", " + reason + ")";
+  function changed(next: boolean, details: { readonly reason: string }): void {
+    log = "onOpenChange(" + next + ", " + details.reason + ")";
   }
 </script>
 
@@ -3174,7 +3173,7 @@ export function Example() {
     <button type="button" onclick={() => (open = true)}>Open settings</button>
   </div>
   <Dialog
-    {open}
+    bind:open
     label="Settings"
     description="These changes apply to this document only."
     children={body}
@@ -4220,10 +4219,6 @@ export function Example() {
   function anchor(): Element | undefined {
     return trigger;
   }
-
-  function changed(next: boolean): void {
-    open = next;
-  }
 </script>
 
 <div class="row">
@@ -4241,9 +4236,8 @@ export function Example() {
   <Tooltip
     id="tooltip-controlled"
     label="Autosave keeps a copy every 30 seconds"
-    {open}
+    bind:open
     {anchor}
-    onOpenChange={changed}
   />
   <div class="row">
     <button type="button" onclick={() => (open = true)}>Open from the host</button>
@@ -4940,14 +4934,10 @@ export function Example() {
     { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
     { value: "support", label: "Support", content: ["Messages are answered within one working day."] },
   ];
-
-  function changed(values: string[]): void {
-    open = values;
-  }
 </script>
 
 <div class="stack">
-  <Accordion id="accordion-controlled" {open} {items} onValueChange={changed} />
+  <Accordion id="accordion-controlled" bind:value={open} {items} />
   <div class="row">
     <button type="button" onclick={() => (open = [])}>Close all</button>
     <p data-log>open: {open.length === 0 ? "none" : open.join(", ")}</p>
@@ -5216,9 +5206,8 @@ export function Example() {
   let open = $state(false);
   let log = $state("nothing answered yet");
 
-  function changed(next: boolean, reason: string): void {
-    open = next;
-    log = "onOpenChange(" + next + ", " + reason + ")";
+  function changed(next: boolean, details: { readonly reason: string }): void {
+    log = "onOpenChange(" + next + ", " + details.reason + ")";
   }
 
   function confirmed(): void {
@@ -5235,7 +5224,7 @@ export function Example() {
     <button type="button" onclick={() => (open = true)}>Delete project</button>
   </div>
   <AlertDialog
-    {open}
+    bind:open
     label="Delete project"
     description="The project, its history and its open tasks are removed for everyone."
     confirmLabel="Delete"
@@ -5987,19 +5976,10 @@ export function Example() {
     { id: "write", label: "Write", description: "Push commits and open pull requests" },
     { id: "admin", label: "Admin", description: "Manage members, billing and settings" },
   ];
-
-  function changed(next: string[]): void {
-    value = next;
-  }
 </script>
 
 <div class="stack">
-  <CheckboxGroup
-    label="Permissions"
-    {permissions}
-    {value}
-    onValueChange={changed}
-  />
+  <CheckboxGroup label="Permissions" items={permissions} bind:value />
   <div class="row">
     <button type="button" onclick={() => (value = permissions.map((item) => item.id))}>
       Select all
@@ -6321,14 +6301,10 @@ export function Example() {
 
   let open = $state(false);
   const body: Child[] = ["Region, retry policy and timeout overrides."];
-
-  function changed(next: boolean): void {
-    open = next;
-  }
 </script>
 
 <div class="stack">
-  <Collapsible label="Advanced settings" {open} children={body} onOpenChange={changed} />
+  <Collapsible label="Advanced settings" bind:open children={body} />
   <p class="muted" data-log>open: {String(open)}</p>
   <button type="button" onclick={() => (open = !open)}>Toggle from the host</button>
 </div>
@@ -6496,16 +6472,12 @@ export function Example() {
     { value: "cherry", label: "Cherry" },
     { value: "durian", label: "Durian", disabled: true },
   ];
-  let value = $state("banana");
-
-  function changed(next: string): void {
-    value = next;
-  }
+  let value = $state<string | undefined>("banana");
 </script>
 
 <div class="stack">
-  <Combobox label="Fruit" defaultValue="banana" {options} onValueChange={changed} />
-  <p class="muted" data-log>value: {value}</p>
+  <Combobox label="Fruit" bind:value {options} />
+  <p class="muted" data-log>value: {value ?? ""}</p>
 </div>
 `,
 };
@@ -7238,8 +7210,10 @@ export function Example() {
     log = describe(files);
   }
 
-  function rejected(file: File, reason: string): void {
-    log = file.name + " refused (" + formatFileSize(file.size) + "): " + reason;
+  function rejected(items: readonly { file: File; reasons: readonly string[] }[]): void {
+    log = items
+      .map((item) => item.file.name + " refused (" + formatFileSize(item.file.size) + "): " + item.reasons.join(", "))
+      .join("; ");
   }
 </script>
 
@@ -7575,10 +7549,6 @@ export function Example() {
   function anchor(): Element | undefined {
     return trigger;
   }
-
-  function changed(next: boolean): void {
-    open = next;
-  }
 </script>
 
 <div class="stack">
@@ -7592,7 +7562,7 @@ export function Example() {
       Grace Hopper
     </button>
   </div>
-  <HoverCard {open} anchor={anchor} label="Grace Hopper" children={preview} onOpenChange={changed} />
+  <HoverCard bind:open anchor={anchor} label="Grace Hopper" children={preview} />
   <p class="muted" data-log>{open ? "open (host owns the value)" : "closed (host owns the value)"}</p>
 </div>
 `,
@@ -8973,13 +8943,12 @@ export function Example() {
   let log = $state("reported: no value");
 
   function changed(next: number | undefined): void {
-    value = next;
     log = "reported: " + (next === undefined ? "no value" : String(next));
   }
 </script>
 
 <div class="stack">
-  <NumberInput label="Optional width" min={0} onValueChange={changed} />
+  <NumberInput label="Optional width" min={0} bind:value onValueChange={changed} />
   <p data-log class="muted">{log}</p>
 </div>
 `,
@@ -9313,14 +9282,10 @@ export function Example() {
   import { Button, OtpInput } from "@bevelo/svelte";
 
   let code = $state("");
-
-  function changed(next: string): void {
-    code = next;
-  }
 </script>
 
 <div class="stack">
-  <OtpInput {code} label="Verification code" onValueChange={changed} />
+  <OtpInput bind:value={code} label="Verification code" />
   <div class="row">
     <Button label="Fill 123456" onClick={() => (code = "123456")} />
     <Button label="Clear" onClick={() => (code = "")} />
@@ -9579,19 +9544,11 @@ export function Example() {
 
   let narrow = $state(15);
   let wide = $state(15);
-
-  function narrowChanged(next: number): void {
-    narrow = next;
-  }
-
-  function wideChanged(next: number): void {
-    wide = next;
-  }
 </script>
 
 <div class="stack">
-  <Pagination {narrow} pageCount={30} siblingCount={0} onPageChange={narrowChanged} />
-  <Pagination {wide} pageCount={30} siblingCount={2} onPageChange={wideChanged} />
+  <Pagination bind:page={narrow} pageCount={30} siblingCount={0} />
+  <Pagination bind:page={wide} pageCount={30} siblingCount={2} />
 </div>
 `,
 };
@@ -11438,7 +11395,7 @@ export function Example() {
 </script>
 
 <div dir="rtl" class="stack">
-  <SegmentedControl label="Size" defaultValue="small" {sizes} onValueChange={changed} />
+  <SegmentedControl label="Size" defaultValue="small" items={sizes} onValueChange={changed} />
   <p data-log>selected: {log}</p>
 </div>
 `,
@@ -12761,7 +12718,7 @@ export function Example() {
 </script>
 
 <div class="stack">
-  <TimeInput label="Stand-up" {value} minuteStep={15} onValueChange={(next) => (value = next)} />
+  <TimeInput label="Stand-up" bind:value minuteStep={15} />
   <p data-log>host value: {format(value)}</p>
   <button type="button" onclick={() => (value = { hour: 16, minute: 20 })}>
     Set 16:20 from the host
@@ -13400,18 +13357,13 @@ export function Example() {
     { value: "italic", label: "Italic" },
     { value: "underline", label: "Underline" },
   ];
-
-  function changed(values: string[]): void {
-    pressed = values;
-  }
 </script>
 
 <div class="stack">
   <ToggleGroup
     label="Controlled formatting"
     items={formatting}
-    {pressed}
-    onValueChange={changed}
+    bind:value={pressed}
   />
   <div class="row">
     <button type="button" onclick={() => (pressed = [])}>Clear from the host</button>

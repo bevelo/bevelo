@@ -10,7 +10,7 @@
 
   let log = $state("nothing pressed yet");
 
-  function pressed(_event: Event | undefined, details: { source: string }): void {
+  function pressed(_event: unknown, details: { source: string }): void {
     log = "pressed via " + details.source;
   }
 </script>

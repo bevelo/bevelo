@@ -15,14 +15,10 @@
     { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
     { value: "support", label: "Support", content: ["Messages are answered within one working day."] },
   ];
-
-  function changed(values: string[]): void {
-    open = values;
-  }
 </script>
 
 <div class="stack">
-  <Accordion id="accordion-controlled" {open} {items} onValueChange={changed} />
+  <Accordion id="accordion-controlled" bind:value={open} {items} />
   <div class="row">
     <button type="button" onclick={() => (open = [])}>Close all</button>
     <p data-log>open: {open.length === 0 ? "none" : open.join(", ")}</p>

@@ -1,3 +1,34 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { PrimitiveTreeOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** One visible row, as the `item` snippet receives it. */
+  export interface TreeRowState {
+    readonly id: string;
+    readonly label: string;
+    readonly level: number;
+    readonly hasChildren: boolean;
+    readonly expanded: boolean;
+    readonly disabled: boolean;
+    readonly selected: boolean;
+    readonly tabStop: boolean;
+  }
+
+  /** Props for `Tree`. `expanded` is bindable. */
+  export interface TreeProps
+    extends PrimitiveProps<
+      PrimitiveTreeOptions,
+      {
+        /** Renders a row's content inside its label part; the label text when left out. */
+        item?: Snippet<[TreeRowState]> | undefined;
+        /** The branch indicator's content. */
+        indicator?: string | Snippet<[{ readonly expanded: boolean }]> | undefined;
+      },
+      HTMLUListElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Tree` on the headless path: the primitive owns the
   // expansion machine, the visible window and the keyboard contract; Svelte
@@ -5,47 +36,42 @@
   // is the primitive saying the cursor moved, and the DOM probe puts the ring
   // on the row it names.
   import { treePrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
+  import { usePrimitive, partProps, bindPartAction, splitOptions } from "./headless.svelte.js";
 
-  const EMPTY_ITEMS: readonly never[] = [];
-  const EMPTY_IDS: readonly string[] = [];
-  const INDICATOR = "▸";
+  let { expanded = $bindable(), item, indicator = "▸", ...rest }: TreeProps = $props();
 
-  let {
-    items = EMPTY_ITEMS, expanded = undefined, defaultExpanded = EMPTY_IDS,
-    selected = undefined, disabled = undefined, label = undefined, indent = undefined,
-    onchange = undefined, onexpandedchange = undefined, onselect = undefined,
-    onChange = undefined, onExpandedChange = undefined, onSelect = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
-
+  const split = $derived(splitOptions(treePrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(treePrimitive, () => ({
-    items, expanded, defaultExpanded, selected, disabled, label, indent,
-    onChange: onChange ?? onchange,
-    onExpandedChange: onExpandedChange ?? onexpandedchange,
-    onSelect: onSelect ?? onselect,
-  } as never), _uid);
-
-  const api = handle.api as { visibleIds(): readonly string[] };
+  const handle = usePrimitive(treePrimitive, () => {
+    const report = split.options.onChange ?? split.options.onExpandedChange;
+    return {
+      ...split.options,
+      expanded,
+      onChange: (ids: string[]) => {
+        expanded = ids;
+        report?.(ids);
+      },
+      onExpandedChange: undefined,
+    };
+  }, _uid);
 
   const root = $derived(handle.part("root"));
   const rowIds = $derived.by(() => {
     handle.revision;
-    return api.visibleIds();
+    return handle.api.visibleIds();
   });
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
     {#each rowIds as id, index (id)}
       {@const address = { index }}
       {@const rowPart = handle.part("row", address)}
-      {@const indicator = handle.part("indicator", address)}
+      {@const indicatorPart = handle.part("indicator", address)}
       {@const labelPart = handle.part("label", address)}
-      {@const labelState = (labelPart as { state?: { label?: string } } | undefined)?.state}
       {#if rowPart}
-        <svelte:element this={rowPart.tag} {...partProps(rowPart)}>{#if indicator}<svelte:element this={indicator.tag} {...partProps(indicator)}>{INDICATOR}</svelte:element>{/if}{#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{labelState?.label ?? ""}</svelte:element>{/if}</svelte:element>
+        {@const row = rowPart.state as unknown as TreeRowState}
+        <svelte:element this={rowPart.tag} {...partProps(rowPart)}>{#if indicatorPart}<svelte:element this={indicatorPart.tag} {...partProps(indicatorPart)}>{#if typeof indicator === "function"}{@render indicator({ expanded: row.expanded })}{:else}{indicator}{/if}</svelte:element>{/if}{#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{#if item}{@render item(row)}{:else}{row.label}{/if}</svelte:element>{/if}</svelte:element>
       {/if}
     {/each}
   </svelte:element>

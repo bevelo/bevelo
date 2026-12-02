@@ -1,33 +1,41 @@
+<script module lang="ts">
+  import type { Snippet } from "svelte";
+  import type { PrimitiveDirectionOptions } from "@bevelo/core";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `Direction`. */
+  export interface DirectionProps
+    extends PrimitiveProps<
+      PrimitiveDirectionOptions,
+      {
+        /** The content that inherits the direction. */
+        children?: Snippet | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `Direction` on the headless path: writes `dir` onto
   // its element so descendants and portalled panels read it via DOM inheritance.
   import { directionPrimitive } from "@bevelo/core";
-  import type { Snippet } from "svelte";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
-  let {
-    direction = undefined,
-    children = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
+  let { children, ...rest }: DirectionProps = $props();
 
+  const split = $derived(splitOptions(directionPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(
-    directionPrimitive,
-    () => (direction === undefined ? {} : { direction }) as never,
-    _uid,
-  );
+  const handle = usePrimitive(directionPrimitive, () => split.options, _uid);
 
-  const snippet = $derived(typeof children === "function" ? (children as Snippet) : undefined);
   const root = $derived(handle.part("root"));
   const contentPart = $derived(handle.part("content"));
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if contentPart}
       <svelte:element this={contentPart.tag} {...partProps(contentPart)}>
-        {#if snippet}{@render snippet()}{/if}
+        {#if children}{@render children()}{/if}
       </svelte:element>
     {/if}
   </svelte:element>

@@ -1,51 +1,36 @@
+<script module lang="ts">
+  import type {
+    PrimitiveContextMenuApi,
+    PrimitiveContextMenuOptions,
+  } from "@bevelo/core/primitives/context-menu";
+  import type { PrimitiveProps } from "./props.js";
+
+  /** Props for `ContextMenu`. `open` is bindable. */
+  export interface ContextMenuProps
+    extends PrimitiveProps<
+      PrimitiveContextMenuOptions,
+      {
+        /** Receives the context menu's api (`openAt`, `close`, ...) while mounted. */
+        controller?: { api?: PrimitiveContextMenuApi } | undefined;
+      },
+      HTMLDivElement
+    > {}
+</script>
+
 <script lang="ts">
   // The Svelte adapter for `ContextMenu` on the headless path: composes
   // `contextMenuPrimitive` (point and anchor) with `Menu` (panel).
   import { contextMenuPrimitive } from "@bevelo/core/primitives/context-menu";
-  import type { PrimitiveContextMenuApi } from "@bevelo/core/primitives/context-menu";
   import type { PrimitiveMenuApi, PrimitiveMenuOpenReason } from "@bevelo/core/primitives/menu";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Menu from "./menu.svelte";
 
-  let {
-    x = undefined,
-    y = undefined,
-    items = undefined,
-    label = undefined,
-    placement = undefined,
-    open = undefined,
-    defaultOpen = undefined,
-    onOpenChange = undefined,
-    onopenchange = undefined,
-    onSelect = undefined,
-    onselect = undefined,
-    closeOnSelect = undefined,
-    hoverDelay = undefined,
-    schedule = undefined,
-    controller = undefined,
-    ...rest
-  }: Record<string, unknown> = $props();
+  let { open = $bindable(), controller, ...rest }: ContextMenuProps = $props();
 
+  const split = $derived(splitOptions(contextMenuPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(
-    contextMenuPrimitive as never,
-    () => {
-      const options: Record<string, unknown> = {};
-      if (x !== undefined) options["x"] = x;
-      if (y !== undefined) options["y"] = y;
-      if (items !== undefined) options["items"] = items;
-      if (label !== undefined) options["label"] = label;
-      if (placement !== undefined) options["placement"] = placement;
-      if (open !== undefined) options["open"] = open;
-      if (defaultOpen !== undefined) options["defaultOpen"] = defaultOpen;
-      if (closeOnSelect !== undefined) options["closeOnSelect"] = closeOnSelect;
-      if (hoverDelay !== undefined) options["hoverDelay"] = hoverDelay;
-      if (schedule !== undefined) options["schedule"] = schedule;
-      return options;
-    },
-    _uid,
-  );
-  const api = handle.api as PrimitiveContextMenuApi;
+  const handle = usePrimitive(contextMenuPrimitive, () => ({ ...split.options, open }), _uid);
+  const api = handle.api;
 
   let anchorEl: HTMLElement | undefined = $state(undefined);
   const menuController: { api?: PrimitiveMenuApi } = {};
@@ -63,17 +48,18 @@
   });
 
   $effect(() => {
+    const { x, y } = split.options;
     if (x !== undefined || y !== undefined) {
-      api.setPoint((x as number | undefined) ?? 0, (y as number | undefined) ?? 0);
+      api.setPoint(x ?? 0, y ?? 0);
     }
   });
 
   $effect(() => {
-    const controllerBridge = controller as { api?: PrimitiveContextMenuApi } | undefined;
-    if (controllerBridge === undefined) return;
-    controllerBridge.api = api;
+    const bridge = controller;
+    if (bridge === undefined) return;
+    bridge.api = api;
     return () => {
-      delete controllerBridge.api;
+      delete bridge.api;
     };
   });
 
@@ -84,8 +70,8 @@
 
   function handleOpenChange(next: boolean): void {
     api.setOpen(next);
-    const handler = (onOpenChange ?? onopenchange) as ((value: boolean) => void) | undefined;
-    handler?.(next);
+    open = next;
+    split.options.onOpenChange?.(next);
   }
 
   const root = $derived(handle.part("root"));
@@ -94,21 +80,21 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if anchorPart}<svelte:element this={anchorPart.tag} bind:this={anchorEl} {...partProps(anchorPart)}></svelte:element>{/if}
     {#if hostPart}<svelte:element this={hostPart.tag} {...partProps(hostPart)}></svelte:element>{/if}
     <Menu
       controller={menuController}
       {anchor}
-      {items}
-      {label}
-      {placement}
+      items={split.options.items}
+      label={split.options.label}
+      placement={split.options.placement}
       {open}
-      {defaultOpen}
-      onSelect={onSelect ?? onselect}
-      {closeOnSelect}
-      {hoverDelay}
-      {schedule}
+      defaultOpen={split.options.defaultOpen}
+      onSelect={split.options.onSelect}
+      closeOnSelect={split.options.closeOnSelect}
+      hoverDelay={split.options.hoverDelay}
+      schedule={split.options.schedule}
       onOpenChange={handleOpenChange}
     />
   </svelte:element>

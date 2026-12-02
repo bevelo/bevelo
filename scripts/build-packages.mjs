@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Builds all TypeScript library packages to `dist/` (ESM + `.d.ts`) using `vp pack`.
+// Builds all library packages to `dist/` (ESM + `.d.ts`): `vp pack` for the
+// TypeScript packages, `svelte-package` for @bevelo/svelte.
 //
 // Usage:
 //   node scripts/build-packages.mjs
 //   node scripts/build-packages.mjs --filter runtime,dom,core
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,7 +31,19 @@ const BUILD_ORDER = [
   "vue",
   "react",
   "solid",
+  "svelte",
 ];
+
+/**
+ * Svelte components ship as .svelte files a consumer's compiler builds, so the
+ * svelte package goes through `svelte-package` (each .svelte with a generated
+ * .svelte.d.ts, each .ts compiled to .js + .d.ts) instead of being bundled.
+ */
+function buildSvelte(pkgDir) {
+  const bin = join(pkgDir, "node_modules", ".bin", process.platform === "win32" ? "svelte-package.cmd" : "svelte-package");
+  rmSync(join(pkgDir, "dist"), { recursive: true, force: true });
+  return spawnSync(bin, ["--input", "src", "--output", "dist", "--types"], { cwd: pkgDir, stdio: "inherit" });
+}
 
 const PEER_EXTERNALS = [
   "react",
@@ -97,6 +110,16 @@ function main() {
   for (const pkgName of targets) {
     const pkgDir = join(root, "packages", pkgName);
     const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
+    if (pkgName === "svelte") {
+      console.log(`\n==> Building @bevelo/${pkgName} (svelte-package)`);
+      const started = Date.now();
+      const res = buildSvelte(pkgDir);
+      if (res.error !== undefined) throw res.error;
+      if (res.status !== 0) throw new Error(`svelte-package failed for @bevelo/${pkgName} (exit ${res.status})`);
+      verifyPublishExports(pkgDir, pkgName, manifest);
+      console.log(`<== Built @bevelo/${pkgName} in ${((Date.now() - started) / 1000).toFixed(2)}s`);
+      continue;
+    }
     const entries = collectEntries(manifest);
     if (entries.length === 0) {
       console.log(`build-packages: skipping ${pkgName} (no TS entrypoints)`);

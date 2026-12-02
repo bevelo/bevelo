@@ -14,9 +14,8 @@
   let open = $state(false);
   let log = $state("nothing answered yet");
 
-  function changed(next: boolean, reason: string): void {
-    open = next;
-    log = "onOpenChange(" + next + ", " + reason + ")";
+  function changed(next: boolean, details: { readonly reason: string }): void {
+    log = "onOpenChange(" + next + ", " + details.reason + ")";
   }
 
   function confirmed(): void {
@@ -33,7 +32,7 @@
     <button type="button" onclick={() => (open = true)}>Delete project</button>
   </div>
   <AlertDialog
-    {open}
+    bind:open
     label="Delete project"
     description="The project, its history and its open tasks are removed for everyone."
     confirmLabel="Delete"

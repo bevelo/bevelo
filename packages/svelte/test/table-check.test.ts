@@ -74,6 +74,8 @@ describe("svelte table", () => {
     const button = host.querySelector<HTMLElement>('th[data-column="name"] button[data-sort]');
     click(button as HTMLElement);
     expect(onSortChange).toHaveBeenLastCalledWith({ id: "name", direction: "asc" });
+    click(button as HTMLElement);
+    expect(onSortChange).toHaveBeenLastCalledWith({ id: "name", direction: "desc" });
   });
 
   it("reports row selection and select-all without disabled rows", () => {
