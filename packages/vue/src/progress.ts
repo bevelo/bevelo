@@ -7,11 +7,15 @@
 import { defineComponent } from "vue";
 import { progressPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(progressPrimitive);
 
 export const Progress = defineComponent({
   name: "Progress",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: Number, required: false },
     min: { type: Number, required: false },
     max: { type: Number, required: false },
@@ -20,24 +24,17 @@ export const Progress = defineComponent({
     showValue: { type: Boolean, required: false },
     showLabel: { type: Boolean, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(progressPrimitive, () => ({
-      value: props.value,
-      min: props.min,
-      max: props.max,
-      label: props.label,
-      valueText: props.valueText,
-      showValue: props.showValue,
-      showLabel: props.showLabel,
-    }));
+    const handle = usePrimitive(progressPrimitive, schema.bind(props));
     return () => {
       const state = handle.state as { label?: string; shown?: string };
-      const bar = renderPart(handle as never, "bar", { key: "bar" });
-      const track = renderPart(handle as never, "track", { key: "track" }, [bar].filter(Boolean) as never);
-      return renderPart(handle as never, "root", { ...attrs }, [
-        renderPart(handle as never, "label", { key: "label" }, state.label ?? "Progress"),
+      const bar = renderPart(handle, "bar", { key: "bar" });
+      const track = renderPart(handle, "track", { key: "track" }, [bar].filter(Boolean));
+      return renderPart(handle, "root", { ...attrs }, [
+        renderPart(handle, "label", { key: "label" }, state.label ?? "Progress"),
         track,
-        renderPart(handle as never, "value", { key: "value" }, state.shown ?? ""),
+        renderPart(handle, "value", { key: "value" }, state.shown ?? ""),
       ]);
     };
   },

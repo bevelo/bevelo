@@ -5,19 +5,26 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
+import type { VNodeChild } from "vue";
 import type { TableCell, TableColumn, TableRow } from "@bevelo/core";
 import { tableCellValue, tablePrimitive } from "@bevelo/core/primitives/table";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(tablePrimitive, {
+  modelValue: ["selected", "onChange"],
+  selected: ["selected", "onChange"],
+});
 
 const EMPTY_COLUMNS: readonly TableColumn[] = [];
 const EMPTY_ROWS: readonly TableRow[] = [];
 const EMPTY_IDS: readonly string[] = [];
 
-function cellContent(value: TableCell | undefined): unknown {
+function cellContent(value: TableCell | undefined): VNodeChild {
   if (value === undefined) return undefined;
   if (typeof value === "string") return value;
-  if (isDescriptionList(value)) return descriptionNodes(value) as never;
+  if (isDescriptionList(value)) return descriptionNodes(value);
   return undefined;
 }
 
@@ -25,6 +32,7 @@ export const Table = defineComponent({
   name: "Table",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     columns: { type: Array, required: false },
     rows: { type: Array, required: false },
     sortedBy: { type: String, required: false },
@@ -37,71 +45,60 @@ export const Table = defineComponent({
     stickyHeader: { type: Boolean, required: false },
     selectionLabel: { type: Function, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(tablePrimitive, () => ({
+    const handle = usePrimitive(tablePrimitive, schema.bind(props, () => ({
       columns: (props.columns as readonly TableColumn[] | undefined) ?? EMPTY_COLUMNS,
       rows: (props.rows as readonly TableRow[] | undefined) ?? EMPTY_ROWS,
-      sortedBy: props.sortedBy,
-      sortDirection: props.sortDirection,
-      selection: props.selection,
       selected: (props.selected as readonly string[] | undefined) ?? EMPTY_IDS,
-      emptyLabel: props.emptyLabel,
-      label: props.label,
-      caption: props.caption,
-      stickyHeader: props.stickyHeader,
-      onSortChange: attrs["onSortChange"],
-      onChange: attrs["onChange"],
-      onSelectionChange: attrs["onSelectionChange"],
-      onActivate: attrs["onActivate"],
-      selectionLabel: props.selectionLabel,
-    }));
+    })));
 
     return () => {
       void handle.revision.value;
       const columns = (props.columns as readonly TableColumn[] | undefined) ?? EMPTY_COLUMNS;
       const rows = (props.rows as readonly TableRow[] | undefined) ?? EMPTY_ROWS;
 
-      const bodyRows: unknown[] = [];
+      const bodyRows: VNodeChild[] = [];
       if (rows.length === 0) {
-        const emptyStatus = renderPart(handle as never, "empty-cell", { key: "empty-cell" }, props.emptyLabel);
-        bodyRows.push(renderPart(handle as never, "empty-row", { key: "empty" }, [emptyStatus]));
+        const emptyStatus = renderPart(handle, "empty-cell", { key: "empty-cell" }, props.emptyLabel);
+        bodyRows.push(renderPart(handle, "empty-row", { key: "empty" }, [emptyStatus]));
       } else {
         rows.forEach((row, index) => {
           const address = { index };
-          const checkbox = renderPart(handle as never, "row-selection", { key: `${row.id}-sel` }, undefined, address);
-          const selectionCell = renderPart(handle as never, "selection-cell", { key: `${row.id}-selcell` }, [checkbox], address);
+          const checkbox = renderPart(handle, "row-selection", { key: `${row.id}-sel` }, undefined, address);
+          const selectionCell = renderPart(handle, "selection-cell", { key: `${row.id}-selcell` }, [checkbox], address);
           const cells = columns.map((column, columnIndex) => {
             const value = tableCellValue(row, column, columnIndex);
-            return renderPart(handle as never, "cell", { key: `${row.id}-${column.id}` }, cellContent(value) as never, {
+            return renderPart(handle, "cell", { key: `${row.id}-${column.id}` }, cellContent(value), {
               index,
               scope: column.id,
             });
           });
           bodyRows.push(
             renderPart(
-              handle as never,
+              handle,
               "row",
               { key: row.id },
-              [h(Fragment, null, [selectionCell, ...(cells as never[])] as never)],
+              [h(Fragment, null, [selectionCell, ...(cells)])],
               address,
             ),
           );
         });
       }
 
-      const selectAll = renderPart(handle as never, "select-all", { key: "select-all" });
-      const selectionHeader = renderPart(handle as never, "selection-header", { key: "selhead" }, [selectAll]);
+      const selectAll = renderPart(handle, "select-all", { key: "select-all" });
+      const selectionHeader = renderPart(handle, "selection-header", { key: "selhead" }, [selectAll]);
       const headerCells = columns.map((column, index) => {
         const address = { index };
-        const sortButton = renderPart(handle as never, "sort-button", { key: `${column.id}-sort` }, column.header as never, address);
-        return renderPart(handle as never, "column", { key: column.id },
-          column.sortable === true ? [sortButton] : (column.header as never), address);
+        const sortButton = renderPart(handle, "sort-button", { key: `${column.id}-sort` }, column.header, address);
+        return renderPart(handle, "column", { key: column.id },
+          column.sortable === true ? [sortButton] : (column.header), address);
       });
-      const head = renderPart(handle as never, "head", { key: "head" }, [
-        h("tr", null, [selectionHeader, ...(headerCells as never[])]),
+      const head = renderPart(handle, "head", { key: "head" }, [
+        h("tr", null, [selectionHeader, ...(headerCells)]),
       ]);
-      const body = renderPart(handle as never, "body", { key: "body" }, bodyRows as never);
-      const captionPart = renderPart(handle as never, "caption", { key: "caption" }, props.caption);
+      const body = renderPart(handle, "body", { key: "body" }, bodyRows);
+      const captionPart = renderPart(handle, "caption", { key: "caption" }, props.caption);
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
@@ -109,8 +106,8 @@ export const Table = defineComponent({
         if (key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [captionPart, head, body] as never),
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, [captionPart, head, body]),
       ]);
     };
   },

@@ -12,7 +12,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 `items` is the `SortableItem` list — each holds an `id` and render content. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `onReorder` reports the reordered id array.
 
 ```vue
-<Sortable label="Playlist" :items="tracks" orientation="vertical" :on-reorder="reordered" />
+<Sortable label="Playlist" :items="tracks" orientation="vertical" @reorder="reordered" />
 ```
 
 <Callout>

@@ -7,22 +7,30 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
+import type { VNodeChild } from "vue";
 import { otpInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { hiddenInputPart } from "./form";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(otpInputPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 type Handle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 
 /** One cell of the OTP code. */
 function cellNode(handle: Handle, index: number): ReturnType<typeof renderPart> {
-  return renderPart(handle as never, "cell", {}, undefined, { index });
+  return renderPart(handle, "cell", {}, undefined, { index });
 }
 
 export const OtpInput = defineComponent({
   name: "OtpInput",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     length: { type: Number, default: 6 },
     disabled: { type: Boolean, default: false },
@@ -33,21 +41,9 @@ export const OtpInput = defineComponent({
     id: { type: String, required: false },
     groupSize: { type: Number, default: 0 },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(otpInputPrimitive, () => ({
-      value: props.value,
-      length: props.length,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      label: props.label,
-      name: props.name,
-      type: props.type,
-      onComplete: attrs["onComplete"],
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      id: props.id,
-      groupSize: props.groupSize,
-    }));
+    const handle = usePrimitive(otpInputPrimitive, schema.bind(props));
 
     return () => {
       const state = handle.state as unknown as { length?: number; groupSize?: number };
@@ -59,19 +55,19 @@ export const OtpInput = defineComponent({
 
       let content: unknown[];
       if (groupSize > 0 && count > groupSize) {
-        const runs: unknown[] = [];
+        const runs: VNodeChild[] = [];
         for (let start = 0, run = 0; start < count; start += groupSize, run += 1) {
           if (run > 0) {
             runs.push(
-              renderPart(handle as never, "separator", { key: `separator-${run}` }, "–", { index: run }),
+              renderPart(handle, "separator", { key: `separator-${run}` }, "–", { index: run }),
             );
           }
           runs.push(
             renderPart(
-              handle as never,
+              handle,
               "group",
               { key: `group-${run}` },
-              cells.slice(start, start + groupSize) as never,
+              cells.slice(start, start + groupSize),
               { index: run },
             ),
           );
@@ -81,14 +77,10 @@ export const OtpInput = defineComponent({
         content = cells;
       }
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onComplete" || key === "onChange" || key === "onValueChange") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, [
         ...(content as never[]),
-        hiddenInputPart(handle as never, "input"),
+        hiddenInputPart(handle, "input"),
       ]);
     };
   },

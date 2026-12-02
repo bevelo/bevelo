@@ -22,8 +22,8 @@ const open = ref(false);
 </script>
 
 <template>
-  <Button label="Delete project" :on-click="() => (open = true)" />
-  <Dialog :open="open" :on-open-change="(v) => (open = v)" label="Delete this project?">
+  <Button label="Delete project" @click="() => (open = true)" />
+  <Dialog :open="open" @open-change="(v) => (open = v)" label="Delete this project?">
     <p>This cannot be undone.</p>
   </Dialog>
 </template>

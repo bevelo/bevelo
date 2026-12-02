@@ -7,11 +7,18 @@
 import { defineComponent, ref } from "vue";
 import { dateInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(dateInputPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const DateInput = defineComponent({
   name: "DateInput",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, required: false },
     min: { type: String, required: false },
@@ -25,44 +32,25 @@ export const DateInput = defineComponent({
     pickerLabel: { type: String, default: "" },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
     const control = ref<HTMLInputElement | null>(null);
-    const handle = usePrimitive(dateInputPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      min: props.min,
-      max: props.max,
-      today: props.today,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      label: props.label,
-      locale: props.locale,
-      pickable: props.pickable,
-      pickerLabel: props.pickerLabel,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      onInvalid: attrs["onInvalid"],
-      onOpenPicker: attrs["onOpenPicker"],
-    }));
+    const handle = usePrimitive(dateInputPrimitive, schema.bind(props));
 
     return () => {
       // The `▾` is component-owned content, so it is placed here: the kernel
       // has no content slot.
-      const icon = renderPart(handle as never, "picker-icon", { key: "picker-icon" }, "▾");
-      const picker = renderPart(handle as never, "picker", { key: "picker" }, [icon]);
-      const field = renderPart(handle as never, "input", {
+      const icon = renderPart(handle, "picker-icon", { key: "picker-icon" }, "▾");
+      const picker = renderPart(handle, "picker", { key: "picker" }, [icon]);
+      const field = renderPart(handle, "input", {
         key: "input",
         id: props.id,
         ref: (node: unknown) => {
           control.value = node as HTMLInputElement | null;
         },
       });
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange" || key === "onInvalid" || key === "onOpenPicker") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [field, picker]);
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, [field, picker]);
     };
   },
 });

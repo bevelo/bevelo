@@ -16,8 +16,8 @@ Calendar is a month grid for picking a date — the APG grid pattern. `selected`
   label="Pick a date"
   :selected="date"
   :month="month"
-  :on-select="pick"
-  :on-month-change="moved"
+  @select="pick"
+  @month-change="moved"
 />
 ```
 

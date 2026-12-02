@@ -12,7 +12,7 @@ NumberInput is a text field with `spinbutton` semantics and two step buttons. Th
 `defaultValue` seeds an uncontrolled field, `value` makes it controlled, and `onValueChange` reports a `number` — or `undefined` when the field is empty or unparseable, which is a real state, not an error. `min`, `max`, `step` and `precision` shape the value; `label` names the field and `name` puts it in a form.
 
 ```vue
-<NumberInput label="Quantity" :min="0" :max="99" :step="1" default-value="1" :on-value-change="changed" />
+<NumberInput label="Quantity" :min="0" :max="99" :step="1" default-value="1" @change="changed" />
 ```
 
 <Callout>

@@ -16,7 +16,7 @@ Pass `options` — `{ value, label }` rows, with optional `disabled`, `group` an
   label="Size"
   :options="sizes"
   default-value="medium"
-  :on-value-change="changed"
+  @change="changed"
 />
 ```
 
@@ -33,7 +33,7 @@ By default the selection is one value. `multiple` turns it into a set: Enter, Sp
   multiple
   :options="toppings"
   placeholder="Choose toppings"
-  :on-value-change="changed"
+  @change="changed"
 />
 ```
 
@@ -54,7 +54,7 @@ function changed(next) {
 }
 </script>
 
-<Select label="Controlled size" :options="sizes" :value="value" :on-value-change="changed" />
+<Select label="Controlled size" :options="sizes" :value="value" @change="changed" />
 ```
 
 <ComponentExample name="select/controlled"

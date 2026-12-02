@@ -16,7 +16,7 @@ Web components do not ship a radio element yet; the snippets below cover React, 
 `items` is the list — `{ value, label }` rows with optional `disabled`, `icon` and `description`. `label` names the group, `defaultValue` seeds it, and `onValueChange` reports the chosen value.
 
 ```vue
-<Radio label="Plan" default-value="standard" :items="plans" :on-value-change="changed" />
+<Radio label="Plan" default-value="standard" :items="plans" @change="changed" />
 ```
 
 <ComponentExample name="radio/basic"
@@ -42,7 +42,7 @@ function changed(next) {
 }
 </script>
 
-<Radio label="Plan" :items="plans" :value="value" :on-value-change="changed" />
+<Radio label="Plan" :items="plans" :value="value" @change="changed" />
 ```
 
 <ComponentExample name="radio/controlled"

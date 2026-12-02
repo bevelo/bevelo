@@ -8,11 +8,18 @@
 import { defineComponent, ref } from "vue";
 import { textareaPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(textareaPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const Textarea = defineComponent({
   name: "Textarea",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, default: "" },
     rows: { type: Number, default: 2 },
@@ -36,35 +43,9 @@ export const Textarea = defineComponent({
     clearable: { type: Boolean, default: false },
     clearLabel: { type: String, default: "Clear" },
   },
+  emits: schema.emits,
   setup(props, { attrs, expose }) {
-    const handle = usePrimitive(textareaPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      rows: props.rows,
-      cols: props.cols,
-      resize: props.resize,
-      maxLength: props.maxLength,
-      showCount: props.showCount,
-      autoResize: props.autoResize,
-      placeholder: props.placeholder,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      required: props.required,
-      invalid: props.invalid,
-      valid: props.valid,
-      name: props.name,
-      label: props.label,
-      autocomplete: props.autocomplete,
-      inputMode: props.inputMode,
-      id: props.id,
-      describedBy: props.describedBy,
-      clearable: props.clearable,
-      clearLabel: props.clearLabel,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      onEnter: attrs["onEnter"],
-      onClear: attrs["onClear"],
-    }));
+    const handle = usePrimitive(textareaPrimitive, schema.bind(props));
 
     const control = ref<HTMLTextAreaElement | null>(null);
     const kernel = handle.api as {
@@ -84,7 +65,7 @@ export const Textarea = defineComponent({
 
     return () => {
       const controlNode = renderPart(
-        handle as never,
+        handle,
         "control",
         {
           key: "control",
@@ -97,24 +78,20 @@ export const Textarea = defineComponent({
       // kernel cannot disagree about the format.
       const counterState = handle.part("counter")?.state as { readonly text?: string } | undefined;
       const counter = renderPart(
-        handle as never,
+        handle,
         "counter",
         { key: "counter" },
         counterState?.text ?? "",
       );
-      const icon = renderPart(handle as never, "clear-icon", { key: "clear-icon" }, "×");
+      const icon = renderPart(handle, "clear-icon", { key: "clear-icon" }, "×");
       const clear = renderPart(
-        handle as never,
+        handle,
         "clear",
         { key: "clear" },
         [icon],
       );
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (["onChange", "onValueChange", "onEnter", "onClear"].includes(key)) continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [controlNode, counter, clear]);
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, [controlNode, counter, clear]);
     };
   },
 });

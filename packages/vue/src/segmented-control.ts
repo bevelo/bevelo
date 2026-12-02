@@ -9,11 +9,18 @@ import { defineComponent } from "vue";
 import { segmentedControlPrimitive } from "@bevelo/core";
 import type { PrimitiveSegmentedControlItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(segmentedControlPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const SegmentedControl = defineComponent({
   name: "SegmentedControl",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, required: false },
     disabled: { type: Boolean, default: false },
@@ -21,27 +28,21 @@ export const SegmentedControl = defineComponent({
     label: { type: String, default: "" },
     items: { type: Array, default: () => [] },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(segmentedControlPrimitive, () => ({
-      value: props.value,
+    const handle = usePrimitive(segmentedControlPrimitive, schema.bind(props, () => ({
       defaultValue: props.defaultValue ?? "",
-      disabled: props.disabled,
-      orientation: props.orientation,
-      label: props.label,
-      items: props.items,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    })));
     return () => {
       const rows = (props.items as readonly PrimitiveSegmentedControlItem[]).map((item, index) =>
-        renderPart(handle as never, "control-item", { key: item.value }, item.label, { index }),
+        renderPart(handle, "control-item", { key: item.value }, item.label, { index }),
       );
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, rows as never);
+      return renderPart(handle, "root", host, rows);
     };
   },
 });

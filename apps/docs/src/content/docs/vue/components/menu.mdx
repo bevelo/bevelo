@@ -18,8 +18,8 @@ Menu is a panel of commands anchored to a trigger the host owns. The host render
   label="Actions"
   :anchor="anchor"
   :items="items"
-  :on-open-change="changed"
-  :on-select="chosen"
+  @open-change="changed"
+  @select="chosen"
 />
 ```
 

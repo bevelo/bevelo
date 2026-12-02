@@ -80,7 +80,7 @@ export function createVuePartsRoot<Options extends PrimitiveOptions, State, Api>
           handle as unknown as AnyHandle,
           "root",
           attrs as Record<string, unknown>,
-          slots.default?.() as never,
+          slots.default?.(),
           address,
         );
     },
@@ -123,7 +123,7 @@ export function createVuePart<Options extends PrimitiveOptions, State, Api>(
           handle,
           name,
           attrs as Record<string, unknown>,
-          slots.default?.() as never,
+          slots.default?.(),
           at,
         );
       };

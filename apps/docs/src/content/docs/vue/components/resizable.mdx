@@ -16,7 +16,7 @@ Resizable is panels the user can drag to resize — a splitter between sidebar a
   direction="horizontal"
   label="Workspace"
   :panels="panels"
-  :on-resize="changed"
+  @resize="changed"
   :children="body"
 />
 ```

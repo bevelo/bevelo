@@ -1,6 +1,6 @@
 // The Vue adapter for `NumberInput` on the headless path: the primitive owns
 // the value machine and the step arithmetic; the wrapper binds `createRepeat`
-// to each stepper button's element, exactly as the legacy component's bind did.
+// to each stepper button's element.
 // A repeat tick focuses the field and steps.
 //
 // @stable — follows semver.
@@ -9,11 +9,18 @@ import { defineComponent } from "vue";
 import { numberInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(numberInputPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const NumberInput = defineComponent({
   name: "NumberInput",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: [Number, String], required: false },
     defaultValue: { type: [Number, String], required: false },
     min: { type: Number, required: false },
@@ -27,34 +34,16 @@ export const NumberInput = defineComponent({
     format: { type: Function, required: false },
     parse: { type: Function, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(numberInputPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      min: props.min,
-      max: props.max,
-      step: props.step,
-      precision: props.precision,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      label: props.label,
-      name: props.name,
-      format: props.format,
-      parse: props.parse,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    const handle = usePrimitive(numberInputPrimitive, schema.bind(props));
     return () => {
-      const control = renderPart(handle as never, "control", { key: "control" });
-      const decrement = renderPart(handle as never, "decrement", { key: "decrement" });
-      const increment = renderPart(handle as never, "increment", { key: "increment" });
-      const group = renderPart(handle as never, "group", { key: "group" }, [control, decrement, increment]);
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [group, hiddenInputPart(handle as never, "input")]);
+      const control = renderPart(handle, "control", { key: "control" });
+      const decrement = renderPart(handle, "decrement", { key: "decrement" });
+      const increment = renderPart(handle, "increment", { key: "increment" });
+      const group = renderPart(handle, "group", { key: "group" }, [control, decrement, increment]);
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, [group, hiddenInputPart(handle, "input")]);
     };
   },
 });

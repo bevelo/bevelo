@@ -2,103 +2,84 @@
 // selection machine and the sections; Vue owns the rows and the focus gesture
 // a press on a row implies (focus stays on the list).
 //
+// `v-model` is the value (an array when `multiple`). The `option` slot renders
+// a row's content; `checkIcon` replaces the selected row's glyph.
+//
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
+import type { PropType, SlotsType, VNodeChild } from "vue";
 import { listboxPrimitive } from "@bevelo/core";
-import type { OptionSection } from "@bevelo/core";
-
-type OptionEntry = OptionSection["options"][number];
+import type { IndexedOption, ListboxOption } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
-import type { HeadlessHandle } from "./headless";
 import { descriptionNodes } from "./describe";
+import { vueOptions } from "./options";
+import { optionSlotProps } from "./option-row";
+import type { OptionSlotProps } from "./option-row";
 
-const EMPTY_OPTIONS: readonly never[] = [];
-type Handle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
+const schema = vueOptions(listboxPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
-/** One option row: icon, label, and the check indicator when selected. */
-function listboxRow(
-  handle: Handle,
-  entry: OptionEntry,
-): ReturnType<typeof renderPart> {
-  const option = entry.option;
-  const icon = renderPart(
-    handle as never,
-    "icon",
-    option.icon === undefined ? {} : {},
-    option.icon === undefined ? undefined : (descriptionNodes([option.icon]) as never),
-    { index: entry.index },
-  );
-  const indicator = renderPart(handle as never, "indicator", {}, "✓", { index: entry.index });
-  return renderPart(
-    handle as never,
-    "option",
-    { key: option.value },
-    [h(Fragment, null, [icon, option.label, indicator] as never)],
-    { index: entry.index },
-  );
-}
+const EMPTY_OPTIONS: readonly ListboxOption[] = [];
 
 export const Listbox = defineComponent({
   name: "Listbox",
   inheritAttrs: false,
   props: {
-    value: { type: [String, Array], required: false },
-    defaultValue: { type: [String, Array], required: false },
-    multiple: { type: Boolean, default: false },
-    disabled: { type: Boolean, default: false },
+    ...schema.props,
+    options: { type: Array as PropType<readonly ListboxOption[]>, required: false },
     label: { type: String, default: "" },
-    options: { type: Array, required: false },
-    indicator: { type: Boolean, default: false },
-    id: { type: String, required: false },
   },
-  setup(props, { attrs }) {
-    const handle = usePrimitive(listboxPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      multiple: props.multiple,
-      disabled: props.disabled,
-      label: props.label,
-      options: props.options ?? EMPTY_OPTIONS,
-      indicator: props.indicator,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      id: props.id,
-    }));
-    const api = handle.api as { sections(): readonly OptionSection[] };
+  emits: schema.emits,
+  slots: Object as SlotsType<{
+    option?: (props: OptionSlotProps) => VNodeChild;
+    checkIcon?: (props: OptionSlotProps) => VNodeChild;
+  }>,
+  setup(props, { attrs, slots }) {
+    const handle = usePrimitive(
+      listboxPrimitive,
+      schema.bind(props, () => ({ options: props.options ?? EMPTY_OPTIONS })),
+    );
+    const api = handle.api;
+
+    const row = (entry: IndexedOption): VNodeChild => {
+      const option = entry.option;
+      const address = { index: entry.index };
+      const scope = optionSlotProps(
+        option,
+        entry.index,
+        handle.part("option", address)?.state as Parameters<typeof optionSlotProps>[2],
+      );
+      const content =
+        slots.option !== undefined
+          ? [slots.option(scope)]
+          : [
+              renderPart(
+                handle,
+                "icon",
+                {},
+                option.icon === undefined ? undefined : descriptionNodes([option.icon]),
+                address,
+              ),
+              option.label,
+              renderPart(handle, "indicator", {}, slots.checkIcon?.(scope) ?? "✓", address),
+            ];
+      return renderPart(handle, "option", { key: option.value }, [h(Fragment, null, content)], address);
+    };
 
     return () => {
       void handle.revision.value;
-      const sections = api.sections();
-      const rows: unknown[] = [];
-      for (let index = 0; index < sections.length; index += 1) {
-        const section = sections[index];
-        if (section === undefined) continue;
+      const rows: VNodeChild[] = [];
+      api.sections().forEach((section, index) => {
         if (section.group === undefined) {
-          for (const entry of section.options) {
-            rows.push(listboxRow(handle as unknown as Handle, entry));
-          }
-          continue;
+          rows.push(...section.options.map(row));
+          return;
         }
-        rows.push(
-          renderPart(
-            handle as never,
-            "group",
-            { key: `section:${index}` },
-            section.options.map((entry) =>
-              listboxRow(handle as unknown as Handle, entry),
-            ) as never,
-            { index },
-          ),
-        );
-      }
-
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, rows as never);
+        rows.push(renderPart(handle, "group", { key: `section:${index}` }, section.options.map(row), { index }));
+      });
+      return renderPart(handle, "root", { ...attrs }, rows);
     };
   },
 });

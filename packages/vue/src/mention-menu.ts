@@ -10,6 +10,12 @@ import { mentionMenuPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import type { VNodeChild } from "vue";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(mentionMenuPrimitive, {
+  modelValue: ["text", "onTextChange"],
+  text: ["text", "onTextChange"],
+});
 
 const EMPTY_ITEMS: readonly never[] = [];
 const noop = (): void => {};
@@ -18,6 +24,7 @@ export const MentionMenu = defineComponent({
   name: "MentionMenu",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     text: { type: String, required: false },
     defaultText: { type: String, default: "" },
     trigger: { type: String, default: "@" },
@@ -31,24 +38,11 @@ export const MentionMenu = defineComponent({
     status: { type: String, default: "" },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(mentionMenuPrimitive, () => ({
-      defaultText: props.defaultText,
-      trigger: props.trigger,
+    const handle = usePrimitive(mentionMenuPrimitive, schema.bind(props, () => ({
       items: props.items ?? EMPTY_ITEMS,
-      disabled: props.disabled,
-      label: props.label,
-      placeholder: props.placeholder,
-      field: props.field,
-      status: props.status,
-      text: props.text,
-      id: props.id,
-      onTextChange: attrs["onTextChange"],
-      onSelect: attrs["onSelect"],
-      filter: props.filter,
-      insert: props.insert,
-      onOpenChange: attrs["onOpenChange"],
-    }));
+    })));
     const api = handle.api as unknown as {
       entries(): readonly { item: { id: string; label: string; description?: string; icon?: never } }[];
       sections(): readonly { group?: string; options: readonly { index: number }[] }[];
@@ -56,7 +50,7 @@ export const MentionMenu = defineComponent({
 
     return () => {
       void handle.revision.value;
-      const fieldPart = renderPart(handle as never, "input", {
+      const fieldPart = renderPart(handle, "input", {
         key: "input",
         onChange: noop,
         tag: props.field === "input" ? "input" : "textarea",
@@ -68,46 +62,42 @@ export const MentionMenu = defineComponent({
         const rows: VNodeChild[] = section.options.map((option) => {
           const entry = entries[option.index];
           if (entry === undefined) {
-            return null as never;
+            return null;
           }
           const address = { index: option.index };
           const item = entry.item;
           const icon = item.icon === undefined
             ? null
-            : renderPart(handle as never, "icon", { key: "icon" },
-                descriptionNodes([item.icon as never]) as never, address);
-          const labelNode = renderPart(handle as never, "label", { key: "label" }, item.label, address);
-          const hint = renderPart(handle as never, "hint", { key: "hint" }, item.description ?? "", address);
-          return renderPart(handle as never, "item", { key: "item:" + item.id },
-            [h(Fragment, null, [icon, labelNode, hint] as never)], address) as never;
+            : renderPart(handle, "icon", { key: "icon" },
+                descriptionNodes([item.icon]), address);
+          const labelNode = renderPart(handle, "label", { key: "label" }, item.label, address);
+          const hint = renderPart(handle, "hint", { key: "hint" }, item.description ?? "", address);
+          return renderPart(handle, "item", { key: "item:" + item.id },
+            [h(Fragment, null, [icon, labelNode, hint])], address);
         });
         const address = { index: sectionIndex };
-        const separator = renderPart(handle as never, "separator", { key: "sep" }, undefined, address);
+        const separator = renderPart(handle, "separator", { key: "sep" }, undefined, address);
         if (section.group === undefined) {
-          return h(Fragment, { key: "section:" + sectionIndex }, [separator, ...(rows as never[])] as never);
+          return h(Fragment, { key: "section:" + sectionIndex }, [separator, ...(rows)]);
         }
-        const groupLabel = renderPart(handle as never, "group-label", { key: "group-label" },
+        const groupLabel = renderPart(handle, "group-label", { key: "group-label" },
           section.group, address);
-        const grouped = renderPart(handle as never, "group", { key: "group" },
-          [h(Fragment, null, [groupLabel, ...(rows as never[])] as never)], address);
-        return h(Fragment, { key: "section:" + sectionIndex }, [separator, grouped] as never);
+        const grouped = renderPart(handle, "group", { key: "group" },
+          [h(Fragment, null, [groupLabel, ...(rows)])], address);
+        return h(Fragment, { key: "section:" + sectionIndex }, [separator, grouped]);
       });
 
-      const statusPart = renderPart(handle as never, "status", { key: "status" },
+      const statusPart = renderPart(handle, "status", { key: "status" },
         props.status === "" ? undefined : props.status);
-      const emptyPart = renderPart(handle as never, "empty", { key: "empty" }, "No matches");
-      const listPart = renderPart(handle as never, "list", { key: "list" }, listRows as never);
-      const panelPart = renderPart(handle as never, "panel", {
+      const emptyPart = renderPart(handle, "empty", { key: "empty" }, "No matches");
+      const listPart = renderPart(handle, "list", { key: "list" }, listRows);
+      const panelPart = renderPart(handle, "panel", {
         key: "panel",
-      }, [h(Fragment, null, [statusPart, emptyPart, listPart] as never)], { portal: true });
+      }, [h(Fragment, null, [statusPart, emptyPart, listPart])], { portal: true });
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onTextChange" || key === "onSelect" || key === "onOpenChange") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [fieldPart, panelPart] as never),
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, [fieldPart, panelPart]),
       ]);
     };
   },

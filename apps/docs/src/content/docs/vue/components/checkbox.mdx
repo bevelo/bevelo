@@ -12,7 +12,7 @@ Checkbox comes in one of two host shapes: a native `input[type=checkbox]` inside
 `label` is the only visible text — there is no way to render arbitrary content inside it from the props. `defaultChecked` seeds an uncontrolled box; `onCheckedChange` reports each toggle.
 
 ```vue
-<Checkbox label="Email me a weekly summary" :default-checked="true" :on-checked-change="changed" />
+<Checkbox label="Email me a weekly summary" :default-checked="true" @change="changed" />
 ```
 
 <ComponentExample name="checkbox/basic"
@@ -48,7 +48,7 @@ function changed(next) {
 }
 </script>
 
-<Checkbox label="Subscribe" :checked="checked" :on-checked-change="changed" />
+<Checkbox label="Subscribe" :checked="checked" @change="changed" />
 ```
 
 <ComponentExample name="checkbox/controlled"

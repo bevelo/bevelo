@@ -9,11 +9,18 @@
 import { defineComponent, ref } from "vue";
 import { inputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(inputPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const Input = defineComponent({
   name: "Input",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, default: "" },
     type: { type: String, default: "text" },
@@ -31,29 +38,9 @@ export const Input = defineComponent({
     describedBy: { type: String, default: "" },
     clearable: { type: Boolean, default: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, expose }) {
-    const handle = usePrimitive(inputPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      type: props.type,
-      placeholder: props.placeholder,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      required: props.required,
-      invalid: props.invalid,
-      valid: props.valid,
-      name: props.name,
-      label: props.label,
-      autocomplete: props.autocomplete,
-      inputMode: props.inputMode,
-      id: props.id,
-      describedBy: props.describedBy,
-      clearable: props.clearable,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      onEnter: attrs["onEnter"],
-      onClear: attrs["onClear"],
-    }));
+    const handle = usePrimitive(inputPrimitive, schema.bind(props));
 
     const control = ref<HTMLInputElement | null>(null);
     const kernel = handle.api as {
@@ -76,15 +63,15 @@ export const Input = defineComponent({
     });
 
     return () => {
-      const icon = renderPart(handle as never, "clear-icon", { key: "clear-icon" }, "×");
+      const icon = renderPart(handle, "clear-icon", { key: "clear-icon" }, "×");
       const clear = renderPart(
-        handle as never,
+        handle,
         "clear",
         { key: "clear" },
         [icon],
       );
       const controlNode = renderPart(
-        handle as never,
+        handle,
         "control",
         {
           key: "control",
@@ -98,11 +85,10 @@ export const Input = defineComponent({
         if (key.startsWith("on") && typeof value === "function") {
           // Host listeners on the control's events belong to the machine only
           // when the kernel names them; the rest fall through to the root.
-          if (["onChange", "onValueChange", "onEnter", "onClear"].includes(key)) continue;
         }
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [controlNode, clear]);
+      return renderPart(handle, "root", host, [controlNode, clear]);
     };
   },
 });

@@ -5,14 +5,22 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, h, Fragment, watchPostEffect, onBeforeUnmount, computed } from "vue";
-import { datePickerPrimitive, resolvePlacement } from "@bevelo/core";
+import { defineComponent, ref, h, Fragment, watchPostEffect, onBeforeUnmount } from "vue";
+import { datePickerPrimitive } from "@bevelo/core";
 import type { CivilDate } from "@bevelo/date";
 import { positionElement } from "@bevelo/core";
 import type { PositionBinding, PositionElementOptions } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { Calendar } from "./calendar";
+import { vueOptions } from "./options";
+import { placementProps, usePlacement } from "./placement";
+
+const schema = vueOptions(datePickerPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+  open: ["open", "onOpenChange"],
+});
 
 const NO_PRESETS: readonly { label: string; value: CivilDate }[] = [];
 
@@ -20,6 +28,8 @@ export const DatePicker = defineComponent({
   name: "DatePicker",
   inheritAttrs: false,
   props: {
+    ...schema.props,
+    ...placementProps,
     value: { type: Object, required: false },
     defaultValue: { type: Object, required: false },
     min: { type: Object, required: false },
@@ -38,58 +48,18 @@ export const DatePicker = defineComponent({
     presets: { type: Array, required: false },
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, default: false },
-    placement: { type: String, required: false },
-    offset: { type: Number, required: false },
-    side: { type: String, required: false },
-    align: { type: String, required: false },
-    sideOffset: { type: Number, required: false },
-    alignOffset: { type: Number, required: false },
-    collisionPadding: { type: [Number, Object], required: false },
-    collisionBoundary: { type: [Object, Array], required: false },
     arrow: { type: Function, required: false },
     arrowPadding: { type: Number, required: false },
     container: { type: [Object, Function], required: false },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const resolved = computed(() =>
-      resolvePlacement({
-        placement: props.placement as never,
-        side: props.side as never,
-        align: props.align as never,
-        offset: props.offset,
-        sideOffset: props.sideOffset,
-        alignOffset: props.alignOffset,
-        collisionPadding: props.collisionPadding as never,
-        collisionBoundary: props.collisionBoundary as never,
-        defaultPlacement: "bottom-start",
-        defaultOffset: 4,
-      }),
-    );
+    const resolved = usePlacement(props, "bottom-start", 4);
 
-    const handle = usePrimitive(datePickerPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      min: props.min,
-      max: props.max,
-      today: props.today,
-      isDateDisabled: props.isDateDisabled,
-      open: props.open,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      name: props.name,
-      required: props.required,
-      label: props.label,
-      locale: props.locale,
-      weekStartsOn: props.weekStartsOn,
-      hint: props.hint,
-      clearable: props.clearable,
+    const handle = usePrimitive(datePickerPrimitive, schema.bind(props, () => ({
       presets: (props.presets as typeof NO_PRESETS | undefined) ?? NO_PRESETS,
-      defaultOpen: props.defaultOpen,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      onOpenChange: attrs["onOpenChange"],
-    }));
+    })));
     const kernel = handle.api as {
       openedFrom(): string | undefined;
       isOpen(): boolean;
@@ -121,7 +91,7 @@ export const DatePicker = defineComponent({
         alignOffset: props.alignOffset,
         padding: resolved.value.padding,
         boundary: resolved.value.boundary,
-        arrow: props.arrow as never,
+        arrow: props.arrow,
         arrowPadding: props.arrowPadding,
       } as PositionElementOptions;
       binding = positionElement(anchor, panel, options);
@@ -142,31 +112,31 @@ export const DatePicker = defineComponent({
       const state = handle.state as unknown as { open?: boolean };
       const panelOpen = state.open === true;
 
-      const fieldNode = renderPart(handle as never, "input", {
+      const fieldNode = renderPart(handle, "input", {
         key: "input",
         id: props.id,
         ref: (node: unknown) => {
           field.value = node instanceof HTMLInputElement ? node : null;
         },
       });
-      const clearIcon = renderPart(handle as never, "clear-icon", { key: "clear-icon" }, "×");
-      const clear = renderPart(handle as never, "clear", { key: "clear" }, [clearIcon]);
-      const triggerIcon = renderPart(handle as never, "trigger-icon", { key: "trigger-icon" }, "▾");
-      const triggerNode = renderPart(handle as never, "trigger", {
+      const clearIcon = renderPart(handle, "clear-icon", { key: "clear-icon" }, "×");
+      const clear = renderPart(handle, "clear", { key: "clear" }, [clearIcon]);
+      const triggerIcon = renderPart(handle, "trigger-icon", { key: "trigger-icon" }, "▾");
+      const triggerNode = renderPart(handle, "trigger", {
         key: "trigger",
         ref: (node: unknown) => {
           trigger.value = node instanceof HTMLButtonElement ? node : null;
         },
       }, [triggerIcon]);
-      const hintNode = renderPart(handle as never, "hint", { key: "hint" }, props.hint);
-      const previous = renderPart(handle as never, "previous", { key: "previous" }, [
+      const hintNode = renderPart(handle, "hint", { key: "hint" }, props.hint);
+      const previous = renderPart(handle, "previous", { key: "previous" }, [
         h("span", { "aria-hidden": "true" }, "‹"),
       ]);
-      const next = renderPart(handle as never, "next", { key: "next" }, [
+      const next = renderPart(handle, "next", { key: "next" }, [
         h("span", { "aria-hidden": "true" }, "›"),
       ]);
-      const nav = renderPart(handle as never, "panel-nav", { key: "panel-nav" }, [
-        h(Fragment, null, [previous, next] as never),
+      const nav = renderPart(handle, "panel-nav", { key: "panel-nav" }, [
+        h(Fragment, null, [previous, next]),
       ]);
 
       const selectedValue = kernel.value();
@@ -182,35 +152,31 @@ export const DatePicker = defineComponent({
             ...(props.today === undefined ? {} : { today: props.today }),
           })
         : null;
-      const calendarHost = renderPart(handle as never, "calendar-host", { key: "calendar-host" },
-        calendar === null ? undefined : [calendar as never]);
+      const calendarHost = renderPart(handle, "calendar-host", { key: "calendar-host" },
+        calendar === null ? undefined : [calendar]);
 
       const presets = (props.presets as typeof NO_PRESETS | undefined) ?? NO_PRESETS;
       const presetRows = presets.map((preset, index) =>
-        renderPart(handle as never, "preset", {
+        renderPart(handle, "preset", {
           key: `preset:${preset.label}:${String(preset.value.year)}-${String(preset.value.month)}-${String(preset.value.day)}`,
         }, preset.label, { index }),
       );
 
       const slotContent = slots.default?.();
-      const panelContent = renderPart(handle as never, "panel-content", { key: "panel-content" }, slotContent as never);
-      const panel = renderPart(handle as never, "panel", {
+      const panelContent = renderPart(handle, "panel-content", { key: "panel-content" }, slotContent);
+      const panel = renderPart(handle, "panel", {
         key: "panel",
         ref: (node: unknown) => {
           panelNode.value = node instanceof HTMLElement ? node : null;
         },
         // The binding writes a viewport transform, so the panel is fixed.
         style: { position: "fixed", left: "0", top: "0" },
-      }, [h(Fragment, null, [nav, calendarHost, ...(presetRows as never[]), panelContent] as never)], { portal: true });
-      const carrier = renderPart(handle as never, "carrier", { key: "carrier" });
+      }, [h(Fragment, null, [nav, calendarHost, ...(presetRows), panelContent])], { portal: true });
+      const carrier = renderPart(handle, "carrier", { key: "carrier" });
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange" || key === "onOpenChange") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [fieldNode, clear, triggerNode, hintNode, panel, carrier] as never),
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, [fieldNode, clear, triggerNode, hintNode, panel, carrier]),
       ]);
     };
   },

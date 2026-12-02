@@ -6,10 +6,14 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
+import type { VNodeChild } from "vue";
 import { fieldPrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(fieldPrimitive);
 
 interface FieldState {
   label: string;
@@ -26,7 +30,7 @@ function shown(state: FieldState, text: string): boolean {
 }
 
 /** The caption's content: the words, then the marker hidden from its name. */
-function labelContent(state: FieldState): unknown {
+function labelContent(state: FieldState): VNodeChild {
   return h(Fragment, null, [
     state.label,
     state.required === true
@@ -39,6 +43,7 @@ export const Field = defineComponent({
   name: "Field",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     id: { type: String, required: false },
     label: { type: String, required: false },
     hint: { type: String, required: false },
@@ -50,45 +55,35 @@ export const Field = defineComponent({
     parts: { type: Boolean, required: false },
     items: { type: Array, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(fieldPrimitive, () => ({
-      id: props.id,
-      label: props.label,
-      hint: props.hint,
-      error: props.error,
-      required: props.required,
-      disabled: props.disabled,
-      invalid: props.invalid,
-      valid: props.valid,
-      parts: props.parts,
-      items: props.items,
-    }));
+    const handle = usePrimitive(fieldPrimitive, schema.bind(props));
 
-    const renderChildren = (given: unknown): unknown => {
+    const renderChildren = (given: unknown): VNodeChild => {
       if (given === undefined) return undefined;
       if (isDescriptionList(given)) {
-        return descriptionNodes(given as readonly Child[]) as never;
+        return descriptionNodes(given as readonly Child[]);
       }
-      return given as never;
+      return given as VNodeChild;
     };
 
     return () => {
       void handle.revision.value;
       const state = handle.state as unknown as FieldState;
-      const label = renderPart(handle as never, "label", { key: "label" }, [labelContent(state) as never]);
-      const description = renderPart(handle as never, "description", { key: "description" },
+      const label = renderPart(handle, "label", { key: "label" }, [labelContent(state)]);
+      const description = renderPart(handle, "description", { key: "description" },
         state.hint === "" ? undefined : state.hint);
-      const error = renderPart(handle as never, "error", { key: "error" },
+      const error = renderPart(handle, "error", { key: "error" },
         state.error === "" ? undefined : state.error);
-      const legend = renderPart(handle as never, "legend", { key: "legend" }, state.label);
-      const group = renderPart(handle as never, "group", { key: "group" }, renderChildren(props.items) as never);
-      const set = renderPart(handle as never, "set", { key: "set" }, [
+      const legend = renderPart(handle, "legend", { key: "legend" }, state.label);
+      const group = renderPart(handle, "group", { key: "group" }, renderChildren(props.items));
+      const set = renderPart(handle, "set", { key: "set" }, [
         h(Fragment, null, [
           legend,
           group,
           shown(state, state.hint) ? description : null,
           shown(state, state.error) ? error : null,
-        ] as never),
+        ]),
       ]);
 
       const slotContent = slots.default?.();
@@ -96,16 +91,13 @@ export const Field = defineComponent({
         ? set
         : h(Fragment, null, [
             shown(state, state.label) ? label : null,
-            slotContent as never,
+            slotContent,
             shown(state, state.hint) ? description : null,
             shown(state, state.error) ? error : null,
-          ] as never);
+          ]);
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [content as never]);
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, [content]);
     };
   },
 });

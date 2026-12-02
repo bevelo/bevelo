@@ -12,7 +12,7 @@ Button renders a native `button` and adds what it doesn't do on its own: it stay
 Pass `label` for the text, or `children` when the content is richer than a string. `onPress` runs on activation and receives the event plus a details object whose `source` is `"mouse"`, `"keyboard"` or `"programmatic"`. Bind it with `:on-press`.
 
 ```vue
-<Button label="Save" :on-press="(_event, details) => save(details.source)" />
+<Button label="Save" @click="(_event, details) => save(details.source)" />
 ```
 
 <ComponentExample name="button/basic"
@@ -37,7 +37,7 @@ Return a Promise from `onPress` and the button stays pending until it settles: `
 ```vue
 <Button
   label="Save"
-  :on-press="() => new Promise((resolve) => setTimeout(resolve, 1500))"
+  @click="() => new Promise((resolve) => setTimeout(resolve, 1500))"
 />
 ```
 

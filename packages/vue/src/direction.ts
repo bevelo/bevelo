@@ -21,8 +21,8 @@ export const Direction = defineComponent({
 
     return () => {
       void handle.revision.value;
-      const content = renderPart(handle as never, "content", { key: "content" }, slots.default?.() as never);
-      return renderPart(handle as never, "root", { ...attrs }, content);
+      const content = renderPart(handle, "content", { key: "content" }, slots.default?.());
+      return renderPart(handle, "root", { ...attrs }, content);
     };
   },
 });

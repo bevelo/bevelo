@@ -12,6 +12,12 @@ import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(tooltipPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+});
 
 const BASE_STYLE = { position: "fixed", left: "0", top: "0", margin: "0" } as const;
 
@@ -19,6 +25,7 @@ export const Tooltip = defineComponent({
   name: "Tooltip",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     label: { type: String, default: "" },
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
@@ -39,29 +46,13 @@ export const Tooltip = defineComponent({
     id: { type: String, required: false },
     children: { type: Array, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
     const anchorFn = props.anchor as (() => HTMLElement | null) | undefined;
-    const handle = usePrimitive(tooltipPrimitive, () => ({
-      label: props.label,
-      open: props.open,
-      defaultOpen: props.defaultOpen,
-      delayDuration: props.delayDuration,
-      closeDelay: props.closeDelay,
+    const handle = usePrimitive(tooltipPrimitive, schema.bind(props, () => ({
       anchor: anchorFn,
-      placement: props.placement,
-      side: props.side,
-      align: props.align,
-      offset: props.offset,
-      sideOffset: props.sideOffset,
-      alignOffset: props.alignOffset,
-      collisionPadding: props.collisionPadding,
-      collisionBoundary: props.collisionBoundary,
-      arrow: props.arrow,
-      arrowPadding: props.arrowPadding,
-      id: props.id,
-      onOpenChange: attrs["onOpenChange"],
-      canHover: hoverCapability,
-    }));
+      canHover: props.canHover ?? hoverCapability,
+    })));
 
     const containerElement =
       typeof props.container === "function" ? (props.container as () => HTMLElement)() : (props.container as HTMLElement | undefined);
@@ -79,19 +70,19 @@ export const Tooltip = defineComponent({
       // The description channel renders after the slot; the label is its
       // fallback. Both can be present at once.
       const text = description !== undefined && description.length > 0
-        ? (descriptionNodes(description) as never)
+        ? (descriptionNodes(description))
         : props.label === ""
           ? undefined
           : props.label;
-      const slot = renderPart(handle as never, "content", { key: "content" }, hostContent as never);
+      const slot = renderPart(handle, "content", { key: "content" }, hostContent);
       const host: Record<string, unknown> = {
         style: { ...BASE_STYLE, ...((attrs["style"] as Record<string, unknown>) ?? {}) },
       };
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onOpenChange" || key === "ref" || key === "style") continue;
+        if (key === "ref" || key === "style") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [slot, text] as never, { portal: true });
+      return renderPart(handle, "root", host, [slot, text], { portal: true });
     };
   },
 });

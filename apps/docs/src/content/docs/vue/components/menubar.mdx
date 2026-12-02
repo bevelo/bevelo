@@ -16,8 +16,8 @@ Menubar is a horizontal bar of menus — File, Edit, View — where each top-lev
   label="Application"
   :items="menus"
   :expanded="open"
-  :on-menu-open="opened"
-  :on-menu-close="closed"
+  @menu-open="opened"
+  @menu-close="closed"
 />
 ```
 

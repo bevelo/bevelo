@@ -5,10 +5,14 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
+import type { VNodeChild } from "vue";
 import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import type { PrimitiveResizableOptions } from "@bevelo/core/primitives/resizable";
 import type { ResizablePanel } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(resizablePrimitive);
 
 const EMPTY_PANELS: readonly ResizablePanel[] = [];
 
@@ -16,49 +20,46 @@ export const Resizable = defineComponent({
   name: "Resizable",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     direction: { type: String, default: "horizontal" },
     panels: { type: Array, required: false },
     disabled: { type: Boolean, default: false },
     label: { type: String, default: "" },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(resizablePrimitive, () => ({
-      direction: props.direction,
+    const handle = usePrimitive(resizablePrimitive, schema.bind(props, () => ({
       panels: (props.panels as readonly ResizablePanel[] | undefined) ?? EMPTY_PANELS,
-      disabled: props.disabled,
-      label: props.label,
-      onResize: attrs["onResize"],
-    } as Partial<PrimitiveResizableOptions>));
+    } as Partial<PrimitiveResizableOptions>)));
 
     return () => {
       void handle.revision.value;
       const panels = (props.panels as readonly ResizablePanel[] | undefined) ?? EMPTY_PANELS;
       const slotNodes = slots.default?.() ?? [];
-      const parts: unknown[] = [];
+      const parts: VNodeChild[] = [];
       panels.forEach((panel, index) => {
         if (index > 0) {
           parts.push(
-            renderPart(handle as never, "handle", { key: "separator:" + String(index - 1) }, undefined, { index: index - 1 }),
+            renderPart(handle, "handle", { key: "separator:" + String(index - 1) }, undefined, { index: index - 1 }),
           );
         }
         const content = slotNodes[index];
         parts.push(
           renderPart(
-            handle as never,
+            handle,
             "panel",
             { key: "panel:" + panel.id },
-            content !== undefined ? [content as never] : undefined,
+            content !== undefined ? [content] : undefined,
             { index },
           ),
         );
       });
       const host: Record<string, unknown> = { id: props.id };
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onResize") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, parts as never);
+      return renderPart(handle, "root", host, parts);
     };
   },
 });

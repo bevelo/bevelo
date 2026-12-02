@@ -17,8 +17,8 @@ Input is a single-line text field. The browser already owns typing, selection an
   type="search"
   placeholder="Type and press Enter"
   autocomplete="off"
-  :on-value-change="changed"
-  :on-enter="entered"
+  @change="changed"
+  @enter="entered"
 />
 ```
 
@@ -37,7 +37,7 @@ function changed(next) {
 }
 </script>
 
-<Input :value="value" :on-value-change="changed" label="Name" />
+<Input :value="value" @change="changed" label="Name" />
 ```
 
 <ComponentExample name="input/controlled"
@@ -50,7 +50,7 @@ function changed(next) {
 The root is always a wrapper `div` with the control inside it — an `input` cannot contain a button — which is also why `clearable` can be toggled after mount without losing the value or caret.
 
 ```vue
-<Input label="Tags" clearable :on-clear="cleared" />
+<Input label="Tags" clearable @clear="cleared" />
 ```
 
 <ComponentExample name="input/clearable"

@@ -36,6 +36,7 @@ import { bindPart, unwatched } from "@bevelo/core";
 import type {
   BoundPartHandle,
   PartAddress,
+  PrimitivePart,
   PrimitiveFactory,
   PrimitiveInput,
   PrimitiveInstance,
@@ -211,7 +212,7 @@ function eventProp(name: string): string {
  * beside it.
  */
 export function partProps(
-  part: NonNullable<ReturnType<PrimitiveInstance<PrimitiveOptions, unknown, unknown>["part"]>>,
+  part: PrimitivePart<unknown>,
   host: Record<string, unknown> = {},
 ): Record<string, unknown> {
   const props: Record<string, unknown> = {};
@@ -280,8 +281,8 @@ function partBindEntry(
  * A part the shape excludes renders nothing. `hostProps` may carry `ref`; the
  * caller's ref chains after the part's own.
  */
-export function renderPart(
-  handle: HeadlessHandle<PrimitiveOptions, unknown, unknown>,
+export function renderPart<Options extends PrimitiveOptions, State, Api>(
+  handle: HeadlessHandle<Options, State, Api>,
   name: string,
   hostProps: Record<string, unknown> = {},
   children?: VNodeChild,
@@ -304,7 +305,7 @@ export function renderPart(
           };
   const bindKey = `${name}:${normalizedAddress?.index ?? ""}:${normalizedAddress?.scope ?? ""}`;
   const bindEntry = partBindEntry(handle.instance, bindKey);
-  const props = partProps(part as never, rest);
+  const props = partProps(part, rest);
   props["ref"] = (node: unknown) => {
     const el =
       typeof HTMLElement !== "undefined" && node instanceof HTMLElement ? node : null;
@@ -341,14 +342,14 @@ export function renderPart(
   // A host `tag` replaces the part's own, the readOnly-star case: same part,
   // same attributes, an element that cannot be activated.
   const tag = typeof hostTag === "string" ? hostTag : part.tag;
-  const vnode = h(tag, props, children === undefined || children === null ? undefined : (children as never));
+  const vnode = h(tag, props, children === undefined || children === null ? undefined : (children));
   // A portalled part renders into the layer root (or the host's container),
   // the way React's createPortal does per part. The address flag is the
   // caller's spelling until the kernel owns a portal flag.
   const at = typeof address === "object" && address !== null ? (address as { portal?: boolean }).portal === true : false;
   const flagged = (part as { readonly portal?: boolean }).portal === true;
   if ((at || flagged) && handle.mounted.value) {
-    return h(Teleport as never, { to: usePortalTarget() as never }, [vnode]) as never;
+    return h(Teleport, { to: usePortalTarget() }, [vnode]);
   }
   return vnode;
 }

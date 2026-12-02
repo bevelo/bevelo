@@ -8,6 +8,12 @@ import { tabsPrimitive } from "@bevelo/core";
 import type { PrimitiveTabsItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(tabsPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 const NO_ITEMS: readonly PrimitiveTabsItem[] = [];
 
@@ -15,6 +21,7 @@ export const Tabs = defineComponent({
   name: "Tabs",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, required: false },
     orientation: { type: String, required: false },
@@ -26,22 +33,19 @@ export const Tabs = defineComponent({
     label: { type: String, required: false },
     indicator: { type: Boolean, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
     const items = (): readonly PrimitiveTabsItem[] => (props.items as readonly PrimitiveTabsItem[] | undefined) ?? NO_ITEMS;
-    const handle = usePrimitive(tabsPrimitive, () => ({
-      value: props.value,
+    const handle = usePrimitive(tabsPrimitive, schema.bind(props, () => ({
       defaultValue: props.defaultValue ?? "",
       orientation: props.orientation ?? "horizontal",
       activationMode: props.activationMode ?? "automatic",
       mountAllPanels: props.mountAllPanels !== false,
       disabled: props.disabled === true,
       items: items(),
-      id: props.id,
       label: props.label ?? "",
       indicator: props.indicator === true,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    })));
 
     return () => {
       void handle.revision.value;
@@ -49,29 +53,25 @@ export const Tabs = defineComponent({
       const tabs = now.map((item, index) => {
         const icon = item.icon === undefined
           ? null
-          : renderPart(handle as never, "icon", { key: `${item.value}-icon` }, descriptionNodes(item.icon) as never, { index });
-        return renderPart(handle as never, "tab", {
+          : renderPart(handle, "icon", { key: `${item.value}-icon` }, descriptionNodes(item.icon), { index });
+        return renderPart(handle, "tab", {
           key: item.value,
-        }, icon === null ? item.label : [h(Fragment, null, [icon, item.label] as never)], { index });
+        }, icon === null ? item.label : [h(Fragment, null, [icon, item.label])], { index });
       });
-      const indicator = renderPart(handle as never, "indicator", {
+      const indicator = renderPart(handle, "indicator", {
         key: "indicator",
       });
-      const list = renderPart(handle as never, "list", {
+      const list = renderPart(handle, "list", {
         key: "list",
-      }, [h(Fragment, null, [...(tabs as never[]), indicator] as never)]);
+      }, [h(Fragment, null, [...tabs, indicator])]);
       const panels = now.map((item, index) =>
-        renderPart(handle as never, "panel", { key: "panel:" + item.value },
-          item.content === undefined ? undefined : (descriptionNodes(item.content) as never), { index }),
+        renderPart(handle, "panel", { key: "panel:" + item.value },
+          item.content === undefined ? undefined : (descriptionNodes(item.content)), { index }),
       );
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [list, ...(panels as never[])] as never),
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, [list, ...panels]),
       ]);
     };
   },

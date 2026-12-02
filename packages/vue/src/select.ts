@@ -3,14 +3,29 @@
 // positioning and dismissal; Vue owns the trigger, the rows and the focus
 // orchestration (focusToken bumps land in search or back on the trigger).
 //
+// `v-model` is the value (an array when `multiple`), `v-model:open` the panel.
+// The `option` slot renders a row's content; `clearIcon` and `checkIcon`
+// replace the glyphs and `selectAllText` the select-all row's text.
+//
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment, computed } from "vue";
-import { selectPrimitive, resolvePlacement } from "@bevelo/core";
-import type { ListboxOption, OptionSection, IndexedOption } from "@bevelo/core";
+import { defineComponent, h, Fragment } from "vue";
+import type { PropType, SlotsType, VNodeChild } from "vue";
+import { selectPrimitive } from "@bevelo/core";
+import type { ListboxOption, IndexedOption } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
+import { vueOptions } from "./options";
+import { placementProps, usePlacement } from "./placement";
+import { optionSlotProps } from "./option-row";
+import type { OptionSlotProps } from "./option-row";
+
+const schema = vueOptions(selectPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+  open: ["open", "onOpenChange"],
+});
 
 const EMPTY_OPTIONS: readonly ListboxOption[] = [];
 const PANEL_STYLE = { position: "fixed", left: "0", top: "0" } as const;
@@ -20,151 +35,98 @@ export const Select = defineComponent({
   name: "Select",
   inheritAttrs: false,
   props: {
-    value: { type: [String, Array], required: false },
-    defaultValue: { type: [String, Array], required: false },
-    multiple: { type: Boolean, default: false },
-    disabled: { type: Boolean, default: false },
-    readOnly: { type: Boolean, default: false },
-    invalid: { type: Boolean, default: false },
+    ...schema.props,
+    ...placementProps,
+    options: { type: Array as PropType<readonly ListboxOption[]>, required: false },
     label: { type: String, default: "" },
-    options: { type: Array, required: false },
-    placeholder: { type: String, default: "Select" },
-    clearable: { type: Boolean, default: false },
-    searchable: { type: Boolean, default: false },
-    selectAll: { type: Boolean, default: false },
-    status: { type: String, required: false },
-    indicator: { type: Boolean, default: false },
-    valueIcon: { type: Boolean, default: false },
-    name: { type: String, required: false },
-    form: { type: String, required: false },
-    required: { type: Boolean, default: false },
-    placement: { type: String, required: false },
-    side: { type: String, required: false },
-    align: { type: String, required: false },
-    sideOffset: { type: Number, required: false },
-    alignOffset: { type: Number, required: false },
-    collisionPadding: { type: [Number, Object], required: false },
-    collisionBoundary: { type: [Object, Array], required: false },
-    arrow: { type: Function, required: false },
-    arrowPadding: { type: Number, required: false },
-    container: { type: [Object, Function], required: false },
-    open: { type: Boolean, required: false, default: undefined },
-    defaultOpen: { type: Boolean, required: false, default: undefined },
-    id: { type: String, required: false },
+    container: { type: [Object, Function] as PropType<HTMLElement | (() => HTMLElement)>, required: false },
+    /** The select-all row's text. */
+    selectAllText: { type: String, default: "Select all" },
   },
-  setup(props, { attrs }) {
-    const resolved = computed(() =>
-      resolvePlacement({
-        placement: props.placement as never,
-        side: props.side as never,
-        align: props.align as never,
-        sideOffset: props.sideOffset,
-        alignOffset: props.alignOffset,
-        collisionPadding: props.collisionPadding as never,
-        collisionBoundary: props.collisionBoundary as never,
-        defaultPlacement: "bottom",
-        defaultOffset: 8,
-      }),
+  emits: schema.emits,
+  slots: Object as SlotsType<{
+    option?: (props: OptionSlotProps) => VNodeChild;
+    clearIcon?: () => VNodeChild;
+    checkIcon?: (props: OptionSlotProps) => VNodeChild;
+  }>,
+  setup(props, { attrs, slots }) {
+    const resolved = usePlacement(props, "bottom", 8);
+    const handle = usePrimitive(
+      selectPrimitive,
+      schema.bind(props, () => ({
+        options: props.options ?? EMPTY_OPTIONS,
+        placement: resolved.value.placement,
+        offset: resolved.value.offset ?? 8,
+        padding: resolved.value.padding,
+        boundary: resolved.value.boundary,
+      })),
     );
+    const api = handle.api;
 
-    const handle = usePrimitive(selectPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      multiple: props.multiple,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      invalid: props.invalid,
-      label: props.label,
-      options: (props.options as readonly ListboxOption[] | undefined) ?? EMPTY_OPTIONS,
-      placeholder: props.placeholder,
-      clearable: props.clearable,
-      searchable: props.searchable,
-      selectAll: props.selectAll,
-      status: props.status,
-      indicator: props.indicator,
-      valueIcon: props.valueIcon,
-      name: props.name,
-      form: props.form,
-      required: props.required,
-      placement: resolved.value.placement,
-      offset: resolved.value.offset ?? 8,
-      alignOffset: props.alignOffset,
-      padding: resolved.value.padding,
-      boundary: resolved.value.boundary,
-      arrow: props.arrow,
-      arrowPadding: props.arrowPadding,
-      open: props.open,
-      defaultOpen: props.defaultOpen,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      onOpenChange: attrs["onOpenChange"],
-      onClear: attrs["onClear"],
-      id: props.id,
-    }));
-    const api = handle.api as {
-      sections(): readonly OptionSection[];
-    };
-
-    const containerElement =
-      typeof props.container === "function" ? (props.container as () => HTMLElement)() : (props.container as HTMLElement | undefined);
-    if (containerElement !== undefined) {
-      providePortalTarget(containerElement);
+    const container = typeof props.container === "function" ? props.container() : props.container;
+    if (container !== undefined) {
+      providePortalTarget(container);
     }
 
     return () => {
       void handle.revision.value;
-      const state = handle.state as unknown as {
-        values: readonly string[];
-        text: string;
-      };
-      const options = (props.options as readonly ListboxOption[] | undefined) ?? EMPTY_OPTIONS;
+      const state = handle.state as { values?: readonly string[]; text?: string };
+      const options = props.options ?? EMPTY_OPTIONS;
       const selected = state.values ?? [];
       const selectedOption =
         selected.length === 1 ? options.find((option) => option.value === selected[0]) : undefined;
 
-      const valueText = renderPart(handle as never, "value", { key: "value" }, state.text);
+      const valueText = renderPart(handle, "value", { key: "value" }, state.text);
       const valueIconPart = renderPart(
-        handle as never,
+        handle,
         "icon",
         { key: "value-icon" },
-        selectedOption?.icon === undefined ? undefined : (descriptionNodes([selectedOption.icon]) as never),
+        selectedOption?.icon === undefined ? undefined : descriptionNodes([selectedOption.icon]),
         { scope: "value" },
       );
-      const clearButton = renderPart(handle as never, "clear", { key: "clear" }, "×");
-      const triggerButton = renderPart(handle as never, "button", {
-        key: "button",
-      }, [h(Fragment, null, [valueIconPart, valueText] as never)]);
+      const clearButton = renderPart(handle, "clear", { key: "clear" }, slots.clearIcon?.() ?? "×");
+      const triggerButton = renderPart(handle, "button", { key: "button" }, [
+        h(Fragment, null, [valueIconPart, valueText]),
+      ]);
       const trigger = h("div", { "data-slot": "select-trigger-group" }, [triggerButton, clearButton]);
 
-      const search = renderPart(handle as never, "input", {
-        key: "input",
-        onChange: noop,
-      });
-      const selectAllRow = renderPart(handle as never, "all", { key: "all" }, "Select all");
+      const search = renderPart(handle, "input", { key: "input", onChange: noop });
+      const selectAllRow = renderPart(handle, "all", { key: "all" }, props.selectAllText);
 
-      const optionRow = (entry: IndexedOption): unknown => {
+      const optionRow = (entry: IndexedOption): VNodeChild => {
         const option = entry.option;
-        const icon = renderPart(
-          handle as never,
-          "icon",
-          { key: `${entry.option.value}-icon` },
-          option.icon === undefined ? undefined : (descriptionNodes([option.icon]) as never),
-          { index: entry.index, scope: "item" },
+        const address = { index: entry.index, scope: "item" };
+        const scope = optionSlotProps(
+          option,
+          entry.index,
+          handle.part("option", { index: entry.index })?.state as Parameters<typeof optionSlotProps>[2],
         );
-        const labelNode = renderPart(handle as never, "label", { key: `${entry.option.value}-label` }, option.label, {
+        const content =
+          slots.option !== undefined
+            ? [slots.option(scope)]
+            : [
+                renderPart(
+                  handle,
+                  "icon",
+                  { key: `${option.value}-icon` },
+                  option.icon === undefined ? undefined : descriptionNodes([option.icon]),
+                  address,
+                ),
+                renderPart(handle, "label", { key: `${option.value}-label` }, option.label, address),
+                renderPart(
+                  handle,
+                  "indicator",
+                  { key: `${option.value}-ind` },
+                  slots.checkIcon?.(scope) ?? "✓",
+                  address,
+                ),
+              ];
+        return renderPart(handle, "option", { key: option.value }, [h(Fragment, null, content)], {
           index: entry.index,
-          scope: "item",
         });
-        const indicatorNode = renderPart(handle as never, "indicator", { key: `${entry.option.value}-ind` }, "✓", {
-          index: entry.index,
-          scope: "item",
-        });
-        return renderPart(handle as never, "option", { key: entry.option.value }, [
-          h(Fragment, null, [icon, labelNode, indicatorNode] as never),
-        ], { index: entry.index });
       };
 
-      const rows: unknown[] = [];
+      const rows: VNodeChild[] = [];
       api.sections().forEach((section, index) => {
         if (section.group === undefined) {
           for (const entry of section.options) {
@@ -172,38 +134,32 @@ export const Select = defineComponent({
           }
           return;
         }
-        const groupLabel = renderPart(handle as never, "label", { key: `gl${index}` }, section.group, {
+        const groupLabel = renderPart(handle, "label", { key: `gl${index}` }, section.group, {
           index,
           scope: "group",
         });
         rows.push(
-          renderPart(handle as never, "group", { key: `section:${index}` }, [
-            h(Fragment, null, [groupLabel, ...(section.options.map(optionRow) as never[])] as never),
+          renderPart(handle, "group", { key: `section:${index}` }, [
+            h(Fragment, null, [groupLabel, ...section.options.map(optionRow)]),
           ], { index }),
         );
       });
 
-      const listbox = renderPart(handle as never, "listbox", { key: "listbox" }, [
-        h(Fragment, null, [selectAllRow, ...(rows as never[])] as never),
+      const listbox = renderPart(handle, "listbox", { key: "listbox" }, [
+        h(Fragment, null, [selectAllRow, ...rows]),
       ]);
-      const statusRegion = renderPart(handle as never, "status", { key: "status" }, props.status);
-      const content = renderPart(handle as never, "content", {
-        key: "content",
-        style: { ...PANEL_STYLE },
-      }, [h(Fragment, null, [search, listbox, statusRegion] as never)], { portal: true });
-
-      const carriers = selected.map((value, index) =>
-        renderPart(handle as never, "carrier", { key: "carrier:" + value + ":" + String(index) }, undefined, { index }),
+      const statusRegion = renderPart(handle, "status", { key: "status" }, props.status);
+      const content = renderPart(
+        handle,
+        "content",
+        { key: "content", style: { ...PANEL_STYLE } },
+        [h(Fragment, null, [search, listbox, statusRegion])],
+        { portal: true },
       );
-
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (["onChange", "onValueChange", "onOpenChange", "onClear"].includes(key)) continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [trigger, content, ...(carriers as never[])] as never),
-      ]);
+      const carriers = selected.map((value, index) =>
+        renderPart(handle, "carrier", { key: "carrier:" + value + ":" + String(index) }, undefined, { index }),
+      );
+      return renderPart(handle, "root", { ...attrs }, [h(Fragment, null, [trigger, content, ...carriers])]);
     };
   },
 });

@@ -54,7 +54,7 @@ describe("vue headless kernel contract", () => {
         capturedHandle = handle;
         return () => {
           renders += 1;
-          return renderPart(handle as never, "root", {
+          return renderPart(handle, "root", {
             onClick: props.veto ? (e: Event) => e.preventDefault() : undefined,
           });
         };

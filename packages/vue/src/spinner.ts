@@ -6,24 +6,25 @@
 import { defineComponent } from "vue";
 import { spinnerPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(spinnerPrimitive);
 
 export const Spinner = defineComponent({
   name: "Spinner",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     size: { type: [Number, String], required: false },
     label: { type: String, required: false },
     decorative: { type: Boolean, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(spinnerPrimitive, () => ({
-      size: props.size,
-      label: props.label,
-      decorative: props.decorative,
-    }));
+    const handle = usePrimitive(spinnerPrimitive, schema.bind(props));
     return () =>
-      renderPart(handle as never, "root", { ...attrs }, [
-        renderPart(handle as never, "ring", { key: "ring" }),
+      renderPart(handle, "root", { ...attrs }, [
+        renderPart(handle, "ring", { key: "ring" }),
       ]);
   },
 });

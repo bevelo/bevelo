@@ -16,8 +16,8 @@ import type { HeadlessHandle } from "./headless";
 import type { PrimitiveOptions } from "@bevelo/core";
 
 /** The input part as a vnode with live checked state, or null when absent. */
-export function hiddenInputPart(
-  handle: HeadlessHandle<PrimitiveOptions, unknown, unknown>,
+export function hiddenInputPart<Options extends PrimitiveOptions, State, Api>(
+  handle: HeadlessHandle<Options, State, Api>,
   key: string,
   address?: number | { index?: number; scope?: string },
 ): VNodeChild {

@@ -7,43 +7,34 @@
 
 import { defineComponent } from "vue";
 import { breadcrumbPrimitive } from "@bevelo/core";
-import type { BreadcrumbEntry, BreadcrumbItem } from "@bevelo/core";
+import type { BreadcrumbEntry } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(breadcrumbPrimitive);
 
 const EMPTY_ENTRIES: readonly BreadcrumbEntry[] = [];
-const BREADCRUMB_STRIP = ["onNavigate"] as const;
-
-function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
-  const host: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (owned.includes(key)) continue;
-    host[key] = value;
-  }
-  return host;
-}
 
 export const Breadcrumb = defineComponent({
   name: "Breadcrumb",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     items: { type: Array, required: false },
     maxItems: { type: Number, required: false },
     separator: { type: String, required: false },
     label: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(breadcrumbPrimitive, () => {
+    const handle = usePrimitive(breadcrumbPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {};
       if (props.items !== undefined) options["items"] = props.items;
       if (props.maxItems !== undefined) options["maxItems"] = props.maxItems;
       if (props.separator !== undefined) options["separator"] = props.separator;
       if (props.label !== undefined) options["label"] = props.label;
-      if (typeof attrs["onNavigate"] === "function") {
-        const handler = attrs["onNavigate"] as (item: BreadcrumbItem, event: Event) => void;
-        options["onNavigate"] = (item: BreadcrumbItem, event: unknown) => handler(item, event as Event);
-      }
       return options;
-    });
+    }));
 
     return () => {
       const state = handle.state as {
@@ -58,7 +49,7 @@ export const Breadcrumb = defineComponent({
       const trail = entries.map((entry, position) => {
         if (entry.kind === "gap") {
           return renderPart(
-            handle as never,
+            handle,
             "ellipsis",
             { key: `gap:${position}` },
             "\u2026",
@@ -69,30 +60,30 @@ export const Breadcrumb = defineComponent({
         const href = entry.item.href;
         const contentName = current ? "page" : href === undefined ? "text" : "link";
         const contentPart = renderPart(
-          handle as never,
+          handle,
           contentName,
           { key: "content" },
           entry.item.label,
           { index: position },
         );
         const separatorPart = renderPart(
-          handle as never,
+          handle,
           "separator",
           { key: "separator" },
           separator,
           { index: position },
         );
         return renderPart(
-          handle as never,
+          handle,
           "item",
           { key: `item:${position}` },
-          [contentPart, separatorPart] as never,
+          [contentPart, separatorPart],
           { index: position },
         );
       });
 
-      const list = renderPart(handle as never, "list", { key: "list" }, trail as never);
-      return renderPart(handle as never, "root", stripOwnedAttrs(attrs, BREADCRUMB_STRIP), list);
+      const list = renderPart(handle, "list", { key: "list" }, trail);
+      return renderPart(handle, "root", { ...attrs }, list);
     };
   },
 });

@@ -16,9 +16,9 @@ Command is a command palette — a searchable list of actions inside a dialog la
   :open="open"
   :groups="groups"
   open-shortcut="Mod+K"
-  :on-run="run"
-  :on-query-change="typed"
-  :on-open-change="changed"
+  @run="run"
+  @input="typed"
+  @open-change="changed"
 />
 ```
 

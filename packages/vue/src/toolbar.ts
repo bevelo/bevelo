@@ -10,6 +10,9 @@ import type { ToolbarItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import type { VNodeChild } from "vue";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(toolbarPrimitive);
 
 function partNameOf(item: ToolbarItem): string {
   // The button is the default spelling, as the primitive documents.
@@ -20,42 +23,33 @@ export const Toolbar = defineComponent({
   name: "Toolbar",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     orientation: { type: String, required: false },
     disabled: { type: Boolean, required: false },
     label: { type: String, required: false },
     items: { type: Array, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(toolbarPrimitive, () => ({
-      orientation: props.orientation,
-      disabled: props.disabled,
-      label: props.label,
-      items: props.items,
-      onClick: attrs["onClick"],
-      onAction: attrs["onAction"],
-    }));
+    const handle = usePrimitive(toolbarPrimitive, schema.bind(props));
     const renderItem = (item: ToolbarItem): VNodeChild => {
       const kind = partNameOf(item);
       let children: VNodeChild;
       if (item.kind === "group") {
-        children = item.items.map((child) => renderItem(child)) as never;
+        children = item.items.map((child) => renderItem(child));
       } else if (item.kind === "separator" || item.kind === "input") {
         children = undefined;
       } else {
-        children = descriptionNodes([...(item.icon ?? []), item.label] as never) as never;
+        children = descriptionNodes([...(item.icon ?? []), item.label]);
       }
       const host: Record<string, unknown> = { key: item.value };
-      return renderPart(handle as never, kind, host, children, { scope: item.value });
+      return renderPart(handle, kind, host, children, { scope: item.value });
     };
 
     return () => {
       const entries = ((props.items ?? []) as readonly ToolbarItem[]).map((item) => renderItem(item));
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onClick" || key === "onAction") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, entries as never);
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, entries);
     };
   },
 });

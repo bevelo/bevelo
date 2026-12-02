@@ -6,26 +6,31 @@
 // release.
 
 import { defineComponent, h, Fragment, onBeforeUnmount } from "vue";
+import type { PropType } from "vue";
 import { iconButtonPrimitive } from "@bevelo/core/primitives/button";
 import type { Child, PressDetails } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
 
-const ICON_BUTTON_STRIP = ["onClick", "onPress"] as const;
+const schema = vueOptions(iconButtonPrimitive);
+const { click: _click, press: _press, ...emits } = schema.emits;
 
-function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
-  const host: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (owned.includes(key)) continue;
-    host[key] = value;
-  }
-  return host;
-}
+/**
+ * The press handler, called with the native event (or undefined for a
+ * programmatic press) and the press details. A returned promise holds the
+ * pending state, which is why it is a function prop rather than an event.
+ */
+export type IconButtonPressHandler = (
+  event: Event | undefined,
+  details: Omit<PressDetails, "event"> & { readonly event: Event | undefined },
+) => unknown;
 
 export const IconButton = defineComponent({
   name: "IconButton",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     label: { type: String, required: false },
     size: { type: String, required: false },
     variant: { type: String, required: false },
@@ -33,47 +38,41 @@ export const IconButton = defineComponent({
     disabled: { type: Boolean, required: false, default: undefined },
     type: { type: String, required: false },
     children: { type: Array, required: false },
+    onClick: { type: Function as PropType<IconButtonPressHandler>, required: false },
+    onPress: { type: Function as PropType<IconButtonPressHandler>, required: false },
   },
+  emits,
   setup(props, { attrs, slots }) {
     let disposed = false;
     onBeforeUnmount(() => {
       disposed = true;
     });
 
-    const handle = usePrimitive(iconButtonPrimitive, () => ({
-      label: props.label,
-      disabled: props.disabled,
-      size: props.size,
-      variant: props.variant,
-      active: props.active,
-      type: props.type,
-      onClick: (event: unknown, details: unknown) => {
+    const handle = usePrimitive(iconButtonPrimitive, schema.bind(props, () => ({
+      onClick: (event: unknown, details: unknown): unknown => {
         if (disposed) return;
-        const handler = (attrs["onClick"] ?? attrs["onPress"]) as
-          | ((ev: Event | undefined, d: { readonly event: Event | undefined; readonly source: PressDetails["source"] }) => unknown)
-          | undefined;
-        if (handler === undefined) return;
         const native = typeof Event !== "undefined" && event instanceof Event ? event : undefined;
-        return handler(native, { ...(details as PressDetails), event: native });
+        const handler = props.onClick ?? props.onPress;
+        return handler?.(native, { ...(details as PressDetails), event: native });
       },
-    }));
+    })));
 
     return () => {
       void handle.revision.value;
       const described = isDescriptionList(props.children) ? (props.children as readonly Child[]) : undefined;
       const content = renderPart(
-        handle as never,
+        handle,
         "content",
         { key: "content" },
-        described === undefined ? (slots.default?.() as never) : undefined,
+        described === undefined ? (slots.default?.()) : undefined,
       );
       const buttonChildren =
         described === undefined
           ? [content]
-          : [content, h(Fragment, { key: "desc" }, descriptionNodes(described) as never)];
-      const button = renderPart(handle as never, "button", { key: "button" }, buttonChildren as never);
-      const host = renderPart(handle as never, "host", { key: "host" }, button);
-      return renderPart(handle as never, "root", stripOwnedAttrs(attrs, ICON_BUTTON_STRIP), host);
+          : [content, h(Fragment, { key: "desc" }, descriptionNodes(described))];
+      const button = renderPart(handle, "button", { key: "button" }, buttonChildren);
+      const host = renderPart(handle, "host", { key: "host" }, button);
+      return renderPart(handle, "root", { ...attrs }, host);
     };
   },
 });

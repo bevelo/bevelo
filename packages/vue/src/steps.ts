@@ -9,82 +9,79 @@ import { defineComponent } from "vue";
 import { stepsPrimitive } from "@bevelo/core";
 import type { StepItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(stepsPrimitive, {
+  modelValue: ["current", "onSelect"],
+  current: ["current", "onSelect"],
+});
 
 const EMPTY_ITEMS: readonly StepItem[] = [];
-const STEPS_STRIP = ["onSelect"] as const;
-
-function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
-  const host: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (owned.includes(key)) continue;
-    host[key] = value;
-  }
-  return host;
-}
 
 export const Steps = defineComponent({
   name: "Steps",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     items: { type: Array, required: false },
     current: { type: String, required: false },
     orientation: { type: String, required: false },
     label: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(stepsPrimitive, () => {
+    const handle = usePrimitive(stepsPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {};
       if (props.items !== undefined) options["items"] = props.items;
       if (props.current !== undefined) options["current"] = props.current;
       if (props.orientation !== undefined) options["orientation"] = props.orientation;
       if (props.label !== undefined) options["label"] = props.label;
-      if (attrs["onSelect"] !== undefined) options["onSelect"] = attrs["onSelect"];
       return options;
-    });
+    }));
 
     return () => {
       void handle.revision.value;
       const items = (props.items as readonly StepItem[] | undefined) ?? EMPTY_ITEMS;
-      const interactive = attrs["onSelect"] !== undefined;
+      const interactive = handle.instance.options().onSelect !== undefined;
 
       const trail = items.map((item, index) => {
         const indicator = renderPart(
-          handle as never,
+          handle,
           "indicator",
           { key: "indicator" },
           String(index + 1),
           { index },
         );
         const label = renderPart(
-          handle as never,
+          handle,
           "label",
           { key: "label" },
           item.label,
           { index },
         );
         const description = renderPart(
-          handle as never,
+          handle,
           "description",
           { key: "description" },
           item.description,
           { index },
         );
         const labels = renderPart(
-          handle as never,
+          handle,
           "labels",
           { key: "labels" },
-          [label, description] as never,
+          [label, description],
           { index },
         );
         const step = renderPart(
-          handle as never,
+          handle,
           "step",
           { key: "step", tag: interactive ? "button" : "div" },
-          [indicator, labels] as never,
+          [indicator, labels],
           { index },
         );
         return renderPart(
-          handle as never,
+          handle,
           "item",
           { key: item.id || index },
           step,
@@ -92,8 +89,8 @@ export const Steps = defineComponent({
         );
       });
 
-      const list = renderPart(handle as never, "list", { key: "list" }, trail as never);
-      return renderPart(handle as never, "root", stripOwnedAttrs(attrs, STEPS_STRIP), list);
+      const list = renderPart(handle, "list", { key: "list" }, trail);
+      return renderPart(handle, "root", { ...attrs }, list);
     };
   },
 });

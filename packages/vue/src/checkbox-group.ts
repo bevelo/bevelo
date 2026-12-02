@@ -9,11 +9,18 @@ import { defineComponent } from "vue";
 import { checkboxGroupPrimitive } from "@bevelo/core";
 import type { CheckboxGroupItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(checkboxGroupPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const CheckboxGroup = defineComponent({
   name: "CheckboxGroup",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: Array, required: false },
     defaultValue: { type: Array, required: false },
     label: { type: String, default: "" },
@@ -21,38 +28,26 @@ export const CheckboxGroup = defineComponent({
     orientation: { type: String, default: "vertical" },
     disabled: { type: Boolean, default: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(checkboxGroupPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      label: props.label,
-      items: props.items,
-      orientation: props.orientation,
-      disabled: props.disabled,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    const handle = usePrimitive(checkboxGroupPrimitive, schema.bind(props));
 
     return () => {
       const rows = (props.items as readonly CheckboxGroupItem[]).map((item, index) => {
         const address = { index };
-        const mark = renderPart(handle as never, "indicator", { key: "mark" }, undefined, address);
+        const mark = renderPart(handle, "indicator", { key: "mark" }, undefined, address);
         const control = renderPart(
-          handle as never,
+          handle,
           "checkbox",
           { key: "checkbox" },
           [mark],
           address,
         );
-        const text = renderPart(handle as never, "label", { key: "label" }, item.label, address);
-        return renderPart(handle as never, "item", { key: item.id }, [control, text], address);
+        const text = renderPart(handle, "label", { key: "label" }, item.label, address);
+        return renderPart(handle, "item", { key: item.id }, [control, text], address);
       });
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, rows as never);
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, rows);
     };
   },
 });

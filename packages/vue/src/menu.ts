@@ -6,7 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment, onBeforeUnmount, computed } from "vue";
-import { menuPrimitive, resolvePlacement } from "@bevelo/core";
+import { menuPrimitive } from "@bevelo/core";
 import type {
   PrimitiveMenuApi,
   PrimitiveMenuTreeNode,
@@ -20,7 +20,14 @@ import type {
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
-import type { VNode } from "vue";
+import type { VNode, VNodeChild, SlotsType } from "vue";
+import { vueOptions } from "./options";
+import { placementProps, usePlacement } from "./placement";
+
+const schema = vueOptions(menuPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+});
 
 const BASE_STYLE = { position: "fixed", left: "0", top: "0" } as const;
 
@@ -32,17 +39,12 @@ export const Menu = defineComponent({
   name: "Menu",
   inheritAttrs: false,
   props: {
+    ...schema.props,
+    ...placementProps,
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     anchor: { type: Function, required: false },
     items: { type: Array, required: false },
-    placement: { type: String, required: false },
-    side: { type: String, required: false },
-    align: { type: String, required: false },
-    sideOffset: { type: Number, required: false },
-    alignOffset: { type: Number, required: false },
-    collisionPadding: { type: [Number, Object], required: false },
-    collisionBoundary: { type: [Object, Array], required: false },
     arrow: { type: Function, required: false },
     arrowPadding: { type: Number, required: false },
     container: { type: [Object, Function], required: false },
@@ -54,30 +56,28 @@ export const Menu = defineComponent({
     controller: { type: Object, required: false },
     id: { type: String, required: false },
   },
-  setup(props, { attrs }) {
-    const resolved = computed(() =>
-      resolvePlacement({
-        placement: props.placement as never,
-        side: props.side as never,
-        align: props.align as never,
-        sideOffset: props.sideOffset,
-        alignOffset: props.alignOffset,
-        collisionPadding: props.collisionPadding as never,
-        collisionBoundary: props.collisionBoundary as never,
-        defaultPlacement: "bottom-start",
-      }),
-    );
+  emits: schema.emits,
+  slots: Object as SlotsType<{
+    /** A checked checkbox item's mark; defaults to "✓". */
+    checkIcon?: () => VNodeChild;
+    /** A checked radio item's mark; defaults to "•". */
+    radioIcon?: () => VNodeChild;
+    /** A submenu item's arrow; defaults to "›". */
+    submenuIcon?: () => VNodeChild;
+  }>,
+  setup(props, { attrs, slots }) {
+    const resolved = usePlacement(props, "bottom-start");
     const placement = computed(() => resolved.value.placement);
     const rootPosition = computed<PanelPosition>(() => ({
       offset: resolved.value.offset,
       alignOffset: props.alignOffset,
       padding: resolved.value.padding,
       boundary: resolved.value.boundary,
-      arrow: props.arrow as never,
+      arrow: props.arrow,
       arrowPadding: props.arrowPadding,
     } as PanelPosition));
 
-    const handle = usePrimitive(menuPrimitive, () => {
+    const handle = usePrimitive(menuPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = { items: props.items ?? EMPTY_ITEMS };
       if (props.open !== undefined) options["open"] = props.open;
       if (props.defaultOpen !== undefined) options["defaultOpen"] = props.defaultOpen;
@@ -90,10 +90,8 @@ export const Menu = defineComponent({
       if (props.closeOnSelect !== undefined) options["closeOnSelect"] = props.closeOnSelect;
       if (props.hoverDelay !== undefined) options["hoverDelay"] = props.hoverDelay;
       if (props.schedule !== undefined) options["schedule"] = props.schedule;
-      options["onSelect"] = attrs["onSelect"];
-      options["onOpenChange"] = attrs["onOpenChange"];
       return options;
-    });
+    }));
     const api = handle.api as unknown as PrimitiveMenuApi;
 
     // A controller is the host's imperative handle on the primitive api:
@@ -122,57 +120,58 @@ export const Menu = defineComponent({
       });
 
     const renderSeparator = (node: PrimitiveMenuSeparatorNode): any =>
-      renderPart(handle as never, "separator", { key: "separator:" + node.key }, undefined, { index: node.index });
+      renderPart(handle, "separator", { key: "separator:" + node.key }, undefined, { index: node.index });
 
     const renderGroup = (node: PrimitiveMenuGroupNode): any => {
-      const children: unknown[] = [];
+      const children: VNodeChild[] = [];
       if (node.item.label !== "") {
         children.push(
-          renderPart(handle as never, "label", { key: "label" }, node.item.label, { index: node.index }),
+          renderPart(handle, "label", { key: "label" }, node.item.label, { index: node.index }),
         );
       }
-      children.push(h(Fragment, { key: "children" }, renderNodes(node.children) as never));
-      return renderPart(handle as never, "group", { key: "group:" + node.key }, children as never, { index: node.index });
+      children.push(h(Fragment, { key: "children" }, renderNodes(node.children)));
+      return renderPart(handle, "group", { key: "group:" + node.key }, children, { index: node.index });
     };
 
     const renderItem = (node: PrimitiveMenuCommandNode): any => {
-      const children: unknown[] = [];
+      const children: VNodeChild[] = [];
       if (node.kind === "checkbox" || node.kind === "radio") {
         children.push(
-          renderPart(handle as never, "indicator", { key: "indicator" },
-            node.kind === "radio" ? "•" : "✓", { index: node.index }),
+          renderPart(handle, "indicator", { key: "indicator" },
+            node.kind === "radio" ? (slots.radioIcon?.() ?? "•") : (slots.checkIcon?.() ?? "✓"),
+            { index: node.index }),
         );
       }
       const icon = node.item.icon;
       if (icon !== undefined && (icon as readonly Child[]).length > 0) {
         children.push(
-          renderPart(handle as never, "icon", { key: "icon" },
-            descriptionNodes(icon as readonly Child[]) as never, { index: node.index }),
+          renderPart(handle, "icon", { key: "icon" },
+            descriptionNodes(icon as readonly Child[]), { index: node.index }),
         );
       }
       children.push(h("span", { key: "label", "data-menu-label": "" }, node.item.label));
       if ((node.item.shortcut ?? "") !== "") {
         children.push(
-          renderPart(handle as never, "shortcut", { key: "shortcut" }, node.item.shortcut, { index: node.index }),
+          renderPart(handle, "shortcut", { key: "shortcut" }, node.item.shortcut, { index: node.index }),
         );
       }
       if (node.kind === "submenu") {
         children.push(
-          renderPart(handle as never, "arrow", { key: "arrow" }, "›", { index: node.index }),
+          renderPart(handle, "arrow", { key: "arrow" }, slots.submenuIcon?.() ?? "›", { index: node.index }),
         );
         if (node.panel !== undefined) {
           children.push(renderSubmenuPanel(node.panel, node.key));
         }
       }
-      return renderPart(handle as never, "item", {
+      return renderPart(handle, "item", {
         key: "item:" + node.key,
-      }, children as never, { index: node.index });
+      }, children, { index: node.index });
     };
 
     const renderSubmenuPanel = (panel: PrimitiveMenuPanelNode, itemKey: string): any =>
-      renderPart(handle as never, "submenu", {
+      renderPart(handle, "submenu", {
         key: "panel:" + itemKey,
-      }, [h(Fragment, null, renderNodes(panel.children) as never)], { index: panel.index, portal: true });
+      }, [h(Fragment, null, renderNodes(panel.children))], { index: panel.index, portal: true });
 
     const containerElement =
       typeof props.container === "function" ? (props.container as () => HTMLElement)() : (props.container as HTMLElement | undefined);
@@ -194,12 +193,12 @@ export const Menu = defineComponent({
         style: { ...BASE_STYLE, ...((attrs["style"] as object | undefined) ?? {}) },
       };
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onSelect" || key === "onOpenChange" || key === "style") continue;
+        if (key === "style") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", {
+      return renderPart(handle, "root", {
         ...host,
-      }, children === null ? undefined : children as never, { portal: true });
+      }, children === null ? undefined : children, { portal: true });
     };
   },
 });

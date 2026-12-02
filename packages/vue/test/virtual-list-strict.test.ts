@@ -10,7 +10,6 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-
 const frame = (): Promise<void> =>
   new Promise((resolve) => {
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => resolve());

@@ -32,7 +32,7 @@ import { Checkbox, NumberInput, Slider, Switch } from "@bevelo/vue";
 
 One honest limit: do not rely on a native `type="reset"` for kit controls. Real inputs carry their value as an attribute the kernel keeps current, so reset restores the last-rendered value — effectively a no-op — and `textarea` syncs as a property only, so reset clears it and the field diverges from component state until the next patch. Carrier-based controls fare no better: the carrier is rendered *from* the component's value, so there is no earlier state for the browser to hand back. Reset through the change callback or by remounting.
 
-There is no `v-model` here: the wrapper's contract is props plus `(event, details)` callbacks, not `modelValue`/`update:` emits. Bind `:value` and `:on-change` (or the schema's own callback name) yourself — the same controlled/uncontrolled rule as every other adapter.
+Every value control takes `v-model`: `<Input v-model="email" />`, `<Checkbox v-model="agreed" />`, `<Select v-model="plan" />`. The default model is the control's primary value (`value`, `checked`, `pressed`, `page`); the others are named (`v-model:open`, `v-model:query`). The value prop and a `@change` listener still work on their own, with the same controlled/uncontrolled rule as every other adapter.
 
 ## What does not submit
 

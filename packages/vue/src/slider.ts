@@ -7,11 +7,18 @@
 import { defineComponent } from "vue";
 import { sliderPrimitive } from "@bevelo/core/primitives/slider";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(sliderPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const Slider = defineComponent({
   name: "Slider",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     min: { type: Number, required: false },
     max: { type: Number, required: false },
     step: { type: Number, required: false },
@@ -25,36 +32,22 @@ export const Slider = defineComponent({
     labelledBy: { type: String, required: false },
     name: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(sliderPrimitive, () => ({
-      min: props.min,
-      max: props.max,
-      step: props.step,
-      value: props.value,
-      defaultValue: props.defaultValue,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      invalid: props.invalid,
-      orientation: props.orientation,
-      label: props.label,
-      labelledBy: props.labelledBy,
-      name: props.name,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    const handle = usePrimitive(sliderPrimitive, schema.bind(props));
 
     return () => {
       void handle.revision.value;
-      const fill = renderPart(handle as never, "fill", { key: "fill" });
-      const track = renderPart(handle as never, "track", { key: "track" }, [fill]);
-      const thumb = renderPart(handle as never, "thumb", { key: "thumb" });
-      const input = renderPart(handle as never, "input", { key: "input" });
+      const fill = renderPart(handle, "fill", { key: "fill" });
+      const track = renderPart(handle, "track", { key: "track" }, [fill]);
+      const thumb = renderPart(handle, "thumb", { key: "thumb" });
+      const input = renderPart(handle, "input", { key: "input" });
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [track, thumb, input] as never);
+      return renderPart(handle, "root", host, [track, thumb, input]);
     };
   },
 });

@@ -9,6 +9,12 @@ import { defineComponent } from "vue";
 import { ratingPrimitive } from "@bevelo/core/primitives/rating";
 import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(ratingPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 const STAR = "★";
 
@@ -16,6 +22,7 @@ export const Rating = defineComponent({
   name: "Rating",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: Number, required: false },
     max: { type: Number, required: false },
     readOnly: { type: Boolean, required: false },
@@ -24,8 +31,9 @@ export const Rating = defineComponent({
     label: { type: String, required: false },
     name: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(ratingPrimitive, () => ({
+    const handle = usePrimitive(ratingPrimitive, schema.bind(props, () => ({
       value: props.value ?? 0,
       max: props.max ?? 5,
       readOnly: props.readOnly === true,
@@ -33,16 +41,14 @@ export const Rating = defineComponent({
       allowHalf: props.allowHalf === true,
       label: props.label ?? "Rating",
       name: props.name ?? "",
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    })));
     return () => {
       const state = handle.state as { max?: number; readOnly?: boolean };
       const stars = [];
       for (let index = 0; index < (state.max ?? 5); index += 1) {
         stars.push(
           renderPart(
-            handle as never,
+            handle,
             "star",
             state.readOnly === true
               ? { key: "star:" + String(index), tag: "span" }
@@ -52,12 +58,8 @@ export const Rating = defineComponent({
           ),
         );
       }
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [...stars, hiddenInputPart(handle as never, "input")] as never);
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, [...stars, hiddenInputPart(handle, "input")]);
     };
   },
 });

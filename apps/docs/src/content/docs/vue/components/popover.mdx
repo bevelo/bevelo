@@ -17,7 +17,7 @@ Popover is a floating panel anchored to a trigger, for content that is more than
   :open="open"
   label="Delivery details"
   :anchor="anchor"
-  :on-open-change="changed"
+  @open-change="changed"
   :children="panel"
 />
 ```

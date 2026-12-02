@@ -10,11 +10,18 @@ import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
 import { usePrimitive, renderPart } from "./headless";
 import { isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(drawerPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+});
 
 export const Drawer = defineComponent({
   name: "Drawer",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     modal: { type: Boolean, default: true },
@@ -32,25 +39,11 @@ export const Drawer = defineComponent({
     dismissThreshold: { type: Number, required: false },
     reducedMotion: { type: Boolean, required: false, default: undefined },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(drawerPrimitive, () => ({
-      open: props.open,
-      defaultOpen: props.defaultOpen,
-      modal: props.modal,
+    const handle = usePrimitive(drawerPrimitive, schema.bind(props, () => ({
       dismissible: props.dismissible ?? true,
-      initialFocus: props.initialFocus,
-      label: props.label,
-      id: props.id,
-      description: props.description,
-      side: props.side,
-      size: props.size,
-      swipeToDismiss: props.swipeToDismiss,
-      handleLabel: props.handleLabel,
-      closeLabel: props.closeLabel,
-      dismissThreshold: props.dismissThreshold,
-      reducedMotion: props.reducedMotion,
-      onOpenChange: attrs["onOpenChange"],
-    }));
+    })));
 
     return () => {
       void handle.revision.value;
@@ -60,24 +53,24 @@ export const Drawer = defineComponent({
       const hostContent = description === undefined && slotContent !== undefined && slotContent.length > 0
         ? slotContent
         : undefined;
-      const content = renderPart(handle as never, "content", { key: "content" },
-        description === undefined ? (hostContent as never) : null);
-      const panelContent = renderPart(handle as never, "panel-content", { key: "panel-content" });
-      const title = renderPart(handle as never, "title", { key: "title" }, props.label);
-      const descriptionPart = renderPart(handle as never, "description", { key: "description" }, props.description);
-      const grabber = renderPart(handle as never, "handle", { key: "handle" });
-      const close = renderPart(handle as never, "close", { key: "close" }, "×");
+      const content = renderPart(handle, "content", { key: "content" },
+        description === undefined ? (hostContent) : null);
+      const panelContent = renderPart(handle, "panel-content", { key: "panel-content" });
+      const title = renderPart(handle, "title", { key: "title" }, props.label);
+      const descriptionPart = renderPart(handle, "description", { key: "description" }, props.description);
+      const grabber = renderPart(handle, "handle", { key: "handle" });
+      const close = renderPart(handle, "close", { key: "close" }, "×");
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onOpenChange" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
-      const panel = renderPart(handle as never, "root", host, [
-        h(Fragment, null, [grabber, title, descriptionPart, content, panelContent, close] as never),
+      const panel = renderPart(handle, "root", host, [
+        h(Fragment, null, [grabber, title, descriptionPart, content, panelContent, close]),
       ], { portal: true });
-      const backdropPart = renderPart(handle as never, "backdrop", { key: "backdrop" }, undefined, { portal: true });
-      return h(Fragment, null, [backdropPart, panel] as never);
+      const backdropPart = renderPart(handle, "backdrop", { key: "backdrop" }, undefined, { portal: true });
+      return h(Fragment, null, [backdropPart, panel]);
     };
   },
 });

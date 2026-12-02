@@ -12,8 +12,14 @@ import type { PrimitiveSheetApi } from "@bevelo/core/primitives/sheet";
 import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
 
-const SHEET_STRIP = ["onOpenChange", "onDismiss", "onDetentChange", "ref", "style"] as const;
+const schema = vueOptions(sheetPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+});
+
+const SHEET_STRIP = ["style"] as const;
 
 function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
   const host: Record<string, unknown> = {};
@@ -36,6 +42,7 @@ export const Sheet = defineComponent({
   name: "Sheet",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     modal: { type: Boolean, required: false, default: true },
@@ -56,8 +63,9 @@ export const Sheet = defineComponent({
     reducedMotion: { type: Boolean, required: false, default: undefined },
     controller: { type: Object, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots, expose }) {
-    const handle = usePrimitive(sheetPrimitive, () => {
+    const handle = usePrimitive(sheetPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {
         modal: props.modal ?? true,
         dismissible: props.dismissible ?? true,
@@ -77,11 +85,8 @@ export const Sheet = defineComponent({
       if (props.dismissDistance !== undefined) options["dismissDistance"] = props.dismissDistance;
       if (props.flickVelocity !== undefined) options["flickVelocity"] = props.flickVelocity;
       if (props.reducedMotion !== undefined) options["reducedMotion"] = props.reducedMotion;
-      if (attrs["onOpenChange"] !== undefined) options["onOpenChange"] = attrs["onOpenChange"];
-      if (attrs["onDismiss"] !== undefined) options["onDismiss"] = attrs["onDismiss"];
-      if (attrs["onDetentChange"] !== undefined) options["onDetentChange"] = attrs["onDetentChange"];
       return options;
-    });
+    }));
 
     const api = handle.api as unknown as PrimitiveSheetApi;
     const controller = props.controller as { api?: PrimitiveSheetApi } | undefined;
@@ -106,26 +111,26 @@ export const Sheet = defineComponent({
           : undefined;
 
       const content = renderPart(
-        handle as never,
+        handle,
         "content",
         { key: "content" },
-        descriptionList === undefined ? (hostContent as never) : null,
+        descriptionList === undefined ? (hostContent) : null,
       );
       const bodyChildren: unknown[] = [content];
       if (descriptionList !== undefined) {
-        bodyChildren.push(h(Fragment, { key: "descriptions" }, descriptionNodes(descriptionList) as never));
+        bodyChildren.push(h(Fragment, { key: "descriptions" }, descriptionNodes(descriptionList)));
       }
-      const bodyPart = renderPart(handle as never, "body", { key: "body" }, bodyChildren as never);
-      const panelContent = renderPart(handle as never, "panel-content", { key: "panel-content" });
-      const title = renderPart(handle as never, "title", { key: "title" }, props.label ?? "Sheet");
+      const bodyPart = renderPart(handle, "body", { key: "body" }, bodyChildren as never);
+      const panelContent = renderPart(handle, "panel-content", { key: "panel-content" });
+      const title = renderPart(handle, "title", { key: "title" }, props.label ?? "Sheet");
       const descriptionPart = renderPart(
-        handle as never,
+        handle,
         "description",
         { key: "description" },
         props.description ?? "",
       );
-      const grabber = renderPart(handle as never, "handle", { key: "handle" });
-      const close = renderPart(handle as never, "close", { key: "close" }, "\u00d7");
+      const grabber = renderPart(handle, "handle", { key: "handle" });
+      const close = renderPart(handle, "close", { key: "close" }, "\u00d7");
 
       const rootPart = handle.part("root");
       const host: Record<string, unknown> = stripOwnedAttrs(attrs, SHEET_STRIP);
@@ -134,14 +139,14 @@ export const Sheet = defineComponent({
       if (style !== undefined) host["style"] = style;
 
       const panel = renderPart(
-        handle as never,
+        handle,
         "root",
         host,
-        [h(Fragment, null, [grabber, bodyPart, panelContent, title, descriptionPart, close] as never)],
+        [h(Fragment, null, [grabber, bodyPart, panelContent, title, descriptionPart, close])],
         { portal: true },
       );
-      const backdropPart = renderPart(handle as never, "backdrop", { key: "backdrop" }, undefined, { portal: true });
-      return h(Fragment, null, [backdropPart, panel] as never);
+      const backdropPart = renderPart(handle, "backdrop", { key: "backdrop" }, undefined, { portal: true });
+      return h(Fragment, null, [backdropPart, panel]);
     };
   },
 });
@@ -179,7 +184,7 @@ export const SheetDrawer = defineComponent({
         detents: [props.detent ?? "content"],
       };
       delete forwarded["detent"];
-      return h(Sheet, forwarded as never, slots);
+      return h(Sheet, forwarded, slots);
     };
   },
 });

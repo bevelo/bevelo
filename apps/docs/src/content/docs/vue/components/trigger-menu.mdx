@@ -12,7 +12,7 @@ TriggerMenu is a button that opens a menu of actions — the menu button pattern
 `triggerLabel` names the button, `items` is the `MenuItem` list. `open`/`defaultOpen` control the state, `onOpenChange` reports changes, `onSelect` reports the chosen id, `closeOnSelect` keeps the panel open for checkable items, `placement` picks the side, `hoverDelay` tunes submenu intent, `disabled` disables the trigger, and `label` names the panel.
 
 ```vue
-<TriggerMenu trigger-label="Actions" :items="items" :on-select="run" />
+<TriggerMenu trigger-label="Actions" :items="items" @select="run" />
 ```
 
 <Callout>

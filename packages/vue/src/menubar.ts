@@ -7,6 +7,9 @@
 import { defineComponent, h, Fragment } from "vue";
 import { menubarPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(menubarPrimitive);
 
 interface MenubarItemModel {
   readonly value: string;
@@ -18,39 +21,32 @@ export const Menubar = defineComponent({
   name: "Menubar",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     label: { type: String, required: false },
     items: { type: Array, required: false },
     expanded: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(menubarPrimitive, () => ({
-      label: props.label,
+    const handle = usePrimitive(menubarPrimitive, schema.bind(props, () => ({
       items: props.items as readonly MenubarItemModel[] | undefined,
-      expanded: props.expanded,
-      onMenuOpen: attrs["onMenuOpen"],
-      onMenuClose: attrs["onMenuClose"],
-    }));
-
+    })));
 
     return () => {
       void handle.revision.value;
       const items = (props.items as readonly MenubarItemModel[] | undefined) ?? [];
       const buttons = items.map((item, index) =>
         renderPart(
-          handle as never,
+          handle,
           "menu-trigger",
           { key: item.value },
           item.label,
           { index },
         ),
       );
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onMenuOpen" || key === "onMenuClose") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, buttons as never),
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, buttons),
       ]);
     };
   },

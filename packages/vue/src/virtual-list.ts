@@ -6,13 +6,18 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
+import type { VNodeChild } from "vue";
 import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(virtualListPrimitive);
 
 export const VirtualList = defineComponent({
   name: "VirtualList",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     count: { type: Number, required: false },
     estimateSize: { type: [Number, Function], required: false },
     overscan: { type: Number, required: false },
@@ -20,15 +25,9 @@ export const VirtualList = defineComponent({
     label: { type: String, required: false },
     renderRow: { type: Function, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(virtualListPrimitive, () => ({
-      count: props.count,
-      estimateSize: props.estimateSize,
-      overscan: props.overscan,
-      horizontal: props.horizontal,
-      label: props.label,
-      onScroll: attrs["onScroll"],
-    }));
+    const handle = usePrimitive(virtualListPrimitive, schema.bind(props));
     return () => {
       void handle.revision.value;
       const state = handle.state as unknown as Record<string, unknown>;
@@ -36,11 +35,11 @@ export const VirtualList = defineComponent({
       const end = Number(state["end"] ?? 0);
       const renderRow = props.renderRow as ((index: number) => unknown) | undefined;
 
-      const rows: unknown[] = [];
+      const rows: VNodeChild[] = [];
       for (let index = start; index < end; index += 1) {
         rows.push(
           renderPart(
-            handle as never,
+            handle,
             "row",
             { key: "row:" + String(index) },
             renderRow !== undefined ? (renderRow(index) as never) : String(index),
@@ -51,14 +50,14 @@ export const VirtualList = defineComponent({
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onScroll" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
+      return renderPart(handle, "root", host, [
         h(Fragment, null, [
-          ...(rows as never[]),
-          renderPart(handle as never, "spacer", { key: "spacer" }),
-          renderPart(handle as never, "empty", { key: "empty" }),
+          ...(rows),
+          renderPart(handle, "spacer", { key: "spacer" }),
+          renderPart(handle, "empty", { key: "empty" }),
         ]),
       ]);
     };

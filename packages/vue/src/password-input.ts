@@ -8,11 +8,18 @@
 import { defineComponent, ref } from "vue";
 import { passwordInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(passwordInputPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const PasswordInput = defineComponent({
   name: "PasswordInput",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, default: "" },
     disabled: { type: Boolean, default: false },
@@ -21,18 +28,9 @@ export const PasswordInput = defineComponent({
     id: { type: String, default: "" },
     showStrength: { type: Boolean, default: true },
   },
+  emits: schema.emits,
   setup(props, { attrs, expose }) {
-    const handle = usePrimitive(passwordInputPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      disabled: props.disabled,
-      label: props.label,
-      visible: props.visible,
-      id: props.id,
-      showStrength: props.showStrength,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    const handle = usePrimitive(passwordInputPrimitive, schema.bind(props));
 
     const control = ref<HTMLInputElement | null>(null);
     const kernel = handle.api as {
@@ -57,13 +55,13 @@ export const PasswordInput = defineComponent({
       const state = handle.state as { shown?: boolean };
       const hintState = handle.part("hint")?.state as { readonly text?: string } | undefined;
       const bars = [0, 1, 2, 3].map((index) =>
-        renderPart(handle as never, "strength-level", { key: "bar:" + String(index) }, undefined, { index }),
+        renderPart(handle, "strength-level", { key: "bar:" + String(index) }, undefined, { index }),
       );
-      const strength = renderPart(handle as never, "strength", { key: "strength" }, bars as never);
-      const capsLock = renderPart(handle as never, "caps-lock", { key: "caps-lock" }, "Caps Lock is on.");
-      const hint = renderPart(handle as never, "hint", { key: "hint" }, hintState?.text ?? "");
+      const strength = renderPart(handle, "strength", { key: "strength" }, bars);
+      const capsLock = renderPart(handle, "caps-lock", { key: "caps-lock" }, "Caps Lock is on.");
+      const hint = renderPart(handle, "hint", { key: "hint" }, hintState?.text ?? "");
       const toggle = renderPart(
-        handle as never,
+        handle,
         "toggle",
         {
           key: "toggle",
@@ -71,7 +69,7 @@ export const PasswordInput = defineComponent({
         state.shown === true ? "Hide" : "Show",
       );
       const controlNode = renderPart(
-        handle as never,
+        handle,
         "control",
         {
           key: "control",
@@ -80,12 +78,8 @@ export const PasswordInput = defineComponent({
           },
         },
       );
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, [controlNode, toggle, hint, capsLock, strength]);
+      const host: Record<string, unknown> = { ...attrs };
+      return renderPart(handle, "root", host, [controlNode, toggle, hint, capsLock, strength]);
     };
   },
 });

@@ -12,7 +12,7 @@ Pagination is the page control for a long list — previous/next, numbered pages
 `pageCount` is the total pages, `page`/`defaultPage` the current one (controlled/uncontrolled), `onPageChange` reports the request. `siblingCount` sets how many pages show on each side of the current (default 1), `disabled` disables the whole control, and `label` names the nav.
 
 ```vue
-<Pagination :page="page" :page-count="pageCount" :sibling-count="1" :on-page-change="go" />
+<Pagination :page="page" :page-count="pageCount" :sibling-count="1" @change="go" />
 ```
 
 <Callout>

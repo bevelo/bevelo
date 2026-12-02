@@ -12,7 +12,7 @@ Slider is one thumb over a numeric range. It handles pointer drags directly and 
 `min`, `max` and `step` bound the range; `defaultValue` seeds an uncontrolled slider, `value` makes it controlled, and `onValueChange` reports each step the thumb lands on. `orientation` picks the axis, `label`/`labelledBy` name it, `name` puts it in a form through a hidden input, and `readOnly`/`invalid`/`disabled` cover the states.
 
 ```vue
-<Slider label="Volume" :min="0" :max="100" :step="5" default-value="40" :on-value-change="changed" />
+<Slider label="Volume" :min="0" :max="100" :step="5" default-value="40" @change="changed" />
 ```
 
 ## The Value Contract

@@ -6,26 +6,32 @@
 // release.
 
 import { defineComponent, h } from "vue";
+import type { VNodeChild } from "vue";
 import { cardPrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
 
-function contentOf(value: unknown): unknown {
+const schema = vueOptions(cardPrimitive);
+
+function contentOf(value: unknown): VNodeChild {
   if (value === undefined) return undefined;
-  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : value;
+  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : (value as VNodeChild);
 }
 
 export const Card = defineComponent({
   name: "Card",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     title: { type: String, required: false },
     description: { type: String, required: false },
     size: { type: String, required: false },
     action: { type: [String, Object, Array], required: false },
     footer: { type: [String, Object, Array], required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
     const actionValue = () => {
       const slotted = slots.action?.();
@@ -36,7 +42,7 @@ export const Card = defineComponent({
       return slotted !== undefined && slotted.length > 0 ? slotted : props.footer;
     };
 
-    const handle = usePrimitive(cardPrimitive, () => {
+    const handle = usePrimitive(cardPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {};
       const action = actionValue();
       const footer = footerValue();
@@ -46,18 +52,18 @@ export const Card = defineComponent({
       if (action !== undefined) options["action"] = action;
       if (footer !== undefined) options["footer"] = footer;
       return options;
-    });
+    }));
 
     return () => {
       void handle.revision.value;
-      const title = renderPart(handle as never, "title", { key: "title" }, props.title);
-      const description = renderPart(handle as never, "description", { key: "description" }, props.description);
-      const action = renderPart(handle as never, "action", { key: "action" }, contentOf(actionValue()) as never);
-      const header = renderPart(handle as never, "header", { key: "header" }, [title, description, action] as never);
+      const title = renderPart(handle, "title", { key: "title" }, props.title);
+      const description = renderPart(handle, "description", { key: "description" }, props.description);
+      const action = renderPart(handle, "action", { key: "action" }, contentOf(actionValue()));
+      const header = renderPart(handle, "header", { key: "header" }, [title, description, action]);
       const body = h("div", { key: "body", "data-slot": "content" }, slots.default?.());
-      const content = renderPart(handle as never, "content", { key: "content" }, body);
-      const footer = renderPart(handle as never, "footer", { key: "footer" }, contentOf(footerValue()) as never);
-      return renderPart(handle as never, "root", { ...attrs }, [header, content, footer] as never);
+      const content = renderPart(handle, "content", { key: "content" }, body);
+      const footer = renderPart(handle, "footer", { key: "footer" }, contentOf(footerValue()));
+      return renderPart(handle, "root", { ...attrs }, [header, content, footer]);
     };
   },
 });

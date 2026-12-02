@@ -9,11 +9,19 @@ import { calendarPrimitive } from "@bevelo/core";
 import type { CivilDate } from "@bevelo/date";
 import { formatISODate } from "@bevelo/date";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(calendarPrimitive, {
+  modelValue: ["selected", "onSelect"],
+  selected: ["selected", "onSelect"],
+  month: ["month", "onMonthChange"],
+});
 
 export const Calendar = defineComponent({
   name: "Calendar",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     month: { type: Object, required: false },
     defaultMonth: { type: Object, required: false },
     today: { type: Object, required: false },
@@ -31,26 +39,9 @@ export const Calendar = defineComponent({
     label: { type: String, default: "Calendar" },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(calendarPrimitive, () => ({
-      month: props.month,
-      defaultMonth: props.defaultMonth,
-      today: props.today,
-      weekStartsOn: props.weekStartsOn,
-      showOutsideDays: props.showOutsideDays,
-      fixedWeeks: props.fixedWeeks,
-      selected: props.selected,
-      isDateDisabled: props.isDateDisabled,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      locale: props.locale,
-      header: props.header,
-      min: props.min,
-      max: props.max,
-      label: props.label,
-      onMonthChange: attrs["onMonthChange"],
-      onSelect: attrs["onSelect"],
-    }));
+    const handle = usePrimitive(calendarPrimitive, schema.bind(props));
     const api = handle.api as {
       grid(): { weeks: readonly (readonly { date: CivilDate }[])[] };
       months(): readonly { value: number; label: string; disabled?: boolean }[];
@@ -58,16 +49,16 @@ export const Calendar = defineComponent({
     };
 
     const stateOf = (name: string, address?: { index: number }): Record<string, unknown> => {
-      return (handle.part(name as never, address as never)?.state ?? {}) as Record<string, unknown>;
+      return (handle.part(name, address)?.state ?? {}) as Record<string, unknown>;
     };
 
     return () => {
       void handle.revision.value;
       // The weekday header row: always seven columns.
       const weekdayCells = Array.from({ length: 7 }, (_, index) =>
-        renderPart(handle as never, "weekday", { key: index }, String(stateOf("weekday", { index })["name"] ?? ""), { index }),
+        renderPart(handle, "weekday", { key: index }, String(stateOf("weekday", { index })["name"] ?? ""), { index }),
       );
-      const weekdays = renderPart(handle as never, "weekdays", { key: "weekdays" }, weekdayCells as never);
+      const weekdays = renderPart(handle, "weekdays", { key: "weekdays" }, weekdayCells);
 
       const weeks = api.grid().weeks;
       let offset = 0;
@@ -75,7 +66,7 @@ export const Calendar = defineComponent({
         const rowOffset = offset;
         const cells = week.map((cell, position) =>
           renderPart(
-            handle as never,
+            handle,
             "day",
             { key: formatISODate(cell.date) },
             String(cell.date.day),
@@ -83,40 +74,40 @@ export const Calendar = defineComponent({
           ),
         );
         offset += week.length;
-        return renderPart(handle as never, "week", { key: `week:${formatISODate(week[0]?.date ?? (props.month as CivilDate))}` }, cells as never, { index });
+        return renderPart(handle, "week", { key: `week:${formatISODate(week[0]?.date ?? (props.month as CivilDate))}` }, cells, { index });
       });
 
       const host: Record<string, unknown> = {
         id: props.id,
       };
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onMonthChange" || key === "onSelect" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
-      const grid = renderPart(handle as never, "root", host, [
-        h(Fragment, null, [weekdays, ...(weekRows as never[])] as never),
+      const grid = renderPart(handle, "root", host, [
+        h(Fragment, null, [weekdays, ...(weekRows)]),
       ]);
 
       if (!props.header) {
         return grid;
       }
-      const heading = renderPart(handle as never, "heading", { key: "heading" }, String(stateOf("heading")["text"] ?? ""));
-      const monthSelect = renderPart(handle as never, "month", { key: "month" },
+      const heading = renderPart(handle, "heading", { key: "heading" }, String(stateOf("heading")["text"] ?? ""));
+      const monthSelect = renderPart(handle, "month", { key: "month" },
         api.months().map((choice) =>
           h("option", {
             key: choice.value,
             value: String(choice.value),
             disabled: choice.disabled === true ? true : undefined,
           }, choice.label),
-        ) as never);
-      const yearSelect = renderPart(handle as never, "year", { key: "year" },
+        ));
+      const yearSelect = renderPart(handle, "year", { key: "year" },
         api.years().map((year) =>
           h("option", { key: year, value: String(year) }, String(year)),
-        ) as never);
-      const headerRow = renderPart(handle as never, "header", { key: "header" }, [
-        h(Fragment, null, [heading, monthSelect, yearSelect] as never),
+        ));
+      const headerRow = renderPart(handle, "header", { key: "header" }, [
+        h(Fragment, null, [heading, monthSelect, yearSelect]),
       ]);
-      return renderPart(handle as never, "frame", {}, [h(Fragment, null, [headerRow, grid] as never)]);
+      return renderPart(handle, "frame", {}, [h(Fragment, null, [headerRow, grid])]);
     };
   },
 });

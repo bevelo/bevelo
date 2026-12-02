@@ -16,7 +16,7 @@ CheckboxGroup is a set of checkboxes that reports the selected ids as one array 
   label="Permissions"
   :items="permissions"
   :default-value="['read']"
-  :on-value-change="changed"
+  @change="changed"
 />
 ```
 

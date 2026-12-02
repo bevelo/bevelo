@@ -3,7 +3,7 @@ title: Vue
 description: The Vue adapter renders each component inside a template-facing wrapper, with props as kebab-case attributes and events as listeners.
 ---
 
-`@bevelo/vue` wraps the same component factories React uses in a Vue component you drop into a template. There is no provider: import the component in `<script setup>` and use it as a tag. Props pass through as attributes (`:on-press` for the press callback), and press callbacks receive the `(event, details)` pair — `details.source` says `"mouse"`, `"keyboard"` or `"programmatic"` — while value callbacks receive the value itself.
+`@bevelo/vue` wraps the same component factories React uses in a Vue component you drop into a template. There is no provider: import the component in `<script setup>` and use it as a tag. Props pass through as attributes, values bind with `v-model`, and the primitive's callbacks are component events (`@change`, `@open-change`, `@select`). A press handler (`@click` on a button) receives the `(event, details)` pair, where `details.source` says `"mouse"`, `"keyboard"` or `"programmatic"`; a change event receives the value itself.
 
 ```vue
 <script setup lang="ts">
@@ -15,11 +15,11 @@ function pressed(_event: Event | undefined, details: { source: string }) {
 </script>
 
 <template>
-  <Button label="Save" :on-press="pressed" />
+  <Button label="Save" @click="pressed" />
 </template>
 ```
 
-The component owns its element inside the wrapper's container; your template owns everything around it. The pages in this section cover installation and a first component; the [component pages](/docs/vue/components) run every variant live in Vue.
+Vue renders every element; the primitive supplies the attributes and listeners on them. Slots replace a row's or a message's content where a component renders a list (`option`, `row`, `item`, `content`). The pages in this section cover installation and a first component; the [component pages](/docs/vue/components) run every variant live in Vue.
 
 
 Every component also has a live, copyable example on its page under [/docs/vue/components](/docs/vue/components).

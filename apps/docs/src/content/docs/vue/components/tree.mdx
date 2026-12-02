@@ -9,17 +9,14 @@ Tree is a hierarchical list — files, org charts, nested settings — with expa
 
 ## Usage
 
-`items` is the `TreeItem` hierarchy — each node can hold `children`. `selected`/`defaultExpanded` control the state: `selected` is the chosen node's id, `expanded` is the list of open node ids, and `onSelect`/`onExpandedChange` report changes. `indent` sets the per-level offset, `disabled` disables the whole tree, and `label` names it.
+`items` is the `TreeItem` hierarchy — each node can hold `children`. `v-model` (or `v-model:expanded`) is the list of open node ids and `v-model:selected` the chosen node's id; `@change` and `@select` report the same changes. `indent` sets the per-level offset, `disabled` disables the whole tree, and `label` names it. The `row` slot renders a row's content from `{ item, level, expanded, selected, disabled, hasChildren }`, and the `indicator` slot (or prop) replaces the branch glyph.
 
 ```vue
-<Tree
-  label="Files"
-  :items="files"
-  :selected="selected"
-  :default-expanded="['src']"
-  :on-select="pick"
-  :on-expanded-change="expanded"
-/>
+<Tree label="Files" :items="files" v-model:expanded="open" v-model:selected="selected">
+  <template #row="{ item, level }">
+    <FileIcon :name="item.label" /> {{ item.label }}
+  </template>
+</Tree>
 ```
 
 <Callout>

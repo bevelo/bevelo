@@ -2,67 +2,104 @@
 // expansion machine, the visible run and the cursor; Vue owns the rows and
 // the focus orchestration (keys move the cursor, focus follows it).
 //
+// `v-model` (or `v-model:expanded`) is the expanded ids; `v-model:selected` is
+// the chosen row. The `row` slot replaces a row's content and receives the
+// item, its level and its expanded/selected/disabled flags; `indicator` replaces the branch
+// glyph.
+//
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment } from "vue";
+import { computed, defineComponent, h, Fragment } from "vue";
+import type { PropType, SlotsType, VNodeChild } from "vue";
 import { treePrimitive } from "@bevelo/core/primitives/tree";
 import type { TreeItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
 
-const INDICATOR = "▸";
 const EMPTY_ITEMS: readonly TreeItem[] = [];
-const EMPTY_IDS: readonly string[] = [];
+
+const schema = vueOptions(treePrimitive, {
+  modelValue: ["expanded", "onChange"],
+  expanded: ["expanded", "onChange"],
+  selected: ["selected", "onSelect"],
+});
+
+/** What the `row` and `indicator` slots receive. */
+export interface TreeRowSlotProps {
+  readonly item: TreeItem;
+  /** 1 for a root row, 2 for its children, and so on. */
+  readonly level: number;
+  readonly hasChildren: boolean;
+  readonly expanded: boolean;
+  readonly disabled: boolean;
+  readonly selected: boolean;
+}
+
+interface RowState {
+  readonly id?: string;
+  readonly label?: string;
+  readonly level?: number;
+  readonly hasChildren?: boolean;
+  readonly expanded?: boolean;
+  readonly disabled?: boolean;
+  readonly selected?: boolean;
+}
+
+function indexItems(items: readonly TreeItem[], into = new Map<string, TreeItem>()): Map<string, TreeItem> {
+  for (const item of items) {
+    into.set(item.id, item);
+    if (item.children !== undefined) indexItems(item.children, into);
+  }
+  return into;
+}
 
 export const Tree = defineComponent({
   name: "Tree",
   inheritAttrs: false,
   props: {
-    items: { type: Array, required: false },
-    expanded: { type: Array, required: false },
-    defaultExpanded: { type: Array, required: false },
-    selected: { type: String, required: false },
-    disabled: { type: Boolean, default: false },
-    label: { type: String, default: "" },
-    indent: { type: Number, default: 16 },
+    ...schema.props,
+    items: { type: Array as PropType<readonly TreeItem[]>, required: false },
+    /** The glyph a branch row shows; the `indicator` slot replaces it per row. */
+    indicator: { type: String, default: "▸" },
   },
-  setup(props, { attrs }) {
-    const handle = usePrimitive(treePrimitive, () => ({
-      items: (props.items as readonly TreeItem[] | undefined) ?? EMPTY_ITEMS,
-      expanded: props.expanded as readonly string[] | undefined,
-      defaultExpanded: (props.defaultExpanded as readonly string[] | undefined) ?? EMPTY_IDS,
-      selected: props.selected,
-      disabled: props.disabled,
-      label: props.label,
-      indent: props.indent,
-      onChange: attrs["onChange"],
-      onExpandedChange: attrs["onExpandedChange"],
-      onSelect: attrs["onSelect"],
-    }));
-    const api = handle.api as { visibleIds(): readonly string[] };
+  emits: schema.emits,
+  slots: Object as SlotsType<{
+    row?: (props: TreeRowSlotProps) => VNodeChild;
+    indicator?: (props: TreeRowSlotProps) => VNodeChild;
+  }>,
+  setup(props, { attrs, slots }) {
+    const handle = usePrimitive(
+      treePrimitive,
+      schema.bind(props, () => ({ items: props.items ?? EMPTY_ITEMS })),
+    );
+    const byId = computed(() => indexItems(props.items ?? EMPTY_ITEMS));
 
     return () => {
       void handle.revision.value;
-      const rowIds = api.visibleIds();
-      const rows = rowIds.map((id, index) => {
+      const rows = handle.api.visibleIds().map((id, index) => {
         const address = { index };
-        const indicator = renderPart(handle as never, "indicator", { key: `${id}-indicator` }, INDICATOR, address);
-        const labelPart = handle.part("label", address);
-        const labelState = (labelPart?.state ?? {}) as { label?: string };
-        const label = renderPart(handle as never, "label", { key: `${id}-label` }, labelState.label ?? "", address);
-        return renderPart(
-          handle as never,
-          "row",
-          { key: id },
-          [h(Fragment, null, [indicator, label] as never)],
-          address,
-        );
+        const state = (handle.part("row", address)?.state ?? {}) as RowState;
+        const item = byId.value.get(id);
+        const scope: TreeRowSlotProps | undefined =
+          item === undefined
+            ? undefined
+            : {
+                item,
+                level: state.level ?? 1,
+                hasChildren: state.hasChildren === true,
+                expanded: state.expanded === true,
+                disabled: state.disabled === true,
+                selected: state.selected === true,
+              };
+        const indicatorContent =
+          scope !== undefined && slots.indicator !== undefined ? slots.indicator(scope) : props.indicator;
+        const indicator = renderPart(handle, "indicator", { key: `${id}-indicator` }, indicatorContent, address);
+        const labelContent =
+          scope !== undefined && slots.row !== undefined ? slots.row(scope) : (state.label ?? "");
+        const label = renderPart(handle, "label", { key: `${id}-label` }, labelContent, address);
+        return renderPart(handle, "row", { key: id }, [h(Fragment, null, [indicator, label])], address);
       });
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onExpandedChange" || key === "onSelect" || key === "ref") continue;
-        host[key] = value;
-      }
-      return renderPart(handle as never, "root", host, rows as never);
+      return renderPart(handle, "root", { ...attrs }, rows);
     };
   },
 });
