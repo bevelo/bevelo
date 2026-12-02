@@ -52,6 +52,7 @@
     "./dialog/parts": "./src/dialog-parts.tsx",
     "./direction": "./src/direction.tsx",
     "./direction/parts": "./src/direction-parts.tsx",
+    "./dnd": "./src/dnd.ts",
     "./drawer": "./src/drawer.tsx",
     "./drawer/parts": "./src/drawer-parts.tsx",
     "./empty-state": "./src/empty-state.tsx",
@@ -107,6 +108,7 @@
     "./password-input/parts": "./src/password-input-parts.tsx",
     "./popover": "./src/popover.tsx",
     "./preferences": "./src/preferences.tsx",
+    "./presence": "./src/presence.ts",
     "./primitive": "./src/primitive-entry.ts",
     "./progress": "./src/progress.tsx",
     "./progress/parts": "./src/progress-parts.tsx",
@@ -166,6 +168,7 @@
     "./tree-grid": "./src/tree-grid.tsx",
     "./tree-grid/parts": "./src/tree-grid-parts.tsx",
     "./trigger-menu": "./src/trigger-menu.tsx",
+    "./virtual": "./src/virtual.ts",
     "./virtual-list": "./src/virtual-list.tsx",
     "./virtual-list/parts": "./src/virtual-list-parts.tsx",
     "./waterfall": "./src/waterfall.tsx",
@@ -414,6 +417,10 @@
         "types": "./dist/direction-parts.d.ts",
         "import": "./dist/direction-parts.js"
       },
+      "./dnd": {
+        "types": "./dist/dnd.d.ts",
+        "import": "./dist/dnd.js"
+      },
       "./drawer": {
         "types": "./dist/drawer.d.ts",
         "import": "./dist/drawer.js"
@@ -633,6 +640,10 @@
       "./preferences": {
         "types": "./dist/preferences.d.ts",
         "import": "./dist/preferences.js"
+      },
+      "./presence": {
+        "types": "./dist/presence.d.ts",
+        "import": "./dist/presence.js"
       },
       "./primitive": {
         "types": "./dist/primitive-entry.d.ts",
@@ -869,6 +880,10 @@
       "./trigger-menu": {
         "types": "./dist/trigger-menu.d.ts",
         "import": "./dist/trigger-menu.js"
+      },
+      "./virtual": {
+        "types": "./dist/virtual.d.ts",
+        "import": "./dist/virtual.js"
       },
       "./virtual-list": {
         "types": "./dist/virtual-list.d.ts",

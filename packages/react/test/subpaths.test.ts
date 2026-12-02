@@ -14,6 +14,7 @@ import * as agent from "@bevelo/react/agent";
 import * as asyncOptions from "@bevelo/react/async-options";
 import * as color from "@bevelo/react/color";
 import * as date from "@bevelo/react/date";
+import * as dnd from "@bevelo/react/dnd";
 import * as gesture from "@bevelo/react/gesture";
 import * as history from "@bevelo/react/history";
 import * as image from "@bevelo/react/image";
@@ -21,8 +22,10 @@ import * as number from "@bevelo/react/number";
 import * as observe from "@bevelo/react/observe";
 import * as overlays from "@bevelo/react/overlays";
 import * as preferences from "@bevelo/react/preferences";
+import * as presence from "@bevelo/react/presence";
 import * as shortcuts from "@bevelo/react/shortcuts";
 import * as textMatch from "@bevelo/react/text-match";
+import * as virtual from "@bevelo/react/virtual";
 
 /** Every helper subpath this package publishes, with the module it maps to. */
 const SUBPATHS = {
@@ -30,6 +33,7 @@ const SUBPATHS = {
   "./async-options": asyncOptions,
   "./color": color,
   "./date": date,
+  "./dnd": dnd,
   "./gesture": gesture,
   "./history": history,
   "./image": image,
@@ -37,8 +41,10 @@ const SUBPATHS = {
   "./observe": observe,
   "./overlays": overlays,
   "./preferences": preferences,
+  "./presence": presence,
   "./shortcuts": shortcuts,
   "./text-match": textMatch,
+  "./virtual": virtual,
 } as const;
 
 /** A date literal, so the date assertions do not depend on the clock or a locale. */
