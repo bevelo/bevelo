@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented for `@ui-kit/web`.
+Implemented for `@bevelo/web`.
 
 The web coverage gate is no longer jsdom-only. `scripts/coverage.mjs` runs two
 suites for the package and judges the union of their coverage maps:
@@ -111,7 +111,7 @@ numbers for the current strict-element surface. They are not the older
 legacy-suite numbers: the retired legacy surface was larger and is not the
 surface being measured now.
 
-Browser coverage currently exists only for `@ui-kit/web`, because that is the
+Browser coverage currently exists only for `@bevelo/web`, because that is the
 package whose remaining coverage was environmental. The core composable
 bindings are covered behaviorally by the playground Chrome probes, but no
 coverage merge is needed for them: their jsdom composition proofs already cover

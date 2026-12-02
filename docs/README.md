@@ -1,6 +1,6 @@
 # Documentation
 
-The docs site is **apps/docs-tanstack**: a TanStack Start app (Vite under the hood) with
+The docs site is **apps/docs**: a TanStack Start app (Vite under the hood) with
 fumadocs, server-rendering one page per route. It is what `pnpm run docs` starts:
 
 ```sh
@@ -9,7 +9,7 @@ pnpm run docs      # the docs site, http://localhost:5322
 
 (`pnpm docs` on its own is pnpm's own command - `pnpm docs <package>` opens a
 package's page - so the script is reachable as `pnpm run docs`, or as
-`vp run --filter @ui-kit/docs-tanstack dev`.)
+`vp run --filter @bevelo/docs dev`.)
 
 ## Why this app
 
@@ -40,7 +40,7 @@ file per page.
 ## The sink gallery
 
 The bento grid of small interfaces (`apps/playground/src/tiles.tsx`, a 278 KB
-module that imports `@ui-kit/dnd`, `@ui-kit/motion`, `@ui-kit/shortcuts` and its
+module that imports `@bevelo/dnd`, `@bevelo/motion`, `@bevelo/shortcuts` and its
 own 90 KB stylesheet) lives in the playground only
 (`pnpm playground`, http://localhost:5320). The old Vite docs page was a two-line
 wrapper over the same tiles; importing another app's source plus its global
@@ -54,32 +54,32 @@ elements, changelog, search, keyboard tables and props.
 
 ## How a page is generated
 
-- `apps/docs-tanstack/scripts/parts.mjs` - the `data-part` contract: writes
+- `apps/docs/scripts/parts.mjs` - the `data-part` contract: writes
   `scripts/parts.generated.ts` and the table in `docs/REACT-PARITY.md`.
-- `apps/docs-tanstack/scripts/generate-registry.mjs` - `registry.json`, plus the
+- `apps/docs/scripts/generate-registry.mjs` - `registry.json`, plus the
   check that every registry component has a page in each of the five
   hand-written framework trees under `src/content/docs/<framework>/components`.
-- `apps/docs-tanstack/scripts/build-examples.mjs` - the compiled example
+- `apps/docs/scripts/build-examples.mjs` - the compiled example
   bundles, prerendered markup and stylesheets under `public/examples`.
-- `apps/docs-tanstack/scripts/generate-example-data.mjs` - the page-facing
+- `apps/docs/scripts/generate-example-data.mjs` - the page-facing
   example data under `src/generated/example-data`.
-- `apps/docs-tanstack/scripts/generate-reference.mjs` - the reference pages'
+- `apps/docs/scripts/generate-reference.mjs` - the reference pages'
   data (`src/generated/reference/tokens.json`, `data-attributes.json`) and
   `src/content/docs/changelog.mdx`.
 
-All of them run from `pnpm --filter @ui-kit/docs-tanstack build` and `dev`, so
+All of them run from `pnpm --filter @bevelo/docs build` and `dev`, so
 generated data can never be older than the source it came from. The component
 pages themselves are hand-written per framework and are never overwritten.
 
 ## The docs' e2e projects
 
 `pnpm test:e2e` runs the docs site against its built app (its own server,
-`apps/docs-tanstack/server.mjs`, over `dist/`):
+`apps/docs/server.mjs`, over `dist/`):
 
 - `docs` (`e2e/tests/docs.spec.ts`) - the server-rendered document without
   JavaScript, the generated reference pages, the sidebar entries and the search
   index.
-- `docs-tanstack` (`e2e/tests/docs-tanstack.spec.ts`) - a component page per
+- `docs-app` (`e2e/tests/docs-app.spec.ts`) - a component page per
   framework mounting that adapter's own example, the old `/for` and shared
   `/docs/components` surfaces gone, `/llms.txt`, `*.md`, guides, theme.
 

@@ -29,9 +29,9 @@ Legacy component layer: **0** component files still use `defineComponent`; **0**
 |---|---:|---:|---|
 | React | 87 | 0 | broad production primitive path; composition escape hatch still has a legacy instance-based module |
 | Solid | 86 | 0 | broad production primitive path |
-| Vue | 66 | 0 | all components on the headless primitive path; legacy seam files remain only as seam infrastructure |
-| Svelte | 67 | 0 | all components on the headless primitive path; legacy seam files remain only as seam infrastructure |
-| Web Components | 21 | 0 | all generated elements on the strict defineStrictElement path; compositions render into light DOM with keyed patching |
+| Vue | 84 | 0 | all components on the headless primitive path; legacy seam files remain only as seam infrastructure |
+| Svelte | 85 | 0 | all components on the headless primitive path; legacy seam files remain only as seam infrastructure |
+| Web Components | 22 | 0 | all generated elements on the strict defineStrictElement path; compositions render into light DOM with keyed patching |
 
 ## Primitive modules
 
@@ -55,7 +55,7 @@ Legacy component layer: **0** component files still use `defineComponent`; **0**
 | `button-core.ts` | support | strict-dom-free | — | — | — | — | — |
 | `button-group.ts` | factory | strict-dom-free | — | yes | — | — | — |
 | `button-logic.ts` | support | strict-dom-free | — | — | — | — | — |
-| `button.ts` | factory | strict-dom-free | — | yes | yes | web | — |
+| `button.ts` | factory | strict-dom-free | — | yes | yes | vue, svelte, web | — |
 | `calendar-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `calendar.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `card-logic.ts` | support | strict-dom-free | — | — | — | — | — |
@@ -74,7 +74,7 @@ Legacy component layer: **0** component files still use `defineComponent`; **0**
 | `combobox.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `command-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `command.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
-| `context-menu.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
+| `context-menu.ts` | factory | strict-dom-free | — | yes | yes | vue, svelte | — |
 | `date-input-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `date-input.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `date-picker.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
@@ -104,7 +104,7 @@ Legacy component layer: **0** component files still use `defineComponent`; **0**
 | `input-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `input.ts` | factory | strict-dom-free | — | yes | yes | vue, web | — |
 | `item-logic.ts` | support | strict-dom-free | — | — | — | — | — |
-| `item.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
+| `item.ts` | factory | strict-dom-free | — | yes | yes | vue, svelte | — |
 | `kbd-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `kbd.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `label-logic.ts` | support | strict-dom-free | — | — | — | — | — |
@@ -116,7 +116,7 @@ Legacy component layer: **0** component files still use `defineComponent`; **0**
 | `mention-menu-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `mention-menu.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `menu-logic.ts` | support | strict-dom-free | — | — | — | — | — |
-| `menu.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
+| `menu.ts` | factory | strict-dom-free | — | yes | yes | vue, svelte | — |
 | `menubar-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `menubar.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `meter-logic.ts` | support | strict-dom-free | — | — | — | — | — |
@@ -153,9 +153,9 @@ Legacy component layer: **0** component files still use `defineComponent`; **0**
 | `separator-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `separator.ts` | factory | strict-dom-free | — | yes | yes | vue, web | — |
 | `sheet-logic.ts` | support | strict-dom-free | — | — | — | — | — |
-| `sheet.ts` | factory | strict-dom-free | — | yes | yes | vue, web | — |
+| `sheet.ts` | factory | strict-dom-free | — | yes | yes | vue, svelte, web | — |
 | `sidebar-logic.ts` | support | strict-dom-free | — | — | — | — | — |
-| `sidebar.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
+| `sidebar.ts` | factory | strict-dom-free | — | yes | yes | vue, svelte | — |
 | `skeleton-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `skeleton.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `slider-logic.ts` | support | strict-dom-free | — | — | — | — | — |

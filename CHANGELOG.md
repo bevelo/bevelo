@@ -1,6 +1,8 @@
 # Changelog
 
-## Working tree (uncommitted): server rendering, the agent surface, and three gates
+## 0.1.0 (unreleased)
+
+### Server rendering, the agent surface, and three gates
 
 The four things the previous pass listed as "not fixed" were reopened:
 
@@ -10,10 +12,10 @@ The four things the previous pass listed as "not fixed" were reopened:
   markup and hydration agrees with it. `pnpm check:ssr` renders all 277 examples in a process with no
   `document`. Two structural limits documented in the README: host React children are client-only
   (they arrive through a portal), and a component that generates ids needs `id` passed.
-- **The agent surface.** `@ui-kit/core` exports `snapshot()`, `act()` and `resetAgentRefs()`: roles,
+- **The agent surface.** `@bevelo/core` exports `snapshot()`, `act()` and `resetAgentRefs()`: roles,
   names, ARIA state, values, focus and a text outline, plus click/focus/press/type actions that
   dispatch the events the components already handle. Accessible name and role moved from
-  `@ui-kit/testing` into core so the agent and the checker cannot disagree.
+  `@bevelo/testing` into core so the agent and the checker cannot disagree.
 - **A browser gate.** `pnpm check:browser` drives real Chrome over the DevTools protocol (no
   Playwright: not installable offline) against the built docs and asserts the four things jsdom
   cannot: an SVG paints a real box, a pointer drag moves a slider, a modal makes the page `inert` and
@@ -23,9 +25,9 @@ The four things the previous pass listed as "not fixed" were reopened:
   (`dnd.sortable-animation` naming a `sortable` export dnd does not have — the animation is the
   component's, in core). The registry also gained the seven core capabilities it never described.
 
-### Parity pass on the two surfaces the reference sells
+#### Parity pass on the two surfaces the reference sells
 
-- **`@ui-kit/testing` now has the reference's four checks**, and each one is used:
+- **`@bevelo/testing` now has the reference's four checks**, and each one is used:
   `mount` (unchanged), `checkAria` (the repo-wide gate), `checkPattern` (APG sequences for tabs,
   accordion and listbox, now able to assert `aria-activedescendant`), **`checkDirection`** (mounts a
   component in both reading directions and requires the mirrored arrow to do the same thing — six
@@ -51,7 +53,7 @@ roving engine consolidation remains a refactor rather than a fix: eight flat gro
 `engines/roving.ts`, and the grid-shaped ones still own their arrow handling, which the roadmap now
 says instead of claiming one engine.
 
-## Working tree (uncommitted): the third audit pass
+### The third audit pass
 
 Three defects the gates could not see, and the gate that now catches their class:
 
@@ -68,7 +70,7 @@ Three defects the gates could not see, and the gate that now catches their class
   `packages/react/test/server.test.tsx` and `hydration.test.tsx`. This is not SSR: the kit has no
   server renderer, and the README says so.
 - **SVG descriptions were built in the HTML namespace.** `create()` used `document.createElement`,
-  so the icon descriptions `@ui-kit/icons` produces (and any `icon` prop on a component) painted
+  so the icon descriptions `@bevelo/icons` produces (and any `icon` prop on a component) painted
   nothing. The renderer now picks the namespace by tag and inherits it down the subtree.
 
 Accessibility, found by mounting all 277 examples and checking the live document rather than a
@@ -90,7 +92,7 @@ Contract and consistency:
 - `document.activeElement` reads moved into the platform layer (`activeElement`, `isFocused`).
 - `pagination` gained `defaultPage`; `textarea` renders a stable wrapper, so `clearable` and
   `showCount` can be turned on after creation.
-- `@ui-kit/testing` is now used: `checkAria` runs over every example in `pnpm verify`, and
+- `@bevelo/testing` is now used: `checkAria` runs over every example in `pnpm verify`, and
   `checkPattern` runs real APG sequences for tabs, accordion and listbox (it learned to check
   `aria-activedescendant`, without which a listbox sequence could not be expressed).
 

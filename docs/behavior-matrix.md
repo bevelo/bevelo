@@ -11,23 +11,24 @@ presence in the adapter and whether any test file names it:
 |---|---|---|---|---|---|
 | accordion | x | x | x | x | x |
 | accordion-parts | x | x | x |  |  |
-| alert | x | x |  |  |  |
-| alert-dialog | x | x | x | x |  |
+| agent |  |  | x |  |  |
+| alert | x | x | x | x |  |
+| alert-dialog | x | x | x | x | x |
 | alert-dialog-parts | x | x | x |  |  |
 | alert-parts | x | x | x |  |  |
-| aspect-ratio | x | x |  |  |  |
+| aspect-ratio | x | x | x | x |  |
 | aspect-ratio-parts | x | x | x |  |  |
 | autocomplete | x | x | x | x |  |
 | autocomplete-parts | x | x | x |  |  |
 | avatar | x | x | x | x | x |
 | badge | x | x | x | x |  |
-| breadcrumb | x | x |  |  |  |
+| breadcrumb | x | x | x | x |  |
 | breadcrumb-parts | x | x | x |  |  |
 | button | x | x | x | x | x |
 | button-group | x |  |  |  |  |
 | calendar | x | x | x | x |  |
 | calendar-parts | x | x | x |  |  |
-| card | x | x |  |  |  |
+| card | x | x | x | x |  |
 | card-parts | x | x | x |  |  |
 | carousel | x | x | x | x |  |
 | carousel-parts | x | x | x |  |  |
@@ -50,7 +51,7 @@ presence in the adapter and whether any test file names it:
 | compat-facades | o |  |  |  |  |
 | compat-layout | x |  |  |  |  |
 | compat-presence | x |  |  |  |  |
-| context-menu | x | x |  |  |  |
+| context-menu | x | x | x | x |  |
 | context-menu-parts | x | x | x |  |  |
 | date-input | x | x | x | x |  |
 | date-input-parts | x | x | x |  |  |
@@ -59,13 +60,13 @@ presence in the adapter and whether any test file names it:
 | dialog | x | x | x | x | x |
 | dialog-parts | x | x | x |  |  |
 | dialog-view | x | x | x |  |  |
-| direction | x | x |  |  |  |
+| direction | x | x | x | x |  |
 | direction-parts | x | x | x |  |  |
 | drawer | x | x | x | x |  |
 | drawer-parts | x | x | x |  |  |
-| empty-state | x | x |  |  |  |
+| empty-state | x | x | x | x |  |
 | empty-state-parts | x | x | x |  |  |
-| error-state | x | x |  |  |  |
+| error-state | x | x | x | x |  |
 | error-state-parts | x | x | x |  |  |
 | field | x | x | x | x | x |
 | file-input | x | x | x | x |  |
@@ -74,23 +75,23 @@ presence in the adapter and whether any test file names it:
 | headless-props |  | o |  |  |  |
 | hover-card | x | x | x | x |  |
 | icon | x | x | x | x |  |
-| icon-button | x | x |  |  |  |
-| image | x | x |  |  |  |
+| icon-button | x | x | x | x |  |
+| image | x | x | x | x |  |
 | image-cropper | x | x | x | x |  |
 | image-cropper-parts | x | x | x |  |  |
 | image-parts | x | x | x |  |  |
 | input | x | x | x | x | x |
-| input-group | x | x |  |  |  |
+| input-group | x | x | x | x |  |
 | input-group-parts | x | x | x |  |  |
 | input-parts | x | x | x |  |  |
-| item | x | x |  |  |  |
+| item | x | x | x | x |  |
 | item-parts | x | x | x |  |  |
 | kbd | x | x | x | x |  |
 | kbd-parts | x | x | x |  |  |
 | label | x | x | x | x |  |
 | listbox | x | x | x | x |  |
 | listbox-parts | x | x | x |  |  |
-| loader | x | x |  |  |  |
+| loader | x | x | x | x |  |
 | loader-parts | x | x | x |  |  |
 | mention-menu | x | x | x | x |  |
 | mention-menu-parts | x | x | x |  |  |
@@ -100,7 +101,7 @@ presence in the adapter and whether any test file names it:
 | menubar-parts | x | x | x |  |  |
 | meter | x | x | x | x | x |
 | meter-parts | x | x | x |  |  |
-| native-select | x | x |  |  |  |
+| native-select | x | x | x | x |  |
 | native-select-parts | x | x | x |  |  |
 | navigation-menu | x | x | x | x |  |
 | navigation-menu-parts | x | x | x |  |  |
@@ -131,21 +132,21 @@ presence in the adapter and whether any test file names it:
 | select-parts | x | x | x |  |  |
 | separator | x | x | x | x | x |
 | separator-parts | x | x | x |  |  |
-| sheet | x | x |  |  | x |
+| sheet | x | x | x | x | x |
 | sheet-parts | x | x | x |  |  |
-| sidebar | x | x |  |  |  |
+| sidebar | x | x | x | x |  |
 | sidebar-parts | x | x | x |  |  |
 | skeleton | x | x | x | x |  |
 | skeleton-parts | x | x | x |  |  |
 | slider | x | x | x | x | x |
 | slot | x |  |  |  |  |
 | sortable | x | x | x | x |  |
-| sortable-engine | x | x |  |  |  |
+| sortable-engine | x | x | x | x |  |
 | sortable-parts | x | x | x |  |  |
 | spinner | x | x | x | x |  |
 | spinner-parts | x | x | x |  |  |
 | stage | x |  |  |  |  |
-| steps | x | x |  |  |  |
+| steps | x | x | x | x |  |
 | steps-parts | x | x | x |  |  |
 | switch | x | x | x | x | x |
 | switch-parts | x | x | x |  |  |
@@ -183,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | x |  |  |
 | waterfall-parts | x | x | x |  |  |
 
-Coverage: 554/557 component-adapter cells have test evidence; 3 gaps.
+Coverage: 592/595 component-adapter cells have test evidence; 3 gaps.

@@ -178,7 +178,7 @@ input sample
   -> announce + autoscroll        text to the platform, scroll on the next tick
 ```
 
-Consequence: **`@ui-kit/dnd` depends on `@ui-kit/motion`**. Keeping them independent costs two drag
+Consequence: **`@bevelo/dnd` depends on `@bevelo/motion`**. Keeping them independent costs two drag
 implementations.
 
 ## 10. The plan: one spatial model (not built)
@@ -214,12 +214,12 @@ an inline style; StrictMode idempotence; `attributes` and `listeners` stay separ
 ## 12. Packages
 
 ```
-@ui-kit/react    React surface + kit components
-@ui-kit/web      the same surface, vanilla (generated from the same declarations)
-@ui-kit/core     signals, machines, render, component, platform — unchanged
-@ui-kit/dnd      space (geometry, registry, collision) + ordering + plan + announcements + autoscroll
-@ui-kit/motion   intent, policy, segments, tracks, stage, scene, layout, presence, drag
-@ui-kit/runtime  frame loop (beats), rect cache, environment, pointer
+@bevelo/react    React surface + kit components
+@bevelo/web      the same surface, vanilla (generated from the same declarations)
+@bevelo/core     signals, machines, render, component, platform — unchanged
+@bevelo/dnd      space (geometry, registry, collision) + ordering + plan + announcements + autoscroll
+@bevelo/motion   intent, policy, segments, tracks, stage, scene, layout, presence, drag
+@bevelo/runtime  frame loop (beats), rect cache, environment, pointer
 ```
 
 `runtime` is the only new package, because a frame, a rect cache, an environment read and a pointer
@@ -335,8 +335,8 @@ tracker must exist **once per document** — a correctness requirement, not a la
 
 | package | modules | tests |
 |---|---|---|
-| `@ui-kit/runtime` (new) | `frame.ts` (one loop, asserted ordering, demand driven, manual variant), `measure.ts` (rect cache, transform-agnostic rects, `canMeasureLayout`), `env.ts` (one `matchMedia` listener, viewport, dpr, SSR shape), `pointer.ts` (press → activate → move → release/cancel with capture, coalesced samples, velocity, activation constraints) | **75** (frame 22, measure 22, env 10, pointer 21) |
-| `@ui-kit/motion` | `pure/segment.ts` (spring, tween, keyframes, inertia, instant), `pure/policy.ts` (resolution + defaults), `pure/values.ts` (units, hex/rgb/hsl, complex strings), `live/writer.ts` (channels → one string, will-change, `peek`), `live/track.ts` (continuity + re-segment), `live/stage.ts` (tracks, derived, one flush, `present()`, `rect()`, `request()`) | **337** (segment 42, values 27, policy 14, live 27, plus the 209 existing) |
+| `@bevelo/runtime` (new) | `frame.ts` (one loop, asserted ordering, demand driven, manual variant), `measure.ts` (rect cache, transform-agnostic rects, `canMeasureLayout`), `env.ts` (one `matchMedia` listener, viewport, dpr, SSR shape), `pointer.ts` (press → activate → move → release/cancel with capture, coalesced samples, velocity, activation constraints) | **75** (frame 22, measure 22, env 10, pointer 21) |
+| `@bevelo/motion` | `pure/segment.ts` (spring, tween, keyframes, inertia, instant), `pure/policy.ts` (resolution + defaults), `pure/values.ts` (units, hex/rgb/hsl, complex strings), `live/writer.ts` (channels → one string, will-change, `peek`), `live/track.ts` (continuity + re-segment), `live/stage.ts` (tracks, derived, one flush, `present()`, `rect()`, `request()`) | **337** (segment 42, values 27, policy 14, live 27, plus the 209 existing) |
 
 Two checks became code, because a rule about the tree cannot be enforced from inside one package:
 `pnpm check:deps` (the layered rule; `dnd → motion` is the one same-tier edge) and
@@ -357,7 +357,7 @@ Both run in `pnpm verify`.
 
 **Not yet built**: segment acceleration through WAAPI, the projection scene, presence over a scene, drag
 and the plan, the React surface, the dnd engine. Next slice is phase 2: `<Stage>` + `useStage` in
-`@ui-kit/react`, `createDrag` in the motion engine, and the dnd space/registry/collision/plan layer.
+`@bevelo/react`, `createDrag` in the motion engine, and the dnd space/registry/collision/plan layer.
 
 ## Appendix — upstream facts this design was checked against
 

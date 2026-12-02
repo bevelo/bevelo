@@ -7,19 +7,19 @@ subpath exports.
 
 This repo splits the ones we build into their own workspace packages:
 
-    @ui-kit/core     kernel + components
-    @ui-kit/motion   animation (clock, easing, spring, keyframes, presence)
-    @ui-kit/dnd      drag and drop (geometry, collision, sensors, session, sortable)
-    @ui-kit/virtual  windowing (range math, size index, anchoring, DOM binding)
-    @ui-kit/date     civil dates (arithmetic, calendars, ranges, formatting)
-    @ui-kit/react    the React adapter
+    @bevelo/core     kernel + components
+    @bevelo/motion   animation (clock, easing, spring, keyframes, presence)
+    @bevelo/dnd      drag and drop (geometry, collision, sensors, session, sortable)
+    @bevelo/virtual  windowing (range math, size index, anchoring, DOM binding)
+    @bevelo/date     civil dates (arithmetic, calendars, ranges, formatting)
+    @bevelo/react    the React adapter
 
 ## Why packages rather than ~core/src/foundation/*~
 
 | | one package (ui-sdk) | separate packages (here) |
 |---|---|---|
 | dependency direction | convention — anything can import anything | enforced by the package graph; ~date~ cannot reach into ~dnd~ |
-| test/typecheck feedback | whole core runs for one domain's edit | ~pnpm --filter @ui-kit/date test~ runs one domain |
+| test/typecheck feedback | whole core runs for one domain's edit | ~pnpm --filter @bevelo/date test~ runs one domain |
 | parallel work | shared package, shared lockfile entry, overlapping typecheck | disjoint directories and processes |
 | environment needs | one tsconfig / one test environment for every domain | each domain picks its own (node vs jsdom) |
 | publishing | one version for everything | a domain can version independently |
@@ -27,12 +27,12 @@ This repo splits the ones we build into their own workspace packages:
 
 The deciding factor is not aesthetics: a domain that can reach another domain's
 internals silently stops being a domain, and a 100k-line package makes "run the
-tests for the thing I changed" impossible. Subpath exports (~@ui-kit/core/button~)
+tests for the thing I changed" impossible. Subpath exports (~@bevelo/core/button~)
 already give the ergonomics of one package at the import site.
 
 Rule that keeps this honest: **a package may depend only on packages to its left**
 (~core → motion/dnd/virtual/date → react~), and ~core~ depends on none of them. A
-component that needs animation imports ~@ui-kit/motion~; ~motion~ never imports a
+component that needs animation imports ~@bevelo/motion~; ~motion~ never imports a
 component.
 
 ---

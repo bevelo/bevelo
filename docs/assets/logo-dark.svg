@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 40" fill="none" role="img" aria-label="Bevelo">
+  <g transform="translate(2 0) scale(0.625)">
+    <path fill="#FAFAFA" fill-rule="evenodd" d="M17 12 H26 V26 H40 L48 34 V44 L40 52 H17 Z M26 33 V45 H37 L40 42 V36 L37 33 Z"/>
+    <path fill="#A1A1AA" d="M38 12 H48 V22 Z"/>
+  </g>
+  <text x="44" y="29.5" fill="#FAFAFA" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="600" letter-spacing="-0.03em">bevelo</text>
+</svg>

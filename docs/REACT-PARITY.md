@@ -1,7 +1,7 @@
 # React parity: the reference's surface and ours
 
 A host written against the reference kit's React surface should be able to move to
-`@ui-kit/react` by changing import paths, not by relearning components. This page
+`@bevelo/react` by changing import paths, not by relearning components. This page
 is the honest ledger: which helper subpaths exist, what each one really is, what is
 renamed, and what genuinely is not here yet.
 
@@ -22,20 +22,20 @@ marketing:
 
 | Reference subpath | Ours | Status | What a host gets |
 | --- | --- | --- | --- |
-| `async-options` | `@ui-kit/react/async-options` | **partial** | The option model an async list feeds: `indexOptions`, `enabledValues`, `firstEnabled`, `lastEnabled`, `moveEnabled`, `resolveActive`, and the `ListboxOption`/`IndexedOption`/`ValueChange` types. There is **no async loader and no loading hook**: fetching, cancellation and caching are host policy. `Autocomplete`'s `loading` prop is how a pending fetch is shown. |
-| `color` | `@ui-kit/react/color` | 1:1 | `hexToRgb`, `rgbToHex`, `rgbToHsv`, `hsvToRgb`, `parseColor`, `formatColor`, `relativeLuminance`, `contrastRatio`, `mix`, `COLOR_FORMATS`. |
-| `date` | `@ui-kit/react/date` | 1:1 | `formatDate`, `formatISODate`, `formatISODateTime`, `formatRange`, `formatRelative`, `parseDate`, plus the locale field order a date input needs: `dateOrder`, `formatDateInput`, `parseDateInput`. |
-| `gesture` | `@ui-kit/react/gesture` | 1:1 | `createGestureRecognizer` and `recognize`: tap, long-press, swipe, drag and pinch from events whose timestamps the caller supplies. No clock is read. |
-| `image` | `@ui-kit/react/image` | 1:1 | `aspectRatio`, `fitContain`, `scaleBy`, `clampZoom`, `maxOffset`, `clampOffset`, `computeCrop`, `dataUrlBytes`. The pure half of `ImageCropper`. |
-| `number` | `@ui-kit/react/number` | 1:1 | `parseNumber`, `formatNumber`, `clampNumber`, `roundNumber`, `stepNumber`, `decimalsOf`, `percentOf`. |
-| `overlays` | `@ui-kit/react/overlays` | **renamed parts** | The positioning engine (`computePosition`, `positionElement`, `PLACEMENTS`, `DEFAULT_OFFSET`, `DEFAULT_PADDING`) and the same overlay components the barrel ships: `Popover`/`PopoverTrigger`/`PopoverContent`, `Tooltip`/`TooltipTrigger`/`TooltipContent`, `HoverCard`. The parts are flat named exports, not a namespace object. |
-| `preferences` | `@ui-kit/react/preferences` | **partial** | `createPreferences` (get/set/subscribe/clear over a `Storage`, schema-validated, in-memory fallback when a write fails) and `memoryStorage`. There is **no `usePreference` hook**: the store is the source of truth and a hook would be a second one. The recipe below wires it to React. |
-| `shortcuts` | `@ui-kit/react/shortcuts` | 1:1 | `createShortcuts` (one document listener, scopes, layer awareness, `handle`, `keyshortcutsFor`), `formatShortcut`, `matchesShortcut`. |
-| `text-match` | `@ui-kit/react/text-match` | 1:1 | The filters the four searching surfaces share: `defaultAutocompleteFilter`, `defaultOptionFilter`, `defaultCommandFilter`, `filterOptions`, `filterCommandGroups`, `filterSuggestions`, and the `AutocompleteFilter`/`CommandFilter`/`CommandMatch` types. |
-| `agent` | `@ui-kit/react/agent` | 1:1 | `snapshot`, `query`, `act`, `agentTools`, `registerAgentComponent`, `unregisterAgentComponent`, `resetAgentRefs`: describe what is on screen and do the one thing a user would do next. |
-| `observe` | `@ui-kit/react/observe` | **partial** | `observeRects` and `measureRects`: fresh element rects when something resizes or the page scrolls, with `ResizeObserver` read from the global at call time and skipped where absent (jsdom, SSR). It is a measurement observer, not a generic "observe any signal". |
+| `async-options` | `@bevelo/react/async-options` | **partial** | The option model an async list feeds: `indexOptions`, `enabledValues`, `firstEnabled`, `lastEnabled`, `moveEnabled`, `resolveActive`, and the `ListboxOption`/`IndexedOption`/`ValueChange` types. There is **no async loader and no loading hook**: fetching, cancellation and caching are host policy. `Autocomplete`'s `loading` prop is how a pending fetch is shown. |
+| `color` | `@bevelo/react/color` | 1:1 | `hexToRgb`, `rgbToHex`, `rgbToHsv`, `hsvToRgb`, `parseColor`, `formatColor`, `relativeLuminance`, `contrastRatio`, `mix`, `COLOR_FORMATS`. |
+| `date` | `@bevelo/react/date` | 1:1 | `formatDate`, `formatISODate`, `formatISODateTime`, `formatRange`, `formatRelative`, `parseDate`, plus the locale field order a date input needs: `dateOrder`, `formatDateInput`, `parseDateInput`. |
+| `gesture` | `@bevelo/react/gesture` | 1:1 | `createGestureRecognizer` and `recognize`: tap, long-press, swipe, drag and pinch from events whose timestamps the caller supplies. No clock is read. |
+| `image` | `@bevelo/react/image` | 1:1 | `aspectRatio`, `fitContain`, `scaleBy`, `clampZoom`, `maxOffset`, `clampOffset`, `computeCrop`, `dataUrlBytes`. The pure half of `ImageCropper`. |
+| `number` | `@bevelo/react/number` | 1:1 | `parseNumber`, `formatNumber`, `clampNumber`, `roundNumber`, `stepNumber`, `decimalsOf`, `percentOf`. |
+| `overlays` | `@bevelo/react/overlays` | **renamed parts** | The positioning engine (`computePosition`, `positionElement`, `PLACEMENTS`, `DEFAULT_OFFSET`, `DEFAULT_PADDING`) and the same overlay components the barrel ships: `Popover`/`PopoverTrigger`/`PopoverContent`, `Tooltip`/`TooltipTrigger`/`TooltipContent`, `HoverCard`. The parts are flat named exports, not a namespace object. |
+| `preferences` | `@bevelo/react/preferences` | **partial** | `createPreferences` (get/set/subscribe/clear over a `Storage`, schema-validated, in-memory fallback when a write fails) and `memoryStorage`. There is **no `usePreference` hook**: the store is the source of truth and a hook would be a second one. The recipe below wires it to React. |
+| `shortcuts` | `@bevelo/react/shortcuts` | 1:1 | `createShortcuts` (one document listener, scopes, layer awareness, `handle`, `keyshortcutsFor`), `formatShortcut`, `matchesShortcut`. |
+| `text-match` | `@bevelo/react/text-match` | 1:1 | The filters the four searching surfaces share: `defaultAutocompleteFilter`, `defaultOptionFilter`, `defaultCommandFilter`, `filterOptions`, `filterCommandGroups`, `filterSuggestions`, and the `AutocompleteFilter`/`CommandFilter`/`CommandMatch` types. |
+| `agent` | `@bevelo/react/agent` | 1:1 | `snapshot`, `query`, `act`, `agentTools`, `registerAgentComponent`, `unregisterAgentComponent`, `resetAgentRefs`: describe what is on screen and do the one thing a user would do next. |
+| `observe` | `@bevelo/react/observe` | **partial** | `observeRects` and `measureRects`: fresh element rects when something resizes or the page scrolls, with `ResizeObserver` read from the global at call time and skipped where absent (jsdom, SSR). It is a measurement observer, not a generic "observe any signal". |
 | `history` | — | **missing** | Nothing in the kit records undo/redo history, so there is no honest module to publish. The subpath is omitted rather than stubbed. |
-| `primitive` | `@ui-kit/react/primitive` | **ported separately** | The hook-based primitive layer - instance lifetime, parts, render replacement, prop and ref merging - is its own contract with its own names; see `docs/specs/react-parity.md`. It is not a re-export of anything that existed before, and its names are ours rather than the reference's where ours read better. |
+| `primitive` | `@bevelo/react/primitive` | **ported separately** | The hook-based primitive layer - instance lifetime, parts, render replacement, prop and ref merging - is its own contract with its own names; see `docs/specs/react-parity.md`. It is not a re-export of anything that existed before, and its names are ours rather than the reference's where ours read better. |
 
 ## The component surface
 
@@ -45,8 +45,8 @@ decisions:
 
 | What a host writes | Ours |
 | --- | --- |
-| `import { Button } from "@ui-kit/react"` | same, the root barrel |
-| `import { Button } from "@ui-kit/react/button"` | same, one component and its props type |
+| `import { Button } from "@bevelo/react"` | same, the root barrel |
+| `import { Button } from "@bevelo/react/button"` | same, one component and its props type |
 | a namespaced overlay (`Popover.Root`, `Popover.Trigger`, `Popover.Content`) | flat named parts: `Popover`, `PopoverTrigger`, `PopoverContent` (and the same for `Tooltip`, `Dialog`, `Menu`) |
 | a data-driven wrapper | kept, but renamed out of the compound name's way: `MenuData`, `DialogData`, `PopoverData`, `TooltipData` |
 
@@ -61,12 +61,12 @@ wrapper is `Switch`.
 wants one wrapper and its props type, and nothing else.
 
 ```tsx
-import { Button } from "@ui-kit/react";
-import type { ButtonProps } from "@ui-kit/react";
+import { Button } from "@bevelo/react";
+import type { ButtonProps } from "@bevelo/react";
 
 // the same component, and only what the button needs
-import { Button } from "@ui-kit/react/button";
-import type { ButtonProps } from "@ui-kit/react/button";
+import { Button } from "@bevelo/react/button";
+import type { ButtonProps } from "@bevelo/react/button";
 ```
 
 **2. Component.** Replace the reference wrapper with the generated one of the same
@@ -80,7 +80,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogClose,
-} from "@ui-kit/react";
+} from "@bevelo/react";
 
 <Dialog open={open} onOpenChange={(next, reason) => setOpen(next)}>
   <DialogTrigger>Delete project</DialogTrigger>
@@ -115,7 +115,7 @@ lands: a component with a content slot gets the React children portalled into it
 description-list component gets them converted into the description tree.
 
 **4. Render.** The component owns its DOM. State reaches CSS through `data-*` and
-`aria-*` attributes and the `@ui-kit/styles` tokens, which is also why the same
+`aria-*` attributes and the `@bevelo/styles` tokens, which is also why the same
 component renders the same in the web adapter. A wrapper that opts into `channels`
 also accepts `className`, `style` and `data-*` from the host and writes them onto
 that same element.
@@ -162,7 +162,7 @@ the package:
 
 ```tsx
 import { useSyncExternalStore } from "react";
-import { createPreferences } from "@ui-kit/react/preferences";
+import { createPreferences } from "@bevelo/react/preferences";
 
 const density = createPreferences({
   key: "ui-kit.density",
@@ -183,7 +183,7 @@ function useDensity() {
 
 ```tsx
 import { useEffect } from "react";
-import { createShortcuts } from "@ui-kit/react/shortcuts";
+import { createShortcuts } from "@bevelo/react/shortcuts";
 
 const shortcuts = createShortcuts();
 
@@ -196,7 +196,7 @@ function CommandK({ open }: { open: () => void }) {
 ### Worked example: an agent that drives the page
 
 ```tsx
-import { act, query, snapshot } from "@ui-kit/react/agent";
+import { act, query, snapshot } from "@bevelo/react/agent";
 
 const view = snapshot(document.body); // the ref tree, roles and names
 const [save] = query({ text: "Save", limit: 1 });
@@ -222,10 +222,10 @@ if (save?.ref !== undefined) {
 ## How this page is verified
 
 ```
-pnpm --filter @ui-kit/react test        # test/subpaths.test.ts: resolution, exports, behaviour
-pnpm --filter @ui-kit/react typecheck   # the subpath types, and the barrel against them
+pnpm --filter @bevelo/react test        # test/subpaths.test.ts: resolution, exports, behaviour
+pnpm --filter @bevelo/react typecheck   # the subpath types, and the barrel against them
 pnpm check:exports                      # every name a subpath exports appears in the root barrel
-pnpm --filter @ui-kit/docs-tanstack build  # this page renders, and the route is prerendered
+pnpm --filter @bevelo/docs build  # this page renders, and the route is prerendered
 ```
 
 ## Parts, and taking one over
@@ -234,8 +234,8 @@ A component's inner elements are named by `data-part` (the names the data-attrib
 host can own one without owning the whole component:
 
 ```tsx
-import { usePrimitive, usePart } from "@ui-kit/react/primitive"
-import { slider as sliderFactory } from "@ui-kit/core"
+import { usePrimitive, usePart } from "@bevelo/react/primitive"
+import { slider as sliderFactory } from "@bevelo/core"
 
 function Thumb() {
   const handle = usePrimitive(sliderFactory, { defaultValue: 30, label: "Volume" })
@@ -255,17 +255,17 @@ Three rules make this predictable:
   DOM and says so in its type instead of pretending.
 
 Every component that names its parts, and the names it uses (alphabetically within the cell).
-The table is generated, not written: `apps/docs-tanstack/scripts/parts.mjs` reads the `data-part` markers
+The table is generated, not written: `apps/docs/scripts/parts.mjs` reads the `data-part` markers
 out of `packages/core/src/components/*.ts`, and the docs build runs it before the site compiles, so a
 component that starts naming a part appears here on the next build. Refresh it by hand with
-`pnpm --filter @ui-kit/docs-tanstack parts`, or report a stale table without writing it with
-`pnpm --filter @ui-kit/docs-tanstack parts:check`. The data attributes page renders the same table, from the
+`pnpm --filter @bevelo/docs parts`, or report a stale table without writing it with
+`pnpm --filter @bevelo/docs parts:check`. The data attributes page renders the same table, from the
 same parse, as its Parts section, so the guide and the page cannot disagree.
 
 <!-- parts:begin -->
 <!-- Generated from the data-part markers in packages/core/src/primitives/*.ts by
-     apps/docs-tanstack/scripts/parts.mjs. Do not edit this table by hand: the build rewrites it.
-     Refresh it with pnpm --filter @ui-kit/docs-tanstack parts. -->
+     apps/docs/scripts/parts.mjs. Do not edit this table by hand: the build rewrites it.
+     Refresh it with pnpm --filter @bevelo/docs parts. -->
 
 | Component | Parts |
 | --- | --- |
@@ -277,7 +277,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `badge` | `dot` |
 | `breadcrumb` | `ellipsis`, `item`, `link`, `page`, `separator`, `text` |
 | `button` | `button`, `content` |
-| `calendar` | `day`, `grid`, `heading`, `month`, `year` |
+| `calendar` | `day`, `grid`, `heading`, `month`, `next`, `previous`, `year` |
 | `card` | `action`, `content`, `description`, `footer`, `title` |
 | `carousel` | `autoplay`, `dot`, `dots`, `next`, `previous`, `progress`, `region`, `slide`, `tile`, `track`, `viewport` |
 | `checkbox` | `indicator` |
@@ -288,7 +288,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `command` | `empty`, `group-label`, `input`, `item-icon`, `list`, `option`, `option-label`, `option-shortcut`, `panel`, `status` |
 | `context-menu` | `anchor` |
 | `date-input` | `input` |
-| `date-picker` | `clear`, `hint`, `preset` |
+| `date-picker` | `clear`, `heading`, `hint`, `preset` |
 | `dialog` | `actions`, `cancel`, `confirm`, `description`, `title` |
 | `direction` | `direction` |
 | `drawer` | `close`, `handle` |
@@ -334,7 +334,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `table` | `body`, `caption`, `head` |
 | `tabs` | `icon`, `indicator`, `list`, `panel`, `tab` |
 | `textarea` | `textarea-wrapper` |
-| `time-input` | `input`, `input-segment` |
+| `time-input` | `input`, `input-segment`, `period` |
 | `timeline` | `connector`, `description`, `icon`, `item`, `status`, `time`, `timeline`, `title` |
 | `toast` | `action`, `actions`, `close`, `description`, `footer`, `icon`, `progress`, `progress-fill`, `timer-ring`, `timer-ring-fill`, `title` |
 | `toggle` | `icon`, `toggle` |

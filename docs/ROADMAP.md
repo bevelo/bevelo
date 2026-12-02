@@ -72,9 +72,9 @@ components are typed, accessible, tested and exported.
 1. **examples and docs** — an example per component in `examples/`, and the docs app
    rendering them (the app exists and is generated from examples, so this is content,
    not architecture).
-2. **adapters** — `@ui-kit/react` covers the component instance; custom elements and
+2. **adapters** — `@bevelo/react` covers the component instance; custom elements and
    the other framework bindings are not written.
-3. **adapter packages for library breadth** — `@ui-kit/date-fns` (token engine),
+3. **adapter packages for library breadth** — `@bevelo/date-fns` (token engine),
    layout animation (FLIP), which is the one `absent` capability a component would
    notice.
 4. **table/tree-grid, breadcrumb** — not in the reference component list but usually
@@ -118,7 +118,7 @@ focus details listed in the audit.
    restored on dispose. `attachedTabs` is the first behaviour on it (36 tests).
 4. **Library breadth behind the contract** — `motion.layout` (FLIP: measure, run, invert,
    animate back, reduced-motion aware) moves from absent to owned; `date.tokens` moves from
-   absent to adapted through the new `@ui-kit/date-fns`, which delegates to date-fns behind the
+   absent to adapted through the new `@bevelo/date-fns`, which delegates to date-fns behind the
    date contract and loads it lazily.
 
 Registry: **24 owned, 1 adapted, 8 absent** (`pnpm capabilities`).
