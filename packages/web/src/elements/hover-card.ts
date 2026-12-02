@@ -9,6 +9,7 @@
 import { hoverCardPrimitive } from "@bevelo/core/primitives/hover-card";
 import { hoverCapability } from "@bevelo/dom";
 import { defineStrictElement, portalled } from "../strict/element";
+import type { PortalContainerProperty } from "../strict/element";
 
 export const UiHoverCardElement = defineStrictElement(hoverCardPrimitive, {
   tag: "bevelo-hover-card",
@@ -18,6 +19,7 @@ export const UiHoverCardElement = defineStrictElement(hoverCardPrimitive, {
   extraOptions: {
     canHover: hoverCapability,
   },
+  properties: ["container"],
   compose: ({ part, slot, instance }) => {
     const showing = (instance.get() as { showing?: boolean }).showing === true;
     return [portalled(part("root", showing ? slot : [], { style: "position: fixed; left: 0; top: 0;" }))];
@@ -26,6 +28,6 @@ export const UiHoverCardElement = defineStrictElement(hoverCardPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "bevelo-hover-card": InstanceType<typeof UiHoverCardElement>;
+    "bevelo-hover-card": InstanceType<typeof UiHoverCardElement> & PortalContainerProperty;
   }
 }

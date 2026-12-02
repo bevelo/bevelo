@@ -270,6 +270,16 @@ export function partChild(
   } as Child;
 }
 
+/** A `container` property: where the element portals its overlay parts instead of the layer root. */
+export interface PortalContainerProperty {
+  container: HTMLElement | (() => HTMLElement | undefined) | undefined;
+}
+
+function portalTargetOf(host: HTMLElement): HTMLElement | undefined {
+  const given = (host as Partial<PortalContainerProperty>).container;
+  return typeof given === "function" ? given() : given;
+}
+
 /** The DOM event detail a report carries: nothing is `null`, one argument is itself, more are the list. */
 export type ReportDetail<Callback> = Callback extends (...args: infer Args) => unknown
   ? Args extends [] ? null : Args extends [infer One] ? One : Args
@@ -745,7 +755,10 @@ export function defineStrictElement<
           this.portalContainer.setAttribute("data-portal", definition.tag);
           hostPortalContainers.set(this, this.portalContainer);
           portalContainerHosts.set(this.portalContainer, this);
-          layerRoot(this.ownerDocument).append(this.portalContainer);
+          (portalTargetOf(this) ?? layerRoot(this.ownerDocument)).append(this.portalContainer);
+        } else {
+          const target = portalTargetOf(this);
+          if (target !== undefined && this.portalContainer.parentNode !== target) target.append(this.portalContainer);
         }
         patch(this.portalContainer, portalChildren, this.portalState, this.ownerDocument);
         if (portalChildren.length === 0 && this.portalContainer !== undefined) {
