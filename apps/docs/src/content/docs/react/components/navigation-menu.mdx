@@ -187,27 +187,27 @@ Give it `followHover` and it follows the top-level trigger or link under the poi
 
 ## Viewport Placement
 
-The viewport opens below the open trigger, lined up with its start, or beside it in a vertical menu. `side` and `align` change that, `sideOffset` is the gap (8 pixels by default), `alignOffset` shifts it along the trigger, and `collisionPadding` is the space kept from the window's edges. It flips and shifts to stay on screen.
+The viewport opens below the open trigger, lined up with its start, or beside it in a vertical menu. `side` and `align` change that, `offset` is the gap (8 pixels by default), `alignOffset` shifts it along the trigger, and `padding` is the space kept from the window's edges. It flips and shifts to stay on screen.
 
 ```tsx
 <NavigationMenuViewport
   side="bottom"
   align="center"
-  sideOffset={8}
-  collisionPadding={16}
+  offset={8}
+  padding={16}
 />
 ```
 
 ## Controlled
 
-Pass `value` and `onValueChange` to control which item is open. `value` is the open item's `value`, or `null` while every panel is closed. Use `defaultValue` to start with a panel open without controlling it.
+Pass `value` and `onOpenChange` to control which item is open. `value` is the open item's `value`, or `null` while every panel is closed. Use `defaultValue` to start with a panel open without controlling it.
 
 Items take a `value`, which is generated when left out. Every change carries a [reason](#reasons), like `trigger-hover`, `trigger-press`, `link-press` or `outside-press`. Call `details.cancel()` to stop it.
 
 ```tsx
 const [value, setValue] = React.useState<string | null>(null)
 
-<NavigationMenu aria-label="Main" value={value} onValueChange={setValue}>
+<NavigationMenu aria-label="Main" value={value} onOpenChange={setValue}>
   ...
 </NavigationMenu>
 ```

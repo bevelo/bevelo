@@ -20,7 +20,7 @@ function Example() {
         </ResizablePanel>
         <ResizableHandle aria-label="تغيير حجم الملفات" />
         <ResizablePanel defaultSize={65} minSize={40}>
-          <Resizable orientation="vertical">
+          <Resizable direction="vertical">
             <ResizablePanel defaultSize={60} minSize={30}>
               <h3>page.tsx</h3>
               <span data-slot="hint">حُفظ للتو</span>

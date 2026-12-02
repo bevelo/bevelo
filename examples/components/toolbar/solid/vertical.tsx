@@ -21,7 +21,7 @@ export function Example() {
         label="History"
         orientation="vertical"
         items={items}
-        onAction={setLog}
+        onClick={setLog}
       />
       <p class="muted" data-log>last action: {log()}</p>
     </div>

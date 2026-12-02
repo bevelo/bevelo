@@ -25,7 +25,7 @@
     label="Text formatting"
     {items}
     defaultValue={["bold"]}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>{log}</p>
 </div>

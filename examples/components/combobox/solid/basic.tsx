@@ -19,7 +19,7 @@ export function Example() {
   const [value, setValue] = createSignal("banana");
   return (
     <div class="stack">
-      <Combobox label="Fruit" defaultValue="banana" options={options} onValueChange={setValue} />
+      <Combobox label="Fruit" defaultValue="banana" options={options} onChange={setValue} />
       <p class="muted" data-log>value: {value()}</p>
     </div>
   );

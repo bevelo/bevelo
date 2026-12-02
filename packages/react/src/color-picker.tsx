@@ -35,10 +35,6 @@ import { useIsomorphicLayoutEffect } from "./primitive";
 //   the composition root — an instance published to the parts below, rendering
 //   the kit's group box and no trigger or panel at all — so the host decides
 //   every element, exactly as the reference's examples write them.
-//
-// `onChange` is the canonical name and `onValueChange` is the kit's older alias:
-// the kernel folds the alias, so a host writes either and gets one call per
-// gesture.
 
 /** The root part's state, as the whole component reads it. */
 interface ColorPickerRootState {
@@ -56,7 +52,7 @@ export type ColorPickerApi = PrimitiveColorPickerApi & {
   focus(): void;
 };
 
-/** Props for `ColorPicker`, including the alias prop. */
+/** Props for `ColorPicker`. */
 export type ColorPickerProps = {
   /** Controlled hex colour. Left out, the picker keeps its own copy. */
   value?: string | undefined;
@@ -77,8 +73,6 @@ export type ColorPickerProps = {
   parts?: boolean | undefined;
   /** Reports the colour a gesture produced, as a normalized hex string. */
   onChange?: ((value: string) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: string) => void) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the root's element. It receives the part's props and state. */
@@ -215,7 +209,6 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     parts: _parts,
     children: _children,
     onChange,
-    onValueChange,
     className,
     style,
     render,
@@ -231,10 +224,7 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     disabled,
     label,
     ...(presets === undefined ? {} : { presets }),
-    // Both names go in: the kernel folds the alias onto its canonical name and
-    // calls it once, so the host's spelling reaches the same handler.
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
   });
 
   const api = handle.api;
@@ -349,7 +339,6 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
     ref: _ref,
     controller,
     onChange,
-    onValueChange,
     value,
     defaultValue,
     format,
@@ -374,7 +363,6 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
     presets: values,
     parts: true,
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
   });
 
   const api = handle.api;

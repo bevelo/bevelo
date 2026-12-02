@@ -47,7 +47,7 @@ function ToggleGroup({
       <ToggleGroupPrimitive
         value={values}
         type={multiple ? "multiple" : "single"}
-        onValueChange={(next) => onValueChange?.(next, { event: new Event("change") })}
+        onChange={(next) => onValueChange?.(next, { event: new Event("change") })}
         items={items}
         className={cn("flex w-fit items-center gap-1", className)}
         {...props}
@@ -129,7 +129,7 @@ function Toggle({
     return (
       <TogglePrimitive
         {...(pressed !== undefined ? { pressed } : {})}
-        onPressedChange={() => {}}
+        onChange={() => {}}
         {...props}
         render={(partProps) => (
           <button

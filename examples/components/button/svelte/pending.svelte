@@ -18,7 +18,7 @@
 
 <div class="stack">
   <div class="row">
-    <Button label="Save" onPress={save} />
+    <Button label="Save" onClick={save} />
   </div>
   <p data-log>{saved === 0 ? "nothing saved yet" : "saved " + saved + " times"}</p>
 </div>

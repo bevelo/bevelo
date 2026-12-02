@@ -65,7 +65,7 @@
       :default-expanded="['src', 'components']"
       selection="single"
       :selected="selected"
-      @selection-change="changed"
+      @change="changed"
     />
     <p class="muted" data-log>
       selected: {{ selected.length === 0 ? "none" : selected.join(", ") }}

@@ -21,7 +21,7 @@ export function Example() {
         id="accordion-controlled"
         value={open()}
         items={items}
-        onValueChange={setOpen}
+        onChange={setOpen}
       />
       <div class="row">
         <button type="button" onClick={() => setOpen([])}>

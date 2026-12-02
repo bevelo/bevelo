@@ -122,7 +122,7 @@ function SelectSeparator({
 
 function mapSelectChildren(
   node: ReactNode,
-  placement: { side?: ComponentProps<typeof SelectPrimitive>["side"]; align?: ComponentProps<typeof SelectPrimitive>["align"]; sideOffset?: number; alignOffset?: number },
+  placement: { side?: ComponentProps<typeof SelectPrimitive>["side"]; align?: ComponentProps<typeof SelectPrimitive>["align"]; offset?: number; alignOffset?: number },
 ): ReactNode {
   return Children.map(node, (child) => {
     if (!isValidElement(child)) return child;
@@ -150,11 +150,11 @@ function mapSelectChildren(
       );
     }
     if (child.type === SelectContent) {
-      const { className, children: kids, side, align, sideOffset, alignOffset, ...rest } =
+      const { className, children: kids, side, align, offset, alignOffset, ...rest } =
         child.props as ComponentProps<typeof SelectContent>;
       if (side !== undefined) placement.side = side;
       if (align !== undefined) placement.align = align;
-      if (sideOffset !== undefined) placement.sideOffset = sideOffset;
+      if (offset !== undefined) placement.offset = offset;
       if (alignOffset !== undefined) placement.alignOffset = alignOffset;
       return (
         <SelectContentPrimitive
@@ -211,7 +211,7 @@ function Select({
   const placement: {
     side?: ComponentProps<typeof SelectPrimitive>["side"];
     align?: ComponentProps<typeof SelectPrimitive>["align"];
-    sideOffset?: number;
+    offset?: number;
     alignOffset?: number;
   } = {};
   const mapped = mapSelectChildren(children, placement);
@@ -219,7 +219,7 @@ function Select({
     <SelectPrimitive
       {...placement}
       {...(children === undefined ? { options: options ?? _items } : {})}
-      onValueChange={
+      onChange={
         onValueChange
           ? (next) => {
               if (typeof next === "string") onValueChange(next, {});

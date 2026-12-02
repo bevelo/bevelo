@@ -29,7 +29,7 @@
   const valueBound = bound(value);
   const _uid = $props.id();
   const handle = usePrimitive(dateInputPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onValueChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       value: valueBound.option(value),
@@ -39,7 +39,6 @@
         value = next;
         report?.(next);
       },
-      onValueChange: undefined,
     };
   }, _uid);
 

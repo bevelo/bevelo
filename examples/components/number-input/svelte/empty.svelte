@@ -17,6 +17,6 @@
 </script>
 
 <div class="stack">
-  <NumberInput label="Optional width" min={0} bind:value onValueChange={changed} />
+  <NumberInput label="Optional width" min={0} bind:value onChange={changed} />
   <p data-log class="muted">{log}</p>
 </div>

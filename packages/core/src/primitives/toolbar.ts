@@ -53,8 +53,6 @@ export type PrimitiveToolbarOptions = {
   directionForKey?: ReadingDirectionProbe;
   /** Reports an activated item. The host owns whatever that action does. */
   onClick?: (value: string) => void;
-  /** Older name for `onClick`; folded by the kernel, one call per gesture. */
-  onAction?: (value: string) => void;
 };
 
 export type PrimitiveToolbarState = {
@@ -185,9 +183,7 @@ export const toolbarPrimitive = definePrimitive<
     items: "value",
     directionForKey: "callback",
     onClick: "callback",
-    onAction: "callback",
   },
-  aliasedAs: { onClick: ["onAction"] },
   state: (options) => ({
     activeValue: rovingTabStop(rovingItems(options)),
     focusRequest: 0,

@@ -37,7 +37,7 @@ export const doc: ComponentDoc = {
     { keys: "Space", does: "Selects the radio that currently has focus." },
   ],
   notes: [
-    "value makes the group controlled; defaultValue only seeds the uncontrolled copy. A controlled host that ignores onValueChange keeps its own selection, and the click is undone.",
+    "value makes the group controlled; defaultValue only seeds the uncontrolled copy. A controlled host that ignores onChange keeps its own selection, and the click is undone.",
     "Arrows choose as they move, while Home and End only move focus — the difference is deliberate: a user can look at the last option without committing to it.",
     "The group is one tab stop. Its position is the radio the user moved to, else the selection, else the first enabled radio, so a group with nothing selected is still reachable.",
     "disabled on the group marks it aria-disabled and takes every radio out of the tab order; disabled on an item skips that radio in movement, focus and clicks.",
@@ -58,7 +58,7 @@ export const doc: ComponentDoc = {
             <Radio
               label="Plan"
               defaultValue="standard"
-              onValueChange={(next) => {
+              onChange={(next) => {
                 setLog("last change: " + next);
               }}
               items={[
@@ -84,7 +84,7 @@ export const doc: ComponentDoc = {
             <Radio
               label="Plan"
               value={value}
-              onValueChange={setValue}
+              onChange={setValue}
               items={[
                 { value: "free", label: "Free" },
                 { value: "standard", label: "Standard" },
@@ -94,7 +94,7 @@ export const doc: ComponentDoc = {
             <div className="row">
               <Button
                 label="Clear selection"
-                onPress={() => {
+                onClick={() => {
                   setValue("");
                 }}
               />
@@ -117,7 +117,7 @@ export const doc: ComponentDoc = {
               label="T-shirt size"
               orientation="horizontal"
               value={value}
-              onValueChange={setValue}
+              onChange={setValue}
               items={[
                 { value: "s", label: "Small" },
                 { value: "m", label: "Medium" },
@@ -177,7 +177,7 @@ export const doc: ComponentDoc = {
               label="Plan"
               orientation="horizontal"
               value={value}
-              onValueChange={setValue}
+              onChange={setValue}
               items={[
                 { value: "free", label: "Free" },
                 { value: "standard", label: "Standard" },
@@ -201,7 +201,7 @@ export const doc: ComponentDoc = {
             <Radio
               label="Theme"
               value={value}
-              onValueChange={setValue}
+              onChange={setValue}
               indicator={[icon("check")]}
               items={[
                 { value: "light", label: "Light", icon: [icon("sun")] },

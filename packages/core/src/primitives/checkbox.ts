@@ -76,8 +76,6 @@ export type PrimitiveCheckboxOptions = {
   indicator?: boolean;
   /** Reports the next checked state. */
   onChange?: (checked: boolean) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onCheckedChange?: (checked: boolean) => void;
 };
 
 export type PrimitiveCheckboxState = {
@@ -191,10 +189,8 @@ export const checkboxPrimitive = definePrimitive<
     renderAsButton: "boolean",
     indicator: "boolean",
     onChange: "callback",
-    onCheckedChange: "callback",
   },
   controlled: ["checked"],
-  aliasedAs: { onChange: ["onCheckedChange"] },
   state: (options) => ({
     checked: options.checked ?? options.defaultChecked === true,
     indeterminate: options.indeterminate === true,

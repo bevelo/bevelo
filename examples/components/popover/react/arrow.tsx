@@ -43,7 +43,7 @@ function Example() {
         <PopoverTrigger aria-label="Help">
           <HelpCircleIcon aria-hidden="true" />
         </PopoverTrigger>
-        <PopoverContent side={side} sideOffset={10} arrowPadding={12}>
+        <PopoverContent side={side} offset={10} arrowPadding={12}>
           <PopoverArrow />
           <PopoverTitle>Keyboard shortcuts</PopoverTitle>
           <PopoverDescription>

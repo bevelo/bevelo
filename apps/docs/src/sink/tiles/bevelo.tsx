@@ -79,11 +79,11 @@ function DateTimeDemo() {
     <div className="sink-card">
       <Field>
         <FieldLabel className="sink-label">Departure date</FieldLabel>
-        <DateInput value={date} onValueChange={setDate} />
+        <DateInput value={date} onChange={setDate} />
       </Field>
       <Field>
         <FieldLabel className="sink-label">Departure time</FieldLabel>
-        <TimeInput value={time} onValueChange={setTime} />
+        <TimeInput value={time} onChange={setTime} />
       </Field>
       <div className="sink-value">
         {date ?? "none"} · {time ?? "none"}
@@ -125,14 +125,14 @@ function ControlsDemo() {
   return (
     <div className="sink-card">
       <div className="sink-row">
-        <Switch checked={checked} onCheckedChange={setChecked} />
+        <Switch checked={checked} onChange={setChecked} />
         <span className="sink-label">{checked ? "Live alerts on" : "Paused"}</span>
       </div>
       <div className="sink-row">
         <Checkbox defaultChecked label="Send weekly digest" />
       </div>
       <div className="sink-row">
-        <NumberInput value={qty} onValueChange={setQty} min={1} max={12}>
+        <NumberInput value={qty} onChange={setQty} min={1} max={12}>
           <NumberInputGroup className="sink-row">
             <NumberInputDecrement className="sink-btn">−</NumberInputDecrement>
             <NumberInputControl className="sink-input" style={{ width: 64, textAlign: "center" }} />
@@ -141,7 +141,7 @@ function ControlsDemo() {
         </NumberInput>
         <Toggle
           pressed={pressed}
-          onPressedChange={setPressed}
+          onChange={setPressed}
           render={(p) => <button {...(p as Record<string, unknown>)} className="sink-btn" />}
         >
           {pressed ? "Starred" : "Star"}
@@ -156,7 +156,7 @@ function SliderAndRatingDemo() {
   const [stars, setStars] = useState(4);
   return (
     <div className="sink-card">
-      <Slider value={volume} onValueChange={setVolume}>
+      <Slider value={volume} onChange={setVolume}>
         <div className="sink-row" style={{ justifyContent: "space-between" }}>
           <span className="sink-label">Gain</span>
           <SliderValue className="sink-value" />
@@ -170,7 +170,7 @@ function SliderAndRatingDemo() {
       </Slider>
       <div className="sink-row" style={{ justifyContent: "space-between" }}>
         <span className="sink-label">Quality</span>
-        <Rating value={stars} onValueChange={setStars}>
+        <Rating value={stars} onChange={setStars}>
           {[1, 2, 3, 4, 5].map((n) => (
             <RatingItem key={n} value={n} />
           ))}
@@ -184,7 +184,7 @@ function TabsAndSegmentedDemo() {
   const [view, setView] = useState("preview");
   return (
     <div className="sink-card">
-      <SegmentedControl value={view} onValueChange={setView}>
+      <SegmentedControl value={view} onChange={setView}>
         <SegmentedControlIndicator />
         <SegmentedControlItem value="preview">Preview</SegmentedControlItem>
         <SegmentedControlItem value="code">Code</SegmentedControlItem>
@@ -257,7 +257,7 @@ function OTPAndRadioDemo() {
   return (
     <div className="sink-card">
       <OTPInput length={4} value="4829" onChange={() => {}} label="Verification code" />
-      <RadioGroup value={role} onValueChange={setRole}>
+      <RadioGroup value={role} onChange={setRole}>
         <Radio value="viewer">
           <RadioIndicator /> Viewer
         </Radio>
@@ -308,7 +308,7 @@ function TreeAndPaginationDemo() {
           </TreeGroup>
         </TreeItem>
       </Tree>
-      <Pagination page={page} pageCount={5} onPageChange={setPage} />
+      <Pagination page={page} pageCount={5} onChange={setPage} />
     </div>
   );
 }
@@ -317,7 +317,7 @@ function ColorPickerDemo() {
   const [color, setColor] = useState("#006bff");
   return (
     <div className="sink-card">
-      <ColorPicker value={color} onValueChange={setColor}>
+      <ColorPicker value={color} onChange={setColor}>
         <ColorPickerArea style={{ width: "100%", height: 96, position: "relative" }}>
           <ColorPickerAreaCanvas />
           <ColorPickerAreaThumb />

@@ -106,12 +106,12 @@ describe("Solid Autocomplete", () => {
   });
 
   it("filters as the user types and reports the query", () => {
-    const onQueryChange = vi.fn();
+    const onInput = vi.fn();
     const view = renderView(() => (
-      <Autocomplete options={SUGGESTIONS} onQueryChange={onQueryChange} />
+      <Autocomplete options={SUGGESTIONS} onInput={onInput} />
     ));
     type(field(view), "apr");
-    expect(onQueryChange).toHaveBeenCalledWith("apr");
+    expect(onInput).toHaveBeenCalledWith("apr");
     expect(rowTexts(view)).toEqual(["Apricot"]);
     type(field(view), "zzz");
     expect(view.querySelector('[role="status"]')?.textContent).toBe("No suggestions");
@@ -119,13 +119,13 @@ describe("Solid Autocomplete", () => {
   });
 
   it("commits a clicked suggestion and reports it", () => {
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     const view = renderView(() => (
-      <Autocomplete options={SUGGESTIONS} onValueChange={onValueChange} />
+      <Autocomplete options={SUGGESTIONS} onChange={onChange} />
     ));
     type(field(view), "blue");
     rows(view)[0]?.click();
-    expect(onValueChange).toHaveBeenCalledWith("Blueberry");
+    expect(onChange).toHaveBeenCalledWith("Blueberry");
     expect(field(view).value).toBe("Blueberry");
     expect(popup(view).hasAttribute("hidden")).toBe(true);
   });
@@ -175,14 +175,14 @@ describe("Solid Autocomplete", () => {
 
   it("puts a controlled query's text back after a refused keystroke", () => {
     const [query, setQuery] = createSignal("ap");
-    const onQueryChange = vi.fn();
+    const onInput = vi.fn();
     const view = renderView(() => (
-      <Autocomplete query={query()} options={SUGGESTIONS} onQueryChange={onQueryChange} />
+      <Autocomplete query={query()} options={SUGGESTIONS} onInput={onInput} />
     ));
     field(view).focus();
     expect(rowTexts(view)).toEqual(["Apple", "Apricot"]);
     type(field(view), "ban");
-    expect(onQueryChange).toHaveBeenCalledWith("ban");
+    expect(onInput).toHaveBeenCalledWith("ban");
     expect(field(view).value).toBe("ap");
     setQuery("ban");
     expect(field(view).value).toBe("ban");

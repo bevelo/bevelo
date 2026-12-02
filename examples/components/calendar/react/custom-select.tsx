@@ -54,9 +54,9 @@ function Example() {
       <div data-slot="row">
         <CalendarHeading />
         <Select
-          items={months}
+          options={months}
           value={monthOfYear}
-          onValueChange={(next) => next && setMonth(`${year}-${next}`)}
+          onChange={(next) => next && setMonth(`${year}-${next}`)}
         >
           <SelectTrigger aria-label="Month">
             <SelectValue />
@@ -74,9 +74,9 @@ function Example() {
           </SelectContent>
         </Select>
         <Select
-          items={years}
+          options={years}
           value={year}
-          onValueChange={(next) => next && setMonth(`${next}-${monthOfYear}`)}
+          onChange={(next) => next && setMonth(`${next}-${monthOfYear}`)}
         >
           <SelectTrigger aria-label="Year">
             <SelectValue />

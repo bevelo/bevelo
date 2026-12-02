@@ -47,7 +47,7 @@ function Example() {
         total={total}
         pageSize={pageSize}
         page={page}
-        onPageChange={(next) => {
+        onChange={(next) => {
           setPage(next)
           log(`Page ${next}`)
         }}

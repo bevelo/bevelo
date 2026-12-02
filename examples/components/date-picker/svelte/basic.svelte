@@ -34,7 +34,7 @@
   <DatePicker
     label="Start date"
     defaultValue={{ year: 2026, month: 3, day: 18 }}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>reported: {last}</p>
 </div>

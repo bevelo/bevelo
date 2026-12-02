@@ -33,12 +33,7 @@ export type SliderValueHandler = {
 }["bivarianceHack"];
 
 /**
- * `onChange` is the canonical schema name; the kit's older `onValueChange` still
- * works as an alias.
- *
- * The schema names the event once (@bevelo/core's ./event-names) and the
- * primitive kernel folds the alias onto it, so the wrapper needs no event map: a
- * host writes either name and gets one call per gesture.
+ * The events come from the schema, so the wrapper needs no event map.
  *
  * `SliderProps` has no `children`: the whole component renders its own track,
  * fill and thumb. A host that wants to place the parts passes them as children
@@ -69,8 +64,6 @@ export type SliderProps = {
   controller?: Controller<SliderApi> | undefined;
   /** Reports every settled value; the host owns what follows while controlled. */
   onChange?: ((value: number) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: number) => void) | undefined;
   /** Replace the root's element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   /** The root element (role="slider"). */
@@ -87,12 +80,11 @@ export type SliderProps = {
  * it places itself, and multi-thumb range arrays.
  */
 export interface ComposedSliderProps
-  extends Omit<SliderProps, "value" | "defaultValue" | "onChange" | "onValueChange"> {
+  extends Omit<SliderProps, "value" | "defaultValue" | "onChange"> {
   children?: ReactNode;
   value?: number | readonly number[] | undefined;
   defaultValue?: number | readonly number[] | undefined;
   onChange?: SliderValueHandler | undefined;
-  onValueChange?: SliderValueHandler | undefined;
 }
 
 /** The props one slider part accepts. */
@@ -128,7 +120,6 @@ function sliderOptions(props: ComposedSliderProps): Partial<PrimitiveSliderOptio
     name: props.name ?? "",
     ...(numericValue === undefined ? {} : { value: numericValue }),
     ...(props.onChange === undefined ? {} : { onChange: props.onChange as unknown as (value: number) => void }),
-    ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange as unknown as (value: number) => void }),
   };
 }
 
@@ -150,12 +141,11 @@ const SliderContext = createContext<SliderHandle | null>(null);
 export function Slider(props: SliderProps): ReactElement;
 export function Slider(props: SliderProps & { readonly children?: ReactNode }): ReactElement;
 export function Slider(
-  props: Omit<SliderProps, "value" | "defaultValue" | "onChange" | "onValueChange"> & {
+  props: Omit<SliderProps, "value" | "defaultValue" | "onChange"> & {
     readonly children?: ReactNode;
     readonly value?: readonly number[] | undefined;
     readonly defaultValue?: readonly number[] | undefined;
     readonly onChange?: ((value: number[]) => void) | undefined;
-    readonly onValueChange?: ((value: number[]) => void) | undefined;
   },
 ): ReactElement;
 export function Slider(props: ComposedSliderProps): ReactElement;
@@ -187,7 +177,6 @@ function SliderWhole(props: ComposedSliderProps): ReactElement {
     form,
     controller: _ctrl,
     onChange: _onChange,
-    onValueChange: _onValueChange,
     render,
     ref: hostRef,
     ...element
@@ -251,7 +240,6 @@ function SliderComposition(props: ComposedSliderProps): ReactElement {
     name: _name,
     form: _form,
     onChange: _onChange,
-    onValueChange: _onValueChange,
     ...domProps
   } = props;
   const handle = usePrimitive(sliderPrimitive, sliderOptions(props));

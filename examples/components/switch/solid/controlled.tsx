@@ -14,7 +14,7 @@ export function Example() {
       <Switch
         label="Send anonymous usage data"
         checked={checked()}
-        onCheckedChange={setChecked}
+        onChange={setChecked}
       />
       <p data-log>host state: checked={String(checked())}</p>
       <button type="button" onClick={() => setChecked(true)}>

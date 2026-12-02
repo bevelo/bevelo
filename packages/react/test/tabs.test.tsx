@@ -1,14 +1,14 @@
 // The React tabs, on the headless primitive: the whole component's markup and
 // selection, the roving tab stop and the DOM focus the adapter moves, the
 // controlled value, the panels and their ids, and the composition surface
-// (TabsList/TabsTab/TabsTrigger/TabsPanel).
+// (TabsList/TabsTab/TabsTab/TabsPanel).
 
 import { act, createElement } from "react";
 import type { ReactElement } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { Tabs, TabsList, TabsPanel, TabsTab, TabsTrigger } from "../src/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "../src/tabs";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -90,7 +90,7 @@ describe("Tabs", () => {
   it("selects on a click and reports the value once", () => {
     const seen: string[] = [];
     const host = render(
-      createElement(Tabs, { items, onValueChange: (value: string) => seen.push(value) }),
+      createElement(Tabs, { items, onChange: (value: string) => seen.push(value) }),
     );
     click(tab(host, "two") as Element);
     expect(seen).toEqual(["two"]);
@@ -108,7 +108,7 @@ describe("Tabs", () => {
           { value: "one", label: "One" },
           { value: "two", label: "Two", disabled: true },
         ],
-        onValueChange: (value: string) => seen.push(value),
+        onChange: (value: string) => seen.push(value),
       }),
     );
     expect(tab(host, "two")?.getAttribute("aria-disabled")).toBe("true");
@@ -120,7 +120,7 @@ describe("Tabs", () => {
   it("moves focus and selection with the arrow keys", () => {
     const seen: string[] = [];
     const host = render(
-      createElement(Tabs, { items, onValueChange: (value: string) => seen.push(value) }),
+      createElement(Tabs, { items, onChange: (value: string) => seen.push(value) }),
     );
     expect(press(tab(host, "one") as Element, "ArrowRight")).toBe(true);
     expect(document.activeElement).toBe(tab(host, "two"));
@@ -150,7 +150,7 @@ describe("Tabs", () => {
       createElement(Tabs, {
         items,
         activationMode: "manual",
-        onValueChange: (value: string) => seen.push(value),
+        onChange: (value: string) => seen.push(value),
       }),
     );
     press(tab(host, "one") as Element, "ArrowRight");
@@ -167,7 +167,7 @@ describe("Tabs", () => {
       createElement(Tabs, {
         items,
         value: "one",
-        onValueChange: (value: string) => seen.push(value),
+        onChange: (value: string) => seen.push(value),
       }),
     );
     click(tab(host, "two") as Element);
@@ -178,7 +178,7 @@ describe("Tabs", () => {
         createElement(Tabs, {
           items,
           value: "two",
-          onValueChange: (value: string) => seen.push(value),
+          onChange: (value: string) => seen.push(value),
         }),
       );
     });
@@ -280,24 +280,24 @@ describe("Tabs composition", () => {
 
   it("selects on a click and reports through the root's handler", () => {
     const seen: string[] = [];
-    const host = render(composed({ onValueChange: (value: string) => seen.push(value) }));
+    const host = render(composed({ onChange: (value: string) => seen.push(value) }));
     click(tab(host, "password") as Element);
     expect(seen).toEqual(["password"]);
     expect(tab(host, "password")?.getAttribute("aria-selected")).toBe("true");
     expect(panel(host, "password")?.hasAttribute("hidden")).toBe(false);
   });
 
-  it("accepts the trigger alias and a disabled part", () => {
+  it("refuses a disabled part", () => {
     const seen: string[] = [];
     const host = render(
       createElement(
         Tabs,
-        { defaultValue: "a", onValueChange: (value: string) => seen.push(value) },
+        { defaultValue: "a", onChange: (value: string) => seen.push(value) },
         createElement(
           TabsList,
           null,
           createElement(TabsTab, { value: "a" }, "A"),
-          createElement(TabsTrigger, { value: "b", disabled: true }, "B"),
+          createElement(TabsTab, { value: "b", disabled: true }, "B"),
         ),
         createElement(TabsPanel, { value: "a" }, "one"),
         createElement(TabsPanel, { value: "b" }, "two"),

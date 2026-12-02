@@ -37,7 +37,7 @@ export const doc: ComponentDoc = {
     },
   ],
   notes: [
-    "index makes the slide controlled; defaultIndex is the uncontrolled starting point. Out-of-range indexes clamp, and onIndexChange reports accepted changes, not the controlled sync.",
+    "index makes the slide controlled; defaultIndex is the uncontrolled starting point. Out-of-range indexes clamp, and onChange reports accepted changes, not the controlled sync.",
     "Slides are positional render descriptions, not React nodes: children[i] is slide i, and slideCount overrides the number of children.",
     "The region is focusable (tabindex 0) and owns the arrow keys. The previous and next buttons and the dots are ordinary controls in the tab order; the arrow buttons are disabled at the ends when loop is false, rather than silently doing nothing.",
     "autoplay starts only when autoplayMs is above zero and reduced motion is not requested. It stops while anything inside the region has focus or the pointer is over it, and without loop it stops at the last slide.",
@@ -51,12 +51,12 @@ export const doc: ComponentDoc = {
       id: "carousel-basic",
       title: "Basic",
       description:
-        "Four text slides with no loop. The arrows, the dots and the keyboard all report through onIndexChange, and previous is disabled on the first slide.",
+        "Four text slides with no loop. The arrows, the dots and the keyboard all report through onChange, and previous is disabled on the first slide.",
       render() {
         const [index, setIndex] = useState(0);
         return (
           <div className="stack">
-            <Carousel label="Example gallery" children={slides} onIndexChange={setIndex} />
+            <Carousel label="Example gallery" children={slides} onChange={setIndex} />
             <p data-log>
               slide {index + 1} of {slides.length}
             </p>
@@ -73,7 +73,7 @@ export const doc: ComponentDoc = {
         const [index, setIndex] = useState(0);
         return (
           <div className="stack">
-            <Carousel loop label="Looping gallery" defaultIndex={0} children={slides} onIndexChange={setIndex} />
+            <Carousel loop label="Looping gallery" defaultIndex={0} children={slides} onChange={setIndex} />
             <p data-log>slide {index + 1} of {slides.length}</p>
           </div>
         );
@@ -99,7 +99,7 @@ export const doc: ComponentDoc = {
                 Host next
               </button>
             </div>
-            <Carousel label="Controlled gallery" index={index} children={slides} onIndexChange={setIndex} />
+            <Carousel label="Controlled gallery" index={index} children={slides} onChange={setIndex} />
             <p data-log>index: {index}</p>
           </div>
         );
@@ -118,7 +118,7 @@ export const doc: ComponentDoc = {
               orientation="vertical"
               label="Vertical gallery"
               children={slides}
-              onIndexChange={setIndex}
+              onChange={setIndex}
             />
             <p data-log>slide {index + 1} of {slides.length}</p>
           </div>
@@ -138,7 +138,7 @@ export const doc: ComponentDoc = {
               label="Autoplay gallery"
               autoplayMs={2000}
               children={slides}
-              onIndexChange={setIndex}
+              onChange={setIndex}
             />
             <p data-log>slide {index + 1} of {slides.length}</p>
           </div>

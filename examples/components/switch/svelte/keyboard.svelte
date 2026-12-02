@@ -16,7 +16,7 @@
 </script>
 
 <div class="stack">
-  <Switch label="Night shift" onCheckedChange={changed} />
+  <Switch label="Night shift" onChange={changed} />
   <p data-log>{log}</p>
   <p class="muted">Focus it, then press Space: the log changes. Press Enter: nothing is reported.</p>
 </div>

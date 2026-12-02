@@ -38,7 +38,7 @@
   const handle = usePrimitive(
     iconButtonPrimitive,
     () => {
-      const report = split.options.onClick ?? split.options.onPress;
+      const report = split.options.onClick;
       return {
         ...split.options,
         onClick: (event: unknown, details: Omit<PressDetails, "event"> & { event: unknown }) => {
@@ -46,7 +46,6 @@
           const native = typeof Event !== "undefined" && event instanceof Event ? event : undefined;
           return report(native, { ...details, event: native });
         },
-        onPress: undefined,
       };
     },
     _uid,

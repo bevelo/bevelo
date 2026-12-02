@@ -48,12 +48,12 @@ describe("Button", () => {
     view.unmount();
   });
 
-  it("calls onPress once per press", () => {
-    const onPress = vi.fn();
-    const view = render(<Button label="Go" onPress={onPress} />);
+  it("calls onClick once per press", () => {
+    const onClick = vi.fn();
+    const view = render(<Button label="Go" onClick={onClick} />);
     view.container.querySelector("button")!.click();
-    expect(onPress).toHaveBeenCalledTimes(1);
-    expect(onPress.mock.calls[0]?.[1]).toEqual({ event: expect.anything(), source: "mouse" });
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0]?.[1]).toEqual({ event: expect.anything(), source: "mouse" });
     view.unmount();
   });
 
@@ -71,7 +71,7 @@ describe("Button", () => {
     const view = render(
       <Button
         label="Save"
-        onPress={() =>
+        onClick={() =>
           new Promise<void>((done) => {
             resolve = done;
           })
@@ -96,8 +96,8 @@ describe("Button", () => {
   });
 
   it("disposes the instance on unmount", async () => {
-    const onPress = vi.fn();
-    const view = render(<Button label="Go" onPress={onPress} />);
+    const onClick = vi.fn();
+    const view = render(<Button label="Go" onClick={onClick} />);
     const element = view.container.querySelector("button")!;
     view.unmount();
     // Disposal is one microtask late on purpose: React runs an effect's cleanup
@@ -106,7 +106,7 @@ describe("Button", () => {
     // unmount has no setup to cancel it, so settling is enough.
     await Promise.resolve();
     element.click();
-    expect(onPress).not.toHaveBeenCalled();
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
 

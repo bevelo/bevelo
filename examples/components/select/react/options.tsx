@@ -23,7 +23,7 @@ function Example() {
   return (
     <Field>
       <FieldLabel>Size</FieldLabel>
-      <Select items={sizeGroups} name="size" defaultValue="Medium">
+      <Select name="size" defaultValue="Medium">
         <SelectTrigger>
           <SelectValue />
           <ChevronDownIcon />

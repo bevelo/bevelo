@@ -13,7 +13,6 @@ import type { CheckboxProps } from "../src/checkbox";
 import type { DialogProps } from "../src/dialog";
 import type { SliderProps } from "../src/slider";
 import type { ToggleProps } from "../src/toggle";
-import type { TokenInputProps } from "../src/token-input";
 import type { VirtualListProps } from "../src/virtual-list";
 import type { ButtonProps as BarrelButtonProps } from "@bevelo/react";
 import type { ButtonProps as SubpathButtonProps } from "@bevelo/react/button";
@@ -23,7 +22,7 @@ it("names a Button props object with onClick and a label", () => {
     label: "Save",
     disabled: true,
     onClick: (event, details) => {
-      // The handler receives what onPress receives: the event, then the details.
+      // The handler receives the event, then the details.
       expectTypeOf(event).toEqualTypeOf<Event | undefined>();
       expectTypeOf(details).toEqualTypeOf<{
         readonly event: Event | undefined;
@@ -32,13 +31,6 @@ it("names a Button props object with onClick and a label", () => {
     },
   };
   expectTypeOf(props.label).toEqualTypeOf<string | undefined>();
-  // One type, two names: a handler authored for either prop fits the other.
-  expectTypeOf<NonNullable<ButtonProps["onClick"]>>().toEqualTypeOf<
-    NonNullable<ButtonProps["onPress"]>
-  >();
-  const onPress: NonNullable<ButtonProps["onPress"]> = () => {};
-  const authoredForSchema: ButtonProps = { label: "Go", onClick: onPress };
-  void authoredForSchema;
 });
 
 it("widens children to React content on a component whose schema takes a list", () => {
@@ -61,18 +53,12 @@ it("rejects a misspelled prop, a non-function handler and a wrong handler type",
   void notAFunction;
 });
 
-it("types every alias as the schema prop it feeds", () => {
-  expectTypeOf<NonNullable<CheckboxProps["onChange"]>>().toEqualTypeOf<
-    NonNullable<CheckboxProps["onCheckedChange"]>
-  >();
+it("types each change handler with the value it reports", () => {
   expectTypeOf<Parameters<NonNullable<CheckboxProps["onChange"]>>[0]>().toEqualTypeOf<boolean>();
   expectTypeOf<Parameters<NonNullable<ToggleProps["onChange"]>>[0]>().toEqualTypeOf<boolean>();
-  expectTypeOf<NonNullable<TokenInputProps["onChange"]>>().toEqualTypeOf<
-    NonNullable<TokenInputProps["onTokensChange"]>
-  >();
 });
 
-it("adds no alias where the schema name is already the React idiom", () => {
+it("declares no onChange where the schema name is already the React idiom", () => {
   // `onOpenChange` is what a React host writes; there is no `onChange` to reach for.
   const dialog: DialogProps = { onOpenChange: (open, reason) => {
     expectTypeOf(open).toEqualTypeOf<boolean>();
@@ -88,7 +74,7 @@ it("adds no alias where the schema name is already the React idiom", () => {
   void wrongName;
 });
 
-it("keeps a data-only component free of an invented alias", () => {
+it("keeps a data-only component free of a children prop", () => {
   const slider: SliderProps = { defaultValue: 10, onChange: (value) => {
     expectTypeOf(value).toEqualTypeOf<number>();
   } };

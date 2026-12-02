@@ -9,10 +9,10 @@ Combobox is a text field with a list of options the user can filter by typing �
 
 ## Usage
 
-`options` is the `ListboxOption` list (groups, disabled entries, icons). `value` is the committed choice, `inputValue` is the text being typed — they are separate on purpose. `defaultValue`/`defaultOpen` seed the uncontrolled state, `onValueChange` reports the committed option, `onInputChange` reports the text, `onOpenChange` reports the list. `clearable` adds a clear button, `create` allows a "create" entry for a new value through `onCreate`, `trigger` opens the list on focus, `loading`/`status` cover async sources, and `filter` replaces the default matching.
+`options` is the `ListboxOption` list (groups, disabled entries, icons). `value` is the committed choice, `inputValue` is the text being typed — they are separate on purpose. `defaultValue`/`defaultOpen` seed the uncontrolled state, `onChange` reports the committed option, `onInput` reports the text, `onOpenChange` reports the list. `clearable` adds a clear button, `create` allows a "create" entry for a new value through `onCreate`, `trigger` opens the list on focus, `loading`/`status` cover async sources, and `filter` replaces the default matching.
 
 ```svelte
-<Combobox label="Assignee" options={people} onValueChange={chosen} onInputChange={typed} />
+<Combobox label="Assignee" options={people} onChange={chosen} onInput={typed} />
 ```
 
 <Callout>

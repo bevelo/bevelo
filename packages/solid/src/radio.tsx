@@ -22,11 +22,6 @@ import type {
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 
-/**
- * `onChange` is the canonical schema name; the kit's older `onValueChange` still
- * works as an alias. The kernel folds the alias, so a host writes either name and
- * gets one call per gesture.
- */
 // Shared with every omitting render: the kernel diffs payloads by identity,
 // so a fresh fallback array would resynchronize state every pass.
 const EMPTY_ITEMS: readonly never[] = [];
@@ -57,8 +52,6 @@ export type RadioProps = {
   /** Form field name; when present each radio renders a hidden radio input. */
   name?: string;
   onChange?: ((value: string) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: string) => void) | undefined;
   /** Replace the group element. It receives the part's props and state. */
   render?: HeadlessPartRender<PrimitiveRadioState>;
   /** The group element. */
@@ -90,7 +83,6 @@ const OPTION_KEYS = [
   "items",
   "name",
   "onChange",
-  "onValueChange",
   "render",
 ] as const;
 
@@ -197,7 +189,6 @@ export function Radio(props: RadioProps): JSX.Element {
     name: local.name ?? "",
     ...(local.value === undefined ? {} : { value: local.value }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
   });
 
   const handle = usePrimitive(radioPrimitive, options);

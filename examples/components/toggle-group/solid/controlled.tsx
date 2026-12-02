@@ -21,7 +21,7 @@ export function Example() {
         label="Controlled formatting"
         items={formatting}
         value={pressed()}
-        onValueChange={setPressed}
+        onChange={setPressed}
       />
       <div class="row">
         <button type="button" onClick={() => setPressed([])}>

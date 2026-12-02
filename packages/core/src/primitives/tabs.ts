@@ -2,8 +2,7 @@
 //
 // The selected value is a value, not an interaction mode: `value` (controlled)
 // or `defaultValue` (uncontrolled) decides which tab is selected, and every
-// gesture reports the next value through `onChange` (the older `onValueChange`
-// is folded by the kernel). The primitive owns:
+// gesture reports the next value through `onChange`. The primitive owns:
 //
 // - the selection: the controlled value and the uncontrolled copy, including
 //   the rule that an uncontrolled tablist with a value naming nothing falls
@@ -121,8 +120,6 @@ export type PrimitiveTabsOptions = {
   directionForKey?: ReadingDirectionProbe;
   /** Reports the next value; the host owns what follows. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string) => void;
 };
 
 export type PrimitiveTabsState = {
@@ -270,10 +267,8 @@ export const tabsPrimitive = definePrimitive<
     indicator: "boolean",
     directionForKey: "callback",
     onChange: "callback",
-    onValueChange: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
     const uncontrolled = options.defaultValue ?? "";
     return {

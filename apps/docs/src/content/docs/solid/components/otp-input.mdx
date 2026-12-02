@@ -9,13 +9,13 @@ OTPInput is a one-time code entered in a row of single-character cells that beha
 
 ## Usage
 
-`length` is the cell count (default 6), `type` picks `"numeric"` or alphanumeric entry, `groupSize` splits the row visually into groups. `defaultValue` seeds an uncontrolled code, `value` makes it controlled, `onValueChange` reports the code as it grows, `label` names the group and `name` puts it in a form. `onComplete` fires once per finished code — not on every keystroke that happens to complete it.
+`length` is the cell count (default 6), `type` picks `"numeric"` or alphanumeric entry, `groupSize` splits the row visually into groups. `defaultValue` seeds an uncontrolled code, `value` makes it controlled, `onChange` reports the code as it grows, `label` names the group and `name` puts it in a form. `onComplete` fires once per finished code — not on every keystroke that happens to complete it.
 
 ```tsx
 <OTPInput
   label="Verification code"
   length={6}
-  onValueChange={(code) => console.log(code)}
+  onChange={(code) => console.log(code)}
   onComplete={(code) => verify(code)}
 />
 ```
@@ -35,7 +35,7 @@ The cells are presentation: focus, typing, paste and Backspace are the group's. 
   caption={"type=alphanumeric accepts letters as well as digits, which is what a backup code printed on paper usually is. A numeric code would refuse the letters instead of storing them."} />
 
 <ComponentExample name="otp-input/controlled"
-  caption={"With value the host is the source of truth: the cells render whatever the host passes, and a host that ignores onValueChange keeps the old code. The buttons write the value from outside the component."} />
+  caption={"With value the host is the source of truth: the cells render whatever the host passes, and a host that ignores onChange keeps the old code. The buttons write the value from outside the component."} />
 
 <ComponentExample name="otp-input/readonly"
   caption={"readOnly shows a code the user cannot edit — a code already sent, for example — while keeping the cells focusable so the value can still be read out with the keyboard."} />

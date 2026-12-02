@@ -30,7 +30,7 @@ function Example() {
     <Combobox
       allowCustomValue
       value={value}
-      onValueChange={(next) => {
+      onChange={(next) => {
         const val = typeof next === "string" ? next : null
         setValue(val)
         log(`${val ? `“${val}”` : "No title"}`)

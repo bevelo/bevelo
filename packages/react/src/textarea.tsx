@@ -72,7 +72,6 @@ export type TextareaProps = {
   /** Accessible name of the clear button. */
   clearLabel?: string;
   onChange?: (value: string) => void;
-  onValueChange?: (value: string) => void;
   onEnter?: (value: string) => void;
   onClear?: () => void;
   className?: string;
@@ -120,7 +119,6 @@ export function Textarea(props: TextareaProps): ReactNode {
     clearable = false,
     clearLabel = "Clear",
     onChange,
-    onValueChange,
     onEnter,
     onClear,
     className,
@@ -155,7 +153,6 @@ export function Textarea(props: TextareaProps): ReactNode {
     clearable,
     clearLabel,
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
     ...(onEnter === undefined ? {} : { onEnter }),
     ...(onClear === undefined ? {} : { onClear }),
   });

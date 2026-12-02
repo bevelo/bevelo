@@ -18,8 +18,6 @@
 
 import type { AgentContract } from "./agent";
 import type { AttrValue } from "./description";
-import { aliasesOf, canonicalEventName } from "./event-names";
-import type { CanonicalEventName, EventNameAliases } from "./event-names";
 import {
   destroyInstance,
   keepInstance,
@@ -72,9 +70,7 @@ type EventArgs<Options extends PrimitiveOptions, Name extends keyof Options & st
 /**
  * Calls a host callback option with its own payload.
  *
- * The callback is found by its canonical name: an alias resolves to it once, so
- * a host that declared both names still gets one call. Returns whether a
- * callback was present.
+ * Returns whether a callback was present.
  */
 export type PrimitiveEmit<Options extends PrimitiveOptions> = <
   Name extends keyof Options & string,
@@ -83,28 +79,12 @@ export type PrimitiveEmit<Options extends PrimitiveOptions> = <
   ...args: EventArgs<Options, Name>
 ) => boolean;
 
-/**
- * The event options that answer to an older name.
- *
- * Only the pairs ./event-names declares are legal: every alias is both an
- * option of this primitive and an alias of the canonical name. A canonical name
- * the primitive does not declare has nothing to fold. The factory rejects an
- * illegal pair at definition time, and the type rejects one at compile time.
- */
-export type PrimitiveAliases<Options extends PrimitiveOptions> = Partial<{
-  readonly [Name in CanonicalEventName]: readonly (
-    & EventNameAliases[Name][number]
-    & keyof Options
-    & string
-  )[];
-}>;
-
 /** The context a slot handler receives. */
 export interface PrimitivePartContext<Options extends PrimitiveOptions, State, Api> {
   readonly api: Api;
   readonly state: State;
   readonly options: Options;
-  /** Calls a host callback option with its payload, alias-aware. */
+  /** Calls a host callback option with its payload. */
   readonly emit: PrimitiveEmit<Options>;
 }
 
@@ -228,7 +208,7 @@ export interface PrimitiveApiContext<Options extends PrimitiveOptions, State> {
   readonly set: (next: Partial<State>) => void;
   readonly options: () => Options;
   readonly notify: () => void;
-  /** Calls a host callback option with its payload, alias-aware. */
+  /** Calls a host callback option with its payload. */
   readonly emit: PrimitiveEmit<Options>;
   /** React to render-state transitions; the listener runs after each notify. */
   readonly subscribe: (listener: () => void) => () => void;
@@ -254,12 +234,6 @@ export interface PrimitiveDefinition<Options extends PrimitiveOptions, State, Ap
   readonly asleep?: (options: Options) => boolean;
   /** Agent surface metadata for automatic registration on bound elements. */
   readonly agent?: PrimitiveAgentConfig<State, Api>;
-  /**
-   * Older names an event option also answers to. Only the pairs ./event-names
-   * declares are accepted. One gesture calls the canonical callback once, even
-   * when the host passed both names.
-   */
-  readonly aliasedAs?: PrimitiveAliases<Options>;
   readonly state: (options: Options) => State;
   /** Fold options into state on every update; return undefined to leave it. */
   readonly sync?: (options: Options, state: State) => Partial<State> | undefined;
@@ -274,8 +248,6 @@ export interface PrimitiveInstance<Options extends PrimitiveOptions, State, Api>
   readonly name: string;
   readonly api: Api;
   readonly agentConfig?: PrimitiveAgentConfig<State, Api>;
-  /** Options with aliases folded: the canonical name and every alias hold the
-   * same callback. */
   readonly options: () => Options;
   get(): State;
   /**
@@ -287,7 +259,7 @@ export interface PrimitiveInstance<Options extends PrimitiveOptions, State, Api>
   /** Look up a slot definition for binding/schema inspection. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   slotDefinition(name: string): SlotDefinition<any, any, any, any, any> | undefined;
-  /** Calls an event option with its payload; an alias resolves once. */
+  /** Calls an event option with its payload. */
   emit: PrimitiveEmit<Options>;
   update(next: PrimitiveInput<Options>): void;
   subscribe(listener: () => void): () => void;
@@ -321,36 +293,6 @@ export function definePrimitive<
   State,
   Api = Record<string, never>,
 >(definition: PrimitiveDefinition<Options, State, Api>): PrimitiveFactory<Options, State, Api> {
-  const aliasEntries = Object.entries(definition.aliasedAs ?? {}) as [
-    string,
-    readonly string[],
-  ][];
-  const aliasOf = new Map<string, string>();
-  for (const [canonical, aliases] of aliasEntries) {
-    if (aliasesOf(canonical).length === 0) {
-      throw new Error(
-        `${definition.name}: "${canonical}" is not a canonical event name in event-names; ` +
-          `aliasedAs must be keyed by one.`,
-      );
-    }
-    for (const alias of aliases) {
-      const owner = canonicalEventName(alias);
-      if (owner !== canonical) {
-        const because =
-          owner === undefined
-            ? "it is not an alias in event-names"
-            : `it is an alias of "${owner}"`;
-        throw new Error(
-          `${definition.name}: "${alias}" cannot be an alias of "${canonical}" — ${because}.`,
-        );
-      }
-      if (aliasOf.has(alias)) {
-        throw new Error(`${definition.name}: "${alias}" is declared as an alias twice.`);
-      }
-      aliasOf.set(alias, canonical);
-    }
-  }
-
   const schemaRecord = (definition.options ?? {}) as Record<string, PropSpec>;
   const optionNames = new Set<string>(
     definition.optionNames ??
@@ -361,52 +303,14 @@ export function definePrimitive<
   for (const key of schemaOptionNames(schemaRecord)) {
     optionNames.add(key);
   }
-  for (const [canonical, aliases] of aliasEntries) {
-    // Both names are options: a host may pass either, and the adapter routes
-    // props by this list.
-    optionNames.add(canonical);
-    for (const alias of aliases) {
-      optionNames.add(alias);
-    }
-  }
   const controlledOrder = definition.controlled ?? [];
   const liveKeys = new Set<string>(definition.live ?? []);
 
   const create = (given: PrimitiveInput<Options> = {}): PrimitiveInstance<Options, State, Api> => {
-    const fold = (options: Options): Options => {
-      if (aliasEntries.length === 0) {
-        return options;
-      }
-      const folded: Record<string, unknown> = { ...options };
-      for (const [canonical, aliases] of aliasEntries) {
-        let value = folded[canonical];
-        if (value === undefined) {
-          for (const alias of aliases) {
-            const candidate = folded[alias];
-            if (candidate !== undefined) {
-              value = candidate;
-              break;
-            }
-          }
-        }
-        if (value === undefined) {
-          continue;
-        }
-        // The canonical name wins when the host passed both; every name in the
-        // group holds the same function so a gesture is one call under any name.
-        folded[canonical] = value;
-        for (const alias of aliases) {
-          folded[alias] = value;
-        }
-      }
-      return folded as Options;
-    };
-
     const definedInitialInput = Object.fromEntries(
       Object.entries(given).filter(([, value]) => value !== undefined),
     ) as PrimitiveInput<Options>;
-    let raw = { ...definition.defaults, ...definedInitialInput } as Options;
-    let options = fold(raw);
+    let options = { ...definition.defaults, ...definedInitialInput } as Options;
     let state = definition.state(options);
     let revision = 0;
     let awake = definition.asleep === undefined ? true : !definition.asleep(options);
@@ -478,8 +382,7 @@ export function definePrimitive<
 
     const optionsOf = (): Options => options;
     const emit = ((name: string, ...args: unknown[]) => {
-      const canonical = aliasOf.get(name) ?? name;
-      const handler = (options as Record<string, unknown>)[canonical];
+      const handler = (options as Record<string, unknown>)[name];
       if (typeof handler !== "function") {
         return false;
       }
@@ -635,17 +538,16 @@ export function definePrimitive<
         emit,
         update(next) {
           const previous = options;
-          const mergedRaw: Record<string, unknown> = { ...raw, ...next };
+          const merged: Record<string, unknown> = { ...options, ...next };
           if (definition.defaults !== undefined) {
             const defaults = definition.defaults as Record<string, unknown>;
             for (const [key, value] of Object.entries(next)) {
               if (value === undefined && key in defaults) {
-                mergedRaw[key] = defaults[key];
+                merged[key] = defaults[key];
               }
             }
           }
-          raw = mergedRaw as Options;
-          options = fold(raw);
+          options = merged as Options;
           const changed = Object.keys(next).some((key) => {
             const value = options[key as keyof Options];
             const before = previous[key as keyof Options];
@@ -657,7 +559,7 @@ export function definePrimitive<
             }
             return !Object.is(value, before);
           });
-          latchControlled(raw);
+          latchControlled(options);
           if (!awake && definition.asleep !== undefined && !definition.asleep(options)) {
             awake = true;
             if (kept) {

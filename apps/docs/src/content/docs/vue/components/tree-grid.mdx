@@ -9,7 +9,7 @@ TreeGrid is a grid whose rows form a hierarchy — expandable rows with columns 
 
 ## Usage
 
-`columns` defines the columns, `items` the `TreeItem` hierarchy. `expanded`/`defaultExpanded` control which branches are open, `selection` is `"none"`, `"single"` or `"multiple"`, `selected` holds the chosen row ids, `onExpandedChange`/`onSelectionChange` report changes, `stickyHeader` keeps headers visible, `caption`/`label` name the grid, `indent` sets the per-level offset, and `emptyLabel` names the empty state.
+`columns` defines the columns, `items` the `TreeItem` hierarchy. `expanded`/`defaultExpanded` control which branches are open, `selection` is `"none"`, `"single"` or `"multiple"`, `selected` holds the chosen row ids, `@expanded-change`/`@change` report changes, `stickyHeader` keeps headers visible, `caption`/`label` name the grid, `indent` sets the per-level offset, and `emptyLabel` names the empty state.
 
 ```vue
 <TreeGrid
@@ -18,7 +18,7 @@ TreeGrid is a grid whose rows form a hierarchy — expandable rows with columns 
   :items="files"
   selection="single"
   :selected="selected"
-  @selection-change="pick"
+  @change="pick"
   @expanded-change="expanded"
 />
 ```
@@ -29,7 +29,7 @@ Web components do not ship a tree-grid element yet; the snippets cover React, Vu
 
 ## Rows That Open
 
-Each row can expand to reveal children — Right arrow expands or enters, Left collapses or leaves, and the grid's columns apply to every level. `selection` works across the whole visible tree; `expanded` is the set of open node ids, reported whole through `onExpandedChange`.
+Each row can expand to reveal children — Right arrow expands or enters, Left collapses or leaves, and the grid's columns apply to every level. `selection` works across the whole visible tree; `expanded` is the set of open node ids, reported whole through `@expanded-change`.
 
 <ComponentExample name="tree-grid/basic"
   caption={"Two branches start open and the size column is filled by the host from a lookup by item id. Expansion is internal here; the selection is the host's, so the log under the grid shows what a press reports."} />

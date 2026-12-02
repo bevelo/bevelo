@@ -1,5 +1,5 @@
 // The React tree, on the headless primitive: the flat row run, the expansion
-// reports (including the older onExpandedChange name), the controlled expanded
+// reports, the controlled expanded
 // prop, the roving cursor and the DOM focus the adapter moves, and the disabled
 // guard.
 
@@ -108,14 +108,14 @@ describe("React Tree", () => {
     expect(row(host, "guide")?.getAttribute("style")).toContain("padding-left: 24px");
   });
 
-  it("expands on a click and selects in the same press, reporting both names", () => {
-    const onExpandedChange = vi.fn<(ids: string[]) => void>();
+  it("expands on a click and selects in the same press", () => {
+    const onChange = vi.fn<(ids: string[]) => void>();
     const onSelect = vi.fn<(id: string) => void>();
-    const host = render(createElement(Tree, { items: ITEMS, onExpandedChange, onSelect }));
+    const host = render(createElement(Tree, { items: ITEMS, onChange, onSelect }));
     click(row(host, "src") as HTMLElement);
     expect(row(host, "src")?.getAttribute("aria-expanded")).toBe("true");
     expect(row(host, "index")).not.toBeNull();
-    expect(onExpandedChange).toHaveBeenLastCalledWith(["docs", "src"]);
+    expect(onChange).toHaveBeenLastCalledWith(["docs", "src"]);
     expect(onSelect).toHaveBeenLastCalledWith("src");
     expect(document.activeElement).toBe(row(host, "src"));
   });

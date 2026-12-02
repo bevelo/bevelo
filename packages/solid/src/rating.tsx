@@ -21,11 +21,6 @@ import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 
 const STAR = "\u2605";
 
-/**
- * `onChange` is the canonical schema name; the kit's older `onValueChange` still
- * works as an alias. The kernel folds the alias, so a host writes either name and
- * gets one call per gesture.
- */
 export type RatingProps = {
   /** The current value; 0 means unrated. */
   value?: number;
@@ -41,8 +36,6 @@ export type RatingProps = {
   name?: string;
   /** The new value, after the component accepted it. */
   onChange?: ((value: number) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: number) => void) | undefined;
   /** Replace the root's element. It receives the part's props and state. */
   render?: HeadlessPartRender<Record<string, unknown>>;
   /** The root element (role="slider"). */
@@ -66,7 +59,6 @@ const OPTION_KEYS = [
   "label",
   "name",
   "onChange",
-  "onValueChange",
   "render",
 ] as const;
 
@@ -101,7 +93,6 @@ export function Rating(props: RatingProps): JSX.Element {
     label: local.label ?? "Rating",
     name: local.name ?? "",
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
   });
 
   const handle = usePrimitive(ratingPrimitive, options);

@@ -26,7 +26,7 @@
     label="Permissions"
     items={permissions}
     defaultValue={["read"]}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>value: {value.length === 0 ? "nothing chosen" : value.join(", ")}</p>
 </div>

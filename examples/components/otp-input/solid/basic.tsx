@@ -12,7 +12,7 @@ export function Example() {
   const [completed, setCompleted] = createSignal("nothing completed yet");
   return (
     <div class="stack">
-      <OtpInput onValueChange={setCode} onComplete={setCompleted} />
+      <OtpInput onChange={setCode} onComplete={setCompleted} />
       <p data-log>value: {code() === "" ? "(empty)" : code()}</p>
       <p data-log>completed: {completed()}</p>
     </div>

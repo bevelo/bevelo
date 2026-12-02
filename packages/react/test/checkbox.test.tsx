@@ -85,14 +85,6 @@ describe("Checkbox (native shape)", () => {
     view.unmount();
   });
 
-  it("accepts the older callback name", () => {
-    const onCheckedChange = vi.fn();
-    const view = render(<Checkbox onCheckedChange={onCheckedChange} />);
-    act(() => inputOf(view.container).click());
-    expect(onCheckedChange).toHaveBeenCalledWith(true);
-    view.unmount();
-  });
-
   it("does not move when the host controls the value", () => {
     const onChange = vi.fn();
     const view = render(<Checkbox checked={false} onChange={onChange} />);

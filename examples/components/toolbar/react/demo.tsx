@@ -20,7 +20,7 @@ function Example() {
         <Toggle
           key={label}
           aria-label={label}
-          onPressedChange={(pressed) =>
+          onChange={(pressed) =>
             log(`${label} ${pressed ? "on" : "off"}`)
           }
         >

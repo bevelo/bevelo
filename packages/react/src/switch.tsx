@@ -88,7 +88,6 @@ export type SwitchProps = {
   /** Associates the form carrier with a form the switch is not inside. */
   form?: string;
   onChange?: (checked: boolean) => void;
-  onCheckedChange?: (checked: boolean) => void;
   /**
    * Custom content for the moving mark; it replaces the drawn thumb. React nodes
    * render as they are; a `Child[]` (the description list a `@bevelo/icons` icon
@@ -181,7 +180,6 @@ export function Switch(props: SwitchProps): ReactNode {
     value = "",
     form,
     onChange,
-    onCheckedChange,
     indicator,
     controller,
     className,
@@ -209,10 +207,7 @@ export function Switch(props: SwitchProps): ReactNode {
     // A flag, not the content: the kernel has no children, so it only needs to
     // know which attribute hook the mark carries.
     indicator: indicator !== undefined,
-    // Both names go in: the kernel folds an alias onto its canonical name and
-    // calls it once, so the host's spelling reaches the same handler.
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onCheckedChange === undefined ? {} : { onCheckedChange }),
   });
   useControllerAttach(controller as Controller<Record<string, unknown>> | undefined, {
     ...(handle.api as Record<string, unknown>),

@@ -79,15 +79,15 @@ describe("svelte table", () => {
   });
 
   it("reports row selection and select-all without disabled rows", () => {
-    const onSelectionChange = vi.fn<(ids: string[]) => void>();
-    const host = mountTable({ columns: COLUMNS, rows: ROWS, selection: "multiple", onSelectionChange });
+    const onChange = vi.fn<(ids: string[]) => void>();
+    const host = mountTable({ columns: COLUMNS, rows: ROWS, selection: "multiple", onChange });
     const box = row(host, "b")?.querySelector<HTMLElement>("[data-row-selection]");
     expect(box?.getAttribute("aria-label")).toBe("Select Beta");
     click(box as HTMLElement);
-    expect(onSelectionChange).toHaveBeenLastCalledWith(["b"]);
+    expect(onChange).toHaveBeenLastCalledWith(["b"]);
 
     click(host.querySelector('thead th[data-selection] [role="checkbox"]') as HTMLElement);
-    expect(onSelectionChange).toHaveBeenLastCalledWith(["a", "b", "d"]);
+    expect(onChange).toHaveBeenLastCalledWith(["a", "b", "d"]);
   });
 
   it("moves the tab stop with arrows and focuses the landed row", () => {

@@ -1,6 +1,6 @@
 ---
 title: State and events
-description: Event aliases, snippet children, the generic composition parts, bindable state, typed props and custom rows.
+description: Event names, snippet children, the generic composition parts, bindable state, typed props and custom rows.
 ---
 
 Every wrapper composes the same headless surface: `usePrimitive` creates the instance from the props getter, each part renders as a Svelte element carrying `partProps(part, rest)`, and state changes re-read the parts through the handle's revision. Svelte owns every node; the primitive owns attributes and listeners. Destroying the component disposes the instance.
@@ -11,7 +11,7 @@ Every wrapper composes the same headless surface: `usePrimitive` creates the ins
   // or the subpath that carries only this wrapper:
   // import { Button } from "@bevelo/svelte/button";
 
-  const save = { label: "Save", onPress: () => saveIt() };
+  const save = { label: "Save", onClick: () => saveIt() };
 </script>
 
 <Button {...save} />
@@ -19,14 +19,13 @@ Every wrapper composes the same headless surface: `usePrimitive` creates the ins
 
 Every component is importable from the barrel or from its own subpath (`@bevelo/svelte/button`). Callbacks receive the `(event, details)` pair the kernel emits, so `details.source` distinguishes `"mouse"`, `"keyboard"` and `"programmatic"`.
 
-## Event aliases
+## Event names
 
-The schema names callbacks the DOM-idiom way (`onClick`, `onChange`, `onInput`), and the kit's names are the aliases of the same type: `onPress` feeds `onClick`, `onValueChange` feeds the value callback `onChange`. Pass either. When a host passes both, the canonical name wins and the alias is ignored — not merged — so one press can never call two handlers.
+Callback props take the names the schema declares, spelled exactly as written there: `onClick` for presses, `onChange` for a committed value, `onInput` for text as it is typed, `onOpenChange` for a popup. Each event has that one name.
 
 ```svelte
-<Button label="Save" onPress={run} />   <!-- the kit's name -->
-<Button label="Save" onClick={run} />    <!-- the same handler type -->
-<Slider onChange={setLevel} />           <!-- onValueChange -->
+<Button label="Save" onClick={run} />
+<Slider onChange={setLevel} />
 ```
 
 ## Children: a snippet moved into the slot
@@ -86,7 +85,7 @@ A plain `value={x}` is a starting value the component writes back to. To decide 
 
 ## Typed props
 
-Every component exports its props interface (`SwitchProps`, `SelectProps`, …) from `@bevelo/svelte` and from its subpath. Each interface holds every option the component's primitive declares, the lowercase spelling of each event (`onchange` beside `onChange`), the component's own props, and the HTML attributes of the element the rest spread onto. A misspelled prop or a wrong type is a type error in `svelte-check`.
+Every component exports its props interface (`SwitchProps`, `SelectProps`, …) from `@bevelo/svelte` and from its subpath. Each interface holds every option the component's primitive declares, the component's own props, and the HTML attributes of the element the rest spread onto. A misspelled prop or a wrong type is a type error in `svelte-check`.
 
 ```ts
 import type { ComponentProps } from "svelte";

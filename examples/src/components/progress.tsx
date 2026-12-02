@@ -55,13 +55,13 @@ export const doc: ComponentDoc = {
             <div className="row">
               <Button
                 label="Advance 25"
-                onPress={() => {
+                onClick={() => {
                   setValue((current) => Math.min(100, current + 25));
                 }}
               />
               <Button
                 label="Reset"
-                onPress={() => {
+                onClick={() => {
                   setValue(0);
                 }}
               />

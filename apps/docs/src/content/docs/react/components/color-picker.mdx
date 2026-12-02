@@ -174,9 +174,9 @@ Set `readOnly` to keep the parts focusable and the value submitted, while drags,
 
 ## Controlled
 
-Pass `value` and update it in `onValueChange`. Each change carries a [reason](#reasons), like `drag`, `step-key` or `input-commit`, and `details.color`, the color the parts hold, which keeps a hue while the value turns gray. Call `details.cancel()` in the callback to keep the current value.
+Pass `value` and update it in `onChange`. Each change carries a [reason](#reasons), like `drag`, `step-key` or `input-commit`, and `details.color`, the color the parts hold, which keeps a hue while the value turns gray. Call `details.cancel()` in the callback to keep the current value.
 
-`onValueChange` runs on every step of a drag. A controller from `createColorPickerController()` sets the color from anywhere with `setValue()`, like the Use Purple button below.
+`onChange` runs on every step of a drag. A controller from `createColorPickerController()` sets the color from anywhere with `setValue()`, like the Use Purple button below.
 
 <ComponentExample
   name="color-picker/controlled"

@@ -74,8 +74,6 @@ export type PrimitiveInputOptions = {
   clearable?: boolean;
   /** Reports every value the field takes. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per change. */
-  onValueChange?: (value: string) => void;
   /** Enter, with the value the host would submit. */
   onEnter?: (value: string) => void;
   /** The clear button or Escape cleared a non-empty value. */
@@ -209,12 +207,10 @@ export const inputPrimitive = definePrimitive<
     describedBy: "string",
     clearable: "boolean",
     onChange: "callback",
-    onValueChange: "callback",
     onEnter: "callback",
     onClear: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   // `defaultValue` seeds the state once and is never folded back in, exactly as
   // the view-based component's own signal was: a later `defaultValue` is not a
   // value the user has, so it must not overwrite one.

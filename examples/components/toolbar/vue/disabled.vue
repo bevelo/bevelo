@@ -23,7 +23,7 @@
 
 <template>
   <div class="stack">
-    <Toolbar label="Clipboard" :items="items" disabled @action="changed" />
+    <Toolbar label="Clipboard" :items="items" disabled @click="changed" />
     <p class="muted" data-log>last action: {{ log }}</p>
   </div>
 </template>

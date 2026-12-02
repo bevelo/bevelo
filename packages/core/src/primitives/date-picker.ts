@@ -90,8 +90,6 @@ export type PrimitiveDatePickerOptions = {
   presets?: readonly PrimitiveDatePickerPreset[] | undefined;
   /** Reports a committed date. */
   onChange?: ((date: CivilDate | undefined) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per change. */
-  onValueChange?: ((date: CivilDate | undefined) => void) | undefined;
   /** Controlled panel state; leave out for the picker to own it. */
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
@@ -231,13 +229,11 @@ export const datePickerPrimitive = definePrimitive<
     clearable: "boolean",
     presets: "list",
     onChange: "callback",
-    onValueChange: "callback",
     open: "boolean",
     defaultOpen: "boolean",
     onOpenChange: "callback",
     idSeed: "string",
   },
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
     const initial = options.value ?? options.defaultValue;
     const text = dateFieldText(initial);

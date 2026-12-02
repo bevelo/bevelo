@@ -40,7 +40,7 @@
   const split = $derived(splitOptions(listboxPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(listboxPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onValueChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       value,
@@ -48,7 +48,6 @@
         value = next;
         report?.(next);
       },
-      onValueChange: undefined,
     };
   }, _uid);
 

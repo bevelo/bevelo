@@ -48,8 +48,6 @@ export type NativeSelectProps = {
   describedBy?: string | undefined;
   size?: "sm" | "default" | undefined;
   onChange?: ((value: string) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: string) => void) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the frame's element. It receives the part's props and state. */
@@ -89,7 +87,6 @@ export function NativeSelect(props: NativeSelectProps): ReactNode {
     describedBy,
     size = "default",
     onChange,
-    onValueChange,
     className,
     style,
     render,
@@ -99,8 +96,6 @@ export function NativeSelect(props: NativeSelectProps): ReactNode {
 
   const handle = usePrimitive(nativeSelectPrimitive, {
     options,
-    // Both names go in; the kernel folds the alias onto its canonical name and
-    // calls it once, so the host's spelling reaches the same handler.
     ...(value === undefined ? {} : { value }),
     ...(defaultValue === undefined ? {} : { defaultValue }),
     label,
@@ -113,7 +108,6 @@ export function NativeSelect(props: NativeSelectProps): ReactNode {
     ...(describedBy === undefined ? {} : { describedBy }),
     size,
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
   });
 
   // Every part is read unconditionally: the hooks inside usePart cannot be

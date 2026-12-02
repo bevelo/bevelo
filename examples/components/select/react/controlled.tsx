@@ -40,7 +40,7 @@ function Example() {
         <FieldLabel>Role</FieldLabel>
         <Select
           value={value}
-          onValueChange={(next) => {
+          onChange={(next) => {
             if (next === "owner") {
               log("Only the owner can transfer ownership")
               return

@@ -1,8 +1,8 @@
 // A token field primitive: chips the user has committed, plus one text input for
 // the next one, and an optional suggestion listbox.
 //
-// The token list is the host's: `tokens` is what renders and `onChange` (the
-// older `onTokensChange`) says what the host should put there next. Nothing here
+// The token list is the host's: `tokens` is what renders and `onChange` says
+// what the host should put there next. Nothing here
 // keeps a second copy of the list, because a chip field that removed a chip
 // locally against a host that refused would disagree with its own data.
 //
@@ -70,12 +70,8 @@ export type PrimitiveTokenInputOptions = {
   suggestions?: readonly string[];
   /** Reports the next token list; the host owns what follows. */
   onChange?: (tokens: readonly PrimitiveToken[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onTokensChange?: (tokens: readonly PrimitiveToken[]) => void;
   /** Reports the input text on every edit. */
   onInput?: (value: string) => void;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onInputValueChange?: (value: string) => void;
   /** Reports the same text as `onInput`, for hosts that only want the query. */
   onQueryChange?: (query: string) => void;
   /** The adapter's document-unique seed for the listbox id. */
@@ -206,17 +202,11 @@ export const tokenInputPrimitive = definePrimitive<
     placeholder: "string",
     suggestions: "list",
     onChange: "callback",
-    onTokensChange: "callback",
     onInput: "callback",
-    onInputValueChange: "callback",
     onQueryChange: "callback",
     idSeed: "id",
   },
   controlled: ["inputValue"],
-  aliasedAs: {
-    onChange: ["onTokensChange"],
-    onInput: ["onInputValueChange"],
-  },
   state: (options) => {
     const text = options.inputValue ?? "";
     const count = filterSuggestions(options.suggestions ?? [], text).length;

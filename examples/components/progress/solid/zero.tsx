@@ -15,9 +15,9 @@ export function Example() {
       <div class="row">
         <Button
           label="Advance 25"
-          onPress={() => setValue((current) => Math.min(100, current + 25))}
+          onClick={() => setValue((current) => Math.min(100, current + 25))}
         />
-        <Button label="Reset" onPress={() => setValue(0)} />
+        <Button label="Reset" onClick={() => setValue(0)} />
       </div>
       <p data-log>value: {value()}</p>
     </div>

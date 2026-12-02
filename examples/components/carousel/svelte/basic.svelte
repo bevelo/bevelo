@@ -18,6 +18,6 @@
 </script>
 
 <div class="stack">
-  <Carousel label="Example gallery" children={slides} onIndexChange={changed} />
+  <Carousel label="Example gallery" children={slides} onChange={changed} />
   <p data-log>slide {index + 1} of {slides.length}</p>
 </div>

@@ -9,7 +9,7 @@ DateInput is a text field that parses and validates a date as the user types —
 
 ## Usage
 
-`value`/`defaultValue` hold the `CivilDate`, `onValueChange` reports it (or `undefined`), and `onInvalid` reports text that does not parse so the host can show why. `min`/`max` bound the range, `pickable` enables a calendar button that opens the picker (`onOpenPicker` reports the request), `readOnly` keeps the text but refuses edits, `locale` and `today` localize, `pickerLabel` names the button, and `label` names the field.
+`value`/`defaultValue` hold the `CivilDate`, `@change` reports it (or `undefined`), and `@invalid` reports text that does not parse so the host can show why. `min`/`max` bound the range, `pickable` enables a calendar button that opens the picker (`@open-picker` reports the request), `readOnly` keeps the text but refuses edits, `locale` and `today` localize, `pickerLabel` names the button, and `label` names the field.
 
 ```vue
 <DateInput
@@ -26,12 +26,12 @@ Web components do not ship a date-input element yet; the snippets cover React, V
 
 ## Parse, Don't Snap
 
-The field keeps the user's text while typing; the parse happens on commit (blur or Enter). Valid text becomes a `CivilDate`, out-of-range or unparseable text reports through `onInvalid` with the raw string — the host owns the message. `pickable` adds a button that asks the host to open a picker; the component does not own the popup, `onOpenPicker` is the request.
+The field keeps the user's text while typing; the parse happens on commit (blur or Enter). Valid text becomes a `CivilDate`, out-of-range or unparseable text reports through `@invalid` with the raw string — the host owns the message. `pickable` adds a button that asks the host to open a picker; the component does not own the popup, `@open-picker` is the request.
 
 `readOnly` displays the formatted date but refuses edits; `disabled` takes it out of the tab order.
 
 <ComponentExample name="date-input/basic"
-  caption={"An uncontrolled field with a starting date. Step it with the arrows or type an ISO date and press Enter; onValueChange reports the committed value."} />
+  caption={"An uncontrolled field with a starting date. Step it with the arrows or type an ISO date and press Enter; @change reports the committed value."} />
 
 ## Keyboard
 

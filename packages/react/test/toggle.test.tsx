@@ -68,26 +68,6 @@ describe("Toggle", () => {
     expect(button(host).getAttribute("data-state")).toBe("on");
   });
 
-  it("accepts onPressedChange as the same event and calls it once", () => {
-    const onChange = vi.fn();
-    const onPressedChange = vi.fn();
-    const aliasOnly = render(<Toggle label="Bold" onPressedChange={onPressedChange} />);
-    act(() => {
-      button(aliasOnly).click();
-    });
-    expect(onPressedChange).toHaveBeenCalledWith(true);
-    act(() => root?.unmount());
-    root = undefined;
-    document.body.innerHTML = "";
-
-    const host = render(<Toggle label="Bold" onChange={onChange} onPressedChange={onPressedChange} />);
-    act(() => {
-      button(host).click();
-    });
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onPressedChange).toHaveBeenCalledTimes(1);
-  });
-
   it("renders the host's controlled value and reports without applying", () => {
     const onChange = vi.fn();
     const host = render(<Toggle label="Bold" pressed={false} onChange={onChange} />);

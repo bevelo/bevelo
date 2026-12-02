@@ -9,7 +9,7 @@ function Example() {
   return (
     <Field name="bio">
       <FieldLabel>Bio</FieldLabel>
-      <Textarea value={bio} onValueChange={setBio} maxLength={160} />
+      <Textarea value={bio} onChange={setBio} maxLength={160} />
       <FieldDescription>{bio.length} / 160 characters</FieldDescription>
     </Field>
   )

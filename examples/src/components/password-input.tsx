@@ -16,7 +16,7 @@ export const doc: ComponentDoc = {
     { keys: "Space", does: "Same as Enter: the toggle is a native button, so Space presses it." },
   ],
   notes: [
-    "value makes the field controlled; left out, the component keeps its own copy, seeded from defaultValue. A controlled host that ignores onValueChange keeps the old text, and the rejected keystroke is undone before it is painted.",
+    "value makes the field controlled; left out, the component keeps its own copy, seeded from defaultValue. A controlled host that ignores onChange keeps the old text, and the rejected keystroke is undone before it is painted.",
     'The reveal toggle is a separate native button with aria-pressed and an aria-label that switches between "Show password" and "Hide password". Pressing it never takes focus from the field, so typing can continue.',
     "The field is described by a visually hidden aria-live hint that says whether the characters are visible. The component owns that hint's id, and it is unique per instance.",
     "visible is the starting state only: once the component exists the toggle belongs to the user, and a later change to the prop is ignored.",
@@ -34,7 +34,7 @@ export const doc: ComponentDoc = {
         return (
           <div className="stack">
             <PasswordInput
-              onValueChange={(next) => {
+              onChange={(next) => {
                 setLength(next.length);
               }}
             />
@@ -56,17 +56,17 @@ export const doc: ComponentDoc = {
         const [value, setValue] = useState("correct horse");
         return (
           <div className="stack">
-            <PasswordInput value={value} label="New password" onValueChange={setValue} />
+            <PasswordInput value={value} label="New password" onChange={setValue} />
             <div className="row">
               <Button
                 label="Suggest one"
-                onPress={() => {
+                onClick={() => {
                   setValue("battery-staple-19");
                 }}
               />
               <Button
                 label="Clear"
-                onPress={() => {
+                onClick={() => {
                   setValue("");
                 }}
               />

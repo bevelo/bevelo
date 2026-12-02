@@ -16,6 +16,6 @@
 </script>
 
 <div class="stack">
-  <Checkbox label="Email me a weekly summary" defaultChecked onCheckedChange={changed} />
+  <Checkbox label="Email me a weekly summary" defaultChecked onChange={changed} />
   <p class="muted" data-log>Last reported: {last}</p>
 </div>

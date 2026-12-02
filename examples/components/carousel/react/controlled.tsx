@@ -15,15 +15,15 @@ import { useLog } from "../../../shared/react/log"
 const slides = [1, 2, 3, 4, 5]
 
 function Example() {
-  const [page, setPage] = React.useState(1)
+  const [index, setIndex] = React.useState(0)
   const log = useLog()
   return (
     <Carousel
       aria-label="Featured"
-      page={page}
-      onPageChange={(next, details) => {
-        setPage(next)
-        log(`Page ${next} (${details.reason})`)
+      index={index}
+      onChange={(next) => {
+        setIndex(next)
+        log(`Slide ${next + 1}`)
       }}
     >
       <div data-slot="row">

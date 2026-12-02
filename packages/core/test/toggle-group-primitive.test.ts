@@ -179,21 +179,6 @@ describe("toggle-group primitive selection", () => {
     all.dispose();
   });
 
-  it("folds onValueChange onto onChange", () => {
-    const aliasOnly = vi.fn();
-    const first = toggleGroupPrimitive({ items, onValueChange: aliasOnly });
-    first.part("toggle", { index: 0 })?.on["click"]?.(click());
-    expect(aliasOnly).toHaveBeenCalledWith(["bold"]);
-
-    const onChange = vi.fn();
-    const both = toggleGroupPrimitive({ items, onChange, onValueChange: aliasOnly });
-    both.part("toggle", { index: 0 })?.on["click"]?.(click());
-    expect(onChange).toHaveBeenCalledTimes(1);
-    // Both names passed: the canonical callback wins and the alias is never called.
-    expect(aliasOnly).toHaveBeenCalledTimes(1);
-    first.dispose();
-    both.dispose();
-  });
 });
 
 describe("toggle-group primitive keyboard", () => {

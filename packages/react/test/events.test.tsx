@@ -1,12 +1,8 @@
 // React event names on the real components.
 //
-// A React host reaches for the DOM idiom (`onClick`, `onChange`); the kit's schema
-// names the callback after what happened (`onPress`, `onCheckedChange`). Each
-// wrapper declares the alias, and the adapter feeds the schema prop a forwarder
-// that hands the host exactly the arguments the schema prop passes. These tests
-// pin that seam: the alias works, the schema name still works, both given means
-// the React name wins, and a disabled component still refuses (the translation
-// changes nothing about behaviour).
+// A React host writes the schema's event names (`onClick`, `onChange`), and the
+// handler receives exactly the arguments the schema passes. These tests pin that
+// seam, and that a disabled component still refuses.
 
 import { act } from "react";
 import { Button as ButtonFromSubpath } from "@bevelo/react/button";
@@ -83,7 +79,7 @@ function type(element: HTMLInputElement | HTMLTextAreaElement, value: string): v
   });
 }
 
-describe("Button: onClick feeds onPress", () => {
+describe("Button: onClick", () => {
   it("fires onClick with the press details the schema passes", () => {
     const onClick = vi.fn();
     const view = render(<Button label="Save" onClick={onClick} />);
@@ -101,24 +97,6 @@ describe("Button: onClick feeds onPress", () => {
     view.unmount();
   });
 
-  it("keeps the schema name working when it is the only one passed", () => {
-    const onPress = vi.fn();
-    const view = render(<Button label="Save" onPress={onPress} />);
-    press(bySelector(view, "button"));
-    expect(onPress).toHaveBeenCalledTimes(1);
-    view.unmount();
-  });
-
-  it("prefers the React name when the host passes both", () => {
-    const onClick = vi.fn();
-    const onPress = vi.fn();
-    const view = render(<Button label="Save" onClick={onClick} onPress={onPress} />);
-    press(bySelector(view, "button"));
-    expect(onClick).toHaveBeenCalledTimes(1);
-    expect(onPress).not.toHaveBeenCalled();
-    view.unmount();
-  });
-
   it("still suppresses a disabled button, so behaviour is unchanged", () => {
     const onClick = vi.fn();
     const view = render(<Button label="Save" disabled onClick={onClick} />);
@@ -127,7 +105,7 @@ describe("Button: onClick feeds onPress", () => {
     view.unmount();
   });
 
-  it("composes with JSX children: the alias fires and the content renders", () => {
+  it("composes with JSX children: onClick fires and the content renders", () => {
     const onClick = vi.fn();
     const view = render(
       <Button onClick={onClick}>

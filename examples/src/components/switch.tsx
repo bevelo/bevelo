@@ -30,7 +30,7 @@ export const doc: ComponentDoc = {
     },
   ],
   notes: [
-    "Uncontrolled unless checked is passed. With checked, the component renders the host's value and reports the next one through onCheckedChange; it never renders a private copy of a controlled value, so a controlled switch with no handler does not move.",
+    "Uncontrolled unless checked is passed. With checked, the component renders the host's value and reports the next one through onChange; it never renders a private copy of a controlled value, so a controlled switch with no handler does not move.",
     "disabled writes aria-disabled and tabindex=-1 instead of the native disabled attribute, so a switch that becomes disabled under the pointer keeps focus but leaves the tab order.",
     "label is rendered inside the button and is therefore its accessible name; an icon-only switch is named with ariaLabel or labelledBy instead.",
     "With name set, the switch renders a hidden input[type=checkbox] so it takes part in form submission; value defaults to the HTML 'on', and a disabled switch disables its input so nothing is submitted.",
@@ -40,7 +40,7 @@ export const doc: ComponentDoc = {
       id: "switch-basic",
       title: "Basic",
       description:
-        "An uncontrolled switch with a label. onCheckedChange reports the state the switch moved to, which is what a host stores when it does not want to control the value.",
+        "An uncontrolled switch with a label. onChange reports the state the switch moved to, which is what a host stores when it does not want to control the value.",
       render() {
         const [log, setLog] = useState("nothing toggled yet");
         return (
@@ -48,7 +48,7 @@ export const doc: ComponentDoc = {
             <Switch
               label="Wi-Fi"
               defaultChecked
-              onCheckedChange={(checked) => setLog(`checked=${checked}`)}
+              onChange={(checked) => setLog(`checked=${checked}`)}
             />
             <p data-log>{log}</p>
           </div>
@@ -67,7 +67,7 @@ export const doc: ComponentDoc = {
             <Switch
               label="Send anonymous usage data"
               checked={checked}
-              onCheckedChange={setChecked}
+              onChange={setChecked}
             />
             <p data-log>host state: checked={String(checked)}</p>
             <button type="button" onClick={() => setChecked(true)}>
@@ -107,7 +107,7 @@ export const doc: ComponentDoc = {
           <div className="stack">
             <Switch
               label="Night shift"
-              onCheckedChange={(checked) => setLog(`changed to ${checked ? "on" : "off"}`)}
+              onChange={(checked) => setLog(`changed to ${checked ? "on" : "off"}`)}
             />
             <p data-log>{log}</p>
             <p className="muted">

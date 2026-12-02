@@ -11,7 +11,7 @@ export function Example() {
   const [value, setValue] = createSignal(2.5);
   return (
     <div class="stack">
-      <Rating value={value()} allowHalf label="Quality" onValueChange={setValue} />
+      <Rating value={value()} allowHalf label="Quality" onChange={setValue} />
       <p data-log>{value() + " of 5"}</p>
     </div>
   );

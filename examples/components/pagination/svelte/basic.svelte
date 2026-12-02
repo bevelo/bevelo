@@ -16,6 +16,6 @@
 </script>
 
 <div class="stack">
-  <Pagination {page} pageCount={8} onPageChange={changed} />
+  <Pagination {page} pageCount={8} onChange={changed} />
   <p data-log>page: {page}</p>
 </div>

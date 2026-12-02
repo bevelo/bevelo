@@ -41,7 +41,7 @@ function Example() {
       <Listbox
         multiple
         controller={controller}
-        onValueChange={(value) =>
+        onChange={(value) =>
           log(`${Array.isArray(value) ? value.length : 1} selected`)
         }
         aria-label="Toppings"

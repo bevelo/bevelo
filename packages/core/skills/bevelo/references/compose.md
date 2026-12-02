@@ -4,7 +4,7 @@ Every framework adapter exposes the same components under the same names. React:
 
 ## The one shape
 
-- **Props are the core props.** `value`/`defaultValue`, `onValueChange` (Vue `v-model`, Svelte `bind:`, web properties/events). `details` on change callbacks carries `reason`, `source`, `cancel()`.
+- **Props are the core props.** `value`/`defaultValue`, `onChange` (Vue `v-model`, Svelte `bind:`, web properties/events). `details` on change callbacks carries `reason`, `source`, `cancel()`.
 - **Parts are named surfaces.** Compound components expose their internals as parts: `Item.SwipeRow`, `Item.SwipeContent` in React; the same names in every framework (generated `*-parts` files). A part keeps the host's tag, children and attributes — the component's contract projects onto it.
 - **Slots are children.** Where a component renders host content (item regions, dialog body, card content), children/slots fill them — never props named after internals.
 - **State is attributes.** `data-state`, `data-disabled`, `data-open`, `aria-*`, and per-component CSS variables. Style those; never inline styles for state.

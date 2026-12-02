@@ -41,8 +41,6 @@ export type NumberInputProps = {
   /** Accessible name when the host has no separate label element. */
   label?: string | undefined;
   onChange?: ((value: number | undefined) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: number | undefined) => void) | undefined;
   /** Formats the committed value; pair it with parse. */
   format?: ((value: number) => string) | undefined;
   /** Parses typed text; returning undefined reports "no value". */
@@ -72,7 +70,6 @@ const OPTION_KEYS = [
   "readOnly",
   "label",
   "onChange",
-  "onValueChange",
   "format",
   "parse",
   "name",
@@ -95,9 +92,7 @@ export function NumberInput(props: NumberInputProps): JSX.Element {
     readOnly: local.readOnly === true,
     label: local.label ?? "",
     name: local.name ?? "",
-    // Both names go in; the kernel folds the alias and calls it once.
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
     ...(local.format === undefined ? {} : { format: local.format }),
     ...(local.parse === undefined ? {} : { parse: local.parse }),
   }));

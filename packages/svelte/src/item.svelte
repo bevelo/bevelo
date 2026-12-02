@@ -26,8 +26,6 @@
         children?: Snippet | readonly Child[] | undefined;
         /** Called when a swipe passes the full-swipe threshold. */
         onFullSwipe?: FullSwipeHandler | undefined;
-        /** Svelte's lowercase spelling of `onFullSwipe`. */
-        onfullswipe?: FullSwipeHandler | undefined;
       },
       HTMLDivElement
     > {}
@@ -51,7 +49,6 @@
     actionsEnd,
     children,
     onFullSwipe,
-    onfullswipe,
     ...rest
   }: ItemProps = $props();
 
@@ -67,7 +64,7 @@
 
   const swipe = createSwipeActions({
     onFullSwipe: (key: string, side: SwipeSide, event: Event) =>
-      (onFullSwipe ?? onfullswipe)?.(key, side, event) ?? false,
+      onFullSwipe?.(key, side, event) ?? false,
     disabled: () => split.options.disabled === true,
   });
   onDestroy(() => {

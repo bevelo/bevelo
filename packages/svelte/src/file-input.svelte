@@ -50,7 +50,7 @@
   const split = $derived(splitOptions(fileInputPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(fileInputPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onValueChange ?? split.options.onFilesChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       value,
@@ -58,8 +58,6 @@
         report?.(next, details);
         if (!details.canceled) value = next;
       },
-      onValueChange: undefined,
-      onFilesChange: undefined,
     };
   }, _uid);
 

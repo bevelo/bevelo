@@ -107,16 +107,16 @@ describe("Accordion", () => {
     expect(host.querySelectorAll('[data-part="panel"]')).toHaveLength(1);
   });
 
-  it("keeps a set in multiple mode and accepts the older onValueChange name", () => {
-    const onValueChange = vi.fn();
+  it("keeps a set in multiple mode", () => {
+    const onChange = vi.fn();
     const host = render(
-      createElement(Accordion, { items, type: "multiple", onValueChange }),
+      createElement(Accordion, { items, type: "multiple", onChange }),
     );
     act(() => {
       trigger(host, "one")?.click();
       trigger(host, "three")?.click();
     });
-    expect(onValueChange).toHaveBeenLastCalledWith(["one", "three"]);
+    expect(onChange).toHaveBeenLastCalledWith(["one", "three"]);
     expect(host.querySelectorAll('[data-part="panel"]')).toHaveLength(2);
   });
 

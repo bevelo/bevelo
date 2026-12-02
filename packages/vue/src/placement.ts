@@ -14,12 +14,9 @@ export const placementProps = {
   side: { type: String as PropType<Side>, required: false },
   align: { type: String as PropType<Alignment>, required: false },
   offset: { type: Number, required: false },
-  sideOffset: { type: Number, required: false },
   alignOffset: { type: Number, required: false },
   padding: { type: Number, required: false },
-  collisionPadding: { type: Number, required: false },
   boundary: { type: Function as PropType<() => Rect | undefined>, required: false },
-  collisionBoundary: { type: Function as PropType<() => Rect | undefined>, required: false },
 } as const;
 
 interface PlacementValues {
@@ -27,12 +24,9 @@ interface PlacementValues {
   readonly side?: Side | undefined;
   readonly align?: Alignment | undefined;
   readonly offset?: number | undefined;
-  readonly sideOffset?: number | undefined;
   readonly alignOffset?: number | undefined;
   readonly padding?: number | undefined;
-  readonly collisionPadding?: number | undefined;
   readonly boundary?: (() => Rect | undefined) | undefined;
-  readonly collisionBoundary?: (() => Rect | undefined) | undefined;
 }
 
 /** The resolved placement, recomputed when any placement prop changes. */
@@ -47,12 +41,9 @@ export function usePlacement(
       side: props.side,
       align: props.align,
       offset: props.offset,
-      sideOffset: props.sideOffset,
       alignOffset: props.alignOffset,
       padding: props.padding,
-      collisionPadding: props.collisionPadding,
       boundary: props.boundary,
-      collisionBoundary: props.collisionBoundary,
       defaultPlacement,
       defaultOffset,
     }),

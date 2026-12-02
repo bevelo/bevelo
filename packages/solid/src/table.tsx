@@ -19,8 +19,6 @@
 // a row press focuses its own element once the primitive has decided the press
 // was the row's.
 //
-// `onChange` and the older `onSelectionChange` are folded by the kernel.
-//
 // @stable — follows semver.
 
 import { For, Show, createMemo, splitProps } from "solid-js";
@@ -74,8 +72,6 @@ export type TableProps = {
   selected?: readonly string[];
   /** Reports the next selection, in row order. */
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onSelectionChange?: (ids: string[]) => void;
   /** What the empty state says. */
   emptyLabel?: string;
   /** Accessible name of the table. Hosts should pass one. */
@@ -109,7 +105,6 @@ const OWNED = [
   "selection",
   "selected",
   "onChange",
-  "onSelectionChange",
   "emptyLabel",
   "label",
   "caption",
@@ -231,9 +226,6 @@ export function Table(props: TableProps): JSX.Element {
     stickyHeader: local.stickyHeader !== false,
     ...(local.onSortChange === undefined ? {} : { onSortChange: local.onSortChange }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onSelectionChange === undefined
-      ? {}
-      : { onSelectionChange: local.onSelectionChange }),
     ...(local.onActivate === undefined ? {} : { onActivate: local.onActivate }),
     ...(local.selectionLabel === undefined ? {} : { selectionLabel: local.selectionLabel }),
   });

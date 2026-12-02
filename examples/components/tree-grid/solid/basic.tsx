@@ -62,7 +62,7 @@ export function Example() {
         defaultExpanded={["src", "components"]}
         selection="single"
         selected={selected()}
-        onSelectionChange={(ids) => setSelected(ids)}
+        onChange={(ids) => setSelected(ids)}
       />
       <p class="muted" data-log>
         selected: {selected().length === 0 ? "none" : selected().join(", ")}

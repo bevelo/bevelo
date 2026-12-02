@@ -73,7 +73,6 @@ export type CheckboxProps = {
   /** Render `button[role=checkbox]` instead of the native input. */
   renderAsButton?: boolean;
   onChange?: (checked: boolean) => void;
-  onCheckedChange?: (checked: boolean) => void;
   /**
    * Custom content for the drawn mark. React nodes render as they are; a
    * `Child[]` (the description list a `@bevelo/icons` icon returns) is converted
@@ -126,7 +125,6 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     label = "",
     renderAsButton = false,
     onChange,
-    onCheckedChange,
     indicator,
     children,
     className,
@@ -169,9 +167,7 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     label,
     renderAsButton,
     indicator: indicator !== undefined,
-    // Both names go in; the kernel folds the alias onto the canonical one.
     ...(effectiveOnChange === undefined ? {} : { onChange: effectiveOnChange }),
-    ...(inGroup || onCheckedChange === undefined ? {} : { onCheckedChange }),
   });
 
   // The raw state, not `handle.state`: the root part exists only in the native

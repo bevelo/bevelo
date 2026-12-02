@@ -29,7 +29,7 @@ export const doc: ComponentDoc = {
     { keys: "Tab", does: "Enters the nav at the current page, then reaches Previous and Next." },
   ],
   notes: [
-    "The page is controlled by contract: there is no defaultValue. page is clamped to 1..pageCount before rendering and onPageChange always reports a clamped whole page, so a stale page from a shrunken result set cannot render an empty nav or be reported back.",
+    "The page is controlled by contract: there is no defaultValue. page is clamped to 1..pageCount before rendering and onChange always reports a clamped whole page, so a stale page from a shrunken result set cannot render an empty nav or be reported back.",
     "pageCount below 1 is treated as 1, because a pagination always names a page; with a single page both Previous and Next are disabled.",
     "The numbered buttons are one roving group with a single tab stop — the current page — while Previous and Next are ordinary tab stops at either end. Arrowing between numbers therefore never lands on a button that leaves the page.",
     "The ellipsis is a non-interactive, aria-hidden span in a list item marked data-ellipsis, so it is read as nothing rather than as a control.",
@@ -46,7 +46,7 @@ export const doc: ComponentDoc = {
         const [page, setPage] = useState(3);
         return (
           <div className="stack">
-            <Pagination page={page} pageCount={8} onPageChange={setPage} />
+            <Pagination page={page} pageCount={8} onChange={setPage} />
             <p data-log>page: {page}</p>
           </div>
         );
@@ -61,7 +61,7 @@ export const doc: ComponentDoc = {
         const [page, setPage] = useState(12);
         return (
           <div className="stack">
-            <Pagination page={page} pageCount={24} onPageChange={setPage} />
+            <Pagination page={page} pageCount={24} onChange={setPage} />
             <p className="muted">
               siblingCount defaults to 1; the range is a pure function of page, pageCount and
               siblingCount.
@@ -80,8 +80,8 @@ export const doc: ComponentDoc = {
         const [wide, setWide] = useState(15);
         return (
           <div className="stack">
-            <Pagination page={narrow} pageCount={30} siblingCount={0} onPageChange={setNarrow} />
-            <Pagination page={wide} pageCount={30} siblingCount={2} onPageChange={setWide} />
+            <Pagination page={narrow} pageCount={30} siblingCount={0} onChange={setNarrow} />
+            <Pagination page={wide} pageCount={30} siblingCount={2} onChange={setWide} />
           </div>
         );
       },
@@ -95,7 +95,7 @@ export const doc: ComponentDoc = {
         const [page, setPage] = useState(999);
         return (
           <div className="stack">
-            <Pagination page={page} pageCount={5} onPageChange={setPage} />
+            <Pagination page={page} pageCount={5} onChange={setPage} />
             <p data-log>page held by the host: {page}</p>
           </div>
         );

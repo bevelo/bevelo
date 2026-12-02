@@ -21,7 +21,7 @@
 </script>
 
 <div class="stack">
-  <OtpInput onValueChange={changed} onComplete={finished} />
+  <OtpInput onChange={changed} onComplete={finished} />
   <p data-log>value: {code === "" ? "(empty)" : code}</p>
   <p data-log>completed: {completed}</p>
 </div>

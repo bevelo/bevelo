@@ -9,7 +9,7 @@ TokenInput is a text field that turns entries into removable tokens — tags, re
 
 ## Usage
 
-`tokens` is the `Token` array — each holds `id` and `label`. `inputValue`/`onInputValueChange` is the text being typed, `onTokensChange` reports the token list, `onQueryChange` reports the raw query for suggestion filtering. `suggestions` is the candidate list, `placeholder` hints at the empty state, `disabled` disables the whole control, and `label` names it.
+`tokens` is the `Token` array — each holds `id` and `label`. `inputValue`/`@input` is the text being typed, `@change` reports the token list, `@query-change` reports the raw query for suggestion filtering. `suggestions` is the candidate list, `placeholder` hints at the empty state, `disabled` disables the whole control, and `label` names it.
 
 ```vue
 <TokenInput
@@ -18,7 +18,7 @@ TokenInput is a text field that turns entries into removable tokens — tags, re
   :suggestions="suggestions"
   placeholder="Add a label…"
   @change="setTokens"
-  @input-value-change="setInput"
+  @input="setInput"
 />
 ```
 

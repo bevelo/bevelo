@@ -9,7 +9,7 @@ Dialog is one modal panel over the page, for a decision or a short form that mus
 
 ## Usage
 
-`open` is the controlled prop and `onOpenChange` reports every request as `(open, reason)`. `label` names the panel and `description` wires supporting text to `aria-describedby`; `children` is the panel's body.
+`open` is the controlled prop and `@open-change` reports every request as `(open, reason)`. `label` names the panel and `description` wires supporting text to `aria-describedby`; `children` is the panel's body.
 
 ```vue
 <script setup>
@@ -36,7 +36,7 @@ function changed(next, reason) {
 <ComponentExample name="dialog/basic"
   caption={"The host owns the open value and the dialog reports each request with the reason it happened. The panel stays mounted while closed and is hidden with the hidden attribute."} />
 
-A controlled host must write the prop back: `onOpenChange` reports the request, and a host that ignores it leaves the dialog where it was. `defaultOpen` seeds the uncontrolled case, where the machine owns the state.
+A controlled host must write the prop back: `@open-change` reports the request, and a host that ignores it leaves the dialog where it was. `defaultOpen` seeds the uncontrolled case, where the machine owns the state.
 
 ## Dismissal
 
@@ -48,7 +48,7 @@ Every close arrives with a reason: `"escape-key"`, `"outside-press"`, `"close-pr
 
 ## Uncontrolled and the Api
 
-Without `open`, the machine keeps its own state and every adapter exposes the same imperative surface — `api.open()`, `api.close()`, `api.toggle()` and `api.isOpen()` — which reports through the same `onOpenChange` channel with reason `"imperative"`.
+Without `open`, the machine keeps its own state and every adapter exposes the same imperative surface — `api.open()`, `api.close()`, `api.toggle()` and `api.isOpen()` — which reports through the same `@open-change` channel with reason `"imperative"`.
 
 ## The Compound Parts
 

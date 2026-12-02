@@ -28,7 +28,7 @@
     {value}
     items={themes}
     indicator={[icon("check")]}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>selected: {value}</p>
   <p class="muted">

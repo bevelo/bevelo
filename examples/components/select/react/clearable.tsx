@@ -30,7 +30,7 @@ function Example() {
       <Select
         defaultValue="ines"
         placeholder="Unassigned"
-        onValueChange={(value) =>
+        onChange={(value) =>
           log(`value: ${JSON.stringify(value)}`)
         }
       >

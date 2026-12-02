@@ -25,7 +25,7 @@
     type="search"
     placeholder="Type and press Enter"
     autocomplete="off"
-    onValueChange={changed}
+    onChange={changed}
     onEnter={entered}
   />
   <p class="muted" data-log>{log}</p>

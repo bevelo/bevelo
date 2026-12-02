@@ -294,9 +294,9 @@ describe("DatePicker", () => {
   });
 
   it("opens compound DatePickerContent via DatePickerTrigger without infinite updates and selects a day", () => {
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     const view = render(
-      <DatePicker defaultValue="2026-10-16" onValueChange={onValueChange}>
+      <DatePicker defaultValue="2026-10-16" onChange={onChange}>
         <DatePickerInput aria-label="Due date" />
         <DatePickerTrigger />
         <DatePickerHint />
@@ -330,7 +330,7 @@ describe("DatePicker", () => {
     act(() => {
       day20?.click();
     });
-    expect(onValueChange).toHaveBeenCalledWith("2026-10-20");
+    expect(onChange).toHaveBeenCalledWith("2026-10-20");
     view.unmount();
   });
 
@@ -361,13 +361,13 @@ describe("DatePicker", () => {
   });
 
   it("supports mode='range' with two months and start/end text inputs", () => {
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     const view = render(
       <DatePicker
         mode="range"
         months={2}
         defaultValue={["2026-10-12", "2026-10-16"]}
-        onValueChange={onValueChange}
+        onChange={onChange}
       >
         <div>
           <DatePickerInput aria-label="Check in" />
@@ -402,16 +402,16 @@ describe("DatePicker", () => {
     // Typing a new start date updates the range start cleanly.
     type(inputs[0]!, "2026-10-10");
     blur(inputs[0]!);
-    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-10", "2026-10-16"]);
+    expect(onChange).toHaveBeenLastCalledWith(["2026-10-10", "2026-10-16"]);
 
     // Opening popup allows picking across both months and closes on completion.
     act(() => triggerOf(view.container).click());
     const panel = panelOf(view.container);
     expect(panel).not.toBeNull();
     act(() => panel?.querySelector<HTMLElement>('[data-date="2026-10-28"]')?.click());
-    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-28"]);
+    expect(onChange).toHaveBeenLastCalledWith(["2026-10-28"]);
     act(() => panel?.querySelector<HTMLElement>('[data-date="2026-11-04"]')?.click());
-    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-28", "2026-11-04"]);
+    expect(onChange).toHaveBeenLastCalledWith(["2026-10-28", "2026-11-04"]);
     expect(inputs[0]?.value).toBe("2026-10-28");
     expect(inputs[1]?.value).toBe("2026-11-04");
     expect(panelOf(view.container)).toBeNull();

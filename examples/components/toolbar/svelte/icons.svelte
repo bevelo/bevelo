@@ -39,6 +39,6 @@
 </script>
 
 <div class="stack">
-  <Toolbar label="Zoom and history" {items} onAction={changed} />
+  <Toolbar label="Zoom and history" {items} onClick={changed} />
   <p class="muted" data-log>last action: {log}</p>
 </div>

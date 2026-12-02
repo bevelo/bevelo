@@ -1,6 +1,6 @@
 ---
 title: "Button"
-description: "A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. A promise returned from onPress turns the button pending and refuses further presses until it settles."
+description: "A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. A promise returned from onClick turns the button pending and refuses further presses until it settles."
 ---
 
 <ComponentMeta component="button" />
@@ -9,7 +9,7 @@ Button renders a native `button` and adds what it doesn't do on its own: it stay
 
 ## Usage
 
-Pass `label` for the text, or `children` when the content is richer than a string. `onPress` runs on activation and receives the event plus a details object whose `source` is `"mouse"`, `"keyboard"` or `"programmatic"`. The element reports presses as a `bevelo-click` event; assigning `onClick` sets the callback.
+Pass `label` for the text, or `children` when the content is richer than a string. `onClick` runs on activation and receives the event plus a details object whose `source` is `"mouse"`, `"keyboard"` or `"programmatic"`. The element reports presses as a `bevelo-click` event; assigning `onClick` sets the callback.
 
 ```ts
 import "@bevelo/web/elements/button";
@@ -26,7 +26,7 @@ button.addEventListener("bevelo-click", (event) => {
 
 ## Pending
 
-Return a Promise from `onPress` and the button stays pending until it settles: `aria-busy`, `data-state="pending"`, and further presses are refused by the state machine rather than by a guard in your handler. It keeps focus the whole time.
+Return a Promise from `onClick` and the button stays pending until it settles: `aria-busy`, `data-state="pending"`, and further presses are refused by the state machine rather than by a guard in your handler. It keeps focus the whole time.
 
 ```ts
 // The element reports presses as bevelo-click; set onClick for the callback itself.
@@ -61,7 +61,7 @@ After one second it announces "Loading" through a polite live region; quick acti
 <bevelo-button label="Reset" type="reset"></bevelo-button>
 ```
 
-The button tracks the Promise returned by its own `onPress`, not one from the form's submit handler. For an async submit handler, keep your own pending flag and set `disabled` while it runs, with `focusableWhenDisabled` so the button keeps focus.
+The button tracks the Promise returned by its own `onClick`, not one from the form's submit handler. For an async submit handler, keep your own pending flag and set `disabled` while it runs, with `focusableWhenDisabled` so the button keeps focus.
 
 ## Keyboard
 

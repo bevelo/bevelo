@@ -35,7 +35,7 @@
     options={sizes}
     defaultValue="medium"
     clearable
-    onValueChange={changed}
+    onChange={changed}
     onOpenChange={opened}
     onClear={cleared}
   />

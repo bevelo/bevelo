@@ -91,18 +91,6 @@ describe("Switch", () => {
     view.unmount();
   });
 
-  it("accepts the older name for the same callback, once per gesture", () => {
-    const onChange = vi.fn();
-    const onCheckedChange = vi.fn();
-    const view = render(<Switch onChange={onChange} onCheckedChange={onCheckedChange} />);
-    const control = controlOf(view.container);
-    act(() => control.click());
-    // The canonical name wins; the alias is the same handler, not a second call.
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onCheckedChange).not.toHaveBeenCalled();
-    view.unmount();
-  });
-
   it("does not move when the host controls the value", () => {
     const onChange = vi.fn();
     const view = render(<Switch checked={false} onChange={onChange} />);

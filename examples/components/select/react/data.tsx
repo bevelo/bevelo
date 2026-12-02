@@ -11,7 +11,6 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-  type ListData,
 } from "@bevelo/react/select"
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 
@@ -26,17 +25,11 @@ const sales = [
   { value: "education", label: "Education", disabled: true },
 ]
 
-const items: ListData = [
-  ...plans,
-  { type: "separator" },
-  { type: "group", label: "Contact sales", items: sales },
-]
-
 function Example() {
   return (
     <Field>
       <FieldLabel>Plan</FieldLabel>
-      <Select items={items} defaultValue="pro">
+      <Select defaultValue="pro">
         <SelectTrigger>
           <SelectValue />
           <ChevronDownIcon />

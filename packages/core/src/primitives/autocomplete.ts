@@ -89,12 +89,8 @@ export type PrimitiveAutocompleteOptions = {
   loading?: boolean | undefined;
   /** Reports a committed value. */
   onChange?: ((value: string) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: string) => void) | undefined;
   /** Reports every keystroke, including text the host controls. */
   onInput?: ((query: string) => void) | undefined;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onQueryChange?: ((query: string) => void) | undefined;
   /** Overrides the case-insensitive substring match. */
   filter?: AutocompleteFilter | undefined;
   /** Id prefix for the field, popup and listbox; generated when absent. */
@@ -285,15 +281,12 @@ export const autocompletePrimitive = definePrimitive<
     disabled: "boolean",
     loading: "boolean",
     onChange: "callback",
-    onValueChange: "callback",
     onInput: "callback",
-    onQueryChange: "callback",
     filter: "callback",
     id: "id",
     idSeed: "id",
   },
   live: ["active"],
-  aliasedAs: { onChange: ["onValueChange"], onInput: ["onQueryChange"] },
   state: (options) => {
     const initialValue = options.value ?? options.defaultValue ?? "";
     const seed = options.id ?? "";

@@ -14,7 +14,7 @@ export function Example() {
   const [index, setIndex] = createSignal(0);
   return (
     <div class="stack">
-      <Carousel label="Example gallery" children={slides} onIndexChange={setIndex} />
+      <Carousel label="Example gallery" children={slides} onChange={setIndex} />
       <p data-log>
         slide {index() + 1} of {slides.length}
       </p>

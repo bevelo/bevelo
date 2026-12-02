@@ -6,7 +6,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@bevelo/react/tabs"
 
 function Example() {
   return (
-    <Tabs defaultValue="preview" activation="manual">
+    <Tabs defaultValue="preview" activationMode="manual">
       <TabsList aria-label="Snippet">
         <TabsTab value="preview">Preview</TabsTab>
         <TabsTab value="code">Code</TabsTab>

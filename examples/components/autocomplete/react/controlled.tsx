@@ -36,7 +36,7 @@ export function Example() {
     <div data-slot="stack">
       <Autocomplete
         value={value}
-        onValueChange={(next) => {
+        onChange={(next) => {
           if (next.length > 12) {
             return
           }

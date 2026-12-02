@@ -28,6 +28,6 @@
 </script>
 
 <div class="stack">
-  <TimeInput label="Starts at" defaultValue={{ hour: 9, minute: 30 }} onValueChange={changed} />
+  <TimeInput label="Starts at" defaultValue={{ hour: 9, minute: 30 }} onChange={changed} />
   <p data-log>reported: {log}</p>
 </div>

@@ -10,9 +10,8 @@ import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 /**
- * The press handler both names take: the native event, then how the press
- * arrived. `onPress` is the older name and core folds it onto `onClick`, so a
- * host that writes either gets one call per gesture.
+ * The press handler `onClick` takes: the native event, then how the press
+ * arrived.
  */
 interface HostPressDetails {
   readonly event: Event | undefined;
@@ -53,7 +52,6 @@ export type ButtonProps = {
   label?: string;
   children?: ReactNode | readonly Child[];
   onClick?: ButtonPressHandler;
-  onPress?: ButtonPressHandler;
   /** Replace the element; the press contract stays the kit's. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   className?: string | undefined;
@@ -80,7 +78,6 @@ export function Button(props: ButtonProps): ReactElement {
     type,
     variant,
     onClick,
-    onPress,
     render,
     className,
     style,
@@ -99,7 +96,6 @@ export function Button(props: ButtonProps): ReactElement {
     ...(variant === undefined ? {} : { variant }),
     label,
     ...(onClick === undefined ? {} : { onClick: primitivePressHandler(onClick) }),
-    ...(onPress === undefined ? {} : { onPress: primitivePressHandler(onPress) }),
   });
 
   // The content part is always published by this wrapper's primitive options, so
@@ -159,7 +155,7 @@ Button.displayName = "button";
  * `[data-slot=content]` element around it.
  *
  * The press behaviour is the component's own — the same machine, the same
- * `onClick`/`onPress` alias, the same pending state — because both surfaces use
+ * `onClick` handler, the same pending state — because both surfaces use
  * `buttonPrimitive`.
  */
 export function InlineButton(props: ButtonProps): ReactNode {
@@ -170,7 +166,6 @@ export function InlineButton(props: ButtonProps): ReactNode {
     type,
     variant,
     onClick,
-    onPress,
     render,
     className,
     style,
@@ -187,7 +182,6 @@ export function InlineButton(props: ButtonProps): ReactNode {
     label,
     contentSlot: false,
     ...(onClick === undefined ? {} : { onClick: primitivePressHandler(onClick) }),
-    ...(onPress === undefined ? {} : { onPress: primitivePressHandler(onPress) }),
   });
 
   const content = description !== undefined

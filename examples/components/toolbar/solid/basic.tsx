@@ -20,7 +20,7 @@ export function Example() {
   const [log, setLog] = createSignal("nothing activated");
   return (
     <div class="stack">
-      <Toolbar label="Clipboard" items={items} onAction={setLog} />
+      <Toolbar label="Clipboard" items={items} onClick={setLog} />
       <p class="muted" data-log>last action: {log()}</p>
     </div>
   );

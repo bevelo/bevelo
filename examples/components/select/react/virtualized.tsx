@@ -55,7 +55,7 @@ function Example() {
     <Field>
       <FieldLabel>Item</FieldLabel>
       <Select
-        items={manyItems}
+        options={manyItems}
         placeholder="Select an item"
         onHighlight={(_value, { index }) => {
           const el = scroller.current

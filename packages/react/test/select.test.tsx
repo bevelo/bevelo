@@ -8,7 +8,7 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Select, SelectButton, SelectContent, SelectValue } from "../src/select";
+import { Select, SelectTrigger, SelectContent, SelectValue } from "../src/select";
 import { SelectListbox, SelectOption, SelectRoot } from "../src/select-parts";
 import type { ListboxOption } from "@bevelo/core";
 
@@ -313,9 +313,9 @@ describe("React Select", () => {
     let renders = 0;
     const view = render(
       <SelectRoot options={fruit} label="Fruit" data-testid="composed-select">
-        <SelectButton>
+        <SelectTrigger>
           <SelectValue />
-        </SelectButton>
+        </SelectTrigger>
         <SelectContent>
           <SelectListbox>
             {fruit.map((item, index) => (

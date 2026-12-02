@@ -59,8 +59,6 @@ export type PrimitiveNativeSelectOptions = {
   idSeed?: string;
   /** Reports the chosen value. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string) => void;
 };
 
 export type PrimitiveNativeSelectState = {
@@ -163,10 +161,8 @@ export const nativeSelectPrimitive = definePrimitive<
     size: "string",
     idSeed: "id",
     onChange: "callback",
-    onValueChange: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     value: options.value ?? options.defaultValue ?? "",
     controlId: controlIdOf(options),

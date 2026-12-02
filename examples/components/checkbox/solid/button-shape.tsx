@@ -11,7 +11,7 @@ export function Example() {
   const [pinned, setPinned] = createSignal(false);
   return (
     <div class="stack">
-      <Checkbox renderAsButton label="Pin to top" checked={pinned()} onCheckedChange={setPinned} />
+      <Checkbox renderAsButton label="Pin to top" checked={pinned()} onChange={setPinned} />
       <Checkbox renderAsButton label="Unavailable pin" disabled />
       <p class="muted" data-log>pinned: {String(pinned())}</p>
     </div>

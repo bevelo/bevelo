@@ -11,7 +11,7 @@ export function Example() {
   const [color, setColor] = createSignal("#3b82f6");
   return (
     <div class="stack">
-      <ColorPicker label="Accent colour" defaultValue="#3b82f6" onValueChange={setColor} />
+      <ColorPicker label="Accent colour" defaultValue="#3b82f6" onChange={setColor} />
       <p class="muted" data-log>reported: {color()}</p>
     </div>
   );

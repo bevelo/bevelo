@@ -64,7 +64,7 @@ function Example() {
     <Field>
       <FieldLabel>Country</FieldLabel>
       <Select
-        items={results.items}
+        options={results.items}
         status={results.status}
         onQueryChange={results.setQuery}
         placeholder="Select a country"

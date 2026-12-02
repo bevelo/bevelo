@@ -36,7 +36,7 @@ export function Example() {
           label="View"
           value={state()}
           items={items}
-          onValueChange={(next) => {
+          onChange={(next) => {
             if (next === "list" || next === "grid") {
               view.set(next);
             }

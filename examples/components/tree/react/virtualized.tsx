@@ -40,7 +40,7 @@ function Example() {
         aria-label="Archive"
         items={items}
         expanded={expanded}
-        onExpandedChange={setExpanded}
+        onChange={setExpanded}
         style={{ height: rows.length * row }}
       >
         {rows.slice(start, end).map((item, offset) => {

@@ -41,9 +41,9 @@ function Example() {
         </button>
       </div>
       <Accordion
-        multiple
+        type="multiple"
         value={value}
-        onValueChange={(next) => {
+        onChange={(next) => {
           if (
             value.includes("security") &&
             !next.includes("security") &&

@@ -48,14 +48,12 @@ describe("v-model", () => {
     wrapper.unmount();
   });
 
-  it("emits change and its alias with the primitive's payload", async () => {
+  it("emits change with the primitive's payload", async () => {
     const onChange = vi.fn();
-    const onCheckedChange = vi.fn();
-    const wrapper = mount(Switch, { props: { label: "Wifi", onChange, onCheckedChange }, attachTo: document.body });
+    const wrapper = mount(Switch, { props: { label: "Wifi", onChange }, attachTo: document.body });
     document.body.querySelector<HTMLElement>("[role='switch']")!.click();
     await nextTick();
     expect(onChange).toHaveBeenCalledWith(true);
-    expect(onCheckedChange).toHaveBeenCalledWith(true);
     expect(wrapper.emitted("change")?.[0]).toEqual([true]);
     wrapper.unmount();
   });

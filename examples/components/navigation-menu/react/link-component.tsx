@@ -94,7 +94,7 @@ function Example() {
           </NavigationMenuLink>
         </NavigationMenuItem>
       </NavigationMenuList>
-      <NavigationMenuViewport sideOffset={8} />
+      <NavigationMenuViewport offset={8} />
     </NavigationMenu>
   )
 }

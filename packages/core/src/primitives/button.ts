@@ -13,7 +13,7 @@
 //   element (React's `InlineButton`) has nowhere to put it; a host with a
 //   container renders the part and places its own children inside.
 //
-// The machine itself is not a mode: an alias, a promise, a synchronous throw and
+// The machine itself is not a mode: a promise, a synchronous throw and
 // a disabled press behave the same whichever render an adapter chooses.
 //
 // @experimental — the shape may change in any minor release; it becomes @stable
@@ -65,9 +65,7 @@ export const buttonPrimitive = definePrimitive<
     composed: "boolean",
     contentSlot: "boolean",
     onClick: "callback",
-    onPress: "callback",
   },
-  aliasedAs: { onClick: ["onPress"] },
   state: (options) => initialButtonState(options),
   sync: (options) => syncButtonState(options),
   api: (context) => createButtonApi(context),

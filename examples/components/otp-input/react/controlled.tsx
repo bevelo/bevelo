@@ -14,7 +14,7 @@ function Example() {
       <FieldLabel>One-time password</FieldLabel>
       <OTPInput
         value={value}
-        onValueChange={(value) => {
+        onChange={(value) => {
           setValue(value)
           log(`${value || "Empty"}`)
         }}

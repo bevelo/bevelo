@@ -59,7 +59,7 @@
   const _uid = $props.id();
   const handle = usePrimitive(commandPrimitive, () => {
     const reportOpen = split.options.onOpenChange;
-    const reportInput = split.options.onInput ?? split.options.onQueryChange;
+    const reportInput = split.options.onInput;
     return {
       ...split.options,
       open: openBound.option(open),
@@ -75,7 +75,6 @@
         query = text;
         reportInput?.(text);
       },
-      onQueryChange: undefined,
     };
   }, _uid);
 

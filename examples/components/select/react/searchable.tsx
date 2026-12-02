@@ -37,7 +37,7 @@ function Example() {
     <Field>
       <FieldLabel>Country</FieldLabel>
       <Select
-        items={countries}
+        options={countries}
         placeholder="Select a country"
       >
         <SelectTrigger>

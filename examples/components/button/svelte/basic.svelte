@@ -17,7 +17,7 @@
 
 <div class="stack">
   <div class="row">
-    <Button label="Save" onPress={pressed} />
+    <Button label="Save" onClick={pressed} />
   </div>
   <p data-log>{log}</p>
 </div>

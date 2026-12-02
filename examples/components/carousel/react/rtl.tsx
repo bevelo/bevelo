@@ -35,7 +35,7 @@ function Example() {
             {slides.map((slide) => (
               <CarouselIndicator
                 key={slide}
-                page={slide}
+                index={slide - 1}
                 aria-label={`الشريحة ${slide}`}
               />
             ))}

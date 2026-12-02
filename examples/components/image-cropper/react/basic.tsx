@@ -59,7 +59,7 @@ function Example() {
   return (
     <div data-slot="stack">
       <div data-slot="controls">
-        <Select value={ratio} onValueChange={(next) => setRatio(typeof next === "string" ? next : null)}>
+        <Select value={ratio} onChange={(next) => setRatio(typeof next === "string" ? next : null)}>
           <SelectTrigger aria-label="Aspect ratio">
             <SelectValue />
             <ChevronDownIcon />
@@ -82,8 +82,8 @@ function Example() {
       <ImageCropper
         aria-label="Photo"
         src={photo}
-        aspectRatio={ratios.find((item) => item.value === ratio)?.ratio}
-        onCropChange={setCrop}
+        aspect={ratios.find((item) => item.value === ratio)?.ratio}
+        onChange={setCrop}
       >
         <ImageCropperViewport>
           <ImageCropperImage alt="Mountains at sunset" />

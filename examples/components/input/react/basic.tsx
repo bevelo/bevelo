@@ -14,7 +14,7 @@ function Example() {
         <Input
           placeholder="example.com"
           defaultValue="hollisgrant.com"
-          onValueChange={(value) => log(value ? `“${value}”` : "Empty")}
+          onChange={(value) => log(value ? `“${value}”` : "Empty")}
         />
         <InputClear aria-label="Clear website">
           <XIcon aria-hidden="true" />

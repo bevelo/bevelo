@@ -127,9 +127,9 @@ describe("compound parts inside a host component", () => {
     function MyItem(props: { value: string; children: ReactNode }) {
       return <ListboxItem {...props} />;
     }
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     const host = render(
-      <Listbox label="Fruit" onValueChange={onValueChange}>
+      <Listbox label="Fruit" onChange={onChange}>
         <MyItem value="apple">Apple</MyItem>
         <MyItem value="pear">Pear</MyItem>
       </Listbox>,
@@ -137,8 +137,8 @@ describe("compound parts inside a host component", () => {
     const options = host.querySelectorAll('[role="option"]');
     expect(options).toHaveLength(2);
     click(options[1]);
-    expect(onValueChange).toHaveBeenCalled();
-    expect(onValueChange.mock.calls.at(-1)?.[0]).toBe("pear");
+    expect(onChange).toHaveBeenCalled();
+    expect(onChange.mock.calls.at(-1)?.[0]).toBe("pear");
   });
 
   it("Select: a wrapped item is an option", () => {

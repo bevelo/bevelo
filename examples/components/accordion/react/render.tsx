@@ -26,7 +26,7 @@ const steps = [
 
 export function Example() {
   return (
-    <Accordion multiple defaultValue={["install"]}>
+    <Accordion type="multiple" defaultValue={["install"]}>
       {steps.map((step) => (
         <AccordionItem key={step.value} value={step.value}>
           <AccordionHeader render={<h4 />}>

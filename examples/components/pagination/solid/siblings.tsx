@@ -12,8 +12,8 @@ export function Example() {
   const [wide, setWide] = createSignal(15);
   return (
     <div class="stack">
-      <Pagination page={narrow()} pageCount={30} siblingCount={0} onPageChange={setNarrow} />
-      <Pagination page={wide()} pageCount={30} siblingCount={2} onPageChange={setWide} />
+      <Pagination page={narrow()} pageCount={30} siblingCount={0} onChange={setNarrow} />
+      <Pagination page={wide()} pageCount={30} siblingCount={2} onChange={setWide} />
     </div>
   );
 }

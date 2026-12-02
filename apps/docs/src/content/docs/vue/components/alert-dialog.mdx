@@ -9,7 +9,7 @@ AlertDialog is a dialog that interrupts for a decision the user must acknowledge
 
 ## Usage
 
-`dismissible={false}` is the default and the point: the panel ignores Escape and outside presses until the user picks `confirmLabel` or `cancelLabel`. `onConfirm` and `onCancel` report the choice; `initialFocus` picks where focus lands (`"first"`, `"panel"`, or `"none"`); `label` names the dialog.
+`dismissible={false}` is the default and the point: the panel ignores Escape and outside presses until the user picks `confirmLabel` or `cancelLabel`. `@confirm` and `@cancel` report the choice; `initialFocus` picks where focus lands (`"first"`, `"panel"`, or `"none"`); `label` names the dialog.
 
 ```vue
 <AlertDialog
@@ -32,10 +32,10 @@ Web components do not ship an alert-dialog element yet; the snippets cover React
 
 `dismissible` defaults to `false` — the panel treats Escape and outside presses as noise, because an alert that closes itself defeats its purpose. Set `dismissible` to allow them when the decision is genuinely optional. `initialFocus` decides whether focus lands on the first action, the panel itself, or nowhere; a destructive confirm should not be the default focus.
 
-`onConfirm` and `onCancel` are the only callbacks. `onOpenChange` still reports the state so the host can mount and unmount the dialog; when `dismissible` is on, its reason distinguishes a backdrop press from a button.
+`@confirm` and `@cancel` are the only callbacks. `@open-change` still reports the state so the host can mount and unmount the dialog; when `dismissible` is on, its reason distinguishes a backdrop press from a button.
 
 <ComponentExample name="alert-dialog/decision"
-  caption={"The host owns open and logs both answers. Cancel and Confirm close the panel and report separately, and the host copies the next open state from onOpenChange."} />
+  caption={"The host owns open and logs both answers. Cancel and Confirm close the panel and report separately, and the host copies the next open state from @open-change."} />
 
 ## Keyboard
 

@@ -9,7 +9,7 @@ FileInput is a hidden native file input behind a labelled picker button, plus th
 
 ## Usage
 
-`label` names the picker button; `accept` and `multiple` are forwarded to the native input; `maxSize` (bytes, 0 = no limit) and `dropzone` add constraints and the drop area. `onFilesChange` reports the accepted `File[]` and `onReject` reports each refused file with its reason — type, size, or count — so the host can say why.
+`label` names the picker button; `accept` and `multiple` are forwarded to the native input; `maxSize` (bytes, 0 = no limit) and `dropzone` add constraints and the drop area. `onChange` reports the accepted `File[]` and `onReject` reports each refused file with its reason — type, size, or count — so the host can say why.
 
 <ComponentExample name="file-input/basic"
   caption={"A drop zone that accepts up to three images or PDFs; refused files arrive through bevelo-reject."} />

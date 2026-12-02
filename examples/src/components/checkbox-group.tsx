@@ -36,7 +36,7 @@ export const doc: ComponentDoc = {
         const [value, setValue] = useState<string[]>(["read"]);
         return (
           <div className="stack">
-            <CheckboxGroup label="Permissions" items={permissions} defaultValue={["read"]} onValueChange={setValue} />
+            <CheckboxGroup label="Permissions" items={permissions} defaultValue={["read"]} onChange={setValue} />
             <p data-log>value: {value.length === 0 ? "nothing chosen" : value.join(", ")}</p>
           </div>
         );
@@ -46,12 +46,12 @@ export const doc: ComponentDoc = {
       id: "checkbox-group-controlled",
       title: "Controlled",
       description:
-        "The host owns the value and applies what onValueChange reports. The buttons exercise the same report path the boxes use.",
+        "The host owns the value and applies what onChange reports. The buttons exercise the same report path the boxes use.",
       render() {
         const [value, setValue] = useState<string[]>(["read", "write"]);
         return (
           <div className="stack">
-            <CheckboxGroup label="Permissions" items={permissions} value={value} onValueChange={setValue} />
+            <CheckboxGroup label="Permissions" items={permissions} value={value} onChange={setValue} />
             <div className="row">
               <button type="button" onClick={() => setValue(permissions.map((item) => item.id))}>
                 Select all
@@ -101,7 +101,7 @@ export const doc: ComponentDoc = {
         ];
         return (
           <div className="stack">
-            <CheckboxGroup label="Abilities" items={items} value={value} onValueChange={setValue} />
+            <CheckboxGroup label="Abilities" items={items} value={value} onChange={setValue} />
             <p data-log>value: {value.join(", ") || "nothing chosen"}</p>
           </div>
         );

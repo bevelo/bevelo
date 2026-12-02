@@ -20,8 +20,6 @@ export type LabelProps = {
   children?: ReactNode;
   /** The id of the control the label is for. */
   for?: string;
-  /** HTML attribute alias for `for`. */
-  htmlFor?: string;
   required?: boolean;
   disabled?: boolean;
   className?: string;
@@ -57,11 +55,10 @@ function hostProps(props: Record<string, unknown>): Record<string, unknown> {
 }
 
 export function Label(props: LabelProps): ReactNode {
-  const { label, children, for: controlId, htmlFor, required, disabled, render, ...rest } = props;
-  const resolvedFor = htmlFor ?? controlId;
+  const { label, children, for: controlId, required, disabled, render, ...rest } = props;
   const handle = usePrimitive(labelPrimitive, {
     ...(label === undefined ? {} : { label }),
-    ...(resolvedFor === undefined ? {} : { for: resolvedFor }),
+    ...(controlId === undefined ? {} : { for: controlId }),
     ...(required === undefined ? {} : { required }),
     ...(disabled === undefined ? {} : { disabled }),
   });

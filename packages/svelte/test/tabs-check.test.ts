@@ -74,7 +74,7 @@ describe("svelte tabs", () => {
 
   it("selects on click and reports the value once", () => {
     const seen: string[] = [];
-    const host = mountTabs({ items, onValueChange: (value: string) => seen.push(value) });
+    const host = mountTabs({ items, onChange: (value: string) => seen.push(value) });
     click(tab(host, "two") as Element);
     expect(seen).toEqual(["two"]);
     expect(tab(host, "two")?.getAttribute("aria-selected")).toBe("true");
@@ -90,7 +90,7 @@ describe("svelte tabs", () => {
         { value: "one", label: "One" },
         { value: "two", label: "Two", disabled: true },
       ],
-      onValueChange: (value: string) => seen.push(value),
+      onChange: (value: string) => seen.push(value),
     });
     expect(tab(host, "two")?.getAttribute("aria-disabled")).toBe("true");
     click(tab(host, "two") as Element);
@@ -100,7 +100,7 @@ describe("svelte tabs", () => {
 
   it("moves focus and selection with the arrow keys", () => {
     const seen: string[] = [];
-    const host = mountTabs({ items, onValueChange: (value: string) => seen.push(value) });
+    const host = mountTabs({ items, onChange: (value: string) => seen.push(value) });
     expect(press(tab(host, "one") as Element, "ArrowRight")).toBe(true);
     expect(document.activeElement).toBe(tab(host, "two"));
     expect(seen).toEqual(["two"]);
@@ -128,7 +128,7 @@ describe("svelte tabs", () => {
     const host = mountTabs({
       items,
       activationMode: "manual",
-      onValueChange: (value: string) => seen.push(value),
+      onChange: (value: string) => seen.push(value),
     });
     press(tab(host, "one") as Element, "ArrowRight");
     expect(document.activeElement).toBe(tab(host, "two"));

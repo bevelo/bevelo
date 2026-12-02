@@ -82,8 +82,6 @@ export type PrimitiveRadioOptions = {
   directionForKey?: ReadingDirectionProbe;
   /** Reports the next selection. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string) => void;
 };
 
 export type PrimitiveRadioState = {
@@ -184,10 +182,8 @@ export const radioPrimitive = definePrimitive<
     name: "string",
     directionForKey: "callback",
     onChange: "callback",
-    onValueChange: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     value: options.value ?? options.defaultValue ?? "",
     focus: undefined,

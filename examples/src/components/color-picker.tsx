@@ -76,7 +76,7 @@ export const doc: ComponentDoc = {
             <ColorPicker
               label="Accent colour"
               defaultValue="#3b82f6"
-              onValueChange={setColor}
+              onChange={setColor}
             />
             <p className="muted" data-log>
               reported: {color}
@@ -89,12 +89,12 @@ export const doc: ComponentDoc = {
       id: "color-picker-controlled",
       title: "Controlled",
       description:
-        "value is the host's. onValueChange reports the candidate, and the swatch follows only because the callback writes it back; the reset button shows the host can also set it from outside.",
+        "value is the host's. onChange reports the candidate, and the swatch follows only because the callback writes it back; the reset button shows the host can also set it from outside.",
       render() {
         const [color, setColor] = useState("#22c55e");
         return (
           <div className="stack">
-            <ColorPicker label="Brand colour" value={color} onValueChange={setColor} />
+            <ColorPicker label="Brand colour" value={color} onChange={setColor} />
             <p className="muted" data-log>
               value: {color}
             </p>
@@ -136,7 +136,7 @@ export const doc: ComponentDoc = {
               label="Tag colour"
               defaultValue="#3b82f6"
               presets={["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"]}
-              onValueChange={setChosen}
+              onChange={setChosen}
             />
             <p className="muted" data-log>
               chosen: {chosen}
@@ -163,7 +163,7 @@ export const doc: ComponentDoc = {
         const [color, setColor] = useState("#3b82f6");
         return (
           <div className="stack">
-            <ColorPicker label="Accent" format="rgb" defaultValue="#3b82f6" onValueChange={setColor} />
+            <ColorPicker label="Accent" format="rgb" defaultValue="#3b82f6" onChange={setColor} />
             <p className="muted" data-log>
               reported: {color}
             </p>
@@ -180,7 +180,7 @@ export const doc: ComponentDoc = {
         const [color, setColor] = useState("#22c55e");
         return (
           <div className="stack">
-            <ColorPicker label="Accent" format="hsl" defaultValue="#22c55e" onValueChange={setColor} />
+            <ColorPicker label="Accent" format="hsl" defaultValue="#22c55e" onChange={setColor} />
             <p className="muted" data-log>
               reported: {color}
             </p>
@@ -201,7 +201,7 @@ export const doc: ComponentDoc = {
               label="Brand colour"
               defaultValue="#0d63f8"
               presets={["#0d63f8", "#ff0088", "#4ff0b7", "#9911ff", "#fff312", "#0cdcf7"]}
-              onValueChange={setColor}
+              onChange={setColor}
             />
             <p className="muted" data-log>
               reported: {color}
@@ -224,7 +224,7 @@ export const doc: ComponentDoc = {
               label="Brand colour"
               format={format}
               value={value}
-              onValueChange={setValue}
+              onChange={setValue}
             >
               <ColorPickerArea>
                 <ColorPickerAreaThumb />

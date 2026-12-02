@@ -40,8 +40,6 @@ export type ToolbarProps = {
   items?: readonly ToolbarItem[];
   /** Reports an activated item. The host owns whatever that action does. */
   onClick?: (value: string) => void;
-  /** Older name for `onClick`; folded by the primitive, one call per gesture. */
-  onAction?: (value: string) => void;
   /** Replace the toolbar's element. It receives the part's props and state. */
   render?: HeadlessPartRender<PrimitiveToolbarState>;
   /** The toolbar's element. */
@@ -61,7 +59,6 @@ const OPTION_KEYS = [
   "label",
   "items",
   "onClick",
-  "onAction",
   "render",
   "ref",
   "controller",
@@ -148,7 +145,6 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
     ...(local.label === undefined ? {} : { label: local.label }),
     ...(local.items === undefined ? {} : { items: local.items }),
     ...(local.onClick === undefined ? {} : { onClick: local.onClick }),
-    ...(local.onAction === undefined ? {} : { onAction: local.onAction }),
   });
 
   const handle = usePrimitive(toolbarPrimitive, options);

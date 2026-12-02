@@ -16,7 +16,7 @@ function Example() {
     <div data-slot="stack">
       <Field>
         <FieldLabel>Title</FieldLabel>
-        <Input value={title} onValueChange={(value) => setTitle(value)} />
+        <Input value={title} onChange={(value) => setTitle(value)} />
       </Field>
       <div data-slot="row">
         <Button

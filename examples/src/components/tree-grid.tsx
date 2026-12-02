@@ -122,7 +122,7 @@ export const doc: ComponentDoc = {
   ],
   notes: [
     "The first column is never data: it always renders the twisty and the label, and a cell on column[0] is ignored. Columns after it take cell(item) and render an empty cell when that is absent rather than inventing a value.",
-    "Expansion and selection are the host's when expanded or selected is passed, and the grid keeps its own copy otherwise. onExpandedChange and onSelectionChange are reported in both modes, so a host can log them without controlling anything.",
+    "Expansion and selection are the host's when expanded or selected is passed, and the grid keeps its own copy otherwise. onExpandedChange and onChange are reported in both modes, so a host can log them without controlling anything.",
     "There is no sorting here. The table has sortedBy, sortDirection and onSortChange; this component's props give it none of them, so a sortable header would be a button that reports nothing. Header cells are static and carry data-kind and data-align for the host's stylesheet.",
     "The twisty is a real button with its own aria-expanded and aria-label, but tabindex=-1: the row is the tab stop, so a keyboard user visits one row per stop and opens it with ArrowRight or Enter.",
     "A disabled row is announced, is skipped by arrow keys, cannot be expanded, selected or activated, and — because disabled inherits — neither can its subtree. That is why the disabled branch is shown expanded: its children exist and are announced as unusable.",
@@ -148,7 +148,7 @@ export const doc: ComponentDoc = {
               defaultExpanded={["src", "components"]}
               selection="single"
               selected={selected}
-              onSelectionChange={(ids) => setSelected(ids)}
+              onChange={(ids) => setSelected(ids)}
             />
             <p className="muted" data-log>
               selected: {selected.length === 0 ? "none" : selected.join(", ")}
@@ -205,7 +205,7 @@ export const doc: ComponentDoc = {
               defaultExpanded={["src"]}
               selection="multiple"
               selected={selected}
-              onSelectionChange={(ids) => setSelected(ids)}
+              onChange={(ids) => setSelected(ids)}
             />
             <p className="muted" data-log>
               {selected.length} selected: {selected.length === 0 ? "none" : selected.join(", ")}
@@ -229,7 +229,7 @@ export const doc: ComponentDoc = {
               items={locked}
               selection="single"
               selected={selected}
-              onSelectionChange={(ids) => setSelected(ids)}
+              onChange={(ids) => setSelected(ids)}
             />
             <p className="muted" data-log>
               selected: {selected.length === 0 ? "none" : selected.join(", ")}

@@ -6,7 +6,7 @@
 export { default as PartsRoot } from "./parts-root.svelte";
 export { default as PartsPart } from "./parts-part.svelte";
 export { default as Icon, type IconProps } from "./icon.svelte";
-export type { LowercaseEvents, PrimitiveProps } from "./props.js";
+export type { PrimitiveProps } from "./props.js";
 
 export {
   default as Accordion,
@@ -176,7 +176,6 @@ export {
   query,
   registerAgentComponent,
   registerAgentTools,
-  registerTools,
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,

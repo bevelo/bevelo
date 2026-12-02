@@ -42,7 +42,7 @@ function Example() {
       <ImageCropper
         aria-label="Photo"
         src={photo}
-        aspectRatio={aspectRatio}
+        aspect={aspectRatio}
       >
         <ImageCropperViewport>
           <ImageCropperImage alt="Mountains at sunset" />

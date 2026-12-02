@@ -24,7 +24,7 @@ function Example() {
       <FieldLabel>New password</FieldLabel>
       <PasswordInput
         value={value}
-        onValueChange={(next) => setValue(next)}
+        onChange={(next) => setValue(next)}
         autoComplete="new-password"
       >
         <PasswordInputControl />

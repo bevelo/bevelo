@@ -164,12 +164,12 @@ const page = Number(searchParams.get("page") ?? 1)
 
 ## Controlled
 
-Pass `page` and `onPageChange` to control the pagination.
+Pass `page` and `onChange` to control the pagination.
 
 ```tsx
 const [page, setPage] = React.useState(1)
 
-<Pagination aria-label="Pagination" pageCount={10} page={page} onPageChange={setPage}>
+<Pagination aria-label="Pagination" pageCount={10} page={page} onChange={setPage}>
   ...
 </Pagination>
 ```

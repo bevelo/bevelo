@@ -9,7 +9,7 @@ DatePicker is a text field with a calendar popup — type a date or pick one fro
 
 ## Usage
 
-`value`/`defaultValue` hold the `CivilDate`, `onValueChange` reports it (or `undefined` when cleared). `min`/`max` bound the pickable range, `presets` add shortcut buttons ("Today", "Next week"), `clearable` adds a clear button, `open`/`defaultOpen`/`onOpenChange` manage the popup, `locale` and `weekStartsOn` localize, `today` marks today, `hint` adds helper text, and `label` names the field.
+`value`/`defaultValue` hold the `CivilDate`, `@change` reports it (or `undefined` when cleared). `min`/`max` bound the pickable range, `presets` add shortcut buttons ("Today", "Next week"), `clearable` adds a clear button, `open`/`defaultOpen`/`@open-change` manage the popup, `locale` and `weekStartsOn` localize, `today` marks today, `hint` adds helper text, and `label` names the field.
 
 ```vue
 <DatePicker

@@ -46,7 +46,6 @@ export type CheckboxProps = {
   /** Render `button[role=checkbox]` instead of the native input. */
   renderAsButton?: boolean;
   onChange?: (checked: boolean) => void;
-  onCheckedChange?: (checked: boolean) => void;
   /**
    * Custom content for the drawn mark. Solid nodes render as they are; a
    * `Child[]` (the description list a `@bevelo/icons` icon returns) is converted
@@ -80,7 +79,6 @@ const OPTION_KEYS = [
   "renderAsButton",
   "indicator",
   "onChange",
-  "onCheckedChange",
   "render",
 ] as const;
 
@@ -110,7 +108,6 @@ export function Checkbox(props: CheckboxProps): JSX.Element {
     renderAsButton: local.renderAsButton === true,
     indicator: local.indicator !== undefined,
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onCheckedChange === undefined ? {} : { onCheckedChange: local.onCheckedChange }),
   });
 
   const handle = usePrimitive(checkboxPrimitive, options);

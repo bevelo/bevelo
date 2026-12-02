@@ -75,8 +75,6 @@ export type PrimitiveCheckboxGroupOptions = {
   disabled?: boolean;
   /** Reports the next chosen list; the host owns what follows. */
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (ids: string[]) => void;
 };
 
 export type PrimitiveCheckboxGroupState = {
@@ -143,10 +141,8 @@ export const checkboxGroupPrimitive = definePrimitive<
     orientation: "string",
     disabled: "boolean",
     onChange: "callback",
-    onValueChange: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
     const items = options.items ?? [];
     const selected = orderIds(items, options.value ?? options.defaultValue ?? []);

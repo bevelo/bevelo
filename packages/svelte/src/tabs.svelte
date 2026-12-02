@@ -40,7 +40,7 @@
   const split = $derived(splitOptions(tabsPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(tabsPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onValueChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       value,
@@ -56,7 +56,6 @@
         value = next;
         report?.(next);
       },
-      onValueChange: undefined,
     };
   }, _uid);
 

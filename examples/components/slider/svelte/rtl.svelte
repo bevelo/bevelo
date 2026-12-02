@@ -16,6 +16,6 @@
 </script>
 
 <div dir="rtl" class="stack">
-  <Slider label="Volume" value={value} step={10} onValueChange={changed} />
+  <Slider label="Volume" value={value} step={10} onChange={changed} />
   <p data-log>value: {value}</p>
 </div>

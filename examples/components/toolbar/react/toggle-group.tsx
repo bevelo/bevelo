@@ -30,7 +30,7 @@ function Example() {
       <ToggleGroup
         defaultValue={["left"]}
         aria-label="Alignment"
-        onValueChange={([value]) => log(`Align ${value}`)}
+        onChange={([value]) => log(`Align ${value}`)}
       >
         {alignments.map(({ value, label, icon: Icon }) => (
           <Toggle key={value} value={value} aria-label={label}>
@@ -43,7 +43,7 @@ function Example() {
       <ToolbarSeparator />
       <ToggleGroup
         aria-label="List"
-        onValueChange={([value]) =>
+        onChange={([value]) =>
           log(lists.find((list) => list.value === value)?.label ?? "No list")
         }
       >

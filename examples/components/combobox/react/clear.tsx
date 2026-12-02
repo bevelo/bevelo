@@ -36,7 +36,7 @@ function Example() {
   return (
     <Combobox
       value={value}
-      onValueChange={(next) => {
+      onChange={(next) => {
         const val = typeof next === "string" ? next : null
         setValue(val)
         log(`${val ? frameworkLabel(val) : "Cleared"}`)

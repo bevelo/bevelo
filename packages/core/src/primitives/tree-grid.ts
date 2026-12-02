@@ -77,8 +77,6 @@ export type PrimitiveTreeGridOptions = {
   onExpandedChange?: (ids: string[]) => void;
   /** Reports the next selected ids; the host owns what follows. */
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onSelectionChange?: (ids: string[]) => void;
   /** Adapter-owned probe deciding whether a press input belongs to the row. */
   pressBelongsToRow?: (input: unknown) => boolean;
 };
@@ -391,11 +389,9 @@ export const treeGridPrimitive = definePrimitive<
     indent: "number",
     onExpandedChange: "callback",
     onChange: "callback",
-    onSelectionChange: "callback",
     pressBelongsToRow: "callback",
   },
   controlled: ["expanded", "selected"],
-  aliasedAs: { onChange: ["onSelectionChange"] },
   state: (options) => ({
     expanded:
       options.expanded ??

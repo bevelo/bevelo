@@ -9,7 +9,7 @@ Tooltip is a short label shown on hover or focus, anchored to the element it des
 
 ## Usage
 
-`label` is the bubble's text, `anchor` returns the element it positions against, `open`/`defaultOpen` control the state, and `onOpenChange` reports changes. `delayDuration` is the open delay (default 400ms), `closeDelay` the close delay (default 100ms), `placement` picks the side, and `id` sets the panel id the anchor references. In React, `Tooltip`/`TooltipTrigger`/`TooltipContent` is the compound API that wires pointer and focus itself.
+`label` is the bubble's text, `anchor` returns the element it positions against, `open`/`defaultOpen` control the state, and `@open-change` reports changes. `delayDuration` is the open delay (default 400ms), `closeDelay` the close delay (default 100ms), `placement` picks the side, and `id` sets the panel id the anchor references. In React, `Tooltip`/`TooltipTrigger`/`TooltipContent` is the compound API that wires pointer and focus itself.
 
 ```vue
 <button
@@ -43,7 +43,7 @@ A tooltip describes; it does not name. The trigger keeps its own accessible name
   caption={"delayDuration and closeDelay are props, not constants: setting both to zero opens and closes immediately. placement=\"right\" is a preference that flips when the viewport has no room."} />
 
 <ComponentExample name="tooltip/controlled"
-  caption={"open puts the host in charge. The host button opens it without a pointer, and Escape reports a close through onOpenChange so the host can apply it."} />
+  caption={"open puts the host in charge. The host button opens it without a pointer, and Escape reports a close through @open-change so the host can apply it."} />
 
 <ComponentExample name="tooltip/open-at-mount"
   caption={"defaultOpen opens the uncontrollable tooltip with no gesture, which is what a documentation page needs to show a state. The panel still waits for the anchor to exist before it takes a placement."} />

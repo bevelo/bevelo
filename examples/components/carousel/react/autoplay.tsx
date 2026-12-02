@@ -27,7 +27,7 @@ function Example() {
     <Carousel
       aria-label="Photos"
       defaultPlaying
-      interval={4000}
+      autoplayMs={4000}
       onPlayingChange={(playing, details) =>
         log(`${playing ? "Playing" : "Stopped"} (${details.reason})`)
       }

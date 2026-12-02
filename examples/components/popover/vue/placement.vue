@@ -28,13 +28,12 @@
       <button ref="trigger" type="button" @click="open = true">Open upwards</button>
     </div>
     <Popover
-      :open="open"
+      v-model="open"
       placement="top"
       :offset="16"
       label="Above the trigger"
       :anchor="anchor"
       :children="body"
-      @open-change="(next: boolean) => (open = next)"
     />
   </div>
 </template>

@@ -46,7 +46,6 @@ const OPTION_KEYS = [
   "items",
   "id",
   "onChange",
-  "onValueChange",
   "render",
   "ref",
 ] as const;
@@ -76,8 +75,6 @@ export type AccordionProps = {
   id?: string;
   /** Reports the next open set; the host owns what follows. */
   onChange?: (values: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (values: string[]) => void;
   class?: string;
   className?: string;
   style?: JSX.CSSProperties | string;
@@ -147,7 +144,6 @@ export function Accordion(props: AccordionProps): JSX.Element {
     items: local.items ?? EMPTY_ITEMS,
     ...(local.id === undefined ? {} : { id: local.id }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
   });
 
   const handle = usePrimitive(accordionPrimitive, options);

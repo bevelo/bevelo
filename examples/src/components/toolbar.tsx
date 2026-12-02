@@ -60,7 +60,7 @@ export const doc: ComponentDoc = {
     { keys: "End", does: "Moves to the last enabled button." },
     {
       keys: "Enter",
-      does: "Activates the focused button, reported through onAction.",
+      does: "Activates the focused button, reported through onClick.",
     },
     { keys: "Space", does: "Activates the focused button." },
   ],
@@ -85,7 +85,7 @@ export const doc: ComponentDoc = {
         const [log, setLog] = useState("nothing activated");
         return (
           <div className="stack">
-            <Toolbar label="Clipboard" items={clipboard} onAction={setLog} />
+            <Toolbar label="Clipboard" items={clipboard} onClick={setLog} />
             <p className="muted" data-log>
               last action: {log}
             </p>
@@ -106,7 +106,7 @@ export const doc: ComponentDoc = {
               label="History"
               orientation="vertical"
               items={history}
-              onAction={setLog}
+              onClick={setLog}
             />
             <p className="muted" data-log>
               last action: {log}
@@ -124,7 +124,7 @@ export const doc: ComponentDoc = {
         const [log, setLog] = useState("nothing activated");
         return (
           <div className="stack">
-            <Toolbar label="Clipboard" items={clipboard} disabled onAction={setLog} />
+            <Toolbar label="Clipboard" items={clipboard} disabled onClick={setLog} />
             <p className="muted" data-log>
               last action: {log}
             </p>
@@ -141,7 +141,7 @@ export const doc: ComponentDoc = {
         const [log, setLog] = useState("nothing activated");
         return (
           <div className="stack">
-            <Toolbar label="Zoom and history" items={iconItems} onAction={setLog} />
+            <Toolbar label="Zoom and history" items={iconItems} onClick={setLog} />
             <p className="muted" data-log>
               last action: {log}
             </p>

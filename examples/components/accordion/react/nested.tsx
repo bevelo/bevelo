@@ -67,7 +67,7 @@ function Example() {
           </AccordionHeader>
           <AccordionPanel>
             {section.topics ? (
-              <Accordion multiple>
+              <Accordion type="multiple">
                 {section.topics.map((topic) => (
                   <AccordionItem key={topic.value} value={topic.value}>
                     <AccordionHeader render={<h4 />}>

@@ -57,7 +57,7 @@ function Example() {
         </button>
       </div>
       <div data-slot="scroll">
-        <Accordion multiple controller={syllabus}>
+        <Accordion type="multiple" controller={syllabus}>
           {weeks.map((week) => (
             <Week key={week.value} week={week} />
           ))}

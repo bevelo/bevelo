@@ -63,7 +63,7 @@ export const TokenInput = defineComponent({
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key.startsWith("onTokens") || key.startsWith("onInput") || key === "onChange" || key === "onQueryChange") continue;
+        if (key === "onInput" || key === "onChange" || key === "onQueryChange") continue;
         host[key] = value;
       }
       return renderPart(handle, "root", host, [

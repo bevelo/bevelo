@@ -24,7 +24,7 @@ function Example() {
       <Rating
         aria-label="Rating"
         value={value}
-        onValueChange={(next) => {
+        onChange={(next) => {
           setValue(next)
           log(`value: ${next}`)
         }}

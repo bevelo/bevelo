@@ -21,6 +21,6 @@
 </script>
 
 <div class="stack">
-  <SegmentedControl label="Range" defaultValue="week" {items} onValueChange={changed} />
+  <SegmentedControl label="Range" defaultValue="week" {items} onChange={changed} />
   <p data-log>selected: {log}</p>
 </div>

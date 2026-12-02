@@ -7,7 +7,7 @@ export const doc: ComponentDoc = {
   name: "button",
   title: "Button",
   description:
-    "A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. A promise returned from onPress turns the button pending and refuses further presses until it settles.",
+    "A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. A promise returned from onClick turns the button pending and refuses further presses until it settles.",
   spec: "APG: Button",
   keyboard: [
     {
@@ -20,7 +20,7 @@ export const doc: ComponentDoc = {
     },
   ],
   notes: [
-    "onPress receives the event and a details object whose source is mouse, keyboard or programmatic. A returned promise makes the button pending: aria-busy, data-state=pending, and presses are refused by the state machine rather than by a guard in the handler.",
+    "onClick receives the event and a details object whose source is mouse, keyboard or programmatic. A returned promise makes the button pending: aria-busy, data-state=pending, and presses are refused by the state machine rather than by a guard in the handler.",
     "A rejected promise returns the button to idle. The error is held on the instance api (error), not rendered or announced.",
     "type defaults to button, unlike HTML, so a button inside a form does not submit unless it asks to.",
     "preventDefault on Enter and Space is what stops the native click from firing twice, but it also means type=submit does not submit a form on a key press; a pointer press does.",
@@ -102,7 +102,7 @@ export const doc: ComponentDoc = {
       id: "button-on-click",
       title: "The React event name",
       description:
-        "onClick is the React spelling of onPress. The adapter feeds it to the component's own callback, so the handler receives the same event and details object, and the log shows which source the press came from.",
+        "onClick is the React spelling of onClick. The adapter feeds it to the component's own callback, so the handler receives the same event and details object, and the log shows which source the press came from.",
       render() {
         const [log, setLog] = useState("nothing pressed yet");
         return (

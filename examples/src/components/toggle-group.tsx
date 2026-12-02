@@ -56,7 +56,7 @@ export const doc: ComponentDoc = {
     "One button carries tabindex=0: the one the user last moved to while it is still reachable, otherwise a pressed one, otherwise the first enabled one.",
     "disabled removes the tab stop entirely (every button is aria-disabled); an individually disabled item is skipped by the arrows and cannot be pressed.",
     "label becomes the group's accessible name. An item's icon is rendered before its label and hidden from assistive technology, so the label stays the accessible name — an icon-only item therefore needs a label.",
-    "Passing value makes the group controlled; onValueChange reports the next list and the host owns what follows. The instance API also exposes values() and toggle(value).",
+    "Passing value makes the group controlled; onChange reports the next list and the host owns what follows. The instance API also exposes values() and toggle(value).",
   ],
   examples: [
     {
@@ -72,7 +72,7 @@ export const doc: ComponentDoc = {
               label="Text formatting"
               items={formatting}
               defaultValue={["bold"]}
-              onValueChange={(values) =>
+              onChange={(values) =>
                 setLog(values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed")
               }
             />
@@ -97,7 +97,7 @@ export const doc: ComponentDoc = {
               type="multiple"
               items={formatting}
               defaultValue={["bold", "underline"]}
-              onValueChange={(values) =>
+              onChange={(values) =>
                 setLog(values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed")
               }
             />
@@ -143,7 +143,7 @@ export const doc: ComponentDoc = {
               label="Controlled formatting"
               items={formatting}
               value={pressed}
-              onValueChange={setPressed}
+              onChange={setPressed}
             />
             <div className="row">
               <button type="button" onClick={() => setPressed([])}>

@@ -132,7 +132,7 @@ Set `focusableWhenDisabled` to keep a disabled toggle focusable. It uses `aria-d
 
 ## Controlled
 
-Pass `pressed` and update it in `onPressedChange`. Call `details.cancel()` in the callback to keep the current state. A [controller](#toggle-controller) from `createToggleController()` presses the toggle from anywhere, such as a keyboard shortcut. Create one controller per mounted toggle.
+Pass `pressed` and update it in `onChange`. Call `details.cancel()` in the callback to keep the current state. A [controller](#toggle-controller) from `createToggleController()` presses the toggle from anywhere, such as a keyboard shortcut. Create one controller per mounted toggle.
 
 ```tsx
 "use client"
@@ -154,7 +154,7 @@ function StarButton() {
       <Toggle
         aria-label="Star"
         pressed={starred}
-        onPressedChange={setStarred}
+        onChange={setStarred}
         controller={star}
       >
         <ToggleIcon>
@@ -175,7 +175,7 @@ The callback receives the new state and `details`, whose `reason` is `"press"` o
 
 ## Controlled Group
 
-Pass `value` and update it in `onValueChange` to own the group's value, or to show it somewhere else. A toggle's own `onPressedChange` runs before the group's, and calling `details.cancel()` in either cancels the change. A [controller](#togglegroup-controller) from `createToggleGroupController()` changes the value from anywhere: `setValue([])` clears it.
+Pass `value` and update it in `onChange` to own the group's value, or to show it somewhere else. A toggle's own `onChange` runs before the group's, and calling `details.cancel()` in either cancels the change. A [controller](#togglegroup-controller) from `createToggleGroupController()` changes the value from anywhere: `setValue([])` clears it.
 
 ```tsx
 "use client"
@@ -197,7 +197,7 @@ function Formatting() {
         multiple
         aria-label="Text formatting"
         value={formats}
-        onValueChange={setFormats}
+        onChange={setFormats}
         controller={editor}
       >
         <Toggle value="bold">Bold</Toggle>

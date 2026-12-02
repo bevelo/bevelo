@@ -21,7 +21,7 @@ export function Example() {
         label="Permissions"
         items={permissions}
         value={value()}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <div class="row">
         <button type="button" onClick={() => setValue(permissions.map((item) => item.id))}>

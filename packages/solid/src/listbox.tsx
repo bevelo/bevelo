@@ -57,8 +57,6 @@ export interface ListboxProps {
   options?: readonly ListboxOption[] | undefined;
   indicator?: boolean | undefined;
   onChange?: ValueChange | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ValueChange | undefined;
   id?: string | undefined;
   class?: string | undefined;
   /** The React spelling, accepted for hosts porting a wrapper. */
@@ -90,7 +88,6 @@ const OWNED = [
   "options",
   "indicator",
   "onChange",
-  "onValueChange",
   "id",
   "render",
   "ref",
@@ -171,9 +168,7 @@ export function Listbox(props: ListboxProps): JSX.Element {
     label: local.label ?? "",
     options: local.options ?? EMPTY_OPTIONS,
     indicator: local.indicator === true,
-    // Both names go in; the kernel folds the alias and calls it once.
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
     ...(local.id === undefined ? {} : { id: local.id }),
   }));
 

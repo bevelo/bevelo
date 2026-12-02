@@ -24,7 +24,7 @@ Conditional parts need their prop set to exist at all — `card` renders `title`
 
 ## Your element, their contract
 
-A part renders the element the component chose for it — or the tag you pass as `as` — with your props and its children as content. The part's own contract (role, `aria-*`, `data-*`, listeners) is projected onto that element and kept current as state changes; because Solid's props proxy is read per prop, contract updates flow through the projection rather than re-rendering your JSX.
+A part renders the element the component chose for it — or the tag you pass as `tag` — with your props and its children as content. The part's own contract (role, `aria-*`, `data-*`, listeners) is projected onto that element and kept current as state changes; because Solid's props proxy is read per prop, contract updates flow through the projection rather than re-rendering your JSX.
 
 Two limits to know:
 

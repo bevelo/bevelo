@@ -92,19 +92,6 @@ describe("switch primitive", () => {
     expect(rootOf(instance).attrs["aria-checked"]).toBe("true");
   });
 
-  it("folds the older callback name onto onChange", () => {
-    const onChange = vi.fn();
-    const onCheckedChange = vi.fn();
-    const both = switchPrimitive({ onChange, onCheckedChange });
-    both.emit("onCheckedChange", true);
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onCheckedChange).not.toHaveBeenCalled();
-
-    const aliasOnly = switchPrimitive({ onCheckedChange });
-    aliasOnly.api.toggle();
-    expect(onCheckedChange).toHaveBeenCalledWith(true);
-  });
-
   it("reports a controlled change without writing it", () => {
     const onChange = vi.fn();
     const instance = switchPrimitive({ checked: false, onChange });

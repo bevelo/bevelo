@@ -61,13 +61,10 @@ describe("attached-tabs primitive: selection", () => {
 
   it("reports a selection once and ignores unknown or disabled values", () => {
     const onChange = vi.fn();
-    const onValueChange = vi.fn();
-    const instance = mount({ onChange, onValueChange });
+    const instance = mount({ onChange });
     instance.api.select("two");
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenLastCalledWith("two");
-    // Both names passed: the canonical one wins and the gesture is one call.
-    expect(onValueChange).not.toHaveBeenCalled();
     // Already selected: a press is not a report.
     instance.api.select("one");
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -84,13 +81,6 @@ describe("attached-tabs primitive: selection", () => {
     disabled.api.select("two");
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(disabled.api.selectedValue()).toBe("one");
-  });
-
-  it("folds the older onChange name", () => {
-    const onValueChange = vi.fn();
-    mount({ onValueChange }).api.select("two");
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).toHaveBeenLastCalledWith("two");
   });
 
   it("takes the new selection from the markup the bridge writes", () => {

@@ -9,7 +9,7 @@ Alert is a message attached to a surface: information, success, a warning, or so
 
 ## Usage
 
-`variant` picks the severity and its announcement. `title` is the one-line message, `description` the detail, `leading` optional content before the text, and `children` anything richer. `dismissible` adds a close button labelled by `closeLabel` that reports through `onDismiss` — the alert does not remove itself; the host decides what dismissal means.
+`variant` picks the severity and its announcement. `title` is the one-line message, `description` the detail, `leading` optional content before the text, and `children` anything richer. `dismissible` adds a close button labelled by `closeLabel` that reports through `@dismiss` — the alert does not remove itself; the host decides what dismissal means.
 
 Severity is not decoration: use `warning` for something the user should notice but that did not fail, and `destructive` only for an actual failure — it interrupts, so reserve it.
 

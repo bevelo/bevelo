@@ -28,7 +28,7 @@ function Example() {
       <PasswordInput
         value={password}
         autoComplete="new-password"
-        onValueChange={(value) => setPassword(value)}
+        onChange={(value) => setPassword(value)}
       >
         <PasswordInputControl />
         <PasswordInputToggle aria-label="Show password">

@@ -58,7 +58,7 @@ function Example() {
         <DialogContent>
           <DialogTitle>Command palette</DialogTitle>
           <Command
-            onAction={(value) => {
+            onRun={(value) => {
               log(`Ran ${value}`)
               setOpen(false)
             }}

@@ -24,7 +24,7 @@ export function Example() {
         multiple
         options={toppings}
         placeholder="Choose toppings"
-        onValueChange={(value) =>
+        onChange={(value) =>
           setLog(Array.isArray(value) && value.length > 0 ? value.join(", ") : "nothing chosen")
         }
       />

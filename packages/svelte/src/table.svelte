@@ -53,7 +53,7 @@
   const split = $derived(splitOptions(tablePrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(tablePrimitive, () => {
-    const reportSelection = split.options.onChange ?? split.options.onSelectionChange;
+    const reportSelection = split.options.onChange;
     const reportSort = split.options.onSortChange;
     return {
       ...split.options,
@@ -64,7 +64,6 @@
         selected = ids;
         reportSelection?.(ids);
       },
-      onSelectionChange: undefined,
       onSortChange: (sort) => {
         sortedBy = sort?.id ?? "";
         sortDirection = sort?.direction;

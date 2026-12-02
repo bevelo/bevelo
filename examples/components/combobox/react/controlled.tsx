@@ -54,13 +54,13 @@ function Example() {
       </div>
       <Combobox
         value={value}
-        onValueChange={(next) => {
+        onChange={(next) => {
           const val = typeof next === "string" ? next : null
           setValue(val)
           log(`value: ${val}`)
         }}
-        query={query}
-        onQueryChange={(next) => {
+        inputValue={query}
+        onInput={(next) => {
           setQuery(next)
           log(`query: “${next}”`)
         }}

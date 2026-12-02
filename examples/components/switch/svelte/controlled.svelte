@@ -16,7 +16,7 @@
 </script>
 
 <div class="stack">
-  <Switch label="Send anonymous usage data" checked={checked} onCheckedChange={changed} />
+  <Switch label="Send anonymous usage data" checked={checked} onChange={changed} />
   <p data-log>host state: checked={String(checked)}</p>
   <button type="button" onclick={() => (checked = true)}>Turn on from the host</button>
 </div>

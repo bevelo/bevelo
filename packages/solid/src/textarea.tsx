@@ -56,7 +56,6 @@ export type TextareaProps = {
   /** Accessible name of the clear button. */
   clearLabel?: string;
   onChange?: (value: string) => void;
-  onValueChange?: (value: string) => void;
   onEnter?: (value: string) => void;
   onClear?: () => void;
   /** Solid's class spelling. */
@@ -97,7 +96,6 @@ const OWNED = [
   "clearable",
   "clearLabel",
   "onChange",
-  "onValueChange",
   "onEnter",
   "onClear",
   "render",
@@ -132,7 +130,6 @@ export function Textarea(props: TextareaProps): JSX.Element {
     clearable: local.clearable === true,
     clearLabel: local.clearLabel ?? "Clear",
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
     ...(local.onEnter === undefined ? {} : { onEnter: local.onEnter }),
     ...(local.onClear === undefined ? {} : { onClear: local.onClear }),
   }));

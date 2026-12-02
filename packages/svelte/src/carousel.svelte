@@ -70,7 +70,7 @@
   const split = $derived(splitOptions(carouselPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(carouselPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onIndexChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       childCount: split.options.childCount ?? children?.length,
@@ -80,7 +80,6 @@
         index = next;
         report?.(next);
       },
-      onIndexChange: undefined,
     };
   }, _uid);
 

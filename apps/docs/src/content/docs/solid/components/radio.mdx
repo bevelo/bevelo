@@ -13,14 +13,14 @@ Web components do not ship a radio element yet; the snippets below cover React, 
 
 ## Usage
 
-`items` is the list — `{ value, label }` rows with optional `disabled`, `icon` and `description`. `label` names the group, `defaultValue` seeds it, and `onValueChange` reports the chosen value.
+`items` is the list — `{ value, label }` rows with optional `disabled`, `icon` and `description`. `label` names the group, `defaultValue` seeds it, and `onChange` reports the chosen value.
 
 ```tsx
 <Radio
   label="Plan"
   items={plans}
   defaultValue="standard"
-  onValueChange={(value) => console.log(value)}
+  onChange={(value) => console.log(value)}
 />
 ```
 
@@ -37,12 +37,12 @@ Tab enters the group at the checked radio, or at the first enabled one when noth
 
 ## Controlled
 
-A present `value` makes the group controlled: arrows still move focus and report through `onValueChange`, but the check mark only moves when the host writes `value` back. `defaultValue` seeds the uncontrolled case.
+A present `value` makes the group controlled: arrows still move focus and report through `onChange`, but the check mark only moves when the host writes `value` back. `defaultValue` seeds the uncontrolled case.
 
 ```tsx
 const [value, setValue] = createSignal("standard");
 
-<Radio label="Plan" items={plans} value={value()} onValueChange={setValue} />
+<Radio label="Plan" items={plans} value={value()} onChange={setValue} />
 ```
 
 <ComponentExample name="radio/controlled"

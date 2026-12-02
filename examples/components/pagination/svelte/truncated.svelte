@@ -16,7 +16,7 @@
 </script>
 
 <div class="stack">
-  <Pagination {page} pageCount={24} onPageChange={changed} />
+  <Pagination {page} pageCount={24} onChange={changed} />
   <p class="muted">
     siblingCount defaults to 1; the range is a pure function of page, pageCount and
     siblingCount.

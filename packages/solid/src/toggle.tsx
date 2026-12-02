@@ -2,8 +2,7 @@
 //
 // One native button, `aria-pressed`, and the native activation path: Enter and
 // Space already produce the click, so there is no key handler to double-toggle.
-// `onChange` is the canonical event name; the older `onPressedChange` is folded
-// by the kernel, so a host writes either and gets one call per gesture.
+// `onChange` is reported once per gesture.
 //
 // The icon is content, not behaviour: it is placed in the primitive's icon part
 // when given, and `aria-hidden` is set by the primitive whenever something else
@@ -37,8 +36,6 @@ export type ToggleProps = {
   icon?: JSX.Element | readonly Child[];
   /** Reports the next value; the host owns what follows. */
   onChange?: (pressed: boolean) => void;
-  /** Older name for `onChange`; core folds the pair. */
-  onPressedChange?: (pressed: boolean) => void;
   ref?: (element: Element) => void;
 };
 
@@ -50,7 +47,6 @@ const OPTION_NAMES = [
   "ariaLabel",
   "labelledBy",
   "onChange",
-  "onPressedChange",
 ] as const;
 
 /** Whether the toggle was given an icon at all. */

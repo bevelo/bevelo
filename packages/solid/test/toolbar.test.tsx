@@ -76,17 +76,12 @@ describe("Solid Toolbar", () => {
     expect(tabbable(root)[0]?.getAttribute("data-value")).toBe("bold");
   });
 
-  it("reports a click and the older onAction name", () => {
+  it("reports a click", () => {
     const onClick = vi.fn();
     const view = renderView(() => <Toolbar items={items} onClick={onClick} />);
     const root = rootOf(view);
     byValue(root, "italic")?.click();
     expect(onClick).toHaveBeenLastCalledWith("italic");
-
-    const aliasOnly = vi.fn();
-    const aliased = renderView(() => <Toolbar items={items} onAction={aliasOnly} />);
-    byValue(rootOf(aliased), "bold")?.click();
-    expect(aliasOnly).toHaveBeenLastCalledWith("bold");
     view.remove();
   });
 

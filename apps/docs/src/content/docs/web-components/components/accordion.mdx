@@ -9,7 +9,7 @@ Accordion is a vertical stack of disclosures sharing one open set and one roving
 
 ## Usage
 
-`items` is the section list — `{ value, label }` rows with optional `disabled` and `content`. `defaultValue` seeds the open set, `type` picks `"single"` or `"multiple"`, and `onValueChange` reports the next set of open values.
+`items` is the section list — `{ value, label }` rows with optional `disabled` and `content`. `defaultValue` seeds the open set, `type` picks `"single"` or `"multiple"`, and `onChange` reports the next set of open values.
 
 ```ts
 import { UiAccordionElement } from "@bevelo/web/elements/accordion";
@@ -30,7 +30,7 @@ root.append(accordion);
 
 ## One Open Set
 
-The open set is a value, not an interaction mode: `value` makes it controlled, `defaultValue` the uncontrolled copy, and `onValueChange` reports the next set either way — in single mode the set is normalised to its first value. `collapsible` decides whether the last open item may close (true) or one must always stay open.
+The open set is a value, not an interaction mode: `value` makes it controlled, `defaultValue` the uncontrolled copy, and `onChange` reports the next set either way — in single mode the set is normalised to its first value. `collapsible` decides whether the last open item may close (true) or one must always stay open.
 
 `type="multiple"` keeps a set instead of one.
 

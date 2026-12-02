@@ -9,14 +9,14 @@ Textarea is a multi-line text field with the input component's contract: an opti
 
 ## Usage
 
-`label` becomes `aria-label` on the control — it is not rendered, and a placeholder is not a substitute for it, so a host that shows a visible label must draw it (with [`Field`](/docs/components/field) or by hand). `rows` and `cols` size the box, `resize` picks the CSS resize behaviour, and `onValueChange` reports every edit.
+`label` becomes `aria-label` on the control — it is not rendered, and a placeholder is not a substitute for it, so a host that shows a visible label must draw it (with [`Field`](/docs/components/field) or by hand). `rows` and `cols` size the box, `resize` picks the CSS resize behaviour, and `onChange` reports every edit.
 
 ```tsx
 <Textarea
   label="Release notes"
   placeholder="What changed?"
   rows={4}
-  onValueChange={(value) => console.log(value)}
+  onChange={(value) => console.log(value)}
   onEnter={(value) => console.log("enter with", value.length, "characters")}
 />
 ```
@@ -26,7 +26,7 @@ Textarea is a multi-line text field with the input component's contract: an opti
 
 ## Value, Counter and Clear
 
-Uncontrolled unless `value` is passed; a controlled textarea whose host ignores `onValueChange` snaps back to the prop before the rejected character is painted. The value is a DOM property, never an attribute, which is what keeps the caret where the user left it.
+Uncontrolled unless `value` is passed; a controlled textarea whose host ignores `onChange` snaps back to the prop before the rejected character is painted. The value is a DOM property, never an attribute, which is what keeps the caret where the user left it.
 
 `showCount` adds an `aria-live="polite"` counter that takes `data-over` when the value exceeds `maxLength` — typing is capped by the native `maxlength`, so the over state is reached by a value a host supplies. `clearable` adds the same clear button and Escape-to-clear as [Input](/docs/components/input): Escape clears only when the field is editable and not already empty.
 

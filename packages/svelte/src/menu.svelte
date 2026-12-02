@@ -53,8 +53,8 @@
   import Describe from "./describe.svelte";
 
   let {
-    open = $bindable(), side, align, sideOffset, alignOffset, collisionPadding,
-    collisionBoundary, arrow, arrowPadding, controller, item, checkmark = "✓",
+    open = $bindable(), side, align, offset, alignOffset, padding,
+    boundary, arrow, arrowPadding, controller, item, checkmark = "✓",
     radioMark = "•", submenuArrow = "›", ...rest
   }: MenuProps = $props();
 
@@ -65,10 +65,10 @@
       placement: split.options.placement,
       side,
       align,
-      sideOffset,
+      offset,
       alignOffset,
-      collisionPadding,
-      collisionBoundary,
+      padding,
+      boundary,
       defaultPlacement: "bottom-start",
     }),
   );

@@ -144,9 +144,9 @@ The open trigger reports `aria-disabled="true"` because pressing it leaves its p
 
 ## Controlled
 
-Use `value` and `onValueChange` to own the open items. [State and Events](../state-and-events) covers the shared pattern.
+Use `value` and `onChange` to own the open items. [State and Events](../state-and-events) covers the shared pattern.
 
-To refuse a change, leave your state as it is in `onValueChange`.
+To refuse a change, leave your state as it is in `onChange`.
 
 <ComponentExample
   name="accordion/controlled"
@@ -266,7 +266,7 @@ function saveOpenItems(value: string[]) {
 }
 ```
 
-Call this from `onValueChange` after updating your state. If your app already has a router, use its navigation API instead.
+Call this from `onChange` after updating your state. If your app already has a router, use its navigation API instead.
 
 ## Custom Rendering
 

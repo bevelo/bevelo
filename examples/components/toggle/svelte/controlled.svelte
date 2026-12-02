@@ -16,7 +16,7 @@
 </script>
 
 <div class="stack">
-  <Toggle label="Show outlines" {pressed} onPressedChange={changed} />
+  <Toggle label="Show outlines" {pressed} onChange={changed} />
   <p data-log>host state: pressed={String(pressed)}</p>
   <button type="button" onclick={() => (pressed = !pressed)}>Change it from the host</button>
 </div>

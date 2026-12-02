@@ -331,7 +331,7 @@ function OTPDemo() {
       <OTPInput
         length={6}
         value={value}
-        onValueChange={setValue}
+        onChange={setValue}
         aria-label="Verification code"
         className="grid w-full grid-cols-[1fr_2rem_1fr] items-center"
       >
@@ -375,7 +375,7 @@ function RatingDemo() {
       <Rating
         aria-label="Your stay"
         value={value}
-        onValueChange={setValue}
+        onChange={setValue}
         className="flex justify-between gap-[2.5cqi]"
       >
         {[1, 2, 3, 4, 5].map((star) => (
@@ -575,7 +575,7 @@ function SliderDemo() {
       <Measure full shadow>
         <Slider
           value={value}
-          onValueChange={setValue}
+          onChange={setValue}
           className={cn("flex flex-col gap-4 bg-background p-4", ink)}
         >
           <div className="flex items-center justify-between">
@@ -674,7 +674,7 @@ function ColorDemo() {
       <ColorPicker
         aria-label="Brand color"
         value={value}
-        onValueChange={setValue}
+        onChange={setValue}
         format={format}
         className={cn(
           "flex w-[max(15rem,64cqi)] max-w-full flex-col gap-3 bg-background p-3 [&_[data-slot=color-picker-area]]:grayscale [&_[data-slot=color-picker-area-canvas]]:grayscale [&_[data-slot=color-picker-area-thumb]]:grayscale [&_[data-slot=color-picker-slider]]:grayscale [&_[data-slot=color-picker-swatch-item]]:grayscale [&_[data-slot=color-picker-swatch]]:grayscale",
@@ -702,7 +702,7 @@ function ColorDemo() {
         <SegmentedControl
           aria-label="Format"
           value={format}
-          onValueChange={(next) => {
+          onChange={(next) => {
             const color = parseColor(value)
             setFormat(next as typeof format)
             if (color) {
@@ -1361,7 +1361,7 @@ function ToolbarDemo() {
               <Toggle
                 key={value}
                 pressed={marked.includes(value)}
-                onPressedChange={(pressed) => toggleMark(value, pressed)}
+                onChange={(pressed) => toggleMark(value, pressed)}
                 ariaLabel={name}
                 render={(p) => (
                   <button
@@ -1383,7 +1383,7 @@ function ToolbarDemo() {
               <Toggle
                 key={value}
                 pressed={align === value}
-                onPressedChange={(pressed) => {
+                onChange={(pressed) => {
                   if (pressed) setAlign(value)
                 }}
                 ariaLabel={name}

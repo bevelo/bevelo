@@ -1,6 +1,6 @@
 ---
 title: State and events
-description: v-model, component events and their aliases, slots, compound parts, and controlled versus uncontrolled state.
+description: v-model, component events, slots, compound parts, and controlled versus uncontrolled state.
 ---
 
 Each Vue component declares its props, events and models from the primitive it wraps. Every option the primitive's schema declares is a prop; every callback option is a component event; every controlled value can bind with `v-model`. Vue renders the elements, and the primitive supplies their attributes and listeners.
@@ -41,7 +41,7 @@ The value prop keeps working beside the model: `:value` plus `@change` is the sa
 
 ## Events
 
-The primitive's callbacks are component events with the primitive's payload as their arguments: `onOpenChange(open)` is `@open-change`, `onSelect(id)` is `@select`. The schema names value events the DOM way (`@change`, `@input`, `@click`), and their aliases are emitted on the same gesture, so `@value-change` and `@change` both hear one change, once each.
+The primitive's callbacks are component events with the primitive's payload as their arguments: `onOpenChange(open)` is `@open-change`, `onSelect(id)` is `@select`. The schema names value events the DOM way (`@change`, `@input`, `@click`), and each event has that one name.
 
 ```vue
 <Slider v-model="level" @change="saveLevel" />

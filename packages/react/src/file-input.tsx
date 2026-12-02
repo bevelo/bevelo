@@ -91,10 +91,6 @@ export type FileInputProps = {
   /** Opens the camera instead of the picker where the platform allows it. */
   capture?: "user" | "environment" | boolean;
   onChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
-  /** Older name for `onChange`; one call per change either way. */
-  onValueChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
-  /** Older name for `onChange`; one call per change either way. */
-  onFilesChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
   /** One call per batch with every refused file and every reason it failed. */
   onReject?: (rejected: readonly FileRejection[]) => void;
   children?: ReactNode;
@@ -202,8 +198,6 @@ export function FileInput(props: FileInputProps): ReactNode {
     required = false,
     capture,
     onChange,
-    onValueChange,
-    onFilesChange,
     onReject,
     children,
     className,
@@ -232,8 +226,6 @@ export function FileInput(props: FileInputProps): ReactNode {
     required,
     ...(capture === undefined ? {} : { capture }),
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
-    ...(onFilesChange === undefined ? {} : { onFilesChange }),
     ...(onReject === undefined ? {} : { onReject }),
   });
 

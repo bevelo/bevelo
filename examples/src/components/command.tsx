@@ -32,7 +32,7 @@ export const doc: ComponentDoc = {
     "Opening clears an uncontrolled query and the active row; a controlled query is the host's to clear.",
     "Focus moves to the search field when the palette opens and returns to whatever had focus before when it closes. The panel does not trap focus, so Tab can leave it while it stays open.",
     "Only Escape and running a command close the palette from the component. There is no outside-press dismissal and no backdrop: a click elsewhere on the page leaves it open, so a host that wants the usual palette behaviour closes it from its own overlay or scrim.",
-    "A present open makes the palette controlled: every user request is reported through onOpenChange with a reason and the host must apply it. A present query is controlled the same way and is write-only unless onQueryChange is wired.",
+    "A present open makes the palette controlled: every user request is reported through onOpenChange with a reason and the host must apply it. A present query is controlled the same way and is write-only unless onInput is wired.",
     "Disabled rows stay rendered with aria-disabled and are skipped by the arrows, Enter, a click and api.run. The empty state is a role=status line reading \"No commands found\".",
     "filter replaces the default substring match over labels and keywords; the exported filterCommandGroups uses the same predicate, so a host can render a count that cannot drift.",
   ],
@@ -125,7 +125,7 @@ export const doc: ComponentDoc = {
       id: "command-controlled-query",
       title: "Controlled query",
       description:
-        "The host owns query and applies each keystroke from onQueryChange. Opening the palette clears the query here because the host does it, not the component.",
+        "The host owns query and applies each keystroke from onInput. Opening the palette clears the query here because the host does it, not the component.",
       render() {
         const [open, setOpen] = useState(false);
         const [query, setQuery] = useState("");
@@ -146,7 +146,7 @@ export const doc: ComponentDoc = {
             <Command
               open={open}
               query={query}
-              onQueryChange={setQuery}
+              onInput={setQuery}
               onOpenChange={(next) => setOpen(next)}
               groups={[
                 {

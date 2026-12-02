@@ -59,7 +59,7 @@ const ATTR_NAMES: Readonly<Record<string, string>> = {
 };
 
 /** React event props whose DOM event type is not the lowercased name. */
-const EVENT_ALIASES: Readonly<Record<string, string>> = {
+const IRREGULAR_EVENT_TYPES: Readonly<Record<string, string>> = {
   doubleclick: "dblclick",
 };
 
@@ -249,7 +249,7 @@ function convertElement(element: ReactElement<unknown>, into: Child[]): void {
 /** The DOM event type an `on`-prefixed React prop stands for. */
 function eventType(prop: string): string {
   const name = prop.slice(2).toLowerCase();
-  return EVENT_ALIASES[name] ?? name;
+  return IRREGULAR_EVENT_TYPES[name] ?? name;
 }
 
 /** One attribute, or a refusal naming the prop when it cannot be written. */

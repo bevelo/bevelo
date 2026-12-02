@@ -28,6 +28,6 @@
 </script>
 
 <div class="stack">
-  <Listbox label="Fruit" {options} onValueChange={changed} />
+  <Listbox label="Fruit" {options} onChange={changed} />
   <p data-log class="muted">{value}</p>
 </div>

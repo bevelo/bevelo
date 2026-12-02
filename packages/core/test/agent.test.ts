@@ -12,7 +12,6 @@ import {
   query,
   registerAgentComponent,
   registerAgentTools,
-  registerTools,
   snapshot,
   unregisterAgentComponent,
 } from "../src/agent";
@@ -480,7 +479,7 @@ describe("createAgent and document.modelContext", () => {
       },
     };
     try {
-      registerTools(agentTools);
+      registerAgentTools(agentTools);
       expect(registered).toEqual(agentTools.map((t) => t.name));
     } finally {
       if (previous === undefined) {

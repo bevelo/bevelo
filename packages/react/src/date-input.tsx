@@ -90,8 +90,6 @@ export type DateInputProps = {
   /** Overrides the picker button's accessible name. */
   pickerLabel?: string;
   onChange?: (date: any) => void;
-  /** Reports committed value changes. */
-  onValueChange?: (value: any) => void;
   /** Called with the raw text when a commit cannot be parsed or is out of range. */
   onInvalid?: (text: string) => void;
   /** The picker button's only job: say that a panel was requested. */
@@ -269,7 +267,6 @@ function SegmentedDateInput(props: DateInputProps): ReactElement {
     hourCycle,
     unavailable,
     onChange,
-    onValueChange,
     children,
     id,
     className,
@@ -391,11 +388,10 @@ function SegmentedDateInput(props: DateInputProps): ReactElement {
       const nextIso = formatIsoFromSegments(nextParts, granularity);
       if (nextIso !== currentIso) {
         if (!isControlled) setUncontrolledIso(nextIso);
-        onValueChange?.(nextIso);
         onChange?.(nextIso);
       }
     },
-    [granularity, currentIso, isControlled, onValueChange, onChange],
+    [granularity, currentIso, isControlled, onChange],
   );
 
   const editableTypes = useMemo(
@@ -617,7 +613,6 @@ function LegacyDateInput(props: DateInputProps): ReactElement {
     pickable = true,
     pickerLabel = "",
     onChange,
-    onValueChange,
     onInvalid,
     onOpenPicker,
     id,
@@ -645,10 +640,7 @@ function LegacyDateInput(props: DateInputProps): ReactElement {
     locale,
     pickable,
     pickerLabel,
-    // Both names go in: the kernel folds the alias onto its canonical name and
-    // calls it once, so the host's spelling reaches the same handler.
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
     ...(onInvalid === undefined ? {} : { onInvalid }),
     ...(onOpenPicker === undefined ? {} : { onOpenPicker }),
   });

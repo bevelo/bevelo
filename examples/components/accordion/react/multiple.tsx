@@ -29,7 +29,7 @@ const items = [
 
 function Example() {
   return (
-    <Accordion multiple defaultValue={["notifications"]}>
+    <Accordion type="multiple" defaultValue={["notifications"]}>
       {items.map((item) => (
         <AccordionItem key={item.value} value={item.value}>
           <AccordionHeader>

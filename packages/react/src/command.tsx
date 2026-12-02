@@ -117,12 +117,6 @@ export type CommandProps = {
   items?: CommandData | undefined;
   /** Loading status for async command lists. */
   status?: string | undefined;
-  /** Controlled or uncontrolled inline query alias (`query` / `value`). */
-  value?: string | null | undefined;
-  defaultValue?: string | undefined;
-  onValueChange?:
-    | ((value: string | null, details: { readonly index: number }) => void)
-    | undefined;
   /** Controlled page stack for multi-page `<CommandPage>` palettes. */
   pages?: readonly string[] | undefined;
   onPagesChange?: ((pages: string[]) => void) | undefined;
@@ -131,8 +125,6 @@ export type CommandProps = {
   onPageChange?: ((page: string | undefined) => void) | undefined;
   /** Reports the id of the command that was run. */
   onRun?: ((id: string) => void) | undefined;
-  /** Alias for `onRun` in inline command composition. */
-  onAction?: ((id: string) => void) | undefined;
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
   /** Reports every open request; the host owns what follows. */
   onOpenChange?:
@@ -140,8 +132,6 @@ export type CommandProps = {
     | undefined;
   /** Reports typing; required for a controlled query to be useful. */
   onInput?: ((query: string) => void) | undefined;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onQueryChange?: ((query: string) => void) | undefined;
   /** Overrides label+keyword matching. */
   filter?: CommandFilterProp | undefined;
   /**
@@ -351,13 +341,8 @@ function inlineTreeHasMatch(
 function CommandInline(props: CommandProps): ReactNode {
   const {
     query: controlledQuery,
-    value: controlledValue,
-    defaultValue = "",
     onInput,
-    onQueryChange,
-    onValueChange,
     onRun,
-    onAction,
     onHighlight,
     page: pageProp,
     pages: pagesProp,
@@ -387,11 +372,7 @@ function CommandInline(props: CommandProps): ReactNode {
   const filter = useMemo(() => resolveCommandFilter(filterProp), [filterProp]);
   const [uncontrolledQuery, setUncontrolledQuery] = useState("");
   const query = controlledQuery ?? uncontrolledQuery;
-  const [uncontrolledValue, setUncontrolledValue] = useState<string | undefined>(
-    defaultValue || undefined,
-  );
-  const effectiveControlledVal = controlledValue === null ? undefined : controlledValue;
-  const activeValueProp = controlledValue !== undefined ? effectiveControlledVal : uncontrolledValue;
+  const [activeValueState, setActiveValueState] = useState<string | undefined>(undefined);
   const [internalPages, setInternalPages] = useState<string[]>(() => (pageProp ? [pageProp] : []));
   const resolvedPages = pagesProp ?? (pageProp !== undefined ? [pageProp] : internalPages);
   const currentPage = resolvedPages.length > 0 ? resolvedPages[resolvedPages.length - 1] : undefined;
@@ -407,7 +388,6 @@ function CommandInline(props: CommandProps): ReactNode {
     }>
   >([]);
 
-  const onRunCombined = onRun ?? onAction;
 
   const setQuery = useCallback(
     (next: string) => {
@@ -415,22 +395,18 @@ function CommandInline(props: CommandProps): ReactNode {
         setUncontrolledQuery(next);
       }
       onInput?.(next);
-      onQueryChange?.(next);
     },
-    [controlledQuery, onInput, onQueryChange],
+    [controlledQuery, onInput],
   );
 
   const setActiveValue = useCallback(
     (next: string | undefined, index?: number) => {
-      if (controlledValue === undefined) {
-        setUncontrolledValue(next);
-      }
+      setActiveValueState(next);
       const idx =
         index ?? (next === undefined ? -1 : itemsRef.current.findIndex((i) => i.value === next));
-      onValueChange?.(next ?? null, { index: idx });
       onHighlight?.(next, { index: idx });
     },
-    [controlledValue, onValueChange, onHighlight],
+    [onHighlight],
   );
 
   const pushPage = useCallback(
@@ -483,11 +459,11 @@ function CommandInline(props: CommandProps): ReactNode {
   }, [itemsVersion, query, filter]);
 
   const effectiveActiveValue = useMemo(() => {
-    if (activeValueProp !== undefined && matchingEnabled.some((i) => i.value === activeValueProp)) {
-      return activeValueProp;
+    if (activeValueState !== undefined && matchingEnabled.some((i) => i.value === activeValueState)) {
+      return activeValueState;
     }
     return matchingEnabled[0]?.value;
-  }, [activeValueProp, matchingEnabled]);
+  }, [activeValueState, matchingEnabled]);
 
   const hasTreeMatch = useMemo(
     () => inlineTreeHasMatch(children, query, filter),
@@ -512,7 +488,7 @@ function CommandInline(props: CommandProps): ReactNode {
         if (targetId === undefined) return false;
         const entry = itemsRef.current.find((i) => i.value === targetId);
         entry?.onSelectRef?.current?.(targetId);
-        onRunCombined?.(targetId);
+        onRun?.(targetId);
         return true;
       },
       isOpen: () => true,
@@ -520,10 +496,10 @@ function CommandInline(props: CommandProps): ReactNode {
       matches: () => [],
       options: () => [],
       runItem: (item) => {
-        onRunCombined?.(item.id);
+        onRun?.(item.id);
       },
       runActive: () => {
-        if (effectiveActiveValue !== undefined) onRunCombined?.(effectiveActiveValue);
+        if (effectiveActiveValue !== undefined) onRun?.(effectiveActiveValue);
       },
       typeQuery: setQuery,
       inputId: () => "",
@@ -538,7 +514,7 @@ function CommandInline(props: CommandProps): ReactNode {
         rootElRef.current?.querySelector<HTMLInputElement>("input")?.focus();
       },
     }),
-    [setQuery, query, effectiveActiveValue, matchingEnabled.length, onRunCombined, pushPage, popPage, setActiveValue],
+    [setQuery, query, effectiveActiveValue, matchingEnabled.length, onRun, pushPage, popPage, setActiveValue],
   );
   useControllerAttach(controller, controllerApi as never);
 
@@ -576,11 +552,11 @@ function CommandInline(props: CommandProps): ReactNode {
         if (chosen) {
           e.preventDefault();
           chosen.onSelectRef?.current?.(chosen.value);
-          onRunCombined?.(chosen.value);
+          onRun?.(chosen.value);
         }
       }
     },
-    [effectiveActiveValue, query, filter, onRunCombined, setActiveValue],
+    [effectiveActiveValue, query, filter, onRun, setActiveValue],
   );
 
   const inlineItems: CommandData = itemsProp ?? [];
@@ -597,7 +573,7 @@ function CommandInline(props: CommandProps): ReactNode {
         pushPage,
         popPage,
         filter,
-        onRun: onRunCombined,
+        onRun,
         status: statusProp,
         items: inlineItems,
         hasTreeMatch,
@@ -637,10 +613,8 @@ export function Command(props: CommandProps): ReactNode {
     label = "Command palette",
     groups = NO_GROUPS,
     onRun,
-    onAction,
     onOpenChange,
     onInput,
-    onQueryChange,
     filter,
     shortcuts,
     openShortcut = "",
@@ -652,9 +626,6 @@ export function Command(props: CommandProps): ReactNode {
     render,
     ref,
     controller,
-    value: _v,
-    defaultValue: _dv,
-    onValueChange: _ov,
     onHighlight: _oh,
     page: _pg,
     onPageChange: _opg,
@@ -676,7 +647,6 @@ export function Command(props: CommandProps): ReactNode {
   }
 
   const normalizedFilter = typeof filter === "function" ? (filter as CommandFilter) : undefined;
-  const resolvedRun = onRun ?? onAction;
 
   const handle = usePrimitive(commandPrimitive, {
     ...(open === undefined ? {} : { open }),
@@ -685,10 +655,9 @@ export function Command(props: CommandProps): ReactNode {
     placeholder,
     label,
     groups,
-    ...(resolvedRun === undefined ? {} : { onRun: resolvedRun }),
+    ...(onRun === undefined ? {} : { onRun }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
     ...(onInput === undefined ? {} : { onInput }),
-    ...(onQueryChange === undefined ? {} : { onQueryChange }),
     ...(normalizedFilter === undefined ? {} : { filter: normalizedFilter }),
     ...(shortcuts === undefined ? {} : { shortcuts }),
     openShortcut,

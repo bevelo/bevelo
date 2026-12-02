@@ -13,7 +13,7 @@ export function Example() {
     <div class="stack">
       <Switch
         label="Night shift"
-        onCheckedChange={(checked) => setLog("changed to " + (checked ? "on" : "off"))}
+        onChange={(checked) => setLog("changed to " + (checked ? "on" : "off"))}
       />
       <p data-log>{log()}</p>
       <p class="muted">

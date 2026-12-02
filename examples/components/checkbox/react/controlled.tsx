@@ -20,7 +20,7 @@ function Example() {
       <label data-slot="label">
         <Checkbox
           checked={checked}
-          onCheckedChange={(next) => {
+          onChange={(next) => {
             setChecked(next)
             log(next ? "Checked" : "Unchecked")
           }}

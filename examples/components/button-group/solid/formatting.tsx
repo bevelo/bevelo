@@ -27,9 +27,9 @@ export function Example() {
     <div class="stack">
       <div class="row">
         <div role="group" aria-label="Text formatting" aria-orientation="horizontal" data-attached="">
-          <Button label="Bold" children={bold} onPress={() => setLog("bold")} />
-          <Button label="Italic" children={italic} onPress={() => setLog("italic")} />
-          <Button label="Underline" children={underline} onPress={() => setLog("underline")} />
+          <Button label="Bold" children={bold} onClick={() => setLog("bold")} />
+          <Button label="Italic" children={italic} onClick={() => setLog("italic")} />
+          <Button label="Underline" children={underline} onClick={() => setLog("underline")} />
         </div>
       </div>
       <p data-log class="muted">{log()}</p>

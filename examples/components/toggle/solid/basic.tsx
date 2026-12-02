@@ -6,12 +6,12 @@
 import { createSignal } from "solid-js";
 import { Toggle } from "@bevelo/solid";
 
-/** Uncontrolled: onPressedChange reports the state the toggle moved to. */
+/** Uncontrolled: onChange reports the state the toggle moved to. */
 export function Example() {
   const [log, setLog] = createSignal("never pressed");
   return (
     <div class="stack">
-      <Toggle label="Pin to top" onPressedChange={(pressed) => setLog("pressed=" + pressed)} />
+      <Toggle label="Pin to top" onChange={(pressed) => setLog("pressed=" + pressed)} />
       <p data-log>{log()}</p>
     </div>
   );

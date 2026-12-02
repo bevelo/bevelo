@@ -11,10 +11,10 @@ export function Example() {
   const [code, setCode] = createSignal("");
   return (
     <div class="stack">
-      <OtpInput value={code()} label="Verification code" onValueChange={setCode} />
+      <OtpInput value={code()} label="Verification code" onChange={setCode} />
       <div class="row">
-        <Button label="Fill 123456" onPress={() => setCode("123456")} />
-        <Button label="Clear" onPress={() => setCode("")} />
+        <Button label="Fill 123456" onClick={() => setCode("123456")} />
+        <Button label="Clear" onClick={() => setCode("")} />
       </div>
       <p data-log>value: {code() === "" ? "(empty)" : code()}</p>
     </div>

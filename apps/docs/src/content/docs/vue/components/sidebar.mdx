@@ -9,16 +9,15 @@ Sidebar is a navigation rail that docks to the left or right edge of the layout 
 
 ## Usage
 
-`open`/`defaultOpen` control the rail (default open), `onOpenChange` reports changes. `side` is `"left"` or `"right"`, `collapsible` is `"offcanvas"` (slides fully away) or `"icon"` (shrinks to an icon strip), `children` is the nav content as a `Child[]` description tree, and `label` names the complementary landmark.
+`open`/`defaultOpen` control the rail (default open), `@open-change` reports changes. `side` is `"left"` or `"right"`, `collapsible` is `"offcanvas"` (slides fully away) or `"icon"` (shrinks to an icon strip), `children` is the nav content as a `Child[]` description tree, and `label` names the complementary landmark.
 
-```tsx
+```vue
 <Sidebar
-  open={open}
-  onOpenChange={setOpen}
+  v-model:open="open"
   side="left"
   collapsible="icon"
   label="Main navigation"
-  children={navItems}
+  :children="navItems"
 />
 ```
 

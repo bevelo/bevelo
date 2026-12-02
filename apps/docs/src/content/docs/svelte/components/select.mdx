@@ -9,14 +9,14 @@ Select renders a trigger button and a listbox in a portalled, fixed-positioned p
 
 ## Usage
 
-Pass `options` — `{ value, label }` rows, with optional `disabled`, `group` and `icon` — and `label` for the trigger's accessible name. `onValueChange` reports the selection; `placeholder` names an empty trigger.
+Pass `options` — `{ value, label }` rows, with optional `disabled`, `group` and `icon` — and `label` for the trigger's accessible name. `onChange` reports the selection; `placeholder` names an empty trigger.
 
 ```svelte
 <Select
   label="Size"
   options={sizes}
   defaultValue="medium"
-  onValueChange={changed}
+  onChange={changed}
 />
 ```
 
@@ -33,7 +33,7 @@ By default the selection is one value. `multiple` turns it into a set: Enter, Sp
   multiple
   options={toppings}
   placeholder="Choose toppings"
-  onValueChange={changed}
+  onChange={changed}
 />
 ```
 
@@ -44,7 +44,7 @@ In multiple mode the trigger shows the chosen labels joined with commas.
 
 ## Controlled and Uncontrolled
 
-`defaultValue` seeds an uncontrolled selection; `value` makes it controlled, with `onValueChange` the only way in. The distinction that matters: `value={undefined}` means uncontrolled — a controlled select cannot represent "not yet chosen" by omission — while `null` is controlled and empty. Refusing a report leaves the trigger showing the old choice, which is what controlled means here.
+`defaultValue` seeds an uncontrolled selection; `value` makes it controlled, with `onChange` the only way in. The distinction that matters: `value={undefined}` means uncontrolled — a controlled select cannot represent "not yet chosen" by omission — while `null` is controlled and empty. Refusing a report leaves the trigger showing the old choice, which is what controlled means here.
 
 ```svelte
 <script>
@@ -54,11 +54,11 @@ In multiple mode the trigger shows the chosen labels joined with commas.
   }
 </script>
 
-<Select label="Controlled size" options={sizes} value={value} onValueChange={changed} />
+<Select label="Controlled size" options={sizes} value={value} onChange={changed} />
 ```
 
 <ComponentExample name="select/controlled"
-  caption={"The host owns value and applies what onValueChange reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here."} />
+  caption={"The host owns value and applies what onChange reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here."} />
 
 ## Groups and Disabled Rows
 

@@ -62,18 +62,12 @@ export type CarouselProps = {
   index?: number;
   /** The slide to start on when uncontrolled (0-based). */
   defaultIndex?: number;
-  /** 1-based controlled page alias for `index`. */
-  page?: number;
-  /** 1-based uncontrolled initial page alias for `defaultIndex`. */
-  defaultPage?: number;
   /** Whether the arrows and autoplay wrap around the ends. */
   loop?: boolean;
   /** The axis the slides sit on. */
   orientation?: "horizontal" | "vertical";
   /** Whether a swipe along the slides' axis moves them; false opts out. */
   swipe?: boolean;
-  /** Drag alias for `swipe`. */
-  drag?: boolean;
   /** Slides shown per page. */
   slidesPerPage?: number | "auto";
   /** The region's accessible name. */
@@ -82,18 +76,12 @@ export type CarouselProps = {
   dir?: "ltr" | "rtl";
   /** Autoplay interval in milliseconds; 0 (the default) means no autoplay. */
   autoplayMs?: number;
-  /** Interval alias for `autoplayMs`. */
-  interval?: number;
   /** Controlled autoplay state. */
   playing?: boolean;
   /** Uncontrolled initial autoplay state. */
   defaultPlaying?: boolean;
   /** Reports every index change the component made. */
   onChange?: (index: number) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per change. */
-  onIndexChange?: (index: number) => void;
-  /** Reports 1-based page changes. */
-  onPageChange?: (page: number, details: { readonly reason: string }) => void;
   /** Reports the 1-based page once a slide animation comes to rest on it. */
   onPageChangeComplete?: (page: number) => void;
   /** Reports autoplay starting or stopping, with the pause reason that changed (`manual`, `hover`, `focus`...). */
@@ -268,22 +256,16 @@ export function Carousel(props: CarouselProps): ReactElement {
     slideCount = 0,
     index,
     defaultIndex,
-    page,
-    defaultPage,
     loop = false,
     orientation = "horizontal",
     swipe,
-    drag,
     slidesPerPage,
     label,
     dir,
     autoplayMs,
-    interval,
     playing,
     defaultPlaying,
     onChange,
-    onIndexChange,
-    onPageChange,
     onPageChangeComplete,
     onPlayingChange,
     children,
@@ -307,36 +289,24 @@ export function Carousel(props: CarouselProps): ReactElement {
   const isCompound = !isDescriptionList(children) && hasCarouselCompound(children);
   const slides = isCompound ? [] : slideContent(children);
   const resolvedChildCount = isCompound ? countCompoundSlides(children) : slides.length;
-  const resolvedIndex = index ?? (page !== undefined ? Math.max(0, page - 1) : undefined);
-  const resolvedDefaultIndex =
-    defaultIndex ?? (defaultPage !== undefined ? Math.max(0, defaultPage - 1) : 0);
   const resolvedLabel =
     label ?? (typeof element["aria-label"] === "string" ? element["aria-label"] : "Carousel");
   const resolvedAutoplayMs =
     autoplayMs ??
-    (defaultPlaying === true || playing === true ? interval ?? 3000 : 0);
-
-  const handleIndexChange =
-    onChange || onPageChange
-      ? (nextIndex: number) => {
-          onChange?.(nextIndex);
-          onPageChange?.(nextIndex + 1, { reason: "interaction" });
-        }
-      : undefined;
+    (defaultPlaying === true || playing === true ? 3000 : 0);
 
   const handle = usePrimitive(carouselPrimitive, {
     slideCount,
     childCount: resolvedChildCount,
-    defaultIndex: resolvedDefaultIndex,
+    defaultIndex: defaultIndex ?? 0,
     loop,
     orientation,
-    swipe: swipe ?? drag ?? true,
+    swipe: swipe ?? true,
     label: resolvedLabel,
     autoplayMs: resolvedAutoplayMs,
     reducedMotion: reduced,
-    ...(resolvedIndex === undefined ? {} : { index: resolvedIndex }),
-    ...(handleIndexChange === undefined ? {} : { onChange: handleIndexChange }),
-    ...(onIndexChange === undefined ? {} : { onIndexChange }),
+    ...(index === undefined ? {} : { index }),
+    ...(onChange === undefined ? {} : { onChange }),
   } as Partial<PrimitiveCarouselOptions>);
   const state = handle.state as unknown as CarouselRootState;
   const api = handle.api;
@@ -724,17 +694,15 @@ export function CarouselIndicatorGroup({
 
 export function CarouselIndicator({
   index,
-  page,
   render,
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
   readonly index?: number | undefined;
-  readonly page?: number | undefined;
   readonly render?: CarouselPartRenderProp;
 }): ReactNode {
   const ctx = useContext(CarouselCompoundContext);
-  const resolvedIndex = index ?? (page !== undefined ? Math.max(0, page - 1) : 0);
+  const resolvedIndex = index ?? 0;
   if (ctx === null) {
     return CarouselParts.CarouselDot({ index: resolvedIndex, render, children, ...rest } as never);
   }

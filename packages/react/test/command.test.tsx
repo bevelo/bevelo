@@ -332,13 +332,13 @@ describe("Command: state and api", () => {
   });
 
   it("drives filtering from a controlled query and reports typing", () => {
-    const onQueryChange = vi.fn();
+    const onInput = vi.fn();
     const view = render(
-      <Command defaultOpen query="open" groups={groupsOf()} onQueryChange={onQueryChange} />,
+      <Command defaultOpen query="open" groups={groupsOf()} onInput={onInput} />,
     );
     expect(labels()).toEqual(["Open file"]);
     type("undo");
-    expect(onQueryChange).toHaveBeenCalledWith("undo");
+    expect(onInput).toHaveBeenCalledWith("undo");
     // The host still owns the truth, so React puts its value back.
     expect(input().value).toBe("open");
     expect(labels()).toEqual(["Open file"]);

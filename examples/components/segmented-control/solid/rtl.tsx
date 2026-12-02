@@ -22,7 +22,7 @@ export function Example() {
         label="Size"
         defaultValue="small"
         items={sizes}
-        onValueChange={setLog}
+        onChange={setLog}
       />
       <p data-log>selected: {log()}</p>
     </div>

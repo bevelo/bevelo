@@ -217,8 +217,8 @@ Selection, expanded branches, and checkboxes are independent:
 
 | Value      | Shape                                          | Change Notification |
 | ---------- | ---------------------------------------------- | ------------------- |
-| `value`    | A string or `null`; an array in multiple mode. | `onValueChange`     |
-| `expanded` | An array of branch values.                     | `onExpandedChange`  |
+| `value`    | A string or `null`; an array in multiple mode. | `onSelect`     |
+| `expanded` | An array of branch values.                     | `onChange`  |
 | `checked`  | An array shaped by the check strategy.         | `onCheckedChange`   |
 
 Supply a value and its change callback to control it, or use `defaultValue`, `defaultExpanded`, and `defaultChecked` for starting state. Call `details.cancel()` in a change callback to reject a change. [State and Events](../state-and-events) covers the shared binding pattern.

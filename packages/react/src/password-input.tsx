@@ -71,7 +71,6 @@ export type PasswordInputProps = {
   defaultVisible?: boolean | undefined;
   onVisibleChange?: ((visible: boolean) => void) | undefined;
   onChange?: ((value: string) => void) | undefined;
-  onValueChange?: ((value: string) => void) | undefined;
   /** Id prefix for the visually hidden hint that describes the input. */
   id?: string | undefined;
   /** Draws the strength meter under the field. */
@@ -171,7 +170,6 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
     defaultVisible = false,
     onVisibleChange,
     onChange,
-    onValueChange,
     id = "",
     showStrength = true,
     idSeed,
@@ -195,7 +193,6 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
     const setVal = (next: string) => {
       if (value === undefined) setUncontrolledVal(next);
       onChange?.(next);
-      onValueChange?.(next);
     };
     const setVis = (next: boolean) => {
       if (visibleProp === undefined) setUncontrolledVisible(next);
@@ -274,7 +271,6 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
     label,
     visible: visibleProp ?? defaultVisible,
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
     id,
     showStrength,
     ...(idSeed === undefined ? {} : { idSeed }),

@@ -9,10 +9,10 @@ Accordion is a vertical stack of disclosures sharing one open set and one roving
 
 ## Usage
 
-`items` is the section list — `{ value, label }` rows with optional `disabled` and `content`. `defaultValue` seeds the open set, `type` picks `"single"` or `"multiple"`, and `onValueChange` reports the next set of open values.
+`items` is the section list — `{ value, label }` rows with optional `disabled` and `content`. `defaultValue` seeds the open set, `type` picks `"single"` or `"multiple"`, and `onChange` reports the next set of open values.
 
 ```svelte
-<Accordion defaultValue={["shipping"]} items={sections} onValueChange={changed} />
+<Accordion defaultValue={["shipping"]} items={sections} onChange={changed} />
 ```
 
 <ComponentExample name="accordion/basic"
@@ -20,7 +20,7 @@ Accordion is a vertical stack of disclosures sharing one open set and one roving
 
 ## One Open Set
 
-The open set is a value, not an interaction mode: `value` makes it controlled, `defaultValue` the uncontrolled copy, and `onValueChange` reports the next set either way — in single mode the set is normalised to its first value. `collapsible` decides whether the last open item may close (true) or one must always stay open.
+The open set is a value, not an interaction mode: `value` makes it controlled, `defaultValue` the uncontrolled copy, and `onChange` reports the next set either way — in single mode the set is normalised to its first value. `collapsible` decides whether the last open item may close (true) or one must always stay open.
 
 `type="multiple"` keeps a set instead of one.
 
@@ -41,14 +41,14 @@ The accordion generates its own ids from a counter, or uses `id` as a prefix —
   let open = $state(["shipping"]);
 </script>
 
-<Accordion items={sections} value={open} onValueChange={(next) => (open = next)} />
+<Accordion items={sections} value={open} onChange={(next) => (open = next)} />
 ```
 
 <ComponentExample name="accordion/multiple"
   caption={"type multiple keeps the whole set, so opening a second section leaves the first one open. Both are open at first render."} />
 
 <ComponentExample name="accordion/controlled"
-  caption={"value makes the host the owner of the open set. The log follows onValueChange, and the host's own button closes every section, which the component could not do on its own."} />
+  caption={"value makes the host the owner of the open set. The log follows onChange, and the host's own button closes every section, which the component could not do on its own."} />
 
 <ComponentExample name="accordion/disabled"
   caption={"A disabled item cannot be opened, closed or reached with the arrows. The second accordion sets the root disabled prop, which removes every trigger from the tab order."} />

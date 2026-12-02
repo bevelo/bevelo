@@ -1,6 +1,6 @@
 ---
 title: State and events
-description: JSX props and event aliases, portalled children, composition parts, and which grouping component to use.
+description: JSX props and event names, portalled children, composition parts, and which grouping component to use.
 ---
 
 The wrapper never re-implements behaviour: it reads each schema prop off the props proxy — one read per prop is what lets Solid's fine-grained tracking see which prop changed — renders the primitive's parts as elements it owns, and calls `instance.update()` when the props proxy changes. Solid never diffs behavior — the primitive owns attributes and listeners.
@@ -11,7 +11,7 @@ import { Button } from "@bevelo/solid";
 // import { Button } from "@bevelo/solid/button";
 // import type { ButtonProps } from "@bevelo/solid/button";
 
-const save: ButtonProps = { label: "Save", onPress: () => saveIt() };
+const save: ButtonProps = { label: "Save", onClick: () => saveIt() };
 
 export function SaveBar() {
   return <Button {...save} />;
@@ -20,14 +20,13 @@ export function SaveBar() {
 
 Every component is importable from the barrel or from its own subpath (`@bevelo/solid/button`).
 
-## Event aliases
+## Event names
 
-The schema names callbacks the DOM-idiom way (`onClick`, `onChange`, `onInput`), and the kit's names are the aliases of the same type: `onPress` feeds `onClick`, `onValueChange` feeds the value callback `onChange`. Pass either. When a host passes both, the canonical name wins and the alias is ignored — not merged — so one press can never call two handlers, and a host migrating one prop at a time never gets a double call.
+Callback props take the names the schema declares: `onClick` for presses, `onChange` for a committed value, `onInput` for text as it is typed, `onOpenChange` for a popup. Each event has that one name.
 
 ```tsx
-<Button label="Save" onPress={run} />   // the kit's name
-<Button label="Save" onClick={run} />    // the same handler type
-<Slider onChange={setLevel} />           // onValueChange
+<Button label="Save" onClick={run} />
+<Slider onChange={setLevel} />
 ```
 
 `details.source` on the `(event, details)` pair is `"mouse"`, `"keyboard"` or `"programmatic"`.

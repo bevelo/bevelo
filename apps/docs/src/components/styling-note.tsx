@@ -44,7 +44,7 @@ function StylingNotePopover() {
         <PopoverContent
           side="top"
           align="end"
-          sideOffset={6}
+          offset={6}
           className="w-80 max-w-[calc(100vw-2rem)] origin-(--transform-origin) rounded-xl bg-popover p-3 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground transition-[opacity,scale] duration-100 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0"
         >
           {({ payload }) => (

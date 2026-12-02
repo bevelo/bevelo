@@ -30,7 +30,7 @@
   const split = $derived(splitOptions(togglePrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(togglePrimitive, () => {
-    const report = split.options.onChange ?? split.options.onPressedChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       pressed,
@@ -39,7 +39,6 @@
         pressed = next;
         report?.(next);
       },
-      onPressedChange: undefined,
     };
   }, _uid);
 

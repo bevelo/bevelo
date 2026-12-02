@@ -24,7 +24,7 @@ function Example() {
   return (
     <DatePicker
       value={value}
-      onValueChange={(next, details) => {
+      onChange={(next, details) => {
         setValue(next)
         log(`${next ?? "No date"} (${details.reason})`)
       }}

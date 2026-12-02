@@ -76,8 +76,6 @@ export interface ColorPickerProps {
   parts?: boolean;
   /** Reports the colour a gesture produced, as a normalized hex string. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string) => void;
   /** Solid's class spelling. */
   class?: string;
   /** The React spelling, accepted for hosts porting a wrapper. */
@@ -116,7 +114,6 @@ const OWNED = [
   "presets",
   "parts",
   "onChange",
-  "onValueChange",
   "ref",
 ] as const;
 
@@ -155,7 +152,6 @@ function ColorPickerWhole(props: ColorPickerProps): JSX.Element {
       label: props.label ?? "",
       presets: props.presets ?? EMPTY_PRESETS,
       ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
-      ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
     }),
   );
 
@@ -260,7 +256,6 @@ function ColorPickerComposition(props: ComposedColorPickerProps): JSX.Element {
       presets: values(),
       parts: true,
       ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
-      ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
     }),
   );
 

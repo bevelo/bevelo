@@ -32,7 +32,7 @@ const current = usePreference(view);
     label="View"
     value={current.current}
     items={choices}
-    onValueChange={(next) => view.set(next)}
+    onChange={(next) => view.set(next)}
   />
 </Preferences>
 ```

@@ -34,8 +34,7 @@ import { ToolbarRoot } from "./toolbar-parts";
 // What stayed the same: the markup (`role=toolbar` root, `data-part` on every
 // entry, `data-toolbar-item` on the roving leaves), Enter/Space activating a
 // button, Enter on a link navigating rather than being claimed, the text field
-// reporting through its own `onInput`, and `onAction` as the older name for
-// `onClick`.
+// reporting through its own `onInput`.
 //
 // `ref` is the toolbar element. A host shortcut that needs to move the tab stop
 // passes a controller from `createToolbarController()` as the `controller` prop
@@ -56,8 +55,6 @@ export type ToolbarProps = {
   children?: ReactNode;
   /** Reports an activated item. The host owns whatever that action does. */
   onClick?: (value: string) => void;
-  /** Older name for `onClick`; folded by the primitive, one call per gesture. */
-  onAction?: (value: string) => void;
   /** Replace the toolbar's element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>;
   /** The toolbar's element. */
@@ -155,7 +152,6 @@ function ToolbarCompound(props: ToolbarProps): ReactElement {
     label,
     children,
     onClick,
-    onAction,
     render,
     ref: hostRef,
     controller,
@@ -184,7 +180,6 @@ function ToolbarCompound(props: ToolbarProps): ReactElement {
     ...(disabled === undefined ? {} : { disabled }),
     ...(label === undefined ? {} : { label }),
     ...(onClick === undefined ? {} : { onClick }),
-    ...(onAction === undefined ? {} : { onAction }),
     ...(className === undefined ? {} : { className }),
     ...(style === undefined ? {} : { style }),
     ...(render === undefined ? {} : { render }),
@@ -213,7 +208,6 @@ export function Toolbar(props: ToolbarProps): ReactElement | null {
     items,
     children: _children,
     onClick,
-    onAction,
     render,
     ref: hostRef,
     controller,
@@ -229,7 +223,6 @@ export function Toolbar(props: ToolbarProps): ReactElement | null {
     ...(label === undefined ? {} : { label }),
     ...(items === undefined ? {} : { items }),
     ...(onClick === undefined ? {} : { onClick }),
-    ...(onAction === undefined ? {} : { onAction }),
   });
 
   const api = handle.api;

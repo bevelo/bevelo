@@ -127,10 +127,10 @@ Set `disabled` to leave that area’s native browser menu available. Context tri
 
 ## Offsets and Collision Padding
 
-`sideOffset` sets the gap, `alignOffset` shifts along the anchor, and `collisionPadding` leaves room around the viewport. Use `--anchor-width` to match the trigger's width and `--available-height` to scroll a long list.
+`offset` sets the gap, `alignOffset` shifts along the anchor, and `padding` leaves room around the viewport. Use `--anchor-width` to match the trigger's width and `--available-height` to scroll a long list.
 
 ```tsx
-<MenuContent sideOffset={8} alignOffset={-4} collisionPadding={24} />
+<MenuContent offset={8} alignOffset={-4} padding={24} />
 ```
 
 ## Modal

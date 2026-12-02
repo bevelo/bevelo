@@ -38,7 +38,7 @@ function Example() {
         <label data-slot="label">
           <Checkbox
             checked={expanded}
-            onCheckedChange={(next) => setExpanded(next === true)}
+            onChange={(next) => setExpanded(next === true)}
           >
             <CheckboxIndicator>
               <CheckIcon aria-hidden="true" />

@@ -32,10 +32,7 @@ interface PopupBindOptions extends PrimitiveOptions {
   side?: unknown;
   align?: unknown;
   offset?: number | undefined;
-  sideOffset?: unknown;
   alignOffset?: number | undefined;
-  collisionPadding?: unknown;
-  collisionBoundary?: unknown;
   padding?: unknown;
   boundary?: unknown;
   anchor?: unknown;
@@ -118,10 +115,9 @@ function controllerFor(
         side: opts.side as never,
         align: opts.align as never,
         offset: opts.offset,
-        sideOffset: opts.sideOffset as number | undefined,
         alignOffset: opts.alignOffset,
-        collisionPadding: opts.collisionPadding as never,
-        collisionBoundary: opts.collisionBoundary as never,
+        padding: opts.padding as never,
+        boundary: opts.boundary as never,
         defaultPlacement: config.defaultPlacement,
         defaultOffset: config.defaultOffset,
       });
@@ -132,8 +128,8 @@ function controllerFor(
         placement: resolved.placement,
         offset: resolved.offset ?? config.defaultOffset,
         alignOffset: opts.alignOffset,
-        padding: (opts.padding as never) ?? resolved.padding,
-        boundary: (opts.boundary as never) ?? resolved.boundary,
+        padding: resolved.padding,
+        boundary: resolved.boundary,
         arrow: opts.arrow as (() => HTMLElement | undefined) | undefined,
         arrowPadding: opts.arrowPadding,
       });

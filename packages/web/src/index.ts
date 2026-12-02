@@ -139,7 +139,6 @@ export {
   query,
   registerAgentComponent,
   registerAgentTools,
-  registerTools,
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,

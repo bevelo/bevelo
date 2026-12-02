@@ -9,7 +9,7 @@ ColorPicker is a colour field with a popup picker — saturation/brightness area
 
 ## Usage
 
-`value`/`defaultValue` hold the colour (default `"#000000"`), `onValueChange` reports it in the chosen `format` (`"hex"`, `"rgb"`, `"hsl"`…). `presets` adds swatch shortcuts, `clearable` is not a prop — an empty value is the host's call, `disabled` disables the field, `label` names it, `parts` renders the compound pieces for custom layouts.
+`value`/`defaultValue` hold the colour (default `"#000000"`), `@change` reports it in the chosen `format` (`"hex"`, `"rgb"`, `"hsl"`…). `presets` adds swatch shortcuts, `clearable` is not a prop — an empty value is the host's call, `disabled` disables the field, `label` names it, `parts` renders the compound pieces for custom layouts.
 
 ```vue
 <ColorPicker
@@ -27,7 +27,7 @@ Web components do not ship a color-picker element yet; the snippets cover React,
 
 ## A Field, Not Just a Popup
 
-The component is a labelled field that opens a picker popup — the value lives in the field, the popup edits it. `format` controls what `onValueChange` reports; the field itself accepts typed input in the same format. `presets` render as swatch buttons that set the value directly.
+The component is a labelled field that opens a picker popup — the value lives in the field, the popup edits it. `format` controls what `@change` reports; the field itself accepts typed input in the same format. `presets` render as swatch buttons that set the value directly.
 
 <ComponentExample name="color-picker/basic"
   caption={"An uncontrolled picker with a starting colour. Every change is reported as normalised hex and written to a log below."} />

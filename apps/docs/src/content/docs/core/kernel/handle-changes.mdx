@@ -17,7 +17,7 @@ A primitive does not hand-roll the fallback logic. It names the controlled optio
 ```ts title="packages/core/src/primitives/toggle.ts (abridged)"
 export const togglePrimitive = definePrimitive({
   name: "toggle",
-  optionNames: ["pressed", "defaultPressed", "disabled", "onChange", "onPressedChange", /* … */],
+  optionNames: ["pressed", "defaultPressed", "disabled", "onChange", /* … */],
   controlled: ["pressed"],
   // …
 });
@@ -47,25 +47,17 @@ Two channels look similar and do different jobs.
 
 **State change reaches the screen through `subscribe`.** The instance exposes `subscribe(listener)` and `version()`; adapters wire them to the framework's external-store mechanism, and a state write that changes nothing notifies nothing.
 
-## Event names: one canonical name, old names as aliases
+## Event names: one name per concept
 
-The kit names events the way the DOM does, and the names used before remain accepted as aliases. The whole table lives in `packages/core/src/event-names.ts`:
+The kit names events the way the DOM does, and each concept has exactly one name:
 
-| Canonical | Aliases it also answers to |
+| Name | Reports |
 | --- | --- |
-| `onClick` | `onPress`, `onAction` |
-| `onChange` | `onValueChange`, `onCheckedChange`, `onPressedChange`, `onTokensChange`, `onFilesChange`, `onCropChange`, `onPageChange`, `onIndexChange`, `onSelectionChange`, `onExpandedChange` |
-| `onInput` | `onInputChange`, `onQueryChange`, `onInputValueChange` |
+| `onClick` | an activation: a button press, a toolbar item |
+| `onChange` | a value the user changed: a checkbox's checked state, a select's value, a slider's number, a tree's expanded ids |
+| `onInput` | text typed into a field: a combobox's input, a command palette's query |
 
-A definition declares its aliases once in `aliasedAs`, and the kernel folds them: an alias resolves to the canonical callback, so one gesture reports once even when the host passed both names. `options()` exposes the folded view — the canonical name and every alias hold the same callback — so a part never has to know which name the host chose.
-
-```tsx
-// both work; passing both calls one of them once
-<Button onClick={save} />
-<Button onPress={save} />
-```
-
-Names that describe this kit's model rather than a DOM event — `onComplete`, `onReject`, `onSortChange`, `onOpenChange` — are left alone. Renaming those would be a rename, not a translation.
+Names that describe the kit's model rather than a DOM event (`onComplete`, `onReject`, `onSortChange`, `onOpenChange`) keep their own names.
 
 ## Read next
 

@@ -43,20 +43,6 @@ export type {
   PreviewOptions,
 } from "./preview";
 export {
-  aliasesOf,
-  canonicalEventName,
-  eventAliasPairs,
-  eventMapFor,
-  eventNameAliases,
-  isCanonicalEventName,
-} from "./event-names";
-export type {
-  AliasEventName,
-  AliasesOf,
-  CanonicalEventName,
-  EventNameAliases,
-} from "./event-names";
-export {
   act,
   agentToolSurface,
   agentTools,
@@ -68,7 +54,6 @@ export {
   registerAgentComponent,
   registerAgentElement,
   registerAgentTools,
-  registerTools,
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,
@@ -1820,7 +1805,6 @@ export type {
   OptionSpec,
   PartAddress,
   PrimitiveAgentConfig,
-  PrimitiveAliases,
   PrimitiveApiContext,
   PrimitiveBoundContext,
   PrimitiveDefinition,

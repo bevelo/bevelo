@@ -6,8 +6,8 @@
 // element, and the one thing a DOM-free kernel cannot do: after the primitive has
 // moved the tab stop, this wrapper moves DOM focus to the segment that names it.
 //
-// `value` is controlled when the host supplies it. `onChange`, and the older
-// `onValueChange` the kernel folds onto it, is reported once per gesture.
+// `value` is controlled when the host supplies it. `onChange` is reported
+// once per gesture.
 //
 // @stable — follows semver.
 
@@ -38,8 +38,6 @@ export type SegmentedControlProps = {
   items?: readonly PrimitiveSegmentedControlItem[];
   /** Reports a new selection. */
   onChange?: ((value: string) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: string) => void) | undefined;
   /** Replace the group element. It receives the part's props and state. */
   render?: HeadlessPartRender<PrimitiveSegmentedControlState>;
   /** The group element. */
@@ -65,7 +63,6 @@ const OPTION_KEYS = [
   "label",
   "items",
   "onChange",
-  "onValueChange",
   "render",
 ] as const;
 
@@ -106,7 +103,6 @@ export function SegmentedControl(props: SegmentedControlProps): JSX.Element {
     items: local.items ?? NO_ITEMS,
     ...(local.value === undefined ? {} : { value: local.value }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
   });
 
   const handle = usePrimitive(segmentedControlPrimitive, options);

@@ -101,10 +101,6 @@ export type PrimitiveFileInputOptions = {
    * names the cause and `details.cancel()` keeps the current list when the
    * input owns it. */
   onChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
-  /** Older name for `onChange`; folded by the kernel. */
-  onValueChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
-  /** Older name for `onChange`; folded by the kernel. */
-  onFilesChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
   /** One call per `add`, with every refused file and every reason it failed. */
   onReject?: (rejected: readonly FileRejection[]) => void;
 };
@@ -261,11 +257,8 @@ export const fileInputPrimitive = definePrimitive<
     required: "boolean",
     capture: "value",
     onChange: "callback",
-    onValueChange: "callback",
-    onFilesChange: "callback",
     onReject: "callback",
   },
-  aliasedAs: { onChange: ["onValueChange", "onFilesChange"] },
   state: (options) => ({
     files: [...(options.value ?? options.defaultValue ?? [])],
     dragging: false,

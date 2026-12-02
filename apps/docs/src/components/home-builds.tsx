@@ -486,7 +486,7 @@ const CanvasLayers = React.memo(function CanvasLayers({
           <Toggle
             key={layer.value}
             pressed={selected === layer.value}
-            onPressedChange={(on) => {
+            onChange={(on) => {
               if (on) setSelected(layer.value)
             }}
             ariaLabel={layer.label}
@@ -531,7 +531,7 @@ const CanvasStyle = React.memo(function CanvasStyle({
             <Toggle
               key={entry.value}
               pressed={fill[selected] === entry.value}
-              onPressedChange={(on) => {
+              onChange={(on) => {
                 if (on) {
                   setFill((current) => ({ ...current, [selected]: entry.value }))
                 }
@@ -562,7 +562,7 @@ const CanvasStyle = React.memo(function CanvasStyle({
         </span>
         <Slider
           value={opacity[selected]}
-          onValueChange={(value) =>
+          onChange={(value) =>
             setOpacity((current) => ({
               ...current,
               [selected]: value,
@@ -652,7 +652,7 @@ function CanvasDemo() {
                       value={box ? Math.round(box[key]) : 0}
                       min={key === "width" || key === "height" ? 40 : 0}
                       max={key === "x" || key === "width" ? 460 : 312}
-                      onValueChange={(value) =>
+                      onChange={(value) =>
                         value !== undefined &&
                         setBoxes((current) => {
                           const existing = current[selected]
@@ -971,7 +971,7 @@ function TimelineDemo() {
             <Toggle
               ariaLabel={playing ? "Pause" : "Play"}
               pressed={playing}
-              onPressedChange={setPlaying}
+              onChange={setPlaying}
               render={(p) => (
                 <button
                   {...(p as Record<string, unknown>)}
@@ -998,7 +998,7 @@ function TimelineDemo() {
             <div className="border-e border-foreground/20" />
             <Slider
               value={Math.round(frame)}
-              onValueChange={(value) => setFrame(value)}
+              onChange={(value) => setFrame(value)}
               min={0}
               max={length - 1}
               step={1}
@@ -1047,7 +1047,7 @@ function TimelineDemo() {
                 <Toggle
                   ariaLabel={`Hide ${track.label}`}
                   pressed={hidden.includes(track.value)}
-                  onPressedChange={(pressed) =>
+                  onChange={(pressed) =>
                     setHidden((current) =>
                       pressed
                         ? [...current, track.value]

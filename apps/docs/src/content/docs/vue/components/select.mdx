@@ -9,7 +9,7 @@ Select renders a trigger button and a listbox in a portalled, fixed-positioned p
 
 ## Usage
 
-Pass `options` — `{ value, label }` rows, with optional `disabled`, `group` and `icon` — and `label` for the trigger's accessible name. `onValueChange` reports the selection; `placeholder` names an empty trigger.
+Pass `options` — `{ value, label }` rows, with optional `disabled`, `group` and `icon` — and `label` for the trigger's accessible name. `@change` reports the selection; `placeholder` names an empty trigger.
 
 ```vue
 <Select
@@ -44,7 +44,7 @@ In multiple mode the trigger shows the chosen labels joined with commas.
 
 ## Controlled and Uncontrolled
 
-`defaultValue` seeds an uncontrolled selection; `value` makes it controlled, with `onValueChange` the only way in. The distinction that matters: `value={undefined}` means uncontrolled — a controlled select cannot represent "not yet chosen" by omission — while `null` is controlled and empty. Refusing a report leaves the trigger showing the old choice, which is what controlled means here.
+`defaultValue` seeds an uncontrolled selection; `value` makes it controlled, with `@change` the only way in. The distinction that matters: `value={undefined}` means uncontrolled — a controlled select cannot represent "not yet chosen" by omission — while `null` is controlled and empty. Refusing a report leaves the trigger showing the old choice, which is what controlled means here.
 
 ```vue
 <script setup>
@@ -58,7 +58,7 @@ function changed(next) {
 ```
 
 <ComponentExample name="select/controlled"
-  caption={"The host owns value and applies what onValueChange reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here."} />
+  caption={"The host owns value and applies what @change reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here."} />
 
 ## Groups and Disabled Rows
 
@@ -69,7 +69,7 @@ Give options a `group` to bucket consecutive rows under a `role="group"` heading
 
 ## Clearing and the Panel
 
-`clearable` renders a × inside the trigger. It is pointer-only — there is no key that clears the selection — and reports through `onClear`. `open` and `onOpenChange` control the panel itself when the host needs to drive it.
+`clearable` renders a × inside the trigger. It is pointer-only — there is no key that clears the selection — and reports through `@clear`. `open` and `@open-change` control the panel itself when the host needs to drive it.
 
 `disabled` on the select disables the trigger and keeps the panel from opening.
 

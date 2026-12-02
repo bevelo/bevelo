@@ -22,7 +22,7 @@ function Example() {
   return (
     <Command
       items={commands}
-      onValueChange={(_value, { index }) => {
+      onHighlight={(_value, { index }) => {
         const el = scroller.current
         if (!el || index < 0) {
           return

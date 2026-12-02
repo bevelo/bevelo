@@ -67,7 +67,7 @@ export type PopoverProps = PopupPlacementProps & {
   modal?: boolean | undefined;
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
-  /** Gap between the anchor and the panel, in pixels. `sideOffset` is the same number. */
+  /** Gap between the anchor and the panel, in pixels. */
   offset?: number | undefined;
   /** Accessible name for the panel. */
   label?: string | undefined;
@@ -116,10 +116,9 @@ export function Popover(props: PopoverProps): ReactNode {
     offset: offsetProp,
     side,
     align,
-    sideOffset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     label = "",
     anchor,
     arrow,
@@ -145,10 +144,9 @@ export function Popover(props: PopoverProps): ReactNode {
     ...(side === undefined ? {} : { side }),
     ...(align === undefined ? {} : { align }),
     ...(offsetProp === undefined ? {} : { offset: offsetProp }),
-    ...(sideOffset === undefined ? {} : { sideOffset }),
     ...(alignOffset === undefined ? {} : { alignOffset }),
-    ...(collisionPadding === undefined ? {} : { collisionPadding }),
-    ...(collisionBoundary === undefined ? {} : { collisionBoundary }),
+    ...(padding === undefined ? {} : { padding }),
+    ...(boundary === undefined ? {} : { boundary }),
     ...(arrow === undefined ? {} : { arrow }),
     ...(arrowPadding === undefined ? {} : { arrowPadding }),
     label,

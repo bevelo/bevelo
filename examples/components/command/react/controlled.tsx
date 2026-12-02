@@ -15,19 +15,16 @@ const themes = [
 ]
 
 function Example() {
-  const [value, setValue] = React.useState<string | null>("dark")
   const [query, setQuery] = React.useState("")
   const [pages, setPages] = React.useState(["theme"])
   const log = useLog()
   return (
     <Command
-      value={value}
-      onValueChange={(next) => {
-        setValue(next)
+      onHighlight={(next) => {
         log(`Highlighted ${next ?? "nothing"}`)
       }}
       query={query}
-      onQueryChange={(next) => {
+      onInput={(next) => {
         setQuery(next)
         log(`Query “${next}”`)
       }}
@@ -36,7 +33,7 @@ function Example() {
         setPages(next)
         log(`Pages [${next.join(", ")}]`)
       }}
-      onAction={(next) => log(`Ran ${next}`)}
+      onRun={(next) => log(`Ran ${next}`)}
     >
       <CommandInput aria-label="Search themes" placeholder="Search themes…" />
       <CommandList>

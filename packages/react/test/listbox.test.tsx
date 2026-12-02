@@ -1,6 +1,6 @@
 // The Listbox wrapper on the headless path: the primitive owns the option model,
 // the selection, the active row and the keyboard; React owns the elements. These
-// pin the markup the view-based component produced, the alias, the controlled
+// pin the markup the view-based component produced, the controlled
 // contract and the controller.
 
 import { act, createRef } from "react";
@@ -87,13 +87,13 @@ describe("React Listbox", () => {
     expect(all[3]?.getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("selects on a click through the older name and keeps focus on the list", () => {
-    const onValueChange = vi.fn();
-    const view = render(<Listbox options={fruit} onValueChange={onValueChange} />);
+  it("selects on a click and keeps focus on the list", () => {
+    const onChange = vi.fn();
+    const view = render(<Listbox options={fruit} onChange={onChange} />);
     const root = view.container.firstElementChild as HTMLDivElement;
     click(rows(root)[1] as HTMLElement);
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).toHaveBeenCalledWith("banana");
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith("banana");
     expect(root.getAttribute("data-value")).toBe("banana");
     expect(rows(root)[1]?.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(root);

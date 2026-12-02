@@ -44,12 +44,12 @@ export const doc: ComponentDoc = {
   notes: [
     "The token list is the host's. A chip is only renderable if props.tokens contains it, so a host that refuses a token simply leaves it out of the next list.",
     "Ids are the host's identity for a token and the label is what shows. tokenIdFor(tokens, label) derives the same unique slug id these examples use.",
-    "A duplicate label is ignored case-insensitively and the typed text stays in the input so the user can see it was not taken. onTokensChange is not called, so this refusal is invisible to the host's callbacks.",
+    "A duplicate label is ignored case-insensitively and the typed text stays in the input so the user can see it was not taken. onChange is not called, so this refusal is invisible to the host's callbacks.",
     "Suggestions match case-insensitively anywhere in the label (substring, not prefix). An empty query matches nothing, so focusing an untouched field does not open the list.",
     "Tab reaches the chip group once — one chip carries tabindex=0 — and then the input. The chip's × button is tabindex=-1: it is pointer and assistive-technology reachable, never a second tab stop.",
     "The listbox id is generated per instance, and aria-controls and aria-activedescendant point at it.",
     "disabled blocks the input, the chips and the listbox. There is no read-only, invalid or loading state, and no form name or value, so a host renders its own label and validation message.",
-    "onInputValueChange and onQueryChange fire with the same value on every edit; onQueryChange exists for hosts that only want to know the query.",
+    "onInput and onQueryChange fire with the same value on every edit; onQueryChange exists for hosts that only want to know the query.",
   ],
   examples: [
     {
@@ -68,7 +68,7 @@ export const doc: ComponentDoc = {
               label="Labels"
               placeholder="Type a label and press Enter"
               tokens={tokens}
-              onTokensChange={(next) => setTokens([...next])}
+              onChange={(next) => setTokens([...next])}
             />
             <p className="muted" data-log>
               {tokens.length} tokens: {tokens.map((token) => token.label).join(", ")}
@@ -91,7 +91,7 @@ export const doc: ComponentDoc = {
               placeholder={'Try "des" or "ing"'}
               suggestions={teams}
               tokens={tokens}
-              onTokensChange={(next) => setTokens([...next])}
+              onChange={(next) => setTokens([...next])}
             />
             <p className="muted" data-log>
               {tokens.length === 0
@@ -119,8 +119,8 @@ export const doc: ComponentDoc = {
               tokens={tokens}
               inputValue={value}
               suggestions={teams}
-              onInputValueChange={setValue}
-              onTokensChange={(next) => setTokens([...next])}
+              onInput={setValue}
+              onChange={(next) => setTokens([...next])}
               onQueryChange={(query) => setQueries((all) => [...all.slice(-4), query])}
             />
             <p className="muted" data-log>
@@ -134,7 +134,7 @@ export const doc: ComponentDoc = {
       id: "token-input-duplicate",
       title: "A duplicate is refused",
       description:
-        "\"design\" is already committed. Type \"Design\" and press Enter: onTokensChange is not called, the chip count does not change and the text stays in the field.",
+        "\"design\" is already committed. Type \"Design\" and press Enter: onChange is not called, the chip count does not change and the text stays in the field.",
       render() {
         const [tokens, setTokens] = useState<Token[]>([{ id: "design", label: "design" }]);
         return (
@@ -144,7 +144,7 @@ export const doc: ComponentDoc = {
               placeholder="Type Design and press Enter"
               tokens={tokens}
               suggestions={["Design", "design system"]}
-              onTokensChange={(next) => setTokens([...next])}
+              onChange={(next) => setTokens([...next])}
             />
             <p className="muted" data-log>
               {tokens.length} tokens: {tokens.map((token) => token.label).join(", ")}

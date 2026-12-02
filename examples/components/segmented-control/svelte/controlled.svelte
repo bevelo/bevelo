@@ -23,7 +23,7 @@
 </script>
 
 <div class="stack">
-  <SegmentedControl label="Granularity" {value} {items} onValueChange={changed} />
+  <SegmentedControl label="Granularity" {value} {items} onChange={changed} />
   <div class="row">
     <Button label="Reset to day" onClick={() => (value = "day")} />
     <span class="muted">value: {value}</span>

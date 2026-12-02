@@ -30,7 +30,7 @@
   const split = $derived(splitOptions(otpInputPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(otpInputPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onValueChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       value,
@@ -38,7 +38,6 @@
         value = next;
         report?.(next);
       },
-      onValueChange: undefined,
     };
   }, _uid);
 

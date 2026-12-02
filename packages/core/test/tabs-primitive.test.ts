@@ -89,19 +89,6 @@ describe("tabs primitive: selection", () => {
     // A press on the selected tab is a no-op report.
     instance.api.select("two");
     expect(onChange).toHaveBeenCalledTimes(1);
-
-    // A host that wrote the older name gets the same single call.
-    const onValueChange = vi.fn();
-    mount({ onValueChange }).api.select("two");
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).toHaveBeenLastCalledWith("two");
-
-    // Both names: the canonical one wins, and the gesture is still one call.
-    const canonical = vi.fn();
-    const alias = vi.fn();
-    mount({ onChange: canonical, onValueChange: alias }).api.select("two");
-    expect(canonical).toHaveBeenCalledTimes(1);
-    expect(alias).not.toHaveBeenCalled();
   });
 
   it("does not report a click on the already selected tab but keeps it as the tab stop", () => {

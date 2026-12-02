@@ -129,7 +129,7 @@ Set `disabled`. A disabled slider can't be focused or moved, and isn't submitted
 
 ## Controlled
 
-Pass `value` and `onValueChange` to control the slider. The value keeps its shape: a number stays a number and an array stays an array. Every change carries a [reason](#reasons), like `drag`, `track-press` or `step-key`, and `details.thumb` says which thumb moved. Call `details.cancel()` to keep the current value.
+Pass `value` and `onChange` to control the slider. The value keeps its shape: a number stays a number and an array stays an array. Every change carries a [reason](#reasons), like `drag`, `track-press` or `step-key`, and `details.thumb` says which thumb moved. Call `details.cancel()` to keep the current value.
 
 <ComponentExample
   name="slider/controlled"

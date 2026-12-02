@@ -17,7 +17,7 @@ function Example() {
         <label data-slot="label">
           <Checkbox
             checked={open}
-            onCheckedChange={(next) => setOpen(next === true)}
+            onChange={(next) => setOpen(next === true)}
           >
             <CheckboxIndicator>
               <CheckIcon aria-hidden="true" />

@@ -16,6 +16,6 @@
 </script>
 
 <div class="stack">
-  <Checkbox label="I accept the terms" checked={accepted} onCheckedChange={changed} />
+  <Checkbox label="I accept the terms" checked={accepted} onChange={changed} />
   <p class="muted" data-log>accepted: {String(accepted)}</p>
 </div>

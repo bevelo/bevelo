@@ -7,7 +7,7 @@ function Example() {
       <Switch id="updates">
         <SwitchThumb />
       </Switch>
-      <Label htmlFor="updates">Email me product updates</Label>
+      <Label for="updates">Email me product updates</Label>
     </div>
   )
 }

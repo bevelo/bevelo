@@ -21,7 +21,7 @@ export function Example() {
         label="Abilities"
         items={items}
         value={value()}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>value: {value().join(", ") || "nothing chosen"}</p>
     </div>

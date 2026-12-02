@@ -7,10 +7,9 @@
 //   import type { ButtonProps } from "@bevelo/react";
 //   const props: ButtonProps = { label: "Save", onClick };
 //
-// A props type is the component's schema plus the React event aliases its
-// wrapper declares (`onClick` for `onPress`, ...), so a handler written for
-// either name type-checks. Every type is also importable from the component's
-// own subpath (`@bevelo/react/button`), which imports less than this barrel.
+// A props type is the component's schema plus the React-only props its wrapper
+// declares. Every type is also importable from the component's own subpath
+// (`@bevelo/react/button`), which imports less than this barrel.
 
 export { hasUnsupportedContent, toChildren } from "./children";
 export { Icon } from "./icon";
@@ -489,7 +488,6 @@ export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-con
 export {
   Select,
   SelectArrow,
-  SelectButton,
   SelectClear,
   SelectContent,
   SelectEmpty,
@@ -564,7 +562,6 @@ export {
   TabsPanel,
   TabsTab,
   TabsTabIcon,
-  TabsTrigger,
 } from "./tabs";
 export type { ComposedTabsProps, TabsApi, TabsNamedPartProps, TabsPartProps, TabsProps } from "./tabs";
 export { Textarea } from "./textarea";
@@ -907,7 +904,6 @@ export {
   query,
   registerAgentComponent,
   registerAgentTools,
-  registerTools,
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,

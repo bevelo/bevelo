@@ -1977,9 +1977,6 @@ export function registerAgentTools(tools: readonly AgentToolSpec[]): Cleanup {
   return registerAgentToolsWith(tools, { snapshot, query, act });
 }
 
-/** Alias of {@link registerAgentTools} matching `@ui-sdk`'s `registerTools` naming. */
-export const registerTools = registerAgentTools;
-
 /** Forgets every ref and the memory of components that left the page. A host calls
  * this when it tears a page down; refs are also pruned on each snapshot, so this is
  * only needed to release the registry and to start a session clean. */

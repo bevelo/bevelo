@@ -16,7 +16,7 @@
 </script>
 
 <div class="stack">
-  <PasswordInput onValueChange={changed} />
+  <PasswordInput onChange={changed} />
   <p data-log>{length === 0 ? "empty" : length + " characters typed"}</p>
   <p class="muted">
     The Show/Hide button is part of the component; pressing it keeps the caret in the field.

@@ -45,7 +45,7 @@
   let {
     value = $bindable(), open = $bindable(), item, checkmark = "✓", clearIcon = "×",
     selectAllLabel = "Select all",
-    side, align, sideOffset, collisionPadding, collisionBoundary,
+    side, align,
     ...rest
   }: SelectProps = $props();
 
@@ -57,9 +57,6 @@
       offset: split.options.offset,
       side,
       align,
-      sideOffset,
-      collisionPadding,
-      collisionBoundary,
       defaultPlacement: "bottom",
       defaultOffset: 8,
     }),
@@ -70,14 +67,12 @@
 
   const _uid = $props.id();
   const handle = usePrimitive(selectPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onValueChange;
+    const report = split.options.onChange;
     const reportOpen = split.options.onOpenChange;
     return {
       ...split.options,
       placement: resolved.placement,
       offset: resolved.offset,
-      padding: split.options.padding ?? resolved.padding,
-      boundary: split.options.boundary ?? resolved.boundary,
       value: valueBound.option(value),
       defaultValue: value ?? split.options.defaultValue,
       open: openBound.option(open),
@@ -87,7 +82,6 @@
         value = next;
         report?.(next);
       },
-      onValueChange: undefined,
       onOpenChange: (next: boolean) => {
         openBound.reported(next);
         open = next;

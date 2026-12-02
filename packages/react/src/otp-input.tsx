@@ -68,8 +68,6 @@ export type OtpInputProps = {
   onComplete?: ((value: string) => void) | undefined;
   onValueCommit?: ((value: string) => void) | undefined;
   onChange?: ((value: string) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: string) => void) | undefined;
   /** Id prefix for the cells (`${id}-cell-<index>`); none is generated. */
   id?: string | undefined;
   /** Cells per visual group; 0 renders one unbroken row. */
@@ -132,7 +130,6 @@ export function OtpInput(props: OtpInputProps): ReactNode {
     onComplete,
     onValueCommit,
     onChange,
-    onValueChange,
     id,
     groupSize = 0,
     children,
@@ -156,7 +153,6 @@ export function OtpInput(props: OtpInputProps): ReactNode {
     type,
     ...(resolvedComplete === undefined ? {} : { onComplete: resolvedComplete }),
     ...(onChange === undefined ? {} : { onChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange }),
     ...(id === undefined ? {} : { id }),
     groupSize,
   });

@@ -16,6 +16,6 @@
 </script>
 
 <div class="stack">
-  <FileInput label="Evidence" multiple dropzone onFilesChange={chosen} />
+  <FileInput label="Evidence" multiple dropzone onChange={chosen} />
   <p class="muted" data-log>{log}</p>
 </div>

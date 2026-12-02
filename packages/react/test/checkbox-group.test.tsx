@@ -110,14 +110,6 @@ describe("CheckboxGroup", () => {
     view.unmount();
   });
 
-  it("accepts the older callback name", () => {
-    const onValueChange = vi.fn();
-    const view = render(<CheckboxGroup items={ITEMS} onValueChange={onValueChange} />);
-    act(() => controlFor(view.container, "sms").click());
-    expect(onValueChange).toHaveBeenCalledWith(["sms"]);
-    view.unmount();
-  });
-
   it("renders only the host's list while controlled", () => {
     const onChange = vi.fn();
     const view = render(<CheckboxGroup items={ITEMS} value={["email"]} onChange={onChange} />);

@@ -148,22 +148,6 @@ describe("React Combobox", () => {
     expect(optionElements()).toHaveLength(4);
   });
 
-  it("reports the older onValueChange and onInputChange names", () => {
-    const onValueChange = vi.fn();
-    const onInputChange = vi.fn();
-    const view = render(
-      <Combobox options={fruit} onValueChange={onValueChange} onInputChange={onInputChange} />,
-    );
-    const input = inputOf(view.container);
-    type(input, "che");
-    expect(onInputChange).toHaveBeenLastCalledWith("che");
-    press(input, "Enter");
-    expect(onValueChange).toHaveBeenCalledWith(
-      "cherry",
-      expect.objectContaining({ reason: "item-press" }),
-    );
-  });
-
   it("restores the selected label on Escape and on an outside press", () => {
     const view = render(<Combobox options={fruit} defaultValue="apple" />);
     const input = inputOf(view.container);

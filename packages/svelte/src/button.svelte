@@ -18,8 +18,7 @@
 <script lang="ts">
   // The Svelte adapter for `Button` on the headless path: the primitive owns
   // the press machine, the attributes and the parts; Svelte owns every element.
-  // `onclick` and `onpress` fold onto the schema's `onClick` and `onPress`, so
-  // the handler receives the press details rather than a raw DOM event.
+  // `onClick` receives the press details rather than a raw DOM event.
   import { buttonPrimitive, isDescriptionList } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";

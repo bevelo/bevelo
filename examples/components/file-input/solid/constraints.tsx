@@ -22,7 +22,7 @@ export function Example() {
         label="Screenshot"
         accept=".png,.jpg,.jpeg,image/webp"
         maxSize={150000}
-        onFilesChange={(files) => setLog(describe(files))}
+        onChange={(files) => setLog(describe(files))}
         onReject={(rejected) =>
           setLog(
             rejected

@@ -9,7 +9,7 @@ Carousel is a sliding panel of slides — images, cards, steps. `index`/`default
 
 ## Usage
 
-`slideCount` is the number of slides, `index`/`defaultIndex` the current one, `onIndexChange` reports changes. `loop` wraps past the ends, `orientation` is `"horizontal"` or `"vertical"`, `swipe` enables pointer drag, `autoplayMs` auto-advances (0 = off), `reducedMotion` respects the user's motion preference, `children` is the slide content as a `Child[]` description tree, and `label` names the region.
+`slideCount` is the number of slides, `index`/`defaultIndex` the current one, `@change` reports changes. `loop` wraps past the ends, `orientation` is `"horizontal"` or `"vertical"`, `swipe` enables pointer drag, `autoplayMs` auto-advances (0 = off), `reducedMotion` respects the user's motion preference, `children` is the slide content as a `Child[]` description tree, and `label` names the region.
 
 ```vue
 <Carousel
@@ -29,10 +29,10 @@ Web components do not ship a carousel element yet; the snippets cover React, Vue
 
 ## Position Is State
 
-`index` names the visible slide; `onIndexChange` reports every move — button, swipe, keyboard or autoplay. `loop` wraps the ends so slide 0 follows the last; `autoplayMs` pauses on hover/focus and respects `reducedMotion`. Keyboard arrows move between slides; the region is labelled so assistive technology announces "slide 2 of 3".
+`index` names the visible slide; `@change` reports every move — button, swipe, keyboard or autoplay. `loop` wraps the ends so slide 0 follows the last; `autoplayMs` pauses on hover/focus and respects `reducedMotion`. Keyboard arrows move between slides; the region is labelled so assistive technology announces "slide 2 of 3".
 
 <ComponentExample name="carousel/basic"
-  caption={"Four text slides with no loop. The arrows, the dots and the keyboard all report through onIndexChange, and previous is disabled on the first slide."} />
+  caption={"Four text slides with no loop. The arrows, the dots and the keyboard all report through @change, and previous is disabled on the first slide."} />
 
 ## Keyboard
 

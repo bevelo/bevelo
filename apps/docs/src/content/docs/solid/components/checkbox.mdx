@@ -9,14 +9,14 @@ Checkbox comes in one of two host shapes: a native `input[type=checkbox]` inside
 
 ## Usage
 
-`label` is the only visible text — there is no way to render arbitrary content inside it from the props. `defaultChecked` seeds an uncontrolled box; `onCheckedChange` reports each toggle.
+`label` is the only visible text — there is no way to render arbitrary content inside it from the props. `defaultChecked` seeds an uncontrolled box; `onChange` reports each toggle.
 
 ```tsx
-<Checkbox label="Email me a weekly summary" defaultChecked onCheckedChange={setChecked} />
+<Checkbox label="Email me a weekly summary" defaultChecked onChange={setChecked} />
 ```
 
 <ComponentExample name="checkbox/basic"
-  caption={"An uncontrolled checkbox marked checked by default, with onCheckedChange reporting what the box became."} />
+  caption={"An uncontrolled checkbox marked checked by default, with onChange reporting what the box became."} />
 
 ## The Two Shapes
 
@@ -38,12 +38,12 @@ A disabled checkbox differs too: the native shape uses the `disabled` attribute 
 
 ## Controlled
 
-A present `checked` makes the box controlled and wins outright. A press still reports the next value through `onCheckedChange`, but the box only moves when the host writes `checked` back.
+A present `checked` makes the box controlled and wins outright. A press still reports the next value through `onChange`, but the box only moves when the host writes `checked` back.
 
 ```tsx
 const [checked, setChecked] = createSignal(true);
 
-<Checkbox label="Subscribe" checked={checked()} onCheckedChange={setChecked} />
+<Checkbox label="Subscribe" checked={checked()} onChange={setChecked} />
 ```
 
 <ComponentExample name="checkbox/controlled"

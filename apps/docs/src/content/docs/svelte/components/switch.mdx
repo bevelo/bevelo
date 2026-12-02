@@ -9,14 +9,14 @@ Switch is a two-state control for a setting that takes effect immediately. It re
 
 ## Usage
 
-`label` is rendered inside the button and is therefore its accessible name; an icon-only switch is named with `ariaLabel` or `labelledBy` instead. `defaultChecked` seeds an uncontrolled switch and `onCheckedChange` reports each toggle.
+`label` is rendered inside the button and is therefore its accessible name; an icon-only switch is named with `ariaLabel` or `labelledBy` instead. `defaultChecked` seeds an uncontrolled switch and `onChange` reports each toggle.
 
 ```svelte
-<Switch label="Wi-Fi" defaultChecked={true} onCheckedChange={changed} />
+<Switch label="Wi-Fi" defaultChecked={true} onChange={changed} />
 ```
 
 <ComponentExample name="switch/basic"
-  caption={"An uncontrolled switch with a label. onCheckedChange reports the state the switch moved to, which is what a host stores when it does not want to control the value."} />
+  caption={"An uncontrolled switch with a label. onChange reports the state the switch moved to, which is what a host stores when it does not want to control the value."} />
 
 ## Keyboard
 
@@ -24,14 +24,14 @@ Space toggles and prevents the page from scrolling. Enter does nothing: the APG 
 
 ## Controlled
 
-With `checked` passed, the component renders the host's value and reports the next one through `onCheckedChange`; it never renders a private copy of a controlled value, so a controlled switch with no handler does not move.
+With `checked` passed, the component renders the host's value and reports the next one through `onChange`; it never renders a private copy of a controlled value, so a controlled switch with no handler does not move.
 
 ```svelte
 <script>
   let on = $state(true);
 </script>
 
-<Switch label="Notifications" checked={on} onCheckedChange={(next) => (on = next)} />
+<Switch label="Notifications" checked={on} onChange={(next) => (on = next)} />
 ```
 
 <ComponentExample name="switch/controlled"

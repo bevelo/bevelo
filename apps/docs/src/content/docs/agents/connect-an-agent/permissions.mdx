@@ -87,8 +87,8 @@ observe((changes, meta) => {
 
 There is no `allow` callback and no `details.cancel()`. The checks are the component's own:
 
-- Gesture steps (`click`, `press`, `type`) dispatch real events, so the component's machine decides — `onValueChange`/`onChange` fires for an agent's change exactly as it does for a person's.
-- For a controlled component the host owns the value: not applying what `onValueChange` reports refuses the change, the same way it refuses a person's.
+- Gesture steps (`click`, `press`, `type`) dispatch real events, so the component's machine decides — `onChange` fires for an agent's change exactly as it does for a person's.
+- For a controlled component the host owns the value: not applying what `onChange` reports refuses the change, the same way it refuses a person's.
 - `invoke` calls the component's api method — still the component's own code path, so its guards run.
 
 Put value rules in the change callback or in the controlled state, not in pointer or keyboard handlers: `invoke` reaches the api directly and would skip them.

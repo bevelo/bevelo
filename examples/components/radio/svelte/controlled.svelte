@@ -22,7 +22,7 @@
 </script>
 
 <div class="stack">
-  <Radio label="Plan" {value} items={plans} onValueChange={changed} />
+  <Radio label="Plan" {value} items={plans} onChange={changed} />
   <div class="row">
     <Button label="Clear selection" onClick={() => (value = "")} />
   </div>

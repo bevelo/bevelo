@@ -94,7 +94,7 @@ function Passport() {
           accept=".jpg,.jpeg,.png,.pdf,image/*"
           maxSize={PASSPORT_LIMIT}
           dropzone
-          onFilesChange={(files) => {
+          onChange={(files) => {
             setNote(
               files.length === 0
                 ? "No scan yet."
@@ -158,7 +158,7 @@ function TicketName() {
           autocomplete="name"
           required
           invalid={error !== ""}
-          onValueChange={(value) => {
+          onChange={(value) => {
             setName(value);
             setStatus("");
           }}
@@ -167,14 +167,14 @@ function TicketName() {
       <div className="tile-row ff-foot">
         <Button
           label="Reset"
-          onPress={() => {
+          onClick={() => {
             setName(SAVED_TICKET_NAME);
             setStatus("");
           }}
         />
         <Button
           label="Save"
-          onPress={() => {
+          onClick={() => {
             setStatus(error === "" ? "Saved" : "");
           }}
         />
@@ -212,7 +212,7 @@ function PaymentMethod() {
           label="Pay with"
           items={paymentMethods}
           value={method}
-          onValueChange={(next) => {
+          onChange={(next) => {
             setMethod(next);
             setDone(false);
           }}
@@ -221,7 +221,7 @@ function PaymentMethod() {
       <div className="tile-row ff-foot">
         <Button
           label={done ? "Confirmed" : "Continue"}
-          onPress={() => {
+          onClick={() => {
             setAttempted(true);
             setDone(!missing);
           }}
@@ -280,7 +280,7 @@ function Airlines() {
         placeholder="Type an airline"
         tokens={tokens}
         suggestions={airlineNames}
-        onTokensChange={(next) => {
+        onChange={(next) => {
           if (next.length > AIRLINE_LIMIT) {
             setNote("Four is the limit");
             return;

@@ -24,6 +24,6 @@
 </script>
 
 <div class="stack">
-  <Toolbar label="Clipboard" {items} disabled onAction={changed} />
+  <Toolbar label="Clipboard" {items} disabled onClick={changed} />
   <p class="muted" data-log>last action: {log}</p>
 </div>

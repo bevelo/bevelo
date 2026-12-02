@@ -7,9 +7,6 @@
 // in sync. An adapter puts the root on a <button>, and the click is the event
 // both paths converge on.
 //
-// `onChange` is the canonical event name; the kit's older `onPressedChange`
-// still works as an alias, folded by the kernel so one gesture is one call.
-//
 // The icon is content, not behaviour: it has a slot so an adapter can place the
 // host's node in the right span, but the primitive never sees the node.
 //
@@ -34,8 +31,6 @@ export type PrimitiveToggleOptions = {
   labelledBy?: string;
   /** Reports the next value; the host owns what follows. */
   onChange?: (pressed: boolean) => void;
-  /** Older name for `onChange`; the kernel folds it. */
-  onPressedChange?: (pressed: boolean) => void;
 };
 
 export type PrimitiveToggleState = {
@@ -94,10 +89,8 @@ export const togglePrimitive = definePrimitive<
     ariaLabel: "string",
     labelledBy: "string",
     onChange: "callback",
-    onPressedChange: "callback",
   },
   controlled: ["pressed"],
-  aliasedAs: { onChange: ["onPressedChange"] },
   state: (options) => ({
     pressed: options.pressed ?? options.defaultPressed === true,
     disabled: options.disabled === true,

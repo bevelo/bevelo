@@ -38,7 +38,7 @@
   const split = $derived(splitOptions(timeInputPrimitive, rest));
   const valueBound = bound(value);
   const optionsOf = (): PrimitiveInput<PrimitiveTimeInputOptions> => {
-    const report = split.options.onChange ?? split.options.onValueChange;
+    const report = split.options.onChange;
     return {
       ...split.options,
       value: valueBound.option(value),
@@ -48,7 +48,6 @@
         value = next;
         report?.(next);
       },
-      onValueChange: undefined,
     };
   };
   const _uid = $props.id();

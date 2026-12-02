@@ -9,7 +9,7 @@ Tabs is a `tablist` with one panel per tab and a single tab stop — the APG tab
 
 ## Usage
 
-`items` is the tab list — `{ value, label }` rows with optional `disabled`, `icon` and `content`. `value`/`defaultValue` pick the selected tab and `onValueChange` reports the next one. `label` names the tablist.
+`items` is the tab list — `{ value, label }` rows with optional `disabled`, `icon` and `content`. `value`/`defaultValue` pick the selected tab and `onChange` reports the next one. `label` names the tablist.
 
 ```ts
 import { UiTabsElement } from "@bevelo/web/elements/tabs";
@@ -43,7 +43,7 @@ Arrows move focus between enabled tabs — Left/Right on a horizontal tablist, U
 
 ## Controlled
 
-With `value` passed, the tabs render the host's value and every gesture reports the next one through `onValueChange`. A controlled value that names no enabled tab leaves **nothing** selected rather than quietly falling back; uncontrolled tabs do fall back to the first enabled tab. `defaultValue` seeds the uncontrolled case.
+With `value` passed, the tabs render the host's value and every gesture reports the next one through `onChange`. A controlled value that names no enabled tab leaves **nothing** selected rather than quietly falling back; uncontrolled tabs do fall back to the first enabled tab. `defaultValue` seeds the uncontrolled case.
 
 ```ts
 tabs.value = "profile";

@@ -4,8 +4,7 @@
 // The primitive owns exactly one piece of state — which row carries the tab
 // stop — and everything else is read from the options on every part. Sorting is
 // reported and never performed here, and selection is read from `selected` and
-// reported through `onChange` (the older `onSelectionChange` is folded by the
-// kernel), so no second copy of the host's state can drift from the first.
+// reported through `onChange`, so no second copy of the host's state can drift from the first.
 //
 // The role follows the interaction, not the tag. A display-only table is
 // `role="table"`, so a screen reader keeps its table navigation; as soon as rows
@@ -67,8 +66,6 @@ export type PrimitiveTableOptions = {
   selected?: readonly string[];
   /** Reports the next selection, in row order. */
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onSelectionChange?: (ids: string[]) => void;
   /** What the empty state says. */
   emptyLabel?: string;
   /** Accessible name of the table. Hosts should pass one. */
@@ -363,12 +360,10 @@ export const tablePrimitive = definePrimitive<
     stickyHeader: "boolean",
     onSortChange: "callback",
     onChange: "callback",
-    onSelectionChange: "callback",
     onActivate: "callback",
     selectionLabel: "callback",
     pressBelongsToRow: "callback",
   },
-  aliasedAs: { onChange: ["onSelectionChange"] },
   state: () => ({ focused: undefined }),
   api: ({ get, set, options, emit }) => {
     /** Puts the ids in row order, keeping unknown ids in the order they arrived. */

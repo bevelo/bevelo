@@ -48,7 +48,7 @@ function Example() {
           step={10}
           format={{ style: "unit", unit: "percent" }}
           controller={zoom}
-          onValueChange={(value) =>
+          onChange={(value) =>
             log(`Zoom ${value ?? "empty"}%`)
           }
         >

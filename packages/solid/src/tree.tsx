@@ -62,8 +62,6 @@ export type TreeProps = {
   indent?: number;
   /** Reports the next expanded ids; the host owns what follows. */
   onChange?: (ids: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onExpandedChange?: (ids: string[]) => void;
   /** Reports a chosen row. The host owns the selection that follows. */
   onSelect?: (id: string) => void;
   class?: string;
@@ -87,7 +85,6 @@ const OWNED = [
   "label",
   "indent",
   "onChange",
-  "onExpandedChange",
   "onSelect",
   "render",
   "ref",
@@ -153,9 +150,6 @@ export function Tree(props: TreeProps): JSX.Element {
     label: local.label ?? "",
     indent: local.indent ?? 16,
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onExpandedChange === undefined
-      ? {}
-      : { onExpandedChange: local.onExpandedChange }),
     ...(local.onSelect === undefined ? {} : { onSelect: local.onSelect }),
   });
 

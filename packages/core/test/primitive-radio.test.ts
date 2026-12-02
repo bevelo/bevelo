@@ -124,14 +124,6 @@ describe("radio primitive: selection", () => {
     expect(instance.part("radio", 1)?.attrs["aria-checked"]).toBe("true");
   });
 
-  it("folds onValueChange onto onChange", () => {
-    const onValueChange = vi.fn();
-    const instance = radioPrimitive({ items: ITEMS, onValueChange });
-    instance.api.select("b");
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).toHaveBeenLastCalledWith("b");
-  });
-
   it("refuses a disabled radio and a disabled group", () => {
     const onChange = vi.fn();
     const instance = radioPrimitive({ items: ITEMS, onChange });

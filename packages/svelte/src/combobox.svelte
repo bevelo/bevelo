@@ -56,7 +56,7 @@
     value = $bindable(), open = $bindable(), inputValue = $bindable(),
     item, checkmark = "✓", chevron = "▾", clearIcon = "×", emptyText = "No results",
     createLabel = (text: string) => `Create “${text}”`,
-    side, align, sideOffset, collisionPadding, collisionBoundary,
+    side, align,
     ...rest
   }: ComboboxProps = $props();
 
@@ -68,9 +68,6 @@
       offset: split.options.offset,
       side,
       align,
-      sideOffset,
-      collisionPadding,
-      collisionBoundary,
       defaultPlacement: "bottom",
       defaultOffset: 8,
     }),
@@ -84,15 +81,13 @@
 
   const _uid = $props.id();
   const handle = usePrimitive(comboboxPrimitive, () => {
-    const report = split.options.onChange ?? split.options.onValueChange;
-    const reportInput = split.options.onInput ?? split.options.onInputChange;
+    const report = split.options.onChange;
+    const reportInput = split.options.onInput;
     const reportOpen = split.options.onOpenChange;
     return {
       ...split.options,
       placement: resolved.placement,
       offset: resolved.offset,
-      padding: split.options.padding ?? resolved.padding,
-      boundary: split.options.boundary ?? resolved.boundary,
       value: valueBound.option(value),
       defaultValue: value ?? split.options.defaultValue,
       open: openBound.option(open),
@@ -104,13 +99,11 @@
         valueBound.reported(next);
         value = next;
       },
-      onValueChange: undefined,
       onInput: (text: string) => {
         textBound.reported(text);
         inputValue = text;
         reportInput?.(text);
       },
-      onInputChange: undefined,
       onOpenChange: (next: boolean, details: ChangeDetails<string>) => {
         reportOpen?.(next, details);
         if (details.canceled) return;

@@ -24,7 +24,7 @@ export function Example() {
         singleField
         minuteStep={15}
         defaultValue={{ hour: 9, minute: 0 }}
-        onValueChange={(value) => setLog(format(value))}
+        onChange={(value) => setLog(format(value))}
       />
       <p data-log>reported: {log()}</p>
       <p class="muted">

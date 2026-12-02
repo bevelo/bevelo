@@ -1,15 +1,15 @@
 ---
 title: "Image cropper"
-description: "Crop an image to an aspect ratio — drag to pan, zoom with the wheel or controls, and onCropChange reports the resulting crop."
+description: "Crop an image to an aspect ratio — drag to pan, zoom with the wheel or controls, and onChange reports the resulting crop."
 ---
 
 <ComponentMeta component="image-cropper" />
 
-ImageCropper crops an image to an aspect ratio — drag to pan, zoom with the wheel or controls, and `onCropChange` reports the resulting crop.
+ImageCropper crops an image to an aspect ratio — drag to pan, zoom with the wheel or controls, and `onChange` reports the resulting crop.
 
 ## Usage
 
-`src` is the image URL, `aspect` the target ratio (controlled), `zoom`/`offsetX`/`offsetY` the transform (controlled), `minZoom`/`maxZoom` the zoom bounds, `shape` is `"rect"` or `"circle"`, `preview` shows the result, `disabled` disables interaction, `label` names the region, and `onCropChange` reports `(crop)` on every change.
+`src` is the image URL, `aspect` the target ratio (controlled), `zoom`/`offsetX`/`offsetY` the transform (controlled), `minZoom`/`maxZoom` the zoom bounds, `shape` is `"rect"` or `"circle"`, `preview` shows the result, `disabled` disables interaction, `label` names the region, and `onChange` reports `(crop)` on every change.
 
 ```tsx
 <ImageCropper
@@ -19,7 +19,7 @@ ImageCropper crops an image to an aspect ratio — drag to pan, zoom with the wh
   zoom={zoom()}
   offsetX={x()}
   offsetY={y()}
-  onCropChange={(crop) => setCrop(crop)}
+  onChange={(crop) => setCrop(crop)}
 />
 ```
 
@@ -29,7 +29,7 @@ Web components do not ship an image-cropper element yet; the snippets cover Reac
 
 ## The Crop Is Data
 
-`onCropChange` reports the crop rectangle/transform, not pixels — the host decides how to apply it (canvas, CSS, upload). `aspect` locks the ratio; `zoom`/`offsetX`/`offsetY` are controlled so the host can reset or animate; `shape="circle"` renders a circular mask for avatars.
+`onChange` reports the crop rectangle/transform, not pixels — the host decides how to apply it (canvas, CSS, upload). `aspect` locks the ratio; `zoom`/`offsetX`/`offsetY` are controlled so the host can reset or animate; `shape="circle"` renders a circular mask for avatars.
 
 <ComponentExample name="image-cropper/basic"
   caption={"aspect={1} makes the crop the largest centred square, whatever the viewport shape. Drag to pan, use the wheel or the controls to zoom, and the host's log shows what each change reports."} />

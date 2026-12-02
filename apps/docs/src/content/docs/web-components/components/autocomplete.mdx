@@ -9,14 +9,14 @@ Autocomplete is a text field with a suggestion list, for a value the host alread
 
 ## Usage
 
-`options` is the candidate string list and `query`/`value` are the controlled halves: `query` is what the user typed, `value` is the committed choice. `defaultValue` seeds an uncontrolled field, `onValueChange` reports the committed value and `onQueryChange` reports the text as it changes. `showLabel` controls whether `label` renders visibly, `trigger` opens the list on focus even before typing, `loading` shows a pending state, and `filter` replaces the default substring match.
+`options` is the candidate string list and `query`/`value` are the controlled halves: `query` is what the user typed, `value` is the committed choice. `defaultValue` seeds an uncontrolled field, `onChange` reports the committed value and `onInput` reports the text as it changes. `showLabel` controls whether `label` renders visibly, `trigger` opens the list on focus even before typing, `loading` shows a pending state, and `filter` replaces the default substring match.
 
 <ComponentExample name="autocomplete/basic"
   caption={"A city field that suggests from a fixed list as the user types; bevelo-change reports the accepted text."} />
 
 ## Query vs Value
 
-The two callbacks are the contract: `onQueryChange` fires on every keystroke with the raw text, `onValueChange` fires only when a suggestion is committed (click, Enter, or Tab past a highlighted option). A controlled host can keep `query` in sync for filtering while `value` stays the chosen answer — typing "rea" shows "React" but `value` remains empty until the pick.
+The two callbacks are the contract: `onInput` fires on every keystroke with the raw text, `onChange` fires only when a suggestion is committed (click, Enter, or Tab past a highlighted option). A controlled host can keep `query` in sync for filtering while `value` stays the chosen answer — typing "rea" shows "React" but `value` remains empty until the pick.
 
 `filter` receives the query and the options and returns the filtered list, so a host can match on more than the visible string; `loading` swaps the list for a pending state while an async source catches up.
 

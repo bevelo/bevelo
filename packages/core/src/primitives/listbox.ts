@@ -11,8 +11,7 @@
 //
 // - **Selection.** `value` is controlled when the host supplies it; the kernel's
 //   controlled latch keeps the local write out, and the gesture is still
-//   reported through `onChange` (the older `onValueChange` is folded by the
-//   kernel, one call per gesture). `defaultValue` seeds the uncontrolled copy.
+//   reported through `onChange`, one call per gesture. `defaultValue` seeds the uncontrolled copy.
 // - **The active row.** It is the option's *value*, not its position, because
 //   that is what the foundation navigates by and what aria-activedescendant is
 //   resolved from. A row a re-render removed, or one that is disabled, has no
@@ -107,8 +106,6 @@ export type PrimitiveListboxOptions = {
   indicator?: boolean;
   /** Reports a new selection. */
   onChange?: ValueChange;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ValueChange;
   /** Id prefix for the option ids. A host value wins over a generated id. */
   id?: string;
   /**
@@ -304,13 +301,11 @@ export const listboxPrimitive = definePrimitive<
     options: "value",
     indicator: "boolean",
     onChange: "callback",
-    onValueChange: "callback",
     id: "id",
     idSeed: "id",
   },
   live: ["active"],
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     value: options.value !== undefined ? options.value : options.defaultValue,
     active: undefined,

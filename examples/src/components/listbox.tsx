@@ -31,7 +31,7 @@ export const doc: ComponentDoc = {
     { keys: "Tab", does: "Leave the listbox and clear the typeahead buffer." },
   ],
   notes: [
-    "Selection is controlled when value is present and internal when it is not; onValueChange reports either way, with undefined for a cleared single select and an array for a multi select.",
+    "Selection is controlled when value is present and internal when it is not; onChange reports either way, with undefined for a cleared single select and an array for a multi select.",
     "The listbox owns the ids of its options (a module-wide instance counter). A host that filters the rows should keep the option objects stable, because the active row is tracked by value, not by position.",
     "Options are role=option elements, not buttons: they are not tab stops, and a disabled option has no click listener at all, so it cannot be chosen by pointer either.",
     "Group headings wrap only consecutive options sharing a group; naming the same group again later starts a second group at that point. Original option order is preserved.",
@@ -51,7 +51,7 @@ export const doc: ComponentDoc = {
             <Listbox
               label="Fruit"
               options={fruits}
-              onValueChange={(next) => setValue(describe(next))}
+              onChange={(next) => setValue(describe(next))}
             />
             <p data-log className="muted">{value}</p>
           </div>
@@ -72,7 +72,7 @@ export const doc: ComponentDoc = {
               multiple
               defaultValue={["apple", "pear"]}
               options={fruits}
-              onValueChange={(next) => setValues(describe(next))}
+              onChange={(next) => setValues(describe(next))}
             />
             <p data-log className="muted">{values}</p>
           </div>
@@ -97,7 +97,7 @@ export const doc: ComponentDoc = {
                 { value: "locker", label: "Locker pickup", group: "Collection" },
                 { value: "store", label: "Collect in store", group: "Collection" },
               ]}
-              onValueChange={(next) => setValue(describe(next))}
+              onChange={(next) => setValue(describe(next))}
             />
             <p data-log className="muted">{value}</p>
           </div>
@@ -117,7 +117,7 @@ export const doc: ComponentDoc = {
               label="Controlled fruit"
               value={value}
               options={fruits}
-              onValueChange={(next) => setValue(typeof next === "string" ? next : undefined)}
+              onChange={(next) => setValue(typeof next === "string" ? next : undefined)}
             />
             <div className="row">
               <button type="button" onClick={() => setValue("cherry")}>Select cherry</button>

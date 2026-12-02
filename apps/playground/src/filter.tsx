@@ -89,7 +89,7 @@ export function Filter({
               value: family.id,
               label: family.label + " " + (counts.get(family.id) ?? 0),
             }))}
-            onValueChange={onSelectedChange}
+            onChange={onSelectedChange}
           />
         </div>
         <div className="sink-search">
@@ -99,7 +99,7 @@ export function Filter({
             placeholder="Find a tile, or a component it uses"
             clearable
             value={query}
-            onValueChange={onQueryChange}
+            onChange={onQueryChange}
           />
         </div>
         <div className="sink-mode">
@@ -110,7 +110,7 @@ export function Filter({
               { value: "any", label: "Any word" },
               { value: "all", label: "All words" },
             ]}
-            onValueChange={(value) => {
+            onChange={(value) => {
               if (value === "any" || value === "all") {
                 onModeChange(value);
               }
@@ -123,7 +123,7 @@ export function Filter({
         {selected.length > 0 || query !== "" ? (
           <Button
             label="Clear"
-            onPress={() => {
+            onClick={() => {
               onSelectedChange([]);
               onQueryChange("");
             }}

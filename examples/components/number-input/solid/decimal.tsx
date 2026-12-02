@@ -6,7 +6,7 @@
 import { createSignal } from "solid-js";
 import { NumberInput } from "@bevelo/solid";
 
-/** Controlled decimals: the host writes back what onValueChange reports. */
+/** Controlled decimals: the host writes back what onChange reports. */
 export function Example() {
   const [value, setValue] = createSignal<number | undefined>(0.5);
   const [log, setLog] = createSignal("reported: 0.5");
@@ -18,7 +18,7 @@ export function Example() {
         step={0.1}
         min={0}
         max={1}
-        onValueChange={(next) => {
+        onChange={(next) => {
           setValue(next);
           setLog("reported: " + (next === undefined ? "no value" : String(next)));
         }}

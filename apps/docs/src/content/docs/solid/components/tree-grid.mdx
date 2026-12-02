@@ -9,7 +9,7 @@ TreeGrid is a grid whose rows form a hierarchy — expandable rows with columns 
 
 ## Usage
 
-`columns` defines the columns, `items` the `TreeItem` hierarchy. `expanded`/`defaultExpanded` control which branches are open, `selection` is `"none"`, `"single"` or `"multiple"`, `selected` holds the chosen row ids, `onExpandedChange`/`onSelectionChange` report changes, `stickyHeader` keeps headers visible, `caption`/`label` name the grid, `indent` sets the per-level offset, and `emptyLabel` names the empty state.
+`columns` defines the columns, `items` the `TreeItem` hierarchy. `expanded`/`defaultExpanded` control which branches are open, `selection` is `"none"`, `"single"` or `"multiple"`, `selected` holds the chosen row ids, `onExpandedChange`/`onChange` report changes, `stickyHeader` keeps headers visible, `caption`/`label` name the grid, `indent` sets the per-level offset, and `emptyLabel` names the empty state.
 
 ```tsx
 <TreeGrid
@@ -18,7 +18,7 @@ TreeGrid is a grid whose rows form a hierarchy — expandable rows with columns 
   items={files}
   selection="single"
   selected={selected()}
-  onSelectionChange={setSelected}
+  onChange={setSelected}
   onExpandedChange={setExpanded}
 />
 ```

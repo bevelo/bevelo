@@ -28,7 +28,7 @@
     options={produce}
     placeholder="Pick one"
     placement="bottom-start"
-    onValueChange={changed}
+    onChange={changed}
   />
   <p data-log>{log}</p>
 </div>

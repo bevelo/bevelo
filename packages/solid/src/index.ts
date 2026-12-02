@@ -6,10 +6,6 @@
 //
 //   import type { ButtonProps } from "@bevelo/solid";
 //   const props: ButtonProps = { label: "Save", onClick };
-//
-// A props type is the component's schema, including the alias props the schema
-// declares (`onPress` next to `onClick`), so a handler written for either name
-// type-checks.
 
 export { Icon } from "./icon";
 export type { IconProps } from "./icon";
@@ -303,7 +299,6 @@ export {
   query,
   registerAgentComponent,
   registerAgentTools,
-  registerTools,
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,

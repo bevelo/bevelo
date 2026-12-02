@@ -11,7 +11,7 @@ export function Example() {
   const [accepted, setAccepted] = createSignal(false);
   return (
     <div class="stack">
-      <Checkbox label="I accept the terms" checked={accepted()} onCheckedChange={setAccepted} />
+      <Checkbox label="I accept the terms" checked={accepted()} onChange={setAccepted} />
       <p class="muted" data-log>accepted: {String(accepted())}</p>
     </div>
   );

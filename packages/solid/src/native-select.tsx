@@ -50,8 +50,6 @@ export type NativeSelectProps = {
   describedBy?: string | undefined;
   size?: "sm" | "default" | undefined;
   onChange?: ((value: string) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((value: string) => void) | undefined;
   class?: string | undefined;
   className?: string | undefined;
   style?: JSX.CSSProperties | string | undefined;
@@ -78,7 +76,6 @@ const OPTION_KEYS = [
   "describedBy",
   "size",
   "onChange",
-  "onValueChange",
   "render",
 ] as const;
 
@@ -116,9 +113,7 @@ export function NativeSelect(props: NativeSelectProps): JSX.Element {
     ...(local.id === undefined ? {} : { id: local.id }),
     ...(local.describedBy === undefined ? {} : { describedBy: local.describedBy }),
     ...(local.size === undefined ? {} : { size: local.size }),
-    // Both names go in; the kernel folds the alias and calls it once.
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
   }));
 
   // Every part is read unconditionally; `when`-gated parts render nothing.

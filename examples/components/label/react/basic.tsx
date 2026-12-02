@@ -10,7 +10,7 @@ const speeds = [
 function Example() {
   return (
     <div data-slot="stack">
-      <Label htmlFor="shipping-speed">Shipping speed</Label>
+      <Label for="shipping-speed">Shipping speed</Label>
       <RadioGroup id="shipping-speed" defaultValue="standard">
         {speeds.map((speed) => (
           <Label key={speed.value}>

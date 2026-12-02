@@ -14,7 +14,7 @@ function Example() {
         <HoverCardTrigger href="https://example.com/people/hollis">
           هوليس غرانت
         </HoverCardTrigger>
-        <HoverCardContent align="start" sideOffset={10}>
+        <HoverCardContent align="start" offset={10}>
           <HoverCardArrow />
           <p>هوليس غرانت</p>
           <p>مهندس تصميم في فريق المدفوعات.</p>

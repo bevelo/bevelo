@@ -45,8 +45,6 @@ export type PrimitivePasswordInputOptions = {
   visible?: boolean;
   /** Reports every value the field takes. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel. */
-  onValueChange?: (value: string) => void;
   /** Id prefix for the visually hidden hint that describes the input. */
   id?: string;
   /** Draws the strength meter under the field. */
@@ -171,13 +169,11 @@ export const passwordInputPrimitive = definePrimitive<
     label: "string",
     visible: "boolean",
     onChange: "callback",
-    onValueChange: "callback",
     id: "id",
     showStrength: "boolean",
     idSeed: "id",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     value: options.value ?? options.defaultValue ?? "",
     // Creation-time: `sync` deliberately never writes it.

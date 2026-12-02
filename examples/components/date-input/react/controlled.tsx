@@ -20,7 +20,7 @@ function Example() {
         <FieldLabel>Due date</FieldLabel>
         <DateInput
           value={value}
-          onValueChange={(next) => {
+          onChange={(next) => {
             setValue(next)
             log(`Due date ${next ?? "empty"}`)
           }}

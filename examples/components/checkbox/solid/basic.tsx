@@ -14,7 +14,7 @@ export function Example() {
       <Checkbox
         label="Email me a weekly summary"
         defaultChecked
-        onCheckedChange={(checked) => setLast(checked ? "checked" : "unchecked")}
+        onChange={(checked) => setLast(checked ? "checked" : "unchecked")}
       />
       <p class="muted" data-log>Last reported: {last()}</p>
     </div>

@@ -44,7 +44,6 @@ export type IconButtonProps = {
   disabled?: boolean;
   type?: "button" | "submit" | "reset";
   onClick?: IconPressHandler;
-  onPress?: IconPressHandler;
   children?: JSX.Element | readonly Child[];
 };
 
@@ -57,7 +56,7 @@ export function IconButton(props: IconButtonProps): JSX.Element {
     if (disposed) {
       return;
     }
-    (props.onClick ?? props.onPress)?.(event, details);
+    props.onClick?.(event, details);
   };
   const handle = usePrimitive(iconButtonPrimitive, () => ({
     label: props.label,

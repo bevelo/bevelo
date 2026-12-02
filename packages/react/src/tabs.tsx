@@ -82,16 +82,12 @@ export type TabsProps = {
   defaultValue?: string;
   orientation?: "horizontal" | "vertical";
   activationMode?: "automatic" | "manual";
-  /** Convenience alias for `activationMode`. */
-  activation?: "automatic" | "manual" | string;
   /** Whether every panel stays mounted, with the inactive ones hidden. */
   mountAllPanels?: boolean;
   /** Disables the whole tablist. */
   disabled?: boolean;
   /** Reports the next value; the host owns what follows. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string, details: { readonly reason: string }) => void;
   /** Imperative controller handle. */
   controller?: Controller<TabsApi> | undefined;
   /** The tabs, in render order. */
@@ -139,23 +135,12 @@ function tabsOptions(
   props: TabsProps,
   items: readonly PrimitiveTabsItem[],
 ): Partial<PrimitiveTabsOptions> {
-  const { onValueChange } = props;
   const resolvedValue = props.value === null ? "" : props.value;
-  const resolvedActivation =
-    props.activation === "manual" || props.activation === "automatic"
-      ? props.activation
-      : props.activationMode ?? "automatic";
-  const forwardedValueChange = onValueChange
-    ? (next: string) => {
-        if (onValueChange.length > 1) onValueChange(next, { reason: "press" });
-        else (onValueChange as (v: string) => void)(next);
-      }
-    : undefined;
   return {
     ...(resolvedValue === undefined ? {} : { value: resolvedValue }),
     defaultValue: props.defaultValue ?? "",
     orientation: props.orientation ?? "horizontal",
-    activationMode: resolvedActivation,
+    activationMode: props.activationMode ?? "automatic",
     mountAllPanels: props.mountAllPanels !== false,
     disabled: props.disabled === true,
     items,
@@ -163,7 +148,6 @@ function tabsOptions(
     label: props.label ?? "",
     indicator: props.indicator === true,
     ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
-    ...(forwardedValueChange === undefined ? {} : { onValueChange: forwardedValueChange }),
   };
 }
 
@@ -217,11 +201,9 @@ function TabsWhole(props: ComposedTabsProps): ReactElement {
     defaultValue: _defaultValue,
     orientation: _orientation,
     activationMode: _activationMode,
-    activation: _activation,
     mountAllPanels: _mountAllPanels,
     disabled: _disabled,
     onChange: _onChange,
-    onValueChange: _onValueChange,
     controller,
     items = NO_ITEMS,
     id: _id,
@@ -422,21 +404,12 @@ export function TabsTab({ value, children, ...props }: TabsNamedPartProps): Reac
   const index = itemIndex("TabsTab", items, value);
   const { render, ...rest } = props;
   // A host that names its tabs in `items` and leaves the part empty still gets
-  // the item's label, which is what the old projection rendered; explicit
-  // children win.
+  // the item's label; explicit children win.
   const label = children === undefined ? items[index]?.label : children;
   return usePart(handle as never, "tab", { ...rest, children: label }, render, {
     index,
   });
 }
-
-/**
- * A tab, under the name the component's prose uses.
- *
- * The reference calls the part `TabsTab`; `TabsTrigger` is the same component,
- * for a host that reads the tablist as a trigger. One element, two import names.
- */
-export const TabsTrigger = TabsTab;
 
 /**
  * The panel of the tab with the same `value`, shown while that tab is selected.

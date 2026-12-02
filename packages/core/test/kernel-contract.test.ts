@@ -17,7 +17,6 @@ describe("kernel schema, live, selects, bind, keep, and agent contract", () => {
         open?: boolean;
         value?: string;
         onClick?: () => void;
-        onPress?: () => void;
       },
       { open: boolean; value: string }
     >({
@@ -26,15 +25,13 @@ describe("kernel schema, live, selects, bind, keep, and agent contract", () => {
         open: "boolean",
         value: "string",
         onClick: "callback",
-        onPress: "callback",
       },
-      aliasedAs: { onClick: ["onPress"] },
       state: (opts) => ({ open: opts.open ?? false, value: opts.value ?? "" }),
       slots: () => ({}),
     });
 
     expect(factory.optionNames).toEqual(
-      expect.arrayContaining(["open", "value", "onClick", "onPress"]),
+      expect.arrayContaining(["open", "value", "onClick"]),
     );
     expect(factory.schema).toMatchObject({
       open: "boolean",

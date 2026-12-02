@@ -13,7 +13,7 @@ export function Example() {
   const [log, setLog] = createSignal("nothing chosen yet");
   return (
     <div class="stack">
-      <Autocomplete label="Fruit" options={options} onValueChange={setLog} />
+      <Autocomplete label="Fruit" options={options} onChange={setLog} />
       <p data-log>{log()}</p>
     </div>
   );

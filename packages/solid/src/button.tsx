@@ -20,7 +20,7 @@ import type { Child, PressDetails } from "@bevelo/core";
 import { childNodes, isDescriptionList } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 
-/** The press handler both names take: the native event, then how it arrived. */
+/** The press handler: the native event, then how it arrived. */
 export interface HostPressDetails {
   readonly event: Event | undefined;
   readonly source: PressDetails["source"];
@@ -52,7 +52,6 @@ export type ButtonProps = {
   label?: string;
   children?: JSX.Element | readonly Child[];
   onClick?: ButtonPressHandler;
-  onPress?: ButtonPressHandler;
   /**
    * Replace the element. Additive on Solid: the headless adapter supports it, so
    * the wrapper publishes it even though the generated wrapper did not.
@@ -72,10 +71,7 @@ export function Button(props: ButtonProps): JSX.Element {
     if (disposed) {
       return;
     }
-    // The kernel folds the alias, so the canonical name is the one handler. It
-    // has to resolve both host names itself because only this function is
-    // passed.
-    (props.onClick ?? props.onPress)?.(event, details);
+    props.onClick?.(event, details);
   };
   const handle = usePrimitive(buttonPrimitive, () => ({
     disabled: props.disabled,

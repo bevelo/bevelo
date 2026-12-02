@@ -27,7 +27,7 @@ export const doc: ComponentDoc = {
     { keys: "Home / End", does: "Jumps to min or max." },
   ],
   notes: [
-    "Controlled when value is passed (onValueChange reports, and a gesture never writes the value the host owns), uncontrolled otherwise: defaultValue seeds it and the instance keeps its own copy.",
+    "Controlled when value is passed (onChange reports, and a gesture never writes the value the host owns), uncontrolled otherwise: defaultValue seeds it and the instance keeps its own copy.",
     "defaultValue is read once, when the instance is created; use value to drive the slider from host state afterwards.",
     "label becomes aria-label and labelledBy becomes aria-labelledby. One of them is required: role=slider must have an accessible name, and the component cannot invent one.",
     "A pointer press sets the value under the pointer, and a vertical slider reads from the bottom while an RTL horizontal one reads from the right.",

@@ -85,12 +85,8 @@ export type AutocompleteProps = {
   loading?: boolean;
   /** Reports a committed value. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string) => void;
   /** Reports every keystroke, including text the host controls. */
   onInput?: (query: string) => void;
-  /** Older name for `onInput`; folded by the kernel, one call per gesture. */
-  onQueryChange?: (query: string) => void;
   /** Overrides the case-insensitive substring match. */
   filter?: AutocompleteFilter;
   /** Id prefix for the field, popup and listbox. */
@@ -123,9 +119,7 @@ const OWNED = [
   "disabled",
   "loading",
   "onChange",
-  "onValueChange",
   "onInput",
-  "onQueryChange",
   "filter",
   "id",
   "idSeed",
@@ -177,11 +171,8 @@ export function Autocomplete(props: AutocompleteProps): JSX.Element {
     ...(local.optionIcons === undefined ? {} : { optionIcons: local.optionIcons }),
     disabled: local.disabled === true,
     loading: local.loading === true,
-    // Both names go in; the kernel folds the alias and calls it once.
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
     ...(local.onInput === undefined ? {} : { onInput: local.onInput }),
-    ...(local.onQueryChange === undefined ? {} : { onQueryChange: local.onQueryChange }),
     ...(local.filter === undefined ? {} : { filter: local.filter }),
     id: local.id ?? "",
     ...(local.idSeed === undefined ? {} : { idSeed: local.idSeed }),

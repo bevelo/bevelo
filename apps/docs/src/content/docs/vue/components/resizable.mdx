@@ -1,15 +1,15 @@
 ---
 title: "Resizable"
-description: "Panels the user can drag to resize — a splitter between sidebar and content, or a grid the user rearranges. Panels declare min/max; onResize reports the sizes."
+description: "Panels the user can drag to resize — a splitter between sidebar and content, or a grid the user rearranges. Panels declare min/max; @resize reports the sizes."
 ---
 
 <ComponentMeta component="resizable" />
 
-Resizable is panels the user can drag to resize — a splitter between sidebar and content, or a grid the user rearranges. `panels` declare their constraints; `onResize` reports the sizes.
+Resizable is panels the user can drag to resize — a splitter between sidebar and content, or a grid the user rearranges. `panels` declare their constraints; `@resize` reports the sizes.
 
 ## Usage
 
-`direction` is `"horizontal"` or `"vertical"`, `panels` is the `ResizablePanel` list — each holds an id, `min`/`max` size and whether it collapses. `children` is the panel content as a `Child[]` description tree, `disabled` disables the drag, `label` names the splitter landmark, and `onResize` reports the size array on every drag.
+`direction` is `"horizontal"` or `"vertical"`, `panels` is the `ResizablePanel` list — each holds an id, `min`/`max` size and whether it collapses. `children` is the panel content as a `Child[]` description tree, `disabled` disables the drag, `label` names the splitter landmark, and `@resize` reports the size array on every drag.
 
 ```vue
 <Resizable
@@ -27,7 +27,7 @@ Web components do not ship a resizable element yet; the snippets cover React, Vu
 
 ## Constraints, Not Pixels
 
-`panels` declare `min`/`max` — the splitter clamps inside them and reports the resulting sizes through `onResize`. The drag handle is keyboard-operable (arrows resize, Home/End jump to limits) and announces its value; `disabled` freezes the layout.
+`panels` declare `min`/`max` — the splitter clamps inside them and reports the resulting sizes through `@resize`. The drag handle is keyboard-operable (arrows resize, Home/End jump to limits) and announces its value; `disabled` freezes the layout.
 
 <ComponentExample name="resizable/basic"
   caption={"Drag the divider, or focus it and use the arrow keys. The reported sizes are shown below, so a pointer drag reports once and a key press reports each time."} />

@@ -1,6 +1,6 @@
 // The Solid Listbox adapter: the primitive owns the option model, selection,
 // active row and keyboard; Solid owns the elements. These pin the markup, the
-// alias, the controlled contract and the ref handle.
+// change report, the controlled contract and the ref handle.
 
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
@@ -68,15 +68,15 @@ describe("Solid Listbox", () => {
     expect(rows(root)[3]?.getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("selects on a click through the older name and focuses the list", async () => {
-    const onValueChange = vi.fn();
+  it("selects on a click and focuses the list", async () => {
+    const onChange = vi.fn();
     const view = renderView(() => (
-      <Listbox options={fruit} onValueChange={onValueChange} />
+      <Listbox options={fruit} onChange={onChange} />
     ));
     const root = view.firstElementChild as HTMLDivElement;
     click(rows(root)[1] as HTMLElement);
     await Promise.resolve();
-    expect(onValueChange).toHaveBeenCalledWith("banana");
+    expect(onChange).toHaveBeenCalledWith("banana");
     expect(root.getAttribute("data-value")).toBe("banana");
     expect(rows(root)[1]?.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(root);

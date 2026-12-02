@@ -12,8 +12,8 @@ export function Example() {
   const [log, setLog] = createSignal("idle");
   return (
     <div class="row">
-      <Button onPress={() => setLog("downloaded")} children={[icon("download"), " Download"]} />
-      <Button onPress={() => setLog("opened")} children={["Open ", icon("external-link")]} />
+      <Button onClick={() => setLog("downloaded")} children={[icon("download"), " Download"]} />
+      <Button onClick={() => setLog("opened")} children={["Open ", icon("external-link")]} />
       <p data-log>last: {log()}</p>
     </div>
   );

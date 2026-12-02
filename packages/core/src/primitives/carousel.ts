@@ -78,8 +78,6 @@ export type PrimitiveCarouselOptions = {
   reducedMotion?: boolean;
   /** Reports every index change the component made. */
   onChange?: (index: number) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per change. */
-  onIndexChange?: (index: number) => void;
   /** Adapter-owned measurement of one slide's extent for the input's viewport. */
   measureViewport?: (input: unknown, vertical: boolean) => number;
   /** Adapter-owned capture of the carousel region for an active drag. */
@@ -261,14 +259,12 @@ export const carouselPrimitive = definePrimitive<
     autoplayMs: "number",
     reducedMotion: "boolean",
     onChange: "callback",
-    onIndexChange: "callback",
     measureViewport: "callback",
     captureRegion: "callback",
     releaseRegion: "callback",
     movementWithinRegion: "callback",
   },
   controlled: ["index"],
-  aliasedAs: { onChange: ["onIndexChange"] },
   state: (options) => {
     const count = countOf(options);
     const start = clampIndex(options.index ?? options.defaultIndex ?? 0, count);

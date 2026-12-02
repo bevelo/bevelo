@@ -113,38 +113,22 @@ describe("NativeSelect", () => {
     colliding.unmount();
   });
 
-  it("keeps its own value and reports the chosen one through either alias", () => {
+  it("keeps its own value and reports the chosen one", () => {
     const onChange = vi.fn();
-    const onValueChange = vi.fn();
     const view = render(
       <NativeSelect
         label="Country"
         options={countries}
         defaultValue="gb"
         onChange={onChange}
-        onValueChange={onValueChange}
       />,
     );
     const select = selectOf(view.container);
     expect(select.value).toBe("gb");
     choose(select, "fr");
-    // The host passed both names; the kernel folds them into one group whose
-    // canonical name wins, so one gesture is one call and never two.
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith("fr");
-    expect(onValueChange).not.toHaveBeenCalled();
     expect(selectOf(view.container).value).toBe("fr");
-    view.unmount();
-  });
-
-  it("accepts the older onValueChange spelling on its own", () => {
-    const onValueChange = vi.fn();
-    const view = render(
-      <NativeSelect options={countries} onValueChange={onValueChange} />,
-    );
-    choose(selectOf(view.container), "fr");
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).toHaveBeenCalledWith("fr");
     view.unmount();
   });
 

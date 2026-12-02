@@ -44,9 +44,9 @@ function Example() {
     <div data-slot="stack">
       <div data-slot="controls">
         <Select
-          items={sides}
+          options={sides}
           value={side}
-          onValueChange={(next) => next && setSide(next as Side)}
+          onChange={(next) => next && setSide(next as Side)}
         >
           <SelectLabel>Side</SelectLabel>
           <SelectTrigger>
@@ -65,9 +65,9 @@ function Example() {
           </SelectContent>
         </Select>
         <Select
-          items={aligns}
+          options={aligns}
           value={align}
-          onValueChange={(next) => next && setAlign(next as Align)}
+          onChange={(next) => next && setAlign(next as Align)}
         >
           <SelectLabel>Align</SelectLabel>
           <SelectTrigger>

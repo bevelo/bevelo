@@ -270,7 +270,7 @@ The example also uses `form="select-newsletter"` to associate the Frequency sele
 
 ## Controlled
 
-Use `value` with `onValueChange` to own the selection, and `open` with `onOpenChange` to own the popup state. A single value is `T | null`; with `multiple`, it is `T[]`. Both callbacks receive the requested value first and change details second. Call `details.cancel()` to refuse a change.
+Use `value` with `onChange` to own the selection, and `open` with `onOpenChange` to own the popup state. A single value is `T | null`; with `multiple`, it is `T[]`. Both callbacks receive the requested value first and change details second. Call `details.cancel()` to refuse a change.
 
 [State and Events](../state-and-events) explains this pattern. The [reason tables](#reasons) list Select's reasons, including `item-press`, `list-navigation`, and `clear-press`.
 

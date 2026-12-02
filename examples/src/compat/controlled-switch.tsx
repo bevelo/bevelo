@@ -17,7 +17,7 @@ export function NotificationSwitch() {
         <Switch
           label="Notifications"
           checked={enabled}
-          onCheckedChange={(next) => {
+          onChange={(next) => {
             setLog("asked to turn " + (next ? "on" : "off"));
             setEnabled(next);
           }}

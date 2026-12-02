@@ -49,8 +49,6 @@ export type ToggleGroupProps = {
   id?: string;
   /** Reports the next pressed list; the host owns what follows. */
   onChange?: ((values: string[]) => void) | undefined;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: ((values: string[]) => void) | undefined;
   /** Replace the group element. It receives the part's props and state. */
   render?: HeadlessPartRender<PrimitiveToggleGroupState>;
   /** The group element. */
@@ -78,7 +76,6 @@ const OPTION_KEYS = [
   "label",
   "id",
   "onChange",
-  "onValueChange",
   "render",
 ] as const;
 
@@ -134,7 +131,6 @@ export function ToggleGroup(props: ToggleGroupProps): JSX.Element {
     items: local.items ?? NO_ITEMS,
     ...(local.value === undefined ? {} : { value: local.value }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
   });
 
   const handle = usePrimitive(toggleGroupPrimitive, options);

@@ -33,7 +33,7 @@ function Example() {
         <PopoverTrigger aria-label="Search filters">
           <SlidersHorizontalIcon aria-hidden="true" />
         </PopoverTrigger>
-        <PopoverContent anchor={anchor} align="start" sideOffset={8}>
+        <PopoverContent anchor={anchor} align="start" offset={8}>
           <PopoverTitle>Filters</PopoverTitle>
           <PopoverDescription>
             Show only these kinds of files.

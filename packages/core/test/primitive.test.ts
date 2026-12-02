@@ -2,16 +2,14 @@ import { describe, expect, it } from "vite-plus/test";
 import { definePrimitive } from "../src/primitive";
 import { switchPrimitive } from "../src/primitives/switch";
 
-// The kernel's contract, exercised without a view or an adapter: a press with
-// two names, a value the host owns, and one part name that repeats.
+// The kernel's contract, exercised without a view or an adapter: a press, a
+// value the host owns, and one part name that repeats.
 
 type PressDetails = { source: "mouse" | "keyboard" | "programmatic" };
 
 type PressOptions = {
   disabled?: boolean;
   onClick?: (event: Event, details: PressDetails) => void;
-  onPress?: (event: Event, details: PressDetails) => void;
-  onAction?: (event: Event, details: PressDetails) => void;
 };
 
 const pressPrimitive = definePrimitive<
@@ -21,8 +19,7 @@ const pressPrimitive = definePrimitive<
 >({
   name: "fixture-press",
   defaults: { disabled: false },
-  optionNames: ["disabled", "onClick", "onPress", "onAction"],
-  aliasedAs: { onClick: ["onPress", "onAction"] },
+  optionNames: ["disabled", "onClick"],
   state: () => ({ presses: 0 }),
   api: ({ get, set, options, emit }) => ({
     press() {
@@ -213,32 +210,7 @@ describe("controlled values", () => {
   });
 });
 
-describe("event aliases", () => {
-  it("folds one alias onto the canonical option and calls it once", () => {
-    const calls: string[] = [];
-    const instance = pressPrimitive({ onPress: () => calls.push("press") });
-
-    expect(instance.options().onClick).toBe(instance.options().onPress);
-
-    instance.api.press();
-
-    expect(calls).toEqual(["press"]);
-  });
-
-  it("lets the canonical name win when both are passed", () => {
-    const calls: string[] = [];
-    const instance = pressPrimitive({
-      onClick: () => calls.push("click"),
-      onPress: () => calls.push("press"),
-    });
-
-    expect(instance.options().onPress).toBe(instance.options().onClick);
-
-    instance.api.press();
-
-    expect(calls).toEqual(["click"]);
-  });
-
+describe("emit", () => {
   it("passes each event's own payload through emit", () => {
     let source: string | undefined;
     const instance = pressPrimitive({
@@ -251,7 +223,7 @@ describe("event aliases", () => {
     expect(source).toBe("programmatic");
 
     source = undefined;
-    expect(instance.emit("onPress", new Event("click"), { source: "keyboard" })).toBe(true);
+    expect(instance.emit("onClick", new Event("click"), { source: "keyboard" })).toBe(true);
     expect(source).toBe("keyboard");
   });
 
@@ -259,79 +231,6 @@ describe("event aliases", () => {
     const instance = pressPrimitive({});
 
     expect(instance.emit("onClick", new Event("click"), { source: "mouse" })).toBe(false);
-  });
-
-  it("replaces an aliased callback when the canonical option arrives", () => {
-    const calls: string[] = [];
-    const instance = pressPrimitive({ onPress: () => calls.push("press") });
-
-    instance.update({ onClick: () => calls.push("click") });
-    instance.api.press();
-
-    expect(calls).toEqual(["click"]);
-  });
-
-  it("clears the group when both names are removed", () => {
-    const calls: string[] = [];
-    const instance = pressPrimitive({ onPress: () => calls.push("press") });
-
-    instance.update({ onClick: undefined, onPress: undefined });
-    instance.api.press();
-
-    expect(calls).toEqual([]);
-    expect(instance.options().onClick).toBeUndefined();
-  });
-
-  it("lists alias names as options the host may pass", () => {
-    const implicit = definePrimitive<
-      { onClick?: () => void; onPress?: () => void },
-      { ok: boolean }
-    >({
-      name: "fixture-alias-names",
-      aliasedAs: { onClick: ["onPress"] },
-      state: () => ({ ok: true }),
-      slots: () => ({}),
-    });
-
-    expect(pressPrimitive.optionNames).toEqual(
-      expect.arrayContaining(["onClick", "onPress", "onAction"]),
-    );
-    expect(implicit.optionNames).toEqual(["onClick", "onPress"]);
-  });
-
-  it("rejects an alias event-names does not declare", () => {
-    expect(() =>
-      definePrimitive<{ onClick?: () => void; onWibble?: () => void }, { ok: boolean }>({
-        name: "invalid-alias",
-        // @ts-expect-error — onWibble is not an alias of onClick in event-names.
-        aliasedAs: { onClick: ["onWibble"] },
-        state: () => ({ ok: true }),
-        slots: () => ({}),
-      }),
-    ).toThrow(/onWibble/);
-  });
-
-  it("rejects a canonical name event-names does not declare", () => {
-    expect(() =>
-      definePrimitive<{ onWibble?: () => void }, { ok: boolean }>({
-        name: "invalid-canonical",
-        // @ts-expect-error — onWibble is not a canonical event name.
-        aliasedAs: { onWibble: [] },
-        state: () => ({ ok: true }),
-        slots: () => ({}),
-      }),
-    ).toThrow(/canonical event name/);
-  });
-
-  it("rejects the same alias declared twice", () => {
-    expect(() =>
-      definePrimitive<{ onClick?: () => void; onPress?: () => void }, { ok: boolean }>({
-        name: "duplicate-alias",
-        aliasedAs: { onClick: ["onPress", "onPress"] },
-        state: () => ({ ok: true }),
-        slots: () => ({}),
-      }),
-    ).toThrow(/declared as an alias twice/);
   });
 
   it("types the emit payload from the option it calls", () => {

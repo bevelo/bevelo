@@ -40,7 +40,7 @@ function Example() {
       </ToolbarButton>
       <Select
         value={zoom}
-        onValueChange={(value) => typeof value === "string" && value && change(value)}
+        onChange={(value) => typeof value === "string" && value && change(value)}
       >
         <ToolbarButton render={<SelectTrigger />} aria-label="Zoom">
           <SelectValue />

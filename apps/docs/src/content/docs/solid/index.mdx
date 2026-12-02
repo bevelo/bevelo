@@ -13,7 +13,7 @@ export function SaveBar() {
   const [log, setLog] = createSignal("nothing pressed yet");
   return (
     <div class="stack">
-      <Button label="Save" onPress={(_event, details) => setLog("pressed via " + details.source)} />
+      <Button label="Save" onClick={(_event, details) => setLog("pressed via " + details.source)} />
       <p data-log>{log()}</p>
     </div>
   );
@@ -33,7 +33,7 @@ The package and what it needs beside it.
 A button in JSX, end to end.
 </Card>
 <Card title="State and events" href="/docs/solid/state-and-events">
-Props, aliases, portalled children and composition parts.
+Props, event names, portalled children and composition parts.
 </Card>
 <Card title="Forms" href="/docs/solid/forms">
 Submission and carriers — the same DOM contract as React.

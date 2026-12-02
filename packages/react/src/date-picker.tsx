@@ -111,7 +111,6 @@ export type DatePickerProps = PopupPlacementProps & {
   clearable?: boolean;
   presets?: readonly DatePickerPresetItem[];
   onChange?: (date: any, details?: any) => void;
-  onValueChange?: (date: any, details?: any) => void;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void | boolean;
@@ -234,8 +233,8 @@ interface DatePickerCompoundScope {
   readonly placement: Placement;
   readonly offset: number;
   readonly alignOffset: number | undefined;
-  readonly padding: PopupPlacementProps["collisionPadding"];
-  readonly boundary: PopupPlacementProps["collisionBoundary"];
+  readonly padding: PopupPlacementProps["padding"];
+  readonly boundary: PopupPlacementProps["boundary"];
   readonly arrow: (() => HTMLElement | undefined) | undefined;
   readonly arrowPadding: number | undefined;
 }
@@ -289,7 +288,6 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     clearable = false,
     presets = NO_PRESETS,
     onChange,
-    onValueChange,
     open,
     defaultOpen = false,
     onOpenChange,
@@ -297,10 +295,9 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     offset: offsetProp,
     side,
     align,
-    sideOffset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     arrow,
     arrowPadding,
     container,
@@ -320,10 +317,9 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     side,
     align,
     offset: offsetProp,
-    sideOffset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     defaultPlacement: "bottom-start",
     defaultOffset: 4,
   });
@@ -375,8 +371,8 @@ export function DatePicker(props: DatePickerProps): ReactElement {
   );
 
   const emitReasonRef = useRef<string>("change");
-  const emitSingleRef = useRef({ onChange, onValueChange, singleStringMode });
-  emitSingleRef.current = { onChange, onValueChange, singleStringMode };
+  const emitSingleRef = useRef({ onChange, singleStringMode });
+  emitSingleRef.current = { onChange, singleStringMode };
   const handleKernelChange = useCallback((next: CivilDate | undefined) => {
     const s = emitSingleRef.current;
     if (!s.onChange) return;
@@ -387,18 +383,6 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       s.onChange(emitted, { reason: emitReasonRef.current });
     } else {
       s.onChange(emitted);
-    }
-  }, [valueInput]);
-  const handleKernelValueChange = useCallback((next: CivilDate | undefined) => {
-    const s = emitSingleRef.current;
-    if (!s.onValueChange) return;
-    const emitted = s.singleStringMode && !isObjectValue(valueInput)
-      ? (next ? formatISODate(next) : null)
-      : next;
-    if (s.onValueChange.length >= 2) {
-      s.onValueChange(emitted, { reason: emitReasonRef.current });
-    } else {
-      s.onValueChange(emitted);
     }
   }, [valueInput]);
 
@@ -434,7 +418,6 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     presets,
     defaultOpen,
     ...(onChange === undefined ? {} : { onChange: handleKernelChange }),
-    ...(onValueChange === undefined ? {} : { onValueChange: handleKernelValueChange }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
   });
 
@@ -546,13 +529,6 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       } else if (start) {
         tuple = [startIso];
       }
-      if (onValueChange) {
-        if (onValueChange.length >= 2) {
-          onValueChange(tuple, { reason });
-        } else {
-          onValueChange(tuple);
-        }
-      }
       if (onChange) {
         if (onChange.length >= 2) {
           onChange(tuple, { reason });
@@ -564,7 +540,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       kernel.setText(startIso);
       setEndText(endIso);
     },
-    [valueInput, onValueChange, onChange, kernel],
+    [valueInput, onChange, kernel],
   );
 
   const controllerApi = useMemo<DatePickerApi>(
@@ -1158,10 +1134,9 @@ export function DatePickerContent({
   anchor: anchorProp,
   side,
   align,
-  sideOffset,
   alignOffset,
-  collisionPadding,
-  collisionBoundary,
+  padding,
+  boundary,
   arrow,
   arrowPadding,
   container,
@@ -1180,10 +1155,9 @@ export function DatePickerContent({
     side,
     align,
     offset: scope?.offset,
-    sideOffset,
     alignOffset: alignOffset ?? scope?.alignOffset,
-    collisionPadding: collisionPadding ?? scope?.padding,
-    collisionBoundary: collisionBoundary ?? scope?.boundary,
+    padding: padding ?? scope?.padding,
+    boundary: boundary ?? scope?.boundary,
     defaultPlacement: "bottom-start",
     defaultOffset: 4,
   });

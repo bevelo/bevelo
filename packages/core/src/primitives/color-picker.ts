@@ -117,8 +117,6 @@ export type PrimitiveColorPickerOptions = {
   parts?: boolean;
   /** Reports the colour a gesture produced, as a normalized hex string. */
   onChange?: (value: string) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: string) => void;
   /**
    * Adapter-owned pad session starter. The slot's pointerdown passes the
    * opaque input, the pad's selector, and the commit sink; the adapter
@@ -204,10 +202,8 @@ export const colorPickerPrimitive = definePrimitive<
     presets: "list",
     parts: "boolean",
     onChange: "callback",
-    onValueChange: "callback",
     startPadSession: "callback",
   },
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => {
     const initial =
       parseColor(options.value ?? "") ??

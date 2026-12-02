@@ -11,7 +11,7 @@ export function Example() {
   const [value, setValue] = createSignal(30);
   return (
     <div class="stack">
-      <Slider label="Volume" value={value()} step={5} onValueChange={setValue} />
+      <Slider label="Volume" value={value()} step={5} onChange={setValue} />
       <p data-log>value: {value()}</p>
     </div>
   );

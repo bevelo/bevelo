@@ -20,7 +20,7 @@
 
 <template>
   <div class="stack">
-    <Toolbar label="History" orientation="vertical" :items="items" @action="changed" />
+    <Toolbar label="History" orientation="vertical" :items="items" @click="changed" />
     <p class="muted" data-log>last action: {{ log }}</p>
   </div>
 </template>

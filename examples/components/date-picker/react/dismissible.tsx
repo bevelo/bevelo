@@ -24,7 +24,7 @@ function Example() {
     <DatePicker
       mode="range"
       value={value}
-      onValueChange={(next) => setValue(next)}
+      onChange={(next) => setValue(next)}
       dismissible={value !== null}
     >
       <div data-slot="row">

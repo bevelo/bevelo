@@ -111,7 +111,7 @@ function Example() {
           }}
         />
       </div>
-      <Accordion multiple value={value} onValueChange={setValue}>
+      <Accordion type="multiple" value={value} onChange={setValue}>
         {results.map((question) => (
           <AccordionItem key={question.value} value={question.value}>
             <AccordionHeader>

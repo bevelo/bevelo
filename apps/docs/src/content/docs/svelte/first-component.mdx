@@ -3,7 +3,7 @@ title: First component
 description: A button in Svelte, from import to press.
 ---
 
-Import the component and render it like any other Svelte component. Props are attributes; the press callback is the `onPress` prop and receives `(event, details)`.
+Import the component and render it like any other Svelte component. Props are attributes; the press callback is the `onClick` prop and receives `(event, details)`.
 
 ```svelte
 <script lang="ts">
@@ -17,7 +17,7 @@ Import the component and render it like any other Svelte component. Props are at
 </script>
 
 <div class="stack">
-  <Button label="Save" onPress={pressed} />
+  <Button label="Save" onClick={pressed} />
   <p data-log>{log}</p>
 </div>
 ```

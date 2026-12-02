@@ -251,14 +251,6 @@ describe("Slider", () => {
     view.unmount();
   });
 
-  it("accepts the onValueChange alias", () => {
-    const onValueChange = vi.fn();
-    const view = render(<Slider defaultValue={10} onValueChange={onValueChange} />);
-    key(rootOf(view.container), "ArrowRight");
-    expect(onValueChange).toHaveBeenLastCalledWith(11);
-    view.unmount();
-  });
-
   it("tracks window-level pointer moves outside the slider and keeps labeled thumbs accessible", () => {
     const view = render(
       <Slider min={0} max={100} defaultValue={25}>
@@ -314,9 +306,9 @@ describe("Slider", () => {
         </SliderControl>
       );
     }
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     const view = render(
-      <Slider defaultValue={10} onValueChange={onValueChange}>
+      <Slider defaultValue={10} onChange={onChange}>
         <MyControl />
       </Slider>,
     );
@@ -325,7 +317,7 @@ describe("Slider", () => {
     expect(roots[0]?.hasAttribute("data-mine")).toBe(true);
     expect(roots[0]?.querySelectorAll("[data-part=thumb]")).toHaveLength(1);
     key(roots[0] as HTMLElement, "ArrowRight");
-    expect(onValueChange).toHaveBeenLastCalledWith(11);
+    expect(onChange).toHaveBeenLastCalledWith(11);
     view.unmount();
   });
 });

@@ -21,7 +21,7 @@ export function Example() {
         label="Controlled size"
         options={sizes}
         value={value() ?? undefined}
-        onValueChange={(next) => setValue(next ?? null)}
+        onChange={(next) => setValue(next ?? null)}
       />
       <p data-log>value: {value() === null ? "nothing selected" : String(value())}</p>
     </div>

@@ -94,8 +94,6 @@ export type PrimitiveImageCropperOptions = {
   preview?: boolean;
   /** Reports every change with the crop the component would produce. */
   onChange?: (change: CropChange) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per change. */
-  onCropChange?: (change: CropChange) => void;
   /** Omit the wheel listener so the adapter can attach a non-passive one. */
   wheelNative?: boolean;
   /** Adapter-owned measurement of the viewport's layout box for one input. */
@@ -213,7 +211,6 @@ export const imageCropperPrimitive = definePrimitive<
     shape: "string",
     preview: "boolean",
     onChange: "callback",
-    onCropChange: "callback",
     wheelNative: "boolean",
     measureViewport: "callback",
     measureAnchor: "callback",
@@ -221,7 +218,6 @@ export const imageCropperPrimitive = definePrimitive<
     releaseViewport: "callback",
   },
   controlled: ["zoom", "offsetX", "offsetY"],
-  aliasedAs: { onChange: ["onCropChange"] },
   state: (options) => ({
     zoom: settleZoom(options.zoom ?? 1, options),
     offsetX: options.offsetX ?? 0,

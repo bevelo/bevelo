@@ -144,20 +144,6 @@ describe("native-select primitive", () => {
     expect(instance.get().value).toBe("fr");
   });
 
-  it("folds the onValueChange alias and calls it once", () => {
-    const onChange = vi.fn();
-    const onValueChange = vi.fn();
-    const instance = nativeSelectPrimitive({ options: countries, onChange, onValueChange });
-    instance.part("select")!.on["change"]!(valueEvent("fr"));
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).not.toHaveBeenCalled();
-
-    const aliasOnly = vi.fn();
-    const aliased = nativeSelectPrimitive({ options: countries, onValueChange: aliasOnly });
-    aliased.part("select")!.on["change"]!(valueEvent("gb"));
-    expect(aliasOnly).toHaveBeenCalledWith("gb");
-  });
-
   it("follows disabled, invalid, size and a changed id", () => {
     const instance = nativeSelectPrimitive({
       idSeed: "R1",
@@ -452,21 +438,14 @@ describe("number-input primitive", () => {
     expect(numberInputPrimitive({}).part("input")).toBeUndefined();
   });
 
-  it("keeps a controlled value and reports through the alias", () => {
+  it("keeps a controlled value and reports the next one", () => {
     const onChange = vi.fn();
-    const onValueChange = vi.fn();
-    const instance = numberInputPrimitive({ value: 3, onChange, onValueChange });
+    const instance = numberInputPrimitive({ value: 3, onChange });
     instance.part("increment")!.on["click"]!(click(0));
     expect(onChange).toHaveBeenCalledWith(4);
-    expect(onValueChange).not.toHaveBeenCalled();
     expect(instance.get().value).toBe(3);
     instance.update({ value: 4 });
     expect(instance.get().value).toBe(4);
-
-    const aliasOnly = vi.fn();
-    const aliased = numberInputPrimitive({ defaultValue: 1, onValueChange: aliasOnly });
-    aliased.part("increment")!.on["click"]!(click(0));
-    expect(aliasOnly).toHaveBeenCalledWith(2);
   });
 
   it("refuses gestures while disabled or readOnly", () => {

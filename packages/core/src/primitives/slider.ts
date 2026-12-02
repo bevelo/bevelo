@@ -54,8 +54,6 @@ export type PrimitiveSliderOptions = {
   name?: string;
   /** Reports every settled value; the host owns what follows while controlled. */
   onChange?: (value: number) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: number) => void;
 };
 
 export type PrimitiveSliderState = {
@@ -217,10 +215,8 @@ export const sliderPrimitive = definePrimitive<
     labelledBy: "string",
     name: "string",
     onChange: "callback",
-    onValueChange: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     value: settleValue(options.value ?? options.defaultValue ?? 0, options),
     dragging: false,

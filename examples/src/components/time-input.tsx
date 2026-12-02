@@ -50,7 +50,7 @@ export const doc: ComponentDoc = {
             <TimeInput
               label="Starts at"
               defaultValue={{ hour: 9, minute: 30 }}
-              onValueChange={(value) => setLog(format(value))}
+              onChange={(value) => setLog(format(value))}
             />
             <p data-log>reported: {log}</p>
           </div>
@@ -71,7 +71,7 @@ export const doc: ComponentDoc = {
               hour12
               minuteStep={5}
               defaultValue={{ hour: 14, minute: 5 }}
-              onValueChange={(value) => setLog(format(value))}
+              onChange={(value) => setLog(format(value))}
             />
             <p data-log>reported: {log}</p>
           </div>
@@ -92,7 +92,7 @@ export const doc: ComponentDoc = {
               singleField
               minuteStep={15}
               defaultValue={{ hour: 9, minute: 0 }}
-              onValueChange={(value) => setLog(format(value))}
+              onChange={(value) => setLog(format(value))}
             />
             <p data-log>reported: {log}</p>
             <p className="muted">
@@ -111,7 +111,7 @@ export const doc: ComponentDoc = {
         const [value, setValue] = useState<TimeValue | undefined>({ hour: 7, minute: 45 });
         return (
           <div className="stack">
-            <TimeInput label="Stand-up" value={value} minuteStep={15} onValueChange={setValue} />
+            <TimeInput label="Stand-up" value={value} minuteStep={15} onChange={setValue} />
             <p data-log>host value: {format(value)}</p>
             <button type="button" onClick={() => setValue({ hour: 16, minute: 20 })}>
               Set 16:20 from the host

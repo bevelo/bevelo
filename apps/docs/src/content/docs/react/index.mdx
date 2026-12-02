@@ -8,8 +8,8 @@ description: The React adapter places each component's element inside a containe
 ```tsx
 import { Button, Slider } from "@bevelo/react";
 
-<Button label="Save" onPress={save} />
-<Slider defaultValue={30} onValueChange={setLevel} />
+<Button label="Save" onClick={save} />
+<Slider defaultValue={30} onChange={setLevel} />
 ```
 
 Every component is importable from the barrel or from its own subpath (`@bevelo/react/button`), and every subpath exports the component and its props type. The pages in this section cover installation, your first component, how events and JSX content map onto the kit's contract, and how the adapter compares to the reference implementation.

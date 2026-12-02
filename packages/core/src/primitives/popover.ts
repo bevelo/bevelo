@@ -58,17 +58,11 @@ export type PrimitivePopoverOptions = {
   align?: unknown;
   /** Gap between the anchor and the panel, in pixels. */
   offset?: number;
-  /** Alias of `offset`. */
-  sideOffset?: number;
   /** Cross-axis offset between the anchor and the panel, in pixels. */
   alignOffset?: number;
   /** Viewport edge inset passed to the positioning engine. */
-  collisionPadding?: unknown;
-  /** Custom overflow boundary passed to the positioning engine. */
-  collisionBoundary?: unknown;
-  /** Alias of `collisionPadding`. */
   padding?: unknown;
-  /** Alias of `collisionBoundary`. */
+  /** Custom overflow boundary passed to the positioning engine. */
   boundary?: unknown;
   /** Accessible name for the panel. */
   label?: string;
@@ -148,10 +142,7 @@ export const popoverPrimitive = definePrimitive<
     side: "value",
     align: "value",
     offset: "number",
-    sideOffset: "number",
     alignOffset: "number",
-    collisionPadding: "value",
-    collisionBoundary: "value",
     padding: "value",
     boundary: "value",
     label: "string",
@@ -261,10 +252,7 @@ export const popoverPrimitive = definePrimitive<
           o.side,
           o.align,
           o.offset,
-          o.sideOffset,
           o.alignOffset,
-          o.collisionPadding,
-          o.collisionBoundary,
           o.padding,
           o.boundary,
           o.anchor,

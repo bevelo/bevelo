@@ -16,6 +16,6 @@
 </script>
 
 <div class="stack">
-  <Rating {value} max={10} label="Willingness to recommend" onValueChange={changed} />
+  <Rating {value} max={10} label="Willingness to recommend" onChange={changed} />
   <p data-log>{value + " of 10"}</p>
 </div>

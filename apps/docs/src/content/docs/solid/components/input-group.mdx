@@ -18,7 +18,7 @@ InputGroup is a text field with a static affix before or after it, or an action 
   buttonLabel="Visit"
   onButtonClick={() => window.open(url())}
 >
-  <Input value={url()} onValueChange={setUrl} />
+  <Input value={url()} onChange={setUrl} />
 </InputGroup>
 ```
 

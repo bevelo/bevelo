@@ -29,7 +29,7 @@ export function Example() {
       <DateInput
         label="Start date"
         defaultValue={{ year: 2026, month: 3, day: 18 }}
-        onValueChange={(date) => setLast(iso(date))}
+        onChange={(date) => setLast(iso(date))}
       />
       <p class="muted" data-log>reported: {last()}</p>
     </div>

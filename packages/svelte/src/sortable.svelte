@@ -18,14 +18,12 @@
   /** Props for `Sortable`. `items` and `selectedIds` are bindable. */
   export interface SortableProps
     extends PrimitiveProps<
-      PrimitiveSortableStrictOptions,
+      Omit<PrimitiveSortableStrictOptions, "onSortChange">,
       {
         /** The rows in rendered order; a drop writes the new order back. */
         items?: readonly SortableItem[] | undefined;
-        /** Reports the ids in their new order after a drop; another name for `onSortChange`. */
+        /** Reports the ids in their new order after a drop. */
         onReorder?: ((ids: string[]) => void) | undefined;
-        /** Lowercase spelling of `onReorder`. */
-        onreorder?: ((ids: string[]) => void) | undefined;
         /** Renders a row's content inside its item part; the label text when left out. */
         item?: Snippet<[SortableItem, SortableRowState]> | undefined;
       },
@@ -45,7 +43,6 @@
     items = $bindable([]),
     selectedIds = $bindable(),
     onReorder,
-    onreorder,
     item: itemSnippet,
     ...rest
   }: SortableProps = $props();
@@ -53,7 +50,7 @@
   const split = $derived(splitOptions(sortableStrictPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(sortableStrictPrimitive, () => {
-    const reportSort = split.options.onSortChange ?? onReorder ?? onreorder;
+    const reportSort = onReorder;
     const reportSelection = split.options.onSelectionChange;
     return {
       ...split.options,

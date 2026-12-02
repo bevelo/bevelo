@@ -19,7 +19,7 @@ import {
   SliderTrack,
   SliderValue,
 } from "../src/slider";
-import { Tabs, TabsList, TabsPanel, TabsTab, TabsTrigger } from "../src/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "../src/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "../src/avatar";
 import {
   ColorPicker,
@@ -119,9 +119,9 @@ afterEach(() => {
 });
 
 // The reference example, written against our part names.
-function ComposedSlider(props: { defaultValue: number; onValueChange?: (value: number) => void }) {
+function ComposedSlider(props: { defaultValue: number; onChange?: (value: number) => void }) {
   return (
-    <Slider label="Volume" defaultValue={props.defaultValue} onChange={props.onValueChange}>
+    <Slider label="Volume" defaultValue={props.defaultValue} onChange={props.onChange}>
       <div data-slot="row">
         <SliderValue />
       </div>
@@ -215,7 +215,7 @@ describe("composing a slider out of parts", () => {
   it("steps with the keyboard like the whole component", async () => {
     const changes: number[] = [];
     const composed = render(
-      <ComposedSlider defaultValue={30} onValueChange={(value) => changes.push(value)} />,
+      <ComposedSlider defaultValue={30} onChange={(value) => changes.push(value)} />,
     );
     const root = bySelector<HTMLElement>(composed, "[role=slider]");
     await act(async () => {
@@ -319,11 +319,11 @@ describe("composing tabs out of parts", () => {
         label="Account"
         defaultValue="profile"
         items={items}
-        onValueChange={(value) => seen.push(value)}
+        onChange={(value) => seen.push(value)}
       >
         <TabsList>
           <TabsTab value="profile">Profile</TabsTab>
-          <TabsTrigger value="billing">Billing</TabsTrigger>
+          <TabsTab value="billing">Billing</TabsTab>
         </TabsList>
         <TabsPanel value="profile">one</TabsPanel>
         <TabsPanel value="billing">two</TabsPanel>
@@ -344,7 +344,7 @@ describe("composing tabs out of parts", () => {
   it("refuses a disabled tab's press, like the whole component", async () => {
     const seen: string[] = [];
     const view = render(
-      <Tabs defaultValue="overview" onValueChange={(value) => seen.push(value)}>
+      <Tabs defaultValue="overview" onChange={(value) => seen.push(value)}>
         <TabsList aria-label="Dashboard">
           <TabsTab value="overview">Overview</TabsTab>
           <TabsTab value="reports" disabled>
@@ -395,9 +395,9 @@ describe("composing tabs out of parts", () => {
 describe("composing a colour picker out of parts", () => {
   const presets = ["#0000ff", "#00ff00"];
 
-  function Composed(props: { onValueChange?: (value: string) => void }) {
+  function Composed(props: { onChange?: (value: string) => void }) {
     return (
-      <ColorPicker label="Accent" defaultValue="#ff0000" onChange={props.onValueChange}>
+      <ColorPicker label="Accent" defaultValue="#ff0000" onChange={props.onChange}>
         <ColorPickerArea>
           <ColorPickerAreaThumb />
         </ColorPickerArea>
@@ -442,7 +442,7 @@ describe("composing a colour picker out of parts", () => {
 
   it("drags on the area and reports the colour under the pointer", async () => {
     const seen: string[] = [];
-    const view = render(<Composed onValueChange={(value) => seen.push(value)} />);
+    const view = render(<Composed onChange={(value) => seen.push(value)} />);
     const area = bySelector<HTMLElement>(view, "[data-part=area]");
     area.getBoundingClientRect = box(100, 100);
     await act(async () => {
@@ -457,7 +457,7 @@ describe("composing a colour picker out of parts", () => {
 
   it("changes hue with a press on the slider and with the keyboard", async () => {
     const seen: string[] = [];
-    const view = render(<Composed onValueChange={(value) => seen.push(value)} />);
+    const view = render(<Composed onChange={(value) => seen.push(value)} />);
     const slider = bySelector<HTMLElement>(view, "[data-part=slider]");
     slider.getBoundingClientRect = box(100, 10);
     await act(async () => {
@@ -476,7 +476,7 @@ describe("composing a colour picker out of parts", () => {
 
   it("selects a preset from the swatch list", async () => {
     const seen: string[] = [];
-    const view = render(<Composed onValueChange={(value) => seen.push(value)} />);
+    const view = render(<Composed onChange={(value) => seen.push(value)} />);
     const items = [...view.container.querySelectorAll<HTMLElement>("[data-part=swatch-item]")];
     expect(items[0]?.getAttribute("data-slot")).toBe("color-picker-swatch-item");
     await act(async () => {
@@ -489,7 +489,7 @@ describe("composing a colour picker out of parts", () => {
 
   it("accepts a hex typed into the field", async () => {
     const seen: string[] = [];
-    const view = render(<Composed onValueChange={(value) => seen.push(value)} />);
+    const view = render(<Composed onChange={(value) => seen.push(value)} />);
     const input = bySelector<HTMLInputElement>(view, "[data-part=input]");
     await act(async () => {
       input.value = "#00ff00";

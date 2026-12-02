@@ -26,7 +26,7 @@ function Example() {
       <Field>
         <Slider
           value={value}
-          onValueChange={(next) => {
+          onChange={(next) => {
             const arr = Array.isArray(next) ? next : [next]
             setValue(arr)
             log(`${arr.join(" – ")}`)

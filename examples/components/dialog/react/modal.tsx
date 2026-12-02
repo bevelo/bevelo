@@ -44,9 +44,9 @@ function Example() {
     <div data-slot="stack">
       <div data-slot="controls">
         <Select
-          items={modes}
+          options={modes}
           value={mode}
-          onValueChange={(next) => next && setMode(next as Mode)}
+          onChange={(next) => next && setMode(next as Mode)}
         >
           <SelectLabel>Modal</SelectLabel>
           <SelectTrigger>

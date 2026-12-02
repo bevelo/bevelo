@@ -71,10 +71,6 @@ export type FileInputProps = {
   /** Opens the camera instead of the picker where the platform allows it. */
   capture?: "user" | "environment" | boolean;
   onChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
-  /** Older name for `onChange`; one call per change either way. */
-  onValueChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
-  /** Older name for `onChange`; one call per change either way. */
-  onFilesChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
   /** One call per batch with every refused file and every reason it failed. */
   onReject?: (rejected: readonly FileRejection[]) => void;
   /** Solid's class spelling. */
@@ -109,8 +105,6 @@ const OWNED = [
   "required",
   "capture",
   "onChange",
-  "onValueChange",
-  "onFilesChange",
   "onReject",
   "render",
   "ref",
@@ -178,8 +172,6 @@ export function FileInput(props: FileInputProps): JSX.Element {
     required: local.required === true,
     ...(local.capture === undefined ? {} : { capture: local.capture }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
-    ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),
-    ...(local.onFilesChange === undefined ? {} : { onFilesChange: local.onFilesChange }),
     ...(local.onReject === undefined ? {} : { onReject: local.onReject }),
   }));
 

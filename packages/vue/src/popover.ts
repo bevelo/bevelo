@@ -33,10 +33,9 @@ export const Popover = defineComponent({
     offset: { type: Number, required: false },
     side: { type: String, required: false },
     align: { type: String, required: false },
-    sideOffset: { type: Number, required: false },
     alignOffset: { type: Number, required: false },
-    collisionPadding: { type: [Number, Object], required: false },
-    collisionBoundary: { type: [Object, Array], required: false },
+    padding: { type: [Number, Object], required: false },
+    boundary: { type: [Object, Array], required: false },
     label: { type: String, default: "" },
     anchor: { type: Function, required: false },
     // A probe returning the arrow element, the way the binding reads it.

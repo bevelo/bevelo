@@ -1,13 +1,13 @@
 // The Solid tabs, on the headless primitive: the whole component's markup and
 // selection, the roving tab stop and the DOM focus the adapter moves, the
 // controlled value, the panels and their ids, and the composition surface
-// (TabsList/TabsTab/TabsTrigger/TabsPanel).
+// (TabsList/TabsTab/TabsPanel).
 
 import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { Tabs, TabsList, TabsPanel, TabsRoot, TabsTab, TabsTrigger } from "../src/tabs";
+import { Tabs, TabsList, TabsPanel, TabsRoot, TabsTab } from "../src/tabs";
 import type { PrimitiveTabsItem } from "@bevelo/core/primitives/tabs";
 
 let container: HTMLDivElement | undefined;
@@ -81,7 +81,7 @@ describe("Tabs", () => {
   it("selects on a click and reports the value once", () => {
     const seen: string[] = [];
     const host = renderView(() => (
-      <Tabs items={items} onValueChange={(value) => seen.push(value)} />
+      <Tabs items={items} onChange={(value) => seen.push(value)} />
     ));
     click(tab(host, "two") as Element);
     expect(seen).toEqual(["two"]);
@@ -99,7 +99,7 @@ describe("Tabs", () => {
           { value: "one", label: "One" },
           { value: "two", label: "Two", disabled: true },
         ]}
-        onValueChange={(value) => seen.push(value)}
+        onChange={(value) => seen.push(value)}
       />
     ));
     expect(tab(host, "two")?.getAttribute("aria-disabled")).toBe("true");
@@ -111,7 +111,7 @@ describe("Tabs", () => {
   it("moves focus and selection with the arrow keys", () => {
     const seen: string[] = [];
     const host = renderView(() => (
-      <Tabs items={items} onValueChange={(value) => seen.push(value)} />
+      <Tabs items={items} onChange={(value) => seen.push(value)} />
     ));
     expect(press(tab(host, "one") as Element, "ArrowRight")).toBe(true);
     expect(document.activeElement).toBe(tab(host, "two"));
@@ -138,7 +138,7 @@ describe("Tabs", () => {
   it("moves only focus in manual mode and selects on Enter", () => {
     const seen: string[] = [];
     const host = renderView(() => (
-      <Tabs items={items} activationMode="manual" onValueChange={(value) => seen.push(value)} />
+      <Tabs items={items} activationMode="manual" onChange={(value) => seen.push(value)} />
     ));
     press(tab(host, "one") as Element, "ArrowRight");
     expect(document.activeElement).toBe(tab(host, "two"));
@@ -155,7 +155,7 @@ describe("Tabs", () => {
       <Tabs
         items={items}
         value={value()}
-        onValueChange={(next) => seen.push(next)}
+        onChange={(next) => seen.push(next)}
       />
     ));
     click(tab(host, "two") as Element);
@@ -257,10 +257,10 @@ describe("Tabs composition", () => {
   it("selects on a click and reports through the root's handler", () => {
     const seen: string[] = [];
     const host = renderView(() => (
-      <TabsRoot defaultValue="one" items={items} onValueChange={(value) => seen.push(value)}>
+      <TabsRoot defaultValue="one" items={items} onChange={(value) => seen.push(value)}>
         <TabsList>
           <TabsTab value="one">One</TabsTab>
-          <TabsTrigger value="two">Two</TabsTrigger>
+          <TabsTab value="two">Two</TabsTab>
         </TabsList>
         <TabsPanel value="one">First</TabsPanel>
         <TabsPanel value="two">Second</TabsPanel>

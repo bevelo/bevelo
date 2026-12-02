@@ -5,7 +5,7 @@ description: Name any control with a label, and let a press on the label reach i
 
 <ComponentMeta component="label" />
 
-A plain `<label>` only reaches inputs, buttons and selects. Label names any control by its `htmlFor`, including a radio group or a slider, and a press on the label moves focus into it.
+A plain `<label>` only reaches inputs, buttons and selects. Label names any control by its `for`, including a radio group or a slider, and a press on the label moves focus into it.
 
 <ComponentExample
   name="label/basic"
@@ -20,7 +20,7 @@ npm install @bevelo/react @bevelo/core
 
 ## Usage
 
-Import the label and point its `htmlFor` at the control's `id`:
+Import the label and point its `for` at the control's `id`:
 
 ```tsx
 import { Label } from "@bevelo/react/label"
@@ -29,7 +29,7 @@ import { Radio, RadioGroup } from "@bevelo/react/radio"
 function Plan() {
   return (
     <>
-      <Label htmlFor="plan">Plan</Label>
+      <Label for="plan">Plan</Label>
       <RadioGroup id="plan" defaultValue="pro">
         <Radio value="free">Free</Radio>
         <Radio value="pro">Pro</Radio>
@@ -61,7 +61,7 @@ export { Caption }
 ```
 
 ```tsx
-<Caption htmlFor="plan">Plan</Caption>
+<Caption for="plan">Plan</Caption>
 ```
 
 `Caption` keeps the behavior of the ready-made Label: it names the control and reaches it on a press. See [Rendering](../rendering) and [Custom Parts](../custom-parts) for more.

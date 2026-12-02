@@ -25,9 +25,9 @@ function Example() {
       </div>
       <Tabs
         value={value}
-        onValueChange={(next, details) => {
+        onChange={(next) => {
           setValue(next)
-          log(`value: ${next} (${details.reason})`)
+          log(`value: ${next}`)
         }}
         controller={tabs}
       >

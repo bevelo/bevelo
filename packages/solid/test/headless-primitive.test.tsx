@@ -129,7 +129,7 @@ describe("createParts", () => {
     let presses = 0;
     const view = renderView(() => (
       <Button.Root
-        onPress={() => {
+        onClick={() => {
           presses += 1;
         }}
       >
@@ -282,7 +282,7 @@ describe("createParts", () => {
   it("selects a repetition with index and scope", () => {
     const view = renderView(() => (
       <Stars.Root count={3}>
-        <Stars.Star as="b" index={0} />
+        <Stars.Star tag="b" index={0} />
         <Stars.Star
           index={1}
           scope="row-a"

@@ -65,8 +65,6 @@ export type PrimitiveRatingOptions = {
   starFractionForPress?: (input: unknown, index: number) => number | undefined;
   /** The new value, after the component accepted it. */
   onChange?: (value: number) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (value: number) => void;
 };
 
 export type PrimitiveRatingState = {
@@ -116,9 +114,7 @@ export const ratingPrimitive = definePrimitive<
     starIndexForInput: "callback",
     starFractionForPress: "callback",
     onChange: "callback",
-    onValueChange: "callback",
   },
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     value: ratingValue(options.value ?? 0, options.max ?? 5, options.allowHalf === true),
     lastValue: options.value ?? 0,

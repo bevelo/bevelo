@@ -139,7 +139,7 @@ Give this error its own text and set `match` to `true`. Named matches such as `v
 ```tsx
 <Field name="email" invalid={serverError ? true : undefined}>
   <FieldLabel>Email</FieldLabel>
-  <Input type="email" required onValueChange={() => setServerError(null)} />
+  <Input type="email" required onChange={() => setServerError(null)} />
   <FieldError match="valueMissing">Enter your email address.</FieldError>
   {serverError && <FieldError match>{serverError}</FieldError>}
 </Field>
@@ -161,7 +161,7 @@ Keep the text in state and show its length in the description. Set `maxLength` o
   <Textarea
     maxLength={280}
     value={bio}
-    onValueChange={(value) => setBio(value)}
+    onChange={(value) => setBio(value)}
   />
   <FieldDescription>{bio.length} / 280</FieldDescription>
 </Field>

@@ -3,8 +3,7 @@
 //
 // The open set is a *value*, not an interaction mode: `value` (controlled) or
 // `defaultValue` (uncontrolled) decides what is open, and every gesture reports
-// the next set through `onChange` (the older `onValueChange` is folded by the
-// kernel). A machine per item was the alternative and it was rejected twice
+// the next set through `onChange`. A machine per item was the alternative and it was rejected twice
 // over: a machine's state is one value while an accordion holds a set, and an
 // item's events mean the same thing whether it is open or closed, so there is no
 // state-dependent event graph to write down. The guide's open/closed machine
@@ -103,8 +102,6 @@ export type PrimitiveAccordionOptions = {
   idSeed?: string;
   /** Reports the next open set; the host owns what follows. */
   onChange?: (values: string[]) => void;
-  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
-  onValueChange?: (values: string[]) => void;
 };
 
 export type PrimitiveAccordionState = {
@@ -223,10 +220,8 @@ export const accordionPrimitive = definePrimitive<
     id: "id",
     idSeed: "id",
     onChange: "callback",
-    onValueChange: "callback",
   },
   controlled: ["value"],
-  aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     value: options.value,
     open: normalizeOpenSet(options.defaultValue ?? [], options.type ?? "single"),

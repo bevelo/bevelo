@@ -27,7 +27,7 @@
     type="multiple"
     items={formatting}
     defaultValue={["bold", "underline"]}
-    onValueChange={changed}
+    onChange={changed}
   />
   <p class="muted" data-log>{log}</p>
 </div>

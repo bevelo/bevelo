@@ -178,13 +178,13 @@ describe("button: a boolean attribute and a report", () => {
   it("reports a press as a bevelo-click whose detail is the call's arguments", () => {
     const element = mount("bevelo-button") as InstanceType<typeof UiButtonElement>;
     const details = detailsOf(element, "bevelo-click");
-    const onPress = vi.fn();
-    element.onClick = onPress;
+    const onClick = vi.fn();
+    element.onClick = onClick;
 
     query(element, "button", HTMLButtonElement).click();
     flush();
 
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
     expect(details).toHaveLength(1);
     const detail = details[0];
     expect(Array.isArray(detail)).toBe(true);

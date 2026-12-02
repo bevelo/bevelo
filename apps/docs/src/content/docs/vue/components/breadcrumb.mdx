@@ -9,17 +9,17 @@ Breadcrumb is a trail of links showing where the current page sits in the hierar
 
 ## Usage
 
-`items` is the `BreadcrumbItem` list — each holds `label` and `href`; the last item is the current page and renders as text, not a link. `maxItems` collapses longer trails (default 4), `separator` sets the divider character, `label` names the nav landmark, and `onNavigate` reports a click with the item and event so the host can intercept.
+`items` is the `BreadcrumbItem` list — each holds `label` and `href`; the last item is the current page and renders as text, not a link. `maxItems` collapses longer trails (default 4), `separator` sets the divider character, `label` names the nav landmark, and `@navigate` reports a click with the item and event so the host can intercept.
 
-```tsx
+```vue
 <Breadcrumb
   label="Breadcrumb"
-  items={[
-    { label: "Docs", href: "/docs" },
-    { label: "Components", href: "/docs/components" },
-    { label: "Button" },
-  ]}
-  onNavigate={(item, event) => track(item.label)}
+  :items="[
+    { label: 'Docs', href: '/docs' },
+    { label: 'Components', href: '/docs/components' },
+    { label: 'Button' },
+  ]"
+  @navigate="(item, event) => track(item.label)"
 />
 ```
 
@@ -31,7 +31,7 @@ Breadcrumb is React-only today; the snippet shows the React API.
 
 When `items` exceeds `maxItems`, the trail keeps the first and last entries and replaces the middle with an ellipsis — the current page is always visible. `separator` is a text prop, so "/", "›" or an icon description all work. The last item is `aria-current="page"` and is not a link.
 
-`onNavigate` fires before navigation so the host can preventDefault or track; keyboard users Tab through the links as usual.
+`@navigate` fires before navigation so the host can preventDefault or track; keyboard users Tab through the links as usual.
 
 ## Keyboard
 

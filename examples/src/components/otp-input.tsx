@@ -51,7 +51,7 @@ export const doc: ComponentDoc = {
         return (
           <div className="stack">
             <OtpInput
-              onValueChange={(next) => {
+              onChange={(next) => {
                 setCode(next);
               }}
               onComplete={(complete) => {
@@ -76,7 +76,7 @@ export const doc: ComponentDoc = {
             <OtpInput
               type="alphanumeric"
               label="Backup code"
-              onValueChange={(next) => {
+              onChange={(next) => {
                 setCode(next);
               }}
             />
@@ -89,7 +89,7 @@ export const doc: ComponentDoc = {
       id: "otp-input-controlled",
       title: "Controlled",
       description:
-        "With value the host is the source of truth: the cells render whatever the host passes, and a host that ignores onValueChange keeps the old code. The buttons write the value from outside the component.",
+        "With value the host is the source of truth: the cells render whatever the host passes, and a host that ignores onChange keeps the old code. The buttons write the value from outside the component.",
       render() {
         const [code, setCode] = useState("");
         return (
@@ -97,20 +97,20 @@ export const doc: ComponentDoc = {
             <OtpInput
               value={code}
               label="Verification code"
-              onValueChange={(next) => {
+              onChange={(next) => {
                 setCode(next);
               }}
             />
             <div className="row">
               <Button
                 label="Fill 123456"
-                onPress={() => {
+                onClick={() => {
                   setCode("123456");
                 }}
               />
               <Button
                 label="Clear"
-                onPress={() => {
+                onClick={() => {
                   setCode("");
                 }}
               />

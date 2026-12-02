@@ -23,7 +23,7 @@ export function Example() {
         label="Stand-up"
         value={value()}
         minuteStep={15}
-        onValueChange={setValue}
+        onChange={setValue}
       />
       <p data-log>host value: {format(value())}</p>
       <button type="button" onClick={() => setValue({ hour: 16, minute: 20 })}>

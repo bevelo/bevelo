@@ -16,9 +16,9 @@ export type { Placement, Side, Alignment, Rect };
 
 /**
  * Props every floating wrapper accepts for positioning. `side` and `align`
- * compose into `placement`; `sideOffset` and `alignOffset` are the two offsets;
- * `collisionPadding` is the boundary inset; `collisionBoundary` replaces the
- * viewport as the rect the popup must fit inside.
+ * compose into `placement`; `offset` and `alignOffset` are the two offsets;
+ * `padding` is the boundary inset; `boundary` replaces the viewport as the rect
+ * the popup must fit inside.
  */
 export interface PopupPlacementProps {
   /** The preferred side. Combined with `align` into `placement`. */
@@ -26,13 +26,13 @@ export interface PopupPlacementProps {
   /** The aligned edge of the anchor: "start", "center" or "end". */
   readonly align?: Alignment | undefined;
   /** Gap from the anchor along the chosen side. */
-  readonly sideOffset?: number | undefined;
+  readonly offset?: number | undefined;
   /** Shift along the anchor, inward from the aligned edge. */
   readonly alignOffset?: number | undefined;
   /** Distance kept from the collision boundary's edges. */
-  readonly collisionPadding?: number | undefined;
+  readonly padding?: number | undefined;
   /** The rectangle the popup must stay inside. Defaults to the viewport. */
-  readonly collisionBoundary?: (() => Rect | undefined) | undefined;
+  readonly boundary?: (() => Rect | undefined) | undefined;
 }
 
 /** What a wrapper hands `positionElement` once its props are folded. */
@@ -54,12 +54,9 @@ export function resolvePlacement(props: {
   readonly side?: Side | undefined;
   readonly align?: Alignment | undefined;
   readonly offset?: number | undefined;
-  readonly sideOffset?: number | undefined;
   readonly alignOffset?: number | undefined;
   readonly padding?: number | undefined;
-  readonly collisionPadding?: number | undefined;
   readonly boundary?: (() => Rect | undefined) | undefined;
-  readonly collisionBoundary?: (() => Rect | undefined) | undefined;
   readonly defaultPlacement: Placement;
   readonly defaultOffset?: number | undefined;
 }): ResolvedPlacement {
@@ -77,9 +74,9 @@ export function resolvePlacement(props: {
   }
   return {
     placement,
-    offset: props.offset ?? props.sideOffset ?? props.defaultOffset,
+    offset: props.offset ?? props.defaultOffset,
     alignOffset: props.alignOffset,
-    padding: props.padding ?? props.collisionPadding,
-    boundary: props.boundary ?? props.collisionBoundary,
+    padding: props.padding,
+    boundary: props.boundary,
   };
 }

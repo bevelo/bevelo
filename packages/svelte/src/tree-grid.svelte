@@ -55,7 +55,7 @@
   const _uid = $props.id();
   const handle = usePrimitive(treeGridPrimitive, () => {
     const reportExpanded = split.options.onExpandedChange;
-    const reportSelection = split.options.onChange ?? split.options.onSelectionChange;
+    const reportSelection = split.options.onChange;
     return {
       ...split.options,
       expanded,
@@ -68,7 +68,6 @@
         selected = ids;
         reportSelection?.(ids);
       },
-      onSelectionChange: undefined,
     };
   }, _uid);
 

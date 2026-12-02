@@ -169,7 +169,7 @@ function Example() {
         </output>
         <span data-slot="hint">out of 5</span>
       </div>
-      <Rating value={value} onValueChange={setValue} aria-label="Rating">
+      <Rating value={value} onChange={setValue} aria-label="Rating">
         {Array.from({ length: 5 }, (_, index) => (
           <RatingStar
             key={index}

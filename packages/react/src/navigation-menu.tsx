@@ -72,7 +72,7 @@ export type NavigationMenuProps = PopupPlacementProps & {
   orientation?: PrimitiveNavigationMenuOrientation | undefined;
   /** Preferred side of an open panel; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
-  /** Gap between the trigger and the panel, in pixels. `sideOffset` is the same number. */
+  /** Gap between the trigger and the panel, in pixels. */
   offset?: number | undefined;
   /**
    * Distance kept between the arrow and the panel's corners when the arrow
@@ -95,8 +95,6 @@ export type NavigationMenuProps = PopupPlacementProps & {
   onOpenChange?:
     | ((id: string | undefined, details: ChangeDetails<string>) => void)
     | undefined;
-  /** Alias for `onOpenChange`. */
-  onValueChange?: ((value: string | undefined) => void) | undefined;
   /** How long a hover waits before a panel opens, in milliseconds. */
   hoverDelay?: number | undefined;
   /** The clock hover intent runs on. Defaults to setTimeout. */
@@ -270,17 +268,15 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     offset: offsetProp,
     side,
     align,
-    sideOffset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     arrow,
     arrowPadding,
     container,
     label = "Navigation",
     openId,
     onOpenChange,
-    onValueChange,
     hoverDelay,
     schedule,
     id,
@@ -308,11 +304,10 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
       placement: placementProp,
       side: fromViewport.side ?? side,
       align: fromViewport.align ?? align,
-      offset: fromViewport.sideOffset ?? offsetProp,
-      sideOffset,
+      offset: fromViewport.offset ?? offsetProp,
       alignOffset: fromViewport.alignOffset ?? alignOffset,
-      collisionPadding: fromViewport.collisionPadding ?? collisionPadding,
-      collisionBoundary: fromViewport.collisionBoundary ?? collisionBoundary,
+      padding: fromViewport.padding ?? padding,
+      boundary: fromViewport.boundary ?? boundary,
       defaultPlacement: "bottom-start",
       defaultOffset: 8,
     });
@@ -327,19 +322,12 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     };
   };
 
-  const handleOpenChange = (next: string | undefined, details: ChangeDetails<string>): void => {
-    onOpenChange?.(next, details);
-    onValueChange?.(next);
-  };
-
   const handle = usePrimitive(navigationMenuPrimitive, {
     items,
     orientation,
     label,
     ...(openId === undefined ? {} : { openId }),
-    ...(onOpenChange !== undefined || onValueChange !== undefined
-      ? { onOpenChange: handleOpenChange }
-      : {}),
+    ...(onOpenChange === undefined ? {} : { onOpenChange }),
     ...(hoverDelay === undefined ? {} : { hoverDelay }),
     ...(schedule === undefined ? {} : { schedule }),
     ...(id === undefined ? {} : { id }),
@@ -584,10 +572,10 @@ export function NavigationMenuViewport(
     const {
       side: _side,
       align: _align,
-      sideOffset: _sideOffset,
+      offset: _offset,
       alignOffset: _alignOffset,
-      collisionPadding: _collisionPadding,
-      collisionBoundary: _collisionBoundary,
+      padding: _padding,
+      boundary: _boundary,
       ...rest
     } = props;
     return NavigationParts.NavigationMenuViewport(rest as never);
@@ -604,21 +592,21 @@ function NavViewport(
     host,
     side,
     align,
-    sideOffset,
+    offset,
     alignOffset,
-    collisionPadding,
-    collisionBoundary,
+    padding,
+    boundary,
     ...rest
   } = props;
   useAnnounce(host ? scope.announceViewport : undefined);
   const { viewportPlacement } = scope;
   useIsomorphicLayoutEffect(() => {
     if (!host) return;
-    viewportPlacement.current = { side, align, sideOffset, alignOffset, collisionPadding, collisionBoundary };
+    viewportPlacement.current = { side, align, offset, alignOffset, padding, boundary };
     return () => {
       viewportPlacement.current = undefined;
     };
-  }, [host, viewportPlacement, side, align, sideOffset, alignOffset, collisionPadding, collisionBoundary]);
+  }, [host, viewportPlacement, side, align, offset, alignOffset, padding, boundary]);
   const panels = scope.items.map((item, index) =>
     createElement(NavPanelSlot, {
       key: "panel:" + item.id,

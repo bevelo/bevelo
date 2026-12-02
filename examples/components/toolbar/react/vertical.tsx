@@ -27,7 +27,7 @@ function Example() {
         defaultValue={["select"]}
         orientation="vertical"
         aria-label="Tool"
-        onValueChange={([value]) =>
+        onChange={([value]) =>
           log(`${tools.find((tool) => tool.value === value)?.label} tool`)
         }
       >

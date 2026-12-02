@@ -70,14 +70,14 @@ export { Example }
   caption="Choose a side and an alignment, then hover @ines. The card opens there and its arrow points at the link."
 />
 
-`sideOffset` is the gap to the link, 4 pixels by default. `alignOffset` shifts the card along it, and `collisionPadding` is the space kept from the edges of the window. `anchor` positions the card against something other than the link: an element, a CSS selector, a point like `{ x, y }`, or anything with `getBoundingClientRect()`.
+`offset` is the gap to the link, 4 pixels by default. `alignOffset` shifts the card along it, and `padding` is the space kept from the edges of the window. `anchor` positions the card against something other than the link: an element, a CSS selector, a point like `{ x, y }`, or anything with `getBoundingClientRect()`.
 
 ```tsx
 <HoverCardContent
   side="right"
   align="start"
-  sideOffset={8}
-  collisionPadding={16}
+  offset={8}
+  padding={16}
   anchor={row}
 />
 ```

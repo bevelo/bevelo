@@ -226,10 +226,9 @@ const PLACEMENT_KEYS = [
   "offset",
   "side",
   "align",
-  "sideOffset",
   "alignOffset",
-  "collisionPadding",
-  "collisionBoundary",
+  "padding",
+  "boundary",
   "arrowPadding",
 ] as const;
 
@@ -281,53 +280,6 @@ export type ListDataItem =
           }
       )[];
     };
-
-/** Flattens structured `ListDataItem[]` (strings, groups, separators) into flat options. */
-export function flattenListData(
-  items: readonly ListDataItem[] | undefined,
-): { value: string; label: string; disabled?: boolean; group?: string }[] {
-  if (!items) return [];
-  const out: { value: string; label: string; disabled?: boolean; group?: string }[] = [];
-  const pushItem = (
-    entry:
-      | string
-      | {
-          readonly value: string;
-          readonly label?: string | undefined;
-          readonly disabled?: boolean | undefined;
-          readonly group?: string | undefined;
-        },
-    fallbackGroup?: string,
-  ) => {
-    if (typeof entry === "string") {
-      out.push({
-        value: entry,
-        label: entry,
-        ...(fallbackGroup === undefined ? {} : { group: fallbackGroup }),
-      });
-      return;
-    }
-    const group = entry.group ?? fallbackGroup;
-    out.push({
-      value: entry.value,
-      label: typeof entry.label === "string" ? entry.label : entry.value,
-      ...(entry.disabled === true ? { disabled: true } : {}),
-      ...(group === undefined ? {} : { group }),
-    });
-  };
-  for (const entry of items) {
-    if (typeof entry !== "string" && entry.type === "separator") continue;
-    if (typeof entry !== "string" && entry.type === "group" && "items" in entry && Array.isArray(entry.items)) {
-      const group = typeof entry.label === "string" ? entry.label : undefined;
-      for (const child of entry.items) {
-        pushItem(child, group);
-      }
-      continue;
-    }
-    pushItem(entry as Exclude<ListDataItem, { readonly type: "separator" } | { readonly type: "group" }>);
-  }
-  return out;
-}
 
 /** Splits `text` into matched and unmatched segments for `query` highlighting. */
 export function buildMatchSegments(

@@ -41,8 +41,8 @@ export const doc: ComponentDoc = {
     },
   ],
   notes: [
-    "Text and value are separate facts. Typing reports onQueryChange, choosing reports onValueChange, and after a choice the search text opens up so reopening shows every option instead of the one just picked.",
-    "value and query are controlled independently, the way dialog's open is. With a controlled query the host decides what the field shows after a choice; update query in onValueChange to keep the field in step.",
+    "Text and value are separate facts. Typing reports onInput, choosing reports onChange, and after a choice the search text opens up so reopening shows every option instead of the one just picked.",
+    "value and query are controlled independently, the way dialog's open is. With a controlled query the host decides what the field shows after a choice; update query in onChange to keep the field in step.",
     "Home and End always act on the suggestion list, even while the popup is closed, and open it. They never move the text caret.",
     "The popup is a sibling of the input, not portalled, so an ancestor with overflow: hidden clips it.",
     "Ids are generated per instance; label names both the input and the listbox. disabled blocks typing, opening and choosing.",
@@ -58,7 +58,7 @@ export const doc: ComponentDoc = {
         const [log, setLog] = useState("nothing chosen yet");
         return (
           <div className="stack">
-            <Autocomplete label="Fruit" options={fruits} onValueChange={setLog} />
+            <Autocomplete label="Fruit" options={fruits} onChange={setLog} />
             <p data-log>{log}</p>
           </div>
         );
@@ -78,9 +78,9 @@ export const doc: ComponentDoc = {
               label="Fruit"
               options={fruits}
               query={query}
-              onQueryChange={setQuery}
+              onInput={setQuery}
               value={value}
-              onValueChange={(next) => {
+              onChange={(next) => {
                 setValue(next);
                 setQuery(next);
               }}

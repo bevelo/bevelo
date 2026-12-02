@@ -272,7 +272,7 @@ describe("Carousel (Solid)", () => {
   it("advances on the next button and the arrow keys", () => {
     const onChange = vi.fn();
     const root = renderView(() => (
-      <Carousel label="Gallery" reducedMotion onIndexChange={onChange}>
+      <Carousel label="Gallery" reducedMotion onChange={onChange}>
         <div>One</div>
         <div>Two</div>
         <div>Three</div>

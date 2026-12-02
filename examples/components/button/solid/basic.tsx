@@ -12,7 +12,7 @@ export function Example() {
   return (
     <div class="stack">
       <div class="row">
-        <Button label="Save" onPress={(_event, details) => setLog("pressed via " + details.source)} />
+        <Button label="Save" onClick={(_event, details) => setLog("pressed via " + details.source)} />
       </div>
       <p data-log>{log()}</p>
     </div>

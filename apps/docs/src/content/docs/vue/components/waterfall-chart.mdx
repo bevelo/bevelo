@@ -9,15 +9,14 @@ WaterfallChart is a span chart — horizontal bars showing ranges on a shared ax
 
 ## Usage
 
-`spans` is the `WaterfallSpan` list — each holds an id, label, start/end and optional children. `selectedId`/`defaultSelectedId` the chosen span, `expanded`/`defaultExpanded` the open parents, `onSelect`/`onExpandedChange` report changes, `maxTicks` limits the axis labels, `label` names the chart, and `emptyLabel` names the empty state.
+`spans` is the `WaterfallSpan` list — each holds an id, label, start/end and optional children. `selectedId`/`defaultSelectedId` the chosen span, `expanded`/`defaultExpanded` the open parents, `@select`/`@expanded-change` report changes, `maxTicks` limits the axis labels, `label` names the chart, and `emptyLabel` names the empty state.
 
-```tsx
+```vue
 <WaterfallChart
   label="Build timeline"
-  spans={spans}
-  selectedId={selected}
-  onSelect={setSelected}
-  onExpandedChange={setExpanded}
+  :spans="spans"
+  v-model:selected-id="selected"
+  v-model:expanded="expanded"
 />
 ```
 

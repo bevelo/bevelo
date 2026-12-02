@@ -43,7 +43,7 @@ function Example() {
         <Slider
           defaultValue={40}
           controller={volume}
-          onValueChange={(value) =>
+          onChange={(value) =>
             log(`Volume ${value}`)
           }
         >

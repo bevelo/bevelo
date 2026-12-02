@@ -141,10 +141,10 @@ describe("Autocomplete: rendering", () => {
 
 describe("Autocomplete: interaction", () => {
   it("filters as the user types and reports the query", () => {
-    const onQueryChange = vi.fn();
-    const view = render(<Autocomplete options={SUGGESTIONS} onQueryChange={onQueryChange} />);
+    const onInput = vi.fn();
+    const view = render(<Autocomplete options={SUGGESTIONS} onInput={onInput} />);
     type(field(view.container), "apr");
-    expect(onQueryChange).toHaveBeenCalledWith("apr");
+    expect(onInput).toHaveBeenCalledWith("apr");
     expect(rowTexts(view.container)).toEqual(["Apricot"]);
     expect(field(view.container).value).toBe("apr");
     type(field(view.container), "zzz");
@@ -154,11 +154,11 @@ describe("Autocomplete: interaction", () => {
   });
 
   it("commits a clicked suggestion and reports the value", () => {
-    const onValueChange = vi.fn();
-    const view = render(<Autocomplete options={SUGGESTIONS} onValueChange={onValueChange} />);
+    const onChange = vi.fn();
+    const view = render(<Autocomplete options={SUGGESTIONS} onChange={onChange} />);
     type(field(view.container), "blue");
     act(() => rows(view.container)[0]?.click());
-    expect(onValueChange).toHaveBeenCalledWith("Blueberry");
+    expect(onChange).toHaveBeenCalledWith("Blueberry");
     expect(field(view.container).value).toBe("Blueberry");
     expect(popup(view.container).hasAttribute("hidden")).toBe(true);
     view.unmount();
@@ -269,14 +269,14 @@ describe("Autocomplete: interaction", () => {
   });
 
   it("drives the text from a controlled query and reports typing", () => {
-    const onQueryChange = vi.fn();
+    const onInput = vi.fn();
     const view = render(
-      <Autocomplete query="ap" options={SUGGESTIONS} onQueryChange={onQueryChange} />,
+      <Autocomplete query="ap" options={SUGGESTIONS} onInput={onInput} />,
     );
     act(() => field(view.container).focus());
     expect(rowTexts(view.container)).toEqual(["Apple", "Apricot"]);
     type(field(view.container), "ban");
-    expect(onQueryChange).toHaveBeenCalledWith("ban");
+    expect(onInput).toHaveBeenCalledWith("ban");
     // The host still says "ap", and React must put the controlled value back.
     expect(field(view.container).value).toBe("ap");
     expect(rowTexts(view.container)).toEqual(["Apple", "Apricot"]);

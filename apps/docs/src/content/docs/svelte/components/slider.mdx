@@ -9,15 +9,15 @@ Slider is one thumb over a numeric range. It handles pointer drags directly and 
 
 ## Usage
 
-`min`, `max` and `step` bound the range; `defaultValue` seeds an uncontrolled slider, `value` makes it controlled, and `onValueChange` reports each step the thumb lands on. `orientation` picks the axis, `label`/`labelledBy` name it, `name` puts it in a form through a hidden input, and `readOnly`/`invalid`/`disabled` cover the states.
+`min`, `max` and `step` bound the range; `defaultValue` seeds an uncontrolled slider, `value` makes it controlled, and `onChange` reports each step the thumb lands on. `orientation` picks the axis, `label`/`labelledBy` name it, `name` puts it in a form through a hidden input, and `readOnly`/`invalid`/`disabled` cover the states.
 
 ```svelte
-<Slider label="Volume" min={0} max={100} step={5} defaultValue={40} onValueChange={changed} />
+<Slider label="Volume" min={0} max={100} step={5} defaultValue={40} onChange={changed} />
 ```
 
 ## The Value Contract
 
-Every reported value is already rounded to `step` — drag, arrow keys and the api all land on the same grid. While `value` is present it wins over the internal copy, so a controlled slider whose host ignores `onValueChange` does not move.
+Every reported value is already rounded to `step` — drag, arrow keys and the api all land on the same grid. While `value` is present it wins over the internal copy, so a controlled slider whose host ignores `onChange` does not move.
 
 <ComponentExample name="slider/basic"
   caption={"Arrows move by one step, PageUp/PageDown by ten, Home/End jump to the ends, and a drag sets the value under the pointer. The value is read after a gesture through the instance api."} />
