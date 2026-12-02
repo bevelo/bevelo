@@ -6,7 +6,7 @@
 
 import type { ItemTrack } from "@bevelo/runtime/geometry";
 import { rowsOf } from "./rows";
-import type { TreeRules } from "./state";
+import type { Outline, Placement, TreeRules, TreeZone } from "./state";
 
 /** A projected drop: the parent and next sibling by key, the depth, and the gap index. */
 export interface TreeProjection {
@@ -78,3 +78,58 @@ export function subtreeEnd(track: ItemTrack, depthOf: (key: string) => number, i
   while (end < track.count && depthOf(track.keyAt(end)) > depth) end += 1;
   return end;
 }
+
+/** Where the row at `index` sits by key: its parent and its next sibling that is not carried. */
+function treePlacement(zone: TreeZone, index: number, carried: ReadonlySet<string>): Placement {
+  const { track, depthOf } = zone;
+  const depth = depthOf(track.keyAt(index));
+  let parentId: string | null = null;
+  for (let row = index - 1; row >= 0 && depth > 0; row -= 1) {
+    const key = track.keyAt(row);
+    if (depthOf(key) === depth - 1) {
+      parentId = key;
+      break;
+    }
+  }
+  let next = subtreeEnd(track, depthOf, index);
+  while (next < track.count) {
+    const key = track.keyAt(next);
+    const nextDepth = depthOf(key);
+    if (nextDepth < depth) break;
+    if (nextDepth === depth && !carried.has(key)) return { parentId, before: key };
+    next = subtreeEnd(track, depthOf, next);
+  }
+  return { parentId, before: null };
+}
+
+function treeSiblings(
+  zone: TreeZone,
+  at: number,
+  depth: number,
+  carried: ReadonlySet<string>,
+): { position: number; total: number } {
+  const { track, depthOf } = zone;
+  let before = 0;
+  for (let row = at - 1; row >= 0; row -= 1) {
+    const key = track.keyAt(row);
+    if (carried.has(key)) continue;
+    const d = depthOf(key);
+    if (d < depth) break;
+    if (d === depth) before += 1;
+  }
+  let after = 0;
+  for (let row = at; row < track.count; row += 1) {
+    const key = track.keyAt(row);
+    if (carried.has(key)) continue;
+    const d = depthOf(key);
+    if (d < depth) break;
+    if (d === depth) after += 1;
+  }
+  return { position: before + 1, total: before + after };
+}
+
+/**
+ * The tree maths a tree zone carries. A zone spec or a `TreeZone` names it, so the drag
+ * reducer reaches tree projection only through a zone that is a tree.
+ */
+export const outline: Outline = { end: subtreeEnd, placement: treePlacement, siblings: treeSiblings, project: projectTree };

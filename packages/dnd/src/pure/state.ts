@@ -9,7 +9,7 @@ import type { Axis, ItemTrack, Point, Rect, Size } from "@bevelo/runtime/geometr
 import { expandRect, rectContains, slotAt } from "@bevelo/runtime/geometry";
 import { rowsOf } from "./rows";
 import type { Rows } from "./rows";
-import { projectTree, subtreeEnd } from "./tree";
+import type { TreeProjection, TreeProjectionSource } from "./tree";
 
 export type Operation = "move" | "copy" | "swap" | "link";
 
@@ -55,6 +55,25 @@ export interface ListZone extends ZoneBase {
 }
 export interface TreeZone extends ZoneBase, TreeRules {
   readonly kind: "tree";
+  /** The tree maths: `outline` from `@bevelo/dnd/tree`. */
+  readonly outline: Outline;
+}
+
+/** Tree maths behind a tree zone; `outline` from `@bevelo/dnd/tree` implements it. */
+export interface Outline {
+  /** One past the last visible descendant of the row at `index`. */
+  end(track: ItemTrack, depthOf: (key: string) => number, index: number): number;
+  /** Where the row at `index` sits by key, skipping carried keys. */
+  placement(zone: TreeZone, index: number, carried: ReadonlySet<string>): Placement;
+  /** 1-based position of track index `at` among non-carried siblings at `depth`, and their count. */
+  siblings(zone: TreeZone, at: number, depth: number, carried: ReadonlySet<string>): { position: number; total: number };
+  project(input: {
+    readonly track: ItemTrack;
+    readonly rules: TreeRules;
+    readonly gap: number;
+    readonly want: number;
+    readonly source: TreeProjectionSource;
+  }): TreeProjection | null;
 }
 export type Zone = ListZone | TreeZone;
 
@@ -313,7 +332,7 @@ function begin<Op extends Operation>(
     if (entry.zone === coveredZone && entry.index < coveredEnd) continue;
     roots.push(entry);
     const { zone, index } = entry;
-    const end = zone.kind === "tree" ? subtreeEnd(zone.track, zone.depthOf, index) : index + 1;
+    const end = zone.kind === "tree" ? zone.outline.end(zone.track, zone.depthOf, index) : index + 1;
     coveredZone = zone;
     coveredEnd = end;
     for (let at = index; at < end; at += 1) {
@@ -360,30 +379,11 @@ function begin<Op extends Operation>(
 
 /** Where `index` sits by key, skipping carried keys. */
 function placementOf(zone: Zone, index: number, carried: ReadonlySet<string>): Placement {
+  if (zone.kind === "tree") return zone.outline.placement(zone, index, carried);
   const { track } = zone;
-  if (zone.kind !== "tree") {
-    let next = index + 1;
-    while (next < track.count && carried.has(track.keyAt(next))) next += 1;
-    return { parentId: zone.id, before: next < track.count ? track.keyAt(next) : null };
-  }
-  const depth = zone.depthOf(track.keyAt(index));
-  let parentId: string | null = null;
-  for (let row = index - 1; row >= 0 && depth > 0; row -= 1) {
-    const key = track.keyAt(row);
-    if (zone.depthOf(key) === depth - 1) {
-      parentId = key;
-      break;
-    }
-  }
-  let next = subtreeEnd(track, zone.depthOf, index);
-  while (next < track.count) {
-    const key = track.keyAt(next);
-    const nextDepth = zone.depthOf(key);
-    if (nextDepth < depth) break;
-    if (nextDepth === depth && !carried.has(key)) return { parentId, before: key };
-    next = subtreeEnd(track, zone.depthOf, next);
-  }
-  return { parentId, before: null };
+  let next = index + 1;
+  while (next < track.count && carried.has(track.keyAt(next))) next += 1;
+  return { parentId: zone.id, before: next < track.count ? track.keyAt(next) : null };
 }
 
 function byPointer<Op extends Operation>(
@@ -531,7 +531,7 @@ function gapTarget(
   carried: ReadonlySet<string>,
 ): GapTarget | null {
   if (zone.kind === "tree") {
-    const projection = projectTree({
+    const projection = zone.outline.project({
       track: zone.track,
       rules: zone,
       gap,

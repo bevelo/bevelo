@@ -1,0 +1,17 @@
+import { applyBoardDrop } from "@bevelo/dnd/apply";
+import { clonePreview, createDnd } from "@bevelo/dnd/dom";
+
+interface Card {
+  readonly id: string;
+}
+
+let columns: Record<string, Card[]> = { todo: [{ id: "a" }], done: [] };
+export const dnd = createDnd({
+  operations: ["move", "copy"],
+  preview: clonePreview,
+  policy: (proposal) => (proposal.modifiers.alt ? "copy" : "move"),
+  onDrop(result) {
+    columns = applyBoardDrop(columns, result, { key: (card) => card.id, copy: (card) => ({ id: card.id + "-copy" }) });
+  },
+});
+export const zones = Object.keys(columns).map((id) => dnd.zone({ id, axis: "y", items: columns[id].map((card) => card.id) }));

@@ -127,24 +127,9 @@ function positionAmong(
   depth: number,
   carried: ReadonlySet<string>,
 ): { position: number; total: number } {
-  const { track } = zone;
-  let before = 0;
-  for (let row = at - 1; row >= 0; row -= 1) {
-    const key = track.keyAt(row);
-    if (carried.has(key)) continue;
-    const d = depthIn(zone, key);
-    if (d < depth) break;
-    if (d === depth) before += 1;
-  }
-  let after = 0;
-  for (let row = at; row < track.count; row += 1) {
-    const key = track.keyAt(row);
-    if (carried.has(key)) continue;
-    const d = depthIn(zone, key);
-    if (d < depth) break;
-    if (d === depth) after += 1;
-  }
-  return { position: before + 1, total: before + after };
+  if (zone.kind === "tree") return zone.outline.siblings(zone, at, depth, carried);
+  const rows = rowsOf(zone.track, carried);
+  return { position: rows.rankOf(at) + 1, total: rows.count };
 }
 
 /** role, tabindex, aria-roledescription, aria-describedby, and aria-pressed while lifted. */

@@ -2,7 +2,7 @@
 // the host, input fed in, and the frame flow that reads layout, dispatches, and writes
 // shifts, the preview and announcements. It also owns the drop and settle sequence.
 
-import { createStore, environmentOf, frameLoopOf, getTransformAgnosticClientRect, startAutoscroll } from "@bevelo/runtime";
+import { createStore, frameLoopOf, getTransformAgnosticClientRect, startAutoscroll } from "@bevelo/runtime";
 import type { ActivationOptions, FrameLoop, LayoutMove, Point, ReadableStore, Rect, Scroller } from "@bevelo/runtime";
 import type { AutoscrollPolicy } from "@bevelo/runtime/geometry";
 import { announcement, defaultMessages } from "../pure/a11y";
@@ -13,8 +13,8 @@ import { createInput, isLiftKey, keyboardIntent, modifiersOf } from "./input";
 import type { Input } from "./input";
 import { INSTRUCTIONS_ID, joinLiveRegion } from "./live-region";
 import type { LiveRegion } from "./live-region";
-import { openPreview } from "./preview";
-import type { Preview, PreviewMode } from "./preview";
+import { inPlacePreview } from "./preview";
+import type { Preview, PreviewStrategy } from "./preview";
 import { translate, createWriter } from "./writer";
 import { createRegistry, scrollersOf } from "./zones";
 import type { ZoneRecord, ZoneSpec } from "./zones";
@@ -51,8 +51,8 @@ export interface DndOptions<Op extends Operation> extends DragConfig<Op> {
   readonly label?: (key: string) => string;
   /** Live-region messages; false writes none. Default: English. */
   readonly messages?: DragMessages | false;
-  /** Default "clone". "overlay" moves the element registered with `overlay`. */
-  readonly preview?: PreviewMode;
+  /** What follows the pointer: `clonePreview`, `overlayPreview` or the default `inPlacePreview`. */
+  readonly preview?: PreviewStrategy;
   /** Animates the drop. Default: snap. */
   readonly settle?: SettleStrategy;
   /** How long to wait for the app's commit after `onDrop`, in ms. Default 250. */
@@ -75,13 +75,15 @@ export interface Dnd<Op extends Operation = Operation> {
   item(key: string, el: HTMLElement, options?: { readonly disabled?: boolean }): () => void;
   /** Makes `el` the only element that starts drags of `key`. Returns the unregister. */
   handle(key: string, el: HTMLElement): () => void;
-  /** The element "overlay" previews move. Returns the unregister. */
+  /** The element `overlayPreview` moves. Returns the unregister. */
   overlay(el: HTMLElement): () => void;
   update(options: DndOptions<Op>): void;
   /** Cancels a running drag; it settles back like Escape. */
   cancel(): void;
   dispose(): void;
 }
+
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 type Dragging<Op extends Operation> = Extract<DragState<Op>, { readonly phase: "dragging" }>;
 
@@ -244,7 +246,7 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     const rect = getTransformAgnosticClientRect(item.el);
     const pointer = at ?? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     const ids = opts.selection === undefined ? [key] : [...opts.selection()];
-    const preview = openPreview(opts.preview ?? "clone", item.el, overlayEl, rect);
+    const preview = (opts.preview ?? inPlacePreview)(item.el, overlayEl, rect);
     const s: Session = {
       preview,
       primary: key,
@@ -418,7 +420,7 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
           writer.put(move.el as HTMLElement, "transform", translate({ x: move.from.x - move.to.x, y: move.from.y - move.to.y }));
         }
         const signal = s.abort.signal;
-        strategy({ moves, reducedMotion: environmentOf(doc).reducedMotion(), frame, signal }).then(
+        strategy({ moves, reducedMotion: typeof view.matchMedia === "function" && view.matchMedia(REDUCED_MOTION).matches, frame, signal }).then(
           () => signal.aborted || finish(),
           () => signal.aborted || finish(),
         );
