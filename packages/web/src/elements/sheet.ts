@@ -69,3 +69,9 @@ export const UiSheetElement = defineStrictElement(sheetPrimitive, {
     return [portalled(part("backdrop")), portalled(root)];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-sheet": InstanceType<typeof UiSheetElement>;
+  }
+}

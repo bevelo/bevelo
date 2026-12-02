@@ -1,10 +1,8 @@
 import "@bevelo/web/elements/toast";
-import { UiToastElement } from "@bevelo/web/elements/toast";
-import type { ToastMessage } from "@bevelo/core";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
-  const toast = new UiToastElement();
+  const toast = document.createElement("ui-toast");
   toast.messages = [
     {
       id: "saved",
@@ -19,16 +17,14 @@ export function mount(root: HTMLElement) {
   button.textContent = "Add a toast";
   button.addEventListener("click", () => {
     toast.messages = [
-      ...((toast.messages as readonly ToastMessage[] | undefined) ?? []),
+      ...(toast.messages ?? []),
       { id: "queued-" + next, title: "Queued message " + next, duration: 4000 },
     ];
     next += 1;
   });
   toast.addEventListener("ui-dismiss", (event) => {
-    const id = (event as CustomEvent).detail as string;
-    toast.messages = ((toast.messages as readonly ToastMessage[] | undefined) ?? []).filter(
-      (message) => message.id !== id,
-    );
+    const id = event.detail;
+    toast.messages = (toast.messages ?? []).filter((message) => message.id !== id);
     log(root, "dismissed " + id);
   });
   root.append(button, toast);

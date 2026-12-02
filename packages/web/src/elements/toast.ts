@@ -77,3 +77,9 @@ export const UiToastElement = defineStrictElement(toastPrimitive, {
     return [portalled(part("root", rendered))];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-toast": InstanceType<typeof UiToastElement>;
+  }
+}

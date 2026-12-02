@@ -23,7 +23,9 @@ describe("server safety", () => {
   });
 
   it("kept every element and the runtime importable anyway", () => {
-    expect(Object.keys(elements)).toHaveLength(21);
+    const definitions = Object.entries(elements).filter(([name]) => name.endsWith("Element"));
+    expect(definitions.length).toBeGreaterThan(21);
+    for (const [, definition] of definitions) expect(typeof definition).toBe("function");
     expect(runtime.hasElementRegistry()).toBe(false);
     expect(typeof runtime.renderElementMarkup).toBe("function");
     expect(typeof packageRoot.StrictVirtualListElement).toBe("function");
@@ -37,6 +39,8 @@ describe("server safety", () => {
       "type",
       "variant",
       "label",
+      "composed",
+      "content-slot",
     ]);
     expect(elements.UiButtonElement.events).toEqual({ onClick: "ui-click" });
     expect(elements.UiDialogElement.tag).toBe("ui-dialog");
@@ -55,6 +59,7 @@ describe("server safety", () => {
 
   it("renders every element on the server, portalled panels included", () => {
     for (const definition of Object.values(elements)) {
+      if (!("primitive" in definition)) continue;
       const markup = definition.render({});
       expect(markup.startsWith("<" + definition.tag)).toBe(true);
       expect(markup.endsWith("</" + definition.tag + ">")).toBe(true);

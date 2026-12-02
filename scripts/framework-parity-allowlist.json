@@ -1,5 +1,6 @@
 {
-  "_note": "Explicitly tracks components exported by both React and Solid that are not yet implemented in Vue or Svelte. Adding a new component to React+Solid without implementing it in Vue/Svelte (or implementing a tracked gap without removing it here) fails check:framework-exports.",
+  "_note": "Explicitly tracks components exported by both React and Solid that are not yet implemented in Vue, Svelte or as a @bevelo/web element. Adding a new component to React+Solid without implementing it everywhere (or implementing a tracked gap without removing it here) fails check:framework-exports.",
   "vue": [],
-  "svelte": []
+  "svelte": [],
+  "web": []
 }

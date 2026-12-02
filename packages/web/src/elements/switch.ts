@@ -5,9 +5,11 @@
 
 import { switchPrimitive } from "@bevelo/core/primitives/switch";
 import { defineStrictElement } from "../strict/element";
+import { checkedField } from "../strict/form-value";
 
 export const UiSwitchElement = defineStrictElement(switchPrimitive, {
   tag: "ui-switch",
+  form: checkedField,
   bindings: {
     checked: "boolean",
     defaultChecked: "boolean",
@@ -34,3 +36,9 @@ export const UiSwitchElement = defineStrictElement(switchPrimitive, {
     return [part("label", [part("label-text", [label]), control])];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-switch": InstanceType<typeof UiSwitchElement>;
+  }
+}

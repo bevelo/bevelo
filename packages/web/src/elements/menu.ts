@@ -111,3 +111,9 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
     return [portalled(part("root", children, { style: BASE_STYLE }))];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-menu": InstanceType<typeof UiMenuElement>;
+  }
+}

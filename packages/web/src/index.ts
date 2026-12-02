@@ -3,39 +3,106 @@
 // the instance and api on a connected host, and carries a static render() for
 // server markup.
 
-
-// The distribution: one class per component plus the runtime that makes them elements.
-export {
-  UiButtonElement,
-  UiInputElement,
-  UiSwitchElement,
-  UiCheckboxElement,
-  UiSliderElement,
-  UiSelectElement,
-  UiDialogElement,
-  UiPopoverElement,
-  UiTooltipElement,
-  UiTabsElement,
-  UiAccordionElement,
-  UiMenuElement,
-  UiProgressElement,
-  UiMeterElement,
-  UiAvatarElement,
-  UiToggleElement,
-  UiTextareaElement,
-  UiToastElement,
-  UiFieldElement,
-  UiSeparatorElement,
-  UiSheetElement,
-} from "./elements";
-export { UiDialogTriggerElement, UiDialogCloseElement, composeDialogParts } from "./elements/dialog";
-export {
-  UiAlertDialogElement,
-  UiAlertDialogTriggerElement,
-  UiAlertDialogCloseElement,
-} from "./elements/alert-dialog";
-export { UiPopoverTriggerElement } from "./elements/popover";
+// Element classes, one line per module in src/elements (written by scripts/sync-elements.mjs).
+export { UiAccordionElement } from "./elements/accordion";
+export { UiAlertElement } from "./elements/alert";
+export { UiAlertDialogElement, UiAlertDialogTriggerElement, UiAlertDialogCloseElement } from "./elements/alert-dialog";
+export { UiAspectRatioElement } from "./elements/aspect-ratio";
+export { UiAutocompleteElement } from "./elements/autocomplete";
+export { UiAvatarElement } from "./elements/avatar";
+export { UiBadgeElement } from "./elements/badge";
+export { UiBreadcrumbElement } from "./elements/breadcrumb";
+export { UiButtonElement } from "./elements/button";
+export { UiCalendarElement } from "./elements/calendar";
+export { UiCardElement } from "./elements/card";
+export { UiCarouselElement } from "./elements/carousel";
+export { UiCheckboxElement } from "./elements/checkbox";
+export { UiCheckboxGroupElement } from "./elements/checkbox-group";
+export { UiCollapsibleElement } from "./elements/collapsible";
+export { UiColorPickerElement } from "./elements/color-picker";
+export { UiComboboxElement } from "./elements/combobox";
+export { UiCommandElement } from "./elements/command";
+export { UiContextMenuElement } from "./elements/context-menu";
+export { UiDateInputElement } from "./elements/date-input";
+export { UiDatePickerElement } from "./elements/date-picker";
+export { composeDialogParts, UiDialogElement, UiDialogTriggerElement, UiDialogCloseElement } from "./elements/dialog";
+export { UiDirectionElement } from "./elements/direction";
+export { UiDrawerElement, UiDrawerTriggerElement, UiDrawerCloseElement } from "./elements/drawer";
+export { UiEmptyStateElement } from "./elements/empty-state";
+export { UiErrorStateElement } from "./elements/error-state";
+export { UiFieldElement } from "./elements/field";
+export { UiFileInputElement } from "./elements/file-input";
+export { UiHoverCardElement } from "./elements/hover-card";
+export { UiIconElement } from "./elements/icon";
+export { UiIconButtonElement } from "./elements/icon-button";
+export { UiImageElement } from "./elements/image";
+export { UiImageCropperElement } from "./elements/image-cropper";
+export { UiInputElement } from "./elements/input";
+export { UiInputGroupElement } from "./elements/input-group";
+export { UiItemElement } from "./elements/item";
+export { UiKbdElement } from "./elements/kbd";
+export { UiLabelElement } from "./elements/label";
+export { UiListboxElement } from "./elements/listbox";
+export { UiLoaderElement } from "./elements/loader";
+export { UiMentionMenuElement } from "./elements/mention-menu";
+export { UiMenuElement } from "./elements/menu";
+export { UiMenubarElement } from "./elements/menubar";
+export { UiMeterElement } from "./elements/meter";
+export { UiNativeSelectElement } from "./elements/native-select";
+export { UiNavigationMenuElement } from "./elements/navigation-menu";
+export { UiNumberInputElement } from "./elements/number-input";
+export { UiOtpInputElement } from "./elements/otp-input";
+export { UiPaginationElement } from "./elements/pagination";
+export { UiPasswordInputElement } from "./elements/password-input";
+export { UiPopoverElement, UiPopoverTriggerElement } from "./elements/popover";
+export { UiProgressElement } from "./elements/progress";
+export { UiRadioElement } from "./elements/radio";
+export { UiRatingElement } from "./elements/rating";
+export { UiResizableElement } from "./elements/resizable";
+export { UiScrollAreaElement } from "./elements/scroll-area";
+export { UiSegmentedControlElement } from "./elements/segmented-control";
+export { UiSelectElement } from "./elements/select";
+export { UiSeparatorElement } from "./elements/separator";
+export { UiSheetElement } from "./elements/sheet";
+export { UiSidebarElement } from "./elements/sidebar";
+export { UiSkeletonElement } from "./elements/skeleton";
+export { UiSliderElement } from "./elements/slider";
+export { UiSortableElement } from "./elements/sortable";
+export { UiSortableEngineElement } from "./elements/sortable-engine";
+export { UiSpinnerElement } from "./elements/spinner";
+export { UiStepsElement } from "./elements/steps";
+export { UiSwitchElement } from "./elements/switch";
+export { UiTableElement } from "./elements/table";
+export { UiTabsElement } from "./elements/tabs";
+export { UiTextareaElement } from "./elements/textarea";
+export { UiTimeInputElement } from "./elements/time-input";
+export { UiTimelineElement } from "./elements/timeline";
+export { UiToastElement } from "./elements/toast";
+export { UiToggleElement } from "./elements/toggle";
+export { UiToggleGroupElement } from "./elements/toggle-group";
+export { UiTokenInputElement } from "./elements/token-input";
+export { UiToolbarElement } from "./elements/toolbar";
+export { UiTooltipElement } from "./elements/tooltip";
+export { UiTreeElement } from "./elements/tree";
+export { UiTreeGridElement } from "./elements/tree-grid";
+export { UiTriggerMenuElement } from "./elements/trigger-menu";
+export { UiVirtualListElement } from "./elements/virtual-list";
+export type { VirtualListRowRenderer } from "./elements/virtual-list";
+export { UiWaterfallElement } from "./elements/waterfall";
+export { UiWaterfallChartElement } from "./elements/waterfall-chart";
+// End of element classes.
 export type { OverlayActionDetail } from "./strict/overlay-parts";
+export type {
+  FormValue,
+  ReportDetail,
+  StrictElementClass,
+  StrictElementConstructor,
+  StrictElementEvents,
+  StrictElementInstance,
+  StrictElementProps,
+  StrictEventMap,
+  StrictFormControl,
+} from "./strict/element";
 export { definePreferencesElements } from "./preferences";
 export type { UiPreferencesElement } from "./preferences";
 export {

@@ -1,10 +1,8 @@
 #!/usr/bin/env node
-// React and Solid are the reference adapter surfaces. When both expose a
-// component subpath and Vue or Svelte ships that component's implementation,
-// the component must be reachable there too: through the package subpath and
-// through the root entry. This check exists because Badge, Kbd, Skeleton, and
-// Spinner were implemented in both adapters while remaining unreachable in one
-// or both public surfaces.
+// Every component both React and Solid expose as a subpath must exist in Vue,
+// Svelte and the custom elements of @bevelo/web, and be reachable there:
+// through the package subpath and through the root entry (for web, the
+// elements aggregate).
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -32,6 +30,38 @@ function componentFile(packageName, name, extension) {
   return join(root, "packages", packageName, "src", name + extension);
 }
 
+/**
+ * Where each checked adapter keeps a component: the first existing file, the
+ * package subpath that reaches it, and the module the root entry re-exports it
+ * through.
+ */
+const ADAPTERS = [
+  {
+    packageName: "vue",
+    locations: (name) => [{ file: componentFile("vue", name, ".ts"), subpath: name, entry: "index.ts" }],
+  },
+  {
+    packageName: "svelte",
+    locations: (name) => [
+      { file: componentFile("svelte", name, ".svelte"), subpath: name, entry: "index.ts" },
+      { file: componentFile("svelte", name, ".ts"), subpath: name, entry: "index.ts" },
+    ],
+  },
+  {
+    packageName: "web",
+    locations: (name) => [
+      { file: componentFile("web", "elements/" + name, ".ts"), subpath: "elements/" + name, entry: "elements.ts" },
+      { file: componentFile("web", name, ".ts"), subpath: name, entry: "index.ts" },
+    ],
+  },
+];
+
+/** Whether an entry module names `./<subpath>` as a whole path, not as a prefix of a longer one. */
+function reExports(source, subpath) {
+  const escaped = subpath.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
+  return new RegExp("\\./" + escaped + "(?![\\w-])").test(source);
+}
+
 const reactExports = manifestExports("react");
 const solidExports = manifestExports("solid");
 const reference = [...reactExports]
@@ -44,9 +74,8 @@ const reference = [...reactExports]
 
 const problems = [];
 const allowlistedGaps = [];
-for (const [packageName, extension] of [["vue", ".ts"], ["svelte", ".svelte"]]) {
+for (const { packageName, locations } of ADAPTERS) {
   const exports = manifestExports(packageName);
-  const index = readFileSync(join(root, "packages", packageName, "src", "index.ts"), "utf8");
   const allowedMissing = new Set(allowlist[packageName] ?? []);
   for (const name of allowedMissing) {
     if (!reference.includes(name)) {
@@ -54,10 +83,8 @@ for (const [packageName, extension] of [["vue", ".ts"], ["svelte", ".svelte"]]) 
     }
   }
   for (const name of reference) {
-    const exists =
-      existsSync(componentFile(packageName, name, extension)) ||
-      (packageName === "svelte" && existsSync(componentFile(packageName, name, ".ts")));
-    if (!exists) {
+    const found = locations(name).find((location) => existsSync(location.file));
+    if (found === undefined) {
       if (allowedMissing.has(name)) {
         allowlistedGaps.push(`${packageName}/${name}`);
       } else {
@@ -68,10 +95,11 @@ for (const [packageName, extension] of [["vue", ".ts"], ["svelte", ".svelte"]]) 
     if (allowedMissing.has(name)) {
       problems.push(`${packageName}: ${name} now exists; remove it from scripts/framework-parity-allowlist.json`);
     }
-    if (!exports.has(name)) {
-      problems.push(`${packageName}: ${name} has an implementation but no ./${name} package export`);
+    if (!exports.has(found.subpath)) {
+      problems.push(`${packageName}: ${name} has an implementation but no ./${found.subpath} package export`);
     }
-    if (!index.includes(`./${name}`)) {
+    const entry = readFileSync(join(root, "packages", packageName, "src", found.entry), "utf8");
+    if (!reExports(entry, found.subpath)) {
       problems.push(`${packageName}: ${name} has an implementation but no root entry export`);
     }
   }
@@ -84,5 +112,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `framework export parity: ${reference.length} reference component surfaces checked (${allowlistedGaps.length} allowlisted missing across vue/svelte)`,
+  `framework export parity: ${reference.length} reference component surfaces checked (${allowlistedGaps.length} allowlisted missing across vue/svelte/web)`,
 );

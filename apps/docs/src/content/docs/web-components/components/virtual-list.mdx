@@ -11,9 +11,8 @@ VirtualList is a long list rendered as a window — only the visible rows plus o
 
 `count` is the total item count, `itemSize` the row height in px, `height` the viewport height, `overscan` how many extra rows render beyond the edges (default 3). `label` names the list. The component does not know your data — it reports which indexes are visible through its render prop / scoped slot so the host renders only those.
 
-<Callout>
-Web components do not ship a virtual-list element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="virtual-list/basic"
+  caption={"Ten thousand rows of which only the visible ones render, built by renderRow."} />
 
 ## The Window, Not the Data
 

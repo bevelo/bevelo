@@ -11,9 +11,8 @@ ColorPicker is a colour field with a popup picker — saturation/brightness area
 
 `value`/`defaultValue` hold the colour (default `"#000000"`), `onValueChange` reports it in the chosen `format` (`"hex"`, `"rgb"`, `"hsl"`…). `presets` adds swatch shortcuts, `clearable` is not a prop — an empty value is the host's call, `disabled` disables the field, `label` names it, `parts` renders the compound pieces for custom layouts.
 
-<Callout>
-Web components do not ship a color-picker element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="color-picker/basic"
+  caption={"A colour picker with five presets; the panel opens from the swatch and ui-change reports each colour."} />
 
 ## A Field, Not Just a Popup
 

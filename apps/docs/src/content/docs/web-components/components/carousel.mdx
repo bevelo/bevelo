@@ -11,9 +11,8 @@ Carousel is a sliding panel of slides — images, cards, steps. `index`/`default
 
 `slideCount` is the number of slides, `index`/`defaultIndex` the current one, `onIndexChange` reports changes. `loop` wraps past the ends, `orientation` is `"horizontal"` or `"vertical"`, `swipe` enables pointer drag, `autoplayMs` auto-advances (0 = off), `reducedMotion` respects the user's motion preference, `children` is the slide content as a `Child[]` description tree, and `label` names the region.
 
-<Callout>
-Web components do not ship a carousel element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="carousel/basic"
+  caption={"A looping carousel whose three children are its slides; ui-change reports the new slide index."} />
 
 ## Position Is State
 

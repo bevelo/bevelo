@@ -11,9 +11,8 @@ DateInput is a text field that parses and validates a date as the user types —
 
 `value`/`defaultValue` hold the `CivilDate`, `onValueChange` reports it (or `undefined`), and `onInvalid` reports text that does not parse so the host can show why. `min`/`max` bound the range, `pickable` enables a calendar button that opens the picker (`onOpenPicker` reports the request), `readOnly` keeps the text but refuses edits, `locale` and `today` localize, `pickerLabel` names the button, and `label` names the field.
 
-<Callout>
-Web components do not ship a date-input element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="date-input/basic"
+  caption={"A typed date field seeded with a default; text that is not a date reports ui-invalid."} />
 
 ## Parse, Don't Snap
 

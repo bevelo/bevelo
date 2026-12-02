@@ -30,6 +30,9 @@ Card is React-only today; the snippet shows the React API.
 
 A card with `title` gets `role="region"` and an accessible name from the heading; without one it is a plain `div`-like surface — which is what a wrapper inside something already named needs. `action` and `footer` are description trees, not JSX, so they survive serialization; the body is the only slot that takes live components in React.
 
+<ComponentExample name="card/basic"
+  caption={"A card whose header action and footer come from slot=\"action\" and slot=\"footer\" children; the other children are the content."} />
+
 ## Keyboard
 
 <ComponentTable component="card" />

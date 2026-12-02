@@ -33,6 +33,9 @@ Steps is React-only today; the snippet shows the React API.
 
 There is no `completed` array — a step is complete because it comes before `current` in `items`. `onSelect` fires when the user activates a step; whether that step is reachable (can the user jump back to cart from payment?) is the host's decision in the handler. `orientation` flips the layout without changing the semantics.
 
+<ComponentExample name="steps/basic"
+  caption={"A checkout trail whose steps are buttons because of the interactive attribute; choosing one reports ui-select and moves current."} />
+
 ## Keyboard
 
 <ComponentTable component="steps" />

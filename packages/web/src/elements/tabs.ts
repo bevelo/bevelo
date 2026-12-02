@@ -45,3 +45,9 @@ export const UiTabsElement = defineStrictElement(tabsPrimitive, {
     return [part("root", [list, ...panels])];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-tabs": InstanceType<typeof UiTabsElement>;
+  }
+}

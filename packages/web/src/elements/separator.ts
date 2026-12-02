@@ -16,3 +16,9 @@ export const UiSeparatorElement = defineStrictElement(separatorPrimitive, {
   events: {},
   compose: ({ part, slot }) => [part("root", [...slot])],
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-separator": InstanceType<typeof UiSeparatorElement>;
+  }
+}

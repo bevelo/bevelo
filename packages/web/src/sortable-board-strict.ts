@@ -165,3 +165,9 @@ export class StrictSortableBoardElement extends elementBase() {
 if (hasElementRegistry()) {
   registerElement(StrictSortableBoardElement.tag, StrictSortableBoardElement);
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-strict-sortable-board": StrictSortableBoardElement;
+  }
+}

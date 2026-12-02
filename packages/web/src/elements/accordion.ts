@@ -35,3 +35,9 @@ export const UiAccordionElement = defineStrictElement(accordionPrimitive, {
     return [part("root", rows)];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-accordion": InstanceType<typeof UiAccordionElement>;
+  }
+}

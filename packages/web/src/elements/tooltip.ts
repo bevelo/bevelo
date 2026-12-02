@@ -41,3 +41,9 @@ export const UiTooltipElement = defineStrictElement(tooltipPrimitive, {
     }))];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-tooltip": InstanceType<typeof UiTooltipElement>;
+  }
+}

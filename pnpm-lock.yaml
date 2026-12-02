@@ -660,6 +660,12 @@ importers:
       '@bevelo/dom':
         specifier: workspace:*
         version: link:../dom
+      '@bevelo/icons':
+        specifier: workspace:*
+        version: link:../icons
+      '@bevelo/motion':
+        specifier: workspace:*
+        version: link:../motion
     devDependencies:
       '@bevelo/testing':
         specifier: workspace:*

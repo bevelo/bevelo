@@ -25,6 +25,9 @@ Direction is React-only today; the snippet shows the React API.
 
 Direction renders a `dir` attribute on its element — it does not flip the whole document or register a context. Nest it where a subtree needs a different direction; the kit's components read the DOM direction for arrow-key and layout mirroring. For page-wide RTL, set `dir` on `<html>` instead.
 
+<ComponentExample name="direction/basic"
+  caption={"A subtree set to right-to-left."} />
+
 ## Keyboard
 
 <ComponentTable component="direction" />

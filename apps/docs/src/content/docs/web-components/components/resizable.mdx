@@ -11,9 +11,8 @@ Resizable is panels the user can drag to resize — a splitter between sidebar a
 
 `direction` is `"horizontal"` or `"vertical"`, `panels` is the `ResizablePanel` list — each holds an id, `min`/`max` size and whether it collapses. `children` is the panel content as a `Child[]` description tree, `disabled` disables the drag, `label` names the splitter landmark, and `onResize` reports the size array on every drag.
 
-<Callout>
-Web components do not ship a resizable element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="resizable/basic"
+  caption={"Two panels split 30/70 with minimum sizes; dragging or arrowing the handle reports ui-resize."} />
 
 ## Constraints, Not Pixels
 

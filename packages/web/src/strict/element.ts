@@ -1,6 +1,5 @@
 // The strict element runtime: one generic binder from a headless primitive to
-// a custom element. Where the legacy path mounts a component instance and
-// adopts its element, this path renders a composition — a function of the
+// a custom element. The element renders a composition — a function of the
 // primitive's parts into the description channel — into the host's light DOM
 // with the patching renderer. The same composition serializes for SSR, so the
 // client and the server never disagree about structure.
@@ -51,22 +50,38 @@ function coercionFromSpec(spec: PropSpec): Coercion | undefined {
   return undefined;
 }
 
+/** Element members an option of the same name must never replace with an attribute accessor. */
+const RESERVED_MEMBERS = new Set([
+  "attributes",
+  "children",
+  "classList",
+  "className",
+  "dataset",
+  "innerHTML",
+  "outerHTML",
+  "shadowRoot",
+  "style",
+  "textContent",
+]);
+
+/**
+ * The attribute bindings: one per scalar option the schema declares, plus the
+ * explicit entries, which win (they give a string form to a `value` option
+ * whose kind the schema cannot type, such as a select's `value`).
+ */
 function resolveBindings(
   primitive: { readonly schema?: Partial<Record<string, PropSpec>> },
   explicit?: Record<string, Coercion>,
 ): Record<string, Coercion> {
-  if (explicit !== undefined) {
-    return explicit;
-  }
-  const derived: Record<string, Coercion> = {};
+  const bindings: Record<string, Coercion> = {};
   for (const [name, spec] of Object.entries(primitive.schema ?? {})) {
-    if (spec === undefined) continue;
+    if (spec === undefined || RESERVED_MEMBERS.has(name)) continue;
     const coercion = coercionFromSpec(spec);
     if (coercion !== undefined) {
-      derived[name] = coercion;
+      bindings[name] = coercion;
     }
   }
-  return derived;
+  return { ...bindings, ...explicit };
 }
 
 export interface StrictElementContext {
@@ -75,24 +90,63 @@ export interface StrictElementContext {
   readonly instance: PrimitiveInstance<any, any, any>;
   /** One part's description node, with children inside. */
   part(name: string, children?: readonly (Child | Node)[], extraAttrs?: Record<string, unknown>, address?: number | { index?: number; scope?: string }): Child;
-  /** The captured default-slot nodes, in document order. */
+  /** The captured default-slot nodes (children without a `slot` attribute), in document order. */
   readonly slot: readonly Node[];
+  /** The captured children whose `slot` attribute names `name`, in document order. */
+  slotted(name: string): readonly Node[];
+  /** The connected host element; undefined while rendering on a server. */
+  readonly host: HTMLElement | undefined;
   /** Read of the current option values after attribute folding. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly options: any;
 }
 
-export interface DefineStrictElementOptions {
+/** What a form-associated element submits under its `name`: nothing, one entry, or one entry per item. */
+export type FormValue = string | File | readonly (string | File)[] | null;
+
+export interface FormAssociation {
+  /** The value the host submits, read from the live instance after every render. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly value: (instance: PrimitiveInstance<any, any, any>) => FormValue;
+  /**
+   * Whether the inner native control's constraint validity counts. Off when
+   * the native control does not hold the value (a file input fed by a drop
+   * zone).
+   */
+  readonly nativeValidity?: boolean;
+}
+
+export interface DefineStrictElementOptions<Events extends Record<string, string> = Record<string, string>> {
   readonly tag: string;
   /** Prop name -> attribute coercion; when omitted, derived from `primitive.schema`. */
   readonly bindings?: Record<string, Coercion>;
   /** Callback prop -> DOM event name. */
-  readonly events: Record<string, string>;
+  readonly events: Events;
+  /**
+   * Makes the element a form-associated custom element: the host submits
+   * `value` under its own `name`, `form.reset()` rebuilds the instance from its
+   * defaults, a disabled fieldset disables it, and validity mirrors the inner
+   * native control plus the `required` and `invalid` options. The primitive does
+   * not receive `name`, so its inner controls never submit a second copy.
+   */
+  readonly form?: FormAssociation;
   /** The composition: parts and state in, description tree out. */
   readonly compose: (context: StrictElementContext) => readonly Child[];
   /** Constant options folded into every read — platform functions and static
    * wiring the attribute channel cannot carry. Host attributes win on a clash. */
   readonly extraOptions?: Record<string, unknown>;
+  /**
+   * Content options a named slot can fill: option name -> slot name. When the
+   * host leaves the option unset and authors `<x slot="name">` children, the
+   * option holds those nodes, so the primitive sees the content as present and
+   * the composition places it like a description list.
+   */
+  readonly slots?: Record<string, string>;
+  /**
+   * Host-only properties the composition reads through `host` (a row
+   * renderer, say) that are not primitive options. Assigning one re-renders.
+   */
+  readonly properties?: readonly string[];
   /** Adjusts a report's arguments before the host's callback and the DOM event
    * see them — the primitive's details object becomes the reason string the
    * element contract carries, for one. */
@@ -102,7 +156,11 @@ export interface DefineStrictElementOptions {
    * a measurement or gesture binding that patches cannot express. The return is
    * the cleanup, run on disconnect.
    */
-  readonly bind?: (host: HTMLElement, instance: StrictElementContext["instance"]) => void | (() => void);
+  readonly bind?: (
+    host: HTMLElement,
+    instance: StrictElementContext["instance"],
+    context: { readonly slot: readonly Node[] },
+  ) => void | (() => void);
   /**
    * Runs after every render, portalled or not: the layer sync a modal panel
    * needs, driven with the panel's attributes already patched.
@@ -136,6 +194,30 @@ function elementAt(root: Element, path: readonly number[]): HTMLElement | undefi
   return current instanceof HTMLElement ? current : undefined;
 }
 
+/** Content an option or slot holds, as children: a list spreads, a single value wraps, nothing is empty. */
+export function asChildren(value: unknown): (Child | Node)[] {
+  if (value === undefined || value === null || value === false || value === "") return [];
+  if (Array.isArray(value)) return [...(value as readonly (Child | Node)[])];
+  return [value as Child | Node];
+}
+
+/** Marks a description to render under the layer root instead of under its parent. */
+export function portalled(child: Child): Child {
+  if (child !== null && typeof child === "object") {
+    (child as { portal?: boolean }).portal = true;
+  }
+  return child;
+}
+
+/** Whether content is present: a non-empty list or any value besides empty ones. */
+export function hasContent(value: unknown): boolean {
+  return asChildren(value).length > 0;
+}
+
+function isNamedSlot(node: Node): node is Element {
+  return node.nodeType === 1 && (node as Element).hasAttribute("slot");
+}
+
 function isNode(value: unknown): value is Node {
   return typeof Node !== "undefined" && value instanceof Node;
 }
@@ -154,8 +236,11 @@ export function partChild(
   if (part === undefined) return null as unknown as Child;
   const attrs: Record<string, unknown> = {};
   const chained: Record<string, (event: Event) => void> = {};
+  let tag = part.tag;
   for (const [key, value] of Object.entries(extraAttrs)) {
-    if (/^on[A-Z]/.test(key) && typeof value === "function") {
+    if (key === "tag" && typeof value === "string") {
+      tag = value;
+    } else if (/^on[A-Z]/.test(key) && typeof value === "function") {
       chained[key.slice(2).toLowerCase()] = value as (event: Event) => void;
     } else {
       attrs[key] = value;
@@ -176,7 +261,7 @@ export function partChild(
   const addressObj = typeof address === "object" && address !== null ? address : undefined;
   const addressKey = typeof address === "number" ? address : addressObj?.index;
   return {
-    tag: part.tag,
+    tag,
     ...(part.portal === true ? { portal: true } : {}),
     key: addressKey === undefined ? `${name}:${addressObj?.scope ?? ""}` : `${name}:${addressKey}`,
     attrs: { ...part.attrs, ...attrs },
@@ -185,34 +270,135 @@ export function partChild(
   } as Child;
 }
 
+/** The DOM event detail a report carries: nothing is `null`, one argument is itself, more are the list. */
+export type ReportDetail<Callback> = Callback extends (...args: infer Args) => unknown
+  ? Args extends [] ? null : Args extends [infer One] ? One : Args
+  : unknown;
+
+/** Event name -> `CustomEvent` with the detail of the callback it reports. */
+export type StrictEventMap<Options, Events extends Record<string, string>> = {
+  [Callback in keyof Events as Events[Callback]]: CustomEvent<
+    Callback extends keyof Options ? ReportDetail<NonNullable<Options[Callback]>> : unknown
+  >;
+};
+
+/** The primitive's options as element properties, minus names `HTMLElement` (or the element itself) already owns. */
+export type StrictElementProps<Options, Owned extends PropertyKey = never> = {
+  -readonly [Key in Exclude<keyof Options, keyof HTMLElement | Owned>]: Options[Key] | undefined;
+};
+
 /** Public instance shape for elements created by `defineStrictElement`. @experimental */
-export interface StrictElementInstance extends HTMLElement {
-  [key: string]: unknown;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface StrictElementInstance<Api = any, EventMap = Record<never, never>> extends HTMLElement {
   hydrated: boolean;
   readonly instance: Omit<PrimitiveInstance<PrimitiveOptions, unknown, unknown>, "api"> & {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    readonly api: any;
+    readonly api: Api;
   };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  readonly api: any;
+  readonly api: Api;
+  addEventListener<Name extends keyof EventMap & string>(
+    type: Name,
+    listener: (this: this, event: EventMap[Name]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener<Name extends keyof HTMLElementEventMap>(
+    type: Name,
+    listener: (this: this, event: HTMLElementEventMap[Name]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<Name extends keyof EventMap & string>(
+    type: Name,
+    listener: (this: this, event: EventMap[Name]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener<Name extends keyof HTMLElementEventMap>(
+    type: Name,
+    listener: (this: this, event: HTMLElementEventMap[Name]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
 
+/** The form-associated surface a form control element adds. @experimental */
+export interface StrictFormControl {
+  readonly form: HTMLFormElement | null;
+  readonly validity: ValidityState | undefined;
+  readonly validationMessage: string;
+  readonly willValidate: boolean;
+  checkValidity(): boolean;
+  reportValidity(): boolean;
+}
+
+/** The instance type of the element `defineStrictElement` returns for a primitive. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type StrictElementOf<Factory, Events extends Record<string, string>, Owned extends PropertyKey = never> =
+  Factory extends PrimitiveFactory<infer Options, any, infer Api>
+    ? StrictElementInstance<Api, StrictEventMap<Options, Events>> & StrictElementProps<Options, Owned>
+    : StrictElementInstance;
+
+/** The typed event map of an element class: `StrictElementEvents<typeof UiSelectElement>["ui-change"]`. */
+export type StrictElementEvents<Constructor> = Constructor extends { new (): infer Instance }
+  ? Instance extends StrictElementInstance<unknown, infer EventMap> ? EventMap : never
+  : never;
+
 /** Public constructor shape for elements created by `defineStrictElement`. @experimental */
-export interface StrictElementConstructor {
-  new (...args: unknown[]): StrictElementInstance;
+export interface StrictElementConstructor<Instance extends HTMLElement = StrictElementInstance> {
+  new (): Instance;
   readonly tag: string;
   readonly observedAttributes: readonly string[];
   readonly events: Record<string, string>;
+  readonly formAssociated: boolean;
+  /** The primitive the element wraps. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly primitive: PrimitiveFactory<any, any, any>;
   render(props?: Record<string, unknown>, options?: { hydrate?: boolean }): string;
 }
 
+/**
+ * The class `defineStrictElement` returns for a primitive, its event table and
+ * its form association. Spelled out as an annotation where the inferred type
+ * would name a module the primitive's package does not export.
+ */
+export type StrictElementClass<
+  Factory,
+  Events extends Record<string, string>,
+  Form extends FormAssociation | undefined = undefined,
+> = StrictElementConstructor<
+  Form extends FormAssociation
+    ? StrictElementOf<Factory, Events, keyof StrictFormControl> & StrictFormControl
+    : StrictElementOf<Factory, Events>
+>;
+
+function toFormData(name: string, value: FormValue): string | File | FormData | null {
+  if (value === null || typeof value === "string" || !Array.isArray(value)) return value as string | File | null;
+  const data = new FormData();
+  for (const entry of value as readonly (string | File)[]) data.append(name, entry);
+  return data;
+}
+
+function isEmptyFormValue(value: FormValue): boolean {
+  return value === null || value === "" || (Array.isArray(value) && value.length === 0);
+}
+
+const NATIVE_CONTROL = "input:not([type='hidden']), textarea, select";
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function defineStrictElement<Factory extends PrimitiveFactory<any, any, any>>(
+export function defineStrictElement<
+  Factory extends PrimitiveFactory<any, any, any>,
+  const Events extends Record<string, string> = Record<never, string>,
+  const Form extends FormAssociation | undefined = undefined,
+>(
   primitive: Factory,
-  definition: DefineStrictElementOptions,
-): StrictElementConstructor {
+  definition: DefineStrictElementOptions<Events> & { readonly form?: Form },
+): StrictElementClass<Factory, Events, Form> {
   type Instance = PrimitiveInstance<PrimitiveOptions, unknown, unknown>;
   const resolvedBindings = resolveBindings(primitive, definition.bindings);
+  if (definition.form !== undefined) {
+    // The form owner and validity are the host's own (ElementInternals); the
+    // primitive's `form` option names an inner control's form, which no longer
+    // submits anything.
+    delete resolvedBindings.form;
+  }
   const bindingEntries = Object.entries(resolvedBindings);
   const attributeToProp = new Map<string, string>();
   for (const [prop] of bindingEntries) {
@@ -229,7 +415,9 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
     static get observedAttributes(): readonly string[] {
       return bindingEntries.map(([prop]) => attributeNameFor(prop));
     }
-    static readonly events = definition.events;
+    static readonly events: Record<string, string> = definition.events;
+    static readonly formAssociated = definition.form !== undefined;
+    static readonly primitive = primitive;
 
     /** Whether the connected markup was a server render the element adopted. */
     hydrated = false;
@@ -255,6 +443,75 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
     private portalContainer: HTMLElement | undefined;
     private slotNodes: Node[] = [];
     private slotCaptured = false;
+    private readonly internals: ElementInternals | undefined;
+    private formDisabled = false;
+
+    constructor() {
+      super();
+      if (definition.form !== undefined && typeof this.attachInternals === "function") {
+        this.internals = this.attachInternals();
+      }
+    }
+
+    get form(): HTMLFormElement | null {
+      return this.internals?.form ?? null;
+    }
+
+    get validity(): ValidityState | undefined {
+      return this.internals?.validity;
+    }
+
+    get validationMessage(): string {
+      return this.internals?.validationMessage ?? "";
+    }
+
+    get willValidate(): boolean {
+      return this.internals?.willValidate ?? false;
+    }
+
+    checkValidity(): boolean {
+      return this.internals?.checkValidity?.() ?? true;
+    }
+
+    reportValidity(): boolean {
+      return this.internals?.reportValidity?.() ?? true;
+    }
+
+    formDisabledCallback(disabled: boolean): void {
+      this.formDisabled = disabled;
+      if (this.inner !== undefined) this.instance.update(this.readOptions() as never);
+    }
+
+    formResetCallback(): void {
+      if (this.inner === undefined) return;
+      const nodes = this.slotNodes;
+      this.teardown();
+      this.slotNodes = nodes;
+      this.slotCaptured = true;
+      this.connectedCallback();
+    }
+
+    private syncForm(): void {
+      const form = definition.form;
+      if (form === undefined || this.inner === undefined) return;
+      const value = form.value(this.inner);
+      const name = this.getAttribute("name") ?? "";
+      this.internals?.setFormValue?.(toFormData(name, value));
+      if (this.internals?.setValidity === undefined) return;
+      const options = this.inner.options() as { required?: unknown; invalid?: unknown; errorMessage?: unknown };
+      const control = this.querySelector<HTMLInputElement>(NATIVE_CONTROL) ?? undefined;
+      const native = form.nativeValidity === false ? undefined : control?.validity;
+      const message = typeof options.errorMessage === "string" && options.errorMessage !== "" ? options.errorMessage : undefined;
+      if (native !== undefined && !native.valid) {
+        this.internals.setValidity(native, control?.validationMessage || message || "Invalid value", control);
+      } else if (options.required === true && isEmptyFormValue(value)) {
+        this.internals.setValidity({ valueMissing: true }, message ?? "Please fill out this field.", control);
+      } else if (options.invalid === true) {
+        this.internals.setValidity({ customError: true }, message ?? "Invalid value", control);
+      } else {
+        this.internals.setValidity({});
+      }
+    }
     private readonly propertyOverrides = new Map<string, unknown>();
     private readonly partRefs = new Map<string, (el: HTMLElement | null) => void>();
     private readonly boundParts = new Map<
@@ -293,7 +550,9 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
       this.unsubscribe = (this.inner as Instance).subscribe(() => this.renderNow());
       this.renderNow();
       if (definition.bind !== undefined && this.bindingCleanup === undefined) {
-        const cleanup = definition.bind(this, this.inner as Instance);
+        const cleanup = definition.bind(this, this.inner as Instance, {
+          slot: this.slotNodes.filter((node) => !isNamedSlot(node)),
+        });
         if (typeof cleanup === "function") this.bindingCleanup = cleanup;
       }
       if (focusedPath !== undefined) {
@@ -304,6 +563,14 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
     }
 
     disconnectedCallback(): void {
+      const nodes = this.slotNodes;
+      this.teardown();
+      for (const node of nodes) {
+        this.append(node);
+      }
+    }
+
+    private teardown(): void {
       this.bindingCleanup?.();
       this.bindingCleanup = undefined;
       this.unsubscribe?.();
@@ -328,9 +595,6 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
       this.renderState.children = [];
       while (this.firstChild !== null) {
         this.removeChild(this.firstChild);
-      }
-      for (const node of this.slotNodes) {
-        this.append(node);
       }
       this.slotCaptured = false;
       this.slotNodes = [];
@@ -381,6 +645,15 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
       }
       for (const [key, value] of Object.entries(definition.extraOptions ?? {})) {
         if (out[key] === undefined) out[key] = value;
+      }
+      for (const [option, slotName] of Object.entries(definition.slots ?? {})) {
+        if (out[option] !== undefined) continue;
+        const nodes = this.slotNodes.filter((node) => isNamedSlot(node) && node.getAttribute("slot") === slotName);
+        if (nodes.length > 0) out[option] = nodes;
+      }
+      if (definition.form !== undefined) {
+        out.name = undefined;
+        if (this.formDisabled) out.disabled = true;
       }
       return out;
     }
@@ -443,7 +716,9 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
           }
           return child as never;
         },
-        slot: this.slotNodes,
+        slot: this.slotNodes.filter((node) => !isNamedSlot(node)),
+        host: this,
+        slotted: (name) => this.slotNodes.filter((node) => isNamedSlot(node) && node.getAttribute("slot") === name),
         options: instance.options(),
       };
     }
@@ -486,16 +761,18 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
         }
       }
       definition.afterRender?.(this, this.inner as Instance);
+      this.syncForm();
     }
   }
 
   // Property-only accessors: options with no attribute form are plain
   // overrides. Assigned once they take part in every later update, and
-  // `undefined` clears them back to the primitive's default.
+  // `undefined` clears them back to the primitive's default. A reported
+  // callback (`onChange`) is stored the same way; the reporter calls it before
+  // dispatching the DOM event.
   const boundProps = new Set(Object.keys(resolvedBindings));
-  const eventProps = new Set(Object.keys(definition.events));
   for (const optionName of (primitive as { optionNames?: readonly string[] }).optionNames ?? []) {
-    if (boundProps.has(optionName) || eventProps.has(optionName)) continue;
+    if (boundProps.has(optionName)) continue;
     // Never shadow inherited DOM prototype properties (e.g. `children`, `id`)
     // declared as reserved option names on primitives.
     if (optionName in StrictElement.prototype) continue;
@@ -512,6 +789,19 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
         if ((this as unknown as { inner: unknown }).inner !== undefined) {
           this.instance.update(this["readOptions"]() as never);
         }
+      },
+    });
+  }
+
+  for (const name of definition.properties ?? []) {
+    const values = new WeakMap<object, unknown>();
+    Object.defineProperty(StrictElement.prototype, name, {
+      get(this: StrictElement): unknown {
+        return values.get(this);
+      },
+      set(this: StrictElement, value: unknown): void {
+        values.set(this, value);
+        this.renderNow();
       },
     });
   }
@@ -564,6 +854,8 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
       instance,
       part: (name, children, extraAttrs, address) => partChild(instance, name, children, extraAttrs, address),
       slot: [],
+      host: undefined,
+      slotted: () => [],
       options: instance.options(),
     };
     for (const child of definition.compose(context)) {
@@ -595,5 +887,6 @@ export function defineStrictElement<Factory extends PrimitiveFactory<any, any, a
   if (hasElementRegistry()) {
     registerElement(definition.tag, constructor as never);
   }
-  return constructor as unknown as StrictElementConstructor;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return constructor as any;
 }

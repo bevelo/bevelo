@@ -25,3 +25,9 @@ export const UiAvatarElement = defineStrictElement(avatarPrimitive, {
     return [part("root", [part("image"), part("initials", [initials])])];
   },
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-avatar": InstanceType<typeof UiAvatarElement>;
+  }
+}

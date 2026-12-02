@@ -11,9 +11,8 @@ Toolbar is a row of actions — the APG toolbar pattern. One tab stop with rovin
 
 `items` is the `ToolbarItem` list — each holds a `value`, `label` and optional icon/disabled state. `orientation` is `"horizontal"` or `"vertical"`, `onClick` (aliased `onAction`) reports the pressed item's value, `disabled` disables the whole bar, and `label` names the toolbar landmark.
 
-<Callout>
-Web components do not ship a toolbar element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="toolbar/basic"
+  caption={"A formatting toolbar with two buttons, a separator and a link sharing one tab stop."} />
 
 ## Roving Focus, Not Roving Selection
 

@@ -56,3 +56,10 @@ export const UiPopoverTriggerElement = defineOverlayTriggerElement({
   toggle: true,
   anchorSelf: true,
 });
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-popover": InstanceType<typeof UiPopoverElement>;
+    "ui-popover-trigger": InstanceType<typeof UiPopoverTriggerElement>;
+  }
+}

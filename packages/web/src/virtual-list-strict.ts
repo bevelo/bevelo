@@ -169,3 +169,9 @@ export class StrictVirtualListElement extends elementBase() {
 if (hasElementRegistry()) {
   registerElement(StrictVirtualListElement.tag, StrictVirtualListElement);
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-strict-virtual-list": StrictVirtualListElement;
+  }
+}
