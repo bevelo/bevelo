@@ -8,8 +8,7 @@
 // The tags are the primitive's own; a host may replace any of them through the
 // part's `tag` prop, which is the same escape hatch the whole component has.
 //
-// @experimental — the composition surface follows the component; it becomes @stable
-// when the component does.
+// @experimental
 
 import { timeInputPrimitive } from "@bevelo/core/primitives/time-input";
 import { createParts } from "./headless";

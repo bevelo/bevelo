@@ -5,8 +5,7 @@
 // context. The tags are the primitive's own; a host may replace one through the
 // part's `tag` prop.
 //
-// @experimental — the composition surface follows the component; it becomes @stable
-// when the component does.
+// @experimental
 
 import { textareaPrimitive } from "@bevelo/core/primitives/textarea";
 import { createParts } from "./headless";

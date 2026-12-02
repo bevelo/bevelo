@@ -4,8 +4,7 @@
 // primitive instance and provides it; each part renders the primitive's own
 // attributes and listeners on the host's element through `renderPart`.
 //
-// @experimental — the composition surface follows the primitive; it becomes @stable
-// when the primitive does.
+// @experimental
 
 import { treeGridPrimitive } from "@bevelo/core/primitives/tree-grid";
 import { createVuePart, createVuePartsRoot } from "./parts";
