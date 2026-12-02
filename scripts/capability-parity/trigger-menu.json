@@ -1,0 +1,28 @@
+{
+  "capabilities": {
+    "editor": {
+      "react": [
+        "onQueryChange",
+        "editor",
+        "triggers",
+        "TriggerMenuContent",
+        "TriggerMenuList",
+        "TriggerMenuInput",
+        "TriggerMenuItem",
+        "TriggerMenuEmpty",
+        "TriggerMenuStatus",
+        "TriggerMenuHint",
+        "TriggerMenuGroup",
+        "TriggerMenuGroupLabel",
+        "TriggerMenuItemIcon",
+        "TriggerMenuSeparator"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": { "react": ["controller"], "vue": true, "svelte": true, "solid": true, "web": true }
+  },
+  "reactOnly": {}
+}

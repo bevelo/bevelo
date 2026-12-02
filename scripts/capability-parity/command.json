@@ -1,0 +1,40 @@
+{
+  "capabilities": {
+    "compound": {
+      "react": [
+        "CommandInput",
+        "CommandList",
+        "CommandEmpty",
+        "CommandGroup",
+        "CommandGroupLabel",
+        "CommandItem",
+        "CommandItemIcon",
+        "CommandShortcut",
+        "CommandSeparator"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "highlight": { "react": ["onHighlight"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "pages": {
+      "react": ["pages", "onPagesChange", "page", "onPageChange", "CommandPage"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "status": { "react": ["status", "CommandStatus"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "items": {
+      "react": ["items"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": "Web: <bevelo-inline-command> rows are the host's own light-DOM markup, written from the host's data; `items` only hands that data back to a render function, which a custom element has no use for."
+    },
+    "item-state": { "react": ["CommandItemText"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "controller": { "react": ["controller"], "vue": true, "svelte": true, "solid": true, "web": true }
+  },
+  "reactOnly": {}
+}
