@@ -2405,6 +2405,8 @@ export { bindListbox } from "./bindings/listbox";
 export type { ListboxBinding, ListboxBindingOptions } from "./bindings/listbox";
 export { bindPressKeepsFocus, keepFocus } from "./bindings/focus-keep";
 export type { KeepFocusCancel, PressKeepsFocusBinding, PressKeepsFocusOptions } from "./bindings/focus-keep";
+export { bindNumberScrub, scrubSteps } from "./bindings/number-scrub";
+export type { NumberScrubOptions, NumberScrubState } from "./bindings/number-scrub";
 export type { SpatialFocusBinding, SpatialFocusOptions } from "./bindings/spatial-focus";
 export type { FocusRingBinding, FocusRingBindingOptions } from "./bindings/focus-ring";
 export type { LocalFilterBinding, LocalFilterOptions } from "./bindings/local-filter";
