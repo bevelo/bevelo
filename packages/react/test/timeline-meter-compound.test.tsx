@@ -80,6 +80,15 @@ describe("compound Timeline", () => {
     expect(list.getAttribute("aria-busy")).toBe("false");
   });
 
+  it("announces the data timeline as a busy feed too", () => {
+    const view = render(<Timeline feed busy items={[{ id: "a", title: "First" }]} />);
+    const list = view.container.querySelector("ol") as HTMLOListElement;
+    expect(list.getAttribute("role")).toBe("feed");
+    expect(list.getAttribute("aria-busy")).toBe("true");
+    view.rerender(<Timeline feed busy={false} items={[{ id: "a", title: "First" }]} />);
+    expect(list.getAttribute("aria-busy")).toBe("false");
+  });
+
   it("focuses a row by index or value through its controller", () => {
     const controller = createTimelineController();
     const view = render(<Events controller={controller} />);

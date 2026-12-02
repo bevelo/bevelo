@@ -196,6 +196,8 @@ export function Timeline(props: TimelineProps): ReactNode {
     handle as never,
     "root",
     {
+      ...(feed ? { role: "feed" } : {}),
+      ...(busy !== undefined ? { "aria-busy": busy ? "true" : "false" } : {}),
       ...hostChannelProps(props as unknown as Record<string, unknown>),
       ref: mergedRef,
       children: items.map((item, index) =>
