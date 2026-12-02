@@ -127,7 +127,7 @@ export type { RatingProps } from "./rating";
 export { Resizable } from "./resizable";
 export type { ResizableProps } from "./resizable";
 export { ScrollArea } from "./scroll-area";
-export type { ScrollAreaProps } from "./scroll-area";
+export type { ScrollAreaApi, ScrollAreaProps } from "./scroll-area";
 export { SegmentedControl, SegmentedControlIndicator } from "./segmented-control";
 export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-control";
 export { Select } from "./select";

@@ -1452,9 +1452,12 @@ export type {
 // Layout.
 
 export type {
+  ScrollAreaControllerMethods,
+  ScrollAreaExtent,
   ScrollAreaOrientation,
   ScrollPosition,
 } from "./primitives/scroll-area-logic";
+export { scrollAreaControllerMethods, scrollAreaEdges } from "./primitives/scroll-area-logic";
 
 
 export type {

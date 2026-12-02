@@ -98,7 +98,7 @@ export {
   type ResizablePanelState,
   type ResizableProps,
 } from "./resizable.svelte";
-export { default as ScrollArea, type ScrollAreaProps } from "./scroll-area.svelte";
+export { default as ScrollArea, type ScrollAreaApi, type ScrollAreaProps } from "./scroll-area.svelte";
 export {
   default as SegmentedControl,
   type SegmentedControlApi,

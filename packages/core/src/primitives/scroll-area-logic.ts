@@ -32,3 +32,52 @@ export interface ScrollPosition {
   readonly y: number;
 }
 
+/** The measured offset and extents a scroll area's state carries. */
+export interface ScrollAreaExtent {
+  readonly x: number;
+  readonly y: number;
+  readonly clientWidth: number;
+  readonly clientHeight: number;
+  readonly scrollWidth: number;
+  readonly scrollHeight: number;
+}
+
+/** Whether the viewport sits at the start of both axes, and at the end of both (within a pixel). */
+export function scrollAreaEdges(extent: Partial<ScrollAreaExtent>): { readonly atStart: boolean; readonly atEnd: boolean } {
+  // A region not yet measured has no offsets; it reads as resting at zero.
+  const at = (value: number | undefined): number => (value !== undefined && Number.isFinite(value) ? value : 0);
+  const x = at(extent.x);
+  const y = at(extent.y);
+  const maxX = Math.max(0, at(extent.scrollWidth) - at(extent.clientWidth));
+  const maxY = Math.max(0, at(extent.scrollHeight) - at(extent.clientHeight));
+  return {
+    atStart: x <= 0 && y <= 0,
+    atEnd: x >= maxX - 1 && y >= maxY - 1,
+  };
+}
+
+/** The controller every adapter's scroll area offers beside the primitive's api. */
+export interface ScrollAreaControllerMethods {
+  /** Whether the viewport is at the start of both axes. */
+  isAtStart(): boolean;
+  /** Whether the viewport is at the end of both axes. */
+  isAtEnd(): boolean;
+  /** Scrolls both axes back to zero. */
+  scrollToStart(): void;
+}
+
+/**
+ * The controller methods over a scroll area's api and its measured state;
+ * `scrollToEnd` stays the primitive's own.
+ */
+export function scrollAreaControllerMethods(
+  api: { scrollTo(position: Partial<ScrollPosition>): void },
+  extent: () => Partial<ScrollAreaExtent>,
+): ScrollAreaControllerMethods {
+  return {
+    isAtStart: () => scrollAreaEdges(extent()).atStart,
+    isAtEnd: () => scrollAreaEdges(extent()).atEnd,
+    scrollToStart: () => api.scrollTo({ x: 0, y: 0 }),
+  };
+}
+
