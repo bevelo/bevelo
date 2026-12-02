@@ -9,6 +9,22 @@ export { UiAlertElement } from "./elements/alert";
 export { UiAlertDialogElement, UiAlertDialogTriggerElement, UiAlertDialogCloseElement } from "./elements/alert-dialog";
 export { UiAspectRatioElement } from "./elements/aspect-ratio";
 export { UiAutocompleteElement } from "./elements/autocomplete";
+export type {
+  AutocompleteApi,
+  AutocompleteElementEventMap,
+  AutocompleteElementOptions,
+  AutocompleteOptionState,
+  AutocompleteStatusState,
+} from "./elements/autocomplete";
+export { createAsyncOptionsLoader } from "./async-options";
+export type {
+  AsyncOptionsContext,
+  AsyncOptionsLoad,
+  AsyncOptionsLoader,
+  AsyncOptionsOptions,
+  AsyncOptionsState,
+  AsyncOptionsStatus,
+} from "./async-options";
 export { UiAvatarElement } from "./elements/avatar";
 export { UiBadgeElement } from "./elements/badge";
 export { UiBreadcrumbElement } from "./elements/breadcrumb";
@@ -62,6 +78,14 @@ export { UiResizableElement } from "./elements/resizable";
 export { UiScrollAreaElement } from "./elements/scroll-area";
 export { UiSegmentedControlElement } from "./elements/segmented-control";
 export { UiSelectElement } from "./elements/select";
+export type {
+  SelectApi,
+  SelectElementEventMap,
+  SelectElementOptions,
+  SelectEmptyState,
+  SelectOptionState,
+  SelectValueState,
+} from "./elements/select";
 export { UiSeparatorElement } from "./elements/separator";
 export { UiSheetElement } from "./elements/sheet";
 export { UiSidebarElement } from "./elements/sidebar";
