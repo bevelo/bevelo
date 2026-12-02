@@ -41,7 +41,7 @@ function exportedNames(text) {
 const RENAMED_SUBPATHS = new Set(["core:./switch"]);
 
 const problems = [];
-const packages = ["core", "runtime", "motion", "dnd", "virtual", "date", "date-fns", "react", "web", "testing", "shortcuts", "icons", "styles", "canvas"];
+const packages = ["core", "runtime", "motion", "dnd", "virtual", "date", "date-fns", "react", "react-compat", "web", "testing", "shortcuts", "icons", "styles", "canvas"];
 
 for (const name of packages) {
   const dir = join(packagesDir, name);

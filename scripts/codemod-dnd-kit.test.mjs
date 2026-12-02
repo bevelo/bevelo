@@ -78,7 +78,7 @@ test("a strategy that is still referenced keeps its import, routed to compat", (
     run(dir);
     const rewritten = read(dir, "board.tsx");
     assert.match(rewritten, /rectSortingStrategy/);
-    assert.match(rewritten, /from "@bevelo\/react\/compat";/);
+    assert.match(rewritten, /from "@bevelo\/react-compat\/dnd-kit";/);
     assert.doesNotMatch(rewritten, /@dnd-kit\/sortable/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -126,7 +126,7 @@ test("an import type statement is rewritten too", () => {
   try {
     run(dir);
     const rewritten = read(dir, "drag.tsx");
-    assert.match(rewritten, /import type \{ DragEndEvent, Over \} from "@bevelo\/react\/compat";/);
+    assert.match(rewritten, /import type \{ DragEndEvent, Over \} from "@bevelo\/react-compat\/dnd-kit";/);
     assert.doesNotMatch(rewritten, /@dnd-kit\/core/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -148,7 +148,7 @@ test("an unknown core name is reported and left on dnd-kit, not silently routed"
     const output = run(dir);
     const rewritten = read(dir, "collision.ts");
     // The known name moved; the unknown one stayed and was reported for a human.
-    assert.match(rewritten, /import \{ closestCenter \} from "@bevelo\/react\/compat";/);
+    assert.match(rewritten, /import \{ closestCenter \} from "@bevelo\/react-compat\/dnd-kit";/);
     assert.match(rewritten, /import type \{ CollisionDetection \} from "@dnd-kit\/core";/);
     assert.match(output, /unknown symbols \(1\)/);
     assert.match(output, /CollisionDetection/);

@@ -160,7 +160,7 @@ function angularCss(rotate: number, skewX: number): string {
  * scale or the flipped element distorts (a 2x-wide box with unscaled corners
  * reads as a different element). Each corrector gets the declared value and
  * the flip's scale factors and returns the value to paint while inverted.
- * The registry is global like the reference's — a corrector registered once
+ * The registry is global like framer-motion's — a corrector registered once
  * applies to every layout animation.
  */
 export type LayoutCorrector = (value: string, scaleX: number, scaleY: number) => string;
@@ -286,10 +286,10 @@ export function useLayoutFlip(
   const group = useContext(LayoutGroupContext);
   const scroller = useContext(LayoutScrollContext);
   const registryName = sharedName === undefined ? undefined : group + "|" + sharedName;
-  // The reference's `layoutDependency`: when it is provided, a commit whose dependency did
+  // framer-motion's `layoutDependency`: when it is provided, a commit whose dependency did
   // not change does not animate — the box is recorded and nothing is inverted. The effect
   // below already runs per commit, so the whole feature is this comparison and the `undefined`
-  // case (no prop) meaning "animate every commit", which is the reference's rule too.
+  // case (no prop) meaning "animate every commit", which is framer-motion's rule too.
   const lastDependency = useRef<{ readonly value: unknown } | undefined>(undefined);
 
   useIsomorphicLayoutEffect(() => {
@@ -399,7 +399,7 @@ export function useLayoutFlip(
     // inverse difference — flipTransform(to, from) like the engine's own flip,
     // not the forward delta (which would move it twice as far from home).
     const delta = flipTransform(next, before);
-    // The pivot is the box's centre — the reference's centred morph, not a
+    // The pivot is the box's centre — framer-motion's centred morph, not a
     // corner-anchored grow. With the origin at the middle the translate has to
     // carry the pivot's share of the scale, or the painted old box lands
     // off-centre; the correction is (scale - 1) * half the new box per axis.

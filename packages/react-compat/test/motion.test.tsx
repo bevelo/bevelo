@@ -1,6 +1,6 @@
 // The compatibility suite: reference-style host code, the same result on ui-kit.
 //
-// A host written against the reference kit's React surface writes `onClick`,
+// A host written against the kit's React surface writes `onClick`,
 // a `render` prop when it wants the element, `usePrimitive` + `usePart` when it
 // wants the whole component, and compound `Menu` parts when it wants a panel.
 // Each test below is one of those idioms, asserted against the DOM and the

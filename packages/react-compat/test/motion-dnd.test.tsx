@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 //
 // The compatibility sugar, proven where a host would notice it: a jsdom element, a
-// manual frame loop, and the reference-shaped calls the two libraries taught hosts to
+// manual frame loop, and the library-shaped calls the two libraries taught hosts to
 // write. Every assertion is about behaviour (where the element is on a frame, what the
 // hook reports after a drag) and never about the engine's internals.
 //
@@ -1094,7 +1094,7 @@ describe("DragOverlay dropAnimation", () => {
     expect(context?.active.data).toEqual({ kind: "row" });
     expect(context?.element).toBe(element);
     expect(context?.overlay).toBe(overlay);
-    // The reference's own field names for the same handles.
+    // dnd-kit's own field names for the same handles.
     expect(context?.feedbackElement).toBe(overlay);
     expect(context?.source?.id).toBe("a");
     expect(context?.source?.element).toBe(element);

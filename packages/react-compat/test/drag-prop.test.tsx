@@ -84,9 +84,8 @@ describe("drag prop", () => {
   });
 
   it("accepts dragSnapToOrigin, which springs the element home on the engine's spring", () => {
-    // It used to be refused as "a policy the host composes". It is the reference's prop, the
-    // engine's spring is the right curve for it, and the behaviour is pinned in
-    // compat-snap-to-origin.test.tsx.
+    // It is framer-motion's prop, the engine's spring is the right curve for it,
+    // and the behaviour is pinned in snap-to-origin.test.tsx.
     expect(() => mount(createElement(motion.div as never, { drag: true, dragSnapToOrigin: true } as never))).not.toThrow();
   });
 
@@ -193,7 +192,7 @@ describe("dragElastic", () => {
       document.dispatchEvent(pointerEvent("pointermove", { clientX: 150, clientY: 50, timeStamp: 1020 }));
     });
     // Every bound is zero, so the whole 100 px is overshoot: 0.2 of it lands,
-    // the reference's rubber band rather than a hard clamp.
+    // framer-motion's rubber band rather than a hard clamp.
     expect((element as HTMLElement).style.transform).toBe("translate3d(20px, 0px, 0px)");
   });
 

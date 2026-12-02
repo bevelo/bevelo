@@ -1,5 +1,5 @@
 {
-  "$comment": "Package source ceilings (`limitBytes`) guard against accidental duplication; `subpathBudgets` enforces tree-shaken, minified gzipped ESM bundle ceilings across core and all five framework adapters, verifying zero cross-framework or heavy-domain dependency leakage (`node scripts/check-size.mjs --verbose`). `dnd` raised to 66,500 (64,655) and `virtual` to 30,000 (28,124) after Phase 2A; `motion` raised to 153,000 (151,030) and `canvas` to 147,500 (145,493) after Phase 2B spatial indexing, culling, incremental structure, and physics/layout hardening.",
+  "$comment": "Package source ceilings (`limitBytes`) guard against accidental duplication; `subpathBudgets` enforces tree-shaken, minified gzipped ESM bundle ceilings across core and all five framework adapters, verifying zero cross-framework or heavy-domain dependency leakage (`node scripts/check-size.mjs --verbose`).",
   "limitBytes": {
     "core": 1075000,
     "motion": 153000,
@@ -7,7 +7,8 @@
     "virtual": 30000,
     "date": 23000,
     "date-fns": 8000,
-    "react": 425000,
+    "react": 380000,
+    "react-compat": 115000,
     "web": 33000,
     "shortcuts": 12000,
     "testing": 18000,

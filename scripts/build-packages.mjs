@@ -29,6 +29,7 @@ const BUILD_ORDER = [
   "web",
   "vue",
   "react",
+  "react-compat",
   "solid",
 ];
 

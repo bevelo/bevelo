@@ -90,7 +90,7 @@ export const KeyboardSensor: KeyboardSensorToken = Object.freeze({ sensorKind: "
  * carries no behaviour of its own — what it contributes is its descriptor's
  * `activationConstraint`, mapped onto the tracker's constraint list. A bare
  * PointerSensor means dnd-kit's default constraint, `{distance: 0}`: the drag
- * starts on the first move, exactly as the reference's default sensor does
+ * starts on the first move, exactly as dnd-kit's default sensor does
  * (GAPS.14).
  */
 export interface PointerSensorToken {
@@ -108,7 +108,7 @@ export const PointerSensor: PointerSensorToken = Object.freeze({ sensorKind: "po
  * drag. This bridge's pointer pipeline is one tracker for every pointer type,
  * so the token contributes what the class split means here — a claim on
  * `pointerType: "mouse"` presses only — plus the same activationConstraint
- * mapping PointerSensor takes. The right-button refusal the reference's
+ * mapping PointerSensor takes. The right-button refusal dnd-kit's
  * activator makes is already the tracker's own guard for every pointer drag
  * (GAPS.14).
  */
@@ -356,12 +356,12 @@ export interface DropAnimationOptions {
 
 /**
  * What a host's drop-animation function is handed — the honest subset of the
- * reference's context, under the reference's own field names where they map.
+ * dnd-kit's context, under dnd-kit's own field names where they map.
  *
  * `from`/`to` are viewport top-left positions in pixels: where the overlay was
  * released and where the dragged element now lives. `element` is the source
  * draggable's node when it is still mounted, `overlay`/`feedbackElement` the
- * portalled box the bridge is animating (one handle, two names — the reference
+ * portalled box the bridge is animating (one handle, two names — dnd-kit
  * splits them because its feedback can differ from the overlay it portals),
  * `source` the dragged node's public facts rather than its Draggable instance,
  * and `moved` whether the drag travelled at all — the same fact the
@@ -381,7 +381,7 @@ export interface DropAnimationContext {
   } | null;
   readonly element: Element | null;
   readonly overlay: HTMLElement | null;
-  /** The reference's name for `overlay`. */
+  /** dnd-kit's name for `overlay`. */
   readonly feedbackElement: HTMLElement | null;
   /** Always null here — see the note above (GAPS.20). */
   readonly placeholder: Element | null;
@@ -390,7 +390,7 @@ export interface DropAnimationContext {
   /**
    * The drawn translation the overlay was carrying when the drag ended —
    * pointer travel plus any scroll compensation, the same `delta` the drag
-   * events report. The reference's `translate` field, under the same name.
+   * events report. dnd-kit's `translate` field, under the same name.
    */
   readonly translate: { readonly x: number; readonly y: number };
   readonly moved: boolean;
@@ -484,7 +484,7 @@ export interface DndDragEvent {
   readonly delta: { readonly x: number; readonly y: number };
   /**
    * The order the drag would produce if it ended now — the engine's prospective
-   * order, our addition over the reference's shape: dnd-kit hosts recompute it
+   * order, our addition over dnd-kit's shape: dnd-kit hosts recompute it
    * from over.id and arrayMove, while the plan already resolved direction and
    * offset, so adopting this is both shorter and more accurate (GAPS.22).
    */
@@ -512,7 +512,7 @@ export interface DndDragEvent {
  *
  * What IS present: active.id, over (null when nothing is under the drag), delta — the
  * pointer's travel for the active item, or the plan's offset for a keyboard lift — and
- * order, the prospective order this bridge adds over the reference's shape (GAPS.22).
+ * order, the prospective order this bridge adds over dnd-kit's shape (GAPS.22).
  */
 export type DragStartEvent = DndDragEvent;
 
@@ -1345,7 +1345,7 @@ function createKeyboardDriver(options: KeyboardDriverOptions): KeyboardDriver {
 const ANNOUNCEMENT_PREFIX = "dnd-announcements-";
 
 /**
- * What a keyboard user is told about a draggable, as the reference's own instructions do.
+ * What a keyboard user is told about a draggable, as dnd-kit's own instructions do.
  *
  * This is the text aria-describedby points at, because the description of a control is how to
  * operate it; the live region next door is what the drag says while it runs. Two elements, two
@@ -2319,7 +2319,7 @@ export function useSortable(options: UseDraggableOptions): SortableState {
     attributes: draggable.attributes,
     transform,
     // No transition while the active row follows the pointer: a CSS transition on a value
-    // that changes every move is the rubber band the reference disables too.
+    // that changes every move is the rubber band dnd-kit disables too.
     transition: active || wantsAnimation ? undefined : GAP_TRANSITION_CSS,
     isDragging: active,
   };
@@ -2362,9 +2362,9 @@ export interface DragOverlayProps {
   /** Applied to the portalled box, where dnd-kit applies it (GAPS.20). */
   readonly className?: string;
   /**
-   * The drop animation, in the reference's two forms.
+   * The drop animation, in dnd-kit's two forms.
    *
-   * Absent means the default flight: 250ms on `ease`, the reference's own
+   * Absent means the default flight: 250ms on `ease`, dnd-kit's own
    * numbers. `null` ends the drag with no return flight, exactly as the
    * reference's `dropAnimation={null}` does. An options bag tunes
    * `duration`/`easing`; `sideEffects` and `keyframes` are accepted for
@@ -2378,7 +2378,7 @@ export interface DragOverlayProps {
  * One drop or return flight: the frozen box the overlay was painting when the
  * drag ended, and the measured box it is flying to.
  *
- * Both ends carry size because the reference's drop animation morphs the
+ * Both ends carry size because dnd-kit's drop animation morphs the
  * overlay onto the element's final rect, not only its position: a drag released
  * over a differently-sized droppable still lands flush.
  */
@@ -2399,13 +2399,13 @@ interface OverlayFlight {
     readonly width: number;
     readonly height: number;
   };
-  /** Whether the pointer travelled at all, the reference's `moved` fact. */
+  /** Whether the pointer travelled at all, dnd-kit's `moved` fact. */
   readonly moved: boolean;
   /** The drawn translation at release, for the function form's `translate`. */
   readonly translate: { readonly x: number; readonly y: number };
 }
 
-/** The reference's default drop animation: 250ms on `ease`. */
+/** dnd-kit's default drop animation: 250ms on `ease`. */
 const DROP_DURATION_MS = 250;
 const DROP_EASING = "ease";
 
@@ -2622,7 +2622,7 @@ export function DragOverlay(props: DragOverlayProps): ReactElement | null {
     }
     const dx = current.to.x - current.from.x;
     const dy = current.to.y - current.from.y;
-    // Size is only a keyframe when it actually changes: the reference morphs
+    // Size is only a keyframe when it actually changes: dnd-kit morphs
     // min/max constraints for the same reason — a same-size drop (every sortable
     // row) should not pay a layout pass per frame for a no-op.
     const sizeDiffers =
@@ -2696,7 +2696,7 @@ export function DragOverlay(props: DragOverlayProps): ReactElement | null {
       width: flight.from.width,
       height: flight.from.height,
       // The overlay is decoration over the drag: a pointer event on it must reach the
-      // element underneath, exactly as the reference makes its overlay pointer-transparent.
+      // element underneath, exactly as dnd-kit makes its overlay pointer-transparent.
       pointerEvents: "none",
       ...style,
     };
@@ -2723,7 +2723,7 @@ export function DragOverlay(props: DragOverlayProps): ReactElement | null {
 }
 
 // ---------------------------------------------------------------------------
-// Reorder: the reference's drag-to-reorder component over useSortable
+// Reorder: framer-motion's drag-to-reorder component over useSortable
 // ---------------------------------------------------------------------------
 
 export interface ReorderProps<T = string> {

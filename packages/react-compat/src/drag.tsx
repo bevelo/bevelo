@@ -22,7 +22,7 @@ import { useIsomorphicLayoutEffect } from "@bevelo/react/primitive";
  * `power` is how much of the throw survives (0-1) and overrides the retention
  * `dragMomentum` implies; `timeConstant` is how fast the throw decays;
  * `bounceStiffness`/`bounceDamping` are the spring constants the segment uses
- * when the travel meets a `dragConstraints` bound. The reference's
+ * when the travel meets a `dragConstraints` bound. framer-motion's
  * modifyTarget/restDelta/restSpeed have no counterpart in the inertia segment
  * and are not modeled here.
  */
@@ -281,7 +281,7 @@ export function useDragProp(
         onPhaseChange();
         window.document.removeEventListener("pointermove", onTrackPointer, true);
         const momentum = latest.current.momentum;
-        // A snap-back beats momentum. The reference's `dragSnapToOrigin` means the element
+        // A snap-back beats momentum. framer-motion's `dragSnapToOrigin` means the element
         // returns to where it started, so a throw that carried it away would contradict the
         // prop; both write the same transform, so only one can own it. A cancel snaps back
         // too — the gesture was abandoned, and leaving the element where the pointer left it
@@ -294,7 +294,7 @@ export function useDragProp(
         // Where the bounds want the element: travel clamped without elastic, plus
         // the persistent base. An overshot release springs back to it — the
         // constraint owns the return over momentum, the same precedence rule
-        // snapToOrigin keeps, because both write the transform. The reference's
+        // snapToOrigin keeps, because both write the transform. framer-motion's
         // elastic is exactly this: the excess is a spring, not a position.
         const bounds = resolvedBounds;
         const hard =
@@ -407,7 +407,7 @@ export function useDragProp(
 /**
  * Snap the element back to where the drag started, on the engine's spring.
  *
- * The reference's `dragSnapToOrigin` is one line of policy — "return" — and the interesting
+ * framer-motion's `dragSnapToOrigin` is one line of policy — "return" — and the interesting
  * part is what it returns *on*: a spring, not a tween, because a snap-back that eases out on a
  * fixed duration reads as a UI transition while a spring reads as the element being pulled
  * home. The engine's default spring is the same one every other settle here uses.
@@ -455,7 +455,7 @@ function startSnapBack(node: HTMLElement | SVGElement, from: { x: number; y: num
   const start = driver.scheduler.now();
   // Velocity is zero, not the release velocity: a snap-back is "the element was let go and
   // returns", so carrying the throw's speed into it would make the same gesture mean two
-  // things at once. The reference has the same rule — snap-to-origin wins over momentum.
+  // things at once. framer-motion has the same rule — snap-to-origin wins over momentum.
   const springPolicy = {
     type: "spring" as const,
     ...(tuning?.stiffness === undefined ? {} : { stiffness: tuning.stiffness }),
@@ -582,10 +582,10 @@ function resistAxis(value: number, min: number, max: number, elastic: number): n
   if (elastic <= 0) {
     return Math.min(max, Math.max(min, value));
   }
-  // The reference's mix, not a saturating wall: travel past a bound keeps
+  // framer-motion's mix, not a saturating wall: travel past a bound keeps
   // `elastic` of its excess, so 1 is a free drag and 0.2 follows at a fifth of
   // the pointer's speed — the pinned-box rubber band the Drag example needs.
-  // Above 1 the overshoot amplifies, which the reference also allows.
+  // Above 1 the overshoot amplifies, which framer-motion also allows.
   if (value > max) return max + (value - max) * elastic;
   if (value < min) return min + (value - min) * elastic;
   return value;

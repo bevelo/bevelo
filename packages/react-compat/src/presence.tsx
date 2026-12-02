@@ -31,7 +31,7 @@ interface PresenceScope {
   /**
    * True only for the children the FIRST commit rendered while the host wrote
    * initial={false}: they start at their animate values whatever their own
-   * initial said (the reference's isInitialAnimationBlocked picks animate over
+   * initial said (framer-motion's isInitialAnimationBlocked picks animate over
    * initial). Children added later read false and animate in normally.
    */
   readonly skipEnter: boolean;
@@ -60,7 +60,7 @@ export interface AnimatePresenceProps {
   readonly mode?: PresenceMode | "popLayout";
   /**
    * false disables enter animations on the children the first commit renders;
-   * children added later still animate in (the reference's rule, GAPS.10).
+   * children added later still animate in (framer-motion's rule, GAPS.10).
    * A variant label is refused: naming one child's initial variant is the
    * child's own `initial` prop to write.
    */
@@ -71,7 +71,7 @@ export interface AnimatePresenceProps {
    * Fires when every presence-tracked animation has settled — the entering
    * children reaching present and the exiting ones dropping. The engine's
    * machine reports per-key settles, so this is "no entry is entering or
-   * exiting" rather than the reference's per-animation counter; a plain
+   * exiting" rather than framer-motion's per-animation counter; a plain
    * `animate` change on a present child is not presence-tracked and does not
    * hold it open.
    */
@@ -154,7 +154,7 @@ export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
   exitComplete.current = onExitComplete;
   const rest = useRef(onRest);
   rest.current = onRest;
-  // The reference's rule: initial={false} reaches only the children the first
+  // framer-motion's rule: initial={false} reaches only the children the first
   // commit renders, so the flag flips after that commit and children added
   // later animate in normally.
   const isInitialRender = useRef(true);
@@ -179,7 +179,7 @@ export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
       // back starts from the host's newest element rather than the exiting copy.
       rendered.current.delete(key);
       forceRender((count) => count + 1);
-      // The reference fires one callback for the whole group; the engine reports one
+      // framer-motion fires one callback for the whole group; the engine reports one
       // settle per key, so "the group is over" is read from the machine's own entries.
       if (!list.entries.some((entry) => entry.phase === "exiting")) exitComplete.current?.();
     });

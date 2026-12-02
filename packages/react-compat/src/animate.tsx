@@ -33,7 +33,7 @@ import { createBrowserDriver, refuse } from "./internal";
 /**
  * A running animation, as the host holds it.
  *
- * The reference's `useAnimate` returns a playback handle with `play`, `pause`, `stop`,
+ * framer-motion's `useAnimate` returns a playback handle with `play`, `pause`, `stop`,
  * `time`, `speed` and `then`. What exists here is the half that means something without a
  * value graph: the animation travels from its current painted value to the target under
  * the engine's own segment, and the handle can stop it, jump to the end, or report when it
@@ -62,7 +62,7 @@ export interface AnimatePlayback {
 /**
  * The animate function a `useAnimate` scope hands out: `(element, keyframes, options?)`.
  *
- * `keyframes` is the reference's shape — `{ opacity: [0, 1] }` — and every stop is a number
+ * `keyframes` is framer-motion's shape — `{ opacity: [0, 1] }` — and every stop is a number
  * or CSS text ("#fff", "10px 4px"). Text stops travel through mixValue per segment: stops
  * that share a lane shape interpolate, stops that do not land on the next keyframe exactly,
  * which is the same rule the value tracks keep. A value that is neither number nor text

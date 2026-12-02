@@ -16,13 +16,14 @@
 //                       DragStartEvent, DragMoveEvent, DragOverEvent, DragEndEvent, DragCancelEvent,
 //                       DraggableAttributes, DraggableSyntheticListeners, SensorDescriptor, SensorOptions,
 //                       Over, UniqueIdentifier, Collision, ClientRect, DropAnimation, AnimateLayoutChanges,
-//                       defaultAnimateLayoutChanges  ->  @bevelo/react/compat (same names)
-//   @dnd-kit/sortable   useSortable, SortableContext  ->  @bevelo/react/compat
+//                       defaultAnimateLayoutChanges  ->  @bevelo/react-compat/dnd-kit (same names)
+//   @dnd-kit/sortable   useSortable, SortableContext  ->  @bevelo/react-compat/dnd-kit
 //                       arrayMove                     ->  @bevelo/dnd
 //                       verticalListSortingStrategy, horizontalListSortingStrategy, rectSortingStrategy,
-//                       sortableKeyboardCoordinates   ->  @bevelo/react/compat when the identifier is still
-//                                                         referenced (they are accepted-and-ignored tokens);
-//                                                         dropped only when the rewrite left nothing using them
+//                       sortableKeyboardCoordinates   ->  @bevelo/react-compat/dnd-kit when the identifier is
+//                                                         still referenced (they are accepted-and-ignored
+//                                                         tokens); dropped only when the rewrite left nothing
+//                                                         using them
 //   @dnd-kit/utilities  CSS.Transform.toString(v)      ->  transformCss(v), and the transformCss import is
 //                                                         EMITTED from @bevelo/dnd - the old version deleted
 //                                                         the CSS import and left the identifier unresolved
@@ -709,8 +710,8 @@ function countUses(source, name) {
 
   const unique = (list) => [...new Set(list)];
   const statements = [];
-  if (compatValues.length > 0) statements.push("import { " + unique(compatValues).join(", ") + " } from \"@bevelo/react/compat\";");
-  if (compatTypes.length > 0) statements.push("import type { " + unique(compatTypes).join(", ") + " } from \"@bevelo/react/compat\";");
+  if (compatValues.length > 0) statements.push("import { " + unique(compatValues).join(", ") + " } from \"@bevelo/react-compat/dnd-kit\";");
+  if (compatTypes.length > 0) statements.push("import type { " + unique(compatTypes).join(", ") + " } from \"@bevelo/react-compat/dnd-kit\";");
   if (engineValues.length > 0) statements.push("import { " + unique(engineValues).join(", ") + " } from \"@bevelo/dnd\";");
   for (const entry of kept.values()) {
     statements.push(
@@ -790,7 +791,7 @@ function countUses(source, name) {
         const local = name.split(/\s+as\s+/).pop().trim();
         if (!new RegExp("\\b" + local + "\\b").test(stillUsed)) continue;
         const fromEngine = engineValues.some((value) => value.split(/\s+as\s+/).pop().trim() === local);
-        const module = fromEngine ? "@bevelo/dnd" : "@bevelo/react/compat";
+        const module = fromEngine ? "@bevelo/dnd" : "@bevelo/react-compat/dnd-kit";
         if (!alreadyImported(text, local, module)) {
           report.verify.push({ file: relative(root, file), problem: "emitted " + local + " without an import from " + module });
         }

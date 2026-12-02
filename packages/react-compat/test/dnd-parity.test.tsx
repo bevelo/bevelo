@@ -1353,7 +1353,7 @@ describe("the migration surface a dnd-kit host imports", () => {
     // The options form is no longer refused: it mounts, and in jsdom — which has
     // no WAAPI — the flight collapses to the same immediate settle dropAnimation
     // null gives. The behaviour tests for the flight itself live in
-    // compat-motion-dnd.test.tsx.
+    // motion-dnd.test.tsx.
     const animated = mount(
       <DndContext frame={loop()}>
         <DragOverlay dropAnimation={migrationDropAnimation}>

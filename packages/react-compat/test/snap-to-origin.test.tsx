@@ -162,7 +162,7 @@ describe("dragSnapToOrigin", () => {
   });
 
   it("beats momentum, so the element does not fly away instead", async () => {
-    // The reference's rule, and the one that makes the two props composable: a host that
+    // framer-motion's rule, and the one that makes the two props composable: a host that
     // writes both gets a snap-back, not a throw.
     mount(
       createElement(motion.div as never, {
@@ -187,7 +187,7 @@ describe("dragSnapToOrigin", () => {
       createElement(motion.div as never, {
         "data-box": "",
         drag: true,
-        // Momentum is on by default like the reference; this test isolates
+        // Momentum is on by default like framer-motion; this test isolates
         // snapToOrigin, so the throw is switched off explicitly.
         dragMomentum: false,
       } as never),

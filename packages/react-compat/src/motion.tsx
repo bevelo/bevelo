@@ -85,7 +85,7 @@
 //                             owning the settle while it does (GAPS.20/25)
 //
 // ===========================================================================
-// GAPS: every one of these is a real difference from the reference surface
+// GAPS: every one of these is a real difference from the framer-motion and dnd-kit surfaces
 // ===========================================================================
 //
 //  0. FRAME. Without a frame prop the compat surface owns ONE loop (compatFrame),
@@ -144,7 +144,7 @@
 //  7. VARIANT PROPAGATION IS IMPLEMENTED, narrowly. A parent whose `animate` is a
 //     *name* provides that name to its descendants (a context); a child with no
 //     `animate` of its own adopts it when its own bag defines it. Target objects do not
-//     propagate, as in the reference. custom and presence propagate feed the same context.
+//     propagate, as in framer-motion. custom and presence propagate feed the same context.
 //     String initial/exit labels propagate through the same context.
 //
 //  8. initial IS ONE TARGET, NOT PER-KEY HISTORY. It fires on mount only; a later
@@ -166,7 +166,7 @@
 //     the engine's createInView with `viewport: {once, amount, margin}`; whileDrag
 //     reads the drag controller's phase; focus reads the gesture snapshot. All
 //     write a ref the intent's getters read, so none costs a React render. The
-//     state order follows the reference's variantPriorityOrder — exit, drag,
+//     state order follows framer-motion's variantPriorityOrder — exit, drag,
 //     tap, hover, focus, in-view — so a pressed drag reads as dragged and a
 //     hovered reveal reads as hovered.
 //
@@ -210,14 +210,14 @@
 //     container provides its node through context, and a layout descendant's
 //     measure() adds scrollLeft/scrollTop back into the box — a pure scroll
 //     reads as no change, so no phantom flip. Nested scrollers resolve to the
-//     nearest ancestor, matching the reference's nearest-scroll-container rule.
+//     nearest ancestor, matching framer-motion's nearest-scroll-container rule.
 //
 // 10. ANIMATEPRESENCE: mode="popLayout" IS IMPLEMENTED as keep mode plus a
 //     PresenceScope flag: an exiting child writes position:absolute at its last
-//     measured box (the same trick the reference plays, done in the child's own
+//     measured box (the same trick framer-motion plays, done in the child's own
 //     layout effect rather than by the parent). initial={false} IS IMPLEMENTED
-//     with the reference's own scoping: it reaches only the children the first
-//     commit renders, and it beats a child's own initial prop — the reference's
+//     with framer-motion's own scoping: it reaches only the children the first
+//     commit renders, and it beats a child's own initial prop — framer-motion's
 //     isInitialAnimationBlocked picks animate over initial outright. A variant
 //     label is refused (that is the child's initial prop to write).
 //     onExitComplete takes no arguments and fires when the last exiting child
@@ -318,7 +318,7 @@
 //
 // 20. DragOverlay IS A PORTAL, NOT A CLONE — AND IT NOW FLIES. The host supplies
 //     the children (dnd-kit requires the same), className is applied to the
-//     portalled box, and dropAnimation is honoured in both of the reference's
+//     portalled box, and dropAnimation is honoured in both of dnd-kit's
 //     forms: an options bag ({duration, easing}; sideEffects and keyframes are
 //     accepted-and-ignored) animates the frozen overlay box onto the dragged
 //     element's post-commit rect over WAAPI, and a function owns the visuals
@@ -326,12 +326,12 @@
 //     different: there is no clone or placeholder element — the box IS the
 //     visual, so a host that wants the source hidden styles it through
 //     isDragging, which stays true for the whole flight; the function's context
-//     carries the reference's own field names — {active, source, element,
+//     carries dnd-kit's own field names — {active, source, element,
 //     overlay/feedbackElement, placeholder, from, to, translate, moved} — with
 //     source reduced to the node's public facts (id/element/data, not the
 //     Draggable instance), placeholder always null because the source stays
 //     mounted rather than swapping in a clone; and the flight is one WAAPI
-//     animation, not the reference's animateTransform pipeline (no
+//     animation, not dnd-kit's animateTransform pipeline (no
 //     running-animation pause/resume, no frame-transform math).
 //
 // 21. DNDCONTEXT READS ITS OPTIONS WHEN THE CONTROLLER IS CREATED (collision,
@@ -348,7 +348,7 @@
 //     registered, not dnd-kit's {current} wrapper (they are TYPED as a bag,
 //     Record<string, unknown>, because that is the shape a dnd-kit host writes -
 //     the value is not reshaped, GAPS.26). `order` is this bridge's one addition
-//     over the reference: the plan's prospective order, which a sortable host
+//     over dnd-kit: the plan's prospective order, which a sortable host
 //     adopts directly instead of recomputing arrayMove from over.id. useDndMonitor
 //     hands the same fields plus the engine's snapshot, because a monitor is the
 //     same stream with a different lifetime.
@@ -551,7 +551,7 @@ type ResolvedMotionVariants = Readonly<Record<string, MotionVariantTarget>>;
 export interface MotionTransition {
   readonly [property: string]: unknown;
   readonly type?: "spring" | "tween";
-  /** Seconds, the reference's unit. */
+  /** Seconds, framer-motion's unit. */
   readonly duration?: number;
   readonly dampingRatio?: number;
   readonly easings?: Ease | string;
@@ -563,9 +563,9 @@ export interface MotionTransition {
   readonly mass?: number;
   /** Initial velocity, units per second. */
   readonly velocity?: number;
-  /** The reference's name for the engine's restDistance. */
+  /** framer-motion's name for the engine's restDistance. */
   readonly restDelta?: number;
-  /** The reference's name for the engine's restVelocity. */
+  /** framer-motion's name for the engine's restVelocity. */
   readonly restSpeed?: number;
   /** Seconds to wait before the motion starts. */
   readonly delay?: number;
@@ -577,7 +577,7 @@ export interface MotionTransition {
   /**
    * Keyframe stop positions, normalised 0..1 — only meaningful alongside a
    * keyframe sequence target. On a scalar target it is accepted and ignored,
-   * the same answer the reference gives.
+   * the same answer framer-motion gives.
    */
   readonly times?: readonly number[];
   /** Spring-from-duration: settle within this many seconds, with this much bounce (0..1). */
@@ -807,7 +807,7 @@ function assertTransitionKeys(
 /**
  * A transition as an engine policy, or undefined to inherit the stage's role default.
  *
- * The kind is chosen the reference's way only where the answer is unambiguous: an
+ * The kind is chosen framer-motion's way only where the answer is unambiguous: an
  * explicit type wins; a duration alone means a tween; spring fields without a duration
  * mean a spring; a bag with neither means "inherit". A bag that mixes the two is
  * refused through the key check rather than half-applied.
@@ -998,7 +998,7 @@ function resolveTargetMap(
     }
     if (isFacadeTarget(entry)) {
       // A MotionValue as target: the animation goes to the value the facade
-      // reads now — the same snapshot the reference takes when it resolves a
+      // reads now — the same snapshot framer-motion takes when it resolves a
       // value target. Later set() calls do not retarget; a re-render with a
       // new read does.
       const read = (entry as MotionValueFacade<number | string>).get();
@@ -1201,7 +1201,7 @@ export interface MotionSharedProps {
    *
    * Without it every commit that re-renders the element animates its box, which is what a
    * host wants for a list that reorders. With it, a commit whose dependency is unchanged
-   * records the new box without animating — the reference's rule, and the reason it exists:
+   * records the new box without animating — framer-motion's rule, and the reason it exists:
    * a parent re-rendering for an unrelated reason should not make its children slide.
    */
   readonly layoutDependency?: unknown;
@@ -1234,22 +1234,22 @@ export interface MotionSharedProps {
   /**
    * Elastic resistance past `dragConstraints` bounds: the overshoot keeps this
    * fraction of its travel, so 0.2 follows at a fifth of pointer speed and 1 is
-   * a free drag. The reference's mix model — not a hard clamp.
+   * a free drag. framer-motion's mix model — not a hard clamp.
    */
   readonly dragElastic?: number;
   /**
    * Lock the drag to one axis: once the pointer has moved far enough to pick a
-   * direction, only that axis may still move. The reference's dragDirectionLock.
+   * direction, only that axis may still move. framer-motion's dragDirectionLock.
    */
   readonly dragDirectionLock?: boolean;
   /**
    * Called once, at the moment {@link dragDirectionLock} picks the drag's axis —
-   * the reference's onDirectionLock. It fires on the first decisive travel, so a
+   * framer-motion's onDirectionLock. It fires on the first decisive travel, so a
    * caller can light up the winning axis while the drag is still live.
    */
   readonly onDirectionLock?: (direction: "x" | "y") => void;
   /**
-   * The release physics of a drag with momentum — the reference's dragTransition,
+   * The release physics of a drag with momentum — framer-motion's dragTransition,
    * minus the fields the inertia segment does not model (modifyTarget, restDelta,
    * restSpeed). `power` is how much of the throw survives and overrides the
    * retention `dragMomentum` implies; `timeConstant` is how fast it decays;
@@ -1267,7 +1267,7 @@ export interface MotionSharedProps {
   /**
    * Throw the element after a release.
    *
-   * Defaults to true, like the reference: `true` keeps the pointer's momentum at 0.8,
+   * Defaults to true, like framer-motion: `true` keeps the pointer's momentum at 0.8,
    * `false` stops dead, a number is how much of it to keep (0.9 is a heavy object,
    * 0.2 a light one). The velocity is sampled from the drag's own deltas here, because
    * the controller's snapshot does not carry one; the travel is the engine's inertia
@@ -1277,7 +1277,7 @@ export interface MotionSharedProps {
   /**
    * Return the element to where the drag started, on the engine's spring.
    *
-   * True for the reference's behaviour: a release (or a cancel) springs the element home
+   * True for framer-motion's behaviour: a release (or a cancel) springs the element home
    * instead of leaving it where the pointer let go. It takes precedence over
    * {@link dragMomentum}, because a throw that carried the element away would contradict the
    * prop — both write the transform, so only one can own it.
@@ -1408,7 +1408,7 @@ const InheritedVariantContext = createContext<InheritedVariant | null>(null);
 /**
  * The defaults a tree shares: one transition, and one reduced-motion policy.
  *
- * The reference's MotionConfig also carries a `nonce` for its injected styles; there are
+ * framer-motion's MotionConfig also carries a `nonce` for its injected styles; there are
  * no injected styles here (the engine writes inline), so only the two things that change
  * behaviour are kept.
  */
@@ -1422,11 +1422,11 @@ export interface MotionConfigValue {
   readonly reducedMotion?: "user" | "always" | "never";
   /**
    * When true, every animation in the tree is instant — gesture targets,
-   * presence exits and layout flips included. The reference's isStatic.
+   * presence exits and layout flips included. framer-motion's isStatic.
    */
   readonly isStatic?: boolean;
   /**
-   * Maps a page point before gesture callbacks see it — the hook the reference
+   * Maps a page point before gesture callbacks see it — the hook framer-motion
    * uses to correct for page offsets (a scrolled canvas, an embedded frame).
    * Applied to `point` in tap/hover/pan/drag info; `offset`, `delta` and
    * `velocity` stay in client space because they are differences, not points.
@@ -1495,7 +1495,7 @@ interface MotionLive {
 /**
  * The value a key should have right now: state first, then rest, then the channel's neutral.
  *
- * The order is the reference's variantPriorityOrder read from the top: exit claims
+ * The order is framer-motion's variantPriorityOrder read from the top: exit claims
  * everything, then drag, tap, hover, focus and in-view in that order — a pressed
  * element that is also dragged reads as dragged, a hovered element that is also
  * in view reads as hovered. Initial sits under every live state because it is the
@@ -1643,7 +1643,7 @@ interface StyleFacade {
 /**
  * A style object that may hold facades: every CSS property plus MotionValue
  * facades, which splitStyleFacades routes to direct element writes. This is
- * the reference's `style={{ x: mv }}` made typeable.
+ * framer-motion's `style={{ x: mv }}` made typeable.
  */
 export type MotionStyle =
   | CSSProperties
@@ -1659,7 +1659,7 @@ interface SplitStyle {
 
 /**
  * Splits a style object into the part React renders and the facades that write
- * the element directly. A facade in style is the reference's core pattern —
+ * the element directly. A facade in style is framer-motion's core pattern —
  * `style={{ x: mv }}` — and it works here the same way it works there: the
  * value notifies, the element's style updates, no React render is involved.
  */
@@ -1860,14 +1860,14 @@ function useCompatMotion<Tag extends StageTag>(
   const variantSplit = splitVariantBag(variants, custom ?? inherited?.custom ?? presence?.custom);
   const resolvedVariants = variantSplit?.targets;
   const ownVariantTransitions = variantSplit?.transitions;
-  // Inheritance, in the shape the reference uses: an `animate` of the component's own wins,
+  // Inheritance, in the shape framer-motion uses: an `animate` of the component's own wins,
   // then the name a parent propagated, then nothing. The parent's bag is consulted only
   // when this component has none of its own, which is what lets a child declare a bag and
   // still be driven by the parent's name.
   const inheritedName = animateValue === undefined ? inherited?.name : undefined;
   const effectiveVariants = resolvedVariants ?? inherited?.variants;
   // An inherited name is used only when this component's own bag defines it. A child whose
-  // bag does not name the parent's variant stays where it is — that is what the reference
+  // bag does not name the parent's variant stays where it is — that is what framer-motion
   // does, and throwing here would turn "this child does not participate" into an error.
   const adopted =
     inheritedName !== undefined && effectiveVariants !== undefined && inheritedName in effectiveVariants
@@ -1891,7 +1891,7 @@ function useCompatMotion<Tag extends StageTag>(
     ? resolveInheritedTarget(undefined, inherited?.initial, "initial")
     : resolveTarget(initial, effectiveVariants, "initial");
   // AnimatePresence initial={false}: a child the first commit mounted starts at
-  // its animate values whatever its own initial said — the reference's
+  // its animate values whatever its own initial said — framer-motion's
   // isInitialAnimationBlocked picks animate over initial outright (GAPS.10).
   const start = presence?.skipEnter === true ? undefined : resolvedStart;
   const leave = resolveTarget(exit, effectiveVariants, "exit");
@@ -2800,7 +2800,7 @@ export function useAnimation(): AnimationControls {
 }
 
 /**
- * The reference's usePresence: `[isPresent, safeToRemove]`.
+ * framer-motion's usePresence: `[isPresent, safeToRemove]`.
  *
  * isPresent is the same bit useIsPresent reports. safeToRemove completes an
  * in-progress exit early — the presence machine's forceSettle marks the key's
@@ -2818,7 +2818,7 @@ export function usePresence(): readonly [boolean, () => void] {
 }
 
 /**
- * The reference's useIsPresent: whether this component is still in the tree —
+ * framer-motion's useIsPresent: whether this component is still in the tree —
  * the first half of usePresence's tuple, on its own.
  */
 export function useIsPresent(): boolean {
@@ -2828,7 +2828,7 @@ export function useIsPresent(): boolean {
 /**
  * A `drag` prop on one element: the engine's controller, attached to this node alone.
  *
- * The reference's drag is a value graph — a MotionValue per axis, a constraint solver, an
+ * framer-motion's drag is a value graph — a MotionValue per axis, a constraint solver, an
  * inertia launcher. The engine's is a controller: it measures, collides, plans, and
  * reports; the transform the host sees is `snapshot.delta`. What this hook does is the
  * wiring — one space, one controller, one node, an element that follows the delta while a
@@ -2837,7 +2837,7 @@ export function useIsPresent(): boolean {
  *
  * Constraints are applied as CSS-free arithmetic on the delta: a number bounds that axis, a
  * ref bounds it to an element's box, an object names each bound. That is the same
- * vocabulary as the reference's `dragConstraints` without the value graph underneath.
+ * vocabulary as framer-motion's `dragConstraints` without the value graph underneath.
  */
 /**
  * A stable handle a host passes to `dragControls`. The drag hook fills its
@@ -2856,8 +2856,7 @@ export function useDragControls(): DragControlsHandle {
 }
 
 /**
- * The reference's deprecated alias for useScroll — kept because example code
- * still names it.
+ * useScroll under framer-motion's other spelling: page scroll, no target.
  */
 export function useViewportScroll(): ReturnType<typeof useScroll> {
   return useScroll();
@@ -2914,14 +2913,14 @@ export function useInView(options?: {
 /**
  * How many instant-transition callbacks are currently open. Read during render
  * by every motion component: a positive count makes that commit's animations
- * instant, which is the reference's semantics — the flag is a window, not a
+ * instant, which is framer-motion's semantics — the flag is a window, not a
  * mode.
  */
 let instantDepth = 0;
 
 /**
  * Returns a function that runs a callback with every animation it triggers
- * made instant — the reference's `useInstantTransition`. The window closes on
+ * made instant — framer-motion's `useInstantTransition`. The window closes on
  * a macrotask: long enough for the batched commit the callback schedules,
  * short enough that the next unrelated render animates normally. A transition
  * that stays pending past the macrotask (a suspended concurrent render) reads
@@ -2965,7 +2964,7 @@ export interface DragControlsHandle {
 // useScroll: the page's or a container's position, as a facade
 // ---------------------------------------------------------------------------
 
-/** What `useScroll` reports. The reference's shape, minus the value graph. */
+/** What `useScroll` reports. framer-motion's shape, minus the value graph. */
 export interface ScrollFacade {
   /** Vertical position in px. */
   readonly scrollY: MotionValueFacade<number>;
@@ -3041,7 +3040,7 @@ export function useScroll(options: {
 }
 
 /**
- * The reference's imperative scroll(): the same source useScroll wraps, without
+ * framer-motion's imperative scroll(): the same source useScroll wraps, without
  * the hook — for code that runs outside a component (an effect's body, a
  * controller, a test). The returned facades live until `dispose()`; nothing
  * else tears them down, which is the honest difference from the hook's
@@ -3116,18 +3115,18 @@ export function velocityPerSecond(velocity: number, frameDuration = 1 / 60): num
 }
 
 /**
- * `m.*` is the reference's name for the same proxy under LazyMotion's feature
+ * `m.*` is framer-motion's name for the same proxy under LazyMotion's feature
  * bundles. There is one proxy here — every intrinsic element is already
  * supported — so the alias is honest rather than a second implementation.
  */
 export const m: typeof motion = motion;
 
 // ---------------------------------------------------------------------------
-// LazyMotion: the reference's feature-bundle loader
+// LazyMotion: framer-motion's feature-bundle loader
 // ---------------------------------------------------------------------------
 
 /**
- * The reference's LazyMotion exists to defer gesture/animation feature bundles
+ * framer-motion's LazyMotion exists to defer gesture/animation feature bundles
  * until needed. This bridge has no feature split — the `motion` proxy and `m`
  * already expose every intrinsic element with every capability — so the
  * component is an honest passthrough: it renders its children and records that

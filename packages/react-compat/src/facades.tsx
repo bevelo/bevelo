@@ -37,7 +37,7 @@ export interface MotionValueFacade<T> {
   /**
    * Travel to a value on the engine's loop instead of jumping.
    *
-   * This is the one part of the reference's value graph that transfers without the graph:
+   * This is the one part of framer-motion's value graph that transfers without the graph:
    * a MotionValue here stays a value plus a listener set, and `animate` is an ordinary
    * tween over it that calls `set` per frame. What it does NOT do is drive a *track* — a
    * stage's track reads host state, not a facade — so a value animated this way moves
@@ -361,7 +361,7 @@ export function useVelocity(source: MotionValueFacade<number | string>): MotionV
  * A named event on a facade.
  *
  * The facade's only real event is change; "update" is the same notification
- * under the reference's other name. The animation-lifecycle events
+ * under framer-motion's other name. The animation-lifecycle events
  * (animationStart/animationComplete/velocityChange) have no facade equivalent —
  * a facade's animate() is fire-and-forget — so naming one refuses rather than
  * silently never firing (GAPS.1).
