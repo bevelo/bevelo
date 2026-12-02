@@ -108,6 +108,20 @@ export { UiTextareaElement } from "./elements/textarea";
 export { UiTimeInputElement } from "./elements/time-input";
 export { UiTimelineElement } from "./elements/timeline";
 export { UiToastElement } from "./elements/toast";
+export type { ToastItemControls, ToastItemRenderer, ToastToasterProperties } from "./elements/toast";
+export { createToaster } from "@bevelo/core/primitives/toast";
+export type { Toaster, ToasterItem } from "@bevelo/core/primitives/toast";
+export {
+  bindOverlayTrigger,
+  createOverlayController,
+  createOverlayController as createDialogController,
+  createOverlayController as createDrawerController,
+  createOverlayController as createPopoverController,
+  createOverlayController as createTooltipController,
+} from "@bevelo/core";
+export type { OverlayController, OverlayTriggerOptions } from "@bevelo/core";
+export type { OverlayControllerProperties } from "./strict/overlay-controller";
+export type { PortalContainerProperty } from "./strict/element";
 export { UiToggleElement } from "./elements/toggle";
 export { UiToggleGroupElement } from "./elements/toggle-group";
 export { UiTokenInputElement } from "./elements/token-input";

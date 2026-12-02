@@ -1,3 +1,4 @@
+/// <reference types="vite-plus/client" />
 // The generated Vue example tree, compiled and mounted.
 //
 // The examples package typechecks the React tree only (it is a React program), so

@@ -1,0 +1,23 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "container": {
+      "react": ["container"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "HoverCardTrigger": "registers the host element as the anchor; the other adapters take the core `anchor` option, and the primitive binds hover and focus on it",
+    "HoverCardContent": "the card's content; the other adapters' default slot/snippet/children fills the same panel",
+    "HoverCardArrow": "registers the arrow element for the core `arrow` probe; every adapter accepts that schema option directly"
+  }
+}

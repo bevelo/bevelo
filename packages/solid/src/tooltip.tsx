@@ -38,6 +38,8 @@ import type {
 import { usePart, usePrimitive } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { descriptionChannel } from "./description-content";
+import { createOverlayController, overlayContent, useOverlay } from "./overlay-controller";
+import type { OverlayChildren, OverlayController } from "./overlay-controller";
 
 /**
  * The root part's state, as a render function sees it. Not exported: the
@@ -58,8 +60,12 @@ interface TooltipHandle {
 export interface TooltipProps {
   /** The text the tooltip shows and announces. */
   label?: string;
-  /** The rich form of `label`: descriptions, or Solid nodes. */
-  children?: JSX.Element | readonly Child[];
+  /** The rich form of `label`: descriptions, Solid nodes, or a function of `{ payload }`. */
+  children?: OverlayChildren<readonly Child[]>;
+  /** Shares one bubble between `overlayTrigger` triggers in hover mode; it follows the hovered one. */
+  controller?: OverlayController<any, any>;
+  /** Whether the device can hover; defaults to the platform probe. */
+  canHover?: () => boolean;
   /** The host's value. A present value makes the tooltip controlled. */
   open?: boolean;
   /** What is shown when the host does not control it. */
@@ -90,12 +96,30 @@ export interface TooltipProps {
 }
 
 /** The names the wrapper owns: everything else is an element prop. */
-const OWNED = ["label", "open", "defaultOpen", "delayDuration", "closeDelay", "anchor", "placement", "id", "onOpenChange", "schedule", "ref"] as const;
+const OWNED = ["label", "open", "defaultOpen", "delayDuration", "closeDelay", "anchor", "placement", "id", "onOpenChange", "schedule", "controller", "canHover", "ref"] as const;
+
+/**
+ * A controller shared by one `Tooltip` and any number of `overlayTrigger`
+ * triggers in hover mode: the bubble follows the hovered trigger and a children
+ * function receives its `{ payload }`.
+ */
+export const createTooltipController = createOverlayController;
 
 /** Where the bubble sits before the engine writes a transform. */
 const BASE_STYLE = { position: "fixed", left: "0", top: "0" } as const;
 
 export function Tooltip(props: TooltipProps): JSX.Element {
+  const overlay = useOverlay(props.controller, {
+    isOpen: () => api.isOpen(),
+    request: (open) => {
+      if (open) api.show();
+      else api.hide();
+    },
+  });
+  const anchor = (): (() => Element | undefined) | undefined =>
+    props.controller === undefined
+      ? props.anchor
+      : () => overlay.anchor() ?? props.anchor?.() ?? undefined;
   const handle = usePrimitive(
     tooltipPrimitive,
     () => ({
@@ -105,19 +129,23 @@ export function Tooltip(props: TooltipProps): JSX.Element {
       ...(props.delayDuration === undefined ? {} : { delayDuration: props.delayDuration }),
       ...(props.closeDelay === undefined ? {} : { closeDelay: props.closeDelay }),
       ...(props.id === undefined ? {} : { id: props.id }),
-      ...(props.onOpenChange === undefined ? {} : { onOpenChange: props.onOpenChange }),
+      onOpenChange: (open: boolean) => {
+        props.onOpenChange?.(open);
+        overlay.connection.report(open);
+      },
       ...(props.schedule === undefined ? {} : { schedule: props.schedule }),
-      ...(props.anchor === undefined ? {} : { anchor: props.anchor }),
+      ...(anchor() === undefined ? {} : { anchor: anchor() }),
       placement: props.placement ?? "top",
-      canHover: hoverCapability,
+      canHover: props.canHover ?? hoverCapability,
     }),
   );
 
-  const api = handle.api;
+  const api: PrimitiveTooltipApi = handle.api;
+  overlay.connection.attach();
   // One read of the host's children, memoised: reading `props.children` creates
   // the host's child components, so the shape check and the slot must share one
   // value rather than each read it.
-  const children = createMemo(() => props.children);
+  const children = createMemo(() => overlayContent(props.children, overlay.scope()));
 
   // The description channel renders after the content slot; the label is its
   // fallback.

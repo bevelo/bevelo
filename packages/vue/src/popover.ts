@@ -12,6 +12,15 @@ import { providePortalTarget } from "./portal";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
 import { vueOptions } from "./options";
+import type { PrimitivePopoverApi } from "@bevelo/core/primitives/popover";
+import { controllerProp, createOverlayController, useOverlayController } from "./overlay-controller";
+
+/**
+ * A controller for `Popover`'s `controller` prop and its `v-overlay-trigger`
+ * triggers: the panel follows whichever trigger opened it, and the default slot
+ * receives that trigger's `{ payload, close }`.
+ */
+export const createPopoverController = createOverlayController;
 
 const schema = vueOptions(popoverPrimitive, {
   modelValue: ["open", "onOpenChange"],
@@ -43,13 +52,30 @@ export const Popover = defineComponent({
     arrowPadding: { type: Number, required: false },
     container: { type: [Object, Function], required: false },
     children: { type: Array, required: false },
+    controller: controllerProp,
   },
-  emits: schema.emits,
-  setup(props, { attrs, slots }) {
+  emits: { ...schema.emits, payloadChange: (_payload: unknown) => true },
+  setup(props, { attrs, slots, emit, expose }) {
     const anchorFn = props.anchor as (() => HTMLElement | null) | undefined;
-    const handle = usePrimitive(popoverPrimitive, schema.bind(props, () => ({
-      anchor: anchorFn,
-    })));
+    let api: PrimitivePopoverApi | undefined;
+    const overlay = useOverlayController(props.controller, {
+      isOpen: () => api?.isOpen() ?? false,
+      request: (open) => {
+        if (open) api?.open();
+        else api?.close();
+      },
+      payloadChanged: (payload) => emit("payloadChange", payload),
+    });
+    const anchor =
+      props.controller === undefined
+        ? anchorFn
+        : () => (overlay.anchor.value as HTMLElement | null) ?? anchorFn?.() ?? null;
+    const handle = usePrimitive(popoverPrimitive, overlay.bind(schema.bind(props, () => ({
+      anchor,
+    }))));
+    api = handle.api;
+    overlay.connection.attach();
+    expose({ api });
 
     const containerElement =
       typeof props.container === "function" ? (props.container as () => HTMLElement)() : (props.container as HTMLElement | undefined);
@@ -61,7 +87,7 @@ export const Popover = defineComponent({
       const state = handle.state as { showing?: boolean };
       const given = props.children as readonly Child[] | undefined;
       const description = isDescriptionList(given) ? given : undefined;
-      const slotContent = slots.default?.();
+      const slotContent = slots.default?.(overlay.slotProps());
       const hostContent = description === undefined && slotContent !== undefined && slotContent.length > 0
         ? slotContent
         : undefined;

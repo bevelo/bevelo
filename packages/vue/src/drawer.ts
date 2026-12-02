@@ -7,15 +7,24 @@
 
 import { defineComponent, h, Fragment } from "vue";
 import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
+import type { PrimitiveDrawerApi, PrimitiveDrawerDismissReason } from "@bevelo/core/primitives/drawer";
 import { usePrimitive, renderPart } from "./headless";
 import { isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
 import { vueOptions } from "./options";
+import { controllerProp, createOverlayController, useOverlayController } from "./overlay-controller";
 
 const schema = vueOptions(drawerPrimitive, {
   modelValue: ["open", "onOpenChange"],
   open: ["open", "onOpenChange"],
 });
+
+/**
+ * A controller for `Drawer`'s `controller` prop: `open({ payload })` resolves
+ * with the value the drawer closed with. The default slot receives
+ * `{ payload, close }`.
+ */
+export const createDrawerController = createOverlayController;
 
 export const Drawer = defineComponent({
   name: "Drawer",
@@ -38,18 +47,30 @@ export const Drawer = defineComponent({
     closeLabel: { type: String, default: "Close" },
     dismissThreshold: { type: Number, required: false },
     reducedMotion: { type: Boolean, required: false, default: undefined },
+    controller: controllerProp,
   },
   emits: schema.emits,
-  setup(props, { attrs, slots }) {
-    const handle = usePrimitive(drawerPrimitive, schema.bind(props, () => ({
+  setup(props, { attrs, slots, expose }) {
+    let api: PrimitiveDrawerApi | undefined;
+    const overlay = useOverlayController(props.controller, {
+      isOpen: () => api?.isOpen() ?? false,
+      request: (open, reason) => {
+        if (open) api?.open();
+        else api?.closeWith(reason as PrimitiveDrawerDismissReason);
+      },
+    });
+    const handle = usePrimitive(drawerPrimitive, overlay.bind(schema.bind(props, () => ({
       dismissible: props.dismissible ?? true,
-    })));
+    }))));
+    api = handle.api;
+    overlay.connection.attach();
+    expose({ api });
 
     return () => {
       void handle.revision.value;
       const given = props.children as readonly Child[] | undefined;
       const description = isDescriptionList(given) ? given : undefined;
-      const slotContent = slots.default?.();
+      const slotContent = slots.default?.(overlay.slotProps());
       const hostContent = description === undefined && slotContent !== undefined && slotContent.length > 0
         ? slotContent
         : undefined;

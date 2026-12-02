@@ -51,6 +51,8 @@ import type {
 } from "./toast-logic";
 
 export type { ToastMessage, ToastPosition, ToastSchedule, ToastStatus };
+export { createToaster } from "./toast-logic";
+export type { ToastInput, Toaster, ToasterItem, ToasterOptions, ToasterStatus } from "./toast-logic";
 
 /** One message as the parts address it: live or closing, and where it sits. */
 export interface PrimitiveToastItem {

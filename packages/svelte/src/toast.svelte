@@ -3,14 +3,24 @@
   import type { Snippet } from "svelte";
   import type { PrimitiveToastItem, PrimitiveToastOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
-  import type { Toaster } from "./toaster.js";
+  import type { Toaster, ToasterItem } from "./toaster.js";
 
-  /** The callbacks the `item` snippet receives next to the item. */
+  /** The callbacks and toaster record the `item` snippet receives next to the item. */
   export interface ToastItemControls {
     /** Closes the toast, exactly like its close button. */
     readonly dismiss: () => void;
-    /** Reports the toast's action, exactly like its action button. */
+    /**
+     * Reports the toast's action. With a toaster it also runs the message's
+     * `onAction`, holds `pending` while a returned promise runs, then dismisses
+     * the toast, or keeps it and sets `error` when the action throws.
+     */
     readonly action: () => void;
+    /** The toaster's record of the message: its `data`, `status` and callbacks. */
+    readonly entry: ToasterItem | undefined;
+    /** True while the action's promise runs. */
+    readonly pending: boolean;
+    /** What the last action threw, or null. */
+    readonly error: unknown;
   }
 
   /** Props for `Toast`. Bind the instance with `bind:this` and call `api()` for the primitive's api. */
@@ -64,6 +74,42 @@
     split.options.onAction?.(id);
   }
 
+  const entries = $derived.by(() => {
+    trackToaster?.();
+    return toaster?.items() ?? [];
+  });
+  let pending = $state<Record<string, boolean>>({});
+  let errors = $state<Record<string, unknown>>({});
+
+  async function runAction(id: string): Promise<void> {
+    split.options.onAction?.(id);
+    const run = toaster?.items().find((entry) => entry.id === id)?.action?.onAction;
+    if (toaster === undefined || run === undefined) return;
+    errors[id] = null;
+    try {
+      const result = run();
+      if (result instanceof Promise) {
+        pending[id] = true;
+        await result;
+        pending[id] = false;
+      }
+      toaster.dismiss(id, "action");
+    } catch (caught) {
+      pending[id] = false;
+      errors[id] = caught;
+    }
+  }
+
+  function controlsFor(id: string): ToastItemControls {
+    return {
+      dismiss: () => handle.api.dismiss(id),
+      action: () => void runAction(id),
+      entry: entries.find((entry) => entry.id === id),
+      pending: pending[id] === true,
+      error: errors[id] ?? null,
+    };
+  }
+
   const _uid = $props.id();
   const handle = usePrimitive(
     toastPrimitive,
@@ -91,7 +137,7 @@
       {#if toastPart}
         <svelte:element this={toastPart.tag} use:bindPartAction={{ handle, name: "toast", address, revision: handle.revision }} {...partProps(toastPart)}>
           {#if itemSnippet}
-            {@render itemSnippet(item, { dismiss: () => handle.api.dismiss(item.id), action: () => acted(item.id) })}
+            {@render itemSnippet(item, controlsFor(item.id))}
           {:else}
             {@const icon = handle.part("icon", address)}
             {@const title = handle.part("title", address)}

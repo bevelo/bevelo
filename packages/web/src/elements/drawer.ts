@@ -8,9 +8,12 @@
 import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
 import { defineStrictElement, portalled } from "../strict/element";
 import { defineOverlayCloseElement, defineOverlayTriggerElement } from "../strict/overlay-parts";
+import { overlayController } from "../strict/overlay-controller";
+import type { OverlayControllerProperties } from "../strict/overlay-controller";
 
 export const UiDrawerElement = defineStrictElement(drawerPrimitive, {
   tag: "bevelo-drawer",
+  bind: (host) => drawerOverlay.bind(host),
   events: {
     onOpenChange: "bevelo-open-change",
   },
@@ -29,6 +32,12 @@ export const UiDrawerElement = defineStrictElement(drawerPrimitive, {
   },
 });
 
+const drawerOverlay = overlayController((api: { open(): void; closeWith(reason: string): void }, open, reason) => {
+  if (open) api.open();
+  else api.closeWith(reason);
+});
+drawerOverlay.install(UiDrawerElement);
+
 export const UiDrawerTriggerElement = defineOverlayTriggerElement({
   tag: "bevelo-drawer-trigger",
   targetSelector: "bevelo-drawer",
@@ -41,7 +50,7 @@ export const UiDrawerCloseElement = defineOverlayCloseElement({
 
 declare global {
   interface HTMLElementTagNameMap {
-    "bevelo-drawer": InstanceType<typeof UiDrawerElement>;
+    "bevelo-drawer": InstanceType<typeof UiDrawerElement> & OverlayControllerProperties;
     "bevelo-drawer-trigger": InstanceType<typeof UiDrawerTriggerElement>;
     "bevelo-drawer-close": InstanceType<typeof UiDrawerCloseElement>;
   }

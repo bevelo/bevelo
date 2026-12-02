@@ -4,6 +4,9 @@
 // can provide a container (a shadow root, an iframe's body) to move the layer
 // under its own tree.
 //
+// Vue's `inject` reads the parent's provides, never the component's own, so the
+// component that provides a container also records it for its own parts.
+//
 // Internal: not exported from any public subpath.
 
 import { getCurrentInstance, inject, provide } from "vue";
@@ -11,9 +14,6 @@ import type { ComponentInternalInstance, InjectionKey } from "vue";
 import { layerRoot } from "@bevelo/dom";
 
 const key: InjectionKey<HTMLElement | DocumentFragment | undefined> = Symbol("bevelo-portal-target");
-
-// `inject` reads the parent's provides only, so the component that provided a
-// container would not see it for its own portalled parts without this record.
 const own = new WeakMap<ComponentInternalInstance, HTMLElement | DocumentFragment>();
 
 /** The element portalled parts render into: the host's container, or the layer root. */
