@@ -1,21 +1,43 @@
-import { useEffect, useRef, useState, type JSX } from "react";
-import { useVirtualizer } from "@bevelo/react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type JSX } from "react";
+import { createVirtualizer } from "@bevelo/virtual";
+import type { VirtualizerOptions, Virtualizer, VirtualSnapshot } from "@bevelo/virtual";
 import type { Experiment } from "../types";
 
-// virtual-chat: the TanStack Virtual chat contract on this engine.
+// virtual-chat: a bottom-anchored chat on createVirtualizer.
 //
-// The chat surface is four options and three reads:
-//
-//   anchorTo: "end"        an at-end viewport stays pinned while the content grows
-//   followOnAppend: true   an append carries a pinned viewport to the new end
-//   scrollEndThreshold     one row of slack still counts as "at the end"
-//   isAtEnd / scrollToEnd  the "jump to latest" pill reads and drives the same rule
-//
-// "Load older" prepends a batch. Prepend anchoring is left to the host
-// (anchorFor/reconcileAnchor are the pure primitives). Rows here are a fixed
-// height, so the adjustment is exact arithmetic: scrollTop moves by the batch's
-// pixel height before the commit lands. A list with measured rows would want the
-// primitives instead: this demo's fixed height is what makes the one-liner honest.
+//   anchor: "end"     the view opens at the newest message and stays pinned while at the end
+//   key               sizes and the scroll anchor follow message ids, so "Load older" prepends
+//                     a batch and the message on screen keeps its pixel
+//   atEndThreshold    one row of slack still counts as "at the end"
+//   atEnd/scrollToEnd the "jump to latest" pill reads and drives the same rule
+//   element           the list sits under a button inside the scroller; its margin is measured
+
+/** One engine per mount; the layout effect owns it, so a remount gets a fresh one. */
+function useVirtualList(options: VirtualizerOptions): VirtualSnapshot & { readonly list: Virtualizer | null } {
+  const latest = useRef(options);
+  latest.current = options;
+  const [list, setList] = useState<Virtualizer | null>(null);
+  useLayoutEffect(() => {
+    const created = createVirtualizer(latest.current);
+    setList(created);
+    return () => created.dispose();
+  }, []);
+  useLayoutEffect(() => list?.update(options));
+  const snapshot = useSyncExternalStore(
+    (listener) => list?.subscribe(listener) ?? (() => {}),
+    () => list?.get() ?? EMPTY,
+    () => EMPTY,
+  );
+  return { ...snapshot, list };
+}
+
+const EMPTY: VirtualSnapshot = {
+  items: [],
+  range: { start: 0, end: 0, offset: 0, size: 0, total: 0 },
+  total: 0,
+  scrolling: false,
+  atEnd: true,
+};
 
 interface ChatMessage {
   readonly id: string;
@@ -23,10 +45,9 @@ interface ChatMessage {
   readonly text: string;
 }
 
-/** Fixed row height: the estimate is exact, which is what makes prepend arithmetic honest. */
+/** Row height estimate; rows are measured, so a wrapped message may be taller. */
 const ROW_HEIGHT = 56;
 const SEED_COUNT = 42;
-const OLDER_BATCH = 15;
 
 const OPENERS: readonly string[] = [
   "morning! did the deploy land?",
@@ -82,42 +103,22 @@ function seedMessages(): ChatMessage[] {
 function VirtualChat(): JSX.Element {
   const [messages, setMessages] = useState<readonly ChatMessage[]>(seedMessages);
   const [draft, setDraft] = useState("");
-  const [atEnd, setAtEnd] = useState(true);
   const [olderRound, setOlderRound] = useState(0);
   const nextId = useRef(SEED_COUNT);
   const timers = useRef<number[]>([]);
   const scroller = useRef<HTMLDivElement | null>(null);
   const listBox = useRef<HTMLDivElement | null>(null);
 
-  const virtualizer = useVirtualizer({
+  const virtualizer = useVirtualList({
+    scroller: () => scroller.current,
+    element: () => listBox.current,
     count: messages.length,
-    getScrollElement: () => scroller.current,
-    estimateSize: () => ROW_HEIGHT,
-    getItemKey: (index) => messages[index]?.id ?? index,
-    anchorTo: "end",
-    followOnAppend: true,
-    scrollEndThreshold: ROW_HEIGHT,
-    // The "Load older" button sits above the list inside the same scroller, so the
-    // list's own offset is the margin — the documented reader form of the option.
-    scrollMargin: () => listBox.current?.offsetTop ?? 0,
+    key: (index) => messages[index]?.id ?? String(index),
+    estimate: ROW_HEIGHT,
+    anchor: "end",
+    atEndThreshold: ROW_HEIGHT,
   });
-  const items = virtualizer.getVirtualItems();
-
-  // A chat opens on the newest message. The first commit has an empty window —
-  // the engine's first range lands one render later — so the scroll waits for the
-  // first items and a frame, or the browser clamps it against an empty scroller.
-  const opened = useRef(false);
-  useEffect(() => {
-    if (opened.current || items.length === 0) return;
-    opened.current = true;
-    const frame = requestAnimationFrame(() => {
-      virtualizer.scrollToEnd();
-      setAtEnd(virtualizer.isAtEnd());
-    });
-    return () => cancelAnimationFrame(frame);
-    // The handle is stable; this fires once, when the first window exists.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.length]);
+  const { items, atEnd } = virtualizer;
 
   useEffect(
     () => () => {
@@ -151,14 +152,6 @@ function VirtualChat(): JSX.Element {
   };
 
   const loadOlder = (): void => {
-    const element = scroller.current;
-    // The correction lands before React commits: with fixed-height rows the
-    // prepended pixels are exactly OLDER_BATCH * ROW_HEIGHT, so moving scrollTop
-    // now means the post-commit window already covers the same messages. Doing it
-    // after the commit would measure nothing — the anchor row is outside the old
-    // window until the scroll moves, so the offset comes from the row count
-    // instead of reading the DOM.
-    if (element !== null) element.scrollTop += OLDER_BATCH * ROW_HEIGHT;
     const batch: ChatMessage[] = OLDER_TEXTS.map((text, index) => ({
       id: `old-${olderRound}-${index}`,
       who: index % 2 === 0 ? "them" : "you",
@@ -184,18 +177,19 @@ function VirtualChat(): JSX.Element {
       <div
         data-slot="chat-scroll"
         ref={scroller}
-        onScroll={() => setAtEnd(virtualizer.isAtEnd())}
       >
         <button type="button" data-slot="older" onClick={loadOlder}>
           ↑ Load older messages
         </button>
-        <div data-slot="chat-list" ref={listBox} style={{ height: virtualizer.getTotalSize() }}>
+        <div data-slot="chat-list" ref={listBox} style={{ height: virtualizer.total }}>
           {items.map((item) => {
             const message = messages[item.index];
             if (message === undefined) return null;
             return (
               <div
                 key={item.key}
+                data-key={item.key}
+                ref={virtualizer.list?.measure}
                 data-msg={item.key}
                 data-slot="msg"
                 data-who={message.who}
@@ -223,7 +217,7 @@ function VirtualChat(): JSX.Element {
         </button>
       </div>
       {!atEnd && items.length > 0 ? (
-        <button type="button" data-slot="jump" onClick={() => virtualizer.scrollToEnd()}>
+        <button type="button" data-slot="jump" onClick={() => virtualizer.list?.scrollToEnd()}>
           ↓ Latest
         </button>
       ) : null}
@@ -236,13 +230,13 @@ export const experiment: Experiment = {
   group: "virtual",
   title: "A chat that keeps its place at the bottom",
   blurb:
-    "TanStack Virtual's chat contract: append while pinned and the view follows, scroll up into history and new messages wait below, and the pill jumps back to the latest.",
+    "A bottom-anchored chat: append while pinned and the view follows, scroll up into history and new messages wait below, and the pill jumps back to the latest.",
   tryThis: [
     "Send a message or hit Stream reply ×5 — the view stays glued to the newest row",
     "Scroll up into history, then send: the view does not move; the ↓ Latest pill appears",
     "Click ↓ Latest to snap back, then stream again",
     "Load older (button above the list or in the bar) prepends a batch without losing your place",
   ],
-  uses: ["useVirtualizer", "anchorTo: 'end'", "followOnAppend", "scrollEndThreshold", "isAtEnd", "scrollToEnd", "scrollMargin"],
+  uses: ["createVirtualizer", "anchor: 'end'", "key", "atEndThreshold", "atEnd", "scrollToEnd", "element"],
   Component: VirtualChat,
 };

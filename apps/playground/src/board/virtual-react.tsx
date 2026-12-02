@@ -1,7 +1,7 @@
 import "./board.css";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
-import { useVirtualizer } from "@bevelo/react";
+import { createVirtualizer, type Virtualizer, type VirtualizerOptions, type VirtualSnapshot } from "@bevelo/virtual";
 import { createDragMotion } from "@bevelo/motion";
 import { demoFlags } from "./flags";
 import {
@@ -23,21 +23,48 @@ const INITIAL: Board = [
   { id: "shipped", items: [] },
 ];
 
+const EMPTY: VirtualSnapshot = {
+  items: [],
+  range: { start: 0, end: 0, offset: 0, size: 0, total: 0 },
+  total: 0,
+  scrolling: false,
+  atEnd: true,
+};
+
+/** One engine per mount; the layout effect owns it, so a remount gets a fresh one. */
+function useVirtualList(options: VirtualizerOptions): VirtualSnapshot & { readonly list: Virtualizer | null } {
+  const latest = useRef(options);
+  latest.current = options;
+  const [list, setList] = useState<Virtualizer | null>(null);
+  useLayoutEffect(() => {
+    const created = createVirtualizer(latest.current);
+    setList(created);
+    return () => created.dispose();
+  }, []);
+  useLayoutEffect(() => list?.update(options));
+  const snapshot = useSyncExternalStore(
+    (listener) => list?.subscribe(listener) ?? (() => {}),
+    () => list?.get() ?? EMPTY,
+    () => EMPTY,
+  );
+  return { ...snapshot, list };
+}
+
 const revealers = new Map<string, (index: number) => void>();
 
 function VirtualColumn({ id, items }: { readonly id: string; readonly items: readonly string[] }) {
   const scroller = useRef<HTMLElement | null>(null);
-  const virtualizer = useVirtualizer({
+  const virtualizer = useVirtualList({
+    scroller: () => scroller.current,
     count: items.length,
-    getScrollElement: () => scroller.current,
-    estimateSize: () => ROW,
+    key: (index) => items[index] ?? String(index),
+    estimate: ROW,
     overscan: 4,
-    getItemKey: (index: number) => items[index] ?? index,
   });
   revealers.set(id, (index) => {
     const element = scroller.current;
     if (index >= items.length && element !== null) element.scrollTop = element.scrollHeight;
-    else virtualizer.scrollToIndex(index);
+    else virtualizer.list?.scrollToIndex(index);
   });
   return (
     <SortableBoardContainer
@@ -48,8 +75,8 @@ function VirtualColumn({ id, items }: { readonly id: string; readonly items: rea
       data-count={items.length}
     >
       <SortableBoardEmpty containerId={id} className="board-empty">Drop here</SortableBoardEmpty>
-      <div style={{ height: virtualizer.getTotalSize() + ROW, position: "relative", flex: "none" }}>
-        {virtualizer.getVirtualItems().map((row) => {
+      <div style={{ height: virtualizer.total + ROW, position: "relative", flex: "none" }}>
+        {virtualizer.items.map((row) => {
           const item = items[row.index];
           if (item === undefined) return null;
           return (
