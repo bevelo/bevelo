@@ -387,13 +387,13 @@ export function Combobox(props: ComboboxProps): JSX.Element {
 }
 
 export {
-  ComboboxRoot,
-  ComboboxCreate,
-  ComboboxIcon,
-  ComboboxLabel,
-  ComboboxIndicator,
-  ComboboxStatus,
-  ComboboxTrigger,
-  ComboboxClear,
+  ComboboxRootPart,
+  ComboboxCreatePart,
+  ComboboxIconPart,
+  ComboboxLabelPart,
+  ComboboxIndicatorPart,
+  ComboboxStatusPart,
+  ComboboxTriggerPart,
+  ComboboxClearPart,
 } from "./combobox-parts";
-export type { ComboboxRootProps } from "./combobox-parts";
+export type { ComboboxRootPartProps } from "./combobox-parts";

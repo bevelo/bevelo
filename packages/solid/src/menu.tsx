@@ -387,10 +387,10 @@ export function Menu(props: MenuProps): JSX.Element {
 }
 
 export {
-  MenuRoot,
-  MenuItem,
-  MenuIndicator,
-  MenuIcon,
-  MenuArrow,
-  MenuLabel,
+  MenuRootPart,
+  MenuItemPart,
+  MenuIndicatorPart,
+  MenuIconPart,
+  MenuArrowPart,
+  MenuLabelPart,
 } from "./menu-parts";

@@ -1,4 +1,4 @@
-// The composition surface for `ScrollArea` on Solid: `ScrollAreaRoot` creates the
+// The composition surface for `ScrollArea` on Solid: `ScrollAreaRootPart` creates the
 // instance and provides it; each part borrows the instance's attributes onto the
 // host's element through `createParts`.
 //
@@ -14,7 +14,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type ScrollAreaRootProps = HeadlessRootPropsOf<typeof scrollAreaPrimitive>;
+export type ScrollAreaRootPartProps = HeadlessRootPropsOf<typeof scrollAreaPrimitive>;
 
 const parts = createParts(scrollAreaPrimitive, {
   content: {},
@@ -25,10 +25,10 @@ const parts = createParts(scrollAreaPrimitive, {
  * The composition root: it creates the instance and renders the element the
  * primitive describes as its root, with the host's children inside it.
  */
-export const ScrollAreaRoot = parts.Root;
+export const ScrollAreaRootPart = parts.Root;
 
 /** The `content` part: the wrapper inside the viewport. */
-export const ScrollAreaContent = parts.Content;
+export const ScrollAreaContentPart = parts.Content;
 
 /** The `corner` part: the square where the two bars meet. */
-export const ScrollAreaCorner = parts.Corner;
+export const ScrollAreaCornerPart = parts.Corner;

@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type ToolbarRootProps = HeadlessRootPropsOf<typeof toolbarPrimitive>;
+export type ToolbarRootPartProps = HeadlessRootPropsOf<typeof toolbarPrimitive>;
 
 const parts = createParts(toolbarPrimitive, {
   root: "div",
@@ -27,14 +27,14 @@ const parts = createParts(toolbarPrimitive, {
   button: "button",
 });
 
-export const ToolbarRoot = parts.Root;
+export const ToolbarRootPart = parts.Root;
 
 export const {
-  Separator: ToolbarSeparator,
-  Group: ToolbarGroup,
-  Input: ToolbarInput,
-  Link: ToolbarLink,
-  Button: ToolbarButton,
+  Separator: ToolbarSeparatorPart,
+  Group: ToolbarGroupPart,
+  Input: ToolbarInputPart,
+  Link: ToolbarLinkPart,
+  Button: ToolbarButtonPart,
 } = parts;
 
 /** The `separator` part. */

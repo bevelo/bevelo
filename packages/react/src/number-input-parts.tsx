@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type NumberInputRootProps = HeadlessRootPropsOf<typeof numberInputPrimitive>;
+export type NumberInputRootPartProps = HeadlessRootPropsOf<typeof numberInputPrimitive>;
 
 const parts = createParts(numberInputPrimitive, {
   root: "div",
@@ -24,11 +24,11 @@ const parts = createParts(numberInputPrimitive, {
   input: "input",
 });
 
-export const NumberInputRoot = parts.Root;
+export const NumberInputRootPart = parts.Root;
 
 export const {
-  Group: NumberInputGroup,
-  Input: NumberInputInput,
+  Group: NumberInputGroupPart,
+  Input: NumberInputInputPart,
 } = parts;
 
 /** The `group` part. */

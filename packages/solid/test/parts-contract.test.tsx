@@ -190,7 +190,7 @@ function mount(node: () => JSX.Element): void {
  *
  * A slot is normally named after the marker it writes, so the name is the lookup. The
  * exception is a part the component puts on its own root (`CarouselRegion`,
- * `ResizableSurface`): the surface projects it as `parts.Root`, so the root slot answers,
+ * `ResizableSurfacePart`): the surface projects it as `parts.Root`, so the root slot answers,
  * provided it writes that marker.
  */
 function partFor(instance: PrimitiveInstance, dataPart: string): PartSnapshot | undefined {
@@ -216,14 +216,14 @@ describe("hand-written solid composition surfaces", () => {
       const instance = factory(options);
 
       const names = Object.keys(surface.module);
-      const rootName = names.find((key) => key.endsWith("Root"));
+      const rootName = names.find((key) => key.endsWith("RootPart"));
       if (rootName === undefined) {
-        throw new Error(name + " exports no *Root");
+        throw new Error(name + " exports no *RootPart");
       }
       const Root = surface.module[rootName] as (input: Record<string, unknown>) => JSX.Element;
       const partNames = names.filter(
         (key) =>
-          !key.endsWith("Root") &&
+          !key.endsWith("RootPart") &&
           !key.endsWith("Props") &&
           // A root published under the component's own part name (`CarouselRegion`,
           // `ResizableSurface`) is the root again; mounting it as a child would make a

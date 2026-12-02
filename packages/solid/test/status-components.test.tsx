@@ -11,30 +11,30 @@ import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Alert } from "../src/alert";
 import {
-  AlertClose,
-  AlertDescription,
-  AlertIcon,
-  AlertRoot,
-  AlertTitle,
+  AlertClosePart,
+  AlertDescriptionPart,
+  AlertIconPart,
+  AlertRootPart,
+  AlertTitlePart,
 } from "../src/alert-parts";
 import { AspectRatio } from "../src/aspect-ratio";
-import { AspectRatioFrame, AspectRatioRoot } from "../src/aspect-ratio-parts";
+import { AspectRatioFramePart, AspectRatioRootPart } from "../src/aspect-ratio-parts";
 import { Direction } from "../src/direction";
-import { DirectionRoot, DirectionSurface } from "../src/direction-parts";
+import { DirectionRootPart, DirectionSurfacePart } from "../src/direction-parts";
 import {
   EmptyState,
 } from "../src/empty-state";
 import {
-  EmptyStateAction,
-  EmptyStateDescription,
-  EmptyStateIcon,
-  EmptyStateRoot,
-  EmptyStateTitle,
+  EmptyStateActionPart,
+  EmptyStateDescriptionPart,
+  EmptyStateIconPart,
+  EmptyStateRootPart,
+  EmptyStateTitlePart,
 } from "../src/empty-state-parts";
 import { ErrorState } from "../src/error-state";
-import { ErrorStateError, ErrorStateRetry, ErrorStateRoot } from "../src/error-state-parts";
+import { ErrorStateErrorPart, ErrorStateRetryPart, ErrorStateRootPart } from "../src/error-state-parts";
 import { Image } from "../src/image";
-import { ImageFallback, ImageFrame, ImageRoot, ImageSurface } from "../src/image-parts";
+import { ImageFallbackPart, ImageFramePart, ImageRootPart, ImageSurfacePart } from "../src/image-parts";
 
 let container: HTMLDivElement | undefined;
 let dispose: (() => void) | undefined;
@@ -130,16 +130,16 @@ describe("Alert on Solid", () => {
     expect(alert.classList.contains("host-alert")).toBe(true);
   });
 
-  it("composes through AlertRoot and its parts", () => {
+  it("composes through AlertRootPart and its parts", () => {
     const host = renderView(() => (
-      <AlertRoot title="Heads up" dismissible>
-        <AlertIcon>
+      <AlertRootPart title="Heads up" dismissible>
+        <AlertIconPart>
           <svg />
-        </AlertIcon>
-        <AlertTitle>Heads up</AlertTitle>
-        <AlertDescription>Something happened.</AlertDescription>
-        <AlertClose>close</AlertClose>
-      </AlertRoot>
+        </AlertIconPart>
+        <AlertTitlePart>Heads up</AlertTitlePart>
+        <AlertDescriptionPart>Something happened.</AlertDescriptionPart>
+        <AlertClosePart>close</AlertClosePart>
+      </AlertRootPart>
     ));
     expect(host.querySelector("[data-part=icon] svg")).not.toBeNull();
     expect(query(host, "[data-part=title]").textContent).toBe("Heads up");
@@ -166,11 +166,11 @@ describe("AspectRatio on Solid", () => {
     expect(query(host, "[data-slot=content]").textContent).toBe("inside");
   });
 
-  it("composes through AspectRatioRoot and AspectRatioFrame", () => {
+  it("composes through AspectRatioRootPart and AspectRatioFramePart", () => {
     const host = renderView(() => (
-      <AspectRatioRoot ratio={3}>
-        <AspectRatioFrame data-testid="f" />
-      </AspectRatioRoot>
+      <AspectRatioRootPart ratio={3}>
+        <AspectRatioFramePart data-testid="f" />
+      </AspectRatioRootPart>
     ));
     expect(query(host, "[data-testid=f]").getAttribute("data-part")).toBe("frame");
   });
@@ -190,11 +190,11 @@ describe("Direction on Solid", () => {
     expect((host.firstElementChild as HTMLElement).getAttribute("dir")).toBe("ltr");
   });
 
-  it("composes through DirectionRoot and DirectionSurface", () => {
+  it("composes through DirectionRootPart and DirectionSurfacePart", () => {
     const host = renderView(() => (
-      <DirectionRoot direction="rtl">
-        <DirectionSurface />
-      </DirectionRoot>
+      <DirectionRootPart direction="rtl">
+        <DirectionSurfacePart />
+      </DirectionRootPart>
     ));
     expect(host.querySelectorAll("[dir=rtl]").length).toBeGreaterThan(0);
   });
@@ -240,18 +240,18 @@ describe("EmptyState on Solid", () => {
     ]);
   });
 
-  it("composes through EmptyStateRoot and its parts", () => {
+  it("composes through EmptyStateRootPart and its parts", () => {
     const host = renderView(() => (
-      <EmptyStateRoot title="Nothing" headingLevel={3}>
-        <EmptyStateIcon>
+      <EmptyStateRootPart title="Nothing" headingLevel={3}>
+        <EmptyStateIconPart>
           <svg />
-        </EmptyStateIcon>
-        <EmptyStateTitle>Nothing</EmptyStateTitle>
-        <EmptyStateDescription>Yet.</EmptyStateDescription>
-        <EmptyStateAction>
+        </EmptyStateIconPart>
+        <EmptyStateTitlePart>Nothing</EmptyStateTitlePart>
+        <EmptyStateDescriptionPart>Yet.</EmptyStateDescriptionPart>
+        <EmptyStateActionPart>
           <button>Go</button>
-        </EmptyStateAction>
-      </EmptyStateRoot>
+        </EmptyStateActionPart>
+      </EmptyStateRootPart>
     ));
     expect(query(host, "[data-part=title]").tagName).toBe("H3");
     expect(host.querySelector("[data-part=icon] svg")).not.toBeNull();
@@ -301,13 +301,13 @@ describe("ErrorState on Solid", () => {
     expect(action.querySelector("a")?.textContent).toBe("Docs");
   });
 
-  it("composes through ErrorStateRoot and its parts", () => {
+  it("composes through ErrorStateRootPart and its parts", () => {
     const onRetry = vi.fn();
     const host = renderView(() => (
-      <ErrorStateRoot onRetry={onRetry} retryLabel="Again" title="Failed">
-        <ErrorStateRetry>Again</ErrorStateRetry>
-        <ErrorStateError />
-      </ErrorStateRoot>
+      <ErrorStateRootPart onRetry={onRetry} retryLabel="Again" title="Failed">
+        <ErrorStateRetryPart>Again</ErrorStateRetryPart>
+        <ErrorStateErrorPart />
+      </ErrorStateRootPart>
     ));
     expect(query(host, "[data-part=error]").getAttribute("role")).toBe("alert");
     const retry = query(host, "[data-part=retry]");
@@ -390,13 +390,13 @@ describe("Image on Solid", () => {
     expect(query(host, "[data-part=frame]").getAttribute("data-state")).toBe("loading");
   });
 
-  it("composes through ImageRoot and its parts", () => {
+  it("composes through ImageRootPart and its parts", () => {
     const host = renderView(() => (
-      <ImageRoot src="" alt="Missing" status="error">
-        <ImageFrame />
-        <ImageSurface />
-        <ImageFallback>No picture</ImageFallback>
-      </ImageRoot>
+      <ImageRootPart src="" alt="Missing" status="error">
+        <ImageFramePart />
+        <ImageSurfacePart />
+        <ImageFallbackPart>No picture</ImageFallbackPart>
+      </ImageRootPart>
     ));
     expect(host.querySelector("[data-part=frame]")).not.toBeNull();
     expect(host.querySelector("[data-part=image]")).toBeNull();

@@ -25,7 +25,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";
 
 /** Props for the composition root: the whole component's options, plus children. */
-export type DirectionRootProps = HeadlessRootProps<PrimitiveDirectionOptions> & {
+export type DirectionRootPartProps = HeadlessRootProps<PrimitiveDirectionOptions> & {
   readonly children?: JSX.Element;
 };
 
@@ -34,9 +34,9 @@ const parts = createParts(directionPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const DirectionRoot = parts.Root;
+export const DirectionRootPart = parts.Root;
 
 export const {
-  Direction: DirectionSurface,
+  Direction: DirectionSurfacePart,
 } = parts;
 /** The `direction` part. */

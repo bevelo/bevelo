@@ -21,7 +21,7 @@ import { createParts } from "./headless";
 import type { HeadlessPartProps, HeadlessRootProps } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type SelectRootProps = HeadlessRootProps<PrimitiveSelectOptions>;
+export type SelectRootPartProps = HeadlessRootProps<PrimitiveSelectOptions>;
 
 const parts = createParts(selectPrimitive, {
   root: "div",
@@ -41,24 +41,24 @@ const parts = createParts(selectPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const SelectRoot = Object.assign(parts.Root, { displayName: "SelectRoot" }) as (
-  props: SelectRootProps,
+export const SelectRootPart = Object.assign(parts.Root, { displayName: "SelectRootPart" }) as (
+  props: SelectRootPartProps,
 ) => ReactNode;
 
-export const SelectOption = parts.Option;
-export const SelectIcon = parts.Icon;
-export const SelectLabel = parts.Label;
-export const SelectIndicator = parts.Indicator;
-export const SelectAll = parts.All;
-export const SelectInput = parts.Input;
-export const SelectStatus = parts.Status;
-export const SelectListbox = parts.Listbox;
-export const SelectButton = parts.Button;
-export const SelectGroup = parts.Group;
-export const SelectContent = parts.Content;
-export const SelectClear = parts.Clear;
+export const SelectOptionPart = parts.Option;
+export const SelectIconPart = parts.Icon;
+export const SelectLabelPart = parts.Label;
+export const SelectIndicatorPart = parts.Indicator;
+export const SelectAllPart = parts.All;
+export const SelectInputPart = parts.Input;
+export const SelectStatusPart = parts.Status;
+export const SelectListboxPart = parts.Listbox;
+export const SelectButtonPart = parts.Button;
+export const SelectGroupPart = parts.Group;
+export const SelectContentPart = parts.Content;
+export const SelectClearPart = parts.Clear;
 
-export function SelectValue(props: HeadlessPartProps): ReactNode {
+export function SelectValuePart(props: HeadlessPartProps): ReactNode {
   const handle = parts.useHandle();
   const state = handle.state as { readonly text?: string };
   if (props.children !== undefined || props.render !== undefined) {

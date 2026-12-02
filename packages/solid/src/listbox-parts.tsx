@@ -1,6 +1,6 @@
 // The composition surface for `Listbox` on the headless adapter.
 //
-// `ListboxRoot` creates the instance and provides it; each part reads the
+// `ListboxRootPart` creates the instance and provides it; each part reads the
 // primitive's slot for that name off the same instance, so the markup a part
 // renders is the markup the composed wrapper renders for it. `index`/`scope`
 // select a repetition (one icon or indicator per row), and the root routes props
@@ -13,7 +13,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type ListboxRootProps = HeadlessRootPropsOf<typeof listboxPrimitive>;
+export type ListboxRootPartProps = HeadlessRootPropsOf<typeof listboxPrimitive>;
 
 const parts = createParts(listboxPrimitive, {
   root: "div",
@@ -22,10 +22,10 @@ const parts = createParts(listboxPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const ListboxRoot = parts.Root;
+export const ListboxRootPart = parts.Root;
 
 /** The `icon` part. */
-export const ListboxIcon = parts.Icon;
+export const ListboxIconPart = parts.Icon;
 
 /** The `indicator` part. */
-export const ListboxIndicator = parts.Indicator;
+export const ListboxIndicatorPart = parts.Indicator;

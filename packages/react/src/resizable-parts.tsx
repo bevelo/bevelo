@@ -3,9 +3,9 @@
 // kit's whole element uses `Resizable` from its wrapper; this file is for the
 // host that places the pieces itself.
 //
-// `ResizableSurface` is the root under the legacy name: the view-based
-// component marked its group `data-part="resizable"`, so a composed surface and
-// a composed root are the same element. `ResizablePanel` and `ResizableHandle`
+// `ResizableSurfacePart` is the root under the component's own part name: the
+// primitive marks its group `data-part="resizable"`, so a composed surface and
+// a composed root are the same element. `ResizablePanelPart` and `ResizableHandlePart`
 // are repeated parts and take `index`.
 //
 // This file is hand-written rather than generated: the generator emits a surface
@@ -23,7 +23,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";
 
 /** Props for the composition root: the whole component's options, plus children. */
-export type ResizableRootProps = HeadlessRootProps<PrimitiveResizableOptions> & {
+export type ResizableRootPartProps = HeadlessRootProps<PrimitiveResizableOptions> & {
   readonly children?: ReactNode;
 };
 
@@ -33,13 +33,13 @@ const parts = createParts(resizablePrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const ResizableRoot = parts.Root;
+export const ResizableRootPart = parts.Root;
 
 /** The `panel` part; address one with `index`. */
-export const ResizablePanel = parts.Panel;
+export const ResizablePanelPart = parts.Panel;
 
 /** The `handle` part; address one with `index`. */
-export const ResizableHandle = parts.Handle;
+export const ResizableHandlePart = parts.Handle;
 
 /** The root under the view-based component's part name. */
-export const ResizableSurface = parts.Root;
+export const ResizableSurfacePart = parts.Root;

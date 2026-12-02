@@ -308,7 +308,7 @@ export function AccordionItem({ value, disabled, ...props }: AccordionItemProps)
     scope === null || value === undefined || scope.walked.has(value),
   );
   if (scope === null) {
-    return AccordionParts.AccordionItem(props as never);
+    return AccordionParts.AccordionItemPart(props as never);
   }
   const index = value !== undefined ? (scope.indexByValue.get(value) ?? 0) : 0;
   const { render, ...rest } = props;
@@ -336,7 +336,7 @@ export function AccordionTrigger(props: AccordionPartProps<AccordionRowState>): 
   const scope = useContext(AccordionCompoundContext);
   const index = useContext(AccordionItemIndexContext);
   if (scope === null || index === null) {
-    return AccordionParts.AccordionTrigger(props as never);
+    return AccordionParts.AccordionTriggerPart(props as never);
   }
   const { render, ...rest } = props;
   const wrappedRender =
@@ -357,7 +357,7 @@ export function AccordionPanel(props: AccordionPartProps<Record<string, unknown>
   const scope = useContext(AccordionCompoundContext);
   const index = useContext(AccordionItemIndexContext);
   if (scope === null || index === null) {
-    return AccordionParts.AccordionPanel(props as never);
+    return AccordionParts.AccordionPanelPart(props as never);
   }
   const { render, ...rest } = props;
   return usePart<Record<string, unknown>>(scope.handle, "panel", rest, render as never, { index });

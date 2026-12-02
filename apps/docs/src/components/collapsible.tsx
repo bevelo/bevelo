@@ -1,5 +1,5 @@
 import { CollapsiblePanel, CollapsibleTrigger } from "@bevelo/react/collapsible";
-import { CollapsibleRoot } from "@bevelo/react/collapsible/parts";
+import { CollapsibleRootPart } from "@bevelo/react/collapsible/parts";
 import { ChevronDownIcon } from "lucide-react";
 import { cn } from "cn";
 import type { ReactNode } from "react";
@@ -16,7 +16,7 @@ function Collapsible({
 }) {
   return (
     <Frame className={cn("my-5 overflow-hidden", className)}>
-      <CollapsibleRoot>
+      <CollapsibleRootPart>
         <CollapsibleTrigger className="group flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-start text-sm font-medium outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset">
           {title}
           <ChevronDownIcon
@@ -29,7 +29,7 @@ function Collapsible({
         >
           {children}
         </CollapsiblePanel>
-      </CollapsibleRoot>
+      </CollapsibleRootPart>
     </Frame>
   );
 }

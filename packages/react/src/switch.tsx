@@ -22,7 +22,7 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { createPartPresenceContext, useAnnouncePart, usePartPresence } from "./part-presence";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { SwitchThumb as SwitchPartsThumb } from "./switch-parts";
+import { SwitchThumbPart as SwitchPartsThumb } from "./switch-parts";
 
 // `switch` is a reserved word in core, so the primitive is exported as
 // switchPrimitive. This wrapper is the headless path: the primitive decides the

@@ -8,7 +8,7 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../src/collapsible";
-import { CollapsibleRoot, CollapsibleSurface } from "../src/collapsible-parts";
+import { CollapsibleRootPart, CollapsibleSurfacePart } from "../src/collapsible-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -269,7 +269,7 @@ describe("Collapsible composition", () => {
   it("the composition root renders the parts the primitive describes", () => {
     const host = render(
       createElement(
-        CollapsibleRoot,
+        CollapsibleRootPart,
         { id: "more", defaultOpen: true },
         createElement(CollapsibleTrigger, null, "More"),
         createElement(CollapsiblePanel, null, "Body"),
@@ -287,7 +287,7 @@ describe("Collapsible composition", () => {
     const onOpenChange = vi.fn();
     const host = render(
       createElement(
-        CollapsibleRoot,
+        CollapsibleRootPart,
         { label: "More", onOpenChange },
         createElement(CollapsibleTrigger, null, "More"),
         createElement(CollapsiblePanel, null, "Body"),
@@ -304,9 +304,9 @@ describe("Collapsible composition", () => {
   it("the surface part is the same element as the root", () => {
     const host = render(
       createElement(
-        CollapsibleRoot,
+        CollapsibleRootPart,
         { id: "more" },
-        createElement(CollapsibleSurface, null, "content"),
+        createElement(CollapsibleSurfacePart, null, "content"),
       ),
     );
     const surface = host.querySelector<HTMLElement>('[data-part="collapsible"]');
@@ -318,9 +318,9 @@ describe("Collapsible composition", () => {
     expect(() =>
       render(
         createElement(
-          CollapsibleRoot,
+          CollapsibleRootPart,
           { label: "More" },
-          createElement(CollapsibleSurface, { index: 0, key: "Surface" }),
+          createElement(CollapsibleSurfacePart, { index: 0, key: "Surface" }),
           createElement(CollapsibleTrigger, { key: "Trigger" }),
           createElement(CollapsiblePanel, { key: "Panel" }),
         ),

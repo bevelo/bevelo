@@ -515,7 +515,7 @@ export function RadioIndicator(
   const ctx = useContext(RadioItemIndicatorContext);
   useAnnounce(ctx?.claim);
   if (ctx === null) {
-    return RadioParts.RadioIndicator(props as never);
+    return RadioParts.RadioIndicatorPart(props as never);
   }
   const { render, keepMounted = false, children, ...rest } = props;
   return usePart<{ checked: boolean; state: string }>(

@@ -226,5 +226,5 @@ export function Listbox(props: ListboxProps): JSX.Element {
   );
 }
 
-export { ListboxIcon, ListboxIndicator } from "./listbox-parts";
-export type { ListboxRootProps } from "./listbox-parts";
+export { ListboxIconPart, ListboxIndicatorPart } from "./listbox-parts";
+export type { ListboxRootPartProps } from "./listbox-parts";

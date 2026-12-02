@@ -238,7 +238,7 @@ export function CheckboxIndicator(
 ): ReactNode {
   const handle = useContext(CheckboxCompoundContext);
   if (handle === null) {
-    return CheckboxParts.CheckboxIndicator(props as never);
+    return CheckboxParts.CheckboxIndicatorPart(props as never);
   }
   const { render, children, ...rest } = props;
   return usePart<CheckboxPartState>(

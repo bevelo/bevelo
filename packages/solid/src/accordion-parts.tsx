@@ -1,6 +1,6 @@
 // The composition surface for `Accordion` on the headless primitive.
 //
-// `AccordionRoot` creates the instance and publishes it; every part reads it from
+// `AccordionRootPart` creates the instance and publishes it; every part reads it from
 // context and borrows the component's own attributes and listeners onto the
 // host's elements. The host places the sections; the primitive still owns the
 // open set, the tab stop and the ids.
@@ -13,7 +13,7 @@
 // clamped `headingLevel`). It is deliberately not published here: the kit's
 // barrels are shared files this batch cannot edit, so a new export would be
 // reachable from no import path. The whole `Accordion` renders the heading; a
-// composed host wraps `AccordionTrigger` in its own heading until the barrel
+// composed host wraps `AccordionTriggerPart` in its own heading until the barrel
 // gains the name (recorded in the batch's exportNeeds).
 //
 // @experimental — the composition surface follows the component; it becomes
@@ -26,7 +26,7 @@ import { createParts } from "./headless";
 const parts = createParts(accordionPrimitive, {
   root: "div",
   // The component's own name for the root element: the exported
-  // `AccordionSurface` is the same element as `AccordionRoot` renders.
+  // `AccordionSurfacePart` is the same element as `AccordionRootPart` renders.
   accordion: "div",
   item: "div",
   trigger: "button",
@@ -34,24 +34,24 @@ const parts = createParts(accordionPrimitive, {
 });
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type AccordionRootProps = {
+export type AccordionRootPartProps = {
   children?: JSX.Element;
   readonly [key: string]: unknown;
 };
 
 /** The composition root: it creates the instance and renders the primitive's root. */
-export const AccordionRoot = parts.Root as unknown as (
-  props: AccordionRootProps,
+export const AccordionRootPart = parts.Root as unknown as (
+  props: AccordionRootPartProps,
 ) => JSX.Element;
 
 /** The `accordion` part: the root element under the component's own name. */
-export const AccordionSurface = parts.Accordion;
+export const AccordionSurfacePart = parts.Accordion;
 
 /** The `item` part. */
-export const AccordionItem = parts.Item;
+export const AccordionItemPart = parts.Item;
 
 /** The `trigger` part. */
-export const AccordionTrigger = parts.Trigger;
+export const AccordionTriggerPart = parts.Trigger;
 
 /** The `panel` part. */
-export const AccordionPanel = parts.Panel;
+export const AccordionPanelPart = parts.Panel;

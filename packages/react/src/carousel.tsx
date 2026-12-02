@@ -142,15 +142,15 @@ function isCarouselPartElement(node: ReactElement): boolean {
     node.type === CarouselIndicatorGroup ||
     node.type === CarouselIndicator ||
     node.type === CarouselProgress ||
-    node.type === CarouselParts.CarouselViewport ||
-    node.type === CarouselParts.CarouselTrack ||
-    node.type === CarouselParts.CarouselSlide ||
-    node.type === CarouselParts.CarouselPrevious ||
-    node.type === CarouselParts.CarouselNext ||
-    node.type === CarouselParts.CarouselAutoplay ||
-    node.type === CarouselParts.CarouselDots ||
-    node.type === CarouselParts.CarouselDot ||
-    node.type === CarouselParts.CarouselProgress
+    node.type === CarouselParts.CarouselViewportPart ||
+    node.type === CarouselParts.CarouselTrackPart ||
+    node.type === CarouselParts.CarouselSlidePart ||
+    node.type === CarouselParts.CarouselPreviousPart ||
+    node.type === CarouselParts.CarouselNextPart ||
+    node.type === CarouselParts.CarouselAutoplayPart ||
+    node.type === CarouselParts.CarouselDotsPart ||
+    node.type === CarouselParts.CarouselDotPart ||
+    node.type === CarouselParts.CarouselProgressPart
   );
 }
 
@@ -178,7 +178,7 @@ function countCompoundSlides(node: ReactNode): number {
     if (!isValidElement(child)) {
       return;
     }
-    if (child.type === CarouselItem || child.type === CarouselParts.CarouselSlide) {
+    if (child.type === CarouselItem || child.type === CarouselParts.CarouselSlidePart) {
       count += 1;
       return;
     }
@@ -478,7 +478,7 @@ export function CarouselViewport({
 }: ComponentPropsWithoutRef<"div"> & { readonly render?: CarouselPartRenderProp }): ReactNode {
   const ctx = useContext(CarouselCompoundContext);
   if (ctx === null) {
-    return CarouselParts.CarouselViewport({ render, children, ...rest } as never);
+    return CarouselParts.CarouselViewportPart({ render, children, ...rest } as never);
   }
   return usePart(
     ctx.handle as never,
@@ -498,7 +498,7 @@ export function CarouselContent({
     createElement(CarouselSlideIndexContext.Provider, { key: `slide-ctx:${idx}`, value: idx }, child),
   );
   if (ctx === null) {
-    return CarouselParts.CarouselTrack({ render, children: indexed, ...rest } as never);
+    return CarouselParts.CarouselTrackPart({ render, children: indexed, ...rest } as never);
   }
   return usePart(
     ctx.handle as never,
@@ -584,7 +584,7 @@ export function CarouselPrevious({
         children,
       );
     }
-    return CarouselParts.CarouselPrevious({ render, children, onClick, ...rest } as never);
+    return CarouselParts.CarouselPreviousPart({ render, children, onClick, ...rest } as never);
   }
   return usePart(
     ctx.handle as never,
@@ -623,7 +623,7 @@ export function CarouselNext({
         children,
       );
     }
-    return CarouselParts.CarouselNext({ render, children, onClick, ...rest } as never);
+    return CarouselParts.CarouselNextPart({ render, children, onClick, ...rest } as never);
   }
   return usePart(
     ctx.handle as never,
@@ -704,7 +704,7 @@ export function CarouselIndicator({
   const ctx = useContext(CarouselCompoundContext);
   const resolvedIndex = index ?? 0;
   if (ctx === null) {
-    return CarouselParts.CarouselDot({ index: resolvedIndex, render, children, ...rest } as never);
+    return CarouselParts.CarouselDotPart({ index: resolvedIndex, render, children, ...rest } as never);
   }
   return usePart(
     ctx.handle as never,
@@ -722,7 +722,7 @@ export function CarouselProgress({
 }: ComponentPropsWithoutRef<"div"> & { readonly render?: CarouselPartRenderProp }): ReactNode {
   const ctx = useContext(CarouselCompoundContext);
   if (ctx === null) {
-    return CarouselParts.CarouselProgress({ render, children, ...rest } as never);
+    return CarouselParts.CarouselProgressPart({ render, children, ...rest } as never);
   }
   return usePart(
     ctx.handle as never,

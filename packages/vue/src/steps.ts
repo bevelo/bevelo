@@ -96,11 +96,11 @@ export const Steps = defineComponent({
 });
 
 export {
-  StepsDescription,
-  StepsIndicator,
-  StepsLabel,
-  StepsLabels,
-  StepsStep,
+  StepsDescriptionPart,
+  StepsIndicatorPart,
+  StepsLabelPart,
+  StepsLabelsPart,
+  StepsStepPart,
 } from "./steps-parts";
 
 /** Props for `Steps`. */

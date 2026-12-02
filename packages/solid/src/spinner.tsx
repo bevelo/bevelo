@@ -61,5 +61,5 @@ export function Spinner(props: SpinnerProps): JSX.Element {
   })) as JSX.Element;
 }
 
-export { SpinnerRoot, SpinnerRing } from "./spinner-parts";
-export type { SpinnerRootProps } from "./spinner-parts";
+export { SpinnerRootPart, SpinnerRingPart } from "./spinner-parts";
+export type { SpinnerRootPartProps } from "./spinner-parts";

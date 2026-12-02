@@ -15,7 +15,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type StepsRootProps = HeadlessRootPropsOf<typeof stepsPrimitive>;
+export type StepsRootPartProps = HeadlessRootPropsOf<typeof stepsPrimitive>;
 
 const parts = createParts(stepsPrimitive, {
   indicator: {},
@@ -29,19 +29,19 @@ const parts = createParts(stepsPrimitive, {
  * The composition root: it creates the instance and renders the element the
  * primitive describes as its root, with the host's children inside it.
  */
-export const StepsRoot = Object.assign(parts.Root, { displayName: "StepsRoot" });
+export const StepsRootPart = Object.assign(parts.Root, { displayName: "StepsRootPart" });
 
 /** The `indicator` part: the step's number, addressed by position. */
-export const StepsIndicator = parts.Indicator;
+export const StepsIndicatorPart = parts.Indicator;
 
 /** The `labels` part: the label and description box, addressed by position. */
-export const StepsLabels = parts.Labels;
+export const StepsLabelsPart = parts.Labels;
 
 /** The `label` part: the step's label, addressed by position. */
-export const StepsLabel = parts.Label;
+export const StepsLabelPart = parts.Label;
 
 /** The `description` part: the optional second line, addressed by position. */
-export const StepsDescription = parts.Description;
+export const StepsDescriptionPart = parts.Description;
 
 /**
  * The `step` part: the row's control (or plain element) at one position.
@@ -49,4 +49,4 @@ export const StepsDescription = parts.Description;
  * Its tag is the primitive's `div` unless the host passes `tag="button"`; a host
  * that passes `onSelect` to the root and wants buttons writes that explicitly.
  */
-export const StepsStep = parts.Step;
+export const StepsStepPart = parts.Step;

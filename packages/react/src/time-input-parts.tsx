@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type TimeInputRootProps = HeadlessRootPropsOf<typeof timeInputPrimitive>;
+export type TimeInputRootPartProps = HeadlessRootPropsOf<typeof timeInputPrimitive>;
 
 const parts = createParts(timeInputPrimitive, {
   root: "div",
@@ -25,12 +25,12 @@ const parts = createParts(timeInputPrimitive, {
   period: "button",
 });
 
-export const TimeInputRoot = parts.Root;
+export const TimeInputRootPart = parts.Root;
 
 export const {
-  Input: TimeInputInput,
-  InputSegment: TimeInputInputSegment,
-  Period: TimeInputPeriod,
+  Input: TimeInputInputPart,
+  InputSegment: TimeInputInputSegmentPart,
+  Period: TimeInputPeriodPart,
 } = parts;
 
 /** The `input` part. */

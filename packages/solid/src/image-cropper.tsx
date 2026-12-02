@@ -153,4 +153,4 @@ export function ImageCropper(props: ImageCropperProps): JSX.Element {
   );
 }
 
-export { ImageCropperGrid, ImageCropperHandle, ImageCropperPreview } from "./image-cropper-parts";
+export { ImageCropperGridPart, ImageCropperHandlePart, ImageCropperPreviewPart } from "./image-cropper-parts";

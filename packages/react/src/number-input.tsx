@@ -210,7 +210,7 @@ NumberInput.displayName = "number-input";
 
 export function NumberInputGroup(props: ComponentPropsWithoutRef<"div">): ReactNode {
   const handle = useContext(NumberInputCompoundContext);
-  if (handle === null) return NumberInputParts.NumberInputGroup(props as never);
+  if (handle === null) return NumberInputParts.NumberInputGroupPart(props as never);
   return usePart(handle, "group", props);
 }
 

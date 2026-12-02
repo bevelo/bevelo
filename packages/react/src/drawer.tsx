@@ -389,7 +389,7 @@ DrawerDescription.displayName = "DrawerDescription";
 export function DrawerHandle(props: ComponentPropsWithoutRef<"div">): ReactNode {
   const ctx = useContext(DrawerCompoundContext);
   if (ctx === null) {
-    return DrawerParts.DrawerHandle(props as never);
+    return DrawerParts.DrawerHandlePart(props as never);
   }
   return createElement("div", { "data-part": "handle", ...props });
 }
@@ -419,7 +419,7 @@ export function DrawerClose({
 }): ReactNode {
   const ctx = useContext(DrawerCompoundContext);
   if (ctx === null) {
-    return DrawerParts.DrawerClose({ children, onClick, ...rest } as never);
+    return DrawerParts.DrawerClosePart({ children, onClick, ...rest } as never);
   }
   return (
     <button

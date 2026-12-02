@@ -172,5 +172,5 @@ export function Accordion(props: AccordionProps): JSX.Element {
   );
 }
 
-export { AccordionRoot, AccordionItem, AccordionTrigger, AccordionPanel, AccordionSurface } from "./accordion-parts";
-export type { AccordionRootProps } from "./accordion-parts";
+export { AccordionRootPart, AccordionItemPart, AccordionTriggerPart, AccordionPanelPart, AccordionSurfacePart } from "./accordion-parts";
+export type { AccordionRootPartProps } from "./accordion-parts";

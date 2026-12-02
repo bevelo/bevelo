@@ -758,7 +758,7 @@ export function SelectTrigger({
         ),
       );
     }
-    return SelectParts.SelectButton({ render, children, onClick, ...rest } as never);
+    return SelectParts.SelectButtonPart({ render, children, onClick, ...rest } as never);
   }
   return usePart(
     scope.handle as never,
@@ -787,7 +787,7 @@ export function SelectClear({
 }): ReactNode {
   const scope = useContext(SelectCompoundContext);
   if (scope === null) {
-    return SelectParts.SelectClear({ render, children, ...rest } as never);
+    return SelectParts.SelectClearPart({ render, children, ...rest } as never);
   }
   return usePart(
     scope.handle as never,
@@ -838,7 +838,7 @@ export function SelectValue({
         content,
       );
     }
-    return SelectParts.SelectValue({ children, ...rest } as never);
+    return SelectParts.SelectValuePart({ children, ...rest } as never);
   }
   const hasSelection = scope.state.values.length > 0;
   const labels = scope.state.values.map((v) => scope.labelByValue.get(v) ?? v);
@@ -890,7 +890,7 @@ export function SelectContent({
     return () => setContentPlacement(undefined);
   }, [setContentPlacement, side, align, offset, alignOffset, padding, boundary]);
   if (scope === null) {
-    return SelectParts.SelectContent({ children, style, ...domProps } as never);
+    return SelectParts.SelectContentPart({ children, style, ...domProps } as never);
   }
   const listbox = usePart(scope.handle as never, "listbox", { children });
   return usePart(
@@ -1107,7 +1107,7 @@ export function SelectSelectAll({
 export function SelectLabel({ children, ...rest }: ComponentPropsWithoutRef<"label">): ReactNode {
   const scope = useContext(SelectCompoundContext);
   if (scope === null) {
-    return SelectParts.SelectLabel({ children, ...rest } as never);
+    return SelectParts.SelectLabelPart({ children, ...rest } as never);
   }
   return createElement("span", { "data-part": "label", ...rest }, children);
 }
@@ -1119,7 +1119,7 @@ export function SelectGroup({
 }: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {
   const scope = useContext(SelectCompoundContext);
   if (scope === null) {
-    return SelectParts.SelectGroup({ children, ...rest } as never);
+    return SelectParts.SelectGroupPart({ children, ...rest } as never);
   }
   return createElement("div", { role: "group", "data-part": "group", ...rest }, children);
 }

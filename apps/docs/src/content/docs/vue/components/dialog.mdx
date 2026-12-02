@@ -52,7 +52,7 @@ Without `open`, the machine keeps its own state and every adapter exposes the sa
 
 ## The Compound Parts
 
-`DialogTrigger`, `DialogContent`, `DialogTitle`, `DialogDescription` and `DialogClose` compose the same panel as ordinary content: the trigger clones the host's element and writes `aria-haspopup`/`aria-expanded` onto it, the title and description get ids the panel's `aria-labelledby`/`aria-describedby` point at, and a `DialogClose` closes with reason `"close-press"`. The panel portals into the shared layer root, so a kit `Button` can sit in the actions row.
+`DialogTrigger`, `DialogContent`, `DialogTitlePart`, `DialogDescriptionPart` and `DialogClose` compose the same panel as ordinary content: the trigger clones the host's element and writes `aria-haspopup`/`aria-expanded` onto it, the title and description get ids the panel's `aria-labelledby`/`aria-describedby` point at, and a `DialogClose` closes with reason `"close-press"`. The panel portals into the shared layer root, so a kit `Button` can sit in the actions row.
 
 Children render into the panel's content slot, so kit components work in both the data-driven `Dialog` and the compound `DialogContent`.
 

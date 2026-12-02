@@ -1,7 +1,7 @@
-// The composition surface for `ImageCropper` on Solid: `ImageCropperRoot`
+// The composition surface for `ImageCropper` on Solid: `ImageCropperRootPart`
 // creates the instance and provides it; each part is the primitive's element.
 //
-// `ImageCropperHandle` is repeated: address one grip with `index`. A composed
+// `ImageCropperHandlePart` is repeated: address one grip with `index`. A composed
 // surface that wants the image, the crop area or the zoom controls places them
 // through the root's children; those parts are the wrapper's default chrome, not
 // this public surface.
@@ -24,13 +24,13 @@ const parts = createParts(imageCropperPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const ImageCropperRoot = parts.Root;
+export const ImageCropperRootPart = parts.Root;
 
 /** The `grid` part: the rule-of-thirds overlay. */
-export const ImageCropperGrid = parts.Grid;
+export const ImageCropperGridPart = parts.Grid;
 
 /** The `handle` part: one corner/edge grip; address one with `index`. */
-export const ImageCropperHandle = parts.Handle;
+export const ImageCropperHandlePart = parts.Handle;
 
 /** The `preview` part: the live crop under the controls. */
-export const ImageCropperPreview = parts.Preview;
+export const ImageCropperPreviewPart = parts.Preview;

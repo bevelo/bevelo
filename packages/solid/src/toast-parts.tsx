@@ -1,6 +1,6 @@
 // The composition surface for `Toast` on Solid, on the headless adapter.
 //
-// `ToastRoot` creates one toast instance and provides it; each part below
+// `ToastRootPart` creates one toast instance and provides it; each part below
 // projects that instance's attributes and listeners onto the host's own
 // element. A host that wants the kit's whole region uses `Toast` from ./toast;
 // this file is for the host that places the pieces itself.
@@ -21,7 +21,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type ToastRootProps = HeadlessRootPropsOf<typeof toastPrimitive> & {
+export type ToastRootPartProps = HeadlessRootPropsOf<typeof toastPrimitive> & {
   readonly children?: JSX.Element;
 };
 
@@ -44,42 +44,42 @@ const parts = createParts(toastPrimitive, {
  * The composition root: it creates the instance and renders the region the
  * primitive describes, with the host's children inside it.
  */
-export function ToastRoot(props: ToastRootProps): JSX.Element {
+export function ToastRootPart(props: ToastRootPartProps): JSX.Element {
   const Root = parts.Root as unknown as (input: Record<string, unknown>) => JSX.Element;
   return <Root {...props} />;
 }
 
-ToastRoot.displayName = "ToastRoot";
+ToastRootPart.displayName = "ToastRootPart";
 
 /** The `timer-ring` part. */
-export const ToastTimerRing = parts.TimerRing;
+export const ToastTimerRingPart = parts.TimerRing;
 
 /** The `timer-ring-fill` part. */
-export const ToastTimerRingFill = parts.TimerRingFill;
+export const ToastTimerRingFillPart = parts.TimerRingFill;
 
 /** The `title` part. */
-export const ToastTitle = parts.Title;
+export const ToastTitlePart = parts.Title;
 
 /** The `icon` part. */
-export const ToastIcon = parts.Icon;
+export const ToastIconPart = parts.Icon;
 
 /** The `description` part. */
-export const ToastDescription = parts.Description;
+export const ToastDescriptionPart = parts.Description;
 
 /** The `actions` part. */
-export const ToastActions = parts.Actions;
+export const ToastActionsPart = parts.Actions;
 
 /** The `action` part. */
-export const ToastAction = parts.Action;
+export const ToastActionPart = parts.Action;
 
 /** The `progress` part. */
-export const ToastProgress = parts.Progress;
+export const ToastProgressPart = parts.Progress;
 
 /** The `progress-fill` part. */
-export const ToastProgressFill = parts.ProgressFill;
+export const ToastProgressFillPart = parts.ProgressFill;
 
 /** The `footer` part. */
-export const ToastFooter = parts.Footer;
+export const ToastFooterPart = parts.Footer;
 
 /** The `close` part. */
-export const ToastClose = parts.Close;
+export const ToastClosePart = parts.Close;

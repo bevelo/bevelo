@@ -95,17 +95,17 @@ A component can also take description children through the `children` prop (`Chi
 
 ## Composition parts
 
-Every component that renders named parts also exports a composition surface from the barrel: an `XxxRoot` that creates the instance and provides it, and one component per part (`ItemDescription`, `MenuItem`, `DialogTitle`, …). Each part renders your element with the part's attributes and listeners on it: you write the markup, the part lends it the behaviour.
+Every component that renders named parts also exports a composition surface from the barrel: an `XxxRootPart` that creates the instance and provides it, and one component per part (`ItemDescriptionPart`, `MenuItemPart`, `DialogTitlePart`, …). Each part renders your element with the part's attributes and listeners on it: you write the markup, the part lends it the behaviour.
 
 ```vue
 <script setup>
-import { ItemRoot, ItemDescription } from "@bevelo/vue";
+import { ItemRootPart, ItemDescriptionPart } from "@bevelo/vue";
 </script>
 
 <template>
-  <ItemRoot description="the desc">
-    <ItemDescription>hello</ItemDescription>
-  </ItemRoot>
+  <ItemRootPart description="the desc">
+    <ItemDescriptionPart>hello</ItemDescriptionPart>
+  </ItemRootPart>
 </template>
 ```
 

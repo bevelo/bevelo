@@ -659,7 +659,7 @@ export function AutocompleteList({
 export function AutocompleteInput(props: ComponentPropsWithoutRef<"input">): ReactNode {
   const ctx = useContext(AutocompleteCompoundContext);
   if (ctx === null) {
-    return AutocompleteParts.AutocompleteInput(props as never);
+    return AutocompleteParts.AutocompleteInputPart(props as never);
   }
   const { onChange, onFocus, ...rest } = props;
   return createElement("input", {
@@ -690,7 +690,7 @@ export function AutocompleteTrigger({
 }: ComponentPropsWithoutRef<"button">): ReactNode {
   const ctx = useContext(AutocompleteCompoundContext);
   if (ctx === null) {
-    return AutocompleteParts.AutocompleteTrigger({ onClick, children, ...rest } as never);
+    return AutocompleteParts.AutocompleteTriggerPart({ onClick, children, ...rest } as never);
   }
   return createElement(
     "button",
@@ -714,7 +714,7 @@ export function AutocompleteClear({
 }: ComponentPropsWithoutRef<"button">): ReactNode {
   const ctx = useContext(AutocompleteCompoundContext);
   if (ctx === null) {
-    return AutocompleteParts.AutocompleteClear({ onClick, children, ...rest } as never);
+    return AutocompleteParts.AutocompleteClearPart({ onClick, children, ...rest } as never);
   }
   return createElement(
     "button",
@@ -734,7 +734,7 @@ export function AutocompleteClear({
 export function AutocompleteLabel(props: ComponentPropsWithoutRef<"label">): ReactNode {
   const ctx = useContext(AutocompleteCompoundContext);
   if (ctx === null) {
-    return AutocompleteParts.AutocompleteLabel(props as never);
+    return AutocompleteParts.AutocompleteLabelPart(props as never);
   }
   return createElement("span", { "data-part": "label", ...props });
 }
@@ -758,7 +758,7 @@ export function AutocompleteEmpty({
       typeof children === "function"
         ? children({ empty: false, loading: false, count: 0, query: "", status: "idle" })
         : children;
-    return AutocompleteParts.AutocompleteEmpty({ ...rest, children: content } as never);
+    return AutocompleteParts.AutocompleteEmptyPart({ ...rest, children: content } as never);
   }
   const empty = ctx.matchingCount === 0;
   if (typeof children === "function") {

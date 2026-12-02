@@ -5,8 +5,8 @@
 // uses `Listbox` from its wrapper; this file is for the host that places the
 // pieces itself.
 //
-// The exported names and tags are the generated surface's: `ListboxRoot`,
-// `ListboxIcon` and `ListboxIndicator`. The tags come from the primitive's
+// The exported names and tags are the generated surface's: `ListboxRootPart`,
+// `ListboxIconPart` and `ListboxIndicatorPart`. The tags come from the primitive's
 // slots now, so the markup a part renders is the markup the composed wrapper
 // renders for the same part. `index`/`scope` select a repetition (one icon or
 // indicator per row), and the root routes props by `listboxPrimitive.optionNames`.
@@ -19,7 +19,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type ListboxRootProps = HeadlessRootPropsOf<typeof listboxPrimitive>;
+export type ListboxRootPartProps = HeadlessRootPropsOf<typeof listboxPrimitive>;
 
 const parts = createParts(listboxPrimitive, {
   root: "div",
@@ -28,10 +28,10 @@ const parts = createParts(listboxPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const ListboxRoot = Object.assign(parts.Root, { displayName: "ListboxRoot" });
+export const ListboxRootPart = Object.assign(parts.Root, { displayName: "ListboxRootPart" });
 
 /** The `icon` part. */
-export const ListboxIcon = parts.Icon;
+export const ListboxIconPart = parts.Icon;
 
 /** The `indicator` part. */
-export const ListboxIndicator = parts.Indicator;
+export const ListboxIndicatorPart = parts.Indicator;

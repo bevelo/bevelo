@@ -3,21 +3,21 @@ title: Parts and composition
 description: Assemble a component's parts and choose what each one renders.
 ---
 
-Components that render named parts can ship a composition surface — most of the catalog does; check the barrel for `XxxRoot` exports (slider, tabs, field, avatar, badge and a few others render `data-part`s but have no generated surface). Where it exists: `XxxRoot` creates the instance and provides it to the parts below, and each `data-part` the component renders gets a named export — `CardRoot` with `CardTitle`, `CardDescription`, `CardContent`, `CardAction`, and `Menu` included (`MenuRoot`, `MenuItem`, `MenuLabel`, `MenuIcon`).
+Components that render named parts can ship a composition surface — most of the catalog does; check the barrel for `XxxRoot` exports (slider, tabs, field, avatar, badge and a few others render `data-part`s but have no generated surface). Where it exists: `XxxRoot` creates the instance and provides it to the parts below, and each `data-part` the component renders gets a named export — `CardRootPart` with `CardTitlePart`, `CardDescriptionPart`, `CardContentPart`, `CardActionPart`, and `Menu` included (`MenuRootPart`, `MenuItem`, `MenuLabelPart`, `MenuIconPart`).
 
 ```vue
 <script setup lang="ts">
-import { CardAction, CardContent, CardDescription, CardRoot, CardTitle } from "@bevelo/vue";
+import { CardActionPart, CardContentPart, CardDescriptionPart, CardRootPart, CardTitlePart } from "@bevelo/vue";
 import Button from "./button.vue";
 </script>
 
 <template>
-  <CardRoot title="Project details" description="Last updated today." :action="['Share']">
-    <CardTitle>Project details</CardTitle>
-    <CardDescription>Last updated today.</CardDescription>
-    <CardContent><p>Milestone two is on track.</p></CardContent>
-    <CardAction><Button label="Share" /></CardAction>
-  </CardRoot>
+  <CardRootPart title="Project details" description="Last updated today." :action="['Share']">
+    <CardTitlePart>Project details</CardTitlePart>
+    <CardDescriptionPart>Last updated today.</CardDescriptionPart>
+    <CardContentPart><p>Milestone two is on track.</p></CardContentPart>
+    <CardActionPart><Button label="Share" /></CardActionPart>
+  </CardRootPart>
 </template>
 ```
 

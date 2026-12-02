@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type ItemRootProps = HeadlessRootPropsOf<typeof itemPrimitive>;
+export type ItemRootPartProps = HeadlessRootPropsOf<typeof itemPrimitive>;
 
 const parts = createParts(itemPrimitive, {
   leading: {},
@@ -34,31 +34,31 @@ const parts = createParts(itemPrimitive, {
  * The composition root: it creates the instance and renders the element the
  * primitive describes as its root, with the host's children inside it.
  */
-export const ItemRoot = Object.assign(parts.Root, { displayName: "ItemRoot" });
+export const ItemRootPart = Object.assign(parts.Root, { displayName: "ItemRootPart" });
 
 /** The `leading` part. */
-export const ItemLeading = parts.Leading;
+export const ItemLeadingPart = parts.Leading;
 
 /** The `content` part: the region the title and description live in. */
-export const ItemContent = parts.Content;
+export const ItemContentPart = parts.Content;
 
 /** The `title` part. */
-export const ItemTitle = parts.Title;
+export const ItemTitlePart = parts.Title;
 
 /** The `description` part. */
-export const ItemDescription = parts.Description;
+export const ItemDescriptionPart = parts.Description;
 
 /** The `trailing` part. */
-export const ItemTrailing = parts.Trailing;
+export const ItemTrailingPart = parts.Trailing;
 
 /** The `meta` part. */
-export const ItemMeta = parts.Meta;
+export const ItemMetaPart = parts.Meta;
 
 /** The `swipe-row` part. */
-export const ItemSwipeRow = parts.SwipeRow;
+export const ItemSwipeRowPart = parts.SwipeRow;
 
 /** The `swipe-actions` part; give it `scope="start"` or `scope="end"`. */
-export const ItemSwipeActions = parts.SwipeActions;
+export const ItemSwipeActionsPart = parts.SwipeActions;
 
 /** The `swipe-content` part: the frame that slides over the trays. */
-export const ItemSwipeContent = parts.SwipeContent;
+export const ItemSwipeContentPart = parts.SwipeContent;

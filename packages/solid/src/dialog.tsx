@@ -76,5 +76,5 @@ export function Dialog(props: DialogProps): JSX.Element {
 
 Object.defineProperty(Dialog, "name", { value: "dialog", configurable: true });
 
-export { DialogRoot, DialogTitle, DialogDescription } from "./dialog-parts";
-export type { DialogRootProps } from "./dialog-parts";
+export { DialogRootPart, DialogTitlePart, DialogDescriptionPart } from "./dialog-parts";
+export type { DialogRootPartProps } from "./dialog-parts";

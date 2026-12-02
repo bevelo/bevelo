@@ -47,7 +47,7 @@ A component whose `children` prop is a list also accepts a description array (`C
 
 ## Composition parts
 
-Every component that renders named parts also exports a composition surface from the barrel: a `XxxRoot` that creates the instance and provides it, and one component per `data-part` (`ItemDescription`, `MenuItem`, `DialogTitle`, …). The kit still renders its own description DOM — detached for inline components, in the layer root for portalled ones like a dialog's panel — and your element borrows exactly what the part is: the contract attributes and the listeners, projected on mount and restored on unmount. You write the markup; the part lends it the behaviour. A part used outside its root throws. This surface is `@experimental`.
+Every component that renders named parts also exports a composition surface from the barrel: an `XxxRootPart` that creates the instance and provides it, and one component per `data-part` (`ItemDescriptionPart`, `MenuItemPart`, `DialogTitlePart`, …). The kit still renders its own description DOM — detached for inline components, in the layer root for portalled ones like a dialog's panel — and your element borrows exactly what the part is: the contract attributes and the listeners, projected on mount and restored on unmount. You write the markup; the part lends it the behaviour. A part used outside its root throws. This surface is `@experimental`.
 
 React is the adapter with a different composition API: its Menu, Popover, Dialog and Tooltip take marker children (`MenuTrigger`, `MenuContent`) that a hand-written root converts into the component's item list. Solid composes through the projection parts above instead.
 

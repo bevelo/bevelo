@@ -3,7 +3,7 @@
 // wants the kit's whole element uses `ImageCropper` from its wrapper; this file
 // is for the host that places the pieces itself.
 //
-// `ImageCropperHandle` is repeated: address one grip with `index`. A composed
+// `ImageCropperHandlePart` is repeated: address one grip with `index`. A composed
 // surface that wants the image, the crop area or the zoom controls places them
 // through the root's children; those parts are the wrapper's default chrome,
 // not this public surface.
@@ -23,7 +23,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";
 
 /** Props for the composition root: the whole component's options, plus children. */
-export type ImageCropperRootProps = HeadlessRootProps<PrimitiveImageCropperOptions> & {
+export type ImageCropperRootPartProps = HeadlessRootProps<PrimitiveImageCropperOptions> & {
   readonly children?: ReactNode;
 };
 
@@ -34,13 +34,13 @@ const parts = createParts(imageCropperPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const ImageCropperRoot = parts.Root;
+export const ImageCropperRootPart = parts.Root;
 
 /** The `grid` part: the rule-of-thirds overlay. */
-export const ImageCropperGrid = parts.Grid;
+export const ImageCropperGridPart = parts.Grid;
 
 /** The `handle` part: one corner/edge grip; address one with `index`. */
-export const ImageCropperHandle = parts.Handle;
+export const ImageCropperHandlePart = parts.Handle;
 
 /** The `preview` part: the live crop under the controls. */
-export const ImageCropperPreview = parts.Preview;
+export const ImageCropperPreviewPart = parts.Preview;

@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { VirtualList, createVirtualListController } from "../src/virtual-list";
-import { VirtualListRoot, VirtualListRows, VirtualListSpacer } from "../src/virtual-list-parts";
+import { VirtualListRootPart, VirtualListRowsPart, VirtualListSpacerPart } from "../src/virtual-list-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -132,15 +132,15 @@ it("re-windows when the scroller scrolls", async () => {
 
 it("re-windows inside the composition root", async () => {
   const view = render(
-    <VirtualListRoot
+    <VirtualListRootPart
       count={100}
       itemSize={20}
       height={200}
       label="Rows"
     >
-      <VirtualListRows renderRow={(index: number) => <span data-cell={index}>Row {index}</span>} />
-      <VirtualListSpacer />
-    </VirtualListRoot>,
+      <VirtualListRowsPart renderRow={(index: number) => <span data-cell={index}>Row {index}</span>} />
+      <VirtualListSpacerPart />
+    </VirtualListRootPart>,
   );
   const root = scrollerOf(view.container);
   stub(root, "clientHeight", 200);

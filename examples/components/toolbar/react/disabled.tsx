@@ -1,24 +1,24 @@
 "use client"
 
 import { Toolbar } from "@bevelo/react/toolbar";
-import { ToolbarButton } from "@bevelo/react/toolbar/parts";
+import { ToolbarButtonPart } from "@bevelo/react/toolbar/parts";
 import { useLog } from "../../../shared/react/log"
 
 function Example() {
   const log = useLog()
   return (
     <Toolbar aria-label="Message">
-      <ToolbarButton onClick={() => log("Reply")}>Reply</ToolbarButton>
-      <ToolbarButton disabled onClick={() => log("Archive")}>
+      <ToolbarButtonPart onClick={() => log("Reply")}>Reply</ToolbarButtonPart>
+      <ToolbarButtonPart disabled onClick={() => log("Archive")}>
         Archive
-      </ToolbarButton>
-      <ToolbarButton
+      </ToolbarButtonPart>
+      <ToolbarButtonPart
         disabled
         focusableWhenDisabled={false}
         onClick={() => log("Delete")}
       >
         Delete
-      </ToolbarButton>
+      </ToolbarButtonPart>
     </Toolbar>
   )
 }

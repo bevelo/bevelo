@@ -224,4 +224,4 @@ export function ContextMenu(props: ContextMenuProps): JSX.Element {
   );
 }
 
-export { ContextMenuRoot, ContextMenuAnchor } from "./context-menu-parts";
+export { ContextMenuRootPart, ContextMenuAnchorPart } from "./context-menu-parts";

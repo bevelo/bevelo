@@ -5,8 +5,8 @@
 // uses `TreeGrid` from its wrapper; this file is for the host that places the
 // pieces itself.
 //
-// The exported names and tags are the generated surface's: `TreeGridRoot`,
-// `TreeGridCaption`, `TreeGridHead` and `TreeGridBody`. The tags come from the
+// The exported names and tags are the generated surface's: `TreeGridRootPart`,
+// `TreeGridCaptionPart`, `TreeGridHeadPart` and `TreeGridBodyPart`. The tags come from the
 // primitive's slots now, so the markup a part renders is the markup the composed
 // wrapper renders for the same part. The root routes props by
 // `treeGridPrimitive.optionNames`.
@@ -25,7 +25,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type TreeGridRootProps = HeadlessRootPropsOf<typeof treeGridPrimitive>;
+export type TreeGridRootPartProps = HeadlessRootPropsOf<typeof treeGridPrimitive>;
 
 const parts = createParts(treeGridPrimitive, {
   root: "table",
@@ -35,15 +35,15 @@ const parts = createParts(treeGridPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const TreeGridRoot = Object.assign(parts.Root, { displayName: "TreeGridRoot" }) as (
-  props: TreeGridRootProps,
+export const TreeGridRootPart = Object.assign(parts.Root, { displayName: "TreeGridRootPart" }) as (
+  props: TreeGridRootPartProps,
 ) => ReactNode;
 
 /** The `caption` part. */
-export const TreeGridCaption = parts.Caption;
+export const TreeGridCaptionPart = parts.Caption;
 
 /** The `head` part. */
-export const TreeGridHead = parts.Head;
+export const TreeGridHeadPart = parts.Head;
 
 /** The `body` part. */
-export const TreeGridBody = parts.Body;
+export const TreeGridBodyPart = parts.Body;

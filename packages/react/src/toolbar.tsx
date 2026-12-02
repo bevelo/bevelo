@@ -16,7 +16,7 @@ import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
-import { ToolbarRoot } from "./toolbar-parts";
+import { ToolbarRootPart } from "./toolbar-parts";
 
 // The headless path for a toolbar.
 //
@@ -174,7 +174,7 @@ function ToolbarCompound(props: ToolbarProps): ReactElement {
   );
   useControllerAttach(controller, controllerApi);
 
-  return createElement(ToolbarRoot, {
+  return createElement(ToolbarRootPart, {
     ...element,
     ...(orientation === undefined ? {} : { orientation }),
     ...(disabled === undefined ? {} : { disabled }),

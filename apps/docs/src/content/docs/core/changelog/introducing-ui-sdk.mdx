@@ -315,24 +315,24 @@ import {
 ```tsx
 import {
   Select,
-  SelectContent,
+  SelectContentPart,
   SelectItem,
-  SelectLabel,
+  SelectLabelPart,
   SelectTrigger,
-  SelectValue,
+  SelectValuePart,
 } from "@bevelo/solid/select"
 
 function Example() {
   return (
     <Select placeholder="Select a role">
-      <SelectLabel>Role</SelectLabel>
+      <SelectLabelPart>Role</SelectLabelPart>
       <SelectTrigger>
-        <SelectValue />
+        <SelectValuePart />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContentPart>
         <SelectItem value="viewer">Viewer</SelectItem>
         <SelectItem value="editor">Editor</SelectItem>
-      </SelectContent>
+      </SelectContentPart>
     </Select>
   )
 }

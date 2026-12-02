@@ -1,6 +1,6 @@
 // The composition surface for `Spinner` on Solid, on the headless primitive.
 //
-// `SpinnerRoot` creates the instance and publishes it; `SpinnerRing` reads it
+// `SpinnerRootPart` creates the instance and publishes it; `SpinnerRingPart` reads it
 // from context. The host owns both elements and their tags.
 //
 // It replaces the generated file: the generator reads `data-part` from the
@@ -18,12 +18,12 @@ import type { HeadlessRootPropsOf } from "./headless";
 const parts = createParts(spinnerPrimitive, { root: "span", ring: "span" });
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type SpinnerRootProps = HeadlessRootPropsOf<typeof spinnerPrimitive>;
+export type SpinnerRootPartProps = HeadlessRootPropsOf<typeof spinnerPrimitive>;
 
 /** The composition root: it creates the instance and renders the root part. */
-export function SpinnerRoot(props: SpinnerRootProps): JSX.Element {
+export function SpinnerRootPart(props: SpinnerRootPartProps): JSX.Element {
   return <parts.Root {...props} />;
 }
 
 /** The `ring` part. */
-export const SpinnerRing = parts.Ring;
+export const SpinnerRingPart = parts.Ring;

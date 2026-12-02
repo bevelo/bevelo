@@ -1,6 +1,6 @@
 // The composition surface for `SegmentedControl`, on the headless primitive.
 //
-// `SegmentedControlRoot` creates the instance and publishes it; every part reads
+// `SegmentedControlRootPart` creates the instance and publishes it; every part reads
 // it from context. The tags are the component's own: the group is a div and each
 // segment is a button. A repeated segment names its position with `index`.
 //
@@ -18,8 +18,8 @@ const parts = createParts(segmentedControlPrimitive, {
 });
 
 /** Props for the composition root: the component's props, plus children. */
-export type SegmentedControlRootProps = HeadlessRootPropsOf<typeof segmentedControlPrimitive>;
+export type SegmentedControlRootPartProps = HeadlessRootPropsOf<typeof segmentedControlPrimitive>;
 
-export const SegmentedControlRoot = parts.Root;
-export const SegmentedControlControl = parts.Control;
-export const SegmentedControlControlItem = parts.ControlItem;
+export const SegmentedControlRootPart = parts.Root;
+export const SegmentedControlControlPart = parts.Control;
+export const SegmentedControlControlItemPart = parts.ControlItem;

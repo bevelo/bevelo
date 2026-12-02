@@ -19,7 +19,7 @@ import { createParts } from "./headless";
 import type { HeadlessPartProps, HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type BreadcrumbRootProps = HeadlessRootPropsOf<typeof breadcrumbPrimitive>;
+export type BreadcrumbRootPartProps = HeadlessRootPropsOf<typeof breadcrumbPrimitive>;
 
 const parts = createParts(breadcrumbPrimitive, {
   ellipsis: {},
@@ -34,22 +34,22 @@ const parts = createParts(breadcrumbPrimitive, {
  * The composition root: it creates the instance and renders the element the
  * primitive describes as its root, with the host's children inside it.
  */
-export const BreadcrumbRoot = Object.assign(parts.Root, { displayName: "BreadcrumbRoot" });
+export const BreadcrumbRootPart = Object.assign(parts.Root, { displayName: "BreadcrumbRootPart" });
 
 /** The `item` part: one `<li>` of the trail, addressed by position. */
-export const BreadcrumbItem = parts.Item;
+export const BreadcrumbItemPart = parts.Item;
 
 /** The `link` part: a followed crumb, addressed by position. */
-export const BreadcrumbLink = parts.Link;
+export const BreadcrumbLinkPart = parts.Link;
 
 /** The `page` part: the current crumb, addressed by position. */
-export const BreadcrumbPage = parts.Page;
+export const BreadcrumbPagePart = parts.Page;
 
 /** The `text` part: a crumb without a link, addressed by position. */
-export const BreadcrumbText = parts.Text;
+export const BreadcrumbTextPart = parts.Text;
 
 /** The `separator` part: the decorative divider, addressed by position. */
-export const BreadcrumbSeparator = parts.Separator;
+export const BreadcrumbSeparatorPart = parts.Separator;
 
 /**
  * The `ellipsis` part: the gap marker, announced as nothing.
@@ -57,7 +57,7 @@ export const BreadcrumbSeparator = parts.Separator;
  * The gap's character is the component's own content, which a slot cannot carry,
  * so it is supplied here unless the host wrote its own.
  */
-export function BreadcrumbEllipsis(props: HeadlessPartProps): ReactNode {
+export function BreadcrumbEllipsisPart(props: HeadlessPartProps): ReactNode {
   return createElement(parts.Ellipsis, {
     ...props,
     children: props.children ?? "\u2026",

@@ -6,9 +6,9 @@
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { JSX } from "solid-js";
-import { ListboxIndicator, ListboxRoot } from "../src/listbox-parts";
-import { SelectButton, SelectOption, SelectRoot } from "../src/select-parts";
-import { ComboboxRoot, ComboboxTrigger } from "../src/combobox-parts";
+import { ListboxIndicatorPart, ListboxRootPart } from "../src/listbox-parts";
+import { SelectButtonPart, SelectOptionPart, SelectRootPart } from "../src/select-parts";
+import { ComboboxRootPart, ComboboxTriggerPart } from "../src/combobox-parts";
 
 let container: HTMLDivElement | undefined;
 let dispose: (() => void) | undefined;
@@ -35,9 +35,9 @@ const fruit = [
 describe("Solid listbox family parts", () => {
   it("renders the listbox root and an addressed indicator", () => {
     const view = renderView(() => (
-      <ListboxRoot options={fruit} indicator defaultValue="apple">
-        <ListboxIndicator index={0}>{"\u2713"}</ListboxIndicator>
-      </ListboxRoot>
+      <ListboxRootPart options={fruit} indicator defaultValue="apple">
+        <ListboxIndicatorPart index={0}>{"\u2713"}</ListboxIndicatorPart>
+      </ListboxRootPart>
     ));
     const root = view.firstElementChild as HTMLElement;
     expect(root.getAttribute("role")).toBe("listbox");
@@ -48,10 +48,10 @@ describe("Solid listbox family parts", () => {
 
   it("renders select parts with the primitive's tags and attributes", () => {
     const view = renderView(() => (
-      <SelectRoot options={fruit} indicator defaultValue="apple">
-        <SelectButton />
-        <SelectOption index={1} />
-      </SelectRoot>
+      <SelectRootPart options={fruit} indicator defaultValue="apple">
+        <SelectButtonPart />
+        <SelectOptionPart index={1} />
+      </SelectRootPart>
     ));
     const viewRoot = view.firstElementChild as HTMLElement;
     const trigger = viewRoot.querySelector("button");
@@ -64,9 +64,9 @@ describe("Solid listbox family parts", () => {
 
   it("renders a combobox part from context", () => {
     const view = renderView(() => (
-      <ComboboxRoot options={fruit} trigger>
-        <ComboboxTrigger />
-      </ComboboxRoot>
+      <ComboboxRootPart options={fruit} trigger>
+        <ComboboxTriggerPart />
+      </ComboboxRootPart>
     ));
     const trigger = view.querySelector('[data-part="trigger"]');
     expect(trigger?.tagName).toBe("BUTTON");

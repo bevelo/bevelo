@@ -24,7 +24,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";
 
 /** Props for the composition root: the whole component's options, plus children. */
-export type ImageRootProps = HeadlessRootProps<PrimitiveImageOptions> & {
+export type ImageRootPartProps = HeadlessRootProps<PrimitiveImageOptions> & {
   readonly children?: ReactNode;
 };
 
@@ -35,12 +35,12 @@ const parts = createParts(imagePrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const ImageRoot = parts.Root;
+export const ImageRootPart = parts.Root;
 
 export const {
-  Image: ImageSurface,
-  Fallback: ImageFallback,
-  Frame: ImageFrame,
+  Image: ImageSurfacePart,
+  Fallback: ImageFallbackPart,
+  Frame: ImageFramePart,
 } = parts;
 
 /** The `image` part. */

@@ -974,7 +974,7 @@ export function ComboboxTrigger({
   if (scope === null) {
     const content =
       typeof children === "function" ? children({ open: false, disabled: false }) : children;
-    return ComboboxParts.ComboboxTrigger({ children: content, onClick, ref, ...rest } as never);
+    return ComboboxParts.ComboboxTriggerPart({ children: content, onClick, ref, ...rest } as never);
   }
   const content =
     typeof children === "function"
@@ -1004,7 +1004,7 @@ export function ComboboxClear({
 }: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
   const scope = useContext(ComboboxCompoundScopeContext);
   if (scope === null) {
-    return ComboboxParts.ComboboxClear({ children, onClick, ...rest } as never);
+    return ComboboxParts.ComboboxClearPart({ children, onClick, ...rest } as never);
   }
   return createElement(
     "button",
@@ -1025,7 +1025,7 @@ export function ComboboxClear({
 export function ComboboxLabel(props: ComponentPropsWithoutRef<"label">): ReactNode {
   const scope = useContext(ComboboxCompoundScopeContext);
   if (scope === null) {
-    return ComboboxParts.ComboboxLabel(props as never);
+    return ComboboxParts.ComboboxLabelPart(props as never);
   }
   return createElement("span", { "data-part": "label", ...props });
 }
@@ -1050,7 +1050,7 @@ export function ComboboxStatus({
       typeof children === "function"
         ? children({ status: "idle", loading: false, count: 0, query: "", empty: false })
         : children;
-    return ComboboxParts.ComboboxStatus({ ...rest, children: content } as never);
+    return ComboboxParts.ComboboxStatusPart({ ...rest, children: content } as never);
   }
   const content =
     typeof children === "function"
@@ -1088,7 +1088,7 @@ export function ComboboxCreate({
   if (scope === null) {
     const content =
       typeof children === "function" ? children({ query: "", pending: false, error: undefined }) : children;
-    return ComboboxParts.ComboboxCreate({ ...rest, children: content } as never);
+    return ComboboxParts.ComboboxCreatePart({ ...rest, children: content } as never);
   }
   const trimmed = scope.query.trim();
   if (trimmed.length < minLength) return null;

@@ -735,7 +735,7 @@ export function createCommandController(): Controller<CommandApi> {
 export function CommandInput(props: ComponentPropsWithoutRef<"input">): ReactNode {
   const ctx = useContext(CommandInlineContext);
   if (ctx === null) {
-    return CommandParts.CommandInput(props as never);
+    return CommandParts.CommandInputPart(props as never);
   }
   const { onChange, ...rest } = props;
   return createElement("input", {
@@ -769,7 +769,7 @@ export function CommandList({
       typeof children === "function"
         ? children({ items: [], highlightedValue: undefined })
         : children;
-    return CommandParts.CommandList({ ...rest, children: content } as never);
+    return CommandParts.CommandListPart({ ...rest, children: content } as never);
   }
   const content =
     typeof children === "function"
@@ -798,7 +798,7 @@ export function CommandEmpty({
       typeof children === "function"
         ? children({ empty: false, loading: false, count: 0, query: "", status: "idle" })
         : children;
-    return CommandParts.CommandEmpty({ ...rest, children: content } as never);
+    return CommandParts.CommandEmptyPart({ ...rest, children: content } as never);
   }
   const anyRegisteredMatch =
     ctx.itemsRef.current.length > 0 &&
@@ -829,7 +829,7 @@ export function CommandEmpty({
 export function CommandGroupLabel(props: ComponentPropsWithoutRef<"div">): ReactNode {
   const ctx = useContext(CommandInlineContext);
   if (ctx === null) {
-    return CommandParts.CommandGroupLabel(props as never);
+    return CommandParts.CommandGroupLabelPart(props as never);
   }
   return createElement("div", { "data-part": "group-label", ...props });
 }
@@ -844,7 +844,7 @@ export function CommandItemIcon({
   const ctx = useContext(CommandInlineContext);
   const props = mirror ? { "data-mirror": "", ...rest } : rest;
   if (ctx === null) {
-    return CommandParts.CommandItemIcon(props as never);
+    return CommandParts.CommandItemIconPart(props as never);
   }
   return createElement("span", { "data-part": "item-icon", "aria-hidden": "true", ...props });
 }
@@ -1080,7 +1080,7 @@ export function CommandStatus({
       typeof children === "function"
         ? children({ loading: false, count: 0, query: "", empty: false, status: "idle" })
         : children;
-    return createElement(CommandParts.CommandStatus, { ...rest, children: content } as never);
+    return createElement(CommandParts.CommandStatusPart, { ...rest, children: content } as never);
   }
   const content =
     typeof children === "function"

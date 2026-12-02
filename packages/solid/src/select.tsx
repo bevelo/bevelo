@@ -398,19 +398,19 @@ export function Select(props: SelectProps): JSX.Element {
 }
 
 export {
-  SelectRoot,
-  SelectOption,
-  SelectIcon,
-  SelectLabel,
-  SelectIndicator,
-  SelectAll,
-  SelectInput,
-  SelectStatus,
-  SelectListbox,
-  SelectButton,
-  SelectValue,
-  SelectGroup,
-  SelectContent,
-  SelectClear,
+  SelectRootPart,
+  SelectOptionPart,
+  SelectIconPart,
+  SelectLabelPart,
+  SelectIndicatorPart,
+  SelectAllPart,
+  SelectInputPart,
+  SelectStatusPart,
+  SelectListboxPart,
+  SelectButtonPart,
+  SelectValuePart,
+  SelectGroupPart,
+  SelectContentPart,
+  SelectClearPart,
 } from "./select-parts";
-export type { SelectRootProps } from "./select-parts";
+export type { SelectRootPartProps } from "./select-parts";

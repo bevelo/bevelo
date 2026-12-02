@@ -6,7 +6,7 @@ import { act } from "react";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 import { Progress, ProgressLabel, ProgressTrack, ProgressValue } from "../src/progress";
-import { ProgressBar, ProgressRoot } from "../src/progress-parts";
+import { ProgressBarPart, ProgressRootPart } from "../src/progress-parts";
 
 let root: Root | undefined;
 
@@ -39,10 +39,10 @@ describe("Progress parts", () => {
 
   it("the root with parts renders each part the component describes", () => {
     const host = mount(
-      createElement(ProgressRoot, { value: 40, label: "Upload", showValue: true, showLabel: true },
+      createElement(ProgressRootPart, { value: 40, label: "Upload", showValue: true, showLabel: true },
         createElement(ProgressLabel, null),
         createElement(ProgressTrack, null),
-        createElement(ProgressBar, null),
+        createElement(ProgressBarPart, null),
         createElement(ProgressValue, null),
       ),
     );
@@ -55,8 +55,8 @@ describe("Progress parts", () => {
 
   it("a part keeps the component's own attributes", () => {
     const host = mount(
-      createElement(ProgressRoot, { value: 55 },
-        createElement(ProgressBar, { "data-testid": "bar" }),
+      createElement(ProgressRootPart, { value: 55 },
+        createElement(ProgressBarPart, { "data-testid": "bar" }),
       ),
     );
     const bar = host.querySelector('[data-part="bar"]') as HTMLElement;
@@ -69,7 +69,7 @@ describe("Progress parts", () => {
 
   it("a part is the tag the component chose, not a guess", () => {
     const host = mount(
-      createElement(ProgressRoot, { value: 55, showValue: true }, createElement(ProgressValue, null)),
+      createElement(ProgressRootPart, { value: 55, showValue: true }, createElement(ProgressValue, null)),
     );
     const value = host.querySelector('[data-part="value"]') as HTMLElement;
     expect(value).not.toBeNull();
@@ -81,7 +81,7 @@ describe("Progress parts", () => {
 
   it("throws a named error for a part the component does not render", () => {
     expect(() => {
-      mount(createElement(ProgressRoot, { value: 1 },
+      mount(createElement(ProgressRootPart, { value: 1 },
         createElement(ProgressLabel, null),
       ));
     }).not.toThrow();

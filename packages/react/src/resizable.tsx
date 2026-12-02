@@ -368,7 +368,7 @@ export function ResizablePanel(
   const { defaultSize: _d, minSize: _mn, maxSize: _mx, children, ...rest } = props;
   const ctx = useContext(ResizableCompoundContext);
   if (ctx === null) {
-    return ResizableParts.ResizablePanel({
+    return ResizableParts.ResizablePanelPart({
       ...rest,
       children: typeof children === "function" ? children({ size: 50, collapsed: false }) : children,
     } as never);

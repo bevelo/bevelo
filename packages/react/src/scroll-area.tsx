@@ -92,8 +92,8 @@ function hasScrollAreaCompound(node: ReactNode): boolean {
     node.type === ScrollAreaContent ||
     node.type === ScrollAreaScrollbar ||
     node.type === ScrollAreaCorner ||
-    node.type === ScrollAreaParts.ScrollAreaContent ||
-    node.type === ScrollAreaParts.ScrollAreaCorner
+    node.type === ScrollAreaParts.ScrollAreaContentPart ||
+    node.type === ScrollAreaParts.ScrollAreaCornerPart
   ) {
     return true;
   }
@@ -250,7 +250,7 @@ export function ScrollAreaContent(props: ScrollAreaPartProps): ReactNode {
   useAnnouncePart(ScrollAreaPartPresence);
   const ctx = useContext(ScrollAreaCompoundContext);
   if (ctx === null) {
-    return ScrollAreaParts.ScrollAreaContent(props as never);
+    return ScrollAreaParts.ScrollAreaContentPart(props as never);
   }
   const { render, children, ...rest } = props;
   return usePart(
@@ -306,7 +306,7 @@ export function ScrollAreaCorner(props: ScrollAreaPartProps): ReactNode {
   useAnnouncePart(ScrollAreaPartPresence);
   const ctx = useContext(ScrollAreaCompoundContext);
   if (ctx === null) {
-    return ScrollAreaParts.ScrollAreaCorner(props as never);
+    return ScrollAreaParts.ScrollAreaCornerPart(props as never);
   }
   const { render, children, ...rest } = props;
   return usePart(

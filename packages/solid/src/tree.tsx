@@ -193,5 +193,5 @@ export function Tree(props: TreeProps): JSX.Element {
   );
 }
 
-export { TreeIndicator, TreeLabel } from "./tree-parts";
-export type { TreeRootProps } from "./tree-parts";
+export { TreeIndicatorPart, TreeLabelPart } from "./tree-parts";
+export type { TreeRootPartProps } from "./tree-parts";

@@ -26,7 +26,7 @@ import { renderElement } from "./primitive";
 import type { RenderProp } from "./primitive";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type DialogRootProps = HeadlessRootPropsOf<typeof dialogPrimitive>;
+export type DialogRootPartProps = HeadlessRootPropsOf<typeof dialogPrimitive>;
 
 const DialogContext = createContext<HeadlessHandle<PrimitiveOptions, unknown, unknown> | null>(
   null,
@@ -37,7 +37,7 @@ const optionNames = new Set<string>(dialogPrimitive.optionNames);
 function rootHandle(name: string): HeadlessHandle<PrimitiveOptions, unknown, unknown> {
   const handle = useContext(DialogContext);
   if (handle === null) {
-    throw new Error(`<${name}> must be rendered inside <DialogRoot>.`);
+    throw new Error(`<${name}> must be rendered inside <DialogRootPart>.`);
   }
   return handle;
 }
@@ -50,8 +50,8 @@ function rootHandle(name: string): HeadlessHandle<PrimitiveOptions, unknown, unk
  * carries the role, the ids, the state hooks and the family's listeners, and a
  * host that wrote only parts would get them nowhere.
  */
-export function DialogRoot(props: DialogRootProps): ReactNode {
-  const { children, render, handle: _handle, ...rest } = props as DialogRootProps & {
+export function DialogRootPart(props: DialogRootPartProps): ReactNode {
+  const { children, render, handle: _handle, ...rest } = props as DialogRootPartProps & {
     render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
     handle?: unknown;
   };
@@ -77,11 +77,11 @@ export function DialogRoot(props: DialogRootProps): ReactNode {
   });
   return createElement(DialogContext.Provider, { value: handle }, panel);
 }
-DialogRoot.displayName = "DialogRoot";
+DialogRootPart.displayName = "DialogRootPart";
 
 /** The `title` part: a heading the host places, with the primitive's hooks. */
-export function DialogTitle(props: Record<string, unknown>): ReactNode {
-  const handle = rootHandle("DialogTitle");
+export function DialogTitlePart(props: Record<string, unknown>): ReactNode {
+  const handle = rootHandle("DialogTitlePart");
   const { children, render, ...rest } = props as {
     children?: ReactNode;
     render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
@@ -97,11 +97,11 @@ export function DialogTitle(props: Record<string, unknown>): ReactNode {
   const fallback = { ...rest, children: content } as Record<string, unknown>;
   return renderElement("div", fallback as never, render as never, handle.state as never);
 }
-DialogTitle.displayName = "DialogTitle";
+DialogTitlePart.displayName = "DialogTitlePart";
 
 /** The `description` part: the supporting paragraph, wired by the primitive. */
-export function DialogDescription(props: Record<string, unknown>): ReactNode {
-  const handle = rootHandle("DialogDescription");
+export function DialogDescriptionPart(props: Record<string, unknown>): ReactNode {
+  const handle = rootHandle("DialogDescriptionPart");
   const { children, render, ...rest } = props as {
     children?: ReactNode;
     render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
@@ -116,4 +116,4 @@ export function DialogDescription(props: Record<string, unknown>): ReactNode {
   const fallback = { ...rest, children: content } as Record<string, unknown>;
   return renderElement("div", fallback as never, render as never, handle.state as never);
 }
-DialogDescription.displayName = "DialogDescription";
+DialogDescriptionPart.displayName = "DialogDescriptionPart";

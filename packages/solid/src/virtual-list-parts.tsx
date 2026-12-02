@@ -1,10 +1,10 @@
 // The composition surface for `VirtualList` on Solid, on the headless adapter.
 //
-// `VirtualListRoot` creates the instance and provides it; each part renders the
+// `VirtualListRootPart` creates the instance and provides it; each part renders the
 // primitive's own attributes onto the host's element through `createParts`. A host
 // that wants the kit's whole element uses `VirtualList` from its wrapper.
 //
-// `VirtualListRows` is the collection half of composition: it reads the window
+// `VirtualListRowsPart` is the collection half of composition: it reads the window
 // from the instance and renders one row part per visible index. Row content is a
 // prop of Rows, not a primitive option; the primitive only decides which rows
 // exist and how they are positioned.
@@ -25,7 +25,7 @@ import { createParts, usePart } from "./headless";
 import type { HeadlessHandle, HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type VirtualListRootProps = HeadlessRootPropsOf<typeof virtualListPrimitive>;
+export type VirtualListRootPartProps = HeadlessRootPropsOf<typeof virtualListPrimitive>;
 
 const parts = createParts(virtualListPrimitive, {
   root: "div",
@@ -36,7 +36,7 @@ const parts = createParts(virtualListPrimitive, {
  * The composition root: it creates the instance and renders the element the
  * primitive describes as its root, with the host's children inside it.
  */
-export const VirtualListRoot = parts.Root;
+export const VirtualListRootPart = parts.Root;
 
 type VirtualListHandle = HeadlessHandle<
   PrimitiveVirtualListOptions,
@@ -58,13 +58,13 @@ function VirtualListRow(props: {
   );
 }
 
-export interface VirtualListRowsProps {
+export interface VirtualListRowsPartProps {
   /** Row content, by data index. */
   readonly renderRow?: (index: number) => JSX.Element;
 }
 
 /** The visible rows inside a composition root. */
-export function VirtualListRows(props: VirtualListRowsProps): JSX.Element {
+export function VirtualListRowsPart(props: VirtualListRowsPartProps): JSX.Element {
   const handle = parts.useHandle() as VirtualListHandle;
   const indexes = createMemo(() => {
     handle.revision();
@@ -88,4 +88,4 @@ export function VirtualListRows(props: VirtualListRowsProps): JSX.Element {
 }
 
 /** The `spacer` part: the element that reserves the data set's height. */
-export const VirtualListSpacer = parts.Spacer;
+export const VirtualListSpacerPart = parts.Spacer;

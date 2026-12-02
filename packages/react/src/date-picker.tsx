@@ -1227,7 +1227,7 @@ export function DatePickerHint({
 }): ReactNode {
   const scope = useContext(DatePickerCompoundContext);
   if (scope === null) {
-    return DatePickerParts.DatePickerHint({
+    return DatePickerParts.DatePickerHintPart({
       children: typeof children === "function" ? children({ example: "" }) : children,
       ...rest,
     } as never);
@@ -1266,7 +1266,7 @@ export function DatePickerClear({
 }: ComponentPropsWithoutRef<"button">): ReactNode {
   const scope = useContext(DatePickerCompoundContext);
   if (scope === null) {
-    return DatePickerParts.DatePickerClear({ children, onClick, ...rest } as never);
+    return DatePickerParts.DatePickerClearPart({ children, onClick, ...rest } as never);
   }
   return createElement(
     "button",
@@ -1299,7 +1299,7 @@ export function DatePickerPreset({
 }): ReactNode {
   const scope = useContext(DatePickerCompoundContext);
   if (scope === null) {
-    return DatePickerParts.DatePickerPreset({ value, children, onClick, ...rest } as never);
+    return DatePickerParts.DatePickerPresetPart({ value, children, onClick, ...rest } as never);
   }
   let selected = false;
   if (Array.isArray(value)) {

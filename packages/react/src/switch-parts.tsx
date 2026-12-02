@@ -16,17 +16,17 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type SwitchRootProps = HeadlessRootPropsOf<typeof switchPrimitive>;
+export type SwitchRootPartProps = HeadlessRootPropsOf<typeof switchPrimitive>;
 
 const parts = createParts(switchPrimitive, {
   root: "div",
   thumb: "span",
 });
 
-export const SwitchRoot = parts.Root;
+export const SwitchRootPart = parts.Root;
 
 export const {
-  Thumb: SwitchThumb,
+  Thumb: SwitchThumbPart,
 } = parts;
 
 /** The `thumb` part. */

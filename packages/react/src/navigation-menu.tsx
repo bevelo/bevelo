@@ -444,7 +444,7 @@ export function NavigationMenuItem({
 }: ComponentPropsWithoutRef<"li"> & { readonly value?: string | undefined }): ReactNode {
   const scope = useContext(NavCompoundContext);
   if (scope === null) {
-    return NavigationParts.NavigationMenuItem({ children, ...rest } as never);
+    return NavigationParts.NavigationMenuItemPart({ children, ...rest } as never);
   }
   const index =
     value !== undefined
@@ -578,7 +578,7 @@ export function NavigationMenuViewport(
       boundary: _boundary,
       ...rest
     } = props;
-    return NavigationParts.NavigationMenuViewport(rest as never);
+    return NavigationParts.NavigationMenuViewportPart(rest as never);
   }
   return createElement(NavViewport, { ...props, scope, host: true });
 }

@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type SkeletonRootProps = HeadlessRootPropsOf<typeof skeletonPrimitive>;
+export type SkeletonRootPartProps = HeadlessRootPropsOf<typeof skeletonPrimitive>;
 
 const parts = createParts(skeletonPrimitive, {
   root: "div",
@@ -24,11 +24,11 @@ const parts = createParts(skeletonPrimitive, {
   line: "span",
 });
 
-export const SkeletonRoot = parts.Root;
+export const SkeletonRootPart = parts.Root;
 
 export const {
-  Skeleton: SkeletonSurface,
-  Line: SkeletonLine,
+  Skeleton: SkeletonSurfacePart,
+  Line: SkeletonLinePart,
 } = parts;
 
 /** The `skeleton` part. */

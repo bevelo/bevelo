@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type PaginationRootProps = HeadlessRootPropsOf<typeof paginationPrimitive>;
+export type PaginationRootPartProps = HeadlessRootPropsOf<typeof paginationPrimitive>;
 
 const parts = createParts(paginationPrimitive, {
   root: "div",
@@ -26,13 +26,13 @@ const parts = createParts(paginationPrimitive, {
   last: "button",
 });
 
-export const PaginationRoot = parts.Root;
+export const PaginationRootPart = parts.Root;
 
 export const {
-  First: PaginationFirst,
-  Previous: PaginationPrevious,
-  Next: PaginationNext,
-  Last: PaginationLast,
+  First: PaginationFirstPart,
+  Previous: PaginationPreviousPart,
+  Next: PaginationNextPart,
+  Last: PaginationLastPart,
 } = parts;
 
 /** The `first` part. */

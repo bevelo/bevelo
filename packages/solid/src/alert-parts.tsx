@@ -25,7 +25,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootProps } from "./headless";
 
 /** Props for the composition root: the whole component's options, plus children. */
-export type AlertRootProps = HeadlessRootProps<PrimitiveAlertOptions> & {
+export type AlertRootPartProps = HeadlessRootProps<PrimitiveAlertOptions> & {
   readonly children?: JSX.Element;
 };
 
@@ -37,13 +37,13 @@ const parts = createParts(alertPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const AlertRoot = parts.Root;
+export const AlertRootPart = parts.Root;
 
 export const {
-  Close: AlertClose,
-  Title: AlertTitle,
-  Description: AlertDescription,
-  Icon: AlertIcon,
+  Close: AlertClosePart,
+  Title: AlertTitlePart,
+  Description: AlertDescriptionPart,
+  Icon: AlertIconPart,
 } = parts;
 /** The `close` part. */
 /** The `title` part. */

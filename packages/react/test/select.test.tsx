@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Select, SelectTrigger, SelectContent, SelectValue } from "../src/select";
-import { SelectListbox, SelectOption, SelectRoot } from "../src/select-parts";
+import { SelectListboxPart, SelectOptionPart, SelectRootPart } from "../src/select-parts";
 import type { ListboxOption } from "@bevelo/core";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -309,24 +309,24 @@ describe("React Select", () => {
     expect(trigger.getAttribute("aria-required")).toBe("true");
   });
 
-  it("supports typed SelectRoot + SelectContent composition and moves highlight without re-rendering options", () => {
+  it("supports typed SelectRootPart + SelectContent composition and moves highlight without re-rendering options", () => {
     let renders = 0;
     const view = render(
-      <SelectRoot options={fruit} label="Fruit" data-testid="composed-select">
+      <SelectRootPart options={fruit} label="Fruit" data-testid="composed-select">
         <SelectTrigger>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectListbox>
+          <SelectListboxPart>
             {fruit.map((item, index) => (
-              <SelectOption key={item.value} index={index} render={(props) => {
+              <SelectOptionPart key={item.value} index={index} render={(props) => {
                 renders += 1;
                 return <div {...props}>{item.label}</div>;
               }} />
             ))}
-          </SelectListbox>
+          </SelectListboxPart>
         </SelectContent>
-      </SelectRoot>,
+      </SelectRootPart>,
     );
 
     const root = view.container.querySelector('[data-testid="composed-select"]');

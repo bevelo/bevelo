@@ -62,7 +62,7 @@ export const Sidebar = defineComponent({
   },
 });
 
-export { SidebarRoot, SidebarSurface, SidebarNav } from "./sidebar-parts";
+export { SidebarRootPart, SidebarSurfacePart, SidebarNavPart } from "./sidebar-parts";
 
 /** Props for `Sidebar`. */
 export type SidebarProps = InstanceType<typeof Sidebar>["$props"];

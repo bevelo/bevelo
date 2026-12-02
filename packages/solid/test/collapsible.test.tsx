@@ -8,10 +8,10 @@ import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   Collapsible,
-  CollapsiblePanel,
-  CollapsibleRoot,
-  CollapsibleSurface,
-  CollapsibleTrigger,
+  CollapsiblePanelPart,
+  CollapsibleRootPart,
+  CollapsibleSurfacePart,
+  CollapsibleTriggerPart,
 } from "../src/collapsible";
 
 let container: HTMLDivElement | undefined;
@@ -219,10 +219,10 @@ describe("Collapsible", () => {
 describe("Collapsible composition", () => {
   it("the composition root renders the parts the primitive describes", () => {
     const host = renderView(() => (
-      <CollapsibleRoot id="more" defaultOpen>
-        <CollapsibleTrigger>More</CollapsibleTrigger>
-        <CollapsiblePanel>Body</CollapsiblePanel>
-      </CollapsibleRoot>
+      <CollapsibleRootPart id="more" defaultOpen>
+        <CollapsibleTriggerPart>More</CollapsibleTriggerPart>
+        <CollapsiblePanelPart>Body</CollapsiblePanelPart>
+      </CollapsibleRootPart>
     ));
     expect(rootElement(host).getAttribute("data-state")).toBe("open");
     const trigger = triggerOf(host);
@@ -235,10 +235,10 @@ describe("Collapsible composition", () => {
   it("a composed trigger toggles the shared instance", () => {
     const onOpenChange = vi.fn();
     const host = renderView(() => (
-      <CollapsibleRoot label="More" onOpenChange={onOpenChange}>
-        <CollapsibleTrigger>More</CollapsibleTrigger>
-        <CollapsiblePanel>Body</CollapsiblePanel>
-      </CollapsibleRoot>
+      <CollapsibleRootPart label="More" onOpenChange={onOpenChange}>
+        <CollapsibleTriggerPart>More</CollapsibleTriggerPart>
+        <CollapsiblePanelPart>Body</CollapsiblePanelPart>
+      </CollapsibleRootPart>
     ));
     expect(panelOf(host)).toBeNull();
     triggerOf(host).click();
@@ -248,9 +248,9 @@ describe("Collapsible composition", () => {
 
   it("the surface part is the same element as the root", () => {
     const host = renderView(() => (
-      <CollapsibleRoot id="more">
-        <CollapsibleSurface>content</CollapsibleSurface>
-      </CollapsibleRoot>
+      <CollapsibleRootPart id="more">
+        <CollapsibleSurfacePart>content</CollapsibleSurfacePart>
+      </CollapsibleRootPart>
     ));
     const surface = host.querySelector<HTMLElement>('[data-part="collapsible"]');
     expect(surface).not.toBeNull();
@@ -261,11 +261,11 @@ describe("Collapsible composition", () => {
     let error: unknown;
     try {
       renderView(() => (
-        <CollapsibleRoot label="More">
-          <CollapsibleSurface index={0} />
-          <CollapsibleTrigger index={0} />
-          <CollapsiblePanel index={0} />
-        </CollapsibleRoot>
+        <CollapsibleRootPart label="More">
+          <CollapsibleSurfacePart index={0} />
+          <CollapsibleTriggerPart index={0} />
+          <CollapsiblePanelPart index={0} />
+        </CollapsibleRootPart>
       ));
     } catch (caught) {
       error = caught;

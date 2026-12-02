@@ -11,7 +11,7 @@
 //
 // What this surface does not reproduce is content the view-based component
 // rendered for a part — the close button's ×. The kernel has no content slot
-// (plan W1-14), so a composed `SheetClose` renders the host's children only; the
+//, so a composed `SheetClosePart` renders the host's children only; the
 // wrapper keeps the ×.
 //
 // This file is hand-written rather than generated: the generator emits a surface
@@ -29,7 +29,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's options, plus children. */
-export type SheetRootProps = HeadlessRootPropsOf<typeof sheetPrimitive> & {
+export type SheetRootPartProps = HeadlessRootPropsOf<typeof sheetPrimitive> & {
   readonly children?: JSX.Element;
 };
 
@@ -41,9 +41,9 @@ const parts = createParts(sheetPrimitive, {
 });
 
 /** The composition root: it creates the instance and renders the root part. */
-export const SheetRoot = parts.Root;
+export const SheetRootPart = parts.Root;
 
-export const { Body: SheetBody, Handle: SheetHandle, Close: SheetClose } = parts;
+export const { Body: SheetBodyPart, Handle: SheetHandlePart, Close: SheetClosePart } = parts;
 
 /** The `body` part. */
 /** The `handle` part. */

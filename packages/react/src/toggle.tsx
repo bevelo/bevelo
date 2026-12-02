@@ -21,7 +21,7 @@ import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
 import { ToggleGroupScopeContext } from "./compound-helpers";
 import type { ToggleGroupScope } from "./compound-helpers";
-import { ToggleIcon as TogglePartsIcon } from "./toggle-parts";
+import { ToggleIconPart as TogglePartsIcon } from "./toggle-parts";
 
 /** The props a toggle takes. */
 export type ToggleProps = {

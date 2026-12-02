@@ -333,5 +333,5 @@ export function TreeGrid(props: TreeGridProps): JSX.Element {
   );
 }
 
-export { TreeGridRoot, TreeGridCaption, TreeGridHead, TreeGridBody } from "./tree-grid-parts";
-export type { TreeGridRootProps } from "./tree-grid-parts";
+export { TreeGridRootPart, TreeGridCaptionPart, TreeGridHeadPart, TreeGridBodyPart } from "./tree-grid-parts";
+export type { TreeGridRootPartProps } from "./tree-grid-parts";

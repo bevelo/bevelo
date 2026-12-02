@@ -16,17 +16,17 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type ContextMenuRootProps = HeadlessRootPropsOf<typeof contextMenuPrimitive>;
+export type ContextMenuRootPartProps = HeadlessRootPropsOf<typeof contextMenuPrimitive>;
 
 const parts = createParts(contextMenuPrimitive, {
   root: { tag: "div", portal: true },
   anchor: "span",
 });
 
-export const ContextMenuRoot = parts.Root;
+export const ContextMenuRootPart = parts.Root;
 
 export const {
-  Anchor: ContextMenuAnchor,
+  Anchor: ContextMenuAnchorPart,
 } = parts;
 
 /** The `anchor` part. */

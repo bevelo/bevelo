@@ -89,5 +89,5 @@ export function Toggle(props: ToggleProps): JSX.Element {
   })) as JSX.Element;
 }
 
-export { ToggleRoot, ToggleSurface, ToggleIcon } from "./toggle-parts";
-export type { ToggleRootProps } from "./toggle-parts";
+export { ToggleRootPart, ToggleSurfacePart, ToggleIconPart } from "./toggle-parts";
+export type { ToggleRootPartProps } from "./toggle-parts";

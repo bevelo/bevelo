@@ -32,12 +32,12 @@ function mount(node: React.ReactElement): HTMLElement {
 
 describe("generated composition surfaces", () => {
   it("Meter parts render the parts the component describes", () => {
-    const { MeterRoot, MeterTrack, MeterBar, MeterLabel } = MeterParts;
+    const { MeterRootPart, MeterTrackPart, MeterBarPart, MeterLabelPart } = MeterParts;
     const host = mount(
-      createElement(MeterRoot as never, { value: 30, min: 0, max: 100, label: "Disk", showLabel: true },
-        createElement(MeterLabel as never, null),
-        createElement(MeterTrack as never, null),
-        createElement(MeterBar as never, null),
+      createElement(MeterRootPart as never, { value: 30, min: 0, max: 100, label: "Disk", showLabel: true },
+        createElement(MeterLabelPart as never, null),
+        createElement(MeterTrackPart as never, null),
+        createElement(MeterBarPart as never, null),
       ),
     );
     expect(host.querySelector('[data-part="track"]')).not.toBeNull();
@@ -45,32 +45,32 @@ describe("generated composition surfaces", () => {
   });
 
   it("Skeleton parts render the line the component describes", () => {
-    const { SkeletonRoot, SkeletonLine } = SkeletonParts;
+    const { SkeletonRootPart, SkeletonLinePart } = SkeletonParts;
     const host = mount(
-      createElement(SkeletonRoot as never, { lines: 2 } as never,
-        createElement(SkeletonLine as never, null),
+      createElement(SkeletonRootPart as never, { lines: 2 } as never,
+        createElement(SkeletonLinePart as never, null),
       ),
     );
     expect(host.querySelector('[data-part="line"]')).not.toBeNull();
   });
 
   it("Steps parts render each step", () => {
-    const { StepsRoot, StepsStep, StepsLabel } = StepsParts;
+    const { StepsRootPart, StepsStepPart, StepsLabelPart } = StepsParts;
     const host = mount(
-      createElement(StepsRoot as never, {
+      createElement(StepsRootPart as never, {
         current: "a",
         items: [{ id: "a", label: "One" }, { id: "b", label: "Two" }],
-      } as never, createElement(StepsStep as never, { index: 0 } as never, createElement(StepsLabel as never, null))),
+      } as never, createElement(StepsStepPart as never, { index: 0 } as never, createElement(StepsLabelPart as never, null))),
     );
     expect(host.querySelector('[data-part="step"]')).not.toBeNull();
   });
 
   it("Timeline parts render each item", () => {
-    const { TimelineRoot, TimelineItem, TimelineTitle } = TimelineParts;
+    const { TimelineRootPart, TimelineItemPart, TimelineTitlePart } = TimelineParts;
     const host = mount(
-      createElement(TimelineRoot as never, {
+      createElement(TimelineRootPart as never, {
         items: [{ id: "a", title: "Deployed" }],
-      } as never, createElement(TimelineItem as never, { index: 0 } as never, createElement(TimelineTitle as never, null))),
+      } as never, createElement(TimelineItemPart as never, { index: 0 } as never, createElement(TimelineTitlePart as never, null))),
     );
     expect(host.querySelector('[data-part="item"]')).not.toBeNull();
   });

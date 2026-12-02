@@ -8,7 +8,7 @@ import {
   NumberInputIncrement,
 } from "@bevelo/react/number-input"
 import { Toolbar } from "@bevelo/react/toolbar";
-import { ToolbarInput, ToolbarSeparator } from "@bevelo/react/toolbar/parts";
+import { ToolbarInputPart, ToolbarSeparatorPart } from "@bevelo/react/toolbar/parts";
 import { MinusIcon, PlusIcon } from "lucide-react"
 
 function Example() {
@@ -19,7 +19,7 @@ function Example() {
           <NumberInputDecrement aria-label="Decrease font size">
             <MinusIcon aria-hidden="true" />
           </NumberInputDecrement>
-          <ToolbarInput
+          <ToolbarInputPart
             render={<NumberInputControl aria-label="Font size" />}
           />
           <NumberInputIncrement aria-label="Increase font size">
@@ -27,8 +27,8 @@ function Example() {
           </NumberInputIncrement>
         </NumberInputGroup>
       </NumberInput>
-      <ToolbarSeparator />
-      <ToolbarInput aria-label="Find" placeholder="Find…" />
+      <ToolbarSeparatorPart />
+      <ToolbarInputPart aria-label="Find" placeholder="Find…" />
     </Toolbar>
   )
 }

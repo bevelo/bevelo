@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type CommandRootProps = HeadlessRootPropsOf<typeof commandPrimitive>;
+export type CommandRootPartProps = HeadlessRootPropsOf<typeof commandPrimitive>;
 
 const parts = createParts(commandPrimitive, {
   root: "div",
@@ -32,19 +32,19 @@ const parts = createParts(commandPrimitive, {
   empty: "div",
 });
 
-export const CommandRoot = parts.Root;
+export const CommandRootPart = parts.Root;
 
 export const {
-  Panel: CommandPanel,
-  Input: CommandInput,
-  Status: CommandStatus,
-  List: CommandList,
-  GroupLabel: CommandGroupLabel,
-  Option: CommandOption,
-  ItemIcon: CommandItemIcon,
-  OptionLabel: CommandOptionLabel,
-  OptionShortcut: CommandOptionShortcut,
-  Empty: CommandEmpty,
+  Panel: CommandPanelPart,
+  Input: CommandInputPart,
+  Status: CommandStatusPart,
+  List: CommandListPart,
+  GroupLabel: CommandGroupLabelPart,
+  Option: CommandOptionPart,
+  ItemIcon: CommandItemIconPart,
+  OptionLabel: CommandOptionLabelPart,
+  OptionShortcut: CommandOptionShortcutPart,
+  Empty: CommandEmptyPart,
 } = parts;
 
 /** The `panel` part. */

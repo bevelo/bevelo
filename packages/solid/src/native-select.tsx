@@ -162,4 +162,4 @@ export function NativeSelect(props: NativeSelectProps): JSX.Element {
   );
 }
 
-export { NativeSelectRoot, NativeSelectIcon } from "./native-select-parts";
+export { NativeSelectRootPart, NativeSelectIconPart } from "./native-select-parts";

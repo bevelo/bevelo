@@ -16,7 +16,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type CalendarRootProps = HeadlessRootPropsOf<typeof calendarPrimitive>;
+export type CalendarRootPartProps = HeadlessRootPropsOf<typeof calendarPrimitive>;
 
 const parts = createParts(calendarPrimitive, {
   root: "div",
@@ -29,16 +29,16 @@ const parts = createParts(calendarPrimitive, {
   day: "div",
 });
 
-export const CalendarRoot = parts.Root;
+export const CalendarRootPart = parts.Root;
 
 export const {
-  Grid: CalendarGrid,
-  Previous: CalendarPrevious,
-  Next: CalendarNext,
-  Heading: CalendarHeading,
-  Month: CalendarMonth,
-  Year: CalendarYear,
-  Day: CalendarDay,
+  Grid: CalendarGridPart,
+  Previous: CalendarPreviousPart,
+  Next: CalendarNextPart,
+  Heading: CalendarHeadingPart,
+  Month: CalendarMonthPart,
+  Year: CalendarYearPart,
+  Day: CalendarDayPart,
 } = parts;
 
 /** The `grid` part. */

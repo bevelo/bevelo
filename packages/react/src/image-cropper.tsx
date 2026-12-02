@@ -204,7 +204,7 @@ export function ImageCropperGrid(
 ): ReactNode {
   const ctx = useContext(ImageCropperCompoundContext);
   if (ctx === null) {
-    return ImageCropperParts.ImageCropperGrid(props as never);
+    return ImageCropperParts.ImageCropperGridPart(props as never);
   }
   const { render: _render, ...rest } = props;
   return createElement("div", {
@@ -224,7 +224,7 @@ export function ImageCropperHandle(
 ): ReactNode {
   const ctx = useContext(ImageCropperCompoundContext);
   if (ctx === null) {
-    return ImageCropperParts.ImageCropperHandle(props as never);
+    return ImageCropperParts.ImageCropperHandlePart(props as never);
   }
   const { index: _index, position, render: _render, ...rest } = props;
   return createElement("div", {

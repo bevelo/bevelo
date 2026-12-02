@@ -16,17 +16,17 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
-export type NativeSelectRootProps = HeadlessRootPropsOf<typeof nativeSelectPrimitive>;
+export type NativeSelectRootPartProps = HeadlessRootPropsOf<typeof nativeSelectPrimitive>;
 
 const parts = createParts(nativeSelectPrimitive, {
   root: "div",
   icon: "span",
 });
 
-export const NativeSelectRoot = parts.Root;
+export const NativeSelectRootPart = parts.Root;
 
 export const {
-  Icon: NativeSelectIcon,
+  Icon: NativeSelectIconPart,
 } = parts;
 
 /** The `icon` part. */

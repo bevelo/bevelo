@@ -69,12 +69,12 @@ export const Card = defineComponent({
 });
 
 export {
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardRoot,
-  CardTitle,
+  CardActionPart,
+  CardContentPart,
+  CardDescriptionPart,
+  CardFooterPart,
+  CardRootPart,
+  CardTitlePart,
 } from "./card-parts";
 
 /** Props for `Card`. */
