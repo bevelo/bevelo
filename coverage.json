@@ -59,10 +59,10 @@
       "lines": 97
     },
     "@bevelo/react": {
-      "statements": 84,
-      "branches": 76,
-      "functions": 86,
-      "lines": 84
+      "statements": 57,
+      "branches": 48,
+      "functions": 51,
+      "lines": 60
     },
     "@bevelo/shortcuts": {
       "statements": 91,
@@ -101,10 +101,10 @@
       "lines": 82
     },
     "@bevelo/web": {
-      "statements": 94,
-      "branches": 80,
-      "functions": 95,
-      "lines": 95
+      "statements": 86,
+      "branches": 68,
+      "functions": 82,
+      "lines": 89
     },
     "@bevelo/runtime": {
       "statements": 90,
