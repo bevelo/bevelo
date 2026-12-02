@@ -11,6 +11,8 @@
       {
         /** The mark between two groups of cells. */
         separator?: string | Snippet | undefined;
+        /** The id of a form elsewhere in the page that the hidden carrier joins. */
+        form?: string | undefined;
       },
       HTMLDivElement
     > {}
@@ -26,7 +28,7 @@
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import HiddenInput from "./hidden-input.svelte";
 
-  let { value = $bindable(), separator = "–", ...rest }: OtpInputProps = $props();
+  let { value = $bindable(), separator = "–", form, ...rest }: OtpInputProps = $props();
 
   const split = $derived(splitOptions(otpInputPrimitive, rest));
   const _uid = $props.id();
@@ -89,6 +91,6 @@
         {@render cell(index)}
       {/each}
     {/if}
-    <HiddenInput part={input} {handle} />
+    <HiddenInput part={input} {handle} extra={form === undefined ? undefined : { form }} />
   </svelte:element>
 {/if}

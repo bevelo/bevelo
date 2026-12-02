@@ -18,6 +18,15 @@ OTPInput is a one-time code entered in a row of single-character cells that beha
 
 The cells are presentation: focus, typing, paste and Backspace are the group's. A paste of the whole code spreads across the cells; Backspace in an empty cell walks back to the previous one; arrow keys move between cells. `readOnly` keeps the code visible but refuses edits; `disabled` takes the group out of the tab order.
 
+## Forms
+
+`<bevelo-otp-input>` is form-associated: it submits the code under its own `name`, and its `form` attribute joins it to a form elsewhere in the page, by the form's id.
+
+```html
+<form id="verify"></form>
+<bevelo-otp-input name="code" form="verify" length="6"></bevelo-otp-input>
+```
+
 ## Keyboard
 
 <ComponentTable component="otp-input" />

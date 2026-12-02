@@ -30,6 +30,8 @@ export const OtpInput = defineComponent({
   name: "OtpInput",
   inheritAttrs: false,
   props: {
+    /** The id of a form elsewhere in the page that the hidden carrier joins. */
+    form: { type: String, required: false },
     ...schema.props,
     value: { type: String, required: false },
     length: { type: Number, default: 6 },
@@ -80,7 +82,7 @@ export const OtpInput = defineComponent({
       const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
         ...(content as never[]),
-        hiddenInputPart(handle, "input"),
+        hiddenInputPart(handle, "input", undefined, props.form === undefined ? undefined : { form: props.form }),
       ]);
     };
   },
