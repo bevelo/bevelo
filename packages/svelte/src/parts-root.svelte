@@ -7,13 +7,15 @@
   // on it through `partProps` — there is no detached description and no
   // projection. The host's `children` snippet carries the parts: Svelte 5
   // context flows through the render tree, so a part inside the snippet still
-  // resolves the instance this root provides.
+  // resolves the instance this root provides. The root part's binding (the
+  // DOM effects a primitive declares, such as a sortable's input and
+  // measurement) attaches to the element through `bindPartAction`.
   //
   // @experimental — may change in any minor release.
   import { setContext } from "svelte";
   import type { Snippet } from "svelte";
   import type { PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte.js";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     factory,
@@ -63,7 +65,11 @@
 {#if portalled}
   {#if children}{@render children()}{/if}
 {:else if root}
-  <svelte:element this={as ?? root.tag} {...partProps(root, domProps)}>
+  <svelte:element
+    this={as ?? root.tag}
+    use:bindPartAction={{ handle, name: "root", revision: handle.revision }}
+    {...partProps(root, domProps)}
+  >
     {#if children}{@render children()}{/if}
   </svelte:element>
 {/if}

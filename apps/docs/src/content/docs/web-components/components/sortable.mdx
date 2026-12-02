@@ -20,6 +20,25 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 `gapDurationMs` tunes the settle animation; `reducedMotion` flattens it for users who prefer less movement.
 
+## Drag Handles
+
+Mark an element inside a row's content `data-part="handle"`. The element writes the handle's attributes onto it (`data-handle-for`, `aria-hidden`), and with `handleOnly` set only the handle starts a pointer drag. The row itself keeps focus and the keyboard.
+
+```ts
+const list = document.createElement("bevelo-sortable");
+list.label = "Sections";
+list.items = ["intro", "body"];
+list.handleOnly = true;
+list.innerHTML = `
+  <div><span data-part="handle">⠿</span>Intro</div>
+  <div><span data-part="handle">⠿</span>Body</div>`;
+document.body.append(list);
+```
+
+## Boards
+
+`<bevelo-strict-sortable-board>` moves rows between containers. Write the board as light DOM: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, an empty container's placeholder `data-empty-for`, and the instructions and live region `data-part="instructions"` and `data-part="announcer"`. Assign `containers`; the element writes each part's ARIA and state attributes onto the markup and dispatches `board-change` with the committed containers.
+
 ## Keyboard
 
 <ComponentTable component="sortable" />

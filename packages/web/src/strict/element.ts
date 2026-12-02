@@ -723,7 +723,30 @@ export function defineStrictElement<
       };
     }
 
+    // A part's ref binds it during `patch`, and a binding may notify the
+    // instance at once; that render waits for the running one to finish,
+    // because a nested `patch` would reconcile against stale children and
+    // append a second tree.
+    private rendering = false;
+    private renderAgain = false;
+
     renderNow(): void {
+      if (this.rendering) {
+        this.renderAgain = true;
+        return;
+      }
+      this.rendering = true;
+      try {
+        do {
+          this.renderAgain = false;
+          this.renderOnce();
+        } while (this.renderAgain);
+      } finally {
+        this.rendering = false;
+      }
+    }
+
+    private renderOnce(): void {
       if (this.inner === undefined) return;
       const tree = definition.compose(this.context());
       const hostChildren: unknown[] = [];

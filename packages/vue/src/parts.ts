@@ -16,7 +16,7 @@
 // @experimental — may change in any minor release.
 
 import { defineComponent, inject, provide } from "vue";
-import type { Component, InjectionKey } from "vue";
+import type { Component, InjectionKey, VNodeChild } from "vue";
 import type { PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
 import { renderPart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -95,7 +95,11 @@ export function createVuePartsRoot<Options extends PrimitiveOptions, State, Api>
 export function createVuePart<Options extends PrimitiveOptions, State, Api>(
   primitive: PrimitiveFactory<Options, State, Api>,
   name: string,
-  options: { portal?: boolean } = {},
+  options: {
+    portal?: boolean;
+    /** Content from the part's own state when the host passes no default slot. */
+    fallback?: (state: Record<string, unknown>) => VNodeChild;
+  } = {},
 ): Component {
   return defineComponent({
     name: pascal(primitive.name) + pascal(name),
@@ -117,11 +121,16 @@ export function createVuePart<Options extends PrimitiveOptions, State, Api>(
         if (typeof props.scope === "string") address.scope = props.scope;
         if (options.portal === true) address.portal = true;
         const at = Object.keys(address).length === 0 ? undefined : address;
+        const fallback = options.fallback;
+        const children =
+          slots.default !== undefined || fallback === undefined
+            ? slots.default?.()
+            : fallback((handle.part(name, at)?.state ?? {}) as Record<string, unknown>);
         return renderPart(
           handle,
           name,
           attrs as Record<string, unknown>,
-          slots.default?.(),
+          children,
           at,
         );
       };
