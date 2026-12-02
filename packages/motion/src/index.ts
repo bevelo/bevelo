@@ -2,7 +2,7 @@
 //
 // Layering, top to bottom: clock (time as an input) -> easing/spring/keyframes
 // (pure motion maths) -> animate (the loop) -> orchestration (many motions in
-// time) -> presence (mount/unmount policy) -> layout (FLIP over a real element's
+// time) -> presence (mount/unmount state) -> layout (FLIP over a real element's
 // rect), then the engine below. Helpers and tuning constants that only these
 // modules need stay unexported.
 //
@@ -78,12 +78,37 @@ export {
   type TweenOptions,
 } from "./orchestration";
 
+// Presence: a four-state pure step, a single element and a keyed group on top of it, and
+// two runners (CSS animations, or a spring value). Spring value and flip run on the
+// runtime frame loop and import none of the stage, scene or animate machinery.
 export {
   createPresence,
+  createPresenceGroup,
+  cssRunner,
+  presenceGroupStep,
+  presenceStep,
   type Presence,
+  type PresenceEntry,
+  type PresenceEvent,
+  type PresenceGroup,
+  type PresenceGroupEntry,
+  type PresenceGroupEvent,
+  type PresenceGroupOptions,
+  type PresenceGroupState,
+  type PresenceMode,
   type PresenceOptions,
-  type PresencePhase,
-} from "./presence";
+  type PresenceRunner,
+  type PresenceSnapshot,
+  type PresenceState,
+} from "./live/presence";
+export {
+  createSpringValue,
+  springRunner,
+  type SpringRunnerOptions,
+  type SpringValue,
+  type SpringValueOptions,
+} from "./live/spring-value";
+export { flip, type FlipOptions, type FlipRun } from "./live/flip";
 
 export {
   applyTransform,
@@ -156,19 +181,6 @@ export type {
   GroupTarget,
   GroupWhen,
 } from "./live/group";
-// Presence over a keyed list: membership is a diff of the host's keys, and a leaving child
-// is removed when its stage reports settled, never on a timer. It sits beside the stage
-// rather than beside the single-element createPresence because the answer to "may I
-// unmount this yet" is a track's settle, and only a stage knows one.
-export { createPresenceList } from "./live/presence";
-export type {
-  PresenceAttachOptions,
-  PresenceEntry,
-  PresenceEntryPhase,
-  PresenceList,
-  PresenceListOptions,
-  PresenceMode,
-} from "./live/presence";
 // Gesture state: hover, press and focus as *state*, not as values. A host's intent function
 // reads `gestures.hovered ? raised : rest`, so a `whileHover`/`whileTap` prop family has
 // nothing left to say here — it would be a second way to describe an intent that already

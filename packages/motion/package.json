@@ -5,7 +5,10 @@
   "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
   "exports": {
     ".": "./src/index.ts",
+    "./flip": "./src/live/flip.ts",
+    "./presence": "./src/live/presence.ts",
     "./scrub": "./src/timeline.ts",
+    "./spring-value": "./src/live/spring-value.ts",
     "./timeline": "./src/timeline.ts"
   },
   "scripts": {
@@ -36,9 +39,21 @@
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
       },
+      "./flip": {
+        "types": "./dist/live/flip.d.ts",
+        "import": "./dist/live/flip.js"
+      },
+      "./presence": {
+        "types": "./dist/live/presence.d.ts",
+        "import": "./dist/live/presence.js"
+      },
       "./scrub": {
         "types": "./dist/timeline.d.ts",
         "import": "./dist/timeline.js"
+      },
+      "./spring-value": {
+        "types": "./dist/live/spring-value.d.ts",
+        "import": "./dist/live/spring-value.js"
       },
       "./timeline": {
         "types": "./dist/timeline.d.ts",
