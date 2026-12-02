@@ -11,9 +11,8 @@ Menubar is a horizontal bar of menus — File, Edit, View — where each top-lev
 
 `items` is the `MenubarItem` list — each top-level entry holds a label and a `MenuItem` list for its dropdown. `expanded` is the id of the currently open menu (controlled), `onMenuOpen`/`onMenuClose` report open and close, `label` names the bar.
 
-<Callout>
-Web components do not ship a menubar element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="menubar/basic"
+  caption={"A three-menu bar; ui-menu-open reports which trigger's menu to show."} />
 
 ## One Menu at a Time
 

@@ -11,9 +11,8 @@ Calendar is a month grid for picking a date — the APG grid pattern. `selected`
 
 `selected` is the chosen date, `month` the displayed month (controlled), `today` marks today, `weekStartsOn` picks the first weekday (0 = Sunday), `showOutsideDays` dims adjacent-month cells, `min`/`max` bound the pickable range, `locale` formats the month and weekday names, `header` adds a title row, and `label` names the grid.
 
-<Callout>
-Web components do not ship a calendar element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="calendar/basic"
+  caption={"A calendar with the month and year header; choosing a day reports ui-select and the handler marks it selected."} />
 
 ## A Grid, Not a Picker
 

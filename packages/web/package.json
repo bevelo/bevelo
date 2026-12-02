@@ -12,21 +12,30 @@
     "./elements/alert": "./src/elements/alert.ts",
     "./elements/alert-dialog": "./src/elements/alert-dialog.ts",
     "./elements/aspect-ratio": "./src/elements/aspect-ratio.ts",
+    "./elements/autocomplete": "./src/elements/autocomplete.ts",
     "./elements/avatar": "./src/elements/avatar.ts",
     "./elements/badge": "./src/elements/badge.ts",
     "./elements/breadcrumb": "./src/elements/breadcrumb.ts",
     "./elements/button": "./src/elements/button.ts",
+    "./elements/calendar": "./src/elements/calendar.ts",
     "./elements/card": "./src/elements/card.ts",
     "./elements/checkbox": "./src/elements/checkbox.ts",
     "./elements/checkbox-group": "./src/elements/checkbox-group.ts",
+    "./elements/collapsible": "./src/elements/collapsible.ts",
     "./elements/color-picker": "./src/elements/color-picker.ts",
+    "./elements/combobox": "./src/elements/combobox.ts",
+    "./elements/command": "./src/elements/command.ts",
+    "./elements/context-menu": "./src/elements/context-menu.ts",
     "./elements/date-input": "./src/elements/date-input.ts",
+    "./elements/date-picker": "./src/elements/date-picker.ts",
     "./elements/dialog": "./src/elements/dialog.ts",
     "./elements/direction": "./src/elements/direction.ts",
+    "./elements/drawer": "./src/elements/drawer.ts",
     "./elements/empty-state": "./src/elements/empty-state.ts",
     "./elements/error-state": "./src/elements/error-state.ts",
     "./elements/field": "./src/elements/field.ts",
     "./elements/file-input": "./src/elements/file-input.ts",
+    "./elements/hover-card": "./src/elements/hover-card.ts",
     "./elements/icon": "./src/elements/icon.ts",
     "./elements/icon-button": "./src/elements/icon-button.ts",
     "./elements/image": "./src/elements/image.ts",
@@ -34,10 +43,14 @@
     "./elements/input-group": "./src/elements/input-group.ts",
     "./elements/kbd": "./src/elements/kbd.ts",
     "./elements/label": "./src/elements/label.ts",
+    "./elements/listbox": "./src/elements/listbox.ts",
     "./elements/loader": "./src/elements/loader.ts",
+    "./elements/mention-menu": "./src/elements/mention-menu.ts",
     "./elements/menu": "./src/elements/menu.ts",
+    "./elements/menubar": "./src/elements/menubar.ts",
     "./elements/meter": "./src/elements/meter.ts",
     "./elements/native-select": "./src/elements/native-select.ts",
+    "./elements/navigation-menu": "./src/elements/navigation-menu.ts",
     "./elements/number-input": "./src/elements/number-input.ts",
     "./elements/otp-input": "./src/elements/otp-input.ts",
     "./elements/pagination": "./src/elements/pagination.ts",
@@ -64,6 +77,7 @@
     "./elements/toggle-group": "./src/elements/toggle-group.ts",
     "./elements/token-input": "./src/elements/token-input.ts",
     "./elements/tooltip": "./src/elements/tooltip.ts",
+    "./elements/trigger-menu": "./src/elements/trigger-menu.ts",
     "./preferences": "./src/preferences.ts",
     "./runtime": "./src/runtime/index.ts"
   },
@@ -143,6 +157,10 @@
         "types": "./dist/elements/aspect-ratio.d.ts",
         "import": "./dist/elements/aspect-ratio.js"
       },
+      "./elements/autocomplete": {
+        "types": "./dist/elements/autocomplete.d.ts",
+        "import": "./dist/elements/autocomplete.js"
+      },
       "./elements/avatar": {
         "types": "./dist/elements/avatar.d.ts",
         "import": "./dist/elements/avatar.js"
@@ -159,6 +177,10 @@
         "types": "./dist/elements/button.d.ts",
         "import": "./dist/elements/button.js"
       },
+      "./elements/calendar": {
+        "types": "./dist/elements/calendar.d.ts",
+        "import": "./dist/elements/calendar.js"
+      },
       "./elements/card": {
         "types": "./dist/elements/card.d.ts",
         "import": "./dist/elements/card.js"
@@ -171,13 +193,33 @@
         "types": "./dist/elements/checkbox-group.d.ts",
         "import": "./dist/elements/checkbox-group.js"
       },
+      "./elements/collapsible": {
+        "types": "./dist/elements/collapsible.d.ts",
+        "import": "./dist/elements/collapsible.js"
+      },
       "./elements/color-picker": {
         "types": "./dist/elements/color-picker.d.ts",
         "import": "./dist/elements/color-picker.js"
       },
+      "./elements/combobox": {
+        "types": "./dist/elements/combobox.d.ts",
+        "import": "./dist/elements/combobox.js"
+      },
+      "./elements/command": {
+        "types": "./dist/elements/command.d.ts",
+        "import": "./dist/elements/command.js"
+      },
+      "./elements/context-menu": {
+        "types": "./dist/elements/context-menu.d.ts",
+        "import": "./dist/elements/context-menu.js"
+      },
       "./elements/date-input": {
         "types": "./dist/elements/date-input.d.ts",
         "import": "./dist/elements/date-input.js"
+      },
+      "./elements/date-picker": {
+        "types": "./dist/elements/date-picker.d.ts",
+        "import": "./dist/elements/date-picker.js"
       },
       "./elements/dialog": {
         "types": "./dist/elements/dialog.d.ts",
@@ -186,6 +228,10 @@
       "./elements/direction": {
         "types": "./dist/elements/direction.d.ts",
         "import": "./dist/elements/direction.js"
+      },
+      "./elements/drawer": {
+        "types": "./dist/elements/drawer.d.ts",
+        "import": "./dist/elements/drawer.js"
       },
       "./elements/empty-state": {
         "types": "./dist/elements/empty-state.d.ts",
@@ -202,6 +248,10 @@
       "./elements/file-input": {
         "types": "./dist/elements/file-input.d.ts",
         "import": "./dist/elements/file-input.js"
+      },
+      "./elements/hover-card": {
+        "types": "./dist/elements/hover-card.d.ts",
+        "import": "./dist/elements/hover-card.js"
       },
       "./elements/icon": {
         "types": "./dist/elements/icon.d.ts",
@@ -231,13 +281,25 @@
         "types": "./dist/elements/label.d.ts",
         "import": "./dist/elements/label.js"
       },
+      "./elements/listbox": {
+        "types": "./dist/elements/listbox.d.ts",
+        "import": "./dist/elements/listbox.js"
+      },
       "./elements/loader": {
         "types": "./dist/elements/loader.d.ts",
         "import": "./dist/elements/loader.js"
       },
+      "./elements/mention-menu": {
+        "types": "./dist/elements/mention-menu.d.ts",
+        "import": "./dist/elements/mention-menu.js"
+      },
       "./elements/menu": {
         "types": "./dist/elements/menu.d.ts",
         "import": "./dist/elements/menu.js"
+      },
+      "./elements/menubar": {
+        "types": "./dist/elements/menubar.d.ts",
+        "import": "./dist/elements/menubar.js"
       },
       "./elements/meter": {
         "types": "./dist/elements/meter.d.ts",
@@ -246,6 +308,10 @@
       "./elements/native-select": {
         "types": "./dist/elements/native-select.d.ts",
         "import": "./dist/elements/native-select.js"
+      },
+      "./elements/navigation-menu": {
+        "types": "./dist/elements/navigation-menu.d.ts",
+        "import": "./dist/elements/navigation-menu.js"
       },
       "./elements/number-input": {
         "types": "./dist/elements/number-input.d.ts",
@@ -350,6 +416,10 @@
       "./elements/tooltip": {
         "types": "./dist/elements/tooltip.d.ts",
         "import": "./dist/elements/tooltip.js"
+      },
+      "./elements/trigger-menu": {
+        "types": "./dist/elements/trigger-menu.d.ts",
+        "import": "./dist/elements/trigger-menu.js"
       },
       "./preferences": {
         "types": "./dist/preferences.d.ts",

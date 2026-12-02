@@ -11,9 +11,8 @@ Command is a command palette — a searchable list of actions inside a dialog la
 
 `groups` is the `CommandGroup` list — each holds items with ids, labels, shortcuts and optional icons. `query` is the search text (controlled), `open`/`defaultOpen` manage the layer, `onQueryChange` reports typing, `onRun` fires with the chosen id, and `onOpenChange` reports `(open, reason)` so the host can tell Escape from a selection. `placeholder` and `label` name the field and panel, `filter` replaces the default matching, `openShortcut` registers a global key (e.g. `"Mod+K"`), and `shortcuts` is the registrar data prop for hosts that manage shortcuts themselves.
 
-<Callout>
-Web components do not ship a command element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="command/basic"
+  caption={"A command palette opened from a button; running a command reports its id and closes the palette."} />
 
 ## A Dialog That Searches
 
