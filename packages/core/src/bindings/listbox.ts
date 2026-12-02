@@ -21,7 +21,7 @@ import {
   typeaheadStep,
 } from "../foundation/lists";
 import type { Selection, TypeaheadRow } from "../foundation/lists";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 
 /** Options for {@link bindListbox}. */
 export interface ListboxBindingOptions {
@@ -118,7 +118,7 @@ function defaultLabelFor(item: HTMLElement): string | undefined {
 export function bindListbox(container: HTMLElement, options: ListboxBindingOptions = {}): ListboxBinding {
   const multiple = options.multiple === true;
   const disabled = () => typeof options.disabled === "function" ? options.disabled() : options.disabled === true;
-  const instanceId = createInstanceId("listbox");
+  const instanceId = generateId("listbox");
   const controlledInput = () => typeof options.value === "function" ? options.value() : options.value;
   const controlled = () => controlledInput() !== undefined;
   const controlledIds = () => valuesOf(controlledInput());

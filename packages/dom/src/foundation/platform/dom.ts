@@ -59,7 +59,7 @@ export type AdapterCleanup = () => void;
  * already creates carries it. */
 const LAYER_ROOT_ATTRIBUTE = "data-ui-layer-root";
 /** The channel a live region carries, in either priority. */
-const ANNOUNCER_ATTRIBUTE = "data-ui-kit-announcer";
+const ANNOUNCER_ATTRIBUTE = "data-bevelo-announcer";
 
 // ---------------------------------------------------------------------------
 // Platform and viewport reads
@@ -107,7 +107,7 @@ function probeFor(doc: Document): HTMLElement {
   }
   const probe = existing ?? doc.createElement("div");
   probe.setAttribute("aria-hidden", "true");
-  probe.setAttribute("data-ui-kit-safe-area", "");
+  probe.setAttribute("data-bevelo-safe-area", "");
   probe.style.cssText =
     "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
     SAFE_AREA_SIDES.map(

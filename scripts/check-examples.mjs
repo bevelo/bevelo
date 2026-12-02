@@ -1618,7 +1618,7 @@ try {
       const text = data.getData(type);
       document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
       return text.length;
-    }, "application/x-ui-kit-canvas+json");
+    }, "application/x-bevelo-canvas+json");
     facts = await read();
     check("a copy event writes the payload and a paste event inserts it", pasted > 0 && count(facts) === start + 1, String(pasted) + " / " + String(count(facts)));
     await page.keyboard.press("Control+z");

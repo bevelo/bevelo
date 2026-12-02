@@ -11,8 +11,8 @@ import { createTextEditor } from "../src/text-edit";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
 import { TEXT_FONT_FAMILY, TEXT_FONT_SIZE, TEXT_LINE_HEIGHT } from "../src/draw";
-import type { Rect } from "@bevelo/core";
-import type { CanvasCamera } from "../src/types";
+import type { Rect } from "../src/surface";
+import type { Camera } from "../src/types";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -30,7 +30,7 @@ function textElement(bounds: Rect = box(10, 10, 100, 40)): MemoryElement {
 }
 
 /** The camera used by most tests: scale 2, origin at (10, 20) in CSS pixels. */
-const CAMERA: CanvasCamera = { scale: 2, offset: { x: 10, y: 20 } };
+const CAMERA: Camera = { scale: 2, offset: { x: 10, y: 20 } };
 
 /** Resolves once the next animation frame (or the timer that stands in for it) has run. */
 function nextFrame(): Promise<void> {

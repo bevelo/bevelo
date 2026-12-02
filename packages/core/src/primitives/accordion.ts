@@ -54,7 +54,7 @@ import { bindRovingGroup } from "../bindings/roving-dom";
 import { inputKey, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
-import { createIdSequence, createInstanceId } from "../id";
+import { generateId } from "../id";
 import type { AttrValue, Child } from "../description";
 import {
   normalizeOpenSet,
@@ -184,11 +184,7 @@ function itemAt(
 
 /** The generated id prefix for one instance; see ./collapsible for the rule. */
 function generatedId(options: PrimitiveAccordionOptions, name: string): string {
-  const seed = options.idSeed;
-  if (seed !== undefined && seed !== "") {
-    return createIdSequence(seed).next(name);
-  }
-  return createInstanceId(name);
+  return generateId(name, options.idSeed);
 }
 
 /** The id prefix the trigger and panel ids are built from. */

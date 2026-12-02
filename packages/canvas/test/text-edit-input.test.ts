@@ -15,14 +15,14 @@ import type { CanvasTextEditor } from "../src/text-edit";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
 import { TEXT_BOX } from "../src/tools/text";
-import type { Rect } from "@bevelo/core";
-import type { CanvasCamera } from "../src/types";
+import type { Rect } from "../src/surface";
+import type { Camera } from "../src/types";
 
 /** Pixels per line in the emulated layout. */
 const LINE_PX = 20;
 
 /** The camera every test uses: scale 2, so one world unit is two CSS pixels. */
-const CAMERA: CanvasCamera = { scale: 2, offset: { x: 0, y: 0 } };
+const CAMERA: Camera = { scale: 2, offset: { x: 0, y: 0 } };
 
 afterEach(() => {
   vi.restoreAllMocks();

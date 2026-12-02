@@ -23,7 +23,7 @@ import type {
   ValidationResult,
   InputHintOptions,
 } from "../foundation/forms";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 
 const DEFAULT_CONTROL_SELECTOR = "[data-field-control], input:not([type='hidden']), textarea";
 const DEFAULT_LABEL_SELECTOR = "[data-field-label], label";
@@ -142,7 +142,7 @@ export function bindTextField(root: HTMLElement, options: TextFieldBindingOption
   const descriptionSelector = options.descriptionSelector ?? DEFAULT_DESCRIPTION_SELECTOR;
   const errorSelector = options.errorSelector ?? DEFAULT_ERROR_SELECTOR;
   const timing = options.validateOn ?? "blur";
-  const instanceId = createInstanceId("text-field");
+  const instanceId = generateId("text-field");
   const initialDescriptions = new WeakMap<HTMLElement, readonly string[]>();
   const initialLabels = new WeakMap<HTMLElement, readonly string[]>();
 

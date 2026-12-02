@@ -1,7 +1,7 @@
-// The reference idiom for a press, on ui-kit: the DOM name is canonical.
+// The reference idiom for a press, on bevelo: the DOM name is canonical.
 //
 // A host written against the reference kit reaches for `onClick` and reads the
-// second argument to tell a pointer press from a key press. On ui-kit the
+// second argument to tell a pointer press from a key press. On bevelo the
 // schema name is still `onPress`; the React adapter maps `onClick` onto it, so
 // this file is the same code a reference-style host already wrote.
 

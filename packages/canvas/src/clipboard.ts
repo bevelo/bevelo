@@ -18,12 +18,12 @@
 //
 // @experimental — first cut of the clipboard; may change in any minor release.
 
-import type { Rect } from "@bevelo/core";
+import type { Rect } from "./surface";
 import { withField } from "./fields";
 import type { CanvasElement } from "./types";
 
 /** The clipboard format's identifier, for a host's `DataTransfer` type. */
-export const CANVAS_CLIPBOARD_TYPE = "application/x-ui-kit-canvas+json";
+export const CANVAS_CLIPBOARD_TYPE = "application/x-bevelo-canvas+json";
 
 /** What `copy` produces and `paste` takes. */
 export interface CanvasClipboard<T extends CanvasElement = CanvasElement> {

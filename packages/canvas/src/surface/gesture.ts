@@ -8,7 +8,7 @@
 // place in the canvas domain that reads an event, and even here the DOM half is
 // one small function at the bottom — the reducer takes plain data.
 //
-// Eight rules, each of which is a test in `canvas-gesture.test.ts`:
+// Eight rules, each of which is a test in `surface-gesture.test.ts`:
 //
 // 1. A plain wheel pans; Ctrl or ⌘ with a wheel zooms. `deltaMode` is honoured
 //    (line → 16 CSS pixels, page → the surface's height) because a host cannot
@@ -21,9 +21,9 @@
 //    leaving the pan where the unclamped maths put it — the second version
 //    drifts the world by up to a screenful at the ends of the range.
 // 4. Pinching zooms about the fingers' midpoint and a pan is applied with it.
-//    The maths is `direct-manipulation/pinch.ts`'s, called rather than
-//    re-derived, so a lift that rebases the pan behaves the same here as in a
-//    cropper.
+//    The caller reads the two contacts (core's `pinchGesture` returns exactly
+//    the reading this takes), so a lift that rebases the pan behaves the same
+//    here as in a cropper and the contact maths lives in one place.
 // 5. Panning is opt-in per press: the caller says whether the press began on an
 //    item, and the space bar is a pan modifier. Hit testing belongs to `hit.ts`
 //    and the component passes its answer in.
@@ -39,9 +39,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
-import { pinchGesture, pinchOf } from "../direct-manipulation/pinch";
-import type { Contact, ContactPair } from "../direct-manipulation/pinch";
-import type { Point } from "../direct-manipulation/geometry";
+import type { Point } from "@bevelo/runtime";
 import { clampScale, screenToWorld, zoomAt } from "./viewport";
 import type { Camera } from "./viewport";
 
@@ -122,10 +120,19 @@ export interface CameraChange {
   readonly announcement?: string;
 }
 
-/** The pinch state a caller keeps between frames. */
-export interface PinchState {
-  readonly start: ContactPair;
-}
+/**
+ * One frame of a two-finger gesture, already read from the contacts: both
+ * fingers down (`pinch`, with the scale about `origin` and the midpoint's
+ * travel), one finger left (`pan`), or none (`ended`). Core's `pinchGesture`
+ * returns this shape.
+ */
+export type PinchReading =
+  | {
+      readonly kind: "pinch";
+      readonly pinch: { readonly scale: number; readonly origin: Point; readonly x: number; readonly y: number };
+    }
+  | { readonly kind: "pan" }
+  | { readonly kind: "ended" };
 
 /**
  * The defaults a canvas surface wants. Zoom range is the one every drawing
@@ -306,33 +313,27 @@ function centreOf(surface: SurfaceSize): Point {
 }
 
 /**
- * One frame of a pinch. `state` is the start pair the caller captured when the
- * second finger landed; the result carries the camera and the reason the caller
- * needs to know it should not be applied as a pan.
+ * One frame of a pinch. `reading` is the gesture since the second finger
+ * landed; the result carries the camera and the reason the caller needs to know
+ * it should not be applied as a pan.
  *
- * The gesture is read through `pinchGesture`, so a finger lifting mid-pinch
- * reports `pan` rather than a jump — the same rule the cropper follows, and the
- * reason this module does not re-derive the maths.
+ * A finger lifting mid-pinch reads as `pan` rather than a jump, the same rule
+ * the cropper follows.
  */
 export function reducePinch(
   camera: Camera,
-  state: PinchState,
-  contacts: readonly Contact[],
+  reading: PinchReading,
   config: GestureConfig = DEFAULT_GESTURE_CONFIG,
 ): CameraChange & { readonly phase: "pinch" | "pan" | "ended" } {
-  const gesture = pinchGesture(state.start, contacts);
-  if (gesture.kind === "ended") {
+  if (reading.kind === "ended") {
     return { camera, reason: "pinch", claimed: false, phase: "ended" };
   }
-  if (gesture.kind === "pan") {
+  if (reading.kind === "pan") {
     // One finger left: pan from where that finger is now. Anchoring here is what
     // stops the half-of-the-lift jump the pinch maths would otherwise count.
     return { camera, reason: "pinch", claimed: false, phase: "pan" };
   }
-  const pinch = pinchOf(state.start, gesture.pair);
-  if (pinch === undefined) {
-    return { camera, reason: "pinch", claimed: false, phase: "ended" };
-  }
+  const pinch = reading.pinch;
   const next = zoomToCapped(camera, camera.scale * pinch.scale, pinch.origin, config);
   const panned = panCamera(next, pinch.x, pinch.y, config);
   return {

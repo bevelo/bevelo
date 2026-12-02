@@ -22,9 +22,10 @@
 //
 // @experimental — follows the engine it implements.
 
-import { intersectRects } from "@bevelo/core";
-import type { Rect } from "@bevelo/core";
+import { intersectRects } from "./surface";
+import type { Rect } from "./surface";
 import { isGeometryField, withField } from "./fields";
+import { compareOrder } from "./order";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 
 const SPATIAL_CELL_SIZE = 256;
@@ -210,9 +211,6 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
     queued.set(id, "remove");
   };
 
-  const byOrder = (left: T, right: T): number =>
-    left.order < right.order ? -1 : left.order > right.order ? 1 : 0;
-
   return {
     list(rect: Rect): readonly T[] {
       listCalls += 1;
@@ -238,7 +236,7 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
           const element = elements.get(id);
           if (element !== undefined && intersectRects(element.bounds, rect) !== undefined) found.push(element);
         }
-        return found.sort(byOrder);
+        return found.sort(compareOrder);
       }
       for (const element of elements.values()) {
         // Half-open intersection, the rule `intersectRects` already implements: a box
@@ -246,7 +244,7 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
         // edges here is what keeps this adapter and the dirty batch from disagreeing.
         if (intersectRects(element.bounds, rect) !== undefined) found.push(element);
       }
-      return found.sort(byOrder);
+      return found.sort(compareOrder);
     },
 
     get(id: string): T | undefined {
@@ -303,7 +301,7 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
     },
 
     ids(): readonly string[] {
-      return [...elements.values()].sort(byOrder).map((element) => element.id);
+      return [...elements.values()].sort(compareOrder).map((element) => element.id);
     },
 
     get listCalls(): number {

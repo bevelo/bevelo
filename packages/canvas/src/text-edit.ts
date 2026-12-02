@@ -21,7 +21,7 @@
 
 import { TEXT_FONT_FAMILY, TEXT_FONT_SIZE, TEXT_LINE_HEIGHT } from "./draw";
 import { TEXT_BOX } from "./tools/text";
-import type { CanvasCamera, CanvasEditableDocument, CanvasElement } from "./types";
+import type { Camera, CanvasEditableDocument, CanvasElement } from "./types";
 
 /** What {@link createTextEditor} takes. */
 export interface CanvasTextEditorOptions<T extends CanvasElement> {
@@ -50,9 +50,9 @@ export interface CanvasTextEditor {
    * Returns false, touching nothing, when the id does not resolve or the camera's scale is not a
    * finite positive number. An edit already open is committed first, with the camera it was given.
    */
-  begin(id: string, camera: CanvasCamera): boolean;
+  begin(id: string, camera: Camera): boolean;
   /** Places the textarea again for the camera it is given. A no-op while no edit is open. */
-  reposition(camera: CanvasCamera): void;
+  reposition(camera: Camera): void;
   /** Writes the text back and ends the edit. A no-op while no edit is open. */
   commit(): void;
   /** Ends the edit without writing text. An element left with no text is removed. A no-op while idle. */
@@ -119,7 +119,7 @@ export function createTextEditor<T extends CanvasElement>(options: CanvasTextEdi
   textarea.style.fontFamily = TEXT_FONT_FAMILY;
 
   let current: string | undefined;
-  let camera: CanvasCamera | undefined;
+  let camera: Camera | undefined;
   // Whether the textarea has had focus since this edit began. A blur before that is not the user leaving.
   let focused = false;
   // Whether an input method is composing in the textarea. Its keys are not the editor's.
@@ -290,7 +290,7 @@ export function createTextEditor<T extends CanvasElement>(options: CanvasTextEdi
   textarea.addEventListener("compositionend", onCompositionEnd);
 
   return {
-    begin(id: string, next: CanvasCamera): boolean {
+    begin(id: string, next: Camera): boolean {
       if (destroyed || !usableScale(next.scale)) return false;
       const element = document.get(id);
       if (element === undefined) return false;
@@ -312,7 +312,7 @@ export function createTextEditor<T extends CanvasElement>(options: CanvasTextEdi
       return true;
     },
 
-    reposition(next: CanvasCamera): void {
+    reposition(next: Camera): void {
       if (current === undefined || !usableScale(next.scale)) return;
       camera = next;
       place();

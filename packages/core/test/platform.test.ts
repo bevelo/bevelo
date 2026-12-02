@@ -61,7 +61,7 @@ function pointer(target: EventTarget, type = "pointerdown"): PointerEvent {
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 const region = (priority: "polite" | "assertive"): Element | null =>
-  document.querySelector('[data-ui-kit-announcer="' + priority + '"]');
+  document.querySelector('[data-bevelo-announcer="' + priority + '"]');
 
 function focusFixture(html: string): HTMLElement {
   const root = document.createElement("div");
@@ -861,7 +861,7 @@ describe("setInertOuter", () => {
 
     announce("doc2-msg", { doc: doc2 });
     await tick();
-    expect(doc2.querySelector('[data-ui-kit-announcer="polite"]')?.textContent).toBe("doc2-msg");
+    expect(doc2.querySelector('[data-bevelo-announcer="polite"]')?.textContent).toBe("doc2-msg");
     expect(region("polite")).toBeNull();
 
     l2.release();
@@ -963,7 +963,7 @@ describe("announce", () => {
     const polite = region("polite");
     announce("two");
     await tick();
-    expect(document.querySelectorAll('[data-ui-kit-announcer="polite"]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-bevelo-announcer="polite"]')).toHaveLength(1);
     expect(region("polite")).toBe(polite);
   });
 
@@ -972,7 +972,7 @@ describe("announce", () => {
     setAnnouncer(spy);
     announce("hi", { priority: "assertive" });
     expect(spy).toHaveBeenCalledWith("hi", { priority: "assertive" });
-    expect(document.querySelector("[data-ui-kit-announcer]")).toBeNull();
+    expect(document.querySelector("[data-bevelo-announcer]")).toBeNull();
     setAnnouncer(undefined);
     announce("polite again");
     expect(region("polite")).not.toBeNull();
@@ -980,7 +980,7 @@ describe("announce", () => {
 
   it("ignores empty text", () => {
     announce("");
-    expect(document.querySelector("[data-ui-kit-announcer]")).toBeNull();
+    expect(document.querySelector("[data-bevelo-announcer]")).toBeNull();
   });
 });
 

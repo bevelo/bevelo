@@ -11,7 +11,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@bevelo/core": "workspace:*"
+    "@bevelo/runtime": "workspace:*"
   },
   "sideEffects": false,
   "files": [

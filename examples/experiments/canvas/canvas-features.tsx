@@ -11,7 +11,7 @@ import {
   withPresence,
 } from "@bevelo/canvas";
 import type { AccessibleNode, CanvasClipboard, CanvasRotation, ElementTraits, PresenceLayer, PresencePeer } from "@bevelo/canvas";
-import type { Point, Rect } from "@bevelo/core";
+import type { Point, Rect } from "@bevelo/canvas";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
 import { boardRenderer, TURNABLE } from "./support/board-paint";

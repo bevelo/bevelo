@@ -16,7 +16,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
-import type { Size } from "../direct-manipulation/geometry";
+import type { Size } from "@bevelo/runtime";
 import type { CanvasSizing, CanvasSizingOptions } from "./size";
 import { canvasSizing, sameSizing, usableDpr } from "./size";
 

@@ -113,7 +113,7 @@ const CODECS: Record<Coercion, Codec> = {
 export function codecFor(coercion: Coercion): Codec {
   const codec = CODECS[coercion];
   if (codec === undefined) {
-    throw new Error(`[ui-kit] "${String(coercion)}" is not a coercion: expected one of ${Object.keys(CODECS).join(", ")}.`);
+    throw new Error(`[bevelo] "${String(coercion)}" is not a coercion: expected one of ${Object.keys(CODECS).join(", ")}.`);
   }
   return codec;
 }

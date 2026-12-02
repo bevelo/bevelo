@@ -35,9 +35,15 @@
 // which is exactly position order: `"V" < "V0"` — but only if nobody converts the key
 // to a number on the way.
 //
+// These are fractional ordering keys with a deterministic id tie-break: two replicas
+// appending at once can produce the same key, so every sort goes through `compareOrder`
+// (./order.ts), which orders equal keys by `id`.
+//
 // @experimental — the canvas engine is new; this shape may change in any minor release.
 
-import type { Rect } from "@bevelo/core";
+import type { Camera, Rect } from "./surface";
+
+export type { Camera };
 
 /** One thing on a canvas. The engine knows these three fields and nothing more. */
 export interface CanvasElement {
@@ -71,7 +77,7 @@ export interface CanvasChange {
  * - `list(rect)` returns elements whose `bounds` **intersect** `rect`, ascending by
  *   `order`. Intersection is half-open on the right/bottom edge — boxes that only
  *   touch do not intersect — which is the rule `intersectRects` and `containsPoint`
- *   already use in core.
+ *   already use in ./surface.
  * - `list` may return **more** than intersects (a superset) but never fewer. Ordering
  *   still holds. An adapter over a key-value store cannot cheaply pre-filter, and the
  *   engine culls anyway; being allowed a superset is what keeps an adapter from
@@ -136,7 +142,7 @@ export interface CanvasEditableDocument<T extends CanvasElement = CanvasElement>
  */
 export interface CanvasRenderer<T extends CanvasElement = CanvasElement> {
   /** Paints one element, in world units, into a context already clipped to a dirty rect. */
-  draw(ctx: CanvasRenderingContext2D, element: T, camera: CanvasCamera): void;
+  draw(ctx: CanvasRenderingContext2D, element: T, camera: Camera): void;
   /**
    * Painted above every element, in the same clip: selection outlines, handles, guides.
    *
@@ -146,7 +152,7 @@ export interface CanvasRenderer<T extends CanvasElement = CanvasElement> {
    * overlay's own area, under the elements it covers; without it, the overlay's area is the
    * whole window and the engine has to repaint everything in it.
    */
-  drawOverlay?(ctx: CanvasRenderingContext2D, camera: CanvasCamera): void;
+  drawOverlay?(ctx: CanvasRenderingContext2D, camera: Camera): void;
   /**
    * The world rect the overlay covers, including what it covered on the previous frame.
    *
@@ -156,19 +162,4 @@ export interface CanvasRenderer<T extends CanvasElement = CanvasElement> {
    * the previous frame's, or simply a generous margin) gets a partial repaint instead.
    */
   overlayBounds?(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | undefined;
-}
-
-/**
- * The camera, re-declared structurally rather than imported.
- *
- * This package depends on `@bevelo/core` for geometry it must not copy, but a camera
- * is two numbers and an offset: re-declaring it means a host can pass core's
- * `Camera` unchanged (they are structurally identical) without this module forcing a
- * runtime import of core into a bundle that only needs the type.
- */
-export interface CanvasCamera {
-  /** World units per CSS pixel; positive. */
-  readonly scale: number;
-  /** The world origin's position in CSS pixels from the surface's top-left corner. */
-  readonly offset: { readonly x: number; readonly y: number };
 }

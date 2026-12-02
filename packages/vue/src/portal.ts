@@ -11,7 +11,7 @@ import { inject, provide } from "vue";
 import type { InjectionKey } from "vue";
 import { layerRoot } from "@bevelo/dom";
 
-const key: InjectionKey<HTMLElement | DocumentFragment | undefined> = Symbol("ui-kit-portal-target");
+const key: InjectionKey<HTMLElement | DocumentFragment | undefined> = Symbol("bevelo-portal-target");
 
 /** The element portalled parts render into: the host's container, or the layer root. */
 export function usePortalTarget(): HTMLElement | DocumentFragment {

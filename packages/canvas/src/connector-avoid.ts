@@ -19,7 +19,7 @@
 //
 // @experimental — the router is new; its costs and budgets may change in any minor release.
 
-import type { Point, Rect } from "@bevelo/core";
+import type { Point, Rect } from "./surface";
 
 /** A heading on the grid: east, south, west, north. */
 export type Heading = "e" | "s" | "w" | "n";

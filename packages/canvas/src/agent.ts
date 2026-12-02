@@ -3,16 +3,30 @@
 //
 // @experimental — first cut of canvas agent tools; may change in any minor release.
 
-import type { AgentToolSpec } from "@bevelo/core";
 import type { AlignMode } from "./align";
 import type { ArrangeMode } from "./arrange";
 import type { CanvasSession } from "./session";
 import type { CanvasElement } from "./types";
 
+/**
+ * One agent tool: core's `AgentToolSpec`, declared structurally so a host passes
+ * these straight to `createAgent().registerTools` without this package importing core.
+ */
+export interface CanvasAgentTool {
+  readonly name: string;
+  readonly description: string;
+  readonly inputSchema: Record<string, unknown>;
+  readonly annotations?: Record<string, boolean>;
+  readonly execute?: (
+    input: Record<string, unknown>,
+    context?: { readonly signal?: AbortSignal },
+  ) => unknown;
+}
+
 /** Creates WebMCP-compatible agent tool descriptors bound to a canvas session. */
 export function canvasAgentTools<T extends CanvasElement>(
   session: CanvasSession<T>,
-): readonly AgentToolSpec[] {
+): readonly CanvasAgentTool[] {
   return [
     {
       name: "canvas_outline",

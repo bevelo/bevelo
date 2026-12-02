@@ -5,7 +5,7 @@ import { log } from "../../../mount/web-log";
 import type { UiPreferencesElement } from "@bevelo/web";
 
 const view = createAttributePreference({
-  key: "ui-kit-docs-files-view",
+  key: "bevelo-docs-files-view",
   attribute: "data-view",
   values: ["list", "grid"],
   defaultValue: "list",

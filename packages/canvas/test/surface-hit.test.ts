@@ -4,7 +4,7 @@ import {
   hitTest,
   hitTestAll,
   hitTestScreen,
-} from "../../src/foundation/canvas";
+} from "../src/surface";
 
 const box = { x: 10, y: 10, width: 10, height: 10 } as const;
 

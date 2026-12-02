@@ -11,7 +11,7 @@
 //
 // @experimental — follows the element shape; may change in any minor release.
 
-import type { Rect } from "@bevelo/core";
+import type { Rect } from "./surface";
 import type { CanvasElement } from "./types";
 
 /** The four field names that write one component of `bounds`. */

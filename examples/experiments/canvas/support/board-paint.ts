@@ -4,7 +4,7 @@
 // need a `type` field on the element. The selection outline is not here: the session paints it.
 
 import { connectorRoute, decodeStroke, drawConnector, drawConnectorLabel, drawEllipse, drawLine, drawRect, drawStroke, drawText, drawTextBlock, hasPressure, placedGeometry } from "@bevelo/canvas";
-import type { CanvasCamera, CanvasDocument, CanvasRenderer, InkPoint } from "@bevelo/canvas";
+import type { Camera, CanvasDocument, CanvasRenderer, InkPoint } from "@bevelo/canvas";
 import type { Point, Rect } from "@bevelo/core";
 import type { BoardHost } from "./use-board-session";
 import { BOARD_SHADOW, inset, isConnectorElement, SHADOW_SPILL, type BoardElement } from "./board-model";
@@ -114,7 +114,7 @@ export function drawLabel(ctx: CanvasRenderingContext2D, rect: Rect, text: strin
  * renderer to skip the element a textarea is painting.
  */
 export function boardRenderer(host: BoardHost<BoardElement>): CanvasRenderer<BoardElement> {
-  const paintOne = (ctx: CanvasRenderingContext2D, element: BoardElement, camera: CanvasCamera): void => {
+  const paintOne = (ctx: CanvasRenderingContext2D, element: BoardElement, camera: Camera): void => {
       // The element under edit is painted by the textarea, not here: the editor owns its pixels until the edit ends.
       if (host.editing() === element.id) return;
       const width = element.strokeWidth ?? 2;

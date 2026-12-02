@@ -4,7 +4,7 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 
 /** Options for {@link bindRadioGroup}. */
 export interface RadioGroupBindingOptions {
@@ -84,7 +84,7 @@ export function bindRadioGroup(container: HTMLElement, options: RadioGroupBindin
   const groupSelector = options.groupSelector ?? DEFAULT_GROUP_SELECTOR;
   const controlSelector = options.controlSelector ?? DEFAULT_CONTROL_SELECTOR;
   const itemSelector = options.itemSelector ?? DEFAULT_ITEM_SELECTOR;
-  const instanceId = createInstanceId("radio-group");
+  const instanceId = generateId("radio-group");
   const initiallyDisabled = new WeakMap<HTMLElement, boolean>();
   const disabled = () => typeof options.disabled === "function" ? options.disabled() : options.disabled === true;
   const readOnly = () => typeof options.readOnly === "function" ? options.readOnly() : options.readOnly === true;

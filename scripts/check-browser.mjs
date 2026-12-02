@@ -94,7 +94,7 @@ try {
   throw error;
 }
 
-const profile = mkdtempSync(join(tmpdir(), "ui-kit-browser-"));
+const profile = mkdtempSync(join(tmpdir(), "bevelo-browser-"));
 const chrome = spawn(
   CHROME,
   [

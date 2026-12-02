@@ -26,7 +26,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
-import type { Size } from "../direct-manipulation/geometry";
+import type { Size } from "@bevelo/runtime";
 
 /**
  * The largest backing size the model will ask for by default: 16,384 device

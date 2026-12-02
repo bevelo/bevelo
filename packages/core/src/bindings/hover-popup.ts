@@ -10,7 +10,7 @@
 import { hoverCapability } from "@bevelo/dom";
 import { resolveSchedule } from "../primitives/tooltip";
 import type { Schedule, ScheduleHandle } from "../primitives/tooltip";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 import { pointInSafeRect, pointInSafeTraversal } from "../foundation/safe-traversal";
 import type { SafeTraversalRect } from "../foundation/safe-traversal";
 
@@ -102,7 +102,7 @@ function touchLike(event: PointerEvent): boolean {
  * control's only accessible description.
  */
 export function createHoverPopup(options: HoverPopupOptions = {}): HoverPopupBinding {
-  const instanceId = createInstanceId("hover-popup");
+  const instanceId = generateId("hover-popup");
   const schedule = resolveSchedule(options.schedule);
   const openDelay = delayOf(options.openDelay, 300);
   const closeDelay = delayOf(options.closeDelay, 150);

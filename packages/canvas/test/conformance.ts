@@ -13,7 +13,7 @@
 // it pins, so a contract that changes can find every test that depended on it.
 
 import { describe, expect, it } from "vite-plus/test";
-import type { Rect } from "@bevelo/core";
+import type { Rect } from "../src/surface";
 import type { CanvasChange, CanvasDocument, CanvasEditableDocument, CanvasElement } from "../src/types";
 
 /**

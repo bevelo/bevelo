@@ -21,7 +21,7 @@
 //
 // @experimental — follows the engine it draws for.
 
-import type { Point, Rect } from "@bevelo/core";
+import type { Point, Rect } from "./surface";
 import { arrowTriangles, CONNECTOR_LABEL_FONT_SIZE } from "./connector";
 import type { ConnectorArrow } from "./connector";
 import { polygonBounds, pressureOf, strokeOutline } from "./ink-outline";

@@ -23,9 +23,10 @@
 //
 // @experimental — part of the session's write path; may change in any minor release.
 
-import { intersectRects } from "@bevelo/core";
-import type { Rect } from "@bevelo/core";
+import { intersectRects } from "./surface";
+import type { Rect } from "./surface";
 import { readField, withField } from "./fields";
+import { compareOrder } from "./order";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 
 /** The recorded fields of one element: field name to the value the gesture last wrote. */
@@ -122,7 +123,7 @@ export function createDraftDocument<T extends CanvasElement>(options: DraftDocum
         }
       }
       if (!added) return found;
-      return found.sort((left, right) => (left.order < right.order ? -1 : left.order > right.order ? 1 : 0));
+      return found.sort(compareOrder);
     },
     get(id: string): T | undefined {
       const element = base.get(id);

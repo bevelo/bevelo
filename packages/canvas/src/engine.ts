@@ -33,7 +33,7 @@ import {
   markDirty,
   markEverythingDirty,
   screenToWorld,
-} from "@bevelo/core";
+} from "./surface";
 import type {
   Camera,
   DirtyBatch,
@@ -41,7 +41,7 @@ import type {
   Point,
   Rect,
   Size,
-} from "@bevelo/core";
+} from "./surface";
 import type { CanvasChange, CanvasDocument, CanvasElement, CanvasRenderer } from "./types";
 
 /** What {@link createCanvasEngine} takes. */
@@ -57,7 +57,7 @@ export interface CanvasEngineOptions<T extends CanvasElement> {
   /**
    * How many dirty rects a frame keeps before collapsing to their union.
    *
-   * The default is core's `DEFAULT_DIRTY_RECTS` (4). Lower means fewer clip changes at
+   * The default is `DEFAULT_DIRTY_RECTS` (4). Lower means fewer clip changes at
    * the cost of repainting clean pixels; higher means the reverse. A canvas with cheap
    * elements wants a higher number; one with expensive ones (text, images) wants lower.
    */
@@ -166,7 +166,7 @@ export function createCanvasEngine<T extends CanvasElement>(
    * Device pixels per CSS pixel, per axis.
    *
    * Read from the element rather than from `devicePixelRatio`, because the host decides the
-   * backing store: one that clamps it (core's `MAX_BACKING_SIDE`) has a ratio that is not the
+   * backing store: one that clamps it (`MAX_BACKING_SIDE`) has a ratio that is not the
    * display's, and drawing with the display's would paint off the edge of the buffer.
    *
    * Two numbers, not one: the backing store is rounded per axis, so an odd CSS height at a

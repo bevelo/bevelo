@@ -79,7 +79,7 @@ describe("readViewportMetrics", () => {
     setWindowSize(800, 600);
     readViewportMetrics(window);
     readViewportMetrics(window);
-    const probes = document.querySelectorAll("[data-ui-kit-safe-area]");
+    const probes = document.querySelectorAll("[data-bevelo-safe-area]");
     expect(probes).toHaveLength(1);
     expect(probes[0]?.getAttribute("aria-hidden")).toBe("true");
   });
@@ -704,7 +704,7 @@ describe("applyInertRegions", () => {
   } {
     document.body.innerHTML = `
       <div data-ui-layer-root id="layer"><div id="dialog">dialog</div></div>
-      <div data-ui-kit-announcer="polite" id="announcer">live</div>
+      <div data-bevelo-announcer="polite" id="announcer">live</div>
       <div id="page">page</div>
       <svg id="icon"></svg>
       <div id="already" inert>already</div>

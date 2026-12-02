@@ -48,7 +48,7 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 
 /** One tab, the values the pattern needs, and the panel it controls. */
 export interface PrimitiveAttachedTabsItem {
@@ -176,13 +176,6 @@ function prefixOf(
   return id !== "" ? id : state.autoId;
 }
 
-/** A document-unique prefix, `ui-kit-attached-tabs-<seed or number>`. */
-function generatedId(options: PrimitiveAttachedTabsOptions): string {
-  const seed = options.idSeed ?? "";
-  return seed === ""
-    ? createInstanceId("attached-tabs")
-    : `ui-kit-attached-tabs-${seed}`;
-}
 
 /** The host's id when it gave one, else the generated one. */
 function idFor(hostId: string | undefined, generated: string): string {
@@ -218,7 +211,7 @@ export const attachedTabsPrimitive = definePrimitive<
   aliasedAs: { onChange: ["onValueChange"] },
   state: (options) => ({
     focused: "",
-    autoId: generatedId(options),
+    autoId: generateId("attached-tabs", options.idSeed),
   }),
   api: ({ get, set, options, emit }) => {
     const prefix = (): string => prefixOf(get(), options());

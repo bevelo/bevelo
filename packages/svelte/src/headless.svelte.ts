@@ -26,7 +26,7 @@ import type {
   PrimitivePart,
 } from "@bevelo/core";
 
-const PORTAL_TARGET_KEY = Symbol("ui-kit.svelte.portal-target");
+const PORTAL_TARGET_KEY = Symbol("bevelo.svelte.portal-target");
 let nextSeed = 0;
 
 /** Provide a custom portal target container for descendant Svelte overlays. */

@@ -8,7 +8,7 @@
 
 import { validateList, valuesMatch } from "../foundation/forms";
 import type { FieldError, ListRule, MessageOverrides, ValidationResult } from "../foundation/forms";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 
 const DEFAULT_CONTROL_SELECTOR = "[data-field-control], [role='radiogroup'], [role='group'], select, input:not([type='hidden'])";
 const DEFAULT_LABEL_SELECTOR = "[data-field-label], label";
@@ -90,7 +90,7 @@ export function bindListField(root: HTMLElement, options: ListFieldBindingOption
   const descriptionSelector = options.descriptionSelector ?? DEFAULT_DESCRIPTION_SELECTOR;
   const errorSelector = options.errorSelector ?? DEFAULT_ERROR_SELECTOR;
   const timing = options.validateOn ?? "change";
-  const instanceId = createInstanceId("list-field");
+  const instanceId = generateId("list-field");
   const initialDescriptions = new WeakMap<HTMLElement, readonly string[]>();
   const initialLabels = new WeakMap<HTMLElement, readonly string[]>();
 

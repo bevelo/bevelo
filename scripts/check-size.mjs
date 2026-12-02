@@ -74,7 +74,7 @@ if (subpathEntries.length > 0) {
     "svelte",
     /^svelte\//,
   ];
-  const tempWork = mkdtempSync(join(tmpdir(), "ui-kit-size-budget-"));
+  const tempWork = mkdtempSync(join(tmpdir(), "bevelo-size-budget-"));
 
   try {
     for (const [label, spec] of subpathEntries) {

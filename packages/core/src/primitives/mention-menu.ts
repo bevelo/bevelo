@@ -47,7 +47,7 @@ import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
 import { bindMentionMenuInput, bindMentionMenuPanel } from "../bindings/list-popup-behavior";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 import {
   defaultMentionFilter,
   defaultMentionInsert,
@@ -202,12 +202,6 @@ export type PrimitiveMentionMenuApi = {
   optionId(index: number): string;
 };
 
-function generateId(seed: string | undefined): string {
-  if (seed !== undefined && seed !== "") {
-    return "ui-kit-mention-menu-" + seed;
-  }
-  return createInstanceId("mention-menu");
-}
 
 function identifierOf(
   state: PrimitiveMentionMenuState,
@@ -413,7 +407,7 @@ export const mentionMenuPrimitive = definePrimitive<
     commitToken: 0,
     focusToken: 0,
     autoId:
-      options.id !== undefined && options.id !== "" ? "" : generateId(options.idSeed),
+      options.id !== undefined && options.id !== "" ? "" : generateId("mention-menu", options.idSeed),
   }),
   api: ({ get, set, options, emit }) => {
     const live = (): boolean => liveOf(get(), options());

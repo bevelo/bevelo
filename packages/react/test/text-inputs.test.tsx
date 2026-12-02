@@ -1,7 +1,7 @@
 // The four text-entry components on the React headless adapter.
 //
 // These pin the markup the view-based wrappers produced (minus the old
-// `data-ui-kit-container` the headless path does not render), the event aliases,
+// `data-bevelo-container` the headless path does not render), the event aliases,
 // the controlled contract, the clear/Escape grammar, the reveal toggle and the
 // file input's indexed collection.
 
@@ -90,7 +90,7 @@ describe("Input", () => {
     expect(wrapper.getAttribute("data-slot")).toBe("input-group");
     expect(wrapper.getAttribute("data-state")).toBe("filled");
     // The headless path renders no container of its own.
-    expect(view.container.querySelector("[data-ui-kit-container]")).toBeNull();
+    expect(view.container.querySelector("[data-bevelo-container]")).toBeNull();
 
     const control = find<HTMLInputElement>(view.container, "input");
     expect(control.getAttribute("data-slot")).toBe("input");

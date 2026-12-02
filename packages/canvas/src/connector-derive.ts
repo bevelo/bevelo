@@ -35,11 +35,12 @@
 //
 // @experimental — the connector model is new; the shape may change in any minor release.
 
-import { intersectRects } from "@bevelo/core";
-import type { Rect } from "@bevelo/core";
+import { intersectRects } from "./surface";
+import type { Rect } from "./surface";
 import { ELBOW_AVOID_MARGIN, avoidObstacles, avoidRegion, connectorBounds, connectorGeometry, centreOf, isUsableBox, isUsableStroke } from "./connector";
 import type { CanvasConnectorFields, ConnectorGeometry, ConnectorPredicate } from "./connector";
 import { isGeometryField } from "./fields";
+import { compareOrder } from "./order";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 
 /** What {@link deriveConnectors} takes. */
@@ -288,7 +289,7 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
         }
       }
       if (!added) return found;
-      return found.sort((left, right) => (left.order < right.order ? -1 : left.order > right.order ? 1 : 0));
+      return found.sort(compareOrder);
     },
     get(id: string): T | undefined {
       const element = inner.get(id);

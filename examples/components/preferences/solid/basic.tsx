@@ -8,7 +8,7 @@ import { Preferences, SegmentedControl, usePreference } from "@bevelo/solid";
 import type { SegmentedItem } from "@bevelo/core";
 
 const view = createAttributePreference({
-  key: "ui-kit-docs-files-view",
+  key: "bevelo-docs-files-view",
   attribute: "data-view",
   values: ["list", "grid"],
   defaultValue: "list",

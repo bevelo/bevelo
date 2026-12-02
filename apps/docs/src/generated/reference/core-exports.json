@@ -154,15 +154,6 @@
       "members": []
     },
     {
-      "name": "applyCanvasSizing",
-      "layer": "canvas",
-      "signature": "applyCanvasSizing(canvas, sizing)",
-      "text": "Writes a sizing's backing store onto a canvas, and reports whether it wrote. Assigning `width` or `height` clears the bitmap and resets the context even when the number is the value it already had, so a repaint loop that computes a sizing every frame must compare first. Both sides are written together when either changed because one assignment already cleared the canvas.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "applyInertRegions",
       "layer": "kernel",
       "signature": "applyInertRegions(doc, options?)",
@@ -334,42 +325,6 @@
       "members": []
     },
     {
-      "name": "backingChanged",
-      "layer": "canvas",
-      "signature": "backingChanged(previous, next)",
-      "text": "Whether two sizings describe the same backing store. This is the question a caller asks before writing `canvas.width`: assigning a canvas's size resets its context (transform, clip, fill style) and clears the bitmap even when the number is unchanged, so a repaint loop that writes every frame pays for a full clear it did not need.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "backingRectToCss",
-      "layer": "canvas",
-      "signature": "backingRectToCss(rect, sizing)",
-      "text": "A box in backing-store pixels, in CSS pixels.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "backingToCss",
-      "layer": "canvas",
-      "signature": "backingToCss(point, sizing)",
-      "text": "A backing-store point in CSS pixels on the surface.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "backingToWorld",
-      "layer": "canvas",
-      "signature": "backingToWorld(point, camera, sizing)",
-      "text": "A backing-store point, in world units.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "BADGE_VARIANTS",
       "layer": "kernel",
       "signature": "BADGE_VARIANTS",
@@ -428,15 +383,6 @@
       "layer": "kernel",
       "signature": "bindAnchoredTrigger(el, ctx)",
       "text": "Registers the trigger element the sibling panel positions against.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "bindCanvasResize",
-      "layer": "canvas",
-      "signature": "bindCanvasResize(canvas, view, onChange, options?)",
-      "text": "Calls `onChange` whenever the canvas's size model changes — a layout resize or a device pixel ratio change, which is what a browser zoom or a monitor move reports. Only changes are reported: a resize observer fires for the size an element already has often enough (a sibling's transition, a scroll container's fractional rounding) that forwarding every notification would repaint for nothing. The ratio is watched through a `resolution` media query, because a page has no ratio-change event; the query is re-bound after each change because it names the ratio it matched. A window with no observer and no query support still gets the window's own resize event, and the size comparison keeps that from firing on every unrelated resize. Returns a cleanup function. Nothing is called during binding.",
       "type": false,
       "experimental": false,
       "members": []
@@ -910,15 +856,6 @@
       "members": []
     },
     {
-      "name": "cameraMatrix",
-      "layer": "canvas",
-      "signature": "cameraMatrix(camera, sizing)",
-      "text": "The matrix a 2D context draws with for this camera and sizing, in the order `setTransform(a, b, c, d, e, f)` takes. A host that draws in world units writes it once per frame instead of multiplying every coordinate by hand.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "canLoadMore",
       "layer": "lists",
       "signature": "canLoadMore(state)",
@@ -950,15 +887,6 @@
       "layer": "forms",
       "signature": "canSubmit(state)",
       "text": "Whether a submit would not be premature: nothing is still being checked and no submit is already in flight. Invalid fields deliberately do not stop a submit. A form that disables its button until every field is valid cannot tell the person what is wrong with the field they have not reached yet — the errors are the way out, and this gate would hide them.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "canvasSizing",
-      "layer": "canvas",
-      "signature": "canvasSizing(css, dpr, options?)",
-      "text": "The size model for a CSS size and a device pixel ratio. The cap is applied to the ratio and the ratio is clamped at the requested value, never raised: asking for dpr 1 on a small box must not draw it at 2.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1130,15 +1058,6 @@
       "layer": "kernel",
       "signature": "clampPage(page, pageCount)",
       "text": "The page number any requested page resolves to: a whole number inside 1..pageCount. Hosts hold `page` somewhere else and can hand over 0, -3, 2.5 or the page they had before the result set shrank. Clamping here means the render and the reported value agree, which is what stops a callback from carrying a page that cannot be rendered.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "clampScale",
-      "layer": "canvas",
-      "signature": "clampScale(scale, min, max)",
-      "text": "Keeps a scale inside a range, order-independent. A non-finite scale is the minimum, like the image cropper's zoom: a camera with an infinite scale draws nothing at any finite coordinate, so the honest reading of a broken number is \"as far out as allowed\". A range whose minimum is above its maximum is read as the pair it meant, not as an empty range.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1346,15 +1265,6 @@
       "layer": "direct-manipulation",
       "signature": "contactPair(contacts)",
       "text": "The two contacts a pinch is measured between, or undefined when fewer than two fingers are down. Contacts without a usable position are dropped rather than carried: a pointer event with no coordinates cannot be half of a measurement, and letting it through would make every value in the gesture NaN. A repeated pointer id is one finger reported twice, so the second copy is dropped too. A third finger is ignored — re-anchoring on it would make the pinch jump every time a hand rests on a tablet.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "containsPoint",
-      "layer": "canvas",
-      "signature": "containsPoint(bounds, point)",
-      "text": "Whether a world point is inside a box, with the right and bottom edges excluded. The exclusion is what keeps the answer stable for adjacent rects. It also means a 1-unit box contains exactly one coordinate, which is the same rule a painted pixel follows.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1594,15 +1504,6 @@
       "members": []
     },
     {
-      "name": "createIdSequence",
-      "layer": "kernel",
-      "signature": "createIdSequence(seed?)",
-      "text": "A fresh counter, optionally seeded. No seed means the counter is the only source of the number: unique within the sequence and nowhere else. A seed replaces the number for the first id of each prefix, which is what makes the id a function of the instance rather than of the traversal.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "createInlineEdit",
       "layer": "kernel",
       "signature": "createInlineEdit(options)",
@@ -1616,15 +1517,6 @@
       "layer": "foundation",
       "signature": "createInputHistory(options?)",
       "text": "A history over values of one type. The values are compared, never measured: a history of objects works, a history of strings works, and nothing here reads a length, a clock or an element.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "createInstanceId",
-      "layer": "kernel",
-      "signature": "createInstanceId(prefix)",
-      "text": "The next id in `prefix`'s own sequence, e.g. `ui-kit-tabs-1`.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1846,33 +1738,6 @@
       "members": []
     },
     {
-      "name": "cssRectToBacking",
-      "layer": "canvas",
-      "signature": "cssRectToBacking(rect, sizing)",
-      "text": "A box in CSS pixels, in backing-store pixels.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "cssToBacking",
-      "layer": "canvas",
-      "signature": "cssToBacking(point, sizing)",
-      "text": "A point in CSS pixels on the surface, in backing-store pixels. The mapping is per axis because the size model rounds each axis on its own: a surface whose CSS size and backing size disagree by a fraction on one axis and not the other must not be drawn as if the ratios were equal.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "cullRect",
-      "layer": "canvas",
-      "signature": "cullRect(camera, surface)",
-      "text": "The visible world rectangle, for a culling pass. Declared here rather than in `viewport.ts` because it is the surface's own question (\"what do I draw?\") and it is the caller's framebuffer size that answers it.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "dataUrlBytes",
       "layer": "foundation",
       "signature": "dataUrlBytes(dataUrl)",
@@ -2062,28 +1927,10 @@
       "members": []
     },
     {
-      "name": "DEFAULT_DIRTY_RECTS",
-      "layer": "canvas",
-      "signature": "DEFAULT_DIRTY_RECTS",
-      "text": "How many rects a batch keeps before it collapses to their union.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "DEFAULT_FLING_VELOCITY",
       "layer": "lists",
       "signature": "DEFAULT_FLING_VELOCITY",
       "text": "Ticks per second at which a release stops being a stop and becomes a fling.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "DEFAULT_GESTURE_CONFIG",
-      "layer": "canvas",
-      "signature": "DEFAULT_GESTURE_CONFIG",
-      "text": "The defaults a canvas surface wants. Zoom range is the one every drawing tool converges on (10% to 400% — you can see the whole board or read a label); the keyboard step is the familiar 1.25, and the fine step is half of it.",
       "type": false,
       "experimental": false,
       "members": []
@@ -2318,24 +2165,6 @@
       "layer": "kernel",
       "signature": "DIRECTIONS",
       "text": "",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "dirtyBatch",
-      "layer": "canvas",
-      "signature": "dirtyBatch(clip, options?)",
-      "text": "An empty batch for a surface.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "dirtyRects",
-      "layer": "canvas",
-      "signature": "dirtyRects(batch)",
-      "text": "The rectangles to repaint this frame: the clip alone when everything is dirty, otherwise the accumulated ones. The returned array is the batch's own and must not be mutated.",
       "type": false,
       "experimental": false,
       "members": []
@@ -2764,28 +2593,10 @@
       "members": []
     },
     {
-      "name": "FIT_DEFAULTS",
-      "layer": "canvas",
-      "signature": "FIT_DEFAULTS",
-      "text": "The defaults a fit uses, in one place so a host can read them.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "fitContain",
       "layer": "foundation",
       "signature": "fitContain(source, frame)",
       "text": "The largest size of `source`'s aspect that fits inside `frame` — the maths behind object-fit: contain, and the reason a thumbnail of an arbitrary photo can be laid out before the image loads. It never crops and never distorts, which means it may scale up when the frame is larger than the source; \"fit\" is about the frame, not about refusing to enlarge. A degenerate source or frame is an empty box rather than a division by zero.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "fitToBounds",
-      "layer": "canvas",
-      "signature": "fitToBounds(bounds, surface, options?)",
-      "text": "The camera that shows a world box whole and centred in a surface. A box with no width or height is a line or a point — an empty board, a single node — and is fitted as if it were one unit across rather than divided by zero, which is the reference's rule and the one a \"zoom to fit\" button needs to stay useful on an empty document. Padding that leaves no room at all falls back to no padding: the padding is an aesthetic, and the box that was asked to be shown outranks it.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3142,6 +2953,15 @@
       "members": []
     },
     {
+      "name": "generateId",
+      "layer": "kernel",
+      "signature": "generateId(component, seed?)",
+      "text": "The id one instance generates for `component`: built from `seed` when the adapter gave one, else the next number in that component's document counter.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "graphemes",
       "layer": "foundation",
       "signature": "graphemes(text)",
@@ -3277,33 +3097,6 @@
       "members": []
     },
     {
-      "name": "hitTest",
-      "layer": "canvas",
-      "signature": "hitTest(point, targets)",
-      "text": "The topmost hit target under a world point, or undefined when nothing is there. The search runs from the end of the list because the list is paint order: the last target painted is the one in front.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "hitTestAll",
-      "layer": "canvas",
-      "signature": "hitTestAll(point, targets)",
-      "text": "Every hit target under a world point, topmost first.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "hitTestScreen",
-      "layer": "canvas",
-      "signature": "hitTestScreen(camera, screenPoint, targets)",
-      "text": "The topmost hit target under a point in CSS pixels on the surface. This is the call a pointer handler makes: the event carries screen coordinates, and the camera knows what world coordinates they are, so the handler never converts by hand and never uses the wrong camera.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "HOVER_CARD_CLOSE_DELAY",
       "layer": "kernel",
       "signature": "HOVER_CARD_CLOSE_DELAY",
@@ -3376,10 +3169,10 @@
       "members": []
     },
     {
-      "name": "IDENTITY_CAMERA",
-      "layer": "canvas",
-      "signature": "IDENTITY_CAMERA",
-      "text": "The camera that draws world units as CSS pixels, from the surface's corner.",
+      "name": "ID_PREFIX",
+      "layer": "kernel",
+      "signature": "ID_PREFIX",
+      "text": "The prefix every generated id starts with.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3655,24 +3448,6 @@
       "members": []
     },
     {
-      "name": "instanceIdFor",
-      "layer": "kernel",
-      "signature": "instanceIdFor(hostId, generated)",
-      "text": "The id an instance should use: the host's when it gave one, else a lazily allocated generated id.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "intersectRects",
-      "layer": "canvas",
-      "signature": "intersectRects(a, b)",
-      "text": "The overlap of two boxes, or undefined when they do not overlap. Boxes that merely touch share no pixels, so their intersection is undefined rather than a zero-width rect; a caller that keeps zero-width rects in a batch would issue an empty draw call per frame.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "invalidFields",
       "layer": "forms",
       "signature": "invalidFields(state)",
@@ -3916,15 +3691,6 @@
       "members": []
     },
     {
-      "name": "isPaintable",
-      "layer": "canvas",
-      "signature": "isPaintable(sizing)",
-      "text": "Whether a surface has anything to paint: both CSS sides are usable.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "isPanelVisible",
       "layer": "disclosure",
       "signature": "isPanelVisible(phase)",
@@ -4057,15 +3823,6 @@
       "text": "Whether the page is zoomed away from 1, in either direction. A pinch-out (scale below 1) is as much a zoom as a pinch-in, and the reason to ask is the same: a fixed overlay sized from the layout viewport is wrong by the factor. The tolerance absorbs the sub-percent jitter a trackpad pinch leaves behind, which would otherwise make every measurement look new.",
       "type": false,
       "experimental": true,
-      "members": []
-    },
-    {
-      "name": "isZoomWheel",
-      "layer": "canvas",
-      "signature": "isZoomWheel(input)",
-      "text": "Whether this wheel is a zoom rather than a pan.",
-      "type": false,
-      "experimental": false,
       "members": []
     },
     {
@@ -4249,15 +4006,6 @@
       "members": []
     },
     {
-      "name": "lazyInstanceId",
-      "layer": "kernel",
-      "signature": "lazyInstanceId(prefix)",
-      "text": "A lazily allocated id for one instance. The returned function allocates on first call and returns the same value after, so a component reads it from `view()` (where props are already known) without spending a counter value it never uses.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "lineColumnAt",
       "layer": "foundation",
       "signature": "lineColumnAt(text, offset)",
@@ -4384,24 +4132,6 @@
       "members": []
     },
     {
-      "name": "markDirty",
-      "layer": "canvas",
-      "signature": "markDirty(batch, rect)",
-      "text": "The batch with one more dirty area. A rect outside the clip is dropped; a rect that overlaps it is clipped. A rect an existing dirty rect already covers changes nothing, and a rect that covers existing ones replaces them — repainting the larger area repaints the smaller, so keeping both would pay twice for the shared pixels.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "markEverythingDirty",
-      "layer": "canvas",
-      "signature": "markEverythingDirty(batch)",
-      "text": "The batch with the whole surface marked.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "matchesAccept",
       "layer": "forms",
       "signature": "matchesAccept(file, accept)",
@@ -4433,15 +4163,6 @@
       "layer": "direct-manipulation",
       "signature": "matrixOf(transform)",
       "text": "The matrix a transform means. A transform with a broken number in it becomes the identity rather than a NaN matrix: a NaN in a style makes the element disappear with no clue where, while the identity keeps it on screen and keeps the bug visible in the state.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "MAX_BACKING_SIDE",
-      "layer": "canvas",
-      "signature": "MAX_BACKING_SIDE",
-      "text": "The largest backing size the model will ask for by default: 16,384 device pixels per side — WebKit's per-side limit, and the point at which a square canvas reaches Chromium's total-area limit (16,384² pixels). A surface at or under it allocates in every browser that draws; a host that draws further can cap tighter through `maxSide`.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5113,15 +4834,6 @@
       "members": []
     },
     {
-      "name": "outwardRect",
-      "layer": "canvas",
-      "signature": "outwardRect(rect)",
-      "text": "A box grown outward to whole units. Dirty rects are usually in CSS or world units, while a bitmap is clipped in whole pixels, and rounding inward leaves a row or column of the previous frame beside the repaint. Rounding outward costs at most one pixel per side.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "paginationPrimitive",
       "layer": "kernel",
       "signature": "paginationPrimitive(options?)",
@@ -5135,24 +4847,6 @@
       "layer": "kernel",
       "signature": "paginationRange(page, pageCount, siblingCount?)",
       "text": "The page numbers and ellipses a pagination renders. The first and last page are always present, the current page always has its `siblingCount` neighbours on each side, and a gap is shown as an ellipsis rather than a jump. Radix's rule is used for the small-range case: with `2 * siblingCount + 5` pages or fewer every page fits, and the extra slots there are given to the side the current page is on instead of to a second ellipsis.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "panBy",
-      "layer": "canvas",
-      "signature": "panBy(camera, dx, dy)",
-      "text": "The camera moved by a screen distance, in CSS pixels.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "panCamera",
-      "layer": "canvas",
-      "signature": "panCamera(camera, dx, dy, config)",
-      "text": "A pan of the camera by a screen distance, mirrored for RTL.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5527,15 +5221,6 @@
       "members": []
     },
     {
-      "name": "pressPans",
-      "layer": "canvas",
-      "signature": "pressPans(mode, onItem)",
-      "text": "Whether a press that began at `point` should pan. The caller owns hit testing, so this takes the answer rather than computing it: `onItem` means the press landed on something the surface draws, and the gesture belongs to that item (a drag of its own), not to the camera.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "PRIMITIVE_ALERT_VARIANTS",
       "layer": "kernel",
       "signature": "PRIMITIVE_ALERT_VARIANTS",
@@ -5707,28 +5392,10 @@
       "members": []
     },
     {
-      "name": "readCanvasCssSize",
-      "layer": "canvas",
-      "signature": "readCanvasCssSize(element)",
-      "text": "The element's size in CSS pixels. `getBoundingClientRect` is used rather than `clientWidth` because a canvas scaled by a stylesheet (a zoomed board, a scaled page) must be drawn at the size it is *painted*, not the size its layout box has. A hidden element reports zeros, which the size model reads as \"nothing to paint\".",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "readColor",
       "layer": "foundation",
       "signature": "readColor(input)",
       "text": "Reads any colour the kit accepts into plain data, keeping the space it was written in: hex, `rgb()`/`rgba()`, `hsl()`/`hsla()`, `oklch()`, a CSS colour name, or `transparent`. Returns undefined for anything else. Keeping the written space is what makes a round-trip honest: `hsl(120 100% 50%)` comes back as HSL with hue 120, not as the `#00ff00` whose hue an sRGB round trip turns grey at zero saturation. `parseColor` is the hex-shaped view of the same parse for a host that only wants a hex string.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "readDevicePixelRatio",
-      "layer": "canvas",
-      "signature": "readDevicePixelRatio(view)",
-      "text": "The device pixel ratio the window draws at, with an unusable value read as 1 (a page being printed reports 0).",
       "type": false,
       "experimental": false,
       "members": []
@@ -5833,37 +5500,10 @@
       "members": []
     },
     {
-      "name": "reduceKey",
-      "layer": "canvas",
-      "signature": "reduceKey(camera, input, surface, config?)",
-      "text": "One keyboard step. Returns `claimed: false` for a key that is not a camera gesture, so the caller can let it through to whatever else wants it.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "reducePinch",
-      "layer": "canvas",
-      "signature": "reducePinch(camera, state, contacts, config?)",
-      "text": "One frame of a pinch. `state` is the start pair the caller captured when the second finger landed; the result carries the camera and the reason the caller needs to know it should not be applied as a pan. The gesture is read through `pinchGesture`, so a finger lifting mid-pinch reports `pan` rather than a jump — the same rule the cropper follows, and the reason this module does not re-derive the maths.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "reduceSession",
       "layer": "direct-manipulation",
       "signature": "reduceSession(session, event, options?)",
       "text": "The next state of a gesture. The rules that are decisions rather than bookkeeping: - A press that never travels leaves the value exactly as it was. The alternative — applying the pointer's delta from the first move — makes a click nudge an element by two pixels on every press, which is the bug the slop exists to prevent. - Only the pointer that pressed can move, release or cancel the gesture. A second finger on a touch screen must not steer a resize the first one started; it is ignored until the gesture ends. - A release reports the last live value; a cancel reports the start value. That is the whole point of keeping the start around: a cancel is a promise that the element goes back, and a rejected mode change or a lost pointer must be able to keep it. - Everything after the end is ignored. A release arrives twice when a pointer capture is lost, and a second end must not undo the first one's outcome.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "reduceWheel",
-      "layer": "canvas",
-      "signature": "reduceWheel(camera, input, surface, config?)",
-      "text": "The wheel reduced. Pans when it is a plain wheel, zooms about the pointer when Ctrl/⌘ is held, and reports whether the caller must `preventDefault`. A wheel with both deltas at zero is not a gesture: it claims nothing and moves nothing, which keeps a horizontal-only trackpad's vertical `0` from being read as a leftward pan.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6328,15 +5968,6 @@
       "members": []
     },
     {
-      "name": "sameSizing",
-      "layer": "canvas",
-      "signature": "sameSizing(previous, next)",
-      "text": "Whether two sizings are identical, transform included.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "sameViewport",
       "layer": "kernel",
       "signature": "sameViewport(a, b)",
@@ -6395,24 +6026,6 @@
       "layer": "kernel",
       "signature": "schemaOptionNames(schema)",
       "text": "Collect all declared option/prop names from a schema object.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "screenRectToWorld",
-      "layer": "canvas",
-      "signature": "screenRectToWorld(camera, rect)",
-      "text": "A box in CSS pixels, in world units.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "screenToWorld",
-      "layer": "canvas",
-      "signature": "screenToWorld(camera, point)",
-      "text": "A point in CSS pixels on the surface, in world units.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7111,15 +6724,6 @@
       "members": []
     },
     {
-      "name": "syncCanvasSizing",
-      "layer": "canvas",
-      "signature": "syncCanvasSizing(canvas, view, options?)",
-      "text": "Measures a canvas and brings its backing store in line with its CSS size.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "syncSortableBoardParts",
       "layer": "kernel",
       "signature": "syncSortableBoardParts(root, instance)",
@@ -7669,15 +7273,6 @@
       "members": []
     },
     {
-      "name": "unionRect",
-      "layer": "canvas",
-      "signature": "unionRect(a, b)",
-      "text": "The smallest box containing both boxes.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "unregisterAgentComponent",
       "layer": "kernel",
       "signature": "unregisterAgentComponent(element)",
@@ -7718,15 +7313,6 @@
       "layer": "kernel",
       "signature": "unwatched(make)",
       "text": "Execute `make` without automatically calling `keepInstance` in the browser. Used by adapters like React where render may discard throwaway instances under StrictMode or concurrent transitions.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "usableDpr",
-      "layer": "canvas",
-      "signature": "usableDpr(dpr)",
-      "text": "The device pixel ratio a surface draws at. A browser reports 0 while a page is printed or a tab is being snapshotted, and a host may pass a value read before layout; neither is a scale a transform can use, so both read as 1.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7853,15 +7439,6 @@
       "layer": "kernel",
       "signature": "visibleWaterfallRows(spans, expanded)",
       "text": "The rows to render: every span except those under a branch that is not expanded, in the data's order. The walk is one pass in the data's order, and each collapsed branch hides the known descendants that come after it. `children` is the authority on ancestry; `depth` only indents, so a list whose depths are wrong still hides with the branch that names it. A cycle in the children (a malformed trace) is visited once rather than forever.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "visibleWorldRect",
-      "layer": "canvas",
-      "signature": "visibleWorldRect(camera, surface)",
-      "text": "The part of the world on screen, in world units.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8029,24 +7606,6 @@
       "members": []
     },
     {
-      "name": "wheelPan",
-      "layer": "canvas",
-      "signature": "wheelPan(input, surface, mirrored?)",
-      "text": "The pan a wheel asks for, in CSS pixels. A trackpad reports pixels, a mouse wheel reports lines or pages, and a horizontal-only trackpad gesture reports `deltaX` with `deltaY` at zero. The RTL mirror is applied here rather than to the camera, so the camera stays a plain positive-scale transform.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "wheelZoomScale",
-      "layer": "canvas",
-      "signature": "wheelZoomScale(camera, input, config)",
-      "text": "The scale a wheel asks for, clamped. Exponential rather than additive so a fast flick and a slow roll compose the same way, and so zooming in then out by the same gesture returns to where it started.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "whenKept",
       "layer": "kernel",
       "signature": "whenKept(start)",
@@ -8069,15 +7628,6 @@
       "layer": "kernel",
       "signature": "whileDestroying(fn)",
       "text": "Run `fn` inside a teardown guard so aborted gestures do not commit changes.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "withIdSequence",
-      "layer": "kernel",
-      "signature": "withIdSequence(sequence, run)",
-      "text": "Runs `run` with `sequence` as the counter every allocation uses, and restores the previous one after. Synchronous by design: a pass builds one description from start to finish, so there is no window in which two sequences are live and nothing has to be carried through React's render (which may be interrupted, resumed or thrown away).",
       "type": false,
       "experimental": false,
       "members": []
@@ -8137,46 +7687,10 @@
       "members": []
     },
     {
-      "name": "worldRectToScreen",
-      "layer": "canvas",
-      "signature": "worldRectToScreen(camera, rect)",
-      "text": "A world box in CSS pixels.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "worldToBacking",
-      "layer": "canvas",
-      "signature": "worldToBacking(camera, point, sizing)",
-      "text": "A world point, in backing-store pixels — the coordinate a context hands to `moveTo` when the camera is applied to the transform.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "worldToScreen",
-      "layer": "canvas",
-      "signature": "worldToScreen(camera, point)",
-      "text": "A world point's position in CSS pixels on the surface.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "writeSurface",
       "layer": "kernel",
       "signature": "writeSurface(element, written, attrs)",
       "text": "Writes attributes on the host's context area, remembering original values for teardown.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "zoomAt",
-      "layer": "canvas",
-      "signature": "zoomAt(camera, scale, anchor)",
-      "text": "The camera zoomed to a scale with the world point under `anchor` staying under it — the wheel and pinch gesture, and what makes a zoom feel anchored rather than centred. An unusable scale (0, negative, NaN) leaves the camera alone: the alternative is a camera no point can be mapped from, and the gesture that produced it is already over. The anchor is in CSS pixels on the surface.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8191,28 +7705,10 @@
       "members": []
     },
     {
-      "name": "zoomPercent",
-      "layer": "canvas",
-      "signature": "zoomPercent(camera)",
-      "text": "A percentage a host can put in an announcement, rounded to whole numbers.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "zoomRange",
       "layer": "foundation",
       "signature": "zoomRange(min, max)",
       "text": "A zoom range normalised: both ends positive, in order. A host passes its two props; a broken one (an empty input, a string from a form) would otherwise reach a slider's `min`/`max` as NaN. An unusable min is 1, the cropper's own default, and an unusable max collapses to the min rather than inventing a range: the zoom is then fixed, which is honest about there being no range to move in.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "zoomToCapped",
-      "layer": "canvas",
-      "signature": "zoomToCapped(camera, requested, anchor, config)",
-      "text": "A zoom that holds the anchor even when the scale was clamped. `zoomAt` alone is correct for an unclamped scale. When the requested scale is outside the range, clamping first and then calling `zoomAt` is also correct — the anchor is preserved for *whatever* scale it is given — so the rule this function protects is subtler: the pan must be recomputed for the clamped scale, not scaled by the unclamped ratio. It exists as its own name because that mistake is invisible in the middle of the range and only shows at the ends, which is exactly where a user spends a pinching gesture.",
       "type": false,
       "experimental": false,
       "members": []
@@ -10574,65 +10070,6 @@
       ]
     },
     {
-      "name": "Camera",
-      "layer": "canvas",
-      "signature": "type Camera",
-      "text": "Where the world sits on the surface: `offset` is the world origin's position in CSS pixels from the surface's top-left corner, and `scale` is world units per CSS pixel. `scale` is positive; a degenerate camera would make the mapping a division by zero.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "scale",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "offset",
-          "type": "Point",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "CameraChange",
-      "layer": "canvas",
-      "signature": "type CameraChange",
-      "text": "One reduction: the next camera, why it moved, and whether the event was claimed.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "camera",
-          "type": "Camera",
-          "text": ""
-        },
-        {
-          "name": "reason",
-          "type": "CameraReason",
-          "text": ""
-        },
-        {
-          "name": "claimed",
-          "type": "boolean",
-          "text": "Whether the caller must `preventDefault`. A wheel that zooms must (the browser would otherwise scroll the page); a wheel that pans must when the surface is the scroller. A key that did nothing claims nothing."
-        },
-        {
-          "name": "announcement?",
-          "type": "string",
-          "text": "Set when a new zoom level should be spoken."
-        }
-      ]
-    },
-    {
-      "name": "CameraReason",
-      "layer": "canvas",
-      "signature": "type CameraReason",
-      "text": "Why the camera moved. A host shows this in diagnostics or a status line.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "CanonicalEventName",
       "layer": "kernel",
       "signature": "type CanonicalEventName",
@@ -10640,76 +10077,6 @@
       "type": true,
       "experimental": false,
       "members": []
-    },
-    {
-      "name": "CanvasSizing",
-      "layer": "canvas",
-      "signature": "type CanvasSizing",
-      "text": "What a surface is measured at.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "css",
-          "type": "Size",
-          "text": "The element's size in CSS pixels, with unusable sides read as 0."
-        },
-        {
-          "name": "dpr",
-          "type": "number",
-          "text": "The ratio actually used, after the cap; never 0."
-        },
-        {
-          "name": "backing",
-          "type": "Size",
-          "text": "The backing store, in whole device pixels."
-        },
-        {
-          "name": "scaleX",
-          "type": "number",
-          "text": "`backing.width / css.width` — the x scale a 2D context draws with. 0 when there is no CSS width to draw into."
-        },
-        {
-          "name": "scaleY",
-          "type": "number",
-          "text": "`backing.height / css.height` — the y scale a 2D context draws with. 0 when there is no CSS height to draw into."
-        }
-      ]
-    },
-    {
-      "name": "CanvasSizingOptions",
-      "layer": "canvas",
-      "signature": "type CanvasSizingOptions",
-      "text": "How a host may narrow the size model.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "maxSide?",
-          "type": "number",
-          "text": "The largest side the backing store may have. Pass `Infinity` to opt out; an unusable number keeps the default."
-        }
-      ]
-    },
-    {
-      "name": "CanvasSync",
-      "layer": "canvas",
-      "signature": "type CanvasSync",
-      "text": "What a sizing pass produced.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "sizing",
-          "type": "CanvasSizing",
-          "text": "The size model for the canvas as it is now."
-        },
-        {
-          "name": "resized",
-          "type": "boolean",
-          "text": "Whether the backing store was written, which is also whether the canvas was cleared and needs a full repaint."
-        }
-      ]
     },
     {
       "name": "CaretBox",
@@ -12708,51 +12075,6 @@
       "members": []
     },
     {
-      "name": "DirtyBatch",
-      "layer": "canvas",
-      "signature": "type DirtyBatch",
-      "text": "What is waiting to be repainted.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "clip",
-          "type": "Rect",
-          "text": "The surface, in world or CSS units — the caller's; nothing outside it can be dirty."
-        },
-        {
-          "name": "rects",
-          "type": "readonly Rect[]",
-          "text": "The dirty rectangles, each already clipped to `clip`. Empty is a clean frame, and also what `all` leaves behind."
-        },
-        {
-          "name": "all",
-          "type": "boolean",
-          "text": "Whether the whole surface is dirty."
-        },
-        {
-          "name": "maxRects",
-          "type": "number",
-          "text": "The most rectangles the batch keeps before collapsing; at least 1."
-        }
-      ]
-    },
-    {
-      "name": "DirtyOptions",
-      "layer": "canvas",
-      "signature": "type DirtyOptions",
-      "text": "How a batch is built.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "maxRects?",
-          "type": "number",
-          "text": "The most rectangles kept before collapsing. A value below 1 is read as 1; a broken one keeps the default."
-        }
-      ]
-    },
-    {
       "name": "DisabledReason",
       "layer": "date",
       "signature": "type DisabledReason",
@@ -13912,31 +13234,6 @@
       ]
     },
     {
-      "name": "FitOptions",
-      "layer": "canvas",
-      "signature": "type FitOptions",
-      "text": "How a fit is framed.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "padding?",
-          "type": "number",
-          "text": "Screen pixels of breathing room on every side."
-        },
-        {
-          "name": "minScale?",
-          "type": "number",
-          "text": "The closest the fit may zoom out to."
-        },
-        {
-          "name": "maxScale?",
-          "type": "number",
-          "text": "The furthest the fit may zoom in to; a fit does not magnify."
-        }
-      ]
-    },
-    {
       "name": "FittedText",
       "layer": "foundation",
       "signature": "type FittedText",
@@ -14957,7 +14254,7 @@
       "members": [
         {
           "name": "region",
-          "type": "\"middle\" | \"low\" | \"high\"",
+          "type": "\"low\" | \"middle\" | \"high\"",
           "text": ""
         },
         {
@@ -15158,66 +14455,6 @@
           "name": "sweepAngle?",
           "type": "number",
           "text": "How far the scale turns from the start, in degrees. Negative turns counter-clockwise; clamped to one turn either way."
-        }
-      ]
-    },
-    {
-      "name": "GestureConfig",
-      "layer": "canvas",
-      "signature": "type GestureConfig",
-      "text": "Limits and policy. Everything a host might legitimately want to differ.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "minScale",
-          "type": "number",
-          "text": "Never zoom out past this."
-        },
-        {
-          "name": "maxScale",
-          "type": "number",
-          "text": "Never zoom in past this."
-        },
-        {
-          "name": "keyboardStep",
-          "type": "number",
-          "text": "Scale multiplier for one `+`/`-` press."
-        },
-        {
-          "name": "keyboardFineStep",
-          "type": "number",
-          "text": "The multiplier when Shift is held."
-        },
-        {
-          "name": "keyboardPanStep",
-          "type": "number",
-          "text": "Pan distance per arrow press, in CSS pixels."
-        },
-        {
-          "name": "wheelZoomSensitivity",
-          "type": "number",
-          "text": "Trackpad wheel deltas are small; a mouse wheel notch arrives as ~100."
-        },
-        {
-          "name": "wheelZoom",
-          "type": "boolean",
-          "text": "Whether wheel with Ctrl/⌘ zooms. Off means `preventDefault` never fires."
-        },
-        {
-          "name": "wheelPan",
-          "type": "boolean",
-          "text": "Whether a plain wheel pans. Off leaves the page's own scrolling alone."
-        },
-        {
-          "name": "mirrored",
-          "type": "boolean",
-          "text": "Mirrors the pan intent on x for a right-to-left surface."
-        },
-        {
-          "name": "announce?",
-          "type": "(message: string) => void",
-          "text": "What screen readers hear after a keyboard zoom or a pinch settles."
         }
       ]
     },
@@ -15556,31 +14793,6 @@
       ]
     },
     {
-      "name": "HitTarget",
-      "layer": "canvas",
-      "signature": "type HitTarget",
-      "text": "One thing on the canvas that a pointer can land on.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "key",
-          "type": "string",
-          "text": "What the caller calls it; the hit test returns the whole target."
-        },
-        {
-          "name": "bounds",
-          "type": "Rect",
-          "text": "Its box, in world units."
-        },
-        {
-          "name": "enabled?",
-          "type": "boolean",
-          "text": "Whether it may be hit at all; an omitted or true value means yes. A disabled target is skipped without being removed from the list, so the caller's indices stay stable."
-        }
-      ]
-    },
-    {
       "name": "HoverCardEvents",
       "layer": "kernel",
       "signature": "type HoverCardEvents",
@@ -15819,36 +15031,6 @@
           "name": "value",
           "type": "S",
           "text": ""
-        }
-      ]
-    },
-    {
-      "name": "IdOptions",
-      "layer": "kernel",
-      "signature": "type IdOptions",
-      "text": "How a pass makes its ids unique: a stable per-instance value (React's `useId()`) that every generated id is built from.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "idSeed?",
-          "type": "string",
-          "text": "A stable, document-unique seed. `\"R1\"` produces `ui-kit-dialog-R1` rather than `ui-kit-dialog-1`, which is what keeps two dialogs on one page apart without making the number depend on render order."
-        }
-      ]
-    },
-    {
-      "name": "IdSequence",
-      "layer": "kernel",
-      "signature": "type IdSequence",
-      "text": "One counter per prefix, owned by one pass (or by one document).",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "next",
-          "type": "(prefix: string) => string",
-          "text": "The next id in `prefix`'s own sequence, e.g. `ui-kit-tabs-1`."
         }
       ]
     },
@@ -16593,36 +15775,6 @@
         {
           "name": "label",
           "type": "string",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "KeyInput",
-      "layer": "canvas",
-      "signature": "type KeyInput",
-      "text": "A key press, reduced.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "key",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "shiftKey",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "ctrlKey",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "metaKey",
-          "type": "boolean",
           "text": ""
         }
       ]
@@ -19413,15 +18565,6 @@
       ]
     },
     {
-      "name": "PanMode",
-      "layer": "canvas",
-      "signature": "type PanMode",
-      "text": "Which pointer-button pan is armed, decided by the caller's policy.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "ParseNumberOptions",
       "layer": "foundation",
       "signature": "type ParseNumberOptions",
@@ -19928,21 +19071,6 @@
       "type": true,
       "experimental": false,
       "members": []
-    },
-    {
-      "name": "PinchState",
-      "layer": "canvas",
-      "signature": "type PinchState",
-      "text": "The pinch state a caller keeps between frames.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "start",
-          "type": "ContactPair",
-          "text": ""
-        }
-      ]
     },
     {
       "name": "Placement",
@@ -24901,8 +24029,8 @@
         },
         {
           "name": "close",
-          "type": "(reason?: PrimitiveDialogReason | undefined, input?: PrimitiveDialogInput | undefined) => void",
-          "text": ""
+          "type": "(reason?: PrimitiveDialogReason | undefined, input?: PrimitiveDialogInput | undefined) => boolean",
+          "text": "Asks to close. True when the close went ahead: the dialog was open and the host did not cancel `onOpenChange`. A controlled dialog stays open until its host writes `open`, but its close still went ahead."
         },
         {
           "name": "toggle",
@@ -24912,7 +24040,7 @@
         {
           "name": "dismiss",
           "type": "(reason: PrimitiveDialogReason, input?: PrimitiveDialogInput | undefined) => boolean",
-          "text": "A dismissal that respects `dismissible`; false means it was deferred."
+          "text": "A dismissal that respects `dismissible`. True when the close went ahead; false when it was deferred, the dialog was already closed, or the host canceled it."
         },
         {
           "name": "setPanelPhase",
@@ -39023,26 +38151,6 @@
       ]
     },
     {
-      "name": "SurfaceSize",
-      "layer": "canvas",
-      "signature": "type SurfaceSize",
-      "text": "What the reducer needs to know about the surface for `deltaMode: 2`.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "width",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "height",
-          "type": "number",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "SwipeActions",
       "layer": "kernel",
       "signature": "type SwipeActions",
@@ -42607,51 +41715,6 @@
       ]
     },
     {
-      "name": "WheelInput",
-      "layer": "canvas",
-      "signature": "type WheelInput",
-      "text": "A wheel event, reduced to the numbers the reducer needs.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "deltaX",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "deltaY",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "deltaMode",
-          "type": "number",
-          "text": "`0` pixels, `1` lines, `2` pages — the DOM's `WheelEvent.deltaMode`."
-        },
-        {
-          "name": "ctrlKey",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "metaKey",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "x",
-          "type": "number",
-          "text": "The pointer's position in CSS pixels from the surface's corner."
-        },
-        {
-          "name": "y",
-          "type": "number",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "WordMoveOptions",
       "layer": "foundation",
       "signature": "type WordMoveOptions",
@@ -42939,12 +42002,6 @@
       "names": []
     },
     {
-      "entry": "@bevelo/core/foundation/canvas",
-      "page": "canvas",
-      "href": "/docs/core/behaviors/canvas",
-      "names": []
-    },
-    {
       "entry": "@bevelo/core/foundation/cells",
       "names": [
         "cellBounds",
@@ -43078,11 +42135,8 @@
     {
       "entry": "@bevelo/core/id",
       "names": [
-        "createIdSequence",
-        "withIdSequence",
-        "createInstanceId",
-        "lazyInstanceId",
-        "instanceIdFor"
+        "generateId",
+        "ID_PREFIX"
       ]
     },
     {
@@ -44066,7 +43120,6 @@
     "direct-manipulation",
     "popups",
     "date",
-    "canvas",
     "forms",
     "focus",
     "preferences",

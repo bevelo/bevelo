@@ -54,7 +54,7 @@ const ESCAPE_KEYS = new Set(["Escape", "Esc"]);
  * between this module (which creates them) and `foundation/platform`'s adapter
  * (which classifies them), so the strings are stated in both and may not drift. */
 const PORTAL_ROOT_ATTRIBUTE = "data-ui-layer-root";
-const ANNOUNCER_ATTRIBUTE = "data-ui-kit-announcer";
+const ANNOUNCER_ATTRIBUTE = "data-bevelo-announcer";
 /** Hidden from sight, not from assistive technology: the opposite of what a
  * screen reader needs, which is why it is clip, never display:none. */
 const ANNOUNCER_HIDDEN =
@@ -377,7 +377,7 @@ export function supportsTopLayer(): boolean {
 
 const POPOVER_RESET_ID = "bevelo-popover-reset";
 const POPOVER_RESET_CSS =
-  "@layer ui-sdk { :where([popover][data-bevelo-top-layer]) { inset: auto; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: visible; color: inherit; background: none; } }";
+  "@layer bevelo { :where([popover][data-bevelo-top-layer]) { inset: auto; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: visible; color: inherit; background: none; } }";
 
 function ensurePopoverReset(doc: Document): void {
   if (doc.getElementById(POPOVER_RESET_ID) !== null) {

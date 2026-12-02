@@ -48,7 +48,7 @@ import { definePrimitive } from "../primitive";
 import type { PrimitiveApiContext, PropSchema, SlotDefinition } from "../primitive";
 import { bindDialogBackdrop, bindDialogRoot } from "../bindings/dialog-behavior";
 import type { AttrValue } from "../description";
-import { createIdSequence, createInstanceId } from "../id";
+import { generateId } from "../id";
 import { createDetails, createDismissAttempt } from "../kernel/details";
 import type { ChangeDetails, ChangeSource, DismissAttemptDetails } from "../kernel/details";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "../layer";
@@ -59,6 +59,7 @@ export type PrimitiveDialogReason =
   | "escape-key"
   | "outside-press"
   | "close-press"
+  | "confirm-press"
   | "imperative";
 
 /** The callback payload at the primitive boundary: the adapter has already reduced the event to its source. */
@@ -143,9 +144,18 @@ export type PrimitiveDialogPartState = {
 export type PrimitiveDialogApi = {
   isOpen(): boolean;
   open(reason?: PrimitiveDialogReason, input?: PrimitiveDialogInput): void;
-  close(reason?: PrimitiveDialogReason, input?: PrimitiveDialogInput): void;
+  /**
+   * Asks to close. True when the close went ahead: the dialog was open and the
+   * host did not cancel `onOpenChange`. A controlled dialog stays open until its
+   * host writes `open`, but its close still went ahead.
+   */
+  close(reason?: PrimitiveDialogReason, input?: PrimitiveDialogInput): boolean;
   toggle(reason?: PrimitiveDialogReason, input?: PrimitiveDialogInput): void;
-  /** A dismissal that respects `dismissible`; false means it was deferred. */
+  /**
+   * A dismissal that respects `dismissible`. True when the close went ahead;
+   * false when it was deferred, the dialog was already closed, or the host
+   * canceled it.
+   */
   dismiss(reason: PrimitiveDialogReason, input?: PrimitiveDialogInput): boolean;
   /** Records the phase the adapter's presence observer reports for the panel. */
   setPanelPhase(phase: LayerPhase): void;
@@ -178,29 +188,14 @@ const ALERT_DIALOG: DialogFamilyConfig = {
   alert: true,
 };
 
-/**
- * The fallback id one instance owns, allocated once.
- *
- * A seeded sequence puts the adapter's seed where the number would go
- * (`ui-kit-dialog-R1`), so the server and the hydration pass agree without the
- * host passing an id. An unseeded instance takes the document's own sequence,
- * exactly as `create()` does elsewhere. A host-supplied `id` wins in the slots;
- * this value is what the panel falls back to if that prop goes away.
- */
-function initialPanelId(options: PrimitiveDialogOptions): string {
-  const seed = options.idSeed ?? "";
-  if (seed === "") {
-    return createInstanceId("dialog");
-  }
-  return createIdSequence(seed).next("dialog");
-}
-
 function initialState(options: PrimitiveDialogOptions): PrimitiveDialogState {
   return {
     open: options.open ?? options.defaultOpen === true,
     panelPhase: "idle",
     backdropPhase: "idle",
-    panelId: initialPanelId(options),
+    // Allocated once: a host-supplied `id` wins in the slots, and this is what
+    // the panel falls back to if that prop goes away.
+    panelId: generateId("dialog", options.idSeed),
   };
 }
 
@@ -240,19 +235,19 @@ function familyApi(
     set({ open: true });
   };
 
-  const close = (reason: PrimitiveDialogReason = "imperative", input?: PrimitiveDialogInput): void => {
+  const close = (reason: PrimitiveDialogReason = "imperative", input?: PrimitiveDialogInput): boolean => {
     if (!get().open) {
-      return;
+      return false;
     }
     const details = detailsFor(reason, input);
     emit("onOpenChange", false, details);
-    if (options().open !== undefined) {
-      return;
-    }
     if (details.canceled) {
-      return;
+      return false;
     }
-    set({ open: false });
+    if (options().open === undefined) {
+      set({ open: false });
+    }
+    return true;
   };
 
   return {
@@ -279,10 +274,11 @@ function familyApi(
         );
         return false;
       }
-      close(reason, input);
-      // An alert dialog's dismissal is a cancellation; the visible Cancel button
-      // ("close-press") already reported, so it is not reported twice.
-      if (config.alert && reason !== "close-press") {
+      if (!close(reason, input)) {
+        return false;
+      }
+      // An alert dialog's dismissal is a cancellation.
+      if (config.alert) {
         emit("onCancel");
       }
       return true;
@@ -458,10 +454,12 @@ function familySlots(
       }),
       on: (_current, _options, ctx) => ({
         click: () => {
-          // An explicit answer closes even though the dialog is not dismissible,
-          // and reports the cancellation before the close, as the component did.
-          ctx.emit("onCancel");
-          ctx.api.close("close-press");
+          // An explicit answer closes even though the dialog is not dismissible.
+          // Like a dismissal, it reports `onOpenChange` first and the answer
+          // only once the close went ahead.
+          if (ctx.api.close("close-press")) {
+            ctx.emit("onCancel");
+          }
         },
       }),
     };
@@ -475,8 +473,9 @@ function familySlots(
       }),
       on: (_current, _options, ctx) => ({
         click: () => {
-          ctx.emit("onConfirm");
-          ctx.api.close("imperative");
+          if (ctx.api.close("confirm-press")) {
+            ctx.emit("onConfirm");
+          }
         },
       }),
     };

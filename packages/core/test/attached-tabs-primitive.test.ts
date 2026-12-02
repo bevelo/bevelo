@@ -229,7 +229,7 @@ describe("attached-tabs primitive: attributes and ids", () => {
   it("generates a unique prefix per instance, and a seeded one when given", () => {
     expect(tab(mount(), 0)?.attrs["id"]).not.toBe(tab(mount(), 0)?.attrs["id"]);
     expect(tab(mount({ idSeed: "R4" }), 0)?.attrs["id"]).toBe(
-      "ui-kit-attached-tabs-R4-tab-0",
+      "bevelo-attached-tabs-R4-tab-0",
     );
   });
 

@@ -17,9 +17,10 @@
 //
 // @experimental — the containment model is new; may change in any minor release.
 
-import { intersectRects } from "@bevelo/core";
-import type { Rect } from "@bevelo/core";
+import { intersectRects } from "./surface";
+import type { Rect } from "./surface";
 import { isGeometryField } from "./fields";
+import { compareOrder } from "./order";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 
 /** What kind of container an element is, if any. */
@@ -287,7 +288,7 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
         }
       }
       if (!added) return found;
-      return found.sort((left, right) => (left.order < right.order ? -1 : left.order > right.order ? 1 : 0));
+      return found.sort(compareOrder);
     },
     get(id: string): T | undefined {
       const element = inner.get(id);

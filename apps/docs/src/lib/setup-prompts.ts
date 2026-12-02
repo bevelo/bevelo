@@ -138,7 +138,7 @@ type StackId = (typeof stacks)[number]["id"]
 const skillStep =
   "If you support skills, run: npx skills@latest add bevelo/ui --skill bevelo"
 const tailwindStyles = `If the app uses Tailwind CSS, start its global stylesheet with these lines instead, in place of its own @import "tailwindcss", so Tailwind's base styles don't reset them:
-   @layer ui-sdk;
+   @layer bevelo;
    @import "tailwindcss";
    @import "@bevelo/core/web.css" layer(components);`
 const closing = "When you're done, ask me what I'd like to build."

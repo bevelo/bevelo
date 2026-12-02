@@ -1,13 +1,13 @@
 // Small box helpers the tool layer shares: normalising a drag into a box, widening a box by a
 // stroke, and the "no area" answer an overlay gives when it paints nothing this frame.
 //
-// These are not core's geometry because each one encodes a canvas rule rather than a general
+// These are not in ./surface because each one encodes a canvas rule rather than a general
 // one: `NO_AREA` is the zero-size rect the composer treats as "nothing this frame", and
 // `outset` is always called with a half stroke width so the painted pixels stay inside the box.
 //
 // @experimental — internal to the tool layer; re-shaped as the tools need it.
 
-import type { Point, Rect } from "@bevelo/core";
+import type { Point, Rect } from "./surface";
 
 /**
  * The overlay answer for "nothing painted this frame": a zero-size rect at the origin.

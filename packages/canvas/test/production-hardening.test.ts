@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Rect } from "@bevelo/core";
+import type { Rect } from "../src/surface";
 import { arrangeOrders } from "../src/arrange";
 import { composeRenderer } from "../src/compose";
 import { deriveConnectors } from "../src/connector-derive";
@@ -236,7 +236,7 @@ describe("canvas production hardening", () => {
     engine.destroy();
   });
 
-  it("rejects invalid order keys and resolves duplicate CRDT order keys during arrange", () => {
+  it("rejects invalid order keys and resolves duplicate order keys during arrange", () => {
     expect(() => orderBetween("a!", "b")).toThrow(/invalid order key/);
     const writes = arrangeOrders(
       [

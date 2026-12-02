@@ -343,7 +343,7 @@ describe("AlertDialog", () => {
     expect(element.querySelector('[data-part="confirm"]')?.textContent).toBe("Delete");
   });
 
-  it("confirms, then closes with the imperative reason", async () => {
+  it("confirms, then closes with the confirm-press reason", async () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
     const onOpenChange = vi.fn();
@@ -360,7 +360,7 @@ describe("AlertDialog", () => {
     await settleExit();
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "imperative" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "confirm-press" }));
     expect(panel("alertdialog").hasAttribute("hidden")).toBe(true);
   });
 

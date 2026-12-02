@@ -1,7 +1,7 @@
 // Camera fit: the camera that frames a box, and the box a document covers.
 
 import { describe, expect, it } from "vite-plus/test";
-import { worldToScreen } from "@bevelo/core";
+import { worldToScreen } from "../src/surface";
 import { boundsOfElements, documentBounds, fitCamera } from "../src/camera-fit";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";

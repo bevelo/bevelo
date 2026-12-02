@@ -8,7 +8,7 @@ import type { ConnectorPredicate } from "../src/connector";
 import { deriveConnectors } from "../src/connector-derive";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
-import type { Rect } from "@bevelo/core";
+import type { Rect } from "../src/surface";
 
 afterEach(() => {
   vi.restoreAllMocks();

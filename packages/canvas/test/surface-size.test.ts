@@ -6,7 +6,7 @@ import {
   MAX_BACKING_SIDE,
   sameSizing,
   usableDpr,
-} from "../../src/foundation/canvas";
+} from "../src/surface";
 
 describe("usableDpr", () => {
   it("keeps a ratio a transform can use", () => {

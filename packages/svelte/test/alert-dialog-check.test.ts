@@ -49,7 +49,7 @@ describe("svelte alert dialog", () => {
     expect(part("confirm").textContent).toBe("Delete");
   });
 
-  it("confirms, then closes with the imperative reason", async () => {
+  it("confirms, then closes with the confirm-press reason", async () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
     const onOpenChange = vi.fn();
@@ -58,7 +58,7 @@ describe("svelte alert dialog", () => {
     await settleExit();
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "imperative" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "confirm-press" }));
     expect(panel().hasAttribute("hidden")).toBe(true);
   });
 

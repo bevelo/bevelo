@@ -25,7 +25,7 @@ import { applyMultiSort, sortingStrategy } from "@bevelo/dnd/sortable";
 import type { DragItem } from "@bevelo/dnd/sortable";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import { createIdSequence, createInstanceId } from "../id";
+import { generateId } from "../id";
 import { bindSortableList } from "../bindings/sortable-list";
 
 export type PrimitiveSortableStrictOrientation = "vertical" | "horizontal";
@@ -206,9 +206,7 @@ function orientationOf(options: PrimitiveSortableStrictOptions): PrimitiveSortab
 function instructionsIdOf(options: PrimitiveSortableStrictOptions): string {
   const host = options.id ?? "";
   if (host !== "") return host + "-instructions";
-  const seed = options.idSeed ?? "";
-  if (seed !== "") return createIdSequence(seed).next("strict-sortable-instructions");
-  return createInstanceId("strict-sortable-instructions");
+  return generateId("strict-sortable-instructions", options.idSeed);
 }
 
 function itemAt(options: PrimitiveSortableStrictOptions, index: number | undefined): string | undefined {

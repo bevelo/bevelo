@@ -29,8 +29,8 @@ import {
   reduceWheel,
   zoomAt,
   zoomPercent,
-} from "@bevelo/core";
-import type { Camera, Rect } from "@bevelo/core";
+} from "@bevelo/canvas";
+import type { Camera, Rect } from "@bevelo/canvas";
 import { boundsOfElements, createCanvasSession, createTextEditor, documentBounds, fitCamera, memoryDocument } from "@bevelo/canvas";
 import { attachHistory } from "./history";
 import type { History } from "./history";
