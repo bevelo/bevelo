@@ -933,7 +933,6 @@
     [data-slot="toolbar-button"],
     [data-slot="share-trigger"],
     [data-slot="copy"],
-    [data-slot="confirm-button"],
     [data-slot="copy-button"],
     [data-slot="mute-button"]
   ) {
