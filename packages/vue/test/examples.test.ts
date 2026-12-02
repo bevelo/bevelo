@@ -192,6 +192,8 @@ import TooltipOpenAtMount from "../../../examples/components/tooltip/vue/open-at
 import TooltipControlled from "../../../examples/components/tooltip/vue/controlled.vue";
 import TooltipInstant from "../../../examples/components/tooltip/vue/instant.vue";
 import TreeBasic from "../../../examples/components/tree/vue/basic.vue";
+import TreeCheckboxes from "../../../examples/components/tree/vue/checkboxes.vue";
+import TreeLazy from "../../../examples/components/tree/vue/lazy.vue";
 import TreeGridBasic from "../../../examples/components/tree-grid/vue/basic.vue";
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/vue/basic.vue";
 import VirtualListBasic from "../../../examples/components/virtual-list/vue/basic.vue";
@@ -390,6 +392,8 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["tooltip/controlled", TooltipControlled],
   ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
+  ["tree/checkboxes", TreeCheckboxes],
+  ["tree/lazy", TreeLazy],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
@@ -411,7 +415,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(196);
+    expect(EXAMPLES).toHaveLength(198);
   });
 
   for (const [name, Example] of EXAMPLES) {

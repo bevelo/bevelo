@@ -14,6 +14,30 @@ Tree is a hierarchical list — files, org charts, nested settings — with expa
 <ComponentExample name="tree/basic"
   caption={"A file tree with src expanded by default; choosing a row reports bevelo-select."} />
 
+The `paths` attribute (comma-separated) or property builds the tree from slash-separated strings when `items` is left out.
+
+## Selection Modes and Actions
+
+`mode` is `single` (the default), `multiple` or `none`. In `multiple` mode a press toggles the row in the selection, and the `selected` property takes a list; `default-value` seeds the selection while `selected` is not set. `bevelo-action` reports `[id, { event }]` for a press in `single` and `none` modes, so a `none` tree is a list of commands.
+
+## Checkboxes
+
+The `checkboxes` attribute renders an `input[data-part=checkbox]` in every row. `checked` is the list of checked ids, `default-checked` seeds it, and `bevelo-checked-change` reports it. A checkbox toggles only its own row; pressing it does not select the row.
+
+<ComponentExample name="tree/checkboxes"
+  caption={"A checkbox per row, two checked by default, in mode none so a press selects nothing."} />
+
+## Async Children
+
+Give an unloaded branch `branch: true` and no children, and set the `loadChildren` property: it runs with `(id, { signal })` each time the branch opens. While it runs the row carries `aria-busy` and the indicator `data-loading`; after a rejection the indicator carries `data-failed`, so a stylesheet can draw a spinner or a retry glyph. The host adds the loaded children to `items`.
+
+<ComponentExample name="tree/lazy"
+  caption={"Branches load when they open; the archive fails once and loads on the next try."} />
+
+## The `api`
+
+The element's `api` holds the primitive's `toggle`, `focus`, `visibleIds`, `expandedIds` and `rovingId`, plus `expandAll()`, `collapseAll()`, `setValue(value)` and `reveal(id)`, which expands a row's ancestors and moves the cursor to it.
+
 ## Expanded and Selected Are Different Sets
 
 `expanded` and `selected` answer different questions: which branches are open, and which node is chosen. A node can be expanded without being selected, and selection does not auto-expand — the host decides whether picking a deep node should open its ancestors. `onChange` receives the full id list, so a controlled host owns the whole set.

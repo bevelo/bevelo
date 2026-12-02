@@ -192,6 +192,8 @@ import { Example as TooltipOpenAtMount } from "../../../examples/components/tool
 import { Example as TooltipControlled } from "../../../examples/components/tooltip/solid/controlled";
 import { Example as TooltipInstant } from "../../../examples/components/tooltip/solid/instant";
 import { Example as TreeBasic } from "../../../examples/components/tree/solid/basic";
+import { Example as TreeCheckboxes } from "../../../examples/components/tree/solid/checkboxes";
+import { Example as TreeLazy } from "../../../examples/components/tree/solid/lazy";
 import { Example as TreeGridBasic } from "../../../examples/components/tree-grid/solid/basic";
 import { Example as TriggerMenuBasic } from "../../../examples/components/trigger-menu/solid/basic";
 import { Example as VirtualListBasic } from "../../../examples/components/virtual-list/solid/basic";
@@ -390,6 +392,8 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["tooltip/controlled", TooltipControlled],
   ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
+  ["tree/checkboxes", TreeCheckboxes],
+  ["tree/lazy", TreeLazy],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
@@ -426,7 +430,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(196);
+    expect(EXAMPLES).toHaveLength(198);
   });
 
   for (const [name, Example] of EXAMPLES) {

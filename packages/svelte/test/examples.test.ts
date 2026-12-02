@@ -191,6 +191,8 @@ import TooltipOpenAtMount from "../../../examples/components/tooltip/svelte/open
 import TooltipControlled from "../../../examples/components/tooltip/svelte/controlled.svelte";
 import TooltipInstant from "../../../examples/components/tooltip/svelte/instant.svelte";
 import TreeBasic from "../../../examples/components/tree/svelte/basic.svelte";
+import TreeCheckboxes from "../../../examples/components/tree/svelte/checkboxes.svelte";
+import TreeLazy from "../../../examples/components/tree/svelte/lazy.svelte";
 import TreeGridBasic from "../../../examples/components/tree-grid/svelte/basic.svelte";
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/svelte/basic.svelte";
 import VirtualListBasic from "../../../examples/components/virtual-list/svelte/basic.svelte";
@@ -389,6 +391,8 @@ const EXAMPLES = [
   ["tooltip/controlled", TooltipControlled],
   ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
+  ["tree/checkboxes", TreeCheckboxes],
+  ["tree/lazy", TreeLazy],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
@@ -410,7 +414,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(196);
+    expect(EXAMPLES).toHaveLength(198);
   });
 
   for (const [name, Example] of EXAMPLES) {
