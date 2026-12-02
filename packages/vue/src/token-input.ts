@@ -6,10 +6,13 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment, ref } from "vue";
+import type { PropType, SlotsType, VNodeChild } from "vue";
 import { tokenInputPrimitive } from "@bevelo/core";
 import type { PrimitiveToken, PrimitiveTokenInputApi } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
+import { setupTokenInputSegments } from "./token-input-segments";
+import type { Token, TokenInputValue } from "./token-input-segments";
 
 const schema = vueOptions(tokenInputPrimitive, {
   modelValue: ["tokens", "onChange"],
@@ -37,13 +40,33 @@ export const TokenInput = defineComponent({
     suggestions: { type: Array, required: false },
     /** Shows the tokens but refuses every add and remove, staying focusable. */
     readOnly: { type: Boolean, default: false },
+    /** Composed form (a default slot): controlled mixed text and token segments, also `v-model`. */
+    value: { type: Array as PropType<TokenInputValue>, required: false },
+    /** Composed form: the segments an uncontrolled field starts with. */
+    defaultValue: { type: Array as PropType<TokenInputValue>, required: false },
   },
   emits: {
     ...schema.emits,
     /** Enter in an empty editor: the tokens, as `{ id, type, value, label }` values. */
-    submit: (_value: readonly { id: string; type: string; value: string; label: string }[]) => true,
+    /** Enter in an empty editor: the tokens; in the composed form, the segments and the editor's text. */
+    submit: (_value: readonly unknown[]) => true,
+    /** Composed form: the next segments. */
+    "update:value": (_value: TokenInputValue) => true,
   },
+  slots: Object as SlotsType<{
+    default?: () => VNodeChild;
+    token?: (props: { token: PrimitiveToken | Token; index: number }) => VNodeChild;
+  }>,
   setup(props, { attrs, slots, expose, emit }) {
+    if (slots.default !== undefined) {
+      return setupTokenInputSegments(
+        props,
+        emit as (event: string, ...args: unknown[]) => void,
+        attrs,
+        slots as never,
+        expose,
+      );
+    }
     const handle = usePrimitive(tokenInputPrimitive, schema.bind(props, () => ({
       tokens: (props.tokens as readonly PrimitiveToken[] | undefined) ?? NO_TOKENS,
       suggestions: (props.suggestions as readonly string[] | undefined) ?? NO_SUGGESTIONS,
@@ -114,3 +137,20 @@ export const TokenInput = defineComponent({
 
 /** Props for `TokenInput`. */
 export type TokenInputProps = InstanceType<typeof TokenInput>["$props"];
+
+export {
+  fromText,
+  toLabel,
+  toText,
+  TokenInputEditor,
+  TokenInputToken,
+  TokenInputTokenRemove,
+} from "./token-input-segments";
+export type {
+  Token,
+  TokenCodec,
+  TokenInputChangeDetails,
+  TokenInputSegment,
+  TokenInputSegmentsApi,
+  TokenInputValue,
+} from "./token-input-segments";

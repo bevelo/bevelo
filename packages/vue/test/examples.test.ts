@@ -203,6 +203,7 @@ import ToggleGroupControlled from "../../../examples/components/toggle-group/vue
 import ToggleGroupDisabled from "../../../examples/components/toggle-group/vue/disabled.vue";
 import ToggleGroupMultiple from "../../../examples/components/toggle-group/vue/multiple.vue";
 import TokenInputBasic from "../../../examples/components/token-input/vue/basic.vue";
+import TokenInputSegments from "../../../examples/components/token-input/vue/segments.vue";
 import ToolbarBasic from "../../../examples/components/toolbar/vue/basic.vue";
 import ToolbarController from "../../../examples/components/toolbar/vue/controller.vue";
 import ToolbarIcons from "../../../examples/components/toolbar/vue/icons.vue";
@@ -423,6 +424,7 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["toggle-group/disabled", ToggleGroupDisabled],
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
+  ["token-input/segments", TokenInputSegments],
   ["toolbar/basic", ToolbarBasic],
   ["toolbar/controller", ToolbarController],
   ["toolbar/icons", ToolbarIcons],
