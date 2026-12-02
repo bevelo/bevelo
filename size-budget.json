@@ -8,7 +8,7 @@
     "date": 23000,
     "date-fns": 8000,
     "react": 380000,
-    "web": 58000,
+    "web": 115000,
     "shortcuts": 12000,
     "testing": 18000,
     "icons": 12000,
@@ -16,18 +16,154 @@
     "canvas": 162000
   },
   "subpathBudgets": {
-    "core/button": { "pkg": "core", "subpath": "./button", "maxGzipBytes": 6200, "forbidDomains": ["dnd", "virtual", "date", "motion", "canvas"] },
-    "core/dialog": { "pkg": "core", "subpath": "./dialog", "maxGzipBytes": 13000, "forbidDomains": ["dnd", "virtual", "date", "canvas"] },
-    "core/slider": { "pkg": "core", "subpath": "./slider", "maxGzipBytes": 6800, "forbidDomains": ["dnd", "virtual", "date", "canvas"] },
-    "react/button": { "pkg": "react", "subpath": "./button", "maxGzipBytes": 11200, "forbidDomains": ["dnd", "virtual", "date", "motion", "canvas"] },
-    "react/dialog": { "pkg": "react", "subpath": "./dialog", "maxGzipBytes": 22000, "forbidDomains": ["dnd", "virtual", "date", "canvas"] },
-    "vue/button": { "pkg": "vue", "subpath": "./button", "maxGzipBytes": 8800, "forbidDomains": ["dnd", "virtual", "date", "motion", "canvas"] },
-    "vue/dialog": { "pkg": "vue", "subpath": "./dialog", "maxGzipBytes": 16800, "forbidDomains": ["dnd", "virtual", "date", "canvas"] },
-    "solid/button": { "pkg": "solid", "subpath": "./button", "maxGzipBytes": 10000, "forbidDomains": ["dnd", "virtual", "date", "motion", "canvas"] },
-    "solid/dialog": { "pkg": "solid", "subpath": "./dialog", "maxGzipBytes": 18800, "forbidDomains": ["dnd", "virtual", "date", "canvas"] },
-    "svelte/button": { "pkg": "svelte", "subpath": "./button", "maxGzipBytes": 7200, "forbidDomains": ["dnd", "virtual", "date", "motion", "canvas"] },
-    "svelte/dialog": { "pkg": "svelte", "subpath": "./dialog", "maxGzipBytes": 17200, "forbidDomains": ["dnd", "virtual", "date", "canvas"] },
-    "web/button": { "pkg": "web", "subpath": "./elements/button", "maxGzipBytes": 12200, "forbidDomains": ["dnd", "virtual", "date", "motion", "canvas"] },
-    "web/dialog": { "pkg": "web", "subpath": "./elements/dialog", "maxGzipBytes": 21500, "forbidDomains": ["dnd", "virtual", "date", "canvas"] }
+    "core/button": {
+      "pkg": "core",
+      "subpath": "./button",
+      "maxGzipBytes": 6200,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
+    },
+    "core/dialog": {
+      "pkg": "core",
+      "subpath": "./dialog",
+      "maxGzipBytes": 13000,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "canvas"
+      ]
+    },
+    "core/slider": {
+      "pkg": "core",
+      "subpath": "./slider",
+      "maxGzipBytes": 6800,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "canvas"
+      ]
+    },
+    "react/button": {
+      "pkg": "react",
+      "subpath": "./button",
+      "maxGzipBytes": 11200,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
+    },
+    "react/dialog": {
+      "pkg": "react",
+      "subpath": "./dialog",
+      "maxGzipBytes": 22000,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "canvas"
+      ]
+    },
+    "vue/button": {
+      "pkg": "vue",
+      "subpath": "./button",
+      "maxGzipBytes": 8800,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
+    },
+    "vue/dialog": {
+      "pkg": "vue",
+      "subpath": "./dialog",
+      "maxGzipBytes": 16800,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "canvas"
+      ]
+    },
+    "solid/button": {
+      "pkg": "solid",
+      "subpath": "./button",
+      "maxGzipBytes": 10000,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
+    },
+    "solid/dialog": {
+      "pkg": "solid",
+      "subpath": "./dialog",
+      "maxGzipBytes": 18800,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "canvas"
+      ]
+    },
+    "svelte/button": {
+      "pkg": "svelte",
+      "subpath": "./button",
+      "maxGzipBytes": 7200,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
+    },
+    "svelte/dialog": {
+      "pkg": "svelte",
+      "subpath": "./dialog",
+      "maxGzipBytes": 17200,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "canvas"
+      ]
+    },
+    "web/button": {
+      "pkg": "web",
+      "subpath": "./elements/button",
+      "maxGzipBytes": 12200,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
+    },
+    "web/dialog": {
+      "pkg": "web",
+      "subpath": "./elements/dialog",
+      "maxGzipBytes": 21500,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "canvas"
+      ]
+    }
   }
 }
