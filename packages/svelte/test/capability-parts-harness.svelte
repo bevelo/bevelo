@@ -8,6 +8,7 @@
     resizablePrimitive,
     segmentedControlPrimitive,
     tabsPrimitive,
+    timelinePrimitive,
     toggleGroupPrimitive,
   } from "@bevelo/core";
   import PartsRoot from "../src/parts-root.svelte";
@@ -54,5 +55,11 @@
     <PartsPart factory={resizablePrimitive} name="panel" index={0}>Navigation</PartsPart>
     <PartsPart factory={resizablePrimitive} name="handle" index={0}><span class="grip"></span></PartsPart>
     <PartsPart factory={resizablePrimitive} name="panel" index={1}>Main</PartsPart>
+  </PartsRoot>
+{:else if kind === "timeline"}
+  <PartsRoot factory={timelinePrimitive} {...options}>
+    <PartsPart factory={timelinePrimitive} name="item" index={1}>
+      <PartsPart factory={timelinePrimitive} name="title" index={1}><strong>Out</strong></PartsPart>
+    </PartsPart>
   </PartsRoot>
 {/if}

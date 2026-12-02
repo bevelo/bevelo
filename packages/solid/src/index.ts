@@ -150,8 +150,8 @@ export { Textarea } from "./textarea";
 export type { TextareaProps } from "./textarea";
 export { TimeInput } from "./time-input";
 export type { TimeInputProps } from "./time-input";
-export { Timeline } from "./timeline";
-export type { TimelineProps } from "./timeline";
+export { Timeline, createTimelineController } from "./timeline";
+export type { TimelineController, TimelineProps } from "./timeline";
 export {
   Toast,
   ToastRegion,

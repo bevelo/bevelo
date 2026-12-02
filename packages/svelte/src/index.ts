@@ -144,7 +144,7 @@ export { default as Table, type TableCellState, type TableProps } from "./table.
 export { default as Tabs, type TabsItemState, type TabsProps } from "./tabs.svelte";
 export { default as Textarea, type TextareaProps } from "./textarea.svelte";
 export { default as TimeInput, type TimeInputProps } from "./time-input.svelte";
-export { default as Timeline, type TimelineProps } from "./timeline.svelte";
+export { default as Timeline, type TimelineController, type TimelineProps } from "./timeline.svelte";
 export { default as Toast, type ToastItemControls, type ToastProps } from "./toast.svelte";
 export { createToaster } from "./toaster.js";
 export type { Toaster, ToasterItem, ToasterOptions, ToasterStatus, ToastInput } from "./toaster.js";
