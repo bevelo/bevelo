@@ -32,7 +32,7 @@
 //
 // @experimental — may change in any minor release.
 
-import type { Point } from "../geometry";
+import type { Point } from "../pure/geometry";
 import type { DragController, DragLifecycleEvent, Plan, PlanEntry } from "./types";
 
 /** No plan: the answer while nothing is travelling, shared because nothing mutates it. */

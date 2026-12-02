@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { closestCenter } from "../src/collision";
-import type { Point, Rect, Size } from "../src/geometry";
+import { closestCenter } from "../src/pure/collision";
+import type { Point, Rect, Size } from "../src/pure/geometry";
 import {
   applyModifiers,
   axisLock,
@@ -8,12 +8,12 @@ import {
   restrictToWindow,
   snapToGrid,
   withModifiers,
-} from "../src/modifiers";
-import type { Modifier, ModifierFrame, ModifierState } from "../src/modifiers";
-import { createDragSession } from "../src/session";
-import { createPointerSensor } from "../src/sensors";
-import type { DragEvent, PointerSensorEvent, PointerSensorState } from "../src/sensors";
-import type { DragItem } from "../src/sortable";
+} from "../src/pure/modifiers";
+import type { Modifier, ModifierFrame, ModifierState } from "../src/pure/modifiers";
+import { createDragSession } from "../src/pure/session";
+import { createPointerSensor } from "../src/pure/sensors";
+import type { DragEvent, PointerSensorEvent, PointerSensorState } from "../src/pure/sensors";
+import type { DragItem } from "../src/pure/sortable";
 
 const rect = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height });
 const viewport: Size = { width: 800, height: 600 };

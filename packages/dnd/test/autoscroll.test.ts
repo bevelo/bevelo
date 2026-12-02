@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { computeAutoscroll } from "../src/autoscroll";
-import type { AutoscrollInput } from "../src/autoscroll";
+import { computeAutoscroll } from "../src/pure/autoscroll";
+import type { AutoscrollInput } from "../src/pure/autoscroll";
 
 const viewport = { x: 0, y: 0, width: 800, height: 600 };
 

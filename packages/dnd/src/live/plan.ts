@@ -14,9 +14,9 @@
 //
 // @experimental — may change in any minor release.
 
-import type { Rect } from "../geometry";
-import { sortingStrategy } from "../sortable";
-import type { DragItem } from "../sortable";
+import type { Rect } from "../pure/geometry";
+import { sortingStrategy } from "../pure/sortable";
+import type { DragItem } from "../pure/sortable";
 import type { Plan, PlanEntry, SortableOrientation } from "./types";
 
 /**

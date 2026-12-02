@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { nearestInDirection, spatialMove } from "../src/spatial";
-import type { SpatialCandidate } from "../src/spatial";
+import { nearestInDirection, spatialMove } from "../src/pure/spatial";
+import type { SpatialCandidate } from "../src/pure/spatial";
 
 /** A candidate whose centre is exactly (x, y), for tests that reason in centres. */
 const at = (id: string, x: number, y: number): SpatialCandidate => ({

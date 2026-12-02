@@ -8,9 +8,9 @@
 // @experimental — may change in any minor release.
 
 import type { ActivationConstraints, FrameLoop, Rect, RectCache } from "@bevelo/runtime";
-import type { Strategy } from "../collision";
-import type { Point } from "../geometry";
-import type { Modifier } from "../modifiers";
+import type { Strategy } from "../pure/collision";
+import type { Point } from "../pure/geometry";
+import type { Modifier } from "../pure/modifiers";
 
 /** A node the user can pick up. */
 export interface DraggableNode {
