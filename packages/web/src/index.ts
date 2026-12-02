@@ -13,7 +13,10 @@ export type {
   AutocompleteApi,
   AutocompleteElementEventMap,
   AutocompleteElementOptions,
+  AutocompleteItem,
   AutocompleteOptionState,
+  AutocompleteRendered,
+  MatchSegment,
   AutocompleteStatusState,
 } from "./elements/autocomplete";
 export { createAsyncOptionsLoader } from "./async-options";
@@ -83,7 +86,9 @@ export type {
   SelectElementEventMap,
   SelectElementOptions,
   SelectEmptyState,
+  SelectContainer,
   SelectOptionState,
+  SelectRendered,
   SelectValueState,
 } from "./elements/select";
 export { UiSeparatorElement } from "./elements/separator";
