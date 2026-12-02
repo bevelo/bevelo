@@ -1,65 +1,83 @@
 // The Vue adapter for `Sortable` on the headless path: the strict primitive
 // owns the drag machine; the root slot's binding owns measurement, DOM effects,
 // focus and timers; Vue owns the rows. A facade over the strict composition:
-// flat `items`/`onReorder` in, strict parts out — the legacy public API shape
-// on the strict implementation.
+// labelled `items` in, strict parts out.
+//
+// `v-model` is the item list in its committed order; `reorder` (and the
+// primitive's `sortChange`) report the new id order. `v-model:selectedIds` is
+// the multi-selection. The `item` slot renders a row's content.
 //
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
+import type { PropType, SlotsType, VNodeChild } from "vue";
 import type { SortableItem } from "@bevelo/core";
 import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 
 const schema = vueOptions(sortableStrictPrimitive, {
-  modelValue: ["items", "onSortChange"],
-  items: ["items", "onSortChange"],
   selectedIds: ["selectedIds", "onSelectionChange"],
 });
+
+const NO_ITEMS: readonly SortableItem[] = [];
+
+/** Items in the order `ids` names; ids the list does not know are skipped. */
+function inOrder(items: readonly SortableItem[], ids: readonly string[]): SortableItem[] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return ids.flatMap((id) => {
+    const item = byId.get(id);
+    return item === undefined ? [] : [item];
+  });
+}
 
 export const Sortable = defineComponent({
   name: "Sortable",
   inheritAttrs: false,
   props: {
     ...schema.props,
-    items: { type: Array, required: false },
-    orientation: { type: String, required: false },
-    activationDistance: { type: Number, required: false },
-    disabled: { type: Boolean, required: false },
-    label: { type: String, required: false },
-    id: { type: String, required: false },
-    keyboardInstructions: { type: String, required: false },
-    animateGaps: { type: Boolean, required: false },
-    gapDurationMs: { type: Number, required: false },
-    reducedMotion: { type: Boolean, required: false, default: undefined },
-    autoScroll: { type: [Boolean, Object], required: false },
+    /** The rows, each with an id and a label. */
+    items: { type: Array as PropType<readonly SortableItem[]>, required: false },
+    /** The rows, bound with `v-model`. */
+    modelValue: { type: Array as PropType<readonly SortableItem[]>, required: false },
   },
-  emits: schema.emits,
-  setup(props, { attrs }) {
-    const ids = (): string[] => ((props.items as readonly SortableItem[] | undefined) ?? []).map((item) => item.id);
-    const handle = usePrimitive(sortableStrictPrimitive, schema.bind(props, () => ({
-      items: ids(),
-    })));
+  emits: {
+    ...schema.emits,
+    /** The committed id order after a drag or a keyboard move. */
+    reorder: (_ids: string[]) => true,
+    "update:modelValue": (_items: SortableItem[]) => true,
+  },
+  slots: Object as SlotsType<{
+    item?: (props: { readonly item: SortableItem; readonly index: number }) => VNodeChild;
+  }>,
+  setup(props, { attrs, slots, emit }) {
+    const rows = (): readonly SortableItem[] => props.modelValue ?? props.items ?? NO_ITEMS;
+    const handle = usePrimitive(
+      sortableStrictPrimitive,
+      schema.bind(props, () => ({
+        items: rows().map((item) => item.id),
+        onSortChange: (ids: string[]) => {
+          emit("sortChange", ids);
+          emit("reorder", ids);
+          emit("update:modelValue", inOrder(rows(), ids));
+        },
+      })),
+    );
 
     return () => {
       void handle.revision.value;
-      const rows = (props.items as readonly SortableItem[] | undefined) ?? [];
-      const items = rows.map((item, index) =>
-        renderPart(handle, "item", { key: item.id }, item.label, { index }),
+      const items = rows().map((item, index) =>
+        renderPart(
+          handle,
+          "item",
+          { key: item.id },
+          slots.item !== undefined ? slots.item({ item, index }) : item.label,
+          { index },
+        ),
       );
       const instructions = renderPart(handle, "instructions", { key: "instructions" });
       const announcer = renderPart(handle, "announcer", { key: "announcer" });
-
-      const host: Record<string, unknown> = {
-      };
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "ref") continue;
-        host[key] = value;
-      }
-      return renderPart(handle, "root", host, [
-        h(Fragment, null, [instructions, announcer, ...(items as never[])] as never),
-      ]);
+      return renderPart(handle, "root", { ...attrs }, [h(Fragment, null, [instructions, announcer, ...items])]);
     };
   },
 });

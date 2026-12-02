@@ -161,8 +161,27 @@ export { TimeInput } from "./time-input";
 export type { TimeInputProps } from "./time-input";
 export { Timeline } from "./timeline";
 export type { TimelineProps } from "./timeline";
-export { Toast } from "./toast";
-export type { ToastProps } from "./toast";
+export {
+  Toast,
+  ToastRegion,
+  ToastTitle,
+  ToastDescription,
+  ToastClose,
+  ToastAction,
+  createToaster,
+  createToastController,
+} from "./toast";
+export type {
+  ToastProps,
+  ToastRegionProps,
+  ToastController,
+  ToastSlotProps,
+  Toaster,
+  ToasterItemState,
+  ToasterOptions,
+  ToasterStatus,
+  ToastInput,
+} from "./toast";
 export { ToggleGroup } from "./toggle-group";
 export type { ToggleGroupProps } from "./toggle-group";
 export { Toggle } from "./toggle";
@@ -249,7 +268,7 @@ export { TableRoot, TableCaption, TableHead, TableBody } from "./table-parts";
 export { TextareaRoot, TextareaTextareaWrapper } from "./textarea-parts";
 export { TimeInputRoot, TimeInputInputSegment, TimeInputInput } from "./time-input-parts";
 export { TimelineRoot, TimelineSurface, TimelineIcon, TimelineConnector, TimelineTitle, TimelineStatus, TimelineDescription, TimelineTime, TimelineItem } from "./timeline-parts";
-export { ToastRoot, ToastTitle, ToastDescription, ToastClose } from "./toast-parts";
+export { ToastRoot } from "./toast-parts";
 export { ToggleGroupRoot, ToggleGroupIcon, ToggleGroupToggle, ToggleGroupGroup } from "./toggle-group-parts";
 export { ToggleRoot, ToggleSurface, ToggleIcon } from "./toggle-parts";
 export { TokenInputRoot, TokenInputInputToken, TokenInputInputTokenRemove, TokenInputInput, TokenInputInputEditor } from "./token-input-parts";

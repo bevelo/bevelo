@@ -6,6 +6,8 @@ import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { defineComponent, h, nextTick, ref } from "vue";
 import { Checkbox } from "../src/checkbox";
+import { Combobox } from "../src/combobox";
+import { Listbox } from "../src/listbox";
 import { Steps } from "../src/steps";
 import { Switch } from "../src/switch";
 import { Tree } from "../src/tree";
@@ -114,5 +116,27 @@ describe("v-model", () => {
     expect(wrapper.text()).toContain("1:src");
     expect(wrapper.text()).toContain("2:index.ts");
     wrapper.unmount();
+  });
+
+  it("renders list rows through the option slot and takes its texts as props", () => {
+    const options = [
+      { value: "apple", label: "Apple" },
+      { value: "pear", label: "Pear" },
+    ];
+    const listbox = mount(Listbox, {
+      props: { label: "Fruit", options, modelValue: "pear" },
+      slots: { option: ({ option, selected }: { option: { label: string }; selected: boolean }) => `${option.label}${selected ? "*" : ""}` },
+    });
+    expect(listbox.text()).toContain("Pear*");
+    expect(listbox.text()).toContain("Apple");
+    listbox.unmount();
+
+    const combobox = mount(Combobox, {
+      props: { label: "Fruit", options, defaultOpen: true, inputValue: "zzz", emptyText: "Nothing here" },
+      attachTo: document.body,
+    });
+    expect(document.body.textContent).toContain("Nothing here");
+    expect(document.body.textContent).not.toContain("No results");
+    combobox.unmount();
   });
 });
