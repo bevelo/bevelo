@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { createContext, createElement, Fragment, isValidElement, useContext, useMemo,  } from "react";
+import { createContext, createElement, Fragment, isValidElement, useContext, useMemo } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type { ColorFormat } from "@bevelo/core";
 import { colorPickerPrimitive } from "@bevelo/core/primitives/color-picker";
@@ -64,12 +64,6 @@ export type ColorPickerProps = {
   defaultValue?: string | undefined;
   /** How the trigger and the field write the colour out. */
   format?: ColorFormat | undefined;
-  /** Colour space selector accepted by composed pickers. */
-  space?: string | undefined;
-  /** Form field metadata. */
-  name?: string | undefined;
-  form?: string | undefined;
-  required?: boolean | undefined;
   disabled?: boolean | undefined;
   /** Accessible name for the trigger, and the stem of the panel's name. */
   label?: string | undefined;
@@ -85,8 +79,6 @@ export type ColorPickerProps = {
   onChange?: ((value: string) => void) | undefined;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
   onValueChange?: ((value: string) => void) | undefined;
-  /** Fires when a colour interaction commits. */
-  onValueCommit?: ((value: string) => void) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the root's element. It receives the part's props and state. */
@@ -125,41 +117,6 @@ const ColorPickerHandleContext = createContext<ColorPickerHandle_ | null>(null);
 const ColorPickerScopeContext = createContext<{ readonly presets: readonly string[] }>({
   presets: [],
 });
-
-/** Whether a node tree holds one of this family's parts. */
-function hasColorPickerParts(node: ReactNode): boolean {
-  if (Array.isArray(node)) {
-    return node.some((child) => hasColorPickerParts(child as ReactNode));
-  }
-  if (!isValidElement(node)) {
-    return false;
-  }
-  if (COLOR_PICKER_PARTS.has(node.type)) {
-    return true;
-  }
-  // A part counts wherever the host put it: a row or a wrapper around the
-  // picture is still the host composing this component.
-  return hasColorPickerParts((node.props as { children?: ReactNode }).children);
-}
-
-/**
- * The parts this family owns, compared by identity so another family's part (or
- * a clashing import) cannot switch this component into composition.
- */
-const COLOR_PICKER_PARTS: ReadonlySet<unknown> = new Set<unknown>([
-  ColorPickerArea,
-  ColorPickerAreaThumb,
-  ColorPickerAreaCanvas,
-  ColorPickerAlphaThumb,
-  ColorPickerChannelInput,
-  ColorPickerEyeDropper,
-  ColorPickerInput,
-  ColorPickerSlider,
-  ColorPickerSliderThumb,
-  ColorPickerSwatch,
-  ColorPickerSwatches,
-  ColorPickerSwatchItem,
-]);
 
 /**
  * The props one picker part accepts.
@@ -215,9 +172,8 @@ function presetsFromParts(node: ReactNode): string[] {
  * trigger and no panel — so the host decides every element.
  */
 export function ColorPicker(props: ComposedColorPickerProps): ReactElement {
-  if (props.parts !== true && !hasColorPickerParts(props.children)) {
-    // No part among the children: the whole component, unchanged. A children
-    // value that is not a part is not a composition request either.
+  const { children } = props;
+  if (props.parts !== true && (children === undefined || children === null || children === false)) {
     return createElement(ColorPickerWhole, props as ColorPickerProps);
   }
   return createElement(ColorPickerComposition, props);
@@ -253,10 +209,6 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     value,
     defaultValue,
     format,
-    space: _space,
-    name: _name,
-    form: _form,
-    required: _required,
     disabled = false,
     label = "",
     presets,
@@ -264,7 +216,6 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     children: _children,
     onChange,
     onValueChange,
-    onValueCommit: _onValueCommit,
     className,
     style,
     render,
@@ -399,14 +350,9 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
     controller,
     onChange,
     onValueChange,
-    onValueCommit: _onValueCommit,
     value,
     defaultValue,
     format,
-    space: _space,
-    name: _name,
-    form: _form,
-    required: _required,
     disabled,
     label,
   } = props;

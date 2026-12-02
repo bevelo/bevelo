@@ -53,19 +53,15 @@ export interface OtpSlotState {
 export type OtpInputProps = {
   /** Controlled code: a string or one character per cell. */
   value?: string | readonly string[] | undefined;
-  defaultValue?: string | undefined;
   length?: number | undefined;
   maxLength?: number | undefined;
-  pattern?: string | RegExp | undefined;
-  inputMode?: string | undefined;
-  textAlign?: string | undefined;
   disabled?: boolean | undefined;
   readOnly?: boolean | undefined;
-  required?: boolean | undefined;
   /** Accessible name of the group. */
   label?: string | undefined;
   /** Form field name; when present a hidden input submits the code. */
   name?: string | undefined;
+  /** The id of a form elsewhere in the page that the hidden input joins. */
   form?: string | undefined;
   type?: OtpType | undefined;
   /** Called once each time the code becomes complete. */
@@ -125,18 +121,13 @@ const OtpCompoundContext = createContext<Handle | null>(null);
 export function OtpInput(props: OtpInputProps): ReactNode {
   const {
     value,
-    defaultValue: _dv,
     length: lengthProp,
     maxLength,
-    pattern: _pat,
-    inputMode: _im,
-    textAlign: _ta,
     disabled = false,
     readOnly = false,
-    required: _req,
     label = "Verification code",
     name = "",
-    form: _fm,
+    form,
     type = "numeric",
     onComplete,
     onValueCommit,
@@ -170,7 +161,7 @@ export function OtpInput(props: OtpInputProps): ReactNode {
     groupSize,
   });
   const state = handle.state as unknown as OtpInputPartState;
-  const carrier = usePart(handle as never, "input", {});
+  const carrier = usePart(handle as never, "input", form === undefined ? {} : { form });
 
   if (children !== undefined) {
     const valStr = typeof state.value === "string" ? state.value : "";

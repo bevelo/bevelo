@@ -38,8 +38,6 @@ export type ToggleGroupProps = {
   type?: "single" | "multiple" | undefined;
   /** Convenience boolean alias for `type="multiple"`. */
   multiple?: boolean | undefined;
-  /** Whether clicking the active item in single mode can deselect it. */
-  deselectable?: boolean | undefined;
   /** Axis of the group, which decides which arrow keys move. */
   orientation?: "horizontal" | "vertical" | undefined;
   /** Disables every button at once. */
@@ -142,7 +140,6 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
     defaultValue,
     type = "single",
     multiple = false,
-    deselectable: _deselectable,
     orientation = "horizontal",
     disabled = false,
     label = "",

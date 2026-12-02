@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { createContext, createElement, Fragment, isValidElement, useContext, useMemo, useState } from "react";
+import { createContext, createElement, Fragment, useContext, useMemo, useState } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, Ref } from "react";
 import type { Child, Description } from "@bevelo/core";
 import type { Scheduler } from "@bevelo/motion";
@@ -47,15 +47,6 @@ export type WaterfallProps = {
   value?: string | null;
   defaultValue?: string | null;
   onValueChange?: ((value: string) => void) | undefined;
-  /** Number formatting options for duration labels. */
-  format?: Intl.NumberFormatOptions | { readonly [key: string]: unknown };
-  /** Custom accessible label builder for a trace bar. */
-  getBarLabel?: (
-    item: WaterfallDataItem,
-    metrics: { readonly start: number; readonly duration: number },
-  ) => string;
-  /** Called when a bar/row highlight changes. */
-  onHighlight?: (value: string | undefined, details: { readonly index: number }) => void;
   /** The container's accessible name. */
   label?: string;
   /** Reports the visible id set whenever it changes on scroll. */
@@ -130,10 +121,15 @@ interface WaterfallTraceContextValue {
 const WaterfallTraceContext = createContext<WaterfallTraceContextValue | null>(null);
 const WaterfallRowContext = createContext<{ readonly value: string; readonly item?: WaterfallDataItem | undefined } | null>(null);
 
+/**
+ * Which of the two components a props object asks for: span data (items with
+ * a start, a duration or a value) is a trace, and so are children with no items
+ * to place, since a masonry grid only renders the items it is given.
+ */
 function isTraceCompound(children: ReactNode | readonly Child[] | undefined, items: readonly (WaterfallItemModel | WaterfallDataItem)[] | undefined): boolean {
   if (Array.isArray(items) && items.some((x) => "start" in x || "duration" in x || "value" in x)) return true;
-  if (Array.isArray(children)) return children.some((c) => isValidElement(c) && (c.type === WaterfallHeaderRow || c.type === WaterfallRow || c.type === WaterfallAxis));
-  return isValidElement(children) && (children.type === WaterfallHeaderRow || children.type === WaterfallRow || children.type === WaterfallAxis);
+  const hasItems = Array.isArray(items) && items.length > 0;
+  return !hasItems && children !== undefined && children !== null && children !== false;
 }
 
 export function Waterfall(props: WaterfallProps): ReactNode {
@@ -210,9 +206,6 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
     onVisibleChange: _ov,
     scheduler: _s,
     render: _r,
-    format: _fmt,
-    getBarLabel: _gbl,
-    onHighlight: _oh,
     controller,
     ...domProps
   } = rest;
@@ -287,9 +280,6 @@ function WaterfallMasonryRoot(props: WaterfallProps): ReactNode {
     value: _value,
     defaultValue: _defaultValue,
     onValueChange: _onValueChange,
-    format: _format,
-    getBarLabel: _getBarLabel,
-    onHighlight: _onHighlight,
     label: _label,
     onVisibleChange: _onVisibleChange,
     scheduler: _scheduler,

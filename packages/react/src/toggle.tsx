@@ -70,7 +70,6 @@ const ToggleCompoundContext = createContext<ToggleHandle | null>(null);
 const ToggleGroupItemContext = createContext<{ readonly handle: ToggleHandle; readonly index: number } | null>(null);
 
 type ToggleIconProps = ComponentPropsWithoutRef<"span"> & {
-  readonly mirror?: boolean | undefined;
   readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 };
@@ -79,7 +78,7 @@ type ToggleIconProps = ComponentPropsWithoutRef<"span"> & {
 export function ToggleIcon(props: ToggleIconProps): ReactNode {
   const groupItem = useContext(ToggleGroupItemContext);
   const handle = useContext(ToggleCompoundContext);
-  const { mirror: _mirror, render, children, ...rest } = props;
+  const { render, children, ...rest } = props;
   if (groupItem !== null) {
     return usePart(
       groupItem.handle as never,

@@ -42,9 +42,6 @@ export interface Token {
 export type TokenInputSegment = string | Token;
 export type TokenInputValue = readonly TokenInputSegment[];
 
-/** Backspace policy when deleting adjacent tokens. */
-export type TokenDeletion = "whole" | "select" | "revert";
-
 /** Custom serializer/parser pair for converting tokens to and from plain text. */
 export interface TokenCodec<Value = Token> {
   parse(text: string): (string | Value)[];
@@ -81,21 +78,11 @@ export type TokenInputProps = {
   inputValue?: string | undefined;
   disabled?: boolean | undefined;
   readOnly?: boolean | undefined;
-  name?: string | undefined;
-  form?: string | undefined;
-  required?: boolean | undefined;
   /** Accessible name of the field. */
   label?: string | undefined;
   placeholder?: string | undefined;
   /** Candidate labels for the suggestion listbox. */
   suggestions?: readonly string[] | undefined;
-  codec?: TokenCodec<Token> | undefined;
-  copy?: "text" | "label" | "codec" | undefined;
-  tokenDeletion?: TokenDeletion | undefined;
-  highlight?: boolean | undefined;
-  history?: { readonly limit?: number | undefined; readonly groupDelay?: number | undefined } | undefined;
-  submitShortcut?: string | undefined;
-  getTokenDescription?: ((token: Token) => string) | undefined;
   /** Reports the next token list. */
   onChange?: ((tokens: readonly PrimitiveToken[]) => void) | undefined;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
@@ -246,20 +233,10 @@ function TokenInputCompound(props: TokenInputProps): ReactElement {
     inputValue: _iv,
     disabled = false,
     readOnly = false,
-    name: _nm,
-    form: _fm,
-    required: _rq,
     label = "",
     placeholder: _pl,
     suggestions: _sg,
     tokens: _tk,
-    codec: _cd,
-    copy: _cp,
-    tokenDeletion: _td,
-    highlight: _hl,
-    history: _hs,
-    submitShortcut: _ss,
-    getTokenDescription: _gtd,
     onChange: _oc,
     onTokensChange: _otc,
     onValueChange,
@@ -450,19 +427,9 @@ export function TokenInput(props: TokenInputProps): ReactElement {
     inputValue,
     disabled = false,
     readOnly: _ro,
-    name: _nm,
-    form: _fm,
-    required: _rq,
     label = "",
     placeholder = "",
     suggestions = NO_SUGGESTIONS,
-    codec: _cd,
-    copy: _cp,
-    tokenDeletion: _td,
-    highlight: _hl,
-    history: _hs,
-    submitShortcut: _ss,
-    getTokenDescription: _gtd,
     onChange,
     onTokensChange,
     onValueChange: _ovc,

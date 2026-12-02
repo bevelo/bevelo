@@ -303,4 +303,29 @@ describe("Slider", () => {
     expect(root.getAttribute("data-state")).toBe("idle");
     view.unmount();
   });
+
+  it("places parts the host wrapped in its own components", () => {
+    function MyControl() {
+      return (
+        <SliderControl data-mine="">
+          <SliderTrack>
+            <SliderThumb />
+          </SliderTrack>
+        </SliderControl>
+      );
+    }
+    const onValueChange = vi.fn();
+    const view = render(
+      <Slider defaultValue={10} onValueChange={onValueChange}>
+        <MyControl />
+      </Slider>,
+    );
+    const roots = view.container.querySelectorAll('[role="slider"]');
+    expect(roots).toHaveLength(1);
+    expect(roots[0]?.hasAttribute("data-mine")).toBe(true);
+    expect(roots[0]?.querySelectorAll("[data-part=thumb]")).toHaveLength(1);
+    key(roots[0] as HTMLElement, "ArrowRight");
+    expect(onValueChange).toHaveBeenLastCalledWith(11);
+    view.unmount();
+  });
 });

@@ -155,27 +155,8 @@ export type TreeProps = {
   defaultValue?: string | readonly string[];
   /** Selection mode (`"single"`, `"multiple"`, or `"none"`). */
   mode?: "single" | "multiple" | "none" | string;
-  /** Whether items show checkboxes. */
-  checkable?: boolean;
-  /** Checkbox propagation strategy. */
-  checkStrategy?: string;
-  /** Active/current item identifier (for link trees). */
-  current?: string;
-  /** Keep disabled rows in the focus order. */
-  focusableWhenDisabled?: boolean;
-  /** Reveal collapsed items during find-in-page. */
-  hiddenUntilFound?: boolean;
-  /** Whether pressing a branch label toggles expansion. */
-  expandOnPress?: boolean;
-  /** Selection activation strategy. */
-  activation?: string;
   /** Async child loader invoked when a branch expands. */
   loadChildren?: (value: string, details: { readonly signal: AbortSignal }) => Promise<void> | void;
-  /** Accessible announcement formatter. */
-  announcement?: (details: {
-    readonly type: "expanded" | "collapsed" | "loading" | "load-failed";
-    readonly label: string;
-  }) => string;
   /** Invoked when an item action runs. */
   onAction?: (value: string, details: { readonly event?: Event | undefined }) => void;
   /** Checked ids when checkboxes are used. */
@@ -331,15 +312,7 @@ export function Tree(props: TreeProps): ReactElement {
     value,
     defaultValue,
     mode = "single",
-    checkable: _checkable,
-    checkStrategy: _checkStrategy,
-    current: _current,
-    focusableWhenDisabled: _focusableWhenDisabled,
-    hiddenUntilFound: _hiddenUntilFound,
-    expandOnPress: _expandOnPress,
-    activation: _activation,
     loadChildren,
-    announcement: _announcement,
     onAction,
     checked: checkedProp,
     defaultChecked = EMPTY_IDS,

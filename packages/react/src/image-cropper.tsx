@@ -36,8 +36,6 @@ export type ImageCropperProps = {
   aspect?: number;
   /** Alias for `aspect`. */
   aspectRatio?: number | undefined;
-  minWidth?: number | undefined;
-  minHeight?: number | undefined;
   minZoom?: number;
   maxZoom?: number;
   /** Controlled zoom. Left out, the cropper keeps its own. */
@@ -48,14 +46,10 @@ export type ImageCropperProps = {
   offsetY?: number;
   disabled?: boolean;
   label?: string;
-  /** Interaction mode (`"crop"` or `"frame"`). */
-  mode?: "crop" | "frame" | string | undefined;
   /** The shape the crop is for: a rectangle, or the circle an avatar is cut from. */
   shape?: "rect" | "circle";
   /** Draw the live preview of the crop under the controls. Defaults to true. */
   preview?: boolean;
-  /** Controlled crop rectangle. */
-  crop?: CropChange | undefined;
   /** Reports every change with the crop the component would produce. */
   onChange?: (change: CropChange) => void;
   /** Older name for `onChange`; folded by the kernel, one call per change. */
@@ -94,8 +88,6 @@ export function ImageCropper(props: ImageCropperProps): ReactElement {
     src = "",
     aspect,
     aspectRatio,
-    minWidth: _minWidth,
-    minHeight: _minHeight,
     minZoom = 1,
     maxZoom = 4,
     zoom,
@@ -103,10 +95,8 @@ export function ImageCropper(props: ImageCropperProps): ReactElement {
     offsetY,
     disabled = false,
     label = "",
-    mode: _mode,
     shape = "rect",
     preview = true,
-    crop: _crop,
     onChange,
     onCropChange,
     children,
@@ -212,14 +202,7 @@ export function ImageCropperZoom(props: ComponentPropsWithoutRef<"input">): Reac
 export function ImageCropperRotate(props: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
   return createElement("button", { type: "button", "data-part": "rotate", ...props });
 }
-export function ImageCropperFlip({
-  axis: _axis,
-  direction: _direction,
-  ...props
-}: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
-  readonly axis?: "horizontal" | "vertical" | undefined;
-  readonly direction?: "horizontal" | "vertical" | string | undefined;
-}): ReactNode {
+export function ImageCropperFlip(props: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
   return createElement("button", { type: "button", "data-part": "flip", ...props });
 }
 

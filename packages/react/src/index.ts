@@ -469,7 +469,7 @@ export {
   ResizablePanel,
   resizableStorageKey,
 } from "./resizable";
-export type { ResizableController, ResizableProps, ResizableStorage } from "./resizable";
+export type { ResizableController, ResizableProps } from "./resizable";
 export {
   ScrollArea,
   ScrollAreaContent,
@@ -623,7 +623,6 @@ export {
 export type {
   Token,
   TokenCodec,
-  TokenDeletion,
   TokenInputApi,
   TokenInputProps,
   TokenInputSegment,

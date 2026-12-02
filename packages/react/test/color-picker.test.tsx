@@ -347,15 +347,36 @@ describe("React ColorPicker (composed)", () => {
     expect(container.querySelector("[data-hue]")?.getAttribute("aria-valuenow")).toBe("1");
   });
 
-  it("keeps the whole component when the children hold no part", () => {
+  it("composes from any children, so parts work inside host components", () => {
+    function MyArea() {
+      return (
+        <ColorPickerArea data-mine="">
+          <ColorPickerAreaThumb />
+        </ColorPickerArea>
+      );
+    }
+    function MySwatches() {
+      return (
+        <ColorPickerSwatches>
+          <ColorPickerSwatchItem value="#00ff00" />
+          <ColorPickerSwatchItem value="#0000ff" />
+        </ColorPickerSwatches>
+      );
+    }
     render(
-      <ColorPicker label="Accent">
-        <span>not a part</span>
+      <ColorPicker label="Accent" defaultValue="#ff0000" presets={["#00ff00", "#0000ff"]}>
+        <MyArea />
+        <MySwatches />
       </ColorPicker>,
     );
-    expect(document.querySelector("[data-trigger]")).not.toBeNull();
-    expect(panel()).not.toBeNull();
-    expect(document.querySelector('[data-part="area"]')).toBeNull();
+    expect(document.querySelector("[data-trigger]")).toBeNull();
+    expect(document.querySelector('[data-part="area"][data-mine]')).not.toBeNull();
+    const items = document.querySelectorAll('[data-part="swatch-item"]');
+    expect(items).toHaveLength(2);
+    click(items[1] as Element);
+    expect(document.querySelector('[data-slot="color-picker"]')?.getAttribute("data-color")).toBe(
+      "#0000ff",
+    );
   });
 
   it("throws a named error when a part is outside the composition root", () => {

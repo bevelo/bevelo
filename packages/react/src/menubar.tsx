@@ -40,8 +40,6 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 export type MenubarProps = {
   /** Accessible name of the bar. */
   label?: string;
-  /** Orientation of the menubar (`"horizontal"` or `"vertical"`). */
-  orientation?: "horizontal" | "vertical" | undefined;
   /** Compound `<Menu>` items rendered inside the menubar. */
   children?: ReactNode;
   items?: readonly MenubarItem[];
@@ -102,7 +100,6 @@ function MenubarItemNode(props: {
 export function Menubar(props: MenubarProps): ReactElement | null {
   const {
     label,
-    orientation: _orientation,
     children,
     items,
     expanded,

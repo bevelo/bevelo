@@ -8,7 +8,14 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { ScrollArea, createScrollAreaController } from "../src/scroll-area";
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+  createScrollAreaController,
+} from "../src/scroll-area";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -196,6 +203,37 @@ describe("ScrollArea", () => {
     const single = render(<ScrollArea label="Log" />);
     expect(single.container.querySelector("[data-part=corner]")).toBeNull();
     single.unmount();
+  });
+
+  it("places parts the host wrapped in its own components", () => {
+    function MyViewport() {
+      return (
+        <ScrollAreaViewport>
+          <ScrollAreaContent>
+            <p>Line</p>
+          </ScrollAreaContent>
+        </ScrollAreaViewport>
+      );
+    }
+    function MyBar() {
+      return (
+        <ScrollAreaScrollbar orientation="vertical">
+          <ScrollAreaThumb />
+        </ScrollAreaScrollbar>
+      );
+    }
+    const view = render(
+      <ScrollArea label="Log">
+        <MyViewport />
+        <MyBar />
+      </ScrollArea>,
+    );
+    const viewports = view.container.querySelectorAll("[data-viewport]");
+    expect(viewports).toHaveLength(1);
+    expect(viewports[0]?.querySelectorAll("[data-viewport]")).toHaveLength(0);
+    expect(viewports[0]?.textContent).toBe("Line");
+    expect(view.container.querySelectorAll("[data-thumb]")).toHaveLength(1);
+    view.unmount();
   });
 });
 

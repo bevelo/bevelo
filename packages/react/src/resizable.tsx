@@ -15,12 +15,6 @@ import * as ResizableParts from "./resizable-parts";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 
-/** Custom persistence adapter supported by `<Resizable storage={...} />`. */
-export interface ResizableStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
-
 /** Returns the standard storage key for persisting a resizable group's sizes. */
 export function resizableStorageKey(id: string): string {
   return `bevelo:resizable:${id}`;
@@ -56,19 +50,6 @@ export type ResizableProps = {
   orientation?: "horizontal" | "vertical";
   /** The panels, in render order. At least two makes separators meaningful. */
   panels?: readonly ResizablePanelData[];
-  /** Uncontrolled starting percentages. */
-  defaultLayout?: readonly number[];
-  /** Controlled layout percentages. */
-  layout?: readonly number[];
-  /** Controlled or uncontrolled storage persistence id. */
-  storageId?: string;
-  /** Persistence key alias. */
-  autoSaveId?: string;
-  /** Storage adapter used with `autoSaveId` / `storageId`. */
-  storage?: ResizableStorage;
-  /** Keyboard step increments. */
-  step?: number;
-  largeStep?: number;
   controller?: Controller<ResizableController>;
   /** Refuses drags and key moves; the separators leave the tab path. */
   disabled?: boolean;
@@ -140,12 +121,6 @@ function ResizableHandleAt(props: {
   return usePart(props.handle, "handle", props.hostProps ?? {}, undefined, { index: props.index });
 }
 
-function hasResizableParts(children: ReactNode): boolean {
-  return Children.toArray(children).some(
-    (c) => isValidElement(c) && (c.type === ResizablePanel || c.type === ResizableHandle),
-  );
-}
-
 function toNumericSize(val: unknown): number | undefined {
   if (typeof val === "number") return val;
   if (typeof val === "string") {
@@ -160,8 +135,6 @@ export function Resizable(props: ResizableProps): ReactNode {
     direction: directionProp = "horizontal",
     orientation,
     panels: panelsProp,
-    defaultLayout: _defaultLayout,
-    layout: _layout,
     disabled = false,
     label = "",
     onResize,
@@ -171,18 +144,15 @@ export function Resizable(props: ResizableProps): ReactNode {
     render,
     ref,
     controller,
-    storageId: _sid,
-    autoSaveId: _aid,
-    storage: _storage,
-    step: _step,
-    largeStep: _largeStep,
     className,
     style,
     ...element
   } = props;
   const direction = orientation ?? directionProp;
 
-  const isCompound = panelsProp === undefined && hasResizableParts(children as ReactNode);
+  // Without `panels` the children are the parts. The panel list the instance
+  // needs at its first render is read off the direct `ResizablePanel` children.
+  const isCompound = panelsProp === undefined && children !== undefined && !isDescriptionList(children);
   const panels = useMemo<readonly ResizablePanelData[]>(() => {
     if (panelsProp !== undefined) return panelsProp;
     if (!isCompound) return EMPTY_PANELS;
@@ -305,8 +275,6 @@ export function Resizable(props: ResizableProps): ReactNode {
           defaultSize: _ds,
           minSize: _mns,
           maxSize: _mxs,
-          collapsible: _col,
-          collapsedSize: _cs,
           id: _pid,
           children: panelContentNodes,
           ...panelRest
@@ -330,7 +298,6 @@ export function Resizable(props: ResizableProps): ReactNode {
       if (el.type === ResizableHandle) {
         const index = hIdx++;
         const {
-          disabled: _hDisabled,
           render: _hRender,
           children: hChildren,
           ...hRest
@@ -397,14 +364,12 @@ export function ResizablePanel(
     readonly defaultSize?: number | string | undefined;
     readonly minSize?: number | string | undefined;
     readonly maxSize?: number | string | undefined;
-    readonly collapsible?: boolean | undefined;
-    readonly collapsedSize?: number | string | undefined;
     readonly children?:
       | ReactNode
       | ((state: { readonly size: number; readonly collapsed: boolean }) => ReactNode);
   },
 ): ReactNode {
-  const { defaultSize: _d, minSize: _mn, maxSize: _mx, collapsible: _c, collapsedSize: _cs, children, ...rest } = props;
+  const { defaultSize: _d, minSize: _mn, maxSize: _mx, children, ...rest } = props;
   const ctx = useContext(ResizableCompoundContext);
   if (ctx === null) {
     return ResizableParts.ResizablePanel({
@@ -421,14 +386,13 @@ export function ResizablePanel(
 
 export function ResizableHandle(
   props: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-    readonly disabled?: boolean | undefined;
     readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | ReactElement | undefined;
     readonly children?:
       | ReactNode
       | ((state: { readonly dragging: boolean; readonly focused: boolean }) => ReactNode);
   },
 ): ReactNode {
-  const { disabled: _d, render, children, ...rest } = props;
+  const { render, children, ...rest } = props;
   const ctx = useContext(ResizableCompoundContext);
   const content =
     typeof children === "function" ? children({ dragging: false, focused: false }) : children;

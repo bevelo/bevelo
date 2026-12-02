@@ -60,9 +60,8 @@ export type NumberInputProps = {
   max?: number | undefined;
   step?: number | undefined;
   largeStep?: number | undefined;
-  smallStep?: number | undefined;
-  wheel?: boolean | undefined;
   locale?: string | undefined;
+  /** The id of a form elsewhere in the page that the hidden input joins. */
   form?: string | undefined;
   /** Decimal places used to format; derived from step when absent. */
   precision?: number | undefined;
@@ -73,7 +72,6 @@ export type NumberInputProps = {
   onChange?: ((value: number | undefined) => void) | undefined;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
   onValueChange?: ((value: number | undefined) => void) | undefined;
-  onValueCommit?: ((value: number | undefined) => void) | undefined;
   /** Formats the committed value (`Intl.NumberFormatOptions` or function). */
   format?: Intl.NumberFormatOptions | ((value: number) => string) | undefined;
   /** Parses typed text; returning undefined reports "no value". */
@@ -102,17 +100,14 @@ export function NumberInput(props: NumberInputProps): ReactNode {
     max,
     step = 1,
     largeStep = step * 10,
-    smallStep: _ss,
-    wheel: _wh,
     locale,
-    form: _fm,
+    form,
     precision,
     disabled = false,
     readOnly = false,
     label = "",
     onChange,
     onValueChange,
-    onValueCommit: _ovc,
     format: formatProp,
     parse,
     name = "",
@@ -177,7 +172,7 @@ export function NumberInput(props: NumberInputProps): ReactNode {
   useControllerAttach(controller, controllerApi);
 
   if (children !== undefined) {
-    const carrier = usePart(handle as never, "input", {});
+    const carrier = usePart(handle as never, "input", form === undefined ? {} : { form });
     return createElement(
       NumberInputCompoundContext.Provider,
       { value: handle as unknown as HeadlessHandle<Record<string, unknown>, unknown, unknown> },
@@ -202,7 +197,7 @@ export function NumberInput(props: NumberInputProps): ReactNode {
   const group = usePart(handle as never, "group", {
     children: createElement(Fragment, null, control, decrement, increment),
   });
-  const carrier = usePart(handle as never, "input", {});
+  const carrier = usePart(handle as never, "input", form === undefined ? {} : { form });
 
   return usePart<NumberInputPartState>(
     handle as never,

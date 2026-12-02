@@ -42,10 +42,6 @@ export type SegmentedControlProps = {
   orientation?: "horizontal" | "vertical" | undefined;
   /** Accessible name of the group. */
   label?: string | undefined;
-  /** Form field name, form id, and required flag. */
-  name?: string | undefined;
-  form?: string | undefined;
-  required?: boolean | undefined;
   /** The segments, in render order. */
   items?: readonly PrimitiveSegmentedControlItem[] | undefined;
   children?: ReactNode;
@@ -119,9 +115,6 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
     disabled = false,
     orientation = "horizontal",
     label = "",
-    name: _name,
-    form: _form,
-    required: _required,
     items: itemsProp,
     children,
     onChange,

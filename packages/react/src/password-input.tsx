@@ -57,8 +57,11 @@ export type PasswordInputProps = {
   disabled?: boolean | undefined;
   readOnly?: boolean | undefined;
   required?: boolean | undefined;
+  /** Marks the input `aria-invalid`. */
   invalid?: boolean | undefined;
+  /** The input's form field name. */
   name?: string | undefined;
+  /** The id of a form elsewhere in the page that the input joins. */
   form?: string | undefined;
   autoComplete?: string | undefined;
   /** Accessible name when the host has no separate label element. */
@@ -94,6 +97,25 @@ export type PasswordInputProps = {
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
+/** The native input attributes the root's field props become. */
+function nativeFieldProps(field: {
+  readonly name: string | undefined;
+  readonly form: string | undefined;
+  readonly required: boolean;
+  readonly readOnly: boolean;
+  readonly autoComplete: string | undefined;
+  readonly invalid: boolean;
+}): Record<string, unknown> {
+  return {
+    ...(field.name === undefined ? {} : { name: field.name }),
+    ...(field.form === undefined ? {} : { form: field.form }),
+    ...(field.autoComplete === undefined ? {} : { autoComplete: field.autoComplete }),
+    ...(field.required ? { required: true } : {}),
+    ...(field.readOnly ? { readOnly: true } : {}),
+    ...(field.invalid ? { "aria-invalid": true } : {}),
+  };
+}
+
 function elementRef<T extends Element>(
   holder: { current: T | null },
   matches: (node: Element) => node is T,
@@ -121,6 +143,9 @@ const PasswordInputScopeContext = createContext<{
   readonly disabled: boolean;
   readonly readOnly: boolean;
   readonly required: boolean;
+  readonly invalid: boolean;
+  readonly name: string | undefined;
+  readonly form: string | undefined;
   readonly value: string;
   readonly autoComplete: string | undefined;
   readonly setValue: (v: string) => void;
@@ -137,9 +162,9 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
     disabled = false,
     readOnly = false,
     required = false,
-    invalid: _invalid = false,
-    name: _name,
-    form: _form,
+    invalid = false,
+    name,
+    form,
     autoComplete,
     label = "Password",
     visible: visibleProp,
@@ -215,6 +240,9 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
           disabled,
           readOnly,
           required,
+          invalid,
+          name,
+          form,
           value: currentVal,
           autoComplete,
           setValue: setVal,
@@ -299,6 +327,7 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
   });
   const controlNode = usePart<PasswordInputPartState>(handle as never, "control", {
     ref: elementRef(control, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
+    ...nativeFieldProps({ name, form, required, readOnly, autoComplete, invalid }),
   });
 
   return usePart<PasswordInputPartState>(
@@ -344,9 +373,7 @@ export function PasswordInputControl(props: ComponentPropsWithoutRef<"input">): 
     type: scope.visible ? "text" : "password",
     "data-part": "input",
     disabled: scope.disabled,
-    readOnly: scope.readOnly,
-    required: scope.required,
-    autoComplete: scope.autoComplete,
+    ...nativeFieldProps(scope),
     ...rest,
     value: scope.value,
     ref: scope.controlRef,

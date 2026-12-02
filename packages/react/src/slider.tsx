@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { Fragment, createContext, createElement, isValidElement, useContext, useMemo, useRef } from "react";
+import { Fragment, createContext, createElement, useContext, useMemo, useRef } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { sliderPrimitive } from "@bevelo/core/primitives/slider";
 import type {
@@ -40,19 +40,14 @@ export type SliderValueHandler = {
  * primitive kernel folds the alias onto it, so the wrapper needs no event map: a
  * host writes either name and gets one call per gesture.
  *
- * `SliderProps` deliberately has no `children`: the whole component renders its
- * own track, fill and thumb, and passing JSX does not silently turn it into a
- * composition root. A host that wants to place the parts writes
- * `ComposedSliderProps` (or simply passes them — `Slider` accepts them and
- * switches paths).
+ * `SliderProps` has no `children`: the whole component renders its own track,
+ * fill and thumb. A host that wants to place the parts passes them as children
+ * (`ComposedSliderProps`), which makes `Slider` their composition root.
  */
 export type SliderProps = {
   min?: number | undefined;
   max?: number | undefined;
   step?: number | undefined;
-  largeStep?: number | undefined;
-  minStepsBetweenValues?: number | undefined;
-  minStepsBetweenThumbs?: number | undefined;
   /** The host's value. A present value makes the slider controlled. */
   value?: number | undefined;
   /** Starting value when the host does not control it. */
@@ -62,7 +57,6 @@ export type SliderProps = {
   readOnly?: boolean | undefined;
   /** Marks the slider invalid for stylesheets and assistive technology. */
   invalid?: boolean | undefined;
-  required?: boolean | undefined;
   orientation?: "horizontal" | "vertical" | undefined;
   /** Accessible name for the thumb; becomes aria-label. */
   label?: string | undefined;
@@ -70,15 +64,13 @@ export type SliderProps = {
   labelledBy?: string | undefined;
   /** Form field name; when present a hidden input submits the value. */
   name?: string | undefined;
+  /** The id of a form elsewhere in the page that the hidden input joins. */
   form?: string | undefined;
-  locale?: string | undefined;
-  format?: Intl.NumberFormatOptions | ((value: number) => string) | undefined;
   controller?: Controller<SliderApi> | undefined;
   /** Reports every settled value; the host owns what follows while controlled. */
   onChange?: ((value: number) => void) | undefined;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
   onValueChange?: ((value: number) => void) | undefined;
-  onValueCommit?: SliderValueHandler | undefined;
   /** Replace the root's element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   /** The root element (role="slider"). */
@@ -142,50 +134,18 @@ function sliderOptions(props: ComposedSliderProps): Partial<PrimitiveSliderOptio
 
 /** The name of the context a slider's parts read their handle from. */
 
-/** Whether a node tree holds one of this family's parts. */
-function hasSliderParts(node: ReactNode): boolean {
-  if (Array.isArray(node)) {
-    return node.some((child) => hasSliderParts(child as ReactNode));
-  }
-  if (!isValidElement(node)) {
-    return false;
-  }
-  if (node.type === Fragment) {
-    return hasSliderParts((node.props as { children?: ReactNode }).children);
-  }
-  return SLIDER_PARTS.has(node.type);
-}
-
-/**
- * The parts this family owns.
- *
- * Composition is switched on by a part in the children, not by children in
- * general: a component whose primitive renders its own content has never taken
- * children, and a host that passed one anyway must not silently get a different
- * component. The set is compared by identity, so another family's part (or a
- * clashing import) cannot switch this one.
- */
-const SLIDER_PARTS: ReadonlySet<unknown> = new Set<unknown>([
-  SliderControl,
-  SliderTrack,
-  SliderIndicator,
-  SliderFill,
-  SliderThumb,
-  SliderValue,
-]);
-
 const SliderContext = createContext<SliderHandle | null>(null);
 
 /**
  * A slider, composed out of the parts the host places.
  *
- * Without parts among the children this is the whole component, unchanged: one
- * element with the track, fill and thumb inside it. With a part it is only the
- * composition root — it creates the instance and publishes it to the parts below,
- * and renders nothing of its own — so `<SliderControl>` decides where the
- * role=slider element goes and `<SliderTrack>`/`<SliderThumb>` decide what is
- * inside it. The two paths never overlap in one tree, so the switch is a branch
- * on the props, not conditional hooks.
+ * Without children this is the whole component: one element with the track,
+ * fill and thumb inside it. With children it is only the composition root — it
+ * creates the instance and publishes it through context to the parts below, at
+ * any depth, and renders nothing of its own — so `<SliderControl>` decides where
+ * the role=slider element goes and `<SliderTrack>`/`<SliderThumb>` decide what
+ * is inside it. The two paths never overlap in one tree, so the switch is a
+ * branch on the props, not conditional hooks.
  */
 export function Slider(props: SliderProps): ReactElement;
 export function Slider(props: SliderProps & { readonly children?: ReactNode }): ReactElement;
@@ -200,7 +160,8 @@ export function Slider(
 ): ReactElement;
 export function Slider(props: ComposedSliderProps): ReactElement;
 export function Slider(props: ComposedSliderProps): ReactElement {
-  if (!hasSliderParts(props.children)) {
+  const { children } = props;
+  if (children === undefined || children === null || children === false) {
     return createElement(SliderWhole, props as SliderProps);
   }
   return createElement(SliderComposition, props);
@@ -214,26 +175,19 @@ function SliderWhole(props: ComposedSliderProps): ReactElement {
     min: _min,
     max: _max,
     step: _step,
-    largeStep: _ls,
-    minStepsBetweenValues: _msbv,
-    minStepsBetweenThumbs: _msbt,
     value: _value,
     defaultValue: _defaultValue,
     disabled: _disabled,
     readOnly: _readOnly,
     invalid: _invalid,
-    required: _req,
     orientation: _orientation,
     label: _label,
     labelledBy: _labelledBy,
     name: _name,
-    form: _form,
-    locale: _locale,
-    format: _format,
+    form,
     controller: _ctrl,
     onChange: _onChange,
     onValueChange: _onValueChange,
-    onValueCommit: _ovc,
     render,
     ref: hostRef,
     ...element
@@ -253,7 +207,7 @@ function SliderWhole(props: ComposedSliderProps): ReactElement {
   const fill = usePart(handle, "fill");
   const track = usePart(handle, "track", { children: fill });
   const thumb = usePart(handle, "thumb");
-  const input = usePart(handle, "input");
+  const input = usePart(handle, "input", form === undefined ? {} : { form });
 
   return usePart(
     handle,
@@ -286,25 +240,18 @@ function SliderComposition(props: ComposedSliderProps): ReactElement {
     min: _min,
     max: _max,
     step: _step,
-    largeStep: _ls,
-    minStepsBetweenValues: _msbv,
-    minStepsBetweenThumbs: _msbt,
     value: _value,
     defaultValue: _defaultValue,
     disabled: _disabled,
     readOnly: _readOnly,
     invalid: _invalid,
-    required: _req,
     orientation: _orientation,
     label: _label,
     labelledBy: _labelledBy,
     name: _name,
     form: _form,
-    locale: _locale,
-    format: _format,
     onChange: _onChange,
     onValueChange: _onValueChange,
-    onValueCommit: _ovc,
     ...domProps
   } = props;
   const handle = usePrimitive(sliderPrimitive, sliderOptions(props));

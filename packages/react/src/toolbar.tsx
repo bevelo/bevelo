@@ -50,8 +50,6 @@ export type ToolbarProps = {
   orientation?: "horizontal" | "vertical";
   /** Disables the whole group, not just its look. */
   disabled?: boolean;
-  /** Whether arrow navigation wraps from end to start. */
-  loop?: boolean;
   /** Accessible name of the toolbar. */
   label?: string;
   items?: readonly ToolbarItem[];
@@ -154,7 +152,6 @@ function ToolbarCompound(props: ToolbarProps): ReactElement {
   const {
     orientation,
     disabled,
-    loop: _loop,
     label,
     children,
     onClick,
@@ -212,7 +209,6 @@ export function Toolbar(props: ToolbarProps): ReactElement | null {
   const {
     orientation,
     disabled,
-    loop: _loop,
     label,
     items,
     children: _children,

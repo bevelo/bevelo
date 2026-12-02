@@ -546,7 +546,6 @@ export interface ToastRegionProps extends Omit<ToastProps, "messages" | "childre
   readonly align?: "start" | "center" | "end" | undefined;
   readonly maxVisible?: number | undefined;
   readonly expanded?: boolean | undefined;
-  readonly shortcut?: string | undefined;
   readonly children?: ReactNode | ((item: ToasterItemState) => ReactNode);
 }
 
@@ -574,7 +573,6 @@ export function ToastRegion({
   position,
   maxVisible,
   expanded = false,
-  shortcut: _shortcut,
   children,
   label = "Notifications",
   className,

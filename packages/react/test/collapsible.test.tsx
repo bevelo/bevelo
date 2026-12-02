@@ -321,8 +321,8 @@ describe("Collapsible composition", () => {
           CollapsibleRoot,
           { label: "More" },
           createElement(CollapsibleSurface, { index: 0, key: "Surface" }),
-          createElement(CollapsibleTrigger, { index: 0, key: "Trigger" }),
-          createElement(CollapsiblePanel, { index: 0, key: "Panel" }),
+          createElement(CollapsibleTrigger, { key: "Trigger" }),
+          createElement(CollapsiblePanel, { key: "Panel" }),
         ),
       ),
     ).not.toThrow();
