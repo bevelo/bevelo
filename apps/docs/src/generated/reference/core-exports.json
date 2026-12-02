@@ -118,15 +118,6 @@
       "members": []
     },
     {
-      "name": "aliasesOf",
-      "layer": "kernel",
-      "signature": "aliasesOf(canonical)",
-      "text": "The names a canonical name also answers to; empty for anything else.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "alignmentOffset",
       "layer": "popups",
       "signature": "alignmentOffset(anchorExtent, floatingExtent, alignment)",
@@ -862,15 +853,6 @@
       "text": "Whether a \"Load more\" control has anything to do: another page exists and no load is running. Asked as one predicate because the two conditions are always asked together, and a button that forgets one of them either loads the same page twice or looks enabled while it does nothing.",
       "type": false,
       "experimental": true,
-      "members": []
-    },
-    {
-      "name": "canonicalEventName",
-      "layer": "kernel",
-      "signature": "canonicalEventName(alias)",
-      "text": "The canonical name an alias stands for, or `undefined` when it is not an alias.",
-      "type": false,
-      "experimental": false,
       "members": []
     },
     {
@@ -2368,33 +2350,6 @@
       "members": []
     },
     {
-      "name": "eventAliasPairs",
-      "layer": "kernel",
-      "signature": "eventAliasPairs()",
-      "text": "Every pair in the table, alias first, in declaration order. Adapters that keep their own map (`events: { onClick: \"onPress\" }`) are replaced by this: there is one list, here.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "eventMapFor",
-      "layer": "kernel",
-      "signature": "eventMapFor(schema)",
-      "text": "The event map a schema needs: every alias prop it declares, mapped to the canonical prop the adapter should feed. `defineComponent` marks the alias props it adds with `aliasOf`, so this is a read of that mark rather than a second copy of the table. An adapter calls it with `factory.props` and passes the result as its event map.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "eventNameAliases",
-      "layer": "kernel",
-      "signature": "eventNameAliases",
-      "text": "Canonical event prop name -> the names it also answers to.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "EXIF_ORIENTATIONS",
       "layer": "foundation",
       "signature": "EXIF_ORIENTATIONS",
@@ -3472,15 +3427,6 @@
       "text": "The selection inverted over the order: every key that was not selected is, and every key that was is not. Inversion is defined over the order, so a selected key the order does not name is not part of the universe and stays selected — dropping it would be data loss dressed as an operation, and a filter is not the user asking to forget.",
       "type": false,
       "experimental": true,
-      "members": []
-    },
-    {
-      "name": "isCanonicalEventName",
-      "layer": "kernel",
-      "signature": "isCanonicalEventName(name)",
-      "text": "Whether a prop name is a canonical event name.",
-      "type": false,
-      "experimental": false,
       "members": []
     },
     {
@@ -5540,15 +5486,6 @@
       "layer": "kernel",
       "signature": "registerPortal(node, owner)",
       "text": "Records the natural parent of a portalled node. The renderer calls this; a component never should. Once a description is appended to the layer root the DOM cannot answer \"which component owns this\", so dismissal keeps the answer here. `null` forgets the node, which is what removal does.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "registerTools",
-      "layer": "kernel",
-      "signature": "registerTools(tools)",
-      "text": "Alias of {@link registerAgentTools} matching `@ui-sdk`'s `registerTools` naming.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8632,24 +8569,6 @@
       "members": []
     },
     {
-      "name": "AliasesOf",
-      "layer": "kernel",
-      "signature": "type AliasesOf<Canonical>",
-      "text": "The old names one canonical name also answers to.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "AliasEventName",
-      "layer": "kernel",
-      "signature": "type AliasEventName",
-      "text": "Every alias, as one union.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "Alignment",
       "layer": "engines",
       "signature": "type Alignment",
@@ -10068,15 +9987,6 @@
           "text": ""
         }
       ]
-    },
-    {
-      "name": "CanonicalEventName",
-      "layer": "kernel",
-      "signature": "type CanonicalEventName",
-      "text": "The DOM-idiomatic names a component declares.",
-      "type": true,
-      "experimental": false,
-      "members": []
     },
     {
       "name": "CaretBox",
@@ -12584,31 +12494,6 @@
           "name": "expiresAt?",
           "type": "number",
           "text": "The instant it stops being read, in milliseconds; omitted means never."
-        }
-      ]
-    },
-    {
-      "name": "EventNameAliases",
-      "layer": "kernel",
-      "signature": "type EventNameAliases",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "onClick",
-          "type": "readonly [\"onPress\", \"onAction\"]",
-          "text": ""
-        },
-        {
-          "name": "onChange",
-          "type": "readonly [\"onValueChange\", \"onCheckedChange\", \"onPressedChange\", \"onTokensChange\", \"onFilesChange\", \"onCropChange\", \"onPageChange\", \"onIndexChange\", \"onSelectionChange\", \"onExpandedChange\"]",
-          "text": ""
-        },
-        {
-          "name": "onInput",
-          "type": "readonly [\"onInputChange\", \"onQueryChange\", \"onInputValueChange\"]",
-          "text": ""
         }
       ]
     },
@@ -19391,7 +19276,7 @@
       "name": "PopupPlacementProps",
       "layer": "engines",
       "signature": "type PopupPlacementProps",
-      "text": "Props every floating wrapper accepts for positioning. `side` and `align` compose into `placement`; `sideOffset` and `alignOffset` are the two offsets; `collisionPadding` is the boundary inset; `collisionBoundary` replaces the viewport as the rect the popup must fit inside.",
+      "text": "Props every floating wrapper accepts for positioning. `side` and `align` compose into `placement`; `offset` and `alignOffset` are the two offsets; `padding` is the boundary inset; `boundary` replaces the viewport as the rect the popup must fit inside.",
       "type": true,
       "experimental": false,
       "members": [
@@ -19406,7 +19291,7 @@
           "text": "The aligned edge of the anchor: \"start\", \"center\" or \"end\"."
         },
         {
-          "name": "sideOffset?",
+          "name": "offset?",
           "type": "number",
           "text": "Gap from the anchor along the chosen side."
         },
@@ -19416,12 +19301,12 @@
           "text": "Shift along the anchor, inward from the aligned edge."
         },
         {
-          "name": "collisionPadding?",
+          "name": "padding?",
           "type": "number",
           "text": "Distance kept from the collision boundary's edges."
         },
         {
-          "name": "collisionBoundary?",
+          "name": "boundary?",
           "type": "() => Rect | undefined",
           "text": "The rectangle the popup must stay inside. Defaults to the viewport."
         }
@@ -20286,11 +20171,6 @@
           "name": "onChange?",
           "type": "(values: string[]) => void",
           "text": "Reports the next open set; the host owns what follows."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(values: string[]) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -20558,31 +20438,6 @@
       "members": []
     },
     {
-      "name": "PrimitiveAliases",
-      "layer": "kernel",
-      "signature": "type PrimitiveAliases<Options>",
-      "text": "The event options that answer to an older name. Only the pairs ./event-names declares are legal: every alias is both an option of this primitive and an alias of the canonical name. A canonical name the primitive does not declare has nothing to fold. The factory rejects an illegal pair at definition time, and the type rejects one at compile time.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "onClick?",
-          "type": "readonly ((\"onPress\" & keyof Options) | (\"onAction\" & keyof Options))[]",
-          "text": ""
-        },
-        {
-          "name": "onChange?",
-          "type": "readonly ((\"onValueChange\" | \"onCheckedChange\" | \"onPressedChange\" | \"onTokensChange\" | \"onFilesChange\" | \"onCropChange\" | \"onPageChange\" | \"onIndexChange\" | \"onSelectionChange\" | \"onExpandedChange\") & keyof Options & string)[]",
-          "text": ""
-        },
-        {
-          "name": "onInput?",
-          "type": "readonly ((\"onInputChange\" | \"onQueryChange\" | \"onInputValueChange\") & keyof Options & string)[]",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "PrimitiveApiContext",
       "layer": "kernel",
       "signature": "type PrimitiveApiContext<Options, State>",
@@ -20613,7 +20468,7 @@
         {
           "name": "emit",
           "type": "PrimitiveEmit<Options>",
-          "text": "Calls a host callback option with its payload, alias-aware."
+          "text": "Calls a host callback option with its payload."
         },
         {
           "name": "subscribe",
@@ -20808,11 +20663,6 @@
           "name": "onChange?",
           "type": "(value: string) => void",
           "text": "Reports the next value; the host owns what follows."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -21014,19 +20864,9 @@
           "text": "Reports a committed value."
         },
         {
-          "name": "onValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
-        },
-        {
           "name": "onInput?",
           "type": "(query: string) => void",
           "text": "Reports every keystroke, including text the host controls."
-        },
-        {
-          "name": "onQueryChange?",
-          "type": "(query: string) => void",
-          "text": "Older name for `onInput`; folded by the kernel, one call per gesture."
         },
         {
           "name": "filter?",
@@ -21966,11 +21806,6 @@
           "text": "Reports every index change the component made."
         },
         {
-          "name": "onIndexChange?",
-          "type": "(index: number) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per change."
-        },
-        {
           "name": "measureViewport?",
           "type": "(input: unknown, vertical: boolean) => number",
           "text": "Adapter-owned measurement of one slide's extent for the input's viewport."
@@ -22203,11 +22038,6 @@
           "name": "onChange?",
           "type": "(ids: string[]) => void",
           "text": "Reports the next chosen list; the host owns what follows."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(ids: string[]) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -22332,11 +22162,6 @@
           "name": "onChange?",
           "type": "(checked: boolean) => void",
           "text": "Reports the next checked state."
-        },
-        {
-          "name": "onCheckedChange?",
-          "type": "(checked: boolean) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -22641,11 +22466,6 @@
           "text": "Reports the colour a gesture produced, as a normalized hex string."
         },
         {
-          "name": "onValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
-        },
-        {
           "name": "startPadSession?",
           "type": "(input: unknown, padSelector: string, emit: (point: PrimitiveColorPickerPadPoint) => void) => void",
           "text": "Adapter-owned pad session starter. The slot's pointerdown passes the opaque input, the pad's selector, and the commit sink; the adapter resolves the element, measures its box, owns capture and the document listeners, and reports each position as fractions of the box."
@@ -22945,19 +22765,9 @@
           "text": "Reports a chosen option. `details.reason` names the cause — `\"item-press\"` for a picked option, `\"clear-press\"` for a clear, `\"input-commit\"` for the create row's typed text, `\"imperative\"` — and `details.cancel()` keeps the current value when the combobox owns it."
         },
         {
-          "name": "onValueChange?",
-          "type": "(value: string | undefined, details: ChangeDetails<string>) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
-        },
-        {
           "name": "onInput?",
           "type": "PrimitiveComboboxValueChange",
           "text": "Reports the text the user typed or chose."
-        },
-        {
-          "name": "onInputChange?",
-          "type": "PrimitiveComboboxValueChange",
-          "text": "Older name for `onInput`; folded by the kernel, one call per gesture."
         },
         {
           "name": "onOpenChange?",
@@ -23251,11 +23061,6 @@
           "name": "onInput?",
           "type": "(query: string) => void",
           "text": "Reports typing; required for a controlled query to be useful."
-        },
-        {
-          "name": "onQueryChange?",
-          "type": "(query: string) => void",
-          "text": "Older name for `onInput`; folded by the kernel, one call per gesture."
         },
         {
           "name": "filter?",
@@ -23608,11 +23413,6 @@
           "text": "Reports a committed date."
         },
         {
-          "name": "onValueChange?",
-          "type": "(date: CivilDate | undefined) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per commit."
-        },
-        {
           "name": "onInvalid?",
           "type": "(text: string) => void",
           "text": "Called with the raw text when a commit cannot be parsed or is out of range."
@@ -23848,11 +23648,6 @@
           "text": "Reports a committed date."
         },
         {
-          "name": "onValueChange?",
-          "type": "(date: CivilDate | undefined) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per change."
-        },
-        {
           "name": "open?",
           "type": "boolean",
           "text": "Controlled panel state; leave out for the picker to own it."
@@ -23981,11 +23776,6 @@
           "name": "agent?",
           "type": "PrimitiveAgentConfig<State, Api>",
           "text": "Agent surface metadata for automatic registration on bound elements."
-        },
-        {
-          "name": "aliasedAs?",
-          "type": "Partial<{ readonly onClick: readonly ((\"onPress\" & keyof Options) | (\"onAction\" & keyof Options))[]; readonly onChange: readonly ((\"onValueChange\" | \"onCheckedChange\" | \"onPressedChange\" | \"onTokensChange\" | \"onFilesChange\" | \"onCropChange\" | \"onPageChange\" | \"onIndexChange\" | \"onSelectionChange\" | \"onExpandedChange\") & keyof Options & string)[]; readonly onInput: readonly ((\"onInputChange\" | \"onQueryChange\" | \"onInputValueChange\") & keyof Options & string)[]; }>",
-          "text": "Older names an event option also answers to. Only the pairs ./event-names declares are accepted. One gesture calls the canonical callback once, even when the host passed both names."
         },
         {
           "name": "state",
@@ -24415,7 +24205,7 @@
       "name": "PrimitiveEmit",
       "layer": "kernel",
       "signature": "type PrimitiveEmit<Options>",
-      "text": "Calls a host callback option with its own payload. The callback is found by its canonical name: an alias resolves to it once, so a host that declared both names still gets one call. Returns whether a callback was present.",
+      "text": "Calls a host callback option with its own payload. Returns whether a callback was present.",
       "type": true,
       "experimental": false,
       "members": []
@@ -24854,16 +24644,6 @@
           "text": "Reports every accepted selection, and every removal. `details.reason` names the cause and `details.cancel()` keeps the current list when the input owns it."
         },
         {
-          "name": "onValueChange?",
-          "type": "(files: File[], details: PrimitiveFileInputDetails) => void",
-          "text": "Older name for `onChange`; folded by the kernel."
-        },
-        {
-          "name": "onFilesChange?",
-          "type": "(files: File[], details: PrimitiveFileInputDetails) => void",
-          "text": "Older name for `onChange`; folded by the kernel."
-        },
-        {
           "name": "onReject?",
           "type": "(rejected: readonly FileRejection[]) => void",
           "text": "One call per `add`, with every refused file and every reason it failed."
@@ -25009,34 +24789,19 @@
           "text": "Gap between the anchor and the card, in pixels."
         },
         {
-          "name": "sideOffset?",
-          "type": "number",
-          "text": "Alias of `offset`."
-        },
-        {
           "name": "alignOffset?",
           "type": "number",
           "text": "Cross-axis offset, in pixels."
         },
         {
-          "name": "collisionPadding?",
+          "name": "padding?",
           "type": "unknown",
           "text": "Viewport edge inset passed to the positioning engine."
         },
         {
-          "name": "collisionBoundary?",
-          "type": "unknown",
-          "text": "Custom overflow boundary passed to the positioning engine."
-        },
-        {
-          "name": "padding?",
-          "type": "unknown",
-          "text": "Alias of `collisionPadding`."
-        },
-        {
           "name": "boundary?",
           "type": "unknown",
-          "text": "Alias of `collisionBoundary`."
+          "text": "Custom overflow boundary passed to the positioning engine."
         },
         {
           "name": "anchor?",
@@ -25310,11 +25075,6 @@
           "name": "onChange?",
           "type": "(change: CropChange) => void",
           "text": "Reports every change with the crop the component would produce."
-        },
-        {
-          "name": "onCropChange?",
-          "type": "(change: CropChange) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per change."
         },
         {
           "name": "wheelNative?",
@@ -25718,11 +25478,6 @@
           "text": "Reports every value the field takes."
         },
         {
-          "name": "onValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per change."
-        },
-        {
           "name": "onEnter?",
           "type": "(value: string) => void",
           "text": "Enter, with the value the host would submit."
@@ -25784,7 +25539,7 @@
         {
           "name": "options",
           "type": "() => Options",
-          "text": "Options with aliases folded: the canonical name and every alias hold the same callback."
+          "text": ""
         },
         {
           "name": "get",
@@ -25804,7 +25559,7 @@
         {
           "name": "emit",
           "type": "PrimitiveEmit<Options>",
-          "text": "Calls an event option with its payload; an alias resolves once."
+          "text": "Calls an event option with its payload."
         },
         {
           "name": "update",
@@ -26276,11 +26031,6 @@
           "name": "onChange?",
           "type": "ValueChange",
           "text": "Reports a new selection."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "ValueChange",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         },
         {
           "name": "id?",
@@ -27637,11 +27387,6 @@
           "name": "onChange?",
           "type": "(value: string) => void",
           "text": "Reports the chosen value."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -28060,11 +27805,6 @@
           "text": ""
         },
         {
-          "name": "onValueChange?",
-          "type": "(value: number | undefined) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
-        },
-        {
           "name": "format?",
           "type": "(value: number) => string",
           "text": "Formats the committed value; pair it with parse."
@@ -28234,11 +27974,6 @@
           "text": ""
         },
         {
-          "name": "onValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
-        },
-        {
           "name": "id?",
           "type": "string",
           "text": "Id prefix for the cells (`${id}-cell-<index>`); none is generated."
@@ -28392,11 +28127,6 @@
           "name": "onChange?",
           "type": "(page: number) => void",
           "text": "Reports a page the user asked for, already clamped."
-        },
-        {
-          "name": "onPageChange?",
-          "type": "(page: number) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -28511,7 +28241,7 @@
         {
           "name": "emit",
           "type": "PrimitiveEmit<Options>",
-          "text": "Calls a host callback option with its payload, alias-aware."
+          "text": "Calls a host callback option with its payload."
         }
       ]
     },
@@ -28602,11 +28332,6 @@
           "name": "onChange?",
           "type": "(value: string) => void",
           "text": "Reports every value the field takes."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onChange`; folded by the kernel."
         },
         {
           "name": "id?",
@@ -28739,34 +28464,19 @@
           "text": "Gap between the anchor and the panel, in pixels."
         },
         {
-          "name": "sideOffset?",
-          "type": "number",
-          "text": "Alias of `offset`."
-        },
-        {
           "name": "alignOffset?",
           "type": "number",
           "text": "Cross-axis offset between the anchor and the panel, in pixels."
         },
         {
-          "name": "collisionPadding?",
+          "name": "padding?",
           "type": "unknown",
           "text": "Viewport edge inset passed to the positioning engine."
         },
         {
-          "name": "collisionBoundary?",
-          "type": "unknown",
-          "text": "Custom overflow boundary passed to the positioning engine."
-        },
-        {
-          "name": "padding?",
-          "type": "unknown",
-          "text": "Alias of `collisionPadding`."
-        },
-        {
           "name": "boundary?",
           "type": "unknown",
-          "text": "Alias of `collisionBoundary`."
+          "text": "Custom overflow boundary passed to the positioning engine."
         },
         {
           "name": "label?",
@@ -29122,11 +28832,6 @@
           "name": "onChange?",
           "type": "(value: string) => void",
           "text": "Reports the next selection."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -29276,11 +28981,6 @@
           "name": "onChange?",
           "type": "(value: number) => void",
           "text": "The new value, after the component accepted it."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(value: number) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -29701,11 +29401,6 @@
           "name": "onChange?",
           "type": "(value: string) => void",
           "text": "Reports a new selection."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -30040,11 +29735,6 @@
           "name": "onChange?",
           "type": "PrimitiveSelectValueChange",
           "text": "Reports a new selection."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "PrimitiveSelectValueChange",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         },
         {
           "name": "onOpenChange?",
@@ -30551,11 +30241,6 @@
           "name": "onChange?",
           "type": "(value: number) => void",
           "text": "Reports every settled value; the host owns what follows while controlled."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(value: number) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -31990,11 +31675,6 @@
           "name": "onChange?",
           "type": "(checked: boolean) => void",
           "text": "Reports the next checked state."
-        },
-        {
-          "name": "onCheckedChange?",
-          "type": "(checked: boolean) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -32120,11 +31800,6 @@
           "name": "onChange?",
           "type": "(ids: string[]) => void",
           "text": "Reports the next selection, in row order."
-        },
-        {
-          "name": "onSelectionChange?",
-          "type": "(ids: string[]) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         },
         {
           "name": "emptyLabel?",
@@ -32343,11 +32018,6 @@
           "name": "onChange?",
           "type": "(value: string) => void",
           "text": "Reports the next value; the host owns what follows."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -32559,11 +32229,6 @@
           "text": "Reports every value the field takes."
         },
         {
-          "name": "onValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onChange`; folded by the kernel."
-        },
-        {
           "name": "onEnter?",
           "type": "(value: string) => void",
           "text": "Enter, with the value the host would submit. The newline is the user's."
@@ -32721,11 +32386,6 @@
           "name": "onChange?",
           "type": "(value: TimeValue | undefined) => void",
           "text": "Reports the time each time it becomes reportable."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(value: TimeValue | undefined) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -33171,11 +32831,6 @@
           "name": "onChange?",
           "type": "(values: string[]) => void",
           "text": "Reports the next pressed list; the host owns what follows."
-        },
-        {
-          "name": "onValueChange?",
-          "type": "(values: string[]) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -33274,11 +32929,6 @@
           "name": "onChange?",
           "type": "(pressed: boolean) => void",
           "text": "Reports the next value; the host owns what follows."
-        },
-        {
-          "name": "onPressedChange?",
-          "type": "(pressed: boolean) => void",
-          "text": "Older name for `onChange`; the kernel folds it."
         }
       ]
     },
@@ -33461,19 +33111,9 @@
           "text": "Reports the next token list; the host owns what follows."
         },
         {
-          "name": "onTokensChange?",
-          "type": "(tokens: readonly PrimitiveToken[]) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
-        },
-        {
           "name": "onInput?",
           "type": "(value: string) => void",
           "text": "Reports the input text on every edit."
-        },
-        {
-          "name": "onInputValueChange?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onInput`; folded by the kernel, one call per gesture."
         },
         {
           "name": "onQueryChange?",
@@ -33594,11 +33234,6 @@
           "name": "onClick?",
           "type": "(value: string) => void",
           "text": "Reports an activated item. The host owns whatever that action does."
-        },
-        {
-          "name": "onAction?",
-          "type": "(value: string) => void",
-          "text": "Older name for `onClick`; folded by the kernel, one call per gesture."
         }
       ]
     },
@@ -33746,34 +33381,19 @@
           "text": "Gap between the anchor and the bubble, in pixels."
         },
         {
-          "name": "sideOffset?",
-          "type": "number",
-          "text": "Alias of `offset`."
-        },
-        {
           "name": "alignOffset?",
           "type": "number",
           "text": "Cross-axis offset, in pixels."
         },
         {
-          "name": "collisionPadding?",
+          "name": "padding?",
           "type": "unknown",
           "text": "Viewport edge inset passed to the positioning engine."
         },
         {
-          "name": "collisionBoundary?",
-          "type": "unknown",
-          "text": "Custom overflow boundary passed to the positioning engine."
-        },
-        {
-          "name": "padding?",
-          "type": "unknown",
-          "text": "Alias of `collisionPadding`."
-        },
-        {
           "name": "boundary?",
           "type": "unknown",
-          "text": "Alias of `collisionBoundary`."
+          "text": "Custom overflow boundary passed to the positioning engine."
         },
         {
           "name": "anchor?",
@@ -33980,11 +33600,6 @@
           "text": "Reports the next selected ids; the host owns what follows."
         },
         {
-          "name": "onSelectionChange?",
-          "type": "(ids: string[]) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
-        },
-        {
           "name": "pressBelongsToRow?",
           "type": "(input: unknown) => boolean",
           "text": "Adapter-owned probe deciding whether a press input belongs to the row."
@@ -34072,11 +33687,6 @@
           "name": "onChange?",
           "type": "(ids: string[]) => void",
           "text": "Reports the next expanded ids; the host owns what follows."
-        },
-        {
-          "name": "onExpandedChange?",
-          "type": "(ids: string[]) => void",
-          "text": "Older name for `onChange`; folded by the kernel, one call per gesture."
         },
         {
           "name": "onSelect?",
@@ -35376,7 +34986,7 @@
           "text": "Returns an iterable of values in the map"
         },
         {
-          "name": "__@iterator@154",
+          "name": "__@iterator@141",
           "type": "() => MapIterator<[string, BoxSize]>",
           "text": "Returns an iterable of entries in the map."
         }
@@ -35863,12 +35473,12 @@
           "text": "Returns a new array with all sub-array elements concatenated into it recursively up to the specified depth."
         },
         {
-          "name": "__@iterator@154",
+          "name": "__@iterator@141",
           "type": "() => ArrayIterator<SafeTraversalPoint>",
           "text": "Iterator of values in the array."
         },
         {
-          "name": "__@unscopables@156",
+          "name": "__@unscopables@143",
           "type": "{ readonly [x: number]: boolean | undefined; readonly length?: boolean | undefined; toString?: boolean | undefined; toLocaleString?: boolean | undefined; concat?: boolean | undefined; join?: boolean | undefined; slice?: boolean | undefined; indexOf?: boolean | undefined; lastIndexOf?: boolean | undefined; every?: boolean | undefined; some?: boolean | undefined; forEach?: boolean | undefined; map?: boolean | undefined; filter?: boolean | undefined; reduce?: boolean | undefined; reduceRight?: boolean | undefined; find?: boolean | undefined; findIndex?: boolean | undefined; entries?: boolean | undefined; keys?: boolean | undefined; values?: boolean | undefined; includes?: boolean | undefined; flatMap?: boolean | undefined; flat?: boolean | undefined; [Symbol.iterator]?: boolean | undefined; readonly [Symbol.unscopables]?: boolean | undefined; }",
           "text": "Is an object whose properties have the value 'true' when they will be absent when used in a 'with' statement."
         }
@@ -37504,7 +37114,7 @@
         {
           "name": "options",
           "type": "() => PrimitiveSortableBoardOptions",
-          "text": "Options with aliases folded: the canonical name and every alias hold the same callback."
+          "text": ""
         },
         {
           "name": "get",
@@ -37524,7 +37134,7 @@
         {
           "name": "emit",
           "type": "PrimitiveEmit<PrimitiveSortableBoardOptions>",
-          "text": "Calls an event option with its payload; an alias resolves once."
+          "text": "Calls an event option with its payload."
         },
         {
           "name": "update",
@@ -41499,12 +41109,12 @@
           "text": "Returns a new array with all sub-array elements concatenated into it recursively up to the specified depth."
         },
         {
-          "name": "__@iterator@154",
+          "name": "__@iterator@141",
           "type": "() => ArrayIterator<number>",
           "text": "Iterator of values in the array."
         },
         {
-          "name": "__@unscopables@156",
+          "name": "__@unscopables@143",
           "type": "{ readonly [x: number]: boolean | undefined; readonly length?: boolean | undefined; toString?: boolean | undefined; toLocaleString?: boolean | undefined; concat?: boolean | undefined; join?: boolean | undefined; slice?: boolean | undefined; indexOf?: boolean | undefined; lastIndexOf?: boolean | undefined; every?: boolean | undefined; some?: boolean | undefined; forEach?: boolean | undefined; map?: boolean | undefined; filter?: boolean | undefined; reduce?: boolean | undefined; reduceRight?: boolean | undefined; find?: boolean | undefined; findIndex?: boolean | undefined; entries?: boolean | undefined; keys?: boolean | undefined; values?: boolean | undefined; includes?: boolean | undefined; flatMap?: boolean | undefined; flat?: boolean | undefined; [Symbol.iterator]?: boolean | undefined; readonly [Symbol.unscopables]?: boolean | undefined; }",
           "text": "Is an object whose properties have the value 'true' when they will be absent when used in a 'with' statement."
         }
