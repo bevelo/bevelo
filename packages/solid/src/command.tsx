@@ -30,11 +30,12 @@
 //
 // @stable — follows semver.
 
-import { Index, createEffect, onCleanup, splitProps } from "solid-js";
+import { Index, createEffect, onCleanup, splitProps, untrack } from "solid-js";
 import type { JSX } from "solid-js";
 import type {
+  CommandData,
   CommandDismissReason,
-  CommandFilter,
+  CommandFilterMode,
   CommandGroup,
   CommandItem,
   CommandMatch,
@@ -48,6 +49,12 @@ import type {
 import { descriptionNodes } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+import { CommandInline } from "./command-inline";
+import type { CommandApi } from "./command-inline";
+
+const noop = (): void => {};
 
 /** What `ref` receives: the primitive's api plus the panel element. */
 export interface CommandHandle {
@@ -82,8 +89,25 @@ export type CommandProps = {
   onOpenChange?: (open: boolean, reason: CommandDismissReason) => void;
   /** Reports typing; required for a controlled query to be useful. */
   onInput?: (query: string) => void;
-  /** Overrides label+keyword matching. */
-  filter?: CommandFilter;
+  /**
+   * Overrides label+keyword matching. The inline list also takes a named mode
+   * (`"contains"`, `"startsWith"`) or `false` to keep every row.
+   */
+  filter?: CommandFilterMode;
+  /** Structured command data the inline list's `<CommandList>` function child receives as `items`. */
+  items?: CommandData;
+  /** The inline list's loading status (`"loading"`, `"idle"`, ...). */
+  status?: string;
+  /** A present value makes the inline list's page stack controlled. */
+  pages?: readonly string[];
+  onPagesChange?: (pages: string[]) => void;
+  /** A one-page stack for `<CommandPage>`. */
+  page?: string;
+  onPageChange?: (page: string | undefined) => void;
+  /** Reports the inline list's highlighted row and its index among the runnable rows. */
+  onHighlight?: (value: string | undefined, details: { readonly index: number }) => void;
+  /** Receives the api (`open`, `run`, `push`, `pop`, `setValue`, `focus`, ...) while mounted. */
+  controller?: Controller<CommandApi>;
   /**
    * A chord that opens the palette, like "mod+k". Structural: any object with a
    * `register` method works — normally `createShortcuts()`.
@@ -129,6 +153,14 @@ const OWNED = [
   "children",
   "render",
   "ref",
+  "items",
+  "status",
+  "pages",
+  "onPagesChange",
+  "page",
+  "onPageChange",
+  "onHighlight",
+  "controller",
 ] as const;
 
 /** Stable empty default: a fresh array on every update would look like a change. */
@@ -189,6 +221,22 @@ function CommandGroupRow(props: {
 }
 
 export function Command(props: CommandProps): JSX.Element {
+  // The mode is decided once, from the props the host wrote. `"children" in
+  // props` asks whether children were written without creating them, which
+  // would happen outside the inline list's context.
+  const inline = untrack(
+    () =>
+      props.groups === undefined &&
+      props.open === undefined &&
+      props.defaultOpen === undefined &&
+      !props.openShortcut &&
+      ("children" in props || props.items !== undefined || props.pages !== undefined),
+  );
+  if (inline) return <CommandInline {...props} />;
+  return <CommandPalette {...props} />;
+}
+
+function CommandPalette(props: CommandProps): JSX.Element {
   const [local, element] = splitProps(props, OWNED);
 
   const options = () => ({
@@ -201,7 +249,7 @@ export function Command(props: CommandProps): JSX.Element {
     ...(local.onRun === undefined ? {} : { onRun: local.onRun }),
     ...(local.onOpenChange === undefined ? {} : { onOpenChange: local.onOpenChange }),
     ...(local.onInput === undefined ? {} : { onInput: local.onInput }),
-    ...(local.filter === undefined ? {} : { filter: local.filter }),
+    ...(typeof local.filter === "function" ? { filter: local.filter } : {}),
     ...(local.shortcuts === undefined ? {} : { shortcuts: local.shortcuts }),
     openShortcut: local.openShortcut ?? "",
     id: local.id ?? "",
@@ -210,6 +258,17 @@ export function Command(props: CommandProps): JSX.Element {
 
   const handle = usePrimitive(commandPrimitive, options);
   const api = handle.api;
+  // Pages and a host-requested highlight belong to the inline list; here they
+  // are no-ops, so one controller shape fits both modes.
+  const controllerApi: CommandApi = {
+    ...api,
+    run: (id?: string) => (id === undefined ? api.activeId() !== undefined && (api.runActive(), true) : api.run(id)),
+    push: noop,
+    pop: noop,
+    setValue: noop,
+    focus: noop,
+  };
+  useControllerAttach(local.controller, controllerApi);
 
   // `api.matches()`/`api.count()` read the kernel's live state, which is not a
   // signal: taking the revision first is what subscribes the calling computation
@@ -288,3 +347,25 @@ export function Command(props: CommandProps): JSX.Element {
     local.render,
   );
 }
+
+/** A controller for a `Command`: its api, once it is mounted. */
+export function createCommandController(): Controller<CommandApi> {
+  return createController<CommandApi>();
+}
+
+export {
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandItemIcon,
+  CommandItemText,
+  CommandList,
+  CommandPage,
+  CommandSeparator,
+  CommandShortcut,
+  CommandStatus,
+} from "./command-inline";
+export type { CommandApi, CommandItemProps, CommandItemState, CommandListState } from "./command-inline";
+export type { CommandData, CommandDataItem, CommandFilterMode } from "@bevelo/core";

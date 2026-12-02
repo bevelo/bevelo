@@ -89,8 +89,14 @@ describe("Command inline list", () => {
 
     await type("inbox");
     expect(options().map((row) => row.dataset["value"])).toEqual(["inbox"]);
-    expect(document.body.querySelectorAll('[role="group"]')).toHaveLength(1);
+    expect(document.body.querySelectorAll('[role="group"]:not([hidden])')).toHaveLength(1);
     expect(highlighted()).toBe("inbox");
+
+    await type("sign");
+    expect(options().map((row) => row.dataset["value"])).toEqual(["out"]);
+    expect([...document.body.querySelectorAll('[role="group"]:not([hidden])')].map((group) => group.textContent)).toEqual([
+      "AccountSign out",
+    ]);
 
     await type("zzz");
     expect(options()).toHaveLength(0);
@@ -117,7 +123,7 @@ describe("Command inline list", () => {
     await nextTick();
     await press("ArrowUp");
     expect(onHighlight).toHaveBeenLastCalledWith("c", { index: 2 });
-    options()[1]!.dispatchEvent(new Event("pointermove"));
+    options()[1]!.dispatchEvent(new Event("pointermove", { bubbles: true }));
     await nextTick();
     expect(onHighlight).toHaveBeenLastCalledWith("b", { index: 1 });
     expect(highlighted()).toBe("b");

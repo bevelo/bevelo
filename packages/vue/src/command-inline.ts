@@ -381,7 +381,11 @@ export const CommandStatus = defineComponent({
   },
 });
 
-/** A titled set of rows, hidden while a query leaves none of them matching. */
+/**
+ * A titled set of rows, hidden while a query leaves none of them matching. It
+ * hides rather than unmounts: its rows stay registered, so the group comes
+ * back when a later query matches one of them.
+ */
 export const CommandGroup = defineComponent({
   name: "CommandGroup",
   inheritAttrs: false,
@@ -394,9 +398,9 @@ export const CommandGroup = defineComponent({
     const id = Symbol("group");
     provide(GROUP, [...inject(GROUP, []), id]);
     return () => {
-      if (scope !== undefined && scope.query.value !== "" && !scope.groupMatches(id)) return null;
+      const hidden = scope !== undefined && scope.query.value !== "" && !scope.groupMatches(id);
       const title = props.label ?? props.heading;
-      return h("div", { role: "group", "data-part": "group", ...attrs }, [
+      return h("div", { role: "group", "data-part": "group", ...attrs, hidden }, [
         title === undefined ? null : h("div", { "data-part": "group-label" }, title),
         slots.default?.(),
       ]);

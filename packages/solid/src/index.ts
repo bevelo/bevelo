@@ -36,6 +36,30 @@ export { Combobox } from "./combobox";
 export type { ComboboxProps } from "./combobox";
 export { Command } from "./command";
 export type { CommandProps } from "./command";
+export {
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandItemIcon,
+  CommandItemText,
+  CommandList,
+  CommandPage,
+  CommandSeparator,
+  CommandShortcut,
+  CommandStatus,
+  createCommandController,
+} from "./command";
+export type {
+  CommandApi,
+  CommandData,
+  CommandDataItem,
+  CommandFilterMode,
+  CommandItemProps,
+  CommandItemState,
+  CommandListState,
+} from "./command";
 export { DateInput } from "./date-input";
 export type { DateInputProps } from "./date-input";
 export { DatePicker } from "./date-picker";
