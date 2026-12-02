@@ -294,7 +294,7 @@ describe("<bevelo-listbox> capabilities", () => {
     expect(seen.at(-1)).toEqual(["pear", { index: 1 }]);
   });
 
-  it("capability(listbox.groups) capability(listbox.items) renders group headings and each row's icon, label and mark", () => {
+  it("capability(listbox.groups) renders group headings and the selected row's mark", () => {
     const { root } = listbox({ "group-labels": "", "default-value": "plum", indicator: "" });
     const headings = [...root.querySelectorAll('[role="group"] > [data-part="label"]')];
     expect(headings.map((heading) => heading.textContent)).toEqual(["Pome", "Drupe"]);

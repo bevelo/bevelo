@@ -1,0 +1,73 @@
+{
+  "capabilities": {
+    "placement": {
+      "react": ["side", "align"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": "Web: the `placement` attribute takes the composed token (`bottom-end`); an attribute pair would only re-spell it, since the strict element passes options straight to the primitive."
+    },
+    "container": { "react": ["container"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "compound": {
+      "react": [
+        "ComboboxInput",
+        "ComboboxTrigger",
+        "ComboboxClear",
+        "ComboboxLabel",
+        "ComboboxContent",
+        "ComboboxEmpty",
+        "ComboboxStatus",
+        "ComboboxValueIcon"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "multiple": {
+      "react": [
+        "multiple",
+        "maxSelected",
+        "ComboboxValue",
+        "ComboboxChips",
+        "ComboboxChip",
+        "ComboboxChipRemove",
+        "ComboboxChipsOverflow",
+        "ComboboxSelectAll"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "custom-value": { "react": ["allowCustomValue"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "create": { "react": ["ComboboxCreate"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "query": { "react": ["defaultQuery"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "highlight": { "react": ["onHighlight"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "loop": { "react": ["loop"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "read-only": { "react": ["readOnly"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "items": {
+      "react": ["items", "emptyItems", "itemToLabel", "ComboboxList"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": "Web: <bevelo-combobox-root> wires rows the host writes, so the host renders its own array (and swaps it on `bevelo-input`) and the `itemToLabel` property names values; there is no render function for `items` to feed."
+    },
+    "custom-items": {
+      "react": ["ComboboxItem", "ComboboxItemText", "ComboboxItemIndicator", "ComboboxItemIcon"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "groups": {
+      "react": ["ComboboxGroup", "ComboboxGroupLabel", "ComboboxSeparator"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": { "react": ["controller"], "vue": true, "svelte": true, "solid": true, "web": true }
+  },
+  "reactOnly": {}
+}

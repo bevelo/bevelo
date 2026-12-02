@@ -1,0 +1,23 @@
+{
+  "capabilities": {
+    "read-only": { "react": ["readOnly"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "orientation": { "react": ["orientation"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "highlight": { "react": ["onHighlight"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "controller": { "react": ["controller"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "items": {
+      "react": ["ListboxItem", "ListboxItemIndicator", "ListboxItemIcon"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": "Web: rows render the option's `icon` description, label and the indicator from `options`; a custom element has no render-function channel for per-row markup, and the row's state is on its `aria-selected`/`data-active` attributes for styling."
+    },
+    "groups": {
+      "react": ["ListboxGroup", "ListboxGroupLabel", "ListboxSeparator"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {}
+}
