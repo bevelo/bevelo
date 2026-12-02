@@ -270,12 +270,12 @@ describe("reading the parts", () => {
     view.unmount();
   });
 
-  it("reads fragments, arrays and MenuItemGroup, and ignores unknown children", async () => {
+  it("reads fragments, arrays, MenuItemGroup and parts inside other elements", async () => {
     const view = render(
       <Menu>
         <MenuTrigger>Open</MenuTrigger>
         <MenuContent>
-          {/* a host wrapper the model cannot represent: ignored silently */}
+          {/* a host wrapper: its parts count, its own markup stays out of the page */}
           <div data-ignored="">
             <MenuItem value="nested">Nested</MenuItem>
           </div>
@@ -299,7 +299,7 @@ describe("reading the parts", () => {
     expect(labelOf("two")).toBe("Two");
     expect(labelOf("three")).toBe("Three");
     expect(panel().querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("More");
-    expect(panel().querySelector("[data-value='nested']")).toBeNull();
+    expect(labelOf("nested")).toBe("Nested");
     expect(container?.querySelector("[data-ignored]")).toBeNull();
     view.unmount();
   });
