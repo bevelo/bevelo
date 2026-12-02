@@ -20,8 +20,21 @@ export { Avatar } from "./avatar";
 export type { AvatarProps } from "./avatar";
 export { Button } from "./button";
 export type { ButtonProps } from "./button";
-export { Calendar } from "./calendar";
-export type { CalendarProps } from "./calendar";
+export { Calendar, createCalendarController } from "./calendar";
+export type { CalendarControllerApi, CalendarProps } from "./calendar";
+export {
+  CalendarDay,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarMonthSelect,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarWeeks,
+  CalendarYearSelect,
+} from "./calendar-compound";
+export type { CalendarDayState, CalendarWeekCellState } from "./calendar-compound";
 export { Carousel } from "./carousel";
 export type { CarouselProps } from "./carousel";
 export { CheckboxGroup } from "./checkbox-group";
