@@ -19,6 +19,7 @@
     "./elements/button": "./src/elements/button.ts",
     "./elements/calendar": "./src/elements/calendar.ts",
     "./elements/card": "./src/elements/card.ts",
+    "./elements/carousel": "./src/elements/carousel.ts",
     "./elements/checkbox": "./src/elements/checkbox.ts",
     "./elements/checkbox-group": "./src/elements/checkbox-group.ts",
     "./elements/collapsible": "./src/elements/collapsible.ts",
@@ -39,8 +40,10 @@
     "./elements/icon": "./src/elements/icon.ts",
     "./elements/icon-button": "./src/elements/icon-button.ts",
     "./elements/image": "./src/elements/image.ts",
+    "./elements/image-cropper": "./src/elements/image-cropper.ts",
     "./elements/input": "./src/elements/input.ts",
     "./elements/input-group": "./src/elements/input-group.ts",
+    "./elements/item": "./src/elements/item.ts",
     "./elements/kbd": "./src/elements/kbd.ts",
     "./elements/label": "./src/elements/label.ts",
     "./elements/listbox": "./src/elements/listbox.ts",
@@ -59,15 +62,21 @@
     "./elements/progress": "./src/elements/progress.ts",
     "./elements/radio": "./src/elements/radio.ts",
     "./elements/rating": "./src/elements/rating.ts",
+    "./elements/resizable": "./src/elements/resizable.ts",
+    "./elements/scroll-area": "./src/elements/scroll-area.ts",
     "./elements/segmented-control": "./src/elements/segmented-control.ts",
     "./elements/select": "./src/elements/select.ts",
     "./elements/separator": "./src/elements/separator.ts",
     "./elements/sheet": "./src/elements/sheet.ts",
+    "./elements/sidebar": "./src/elements/sidebar.ts",
     "./elements/skeleton": "./src/elements/skeleton.ts",
     "./elements/slider": "./src/elements/slider.ts",
+    "./elements/sortable": "./src/elements/sortable.ts",
+    "./elements/sortable-engine": "./src/elements/sortable-engine.ts",
     "./elements/spinner": "./src/elements/spinner.ts",
     "./elements/steps": "./src/elements/steps.ts",
     "./elements/switch": "./src/elements/switch.ts",
+    "./elements/table": "./src/elements/table.ts",
     "./elements/tabs": "./src/elements/tabs.ts",
     "./elements/textarea": "./src/elements/textarea.ts",
     "./elements/time-input": "./src/elements/time-input.ts",
@@ -76,8 +85,14 @@
     "./elements/toggle": "./src/elements/toggle.ts",
     "./elements/toggle-group": "./src/elements/toggle-group.ts",
     "./elements/token-input": "./src/elements/token-input.ts",
+    "./elements/toolbar": "./src/elements/toolbar.ts",
     "./elements/tooltip": "./src/elements/tooltip.ts",
+    "./elements/tree": "./src/elements/tree.ts",
+    "./elements/tree-grid": "./src/elements/tree-grid.ts",
     "./elements/trigger-menu": "./src/elements/trigger-menu.ts",
+    "./elements/virtual-list": "./src/elements/virtual-list.ts",
+    "./elements/waterfall": "./src/elements/waterfall.ts",
+    "./elements/waterfall-chart": "./src/elements/waterfall-chart.ts",
     "./preferences": "./src/preferences.ts",
     "./runtime": "./src/runtime/index.ts"
   },
@@ -90,7 +105,8 @@
   "dependencies": {
     "@bevelo/core": "workspace:*",
     "@bevelo/dom": "workspace:*",
-    "@bevelo/icons": "workspace:*"
+    "@bevelo/icons": "workspace:*",
+    "@bevelo/motion": "workspace:*"
   },
   "devDependencies": {
     "@bevelo/testing": "workspace:*"
@@ -185,6 +201,10 @@
         "types": "./dist/elements/card.d.ts",
         "import": "./dist/elements/card.js"
       },
+      "./elements/carousel": {
+        "types": "./dist/elements/carousel.d.ts",
+        "import": "./dist/elements/carousel.js"
+      },
       "./elements/checkbox": {
         "types": "./dist/elements/checkbox.d.ts",
         "import": "./dist/elements/checkbox.js"
@@ -265,6 +285,10 @@
         "types": "./dist/elements/image.d.ts",
         "import": "./dist/elements/image.js"
       },
+      "./elements/image-cropper": {
+        "types": "./dist/elements/image-cropper.d.ts",
+        "import": "./dist/elements/image-cropper.js"
+      },
       "./elements/input": {
         "types": "./dist/elements/input.d.ts",
         "import": "./dist/elements/input.js"
@@ -272,6 +296,10 @@
       "./elements/input-group": {
         "types": "./dist/elements/input-group.d.ts",
         "import": "./dist/elements/input-group.js"
+      },
+      "./elements/item": {
+        "types": "./dist/elements/item.d.ts",
+        "import": "./dist/elements/item.js"
       },
       "./elements/kbd": {
         "types": "./dist/elements/kbd.d.ts",
@@ -345,6 +373,14 @@
         "types": "./dist/elements/rating.d.ts",
         "import": "./dist/elements/rating.js"
       },
+      "./elements/resizable": {
+        "types": "./dist/elements/resizable.d.ts",
+        "import": "./dist/elements/resizable.js"
+      },
+      "./elements/scroll-area": {
+        "types": "./dist/elements/scroll-area.d.ts",
+        "import": "./dist/elements/scroll-area.js"
+      },
       "./elements/segmented-control": {
         "types": "./dist/elements/segmented-control.d.ts",
         "import": "./dist/elements/segmented-control.js"
@@ -361,6 +397,10 @@
         "types": "./dist/elements/sheet.d.ts",
         "import": "./dist/elements/sheet.js"
       },
+      "./elements/sidebar": {
+        "types": "./dist/elements/sidebar.d.ts",
+        "import": "./dist/elements/sidebar.js"
+      },
       "./elements/skeleton": {
         "types": "./dist/elements/skeleton.d.ts",
         "import": "./dist/elements/skeleton.js"
@@ -368,6 +408,14 @@
       "./elements/slider": {
         "types": "./dist/elements/slider.d.ts",
         "import": "./dist/elements/slider.js"
+      },
+      "./elements/sortable": {
+        "types": "./dist/elements/sortable.d.ts",
+        "import": "./dist/elements/sortable.js"
+      },
+      "./elements/sortable-engine": {
+        "types": "./dist/elements/sortable-engine.d.ts",
+        "import": "./dist/elements/sortable-engine.js"
       },
       "./elements/spinner": {
         "types": "./dist/elements/spinner.d.ts",
@@ -380,6 +428,10 @@
       "./elements/switch": {
         "types": "./dist/elements/switch.d.ts",
         "import": "./dist/elements/switch.js"
+      },
+      "./elements/table": {
+        "types": "./dist/elements/table.d.ts",
+        "import": "./dist/elements/table.js"
       },
       "./elements/tabs": {
         "types": "./dist/elements/tabs.d.ts",
@@ -413,13 +465,37 @@
         "types": "./dist/elements/token-input.d.ts",
         "import": "./dist/elements/token-input.js"
       },
+      "./elements/toolbar": {
+        "types": "./dist/elements/toolbar.d.ts",
+        "import": "./dist/elements/toolbar.js"
+      },
       "./elements/tooltip": {
         "types": "./dist/elements/tooltip.d.ts",
         "import": "./dist/elements/tooltip.js"
       },
+      "./elements/tree": {
+        "types": "./dist/elements/tree.d.ts",
+        "import": "./dist/elements/tree.js"
+      },
+      "./elements/tree-grid": {
+        "types": "./dist/elements/tree-grid.d.ts",
+        "import": "./dist/elements/tree-grid.js"
+      },
       "./elements/trigger-menu": {
         "types": "./dist/elements/trigger-menu.d.ts",
         "import": "./dist/elements/trigger-menu.js"
+      },
+      "./elements/virtual-list": {
+        "types": "./dist/elements/virtual-list.d.ts",
+        "import": "./dist/elements/virtual-list.js"
+      },
+      "./elements/waterfall": {
+        "types": "./dist/elements/waterfall.d.ts",
+        "import": "./dist/elements/waterfall.js"
+      },
+      "./elements/waterfall-chart": {
+        "types": "./dist/elements/waterfall-chart.d.ts",
+        "import": "./dist/elements/waterfall-chart.js"
       },
       "./preferences": {
         "types": "./dist/preferences.d.ts",

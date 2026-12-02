@@ -143,6 +143,11 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
    * the composition places it like a description list.
    */
   readonly slots?: Record<string, string>;
+  /**
+   * Host-only properties the composition reads through `host` (a row
+   * renderer, say) that are not primitive options. Assigning one re-renders.
+   */
+  readonly properties?: readonly string[];
   /** Adjusts a report's arguments before the host's callback and the DOM event
    * see them — the primitive's details object becomes the reason string the
    * element contract carries, for one. */
@@ -152,7 +157,11 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
    * a measurement or gesture binding that patches cannot express. The return is
    * the cleanup, run on disconnect.
    */
-  readonly bind?: (host: HTMLElement, instance: StrictElementContext["instance"]) => void | (() => void);
+  readonly bind?: (
+    host: HTMLElement,
+    instance: StrictElementContext["instance"],
+    context: { readonly slot: readonly Node[] },
+  ) => void | (() => void);
   /**
    * Runs after every render, portalled or not: the layer sync a modal panel
    * needs, driven with the panel's attributes already patched.
@@ -531,7 +540,9 @@ export function defineStrictElement<
       this.unsubscribe = (this.inner as Instance).subscribe(() => this.renderNow());
       this.renderNow();
       if (definition.bind !== undefined && this.bindingCleanup === undefined) {
-        const cleanup = definition.bind(this, this.inner as Instance);
+        const cleanup = definition.bind(this, this.inner as Instance, {
+          slot: this.slotNodes.filter((node) => !isNamedSlot(node)),
+        });
         if (typeof cleanup === "function") this.bindingCleanup = cleanup;
       }
       if (focusedPath !== undefined) {
@@ -768,6 +779,19 @@ export function defineStrictElement<
         if ((this as unknown as { inner: unknown }).inner !== undefined) {
           this.instance.update(this["readOptions"]() as never);
         }
+      },
+    });
+  }
+
+  for (const name of definition.properties ?? []) {
+    const values = new WeakMap<object, unknown>();
+    Object.defineProperty(StrictElement.prototype, name, {
+      get(this: StrictElement): unknown {
+        return values.get(this);
+      },
+      set(this: StrictElement, value: unknown): void {
+        values.set(this, value);
+        this.renderNow();
       },
     });
   }

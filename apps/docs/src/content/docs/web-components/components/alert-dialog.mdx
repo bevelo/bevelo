@@ -11,9 +11,8 @@ AlertDialog is a dialog that interrupts for a decision the user must acknowledge
 
 `dismissible={false}` is the default and the point: the panel ignores Escape and outside presses until the user picks `confirmLabel` or `cancelLabel`. `onConfirm` and `onCancel` report the choice; `initialFocus` picks where focus lands (`"first"`, `"panel"`, or `"none"`); `label` names the dialog.
 
-<Callout>
-Web components do not ship an alert-dialog element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="alert-dialog/basic"
+  caption={"A destructive confirmation opened by ui-alert-dialog-trigger; Escape and outside presses are ignored, and the choice arrives as ui-confirm or ui-cancel."} />
 
 ## The Dismissal Contract
 

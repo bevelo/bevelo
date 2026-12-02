@@ -61,9 +61,7 @@ describe("StrictVirtualListElement", () => {
 
 
   it("removes owned attributes when an option returns to its empty value", () => {
-    const element = document.createElement("ui-strict-virtual-list") as HTMLElement & {
-      api: { readonly scrollTop: number };
-    };
+    const element = document.createElement("ui-strict-virtual-list");
     element.setAttribute("count", "10");
     element.setAttribute("label", "Rows");
     document.body.append(element);

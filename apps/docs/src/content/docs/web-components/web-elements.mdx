@@ -7,12 +7,17 @@ The custom-element adapter maps a primitive's options onto attributes, propertie
 hyphenated tags, so a host can use the kit from plain HTML. The adapter holds no component policy of
 its own: everything a tag does came from the primitive it was compiled from.
 
-`@bevelo/web/elements` ships ready-made definitions for 21 components — `ui-button`, `ui-input`,
-`ui-select`, `ui-dialog`, `ui-menu`, `ui-tabs`, `ui-accordion`, `ui-avatar`, `ui-checkbox`,
-`ui-field`, `ui-meter`, `ui-popover`, `ui-progress`, `ui-separator`, `ui-sheet`, `ui-slider`,
-`ui-switch`, `ui-textarea`, `ui-toast`, `ui-toggle`, `ui-tooltip`. The compiler that turns a
-primitive into an element (`defineStrictElement`) is internal to the package while the strict-element
-shape settles — the preset set is the public surface, and every element in it is `@experimental`.
+`@bevelo/web/elements` ships a ready-made element for every component, tagged `ui-<component>`
+(`ui-combobox`, `ui-date-picker`, `ui-tree`, ...). Import `@bevelo/web/elements` to define them all, or
+`@bevelo/web/elements/<component>` to define one. Every element augments `HTMLElementTagNameMap`, so
+`document.createElement("ui-select")` returns the typed element: its options are typed properties,
+and `addEventListener("ui-change", ...)` hands a `CustomEvent` whose `detail` is the reported value.
+The compiler that turns a primitive into an element (`defineStrictElement`) is internal to the
+package while the strict-element shape settles; every element is `@experimental`.
+
+Light-DOM children are the element's content. Components with more than one content region take
+named children too: `<span slot="icon">` on `ui-empty-state`, `slot="leading"` on `ui-item`, and so
+on, as each component page lists. Form controls are form-associated; see [Forms](/docs/web-components/forms).
 
 The tables below are derived from the primitives' option names and the adapter's naming rules.
 "Attributes" is the binding table the element was defined with — scalar options arrive as attributes,

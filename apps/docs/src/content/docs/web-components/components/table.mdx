@@ -11,9 +11,8 @@ Table is a data table with sortable columns, row selection and a sticky header â
 
 `columns` defines the header and cell accessors; `rows` is the data. `sortedBy` + `sortDirection` control the sort (header clicks cycle through), `onSortChange` reports it. `selection` is `"none"`, `"single"` or `"multiple"`; `selected` holds the chosen row ids and `onSelectionChange` reports them. `onActivate` fires on row activation (Enter/double-click), `stickyHeader` keeps the header visible while scrolling, `emptyLabel` names the empty state, `caption` and `label` provide the accessible name, and `onLabel` customizes a row's announcement.
 
-<Callout>
-Web components do not ship a table element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="table/basic"
+  caption={"A sortable, multiple-selection invoice table with a caption."} />
 
 ## Data In, Semantics Out
 

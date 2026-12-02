@@ -11,9 +11,8 @@ TreeGrid is a grid whose rows form a hierarchy — expandable rows with columns 
 
 `columns` defines the columns, `items` the `TreeItem` hierarchy. `expanded`/`defaultExpanded` control which branches are open, `selection` is `"none"`, `"single"` or `"multiple"`, `selected` holds the chosen row ids, `onExpandedChange`/`onSelectionChange` report changes, `stickyHeader` keeps headers visible, `caption`/`label` name the grid, `indent` sets the per-level offset, and `emptyLabel` names the empty state.
 
-<Callout>
-Web components do not ship a tree-grid element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="tree-grid/basic"
+  caption={"A storage tree grid whose size column comes from a cell function."} />
 
 ## Rows That Open
 
