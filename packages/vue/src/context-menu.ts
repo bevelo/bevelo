@@ -11,22 +11,18 @@ import type { PrimitiveContextMenuApi } from "@bevelo/core/primitives/context-me
 import type { PrimitiveMenuApi, PrimitiveMenuOpenReason } from "@bevelo/core/primitives/menu";
 import { usePrimitive, renderPart } from "./headless";
 import { Menu } from "./menu";
+import { vueOptions } from "./options";
 
-const CONTEXT_MENU_STRIP = ["onOpenChange", "onSelect", "ref"] as const;
-
-function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
-  const host: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (owned.includes(key)) continue;
-    host[key] = value;
-  }
-  return host;
-}
+const schema = vueOptions(contextMenuPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+});
 
 export const ContextMenu = defineComponent({
   name: "ContextMenu",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     x: { type: Number, required: false },
     y: { type: Number, required: false },
     items: { type: Array, required: false },
@@ -39,8 +35,9 @@ export const ContextMenu = defineComponent({
     schedule: { type: Function, required: false },
     controller: { type: Object, required: false },
   },
-  setup(props, { attrs, expose }) {
-    const handle = usePrimitive(contextMenuPrimitive, () => {
+  emits: schema.emits,
+  setup(props, { attrs, expose, emit }) {
+    const handle = usePrimitive(contextMenuPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {};
       if (props.x !== undefined) options["x"] = props.x;
       if (props.y !== undefined) options["y"] = props.y;
@@ -53,7 +50,7 @@ export const ContextMenu = defineComponent({
       if (props.hoverDelay !== undefined) options["hoverDelay"] = props.hoverDelay;
       if (props.schedule !== undefined) options["schedule"] = props.schedule;
       return options;
-    });
+    }));
     const api = handle.api as unknown as PrimitiveContextMenuApi;
 
     const anchorEl = shallowRef<HTMLElement | null>(null);
@@ -98,10 +95,9 @@ export const ContextMenu = defineComponent({
 
     const handleOpenChange = (next: boolean): void => {
       api.setOpen(next);
-      const listener = attrs["onOpenChange"];
-      if (typeof listener === "function") {
-        (listener as (open: boolean) => void)(next);
-      }
+      emit("openChange", next);
+      emit("update:open", next);
+      emit("update:modelValue", next);
     };
 
     return () => {
@@ -122,7 +118,7 @@ export const ContextMenu = defineComponent({
         placement: props.placement,
         open: props.open,
         defaultOpen: props.defaultOpen,
-        onSelect: attrs["onSelect"],
+        onSelect: (id: string) => emit("select", id),
         closeOnSelect: props.closeOnSelect,
         hoverDelay: props.hoverDelay,
         schedule: props.schedule as (() => void) | undefined,
@@ -131,7 +127,7 @@ export const ContextMenu = defineComponent({
       return renderPart(
         handle,
         "root",
-        stripOwnedAttrs(attrs, CONTEXT_MENU_STRIP),
+        { ...attrs },
         [anchorPart, hostPart, menuVNode],
       );
     };

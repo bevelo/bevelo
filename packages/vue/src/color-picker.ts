@@ -9,6 +9,12 @@ import { defineComponent, h, Fragment } from "vue";
 import { colorPickerPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import type { VNodeChild } from "vue";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(colorPickerPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 const BASE_STYLE = { position: "fixed", left: "0", top: "0" } as const;
 
@@ -16,6 +22,7 @@ export const ColorPicker = defineComponent({
   name: "ColorPicker",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, required: false },
     format: { type: String, required: false },
@@ -24,17 +31,9 @@ export const ColorPicker = defineComponent({
     presets: { type: Array, required: false },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(colorPickerPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      format: props.format,
-      disabled: props.disabled,
-      label: props.label,
-      presets: props.presets,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    const handle = usePrimitive(colorPickerPrimitive, schema.bind(props));
     return () => {
       void handle.revision.value;
       const state = handle.state as unknown as { open?: boolean };

@@ -11,11 +11,15 @@ import { defineComponent } from "vue";
 import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@bevelo/core/primitives/image-cropper";
 import type { PrimitiveImageCropperOptions } from "@bevelo/core/primitives/image-cropper";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(imageCropperPrimitive);
 
 export const ImageCropper = defineComponent({
   name: "ImageCropper",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     src: { type: String, default: "" },
     aspect: { type: Number, required: false },
     minZoom: { type: Number, default: 1 },
@@ -29,22 +33,10 @@ export const ImageCropper = defineComponent({
     preview: { type: Boolean, default: true },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(imageCropperPrimitive, () => ({
-      src: props.src,
-      minZoom: props.minZoom,
-      maxZoom: props.maxZoom,
-      disabled: props.disabled,
-      label: props.label,
-      shape: props.shape,
-      preview: props.preview,
-      aspect: props.aspect,
-      zoom: props.zoom,
-      offsetX: props.offsetX,
-      offsetY: props.offsetY,
-      onChange: attrs["onChange"],
-      onCropChange: attrs["onCropChange"],
-    } as Partial<PrimitiveImageCropperOptions>));
+    const handle = usePrimitive(imageCropperPrimitive, schema.bind(props, () => ({
+    } as Partial<PrimitiveImageCropperOptions>)));
 
     return () => {
       void handle.revision.value;
@@ -65,7 +57,6 @@ export const ImageCropper = defineComponent({
 
       const host: Record<string, unknown> = { id: props.id };
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onCropChange") continue;
         host[key] = value;
       }
       return renderPart(handle, "root", host, [viewport, controls, previewPart]);

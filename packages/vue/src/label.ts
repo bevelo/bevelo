@@ -6,23 +6,23 @@
 import { defineComponent } from "vue";
 import { labelPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(labelPrimitive);
 
 export const Label = defineComponent({
   name: "Label",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     label: { type: String, required: false },
     for: { type: String, required: false },
     required: { type: Boolean, required: false },
     disabled: { type: Boolean, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(labelPrimitive, () => ({
-      label: props.label,
-      for: props.for,
-      required: props.required,
-      disabled: props.disabled,
-    }));
+    const handle = usePrimitive(labelPrimitive, schema.bind(props));
     return () => {
       const state = handle.state as { text?: string; marker?: string };
       const slotContent = slots.default?.();

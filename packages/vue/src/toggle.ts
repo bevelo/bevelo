@@ -9,11 +9,18 @@ import { togglePrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(togglePrimitive, {
+  modelValue: ["pressed", "onChange"],
+  pressed: ["pressed", "onChange"],
+});
 
 export const Toggle = defineComponent({
   name: "Toggle",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     icon: { type: [Array, String, Object], required: false },
     label: { type: String, required: false },
     pressed: { type: Boolean, required: false, default: undefined },
@@ -22,17 +29,11 @@ export const Toggle = defineComponent({
     ariaLabel: { type: String, default: "" },
     labelledBy: { type: String, default: "" },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(togglePrimitive, () => ({
-      pressed: props.pressed,
-      defaultPressed: props.defaultPressed,
-      disabled: props.disabled,
+    const handle = usePrimitive(togglePrimitive, schema.bind(props, () => ({
       label: props.label ?? "",
-      ariaLabel: props.ariaLabel,
-      labelledBy: props.labelledBy,
-      onChange: attrs["onChange"],
-      onPressedChange: attrs["onPressedChange"],
-    }));
+    })));
     return () => {
       let icon = props.icon as unknown;
       if (isDescriptionList(icon)) {
@@ -41,11 +42,7 @@ export const Toggle = defineComponent({
       const iconPart = icon !== undefined
         ? renderPart(handle, "icon", { key: "icon" }, icon as never)
         : null;
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onPressedChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [iconPart, props.label ?? ""]);
     };
   },

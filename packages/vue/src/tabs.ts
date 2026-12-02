@@ -8,6 +8,12 @@ import { tabsPrimitive } from "@bevelo/core";
 import type { PrimitiveTabsItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(tabsPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 const NO_ITEMS: readonly PrimitiveTabsItem[] = [];
 
@@ -15,6 +21,7 @@ export const Tabs = defineComponent({
   name: "Tabs",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, required: false },
     orientation: { type: String, required: false },
@@ -26,22 +33,19 @@ export const Tabs = defineComponent({
     label: { type: String, required: false },
     indicator: { type: Boolean, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
     const items = (): readonly PrimitiveTabsItem[] => (props.items as readonly PrimitiveTabsItem[] | undefined) ?? NO_ITEMS;
-    const handle = usePrimitive(tabsPrimitive, () => ({
-      value: props.value,
+    const handle = usePrimitive(tabsPrimitive, schema.bind(props, () => ({
       defaultValue: props.defaultValue ?? "",
       orientation: props.orientation ?? "horizontal",
       activationMode: props.activationMode ?? "automatic",
       mountAllPanels: props.mountAllPanels !== false,
       disabled: props.disabled === true,
       items: items(),
-      id: props.id,
       label: props.label ?? "",
       indicator: props.indicator === true,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    })));
 
     return () => {
       void handle.revision.value;
@@ -65,11 +69,7 @@ export const Tabs = defineComponent({
           item.content === undefined ? undefined : (descriptionNodes(item.content)), { index }),
       );
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
         h(Fragment, null, [list, ...(panels as never[])] as never),
       ]);

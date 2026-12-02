@@ -7,23 +7,23 @@ import { defineComponent } from "vue";
 import { kbdPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import type { VNodeChild } from "vue";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(kbdPrimitive);
 
 export const Kbd = defineComponent({
   name: "Kbd",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     label: { type: String, required: false },
     keys: { type: Array, required: false },
     separator: { type: String, required: false },
     size: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(kbdPrimitive, () => ({
-      label: props.label,
-      keys: props.keys,
-      separator: props.separator,
-      size: props.size,
-    }));
+    const handle = usePrimitive(kbdPrimitive, schema.bind(props));
     return () => {
       const state = handle.state as {
         label?: string;

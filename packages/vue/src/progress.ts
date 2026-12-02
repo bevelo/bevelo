@@ -7,11 +7,15 @@
 import { defineComponent } from "vue";
 import { progressPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(progressPrimitive);
 
 export const Progress = defineComponent({
   name: "Progress",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: Number, required: false },
     min: { type: Number, required: false },
     max: { type: Number, required: false },
@@ -20,16 +24,9 @@ export const Progress = defineComponent({
     showValue: { type: Boolean, required: false },
     showLabel: { type: Boolean, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(progressPrimitive, () => ({
-      value: props.value,
-      min: props.min,
-      max: props.max,
-      label: props.label,
-      valueText: props.valueText,
-      showValue: props.showValue,
-      showLabel: props.showLabel,
-    }));
+    const handle = usePrimitive(progressPrimitive, schema.bind(props));
     return () => {
       const state = handle.state as { label?: string; shown?: string };
       const bar = renderPart(handle, "bar", { key: "bar" });

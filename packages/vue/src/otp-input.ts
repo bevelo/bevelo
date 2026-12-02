@@ -11,6 +11,12 @@ import { otpInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { hiddenInputPart } from "./form";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(otpInputPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 type Handle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 
@@ -23,6 +29,7 @@ export const OtpInput = defineComponent({
   name: "OtpInput",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     length: { type: Number, default: 6 },
     disabled: { type: Boolean, default: false },
@@ -33,21 +40,9 @@ export const OtpInput = defineComponent({
     id: { type: String, required: false },
     groupSize: { type: Number, default: 0 },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(otpInputPrimitive, () => ({
-      value: props.value,
-      length: props.length,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      label: props.label,
-      name: props.name,
-      type: props.type,
-      onComplete: attrs["onComplete"],
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      id: props.id,
-      groupSize: props.groupSize,
-    }));
+    const handle = usePrimitive(otpInputPrimitive, schema.bind(props));
 
     return () => {
       const state = handle.state as unknown as { length?: number; groupSize?: number };
@@ -81,11 +76,7 @@ export const OtpInput = defineComponent({
         content = cells;
       }
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onComplete" || key === "onChange" || key === "onValueChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
         ...(content as never[]),
         hiddenInputPart(handle, "input"),

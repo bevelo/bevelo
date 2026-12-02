@@ -10,6 +10,9 @@ import { toastPrimitive, toastStatusGlyph } from "@bevelo/core/primitives/toast"
 import type { ToastMessage } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(toastPrimitive);
 
 const NO_MESSAGES: readonly ToastMessage[] = [];
 
@@ -17,6 +20,7 @@ export const Toast = defineComponent({
   name: "Toast",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     messages: { type: Array, required: false },
     label: { type: String, default: "Notifications" },
     dismissLabel: { type: String, default: "Dismiss" },
@@ -24,17 +28,11 @@ export const Toast = defineComponent({
     schedule: { type: Object, required: false },
     now: { type: Function, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(toastPrimitive, () => ({
+    const handle = usePrimitive(toastPrimitive, schema.bind(props, () => ({
       messages: (props.messages as readonly ToastMessage[] | undefined) ?? NO_MESSAGES,
-      label: props.label,
-      dismissLabel: props.dismissLabel,
-      position: props.position,
-      onDismiss: attrs["onDismiss"],
-      onAction: attrs["onAction"],
-      schedule: props.schedule,
-      now: props.now,
-    }));
+    })));
 
     return () => {
       void handle.revision.value;
@@ -88,11 +86,7 @@ export const Toast = defineComponent({
         }, [h(Fragment, null, [title, description, footer, close])], address);
       });
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onDismiss" || key === "onAction") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, rendered, { portal: true });
     };
   },

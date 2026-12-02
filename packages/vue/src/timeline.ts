@@ -9,6 +9,9 @@ import { timelinePrimitive } from "@bevelo/core";
 import type { TimelineItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(timelinePrimitive);
 
 /** The status word, defaulting to pending, exactly as the primitive documents. */
 function statusWord(status: string | undefined): string {
@@ -19,16 +22,14 @@ export const Timeline = defineComponent({
   name: "Timeline",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     items: { type: Array, default: () => [] },
     orientation: { type: String, default: "vertical" },
     label: { type: String, default: "Timeline" },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(timelinePrimitive, () => ({
-      items: props.items,
-      orientation: props.orientation,
-      label: props.label,
-    }));
+    const handle = usePrimitive(timelinePrimitive, schema.bind(props));
     return () => {
       const rows = (props.items as readonly TimelineItem[]).map((item, index) => {
         const address = { index };

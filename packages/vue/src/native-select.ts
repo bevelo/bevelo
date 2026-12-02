@@ -8,23 +8,20 @@ import { defineComponent, h } from "vue";
 import { nativeSelectPrimitive, nativeSelectPrompt } from "@bevelo/core";
 import type { NativeSelectOption } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(nativeSelectPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 const EMPTY_OPTIONS: readonly NativeSelectOption[] = [];
-const NATIVE_SELECT_STRIP = ["onChange", "onValueChange"] as const;
-
-function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
-  const host: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (owned.includes(key)) continue;
-    host[key] = value;
-  }
-  return host;
-}
 
 export const NativeSelect = defineComponent({
   name: "NativeSelect",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     options: { type: Array, required: false },
     value: { type: String, required: false },
     defaultValue: { type: String, required: false },
@@ -38,11 +35,12 @@ export const NativeSelect = defineComponent({
     describedBy: { type: String, required: false },
     size: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
     const optionList = (): readonly NativeSelectOption[] =>
       (props.options as readonly NativeSelectOption[] | undefined) ?? EMPTY_OPTIONS;
 
-    const handle = usePrimitive(nativeSelectPrimitive, () => {
+    const handle = usePrimitive(nativeSelectPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {
         options: optionList(),
         label: props.label ?? "",
@@ -57,10 +55,8 @@ export const NativeSelect = defineComponent({
       if (props.id !== undefined) options["id"] = props.id;
       if (props.describedBy !== undefined) options["describedBy"] = props.describedBy;
       if (props.size !== undefined) options["size"] = props.size;
-      if (attrs["onChange"] !== undefined) options["onChange"] = attrs["onChange"];
-      if (attrs["onValueChange"] !== undefined) options["onValueChange"] = attrs["onValueChange"];
       return options;
-    });
+    }));
 
     return () => {
       void handle.revision.value;
@@ -99,7 +95,7 @@ export const NativeSelect = defineComponent({
       return renderPart(
         handle,
         "root",
-        stripOwnedAttrs(attrs, NATIVE_SELECT_STRIP),
+        { ...attrs },
         [caption, select, icon],
       );
     };

@@ -10,6 +10,9 @@ import { fieldPrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(fieldPrimitive);
 
 interface FieldState {
   label: string;
@@ -39,6 +42,7 @@ export const Field = defineComponent({
   name: "Field",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     id: { type: String, required: false },
     label: { type: String, required: false },
     hint: { type: String, required: false },
@@ -50,19 +54,9 @@ export const Field = defineComponent({
     parts: { type: Boolean, required: false },
     items: { type: Array, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(fieldPrimitive, () => ({
-      id: props.id,
-      label: props.label,
-      hint: props.hint,
-      error: props.error,
-      required: props.required,
-      disabled: props.disabled,
-      invalid: props.invalid,
-      valid: props.valid,
-      parts: props.parts,
-      items: props.items,
-    }));
+    const handle = usePrimitive(fieldPrimitive, schema.bind(props));
 
     const renderChildren = (given: unknown): unknown => {
       if (given === undefined) return undefined;
@@ -101,10 +95,7 @@ export const Field = defineComponent({
             shown(state, state.error) ? error : null,
           ]);
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [content]);
     };
   },

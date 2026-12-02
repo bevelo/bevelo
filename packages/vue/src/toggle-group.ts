@@ -11,6 +11,12 @@ import { toggleGroupPrimitive } from "@bevelo/core";
 import type { PrimitiveToggleGroupItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(toggleGroupPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 // Shared with every omitting render: the kernel diffs payloads by identity,
 // so a fresh fallback array would resynchronize state every pass.
@@ -20,6 +26,7 @@ export const ToggleGroup = defineComponent({
   name: "ToggleGroup",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: [String, Array], required: false },
     defaultValue: { type: [String, Array], required: false },
     type: { type: String, default: "single" },
@@ -29,19 +36,11 @@ export const ToggleGroup = defineComponent({
     id: { type: String, required: false },
     items: { type: Array, default: () => [] },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(toggleGroupPrimitive, () => ({
-      value: props.value,
+    const handle = usePrimitive(toggleGroupPrimitive, schema.bind(props, () => ({
       defaultValue: props.defaultValue ?? EMPTY_DEFAULT,
-      type: props.type,
-      orientation: props.orientation,
-      disabled: props.disabled,
-      items: props.items,
-      label: props.label,
-      id: props.id,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    })));
     return () => {
       const rows = (props.items as readonly PrimitiveToggleGroupItem[]).map((item, index) => {
         const icon = renderPart(
@@ -55,7 +54,7 @@ export const ToggleGroup = defineComponent({
       });
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
       return renderPart(handle, "root", host, rows);

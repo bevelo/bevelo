@@ -20,7 +20,6 @@ function attrsOf(part: { readonly attrs: Record<string, AttrValue> } | undefined
   return out;
 }
 
-
 function appendRowContent(content: unknown, out: VNodeArrayChildren): void {
   if (Array.isArray(content)) {
     for (const child of content) appendRowContent(child, out);

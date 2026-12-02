@@ -10,11 +10,19 @@ import { defineComponent, h, Fragment } from "vue";
 import type { SortableItem } from "@bevelo/core";
 import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(sortableStrictPrimitive, {
+  modelValue: ["items", "onSortChange"],
+  items: ["items", "onSortChange"],
+  selectedIds: ["selectedIds", "onSelectionChange"],
+});
 
 export const Sortable = defineComponent({
   name: "Sortable",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     items: { type: Array, required: false },
     orientation: { type: String, required: false },
     activationDistance: { type: Number, required: false },
@@ -27,22 +35,12 @@ export const Sortable = defineComponent({
     reducedMotion: { type: Boolean, required: false, default: undefined },
     autoScroll: { type: [Boolean, Object], required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
     const ids = (): string[] => ((props.items as readonly SortableItem[] | undefined) ?? []).map((item) => item.id);
-    const handle = usePrimitive(sortableStrictPrimitive, () => ({
+    const handle = usePrimitive(sortableStrictPrimitive, schema.bind(props, () => ({
       items: ids(),
-      onSortChange: attrs["onReorder"],
-      orientation: props.orientation,
-      activationDistance: props.activationDistance,
-      disabled: props.disabled,
-      label: props.label,
-      id: props.id,
-      keyboardInstructions: props.keyboardInstructions,
-      animateGaps: props.animateGaps,
-      gapDurationMs: props.gapDurationMs,
-      reducedMotion: props.reducedMotion,
-      autoScroll: props.autoScroll,
-    }));
+    })));
 
     return () => {
       void handle.revision.value;
@@ -56,7 +54,7 @@ export const Sortable = defineComponent({
       const host: Record<string, unknown> = {
       };
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onReorder" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
       return renderPart(handle, "root", host, [

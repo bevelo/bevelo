@@ -7,11 +7,15 @@
 import { defineComponent } from "vue";
 import { meterPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(meterPrimitive);
 
 export const Meter = defineComponent({
   name: "Meter",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: Number, required: false },
     min: { type: Number, required: false },
     max: { type: Number, required: false },
@@ -22,18 +26,9 @@ export const Meter = defineComponent({
     valueText: { type: String, required: false },
     showLabel: { type: Boolean, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(meterPrimitive, () => ({
-      value: props.value,
-      min: props.min,
-      max: props.max,
-      low: props.low,
-      high: props.high,
-      optimum: props.optimum,
-      label: props.label,
-      valueText: props.valueText,
-      showLabel: props.showLabel,
-    }));
+    const handle = usePrimitive(meterPrimitive, schema.bind(props));
     return () => {
       const state = handle.state as { label?: string };
       const bar = renderPart(handle, "bar", { key: "bar" });

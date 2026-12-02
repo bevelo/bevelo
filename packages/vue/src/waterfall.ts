@@ -7,6 +7,9 @@ import { defineComponent } from "vue";
 import { waterfallPrimitive } from "@bevelo/core/primitives/waterfall";
 import type { WaterfallPlacement } from "@bevelo/core/primitives/waterfall";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(waterfallPrimitive);
 
 const NO_ITEMS: readonly never[] = [];
 
@@ -14,6 +17,7 @@ export const Waterfall = defineComponent({
   name: "Waterfall",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     items: { type: Array, required: false },
     columns: { type: Number, required: false },
     gap: { type: Number, required: false },
@@ -21,16 +25,15 @@ export const Waterfall = defineComponent({
     label: { type: String, required: false },
     scheduler: { type: Object, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(waterfallPrimitive, () => ({
+    const handle = usePrimitive(waterfallPrimitive, schema.bind(props, () => ({
       items: props.items ?? NO_ITEMS,
       columns: props.columns ?? 2,
       gap: props.gap ?? 8,
       height: props.height ?? 0,
       label: props.label ?? "",
-      onVisibleChange: attrs["onVisibleChange"],
-      scheduler: props.scheduler,
-    }));
+    })));
     const api = handle.api as {
       placements(): readonly WaterfallPlacement[];
     };
@@ -40,7 +43,7 @@ export const Waterfall = defineComponent({
       const placements = api.placements();
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onVisibleChange" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
       const items: unknown[] = [];

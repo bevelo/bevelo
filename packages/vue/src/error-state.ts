@@ -10,6 +10,9 @@ import { errorStatePrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(errorStatePrimitive);
 
 function present(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0;
@@ -21,21 +24,11 @@ function contentOf(value: unknown): unknown {
   return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : value;
 }
 
-function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
-  const host: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (owned.includes(key)) continue;
-    host[key] = value;
-  }
-  return host;
-}
-
-const ERROR_STRIP = ["onRetry"] as const;
-
 export const ErrorState = defineComponent({
   name: "ErrorState",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     title: { type: String, required: false },
     description: { type: String, required: false },
     headingLevel: { type: Number, required: false },
@@ -43,6 +36,7 @@ export const ErrorState = defineComponent({
     retryLabel: { type: String, required: false },
     action: { type: [String, Object, Array], required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
     const iconValue = () => {
       const slotted = slots.icon?.();
@@ -53,7 +47,7 @@ export const ErrorState = defineComponent({
       return slotted !== undefined && slotted.length > 0 ? slotted : props.action;
     };
 
-    const handle = usePrimitive(errorStatePrimitive, () => {
+    const handle = usePrimitive(errorStatePrimitive, schema.bind(props, () => {
       const icon = iconValue();
       const action = actionValue();
       const options: Record<string, unknown> = {};
@@ -62,10 +56,9 @@ export const ErrorState = defineComponent({
       if (props.headingLevel !== undefined) options["headingLevel"] = props.headingLevel;
       if (present(icon)) options["icon"] = [icon];
       if (props.retryLabel !== undefined) options["retryLabel"] = props.retryLabel;
-      if (attrs["onRetry"] !== undefined) options["onRetry"] = attrs["onRetry"];
       if (present(action)) options["action"] = [action];
       return options;
-    });
+    }));
 
     const defaults = errorStatePrimitive.defaults;
 
@@ -76,7 +69,7 @@ export const ErrorState = defineComponent({
       const headingText = props.title ?? defaults.title ?? "";
       const sentenceText = props.description ?? defaults.description ?? "";
       const retryText = props.retryLabel ?? defaults.retryLabel ?? "";
-      const showRetry = attrs["onRetry"] !== undefined;
+      const showRetry = handle.instance.options().onRetry !== undefined;
       const showAction = showRetry || present(action);
 
       const children: unknown[] = [];
@@ -103,7 +96,7 @@ export const ErrorState = defineComponent({
           ),
         );
       }
-      return renderPart(handle, "root", stripOwnedAttrs(attrs, ERROR_STRIP), children as never);
+      return renderPart(handle, "root", { ...attrs }, children as never);
     };
   },
 });

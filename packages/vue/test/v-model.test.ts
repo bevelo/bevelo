@@ -1,0 +1,118 @@
+// The Vue spelling of the primitives' options: `v-model` drives the primary
+// value, named models drive the others, and the primitive's callbacks arrive as
+// declared component events.
+
+import { mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { defineComponent, h, nextTick, ref } from "vue";
+import { Checkbox } from "../src/checkbox";
+import { Steps } from "../src/steps";
+import { Switch } from "../src/switch";
+import { Tree } from "../src/tree";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+const TREE = [
+  { id: "src", label: "src", children: [{ id: "index", label: "index.ts" }] },
+  { id: "docs", label: "docs" },
+];
+
+describe("v-model", () => {
+  it("drives a checkbox both ways through modelValue", async () => {
+    const checked = ref(false);
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(Checkbox, {
+            label: "Accept",
+            modelValue: checked.value,
+            "onUpdate:modelValue": (next: boolean) => {
+              checked.value = next;
+            },
+          }),
+      }),
+      { attachTo: document.body },
+    );
+    const control = document.body.querySelector<HTMLInputElement>("input[type='checkbox']")!;
+    control.click();
+    await nextTick();
+    expect(checked.value).toBe(true);
+    checked.value = false;
+    await nextTick();
+    expect(control.checked).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("emits change and the older alias with the primitive's payload", async () => {
+    const onChange = vi.fn();
+    const onCheckedChange = vi.fn();
+    const wrapper = mount(Switch, { props: { label: "Wifi", onChange, onCheckedChange }, attachTo: document.body });
+    document.body.querySelector<HTMLElement>("[role='switch']")!.click();
+    await nextTick();
+    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onCheckedChange).toHaveBeenCalledWith(true);
+    expect(wrapper.emitted("change")?.[0]).toEqual([true]);
+    wrapper.unmount();
+  });
+
+  it("drives named models: v-model:expanded and v-model:selected on a tree", async () => {
+    const expanded = ref<string[]>([]);
+    const selected = ref<string | undefined>(undefined);
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(Tree, {
+            items: TREE,
+            label: "Files",
+            expanded: expanded.value,
+            "onUpdate:expanded": (next: string[]) => {
+              expanded.value = next;
+            },
+            ...(selected.value === undefined ? {} : { selected: selected.value }),
+            "onUpdate:selected": (next: string) => {
+              selected.value = next;
+            },
+          }),
+      }),
+      { attachTo: document.body },
+    );
+    const row = document.body.querySelector<HTMLElement>("[data-id='src']")!;
+    row.click();
+    await nextTick();
+    expect(expanded.value).toEqual(["src"]);
+    expect(selected.value).toBe("src");
+    expect(document.body.textContent).toContain("index.ts");
+    wrapper.unmount();
+  });
+
+  it("hands the primitive a callback only while the host listens", async () => {
+    const items = [
+      { id: "a", label: "Account" },
+      { id: "b", label: "Billing" },
+    ];
+    const silent = mount(Steps, { props: { items, current: "a" } });
+    expect(silent.find("button").exists()).toBe(false);
+    silent.unmount();
+
+    const onSelect = vi.fn();
+    const listening = mount(Steps, { props: { items, current: "a", onSelect }, attachTo: document.body });
+    await nextTick();
+    const buttons = listening.findAll("button");
+    expect(buttons.length).toBeGreaterThan(0);
+    await buttons[buttons.length - 1]!.trigger("click");
+    expect(onSelect).toHaveBeenCalledWith("b");
+    listening.unmount();
+  });
+
+  it("renders a tree row through the row slot", () => {
+    const wrapper = mount(Tree, {
+      props: { items: TREE, label: "Files", defaultExpanded: ["src"] },
+      slots: { row: ({ item, level }: { item: { label: string }; level: number }) => `${level}:${item.label}` },
+    });
+    expect(wrapper.text()).toContain("1:src");
+    expect(wrapper.text()).toContain("2:index.ts");
+    wrapper.unmount();
+  });
+});

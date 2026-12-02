@@ -9,6 +9,13 @@ import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart
 import type { WaterfallSpan } from "@bevelo/core/primitives/waterfall-chart";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(waterfallChartPrimitive, {
+  modelValue: ["selectedId", "onSelect"],
+  selectedId: ["selectedId", "onSelect"],
+  expanded: ["expanded", "onExpandedChange"],
+});
 
 const NO_SPANS: readonly WaterfallSpan[] = Object.freeze([]);
 
@@ -16,6 +23,7 @@ export const WaterfallChart = defineComponent({
   name: "WaterfallChart",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     spans: { type: Array, required: false },
     selectedId: { type: String, required: false },
     defaultSelectedId: { type: String, required: false },
@@ -26,20 +34,16 @@ export const WaterfallChart = defineComponent({
     maxTicks: { type: Number, required: false },
     format: { type: Function, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(waterfallChartPrimitive, () => ({
+    const handle = usePrimitive(waterfallChartPrimitive, schema.bind(props, () => ({
       spans: (props.spans as readonly WaterfallSpan[] | undefined) ?? NO_SPANS,
-      selectedId: props.selectedId,
-      defaultSelectedId: props.defaultSelectedId,
-      onSelect: attrs["onSelect"],
       expanded: props.expanded as readonly string[] | undefined,
       defaultExpanded: props.defaultExpanded as readonly string[] | undefined,
-      onExpandedChange: attrs["onExpandedChange"],
       label: props.label ?? "Spans",
       emptyLabel: props.emptyLabel ?? "No spans",
       maxTicks: props.maxTicks ?? 5,
-      format: props.format,
-    }));
+    })));
     const api = handle.api as {
       visibleIds(): readonly string[];
     };
@@ -101,7 +105,7 @@ export const WaterfallChart = defineComponent({
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onSelect" || key === "onExpandedChange" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
       return renderPart(handle, "root", host, [

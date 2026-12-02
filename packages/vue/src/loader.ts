@@ -8,22 +8,15 @@
 import { defineComponent } from "vue";
 import { loaderPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
 
-const LOADER_STRIP = ["onVisibleChange"] as const;
-
-function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
-  const host: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (owned.includes(key)) continue;
-    host[key] = value;
-  }
-  return host;
-}
+const schema = vueOptions(loaderPrimitive);
 
 export const Loader = defineComponent({
   name: "Loader",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     loading: { type: Boolean, required: false, default: false },
     label: { type: String, required: false },
     delay: { type: Number, required: false },
@@ -32,8 +25,9 @@ export const Loader = defineComponent({
     size: { type: String, required: false },
     schedule: { type: Function, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(loaderPrimitive, () => {
+    const handle = usePrimitive(loaderPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = { loading: props.loading === true };
       if (props.label !== undefined) options["label"] = props.label;
       if (props.delay !== undefined) options["delay"] = props.delay;
@@ -41,9 +35,8 @@ export const Loader = defineComponent({
       if (props.now !== undefined) options["now"] = props.now;
       if (props.size !== undefined) options["size"] = props.size;
       if (props.schedule !== undefined) options["schedule"] = props.schedule;
-      if (attrs["onVisibleChange"] !== undefined) options["onVisibleChange"] = attrs["onVisibleChange"];
       return options;
-    });
+    }));
 
     const defaults = loaderPrimitive.defaults;
 
@@ -53,7 +46,7 @@ export const Loader = defineComponent({
       const spinner = renderPart(handle, "spinner", { key: "spinner" });
       const words = renderPart(handle, "label", { key: "label" }, text);
       const status = renderPart(handle, "status", { key: "status" }, [spinner, words]);
-      return renderPart(handle, "root", stripOwnedAttrs(attrs, LOADER_STRIP), status);
+      return renderPart(handle, "root", { ...attrs }, status);
     };
   },
 });

@@ -7,11 +7,18 @@
 import { defineComponent } from "vue";
 import { timeInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(timeInputPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const TimeInput = defineComponent({
   name: "TimeInput",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, required: false },
     minuteStep: { type: Number, required: false },
@@ -21,27 +28,13 @@ export const TimeInput = defineComponent({
     hour12: { type: Boolean, default: false },
     singleField: { type: Boolean, default: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(timeInputPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      minuteStep: props.minuteStep,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      label: props.label,
-      hour12: props.hour12,
-      singleField: props.singleField,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    const handle = usePrimitive(timeInputPrimitive, schema.bind(props));
 
     return () => {
       const state = handle.state as unknown as { singleField?: boolean };
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       if (state.singleField === true) {
         return renderPart(handle, "root", host, [
           renderPart(handle, "input", { key: "input" }),

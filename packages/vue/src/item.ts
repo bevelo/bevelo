@@ -5,6 +5,7 @@
 // release.
 
 import { defineComponent, h, Fragment, onBeforeUnmount, shallowRef, watchEffect } from "vue";
+import type { PropType } from "vue";
 import { isDescriptionList } from "@bevelo/core";
 import type { Child, SwipeSide } from "@bevelo/core";
 import { itemPrimitive } from "@bevelo/core/primitives/item";
@@ -12,27 +13,20 @@ import type { PrimitiveItemState } from "@bevelo/core/primitives/item";
 import { createSwipeActions } from "@bevelo/core/interactions";
 import { descriptionNodes } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(itemPrimitive);
 
 function contentOf(value: unknown): unknown {
   if (value === undefined) return undefined;
   return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : value;
 }
 
-function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
-  const host: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (owned.includes(key)) continue;
-    host[key] = value;
-  }
-  return host;
-}
-
-const ITEM_STRIP = ["onFullSwipe", "ref"] as const;
-
 export const Item = defineComponent({
   name: "Item",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     title: { type: String, required: false },
     description: { type: String, required: false },
     meta: { type: String, required: false },
@@ -45,7 +39,10 @@ export const Item = defineComponent({
     disabled: { type: Boolean, required: false, default: undefined },
     actionsStart: { type: [String, Object, Array], required: false },
     actionsEnd: { type: [String, Object, Array], required: false },
+    /** A full swipe past an action; return true to commit it. */
+    onFullSwipe: { type: Function as PropType<(key: string, side: SwipeSide, event: Event) => boolean>, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
     const leadingValue = () => {
       const slotted = slots.leading?.();
@@ -64,7 +61,7 @@ export const Item = defineComponent({
       return slotted !== undefined && slotted.length > 0 ? slotted : props.actionsEnd;
     };
 
-    const handle = usePrimitive(itemPrimitive, () => {
+    const handle = usePrimitive(itemPrimitive, schema.bind(props, () => {
       const leading = leadingValue();
       const trailing = trailingValue();
       const actionsStart = actionsStartValue();
@@ -83,17 +80,14 @@ export const Item = defineComponent({
       if (actionsStart !== undefined) options["actionsStart"] = actionsStart;
       if (actionsEnd !== undefined) options["actionsEnd"] = actionsEnd;
       return options;
-    });
+    }));
 
     const hasActions = (): boolean =>
       (handle.state as unknown as PrimitiveItemState).hasActions === true;
 
     const swipe = createSwipeActions({
       onFullSwipe: (key: string, side: SwipeSide, event: Event) => {
-        const listener = attrs["onFullSwipe"] as
-          | ((k: string, s: SwipeSide, ev: Event) => boolean)
-          | undefined;
-        return listener?.(key, side, event) ?? false;
+        return props.onFullSwipe?.(key, side, event) ?? false;
       },
       disabled: () => props.disabled === true,
     });
@@ -179,7 +173,7 @@ export const Item = defineComponent({
 
       const hostRef = attrs["ref"];
       const rootProps = {
-        ...stripOwnedAttrs(attrs, ITEM_STRIP),
+        ...{ ...attrs },
         ref: (el: unknown) => {
           rowEl.value = el instanceof HTMLElement ? el : null;
           if (typeof hostRef === "function") {

@@ -7,11 +7,18 @@
 import { defineComponent, h, Fragment } from "vue";
 import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(fileInputPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const FileInput = defineComponent({
   name: "FileInput",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     accept: { type: String, default: "" },
     multiple: { type: Boolean, default: false },
     directory: { type: Boolean, default: false },
@@ -29,29 +36,12 @@ export const FileInput = defineComponent({
     required: { type: Boolean, default: false },
     capture: { type: [String, Boolean], required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(fileInputPrimitive, () => ({
-      accept: props.accept,
-      multiple: props.multiple,
-      directory: props.directory,
-      disabled: props.disabled,
-      label: props.label,
-      maxSize: props.maxSize,
-      minSize: props.minSize,
-      maxFiles: props.maxFiles,
-      dropzone: props.dropzone,
+    const handle = usePrimitive(fileInputPrimitive, schema.bind(props, () => ({
       value: props.value as File[] | undefined,
       defaultValue: props.defaultValue as File[] | undefined,
-      validate: props.validate,
-      name: props.name,
-      form: props.form,
-      required: props.required,
-      capture: props.capture,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      onFilesChange: attrs["onFilesChange"],
-      onReject: attrs["onReject"],
-    }));
+    })));
     return () => {
       void handle.revision.value;
       const state = handle.state as unknown as { files?: readonly File[] };
@@ -76,11 +66,7 @@ export const FileInput = defineComponent({
         key: "native",
       });
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (["onChange", "onValueChange", "onFilesChange", "onReject"].includes(key)) continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
         h(Fragment, null, [native, trigger, zone, list]),
       ]);

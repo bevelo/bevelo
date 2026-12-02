@@ -8,11 +8,18 @@
 import { defineComponent, ref } from "vue";
 import { passwordInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(passwordInputPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const PasswordInput = defineComponent({
   name: "PasswordInput",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, default: "" },
     disabled: { type: Boolean, default: false },
@@ -21,18 +28,9 @@ export const PasswordInput = defineComponent({
     id: { type: String, default: "" },
     showStrength: { type: Boolean, default: true },
   },
+  emits: schema.emits,
   setup(props, { attrs, expose }) {
-    const handle = usePrimitive(passwordInputPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      disabled: props.disabled,
-      label: props.label,
-      visible: props.visible,
-      id: props.id,
-      showStrength: props.showStrength,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    const handle = usePrimitive(passwordInputPrimitive, schema.bind(props));
 
     const control = ref<HTMLInputElement | null>(null);
     const kernel = handle.api as {
@@ -80,11 +78,7 @@ export const PasswordInput = defineComponent({
           },
         },
       );
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [controlNode, toggle, hint, capsLock, strength]);
     };
   },

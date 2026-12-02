@@ -13,11 +13,18 @@ import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(radioPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const Radio = defineComponent({
   name: "Radio",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, required: false },
     disabled: { type: Boolean, default: false },
@@ -30,22 +37,11 @@ export const Radio = defineComponent({
     items: { type: Array, default: () => [] },
     name: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(radioPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      invalid: props.invalid,
-      orientation: props.orientation,
-      loop: props.loop,
-      label: props.label,
+    const handle = usePrimitive(radioPrimitive, schema.bind(props, () => ({
       indicator: (props.indicator as readonly Child[]).length > 0,
-      items: props.items,
-      name: props.name,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    })));
 
     return () => {
       const items = props.items as readonly PrimitiveRadioItem[];
@@ -82,11 +78,7 @@ export const Radio = defineComponent({
       const inputs = items.map((item, index) =>
         hiddenInputPart(handle, "input:" + item.value, { index }),
       );
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [...rows, ...inputs]);
     };
   },

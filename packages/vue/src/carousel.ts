@@ -12,6 +12,12 @@ import type { Schedule } from "@bevelo/core";
 import { carouselPrimitive } from "@bevelo/core/primitives/carousel";
 import type { PrimitiveCarouselOptions } from "@bevelo/core/primitives/carousel";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(carouselPrimitive, {
+  modelValue: ["index", "onChange"],
+  index: ["index", "onChange"],
+});
 
 /** How long one slide takes to travel, in milliseconds. */
 const SLIDE_MS = 300;
@@ -45,6 +51,7 @@ export const Carousel = defineComponent({
   name: "Carousel",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     slideCount: { type: Number, default: 0 },
     index: { type: Number, required: false },
     defaultIndex: { type: Number, default: 0 },
@@ -58,22 +65,13 @@ export const Carousel = defineComponent({
     reducedMotion: { type: Boolean, required: false, default: undefined },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
     const slideNodes = () => slots.default?.() ?? [];
-    const handle = usePrimitive(carouselPrimitive, () => ({
-      slideCount: props.slideCount,
+    const handle = usePrimitive(carouselPrimitive, schema.bind(props, () => ({
       childCount: slideNodes().length,
-      index: props.index,
-      defaultIndex: props.defaultIndex,
-      loop: props.loop,
-      orientation: props.orientation,
-      swipe: props.swipe,
-      label: props.label,
-      autoplayMs: props.autoplayMs,
       reducedMotion: props.reducedMotion ?? prefersReducedMotionNow(),
-      onChange: attrs["onChange"],
-      onIndexChange: attrs["onIndexChange"],
-    } as Partial<PrimitiveCarouselOptions>));
+    } as Partial<PrimitiveCarouselOptions>)));
     const api = handle.api as {
       setPercent(percent: number): void;
       tick(): void;
@@ -172,7 +170,6 @@ export const Carousel = defineComponent({
 
       const host: Record<string, unknown> = { id: props.id };
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onIndexChange") continue;
         host[key] = value;
       }
       return renderPart(handle, "root", host, [

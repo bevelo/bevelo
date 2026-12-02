@@ -11,6 +11,14 @@ import type { ListboxOption, OptionSection, IndexedOption } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(comboboxPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+  open: ["open", "onOpenChange"],
+  inputValue: ["inputValue", "onInput"],
+});
 
 const EMPTY_OPTIONS: readonly ListboxOption[] = [];
 const PANEL_STYLE = { position: "fixed", left: "0", top: "0" } as const;
@@ -20,6 +28,7 @@ export const Combobox = defineComponent({
   name: "Combobox",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, required: false },
     open: { type: Boolean, required: false, default: undefined },
@@ -52,6 +61,7 @@ export const Combobox = defineComponent({
     container: { type: [Object, Function], required: false },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
     const resolved = computed(() =>
       resolvePlacement({
@@ -68,41 +78,13 @@ export const Combobox = defineComponent({
       }),
     );
 
-    const handle = usePrimitive(comboboxPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      open: props.open,
-      defaultOpen: props.defaultOpen,
-      inputValue: props.inputValue,
-      disabled: props.disabled,
-      label: props.label,
-      showLabel: props.showLabel,
-      trigger: props.trigger,
-      clearable: props.clearable,
-      create: props.create,
-      onCreate: attrs["onCreate"],
-      indicator: props.indicator,
-      status: props.status,
-      valueIcon: props.valueIcon,
-      name: props.name,
-      form: props.form,
-      required: props.required,
+    const handle = usePrimitive(comboboxPrimitive, schema.bind(props, () => ({
       options: (props.options as readonly ListboxOption[] | undefined) ?? EMPTY_OPTIONS,
-      filter: props.filter,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      onInput: attrs["onInput"],
-      onInputChange: attrs["onInputChange"],
-      onOpenChange: attrs["onOpenChange"],
       placement: resolved.value.placement,
       offset: resolved.value.offset ?? 8,
-      alignOffset: props.alignOffset,
       padding: resolved.value.padding,
       boundary: resolved.value.boundary,
-      arrow: props.arrow,
-      arrowPadding: props.arrowPadding,
-      id: props.id,
-    }));
+    })));
     const api = handle.api as {
       sections(): readonly OptionSection[];
       createText(): string;
@@ -190,11 +172,7 @@ export const Combobox = defineComponent({
         style: { ...PANEL_STYLE },
       }, [h(Fragment, null, [list, empty, statusRegion])], { portal: true });
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (["onChange", "onValueChange", "onInput", "onInputChange", "onOpenChange", "onCreate"].includes(key)) continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       const carrier = renderPart(handle, "carrier", { key: "carrier" });
       return renderPart(handle, "root", host, [
         h(Fragment, null, [valueIconPart, labelPart, input, triggerPart, clearPart, content, carrier]),

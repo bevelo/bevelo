@@ -6,23 +6,23 @@
 import { defineComponent } from "vue";
 import { badgePrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(badgePrimitive);
 
 export const Badge = defineComponent({
   name: "Badge",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     label: { type: String, required: false },
     variant: { type: String, required: false },
     size: { type: String, required: false },
     dot: { type: Boolean, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(badgePrimitive, () => ({
-      label: props.label,
-      variant: props.variant,
-      size: props.size,
-      dot: props.dot,
-    }));
+    const handle = usePrimitive(badgePrimitive, schema.bind(props));
     return () => {
       const state = handle.state as { label?: string };
       const slotContent = slots.default?.();

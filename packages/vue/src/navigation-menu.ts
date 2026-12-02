@@ -12,6 +12,12 @@ import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
 import type { Child } from "@bevelo/core";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(navigationMenuPrimitive, {
+  modelValue: ["openId", "onOpenChange"],
+  openId: ["openId", "onOpenChange"],
+});
 
 const EMPTY_ITEMS: readonly NavigationMenuItem[] = [];
 
@@ -19,6 +25,7 @@ export const NavigationMenu = defineComponent({
   name: "NavigationMenu",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     items: { type: Array, required: false },
     orientation: { type: String, default: "horizontal" },
     placement: { type: String, required: false },
@@ -38,6 +45,7 @@ export const NavigationMenu = defineComponent({
     schedule: { type: Function, required: false },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
     const resolved = computed(() =>
       resolvePlacement({
@@ -54,27 +62,17 @@ export const NavigationMenu = defineComponent({
       }),
     );
 
-    const handle = usePrimitive(navigationMenuPrimitive, () => ({
+    const handle = usePrimitive(navigationMenuPrimitive, schema.bind(props, () => ({
       items: (props.items as readonly NavigationMenuItem[] | undefined) ?? EMPTY_ITEMS,
-      orientation: props.orientation,
-      label: props.label,
-      openId: props.openId,
-      onOpenChange: attrs["onOpenChange"],
-      hoverDelay: props.hoverDelay,
-      schedule: props.schedule,
-      id: props.id,
       // A thunk, not the object: the kernel's payload diff exempts function
       // identities, and a fresh object would resynchronize state every pass.
       position: () => ({
         placement: resolved.value.placement,
         offset: resolved.value.offset ?? 8,
-        alignOffset: props.alignOffset,
         padding: resolved.value.padding,
         boundary: resolved.value.boundary,
-        arrow: props.arrow,
-        arrowPadding: props.arrowPadding,
       }),
-    }));
+    })));
     const api = handle.api as { visibleOpenId(): string | undefined };
 
     const containerElement =
@@ -109,11 +107,7 @@ export const NavigationMenu = defineComponent({
         key: "viewport",
       }, [h(Fragment, null, panelNodes)]);
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onOpenChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
         h(Fragment, null, [list, indicator, viewport]),
       ]);

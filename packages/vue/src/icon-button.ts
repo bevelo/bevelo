@@ -10,22 +10,15 @@ import { iconButtonPrimitive } from "@bevelo/core/primitives/button";
 import type { Child, PressDetails } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
 
-const ICON_BUTTON_STRIP = ["onClick", "onPress"] as const;
-
-function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
-  const host: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (owned.includes(key)) continue;
-    host[key] = value;
-  }
-  return host;
-}
+const schema = vueOptions(iconButtonPrimitive);
 
 export const IconButton = defineComponent({
   name: "IconButton",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     label: { type: String, required: false },
     size: { type: String, required: false },
     variant: { type: String, required: false },
@@ -34,29 +27,22 @@ export const IconButton = defineComponent({
     type: { type: String, required: false },
     children: { type: Array, required: false },
   },
-  setup(props, { attrs, slots }) {
+  emits: schema.emits,
+  setup(props, { attrs, slots, emit }) {
     let disposed = false;
     onBeforeUnmount(() => {
       disposed = true;
     });
 
-    const handle = usePrimitive(iconButtonPrimitive, () => ({
-      label: props.label,
-      disabled: props.disabled,
-      size: props.size,
-      variant: props.variant,
-      active: props.active,
-      type: props.type,
+    const handle = usePrimitive(iconButtonPrimitive, schema.bind(props, () => ({
       onClick: (event: unknown, details: unknown) => {
         if (disposed) return;
-        const handler = (attrs["onClick"] ?? attrs["onPress"]) as
-          | ((ev: Event | undefined, d: { readonly event: Event | undefined; readonly source: PressDetails["source"] }) => unknown)
-          | undefined;
-        if (handler === undefined) return;
         const native = typeof Event !== "undefined" && event instanceof Event ? event : undefined;
-        return handler(native, { ...(details as PressDetails), event: native });
+        const press = { ...(details as PressDetails), event: native };
+        emit("click", native, press);
+        emit("press", native, press);
       },
-    }));
+    })));
 
     return () => {
       void handle.revision.value;
@@ -73,7 +59,7 @@ export const IconButton = defineComponent({
           : [content, h(Fragment, { key: "desc" }, descriptionNodes(described))];
       const button = renderPart(handle, "button", { key: "button" }, buttonChildren);
       const host = renderPart(handle, "host", { key: "host" }, button);
-      return renderPart(handle, "root", stripOwnedAttrs(attrs, ICON_BUTTON_STRIP), host);
+      return renderPart(handle, "root", { ...attrs }, host);
     };
   },
 });

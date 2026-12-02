@@ -9,6 +9,13 @@ import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 import { treeGridCellValue, treeGridColumns, treeGridPrimitive } from "@bevelo/core/primitives/tree-grid";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(treeGridPrimitive, {
+  modelValue: ["selected", "onChange"],
+  selected: ["selected", "onChange"],
+  expanded: ["expanded", "onExpandedChange"],
+});
 
 const EMPTY_COLUMNS: readonly TreeGridColumn[] = [];
 const EMPTY_ITEMS: readonly TreeItem[] = [];
@@ -18,6 +25,7 @@ export const TreeGrid = defineComponent({
   name: "TreeGrid",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     columns: { type: Array, required: false },
     items: { type: Array, required: false },
     expanded: { type: Array, required: false },
@@ -30,23 +38,15 @@ export const TreeGrid = defineComponent({
     emptyLabel: { type: String, default: "No rows" },
     indent: { type: Number, default: 16 },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(treeGridPrimitive, () => ({
+    const handle = usePrimitive(treeGridPrimitive, schema.bind(props, () => ({
       columns: (props.columns as readonly TreeGridColumn[] | undefined) ?? EMPTY_COLUMNS,
       items: (props.items as readonly TreeItem[] | undefined) ?? EMPTY_ITEMS,
       expanded: props.expanded as readonly string[] | undefined,
       defaultExpanded: (props.defaultExpanded as readonly string[] | undefined) ?? EMPTY_IDS,
-      selection: props.selection,
       selected: props.selected as readonly string[] | undefined,
-      label: props.label,
-      caption: props.caption,
-      stickyHeader: props.stickyHeader,
-      emptyLabel: props.emptyLabel,
-      indent: props.indent,
-      onExpandedChange: attrs["onExpandedChange"],
-      onChange: attrs["onChange"],
-      onSelectionChange: attrs["onSelectionChange"],
-    }));
+    })));
     const api = handle.api as { visibleIds(): readonly string[] };
 
     return () => {
@@ -108,7 +108,7 @@ export const TreeGrid = defineComponent({
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onExpandedChange" || key === "onChange" || key === "onSelectionChange" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
       return renderPart(handle, "root", host, [

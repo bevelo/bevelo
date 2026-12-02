@@ -10,11 +10,18 @@ import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
 import { usePrimitive, renderPart } from "./headless";
 import { isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(drawerPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+});
 
 export const Drawer = defineComponent({
   name: "Drawer",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     modal: { type: Boolean, default: true },
@@ -32,25 +39,11 @@ export const Drawer = defineComponent({
     dismissThreshold: { type: Number, required: false },
     reducedMotion: { type: Boolean, required: false, default: undefined },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(drawerPrimitive, () => ({
-      open: props.open,
-      defaultOpen: props.defaultOpen,
-      modal: props.modal,
+    const handle = usePrimitive(drawerPrimitive, schema.bind(props, () => ({
       dismissible: props.dismissible ?? true,
-      initialFocus: props.initialFocus,
-      label: props.label,
-      id: props.id,
-      description: props.description,
-      side: props.side,
-      size: props.size,
-      swipeToDismiss: props.swipeToDismiss,
-      handleLabel: props.handleLabel,
-      closeLabel: props.closeLabel,
-      dismissThreshold: props.dismissThreshold,
-      reducedMotion: props.reducedMotion,
-      onOpenChange: attrs["onOpenChange"],
-    }));
+    })));
 
     return () => {
       void handle.revision.value;
@@ -70,7 +63,7 @@ export const Drawer = defineComponent({
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onOpenChange" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
       const panel = renderPart(handle, "root", host, [

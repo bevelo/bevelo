@@ -11,11 +11,18 @@ import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(switchPrimitive, {
+  modelValue: ["checked", "onChange"],
+  checked: ["checked", "onChange"],
+});
 
 export const Switch = defineComponent({
   name: "Switch",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     checked: { type: Boolean, required: false, default: undefined },
     defaultChecked: { type: Boolean, required: false, default: undefined },
     disabled: { type: Boolean, default: false },
@@ -29,23 +36,11 @@ export const Switch = defineComponent({
     form: { type: String, required: false },
     indicator: { type: [Array, String, Object], required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(switchPrimitive, () => ({
-      checked: props.checked,
-      defaultChecked: props.defaultChecked,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      invalid: props.invalid,
-      label: props.label,
-      ariaLabel: props.ariaLabel,
-      labelledBy: props.labelledBy,
-      name: props.name,
-      value: props.value,
-      form: props.form,
+    const handle = usePrimitive(switchPrimitive, schema.bind(props, () => ({
       indicator: props.indicator !== undefined,
-      onChange: attrs["onChange"],
-      onCheckedChange: attrs["onCheckedChange"],
-    }));
+    })));
     return () => {
       const state = handle.state as { labelled?: boolean };
       // The mark is a description channel when it is a Child list, markup
@@ -60,11 +55,7 @@ export const Switch = defineComponent({
       }
       const thumb = renderPart(handle, "thumb", { key: "thumb" }, mark as never);
       const input = hiddenInputPart(handle, "input");
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onCheckedChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       const control = renderPart(handle, "root", host, [thumb, input]);
       if (state.labelled !== true) {
         return control;

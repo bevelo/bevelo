@@ -10,6 +10,9 @@ import type { ToolbarItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import type { VNodeChild } from "vue";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(toolbarPrimitive);
 
 function partNameOf(item: ToolbarItem): string {
   // The button is the default spelling, as the primitive documents.
@@ -20,20 +23,15 @@ export const Toolbar = defineComponent({
   name: "Toolbar",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     orientation: { type: String, required: false },
     disabled: { type: Boolean, required: false },
     label: { type: String, required: false },
     items: { type: Array, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(toolbarPrimitive, () => ({
-      orientation: props.orientation,
-      disabled: props.disabled,
-      label: props.label,
-      items: props.items,
-      onClick: attrs["onClick"],
-      onAction: attrs["onAction"],
-    }));
+    const handle = usePrimitive(toolbarPrimitive, schema.bind(props));
     const renderItem = (item: ToolbarItem): VNodeChild => {
       const kind = partNameOf(item);
       let children: VNodeChild;
@@ -50,11 +48,7 @@ export const Toolbar = defineComponent({
 
     return () => {
       const entries = ((props.items ?? []) as readonly ToolbarItem[]).map((item) => renderItem(item));
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onClick" || key === "onAction") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, entries);
     };
   },

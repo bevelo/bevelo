@@ -7,6 +7,12 @@
 import { defineComponent, h } from "vue";
 import { paginationPrimitive, paginationRange } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(paginationPrimitive, {
+  modelValue: ["page", "onChange"],
+  page: ["page", "onChange"],
+});
 
 /** One `li[data-slot=pagination-item]` row. */
 function row(key: string, child: unknown): ReturnType<typeof h> {
@@ -17,6 +23,7 @@ export const Pagination = defineComponent({
   name: "Pagination",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     page: { type: Number, required: false },
     defaultPage: { type: Number, required: false },
     pageCount: { type: Number, required: false },
@@ -24,17 +31,9 @@ export const Pagination = defineComponent({
     disabled: { type: Boolean, required: false },
     label: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(paginationPrimitive, () => ({
-      page: props.page,
-      defaultPage: props.defaultPage,
-      pageCount: props.pageCount,
-      siblingCount: props.siblingCount,
-      disabled: props.disabled,
-      label: props.label,
-      onChange: attrs["onChange"],
-      onPageChange: attrs["onPageChange"],
-    }));
+    const handle = usePrimitive(paginationPrimitive, schema.bind(props));
 
     const state = () => handle.state as unknown as {
       focusRequest: number;
@@ -82,11 +81,7 @@ export const Pagination = defineComponent({
       }
       rows.push(row("next", step("next", "Next")), row("last", step("last", "Last")));
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onPageChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
         h("ul", { "data-slot": "pagination-list" }, rows as never),
       ]);

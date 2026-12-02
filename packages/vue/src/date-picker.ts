@@ -13,6 +13,13 @@ import type { PositionBinding, PositionElementOptions } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { Calendar } from "./calendar";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(datePickerPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+  open: ["open", "onOpenChange"],
+});
 
 const NO_PRESETS: readonly { label: string; value: CivilDate }[] = [];
 
@@ -20,6 +27,7 @@ export const DatePicker = defineComponent({
   name: "DatePicker",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: Object, required: false },
     defaultValue: { type: Object, required: false },
     min: { type: Object, required: false },
@@ -51,6 +59,7 @@ export const DatePicker = defineComponent({
     container: { type: [Object, Function], required: false },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
     const resolved = computed(() =>
       resolvePlacement({
@@ -67,29 +76,9 @@ export const DatePicker = defineComponent({
       }),
     );
 
-    const handle = usePrimitive(datePickerPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      min: props.min,
-      max: props.max,
-      today: props.today,
-      isDateDisabled: props.isDateDisabled,
-      open: props.open,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      name: props.name,
-      required: props.required,
-      label: props.label,
-      locale: props.locale,
-      weekStartsOn: props.weekStartsOn,
-      hint: props.hint,
-      clearable: props.clearable,
+    const handle = usePrimitive(datePickerPrimitive, schema.bind(props, () => ({
       presets: (props.presets as typeof NO_PRESETS | undefined) ?? NO_PRESETS,
-      defaultOpen: props.defaultOpen,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      onOpenChange: attrs["onOpenChange"],
-    }));
+    })));
     const kernel = handle.api as {
       openedFrom(): string | undefined;
       isOpen(): boolean;
@@ -204,11 +193,7 @@ export const DatePicker = defineComponent({
       }, [h(Fragment, null, [nav, calendarHost, ...(presetRows as never[]), panelContent] as never)], { portal: true });
       const carrier = renderPart(handle, "carrier", { key: "carrier" });
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange" || key === "onOpenChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
         h(Fragment, null, [fieldNode, clear, triggerNode, hintNode, panel, carrier]),
       ]);

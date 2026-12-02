@@ -9,6 +9,9 @@ import { emptyStatePrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(emptyStatePrimitive);
 
 function present(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0;
@@ -24,12 +27,14 @@ export const EmptyState = defineComponent({
   name: "EmptyState",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     title: { type: String, required: false },
     description: { type: String, required: false },
     headingLevel: { type: Number, required: false },
     icon: { type: [String, Object, Array], required: false },
     action: { type: [String, Object, Array], required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
     const iconValue = () => {
       const slotted = slots.icon?.();
@@ -40,7 +45,7 @@ export const EmptyState = defineComponent({
       return slotted !== undefined && slotted.length > 0 ? slotted : props.action;
     };
 
-    const handle = usePrimitive(emptyStatePrimitive, () => {
+    const handle = usePrimitive(emptyStatePrimitive, schema.bind(props, () => {
       const icon = iconValue();
       const action = actionValue();
       const options: Record<string, unknown> = {};
@@ -50,7 +55,7 @@ export const EmptyState = defineComponent({
       if (present(icon)) options["icon"] = [icon];
       if (present(action)) options["action"] = [action];
       return options;
-    });
+    }));
 
     const defaults = emptyStatePrimitive.defaults;
 

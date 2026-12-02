@@ -10,6 +10,13 @@ import { commandPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import type { VNodeChild } from "vue";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(commandPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+  query: ["query", "onInput"],
+});
 
 const NO_GROUPS: readonly never[] = [];
 const noop = (): void => {};
@@ -25,6 +32,7 @@ export const Command = defineComponent({
   name: "Command",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     query: { type: String, required: false },
@@ -37,24 +45,11 @@ export const Command = defineComponent({
     id: { type: String, default: "" },
     idSeed: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(commandPrimitive, () => ({
-      open: props.open,
-      defaultOpen: props.defaultOpen,
-      query: props.query,
-      placeholder: props.placeholder,
-      label: props.label,
+    const handle = usePrimitive(commandPrimitive, schema.bind(props, () => ({
       groups: props.groups ?? NO_GROUPS,
-      filter: props.filter,
-      shortcuts: props.shortcuts,
-      openShortcut: props.openShortcut,
-      id: props.id,
-      idSeed: props.idSeed,
-      onRun: attrs["onRun"],
-      onOpenChange: attrs["onOpenChange"],
-      onInput: attrs["onInput"],
-      onQueryChange: attrs["onQueryChange"],
-    }));
+    })));
     const api = handle.api as unknown as {
       matches(): readonly { group: { id: string; label: string }; items: readonly CommandItemRow[] }[];
       count(): number;
@@ -102,11 +97,7 @@ export const Command = defineComponent({
       const slotContent = slots.default?.();
       const body = h("div", { "data-slot": "panel-content", style: { display: "contents" } }, slotContent);
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onRun" || key === "onOpenChange" || key === "onInput" || key === "onQueryChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
         h(Fragment, null, [input, status, list, body]),
       ], { portal: true });

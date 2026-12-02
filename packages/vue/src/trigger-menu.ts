@@ -11,6 +11,12 @@ import { triggerMenuPrimitive } from "@bevelo/core";
 import type { PrimitiveMenuApi } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { Menu } from "./menu";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(triggerMenuPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+});
 
 // Shared with every omitting render: the kernel diffs payloads by identity,
 // so a fresh fallback array would resynchronize state every pass.
@@ -20,6 +26,7 @@ export const TriggerMenu = defineComponent({
   name: "TriggerMenu",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     triggerLabel: { type: String, default: "Menu" },
     items: { type: Array, required: false },
     placement: { type: String, required: false },
@@ -32,14 +39,14 @@ export const TriggerMenu = defineComponent({
     disabled: { type: Boolean, required: false, default: undefined },
     id: { type: String, required: false },
   },
-  setup(props, { attrs }) {
+  emits: schema.emits,
+  setup(props, { attrs, emit }) {
     const buttonElement = ref<HTMLButtonElement | null>(null);
     // The bridge into the nested menu's primitive api.
     const menuController: { api?: PrimitiveMenuApi } = {};
 
-    const handle = usePrimitive(triggerMenuPrimitive, () => {
+    const handle = usePrimitive(triggerMenuPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {
-        triggerLabel: props.triggerLabel,
         items: props.items ?? EMPTY_ITEMS,
         requestToggle: (request: string) => {
           if (request === "open") {
@@ -59,7 +66,7 @@ export const TriggerMenu = defineComponent({
       if (props.disabled !== undefined) options["disabled"] = props.disabled;
       if (props.id !== undefined) options["id"] = props.id;
       return options;
-    });
+    }));
     const api = handle.api as unknown as {
       observeOpen(next: boolean): boolean;
       markReturnFocus(): void;
@@ -67,8 +74,6 @@ export const TriggerMenu = defineComponent({
 
     return () => {
       void handle.revision.value;
-      const onOpenChange = attrs["onOpenChange"] as ((next: boolean, details: unknown) => void) | undefined;
-      const onSelect = attrs["onSelect"] as ((selected: string) => void) | undefined;
       const panelLabel = props.label === "" ? props.triggerLabel : props.label;
       const panel = h(Menu as never, {
         controller: menuController,
@@ -83,11 +88,13 @@ export const TriggerMenu = defineComponent({
         schedule: props.schedule,
         onSelect: (selected: string) => {
           api.markReturnFocus();
-          onSelect?.(selected);
+          emit("select", selected);
         },
-        onOpenChange: (next: boolean, details: unknown) => {
+        onOpenChange: (next: boolean) => {
           const shouldFocus = api.observeOpen(next);
-          onOpenChange?.(next, details);
+          emit("openChange", next);
+          emit("update:open", next);
+          emit("update:modelValue", next);
           if (!next && shouldFocus) {
             buttonElement.value?.focus();
           }

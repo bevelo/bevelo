@@ -10,6 +10,13 @@ import { autocompletePrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(autocompletePrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+  query: ["query", "onInput"],
+});
 
 const noop = (): void => {};
 const NO_OPTIONS: readonly string[] = [];
@@ -32,6 +39,7 @@ export const Autocomplete = defineComponent({
   name: "Autocomplete",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: String, required: false },
     defaultValue: { type: String, required: false },
     query: { type: String, required: false },
@@ -46,26 +54,11 @@ export const Autocomplete = defineComponent({
     id: { type: String, default: "" },
     idSeed: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(autocompletePrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      query: props.query,
+    const handle = usePrimitive(autocompletePrimitive, schema.bind(props, () => ({
       options: (props.options as readonly string[] | undefined) ?? NO_OPTIONS,
-      label: props.label,
-      showLabel: props.showLabel,
-      trigger: props.trigger,
-      optionIcons: props.optionIcons,
-      disabled: props.disabled,
-      loading: props.loading,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      onInput: attrs["onInput"],
-      onQueryChange: attrs["onQueryChange"],
-      filter: props.filter,
-      id: props.id,
-      idSeed: props.idSeed,
-    }));
+    })));
     const api = handle.api as {
       visible(): readonly string[];
     };
@@ -104,11 +97,7 @@ export const Autocomplete = defineComponent({
         h(Fragment, null, [loadingNode, emptyNode, listbox]),
       ]);
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (["onChange", "onValueChange", "onInput", "onQueryChange"].includes(key)) continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
         h(Fragment, null, [labelNode, input, triggerNode, clearNode, popup]),
       ]);

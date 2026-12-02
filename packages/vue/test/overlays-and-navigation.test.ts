@@ -1,5 +1,5 @@
 // Behavioral tests for Vue overlays, menus, and navigation widgets:
-// Accordion, AlertDialog, Autocomplete, Command, DialogSurface (dialog-view),
+// Accordion, AlertDialog, Autocomplete, Command,
 // Drawer, Listbox, MentionMenu, NavigationMenu, Tabs, Toolbar, Tooltip,
 // ContextMenuRoot (context-menu-parts), and SheetRoot (sheet-parts).
 
@@ -11,7 +11,7 @@ import { AlertDialog } from "../src/alert-dialog";
 import { Autocomplete } from "../src/autocomplete";
 import { Command } from "../src/command";
 import { ContextMenuAnchor, ContextMenuRoot } from "../src/context-menu-parts";
-import { DialogSurface } from "../src/dialog-view";
+
 import { Drawer } from "../src/drawer";
 import { Listbox } from "../src/listbox";
 import { MentionMenu } from "../src/mention-menu";
@@ -97,7 +97,7 @@ describe("Vue overlays, menus, and navigation", () => {
     nav.unmount();
   });
 
-  it("Toolbar renders items and Autocomplete / Command / MentionMenu / Tooltip / Drawer / AlertDialog / DialogSurface / SheetParts / ContextMenuParts mount cleanly", async () => {
+  it("Toolbar renders items and Autocomplete / Command / MentionMenu / Tooltip / Drawer / AlertDialog / SheetParts / ContextMenuParts mount cleanly", async () => {
     const tb = mountVue(Toolbar, {
       props: {
         label: "Formatting",
@@ -151,9 +151,9 @@ describe("Vue overlays, menus, and navigation", () => {
     drawer.unmount();
 
     const onConfirm = vi.fn();
-    const surface = mountVue(DialogSurface, {
+    const surface = mountVue(AlertDialog, {
       attachTo: document.body,
-      props: { alert: true, open: true, label: "Surface", confirmLabel: "Ok", onConfirm },
+      props: { open: true, label: "Surface", confirmLabel: "Ok", onConfirm },
     });
     await nextTick();
     expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull();

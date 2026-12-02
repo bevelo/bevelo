@@ -12,11 +12,18 @@ import { accordionPrimitive } from "@bevelo/core";
 import type { PrimitiveAccordionItem as AccordionItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(accordionPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 export const Accordion = defineComponent({
   name: "Accordion",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: [String, Array], required: false },
     defaultValue: { type: [String, Array], required: false },
     type: { type: String, default: "single" },
@@ -27,20 +34,9 @@ export const Accordion = defineComponent({
     items: { type: Array, default: () => [] },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(accordionPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      type: props.type,
-      collapsible: props.collapsible,
-      disabled: props.disabled,
-      headingLevel: props.headingLevel,
-      keepMounted: props.keepMounted,
-      items: props.items,
-      id: props.id,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-    }));
+    const handle = usePrimitive(accordionPrimitive, schema.bind(props));
 
     return () => {
       const rows = (props.items as readonly AccordionItem[]).map((item, index) => {
@@ -65,7 +61,7 @@ export const Accordion = defineComponent({
       });
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
       return renderPart(handle, "root", host, rows);

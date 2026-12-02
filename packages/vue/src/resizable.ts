@@ -9,6 +9,9 @@ import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import type { PrimitiveResizableOptions } from "@bevelo/core/primitives/resizable";
 import type { ResizablePanel } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(resizablePrimitive);
 
 const EMPTY_PANELS: readonly ResizablePanel[] = [];
 
@@ -16,20 +19,18 @@ export const Resizable = defineComponent({
   name: "Resizable",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     direction: { type: String, default: "horizontal" },
     panels: { type: Array, required: false },
     disabled: { type: Boolean, default: false },
     label: { type: String, default: "" },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(resizablePrimitive, () => ({
-      direction: props.direction,
+    const handle = usePrimitive(resizablePrimitive, schema.bind(props, () => ({
       panels: (props.panels as readonly ResizablePanel[] | undefined) ?? EMPTY_PANELS,
-      disabled: props.disabled,
-      label: props.label,
-      onResize: attrs["onResize"],
-    } as Partial<PrimitiveResizableOptions>));
+    } as Partial<PrimitiveResizableOptions>)));
 
     return () => {
       void handle.revision.value;
@@ -55,7 +56,6 @@ export const Resizable = defineComponent({
       });
       const host: Record<string, unknown> = { id: props.id };
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onResize") continue;
         host[key] = value;
       }
       return renderPart(handle, "root", host, parts as never);

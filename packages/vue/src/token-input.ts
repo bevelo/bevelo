@@ -9,6 +9,13 @@ import { defineComponent, h, Fragment } from "vue";
 import { tokenInputPrimitive } from "@bevelo/core";
 import type { PrimitiveToken } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(tokenInputPrimitive, {
+  modelValue: ["tokens", "onChange"],
+  tokens: ["tokens", "onChange"],
+  inputValue: ["inputValue", "onInput"],
+});
 
 const NO_TOKENS: readonly PrimitiveToken[] = [];
 const NO_SUGGESTIONS: readonly string[] = [];
@@ -17,6 +24,7 @@ export const TokenInput = defineComponent({
   name: "TokenInput",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     tokens: { type: Array, required: false },
     inputValue: { type: String, required: false },
     disabled: { type: Boolean, default: false },
@@ -24,20 +32,12 @@ export const TokenInput = defineComponent({
     placeholder: { type: String, default: "" },
     suggestions: { type: Array, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(tokenInputPrimitive, () => ({
+    const handle = usePrimitive(tokenInputPrimitive, schema.bind(props, () => ({
       tokens: (props.tokens as readonly PrimitiveToken[] | undefined) ?? NO_TOKENS,
-      inputValue: props.inputValue,
-      disabled: props.disabled,
-      label: props.label,
-      placeholder: props.placeholder,
       suggestions: (props.suggestions as readonly string[] | undefined) ?? NO_SUGGESTIONS,
-      onChange: attrs["onChange"],
-      onTokensChange: attrs["onTokensChange"],
-      onInput: attrs["onInput"],
-      onInputValueChange: attrs["onInputValueChange"],
-      onQueryChange: attrs["onQueryChange"],
-    }));
+    })));
     const api = handle.api as {
       visibleOptions(): readonly string[];
     };

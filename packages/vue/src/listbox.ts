@@ -12,6 +12,12 @@ type OptionEntry = OptionSection["options"][number];
 import { usePrimitive, renderPart } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { descriptionNodes } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(listboxPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+});
 
 const EMPTY_OPTIONS: readonly never[] = [];
 type Handle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
@@ -43,6 +49,7 @@ export const Listbox = defineComponent({
   name: "Listbox",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: [String, Array], required: false },
     defaultValue: { type: [String, Array], required: false },
     multiple: { type: Boolean, default: false },
@@ -52,19 +59,11 @@ export const Listbox = defineComponent({
     indicator: { type: Boolean, default: false },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(listboxPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      multiple: props.multiple,
-      disabled: props.disabled,
-      label: props.label,
+    const handle = usePrimitive(listboxPrimitive, schema.bind(props, () => ({
       options: props.options ?? EMPTY_OPTIONS,
-      indicator: props.indicator,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      id: props.id,
-    }));
+    })));
     const api = handle.api as { sections(): readonly OptionSection[] };
 
     return () => {
@@ -95,7 +94,7 @@ export const Listbox = defineComponent({
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
       return renderPart(handle, "root", host, rows as never);

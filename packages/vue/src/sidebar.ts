@@ -10,22 +10,18 @@ import type { Child } from "@bevelo/core";
 import { sidebarPrimitive } from "@bevelo/core/primitives/sidebar";
 import { descriptionNodes } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
 
-const SIDEBAR_STRIP = ["onOpenChange"] as const;
-
-function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
-  const host: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (owned.includes(key)) continue;
-    host[key] = value;
-  }
-  return host;
-}
+const schema = vueOptions(sidebarPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+});
 
 export const Sidebar = defineComponent({
   name: "Sidebar",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: true },
     label: { type: String, required: false, default: "Navigation" },
@@ -33,8 +29,9 @@ export const Sidebar = defineComponent({
     collapsible: { type: String, required: false, default: "offcanvas" },
     children: { type: Array, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(sidebarPrimitive, () => {
+    const handle = usePrimitive(sidebarPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {
         defaultOpen: props.defaultOpen ?? true,
         label: props.label ?? "Navigation",
@@ -42,9 +39,8 @@ export const Sidebar = defineComponent({
         collapsible: props.collapsible ?? "offcanvas",
       };
       if (props.open !== undefined) options["open"] = props.open;
-      if (attrs["onOpenChange"] !== undefined) options["onOpenChange"] = attrs["onOpenChange"];
       return options;
-    });
+    }));
 
     return () => {
       void handle.revision.value;
@@ -61,7 +57,7 @@ export const Sidebar = defineComponent({
           ? [contentSlot]
           : [contentSlot, h(Fragment, { key: "descriptions" }, descriptionNodes(descriptions))];
       const nav = renderPart(handle, "nav", { key: "nav" }, navChildren);
-      return renderPart(handle, "root", stripOwnedAttrs(attrs, SIDEBAR_STRIP), nav);
+      return renderPart(handle, "root", { ...attrs }, nav);
     };
   },
 });

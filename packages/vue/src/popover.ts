@@ -11,6 +11,12 @@ import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(popoverPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+});
 
 const BASE_STYLE = { position: "fixed", left: "0", top: "0", margin: "0" } as const;
 
@@ -18,6 +24,7 @@ export const Popover = defineComponent({
   name: "Popover",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     disabled: { type: Boolean, default: false },
@@ -38,27 +45,12 @@ export const Popover = defineComponent({
     container: { type: [Object, Function], required: false },
     children: { type: Array, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
     const anchorFn = props.anchor as (() => HTMLElement | null) | undefined;
-    const handle = usePrimitive(popoverPrimitive, () => ({
-      open: props.open,
-      defaultOpen: props.defaultOpen,
-      disabled: props.disabled,
-      modal: props.modal,
-      placement: props.placement,
-      side: props.side,
-      align: props.align,
-      offset: props.offset,
-      sideOffset: props.sideOffset,
-      alignOffset: props.alignOffset,
-      collisionPadding: props.collisionPadding,
-      collisionBoundary: props.collisionBoundary,
-      arrow: props.arrow,
-      arrowPadding: props.arrowPadding,
-      label: props.label,
+    const handle = usePrimitive(popoverPrimitive, schema.bind(props, () => ({
       anchor: anchorFn,
-      onOpenChange: attrs["onOpenChange"],
-    }));
+    })));
 
     const containerElement =
       typeof props.container === "function" ? (props.container as () => HTMLElement)() : (props.container as HTMLElement | undefined);
@@ -79,7 +71,7 @@ export const Popover = defineComponent({
         style: { ...BASE_STYLE, ...((attrs["style"] as Record<string, unknown>) ?? {}) },
       };
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onOpenChange" || key === "ref" || key === "style") continue;
+        if (key === "ref" || key === "style") continue;
         host[key] = value;
       }
       // The content slot exists in both states, so host content keeps its

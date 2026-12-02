@@ -9,11 +9,19 @@ import { calendarPrimitive } from "@bevelo/core";
 import type { CivilDate } from "@bevelo/date";
 import { formatISODate } from "@bevelo/date";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(calendarPrimitive, {
+  modelValue: ["selected", "onSelect"],
+  selected: ["selected", "onSelect"],
+  month: ["month", "onMonthChange"],
+});
 
 export const Calendar = defineComponent({
   name: "Calendar",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     month: { type: Object, required: false },
     defaultMonth: { type: Object, required: false },
     today: { type: Object, required: false },
@@ -31,26 +39,9 @@ export const Calendar = defineComponent({
     label: { type: String, default: "Calendar" },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(calendarPrimitive, () => ({
-      month: props.month,
-      defaultMonth: props.defaultMonth,
-      today: props.today,
-      weekStartsOn: props.weekStartsOn,
-      showOutsideDays: props.showOutsideDays,
-      fixedWeeks: props.fixedWeeks,
-      selected: props.selected,
-      isDateDisabled: props.isDateDisabled,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      locale: props.locale,
-      header: props.header,
-      min: props.min,
-      max: props.max,
-      label: props.label,
-      onMonthChange: attrs["onMonthChange"],
-      onSelect: attrs["onSelect"],
-    }));
+    const handle = usePrimitive(calendarPrimitive, schema.bind(props));
     const api = handle.api as {
       grid(): { weeks: readonly (readonly { date: CivilDate }[])[] };
       months(): readonly { value: number; label: string; disabled?: boolean }[];
@@ -90,7 +81,7 @@ export const Calendar = defineComponent({
         id: props.id,
       };
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onMonthChange" || key === "onSelect" || key === "ref") continue;
+        if (key === "ref") continue;
         host[key] = value;
       }
       const grid = renderPart(handle, "root", host, [

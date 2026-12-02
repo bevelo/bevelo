@@ -11,6 +11,13 @@ import type { ListboxOption, OptionSection, IndexedOption } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(selectPrimitive, {
+  modelValue: ["value", "onChange"],
+  value: ["value", "onChange"],
+  open: ["open", "onOpenChange"],
+});
 
 const EMPTY_OPTIONS: readonly ListboxOption[] = [];
 const PANEL_STYLE = { position: "fixed", left: "0", top: "0" } as const;
@@ -20,6 +27,7 @@ export const Select = defineComponent({
   name: "Select",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     value: { type: [String, Array], required: false },
     defaultValue: { type: [String, Array], required: false },
     multiple: { type: Boolean, default: false },
@@ -52,6 +60,7 @@ export const Select = defineComponent({
     defaultOpen: { type: Boolean, required: false, default: undefined },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
     const resolved = computed(() =>
       resolvePlacement({
@@ -67,40 +76,13 @@ export const Select = defineComponent({
       }),
     );
 
-    const handle = usePrimitive(selectPrimitive, () => ({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      multiple: props.multiple,
-      disabled: props.disabled,
-      readOnly: props.readOnly,
-      invalid: props.invalid,
-      label: props.label,
+    const handle = usePrimitive(selectPrimitive, schema.bind(props, () => ({
       options: (props.options as readonly ListboxOption[] | undefined) ?? EMPTY_OPTIONS,
-      placeholder: props.placeholder,
-      clearable: props.clearable,
-      searchable: props.searchable,
-      selectAll: props.selectAll,
-      status: props.status,
-      indicator: props.indicator,
-      valueIcon: props.valueIcon,
-      name: props.name,
-      form: props.form,
-      required: props.required,
       placement: resolved.value.placement,
       offset: resolved.value.offset ?? 8,
-      alignOffset: props.alignOffset,
       padding: resolved.value.padding,
       boundary: resolved.value.boundary,
-      arrow: props.arrow,
-      arrowPadding: props.arrowPadding,
-      open: props.open,
-      defaultOpen: props.defaultOpen,
-      onChange: attrs["onChange"],
-      onValueChange: attrs["onValueChange"],
-      onOpenChange: attrs["onOpenChange"],
-      onClear: attrs["onClear"],
-      id: props.id,
-    }));
+    })));
     const api = handle.api as {
       sections(): readonly OptionSection[];
     };
@@ -196,11 +178,7 @@ export const Select = defineComponent({
         renderPart(handle, "carrier", { key: "carrier:" + value + ":" + String(index) }, undefined, { index }),
       );
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (["onChange", "onValueChange", "onOpenChange", "onClear"].includes(key)) continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
         h(Fragment, null, [trigger, content, ...(carriers as never[])] as never),
       ]);

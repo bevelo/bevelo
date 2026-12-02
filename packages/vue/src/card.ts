@@ -10,6 +10,9 @@ import { cardPrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(cardPrimitive);
 
 function contentOf(value: unknown): unknown {
   if (value === undefined) return undefined;
@@ -20,12 +23,14 @@ export const Card = defineComponent({
   name: "Card",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     title: { type: String, required: false },
     description: { type: String, required: false },
     size: { type: String, required: false },
     action: { type: [String, Object, Array], required: false },
     footer: { type: [String, Object, Array], required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
     const actionValue = () => {
       const slotted = slots.action?.();
@@ -36,7 +41,7 @@ export const Card = defineComponent({
       return slotted !== undefined && slotted.length > 0 ? slotted : props.footer;
     };
 
-    const handle = usePrimitive(cardPrimitive, () => {
+    const handle = usePrimitive(cardPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {};
       const action = actionValue();
       const footer = footerValue();
@@ -46,7 +51,7 @@ export const Card = defineComponent({
       if (action !== undefined) options["action"] = action;
       if (footer !== undefined) options["footer"] = footer;
       return options;
-    });
+    }));
 
     return () => {
       void handle.revision.value;

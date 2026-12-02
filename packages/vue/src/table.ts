@@ -9,6 +9,12 @@ import type { TableCell, TableColumn, TableRow } from "@bevelo/core";
 import { tableCellValue, tablePrimitive } from "@bevelo/core/primitives/table";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(tablePrimitive, {
+  modelValue: ["selected", "onChange"],
+  selected: ["selected", "onChange"],
+});
 
 const EMPTY_COLUMNS: readonly TableColumn[] = [];
 const EMPTY_ROWS: readonly TableRow[] = [];
@@ -25,6 +31,7 @@ export const Table = defineComponent({
   name: "Table",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     columns: { type: Array, required: false },
     rows: { type: Array, required: false },
     sortedBy: { type: String, required: false },
@@ -37,24 +44,13 @@ export const Table = defineComponent({
     stickyHeader: { type: Boolean, required: false },
     selectionLabel: { type: Function, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(tablePrimitive, () => ({
+    const handle = usePrimitive(tablePrimitive, schema.bind(props, () => ({
       columns: (props.columns as readonly TableColumn[] | undefined) ?? EMPTY_COLUMNS,
       rows: (props.rows as readonly TableRow[] | undefined) ?? EMPTY_ROWS,
-      sortedBy: props.sortedBy,
-      sortDirection: props.sortDirection,
-      selection: props.selection,
       selected: (props.selected as readonly string[] | undefined) ?? EMPTY_IDS,
-      emptyLabel: props.emptyLabel,
-      label: props.label,
-      caption: props.caption,
-      stickyHeader: props.stickyHeader,
-      onSortChange: attrs["onSortChange"],
-      onChange: attrs["onChange"],
-      onSelectionChange: attrs["onSelectionChange"],
-      onActivate: attrs["onActivate"],
-      selectionLabel: props.selectionLabel,
-    }));
+    })));
 
     return () => {
       void handle.revision.value;

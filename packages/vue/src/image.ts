@@ -10,6 +10,9 @@ import { imagePrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(imagePrimitive);
 
 function present(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0;
@@ -21,21 +24,11 @@ function contentOf(value: unknown): unknown {
   return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : value;
 }
 
-function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
-  const host: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (owned.includes(key)) continue;
-    host[key] = value;
-  }
-  return host;
-}
-
-const IMAGE_STRIP = ["onStatusChange"] as const;
-
 export const Image = defineComponent({
   name: "Image",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     src: { type: String, required: false },
     alt: { type: String, required: false },
     width: { type: Number, required: false },
@@ -47,8 +40,9 @@ export const Image = defineComponent({
     status: { type: String, required: false },
     fallback: { type: [String, Object, Array], required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(imagePrimitive, () => {
+    const handle = usePrimitive(imagePrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {};
       if (props.src !== undefined) options["src"] = props.src;
       if (props.alt !== undefined) options["alt"] = props.alt;
@@ -59,9 +53,8 @@ export const Image = defineComponent({
       if (props.srcset !== undefined) options["srcset"] = props.srcset;
       if (props.sizes !== undefined) options["sizes"] = props.sizes;
       if (props.status !== undefined) options["status"] = props.status;
-      if (attrs["onStatusChange"] !== undefined) options["onStatusChange"] = attrs["onStatusChange"];
       return options;
-    });
+    }));
 
     const defaults = imagePrimitive.defaults;
 
@@ -82,7 +75,7 @@ export const Image = defineComponent({
       return renderPart(
         handle,
         "root",
-        stripOwnedAttrs(attrs, IMAGE_STRIP),
+        { ...attrs },
         [picture, fallbackPart],
       );
     };

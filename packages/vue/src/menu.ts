@@ -21,6 +21,12 @@ import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
 import type { VNode } from "vue";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(menuPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+});
 
 const BASE_STYLE = { position: "fixed", left: "0", top: "0" } as const;
 
@@ -32,6 +38,7 @@ export const Menu = defineComponent({
   name: "Menu",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     anchor: { type: Function, required: false },
@@ -54,6 +61,7 @@ export const Menu = defineComponent({
     controller: { type: Object, required: false },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
     const resolved = computed(() =>
       resolvePlacement({
@@ -77,7 +85,7 @@ export const Menu = defineComponent({
       arrowPadding: props.arrowPadding,
     } as PanelPosition));
 
-    const handle = usePrimitive(menuPrimitive, () => {
+    const handle = usePrimitive(menuPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = { items: props.items ?? EMPTY_ITEMS };
       if (props.open !== undefined) options["open"] = props.open;
       if (props.defaultOpen !== undefined) options["defaultOpen"] = props.defaultOpen;
@@ -90,10 +98,8 @@ export const Menu = defineComponent({
       if (props.closeOnSelect !== undefined) options["closeOnSelect"] = props.closeOnSelect;
       if (props.hoverDelay !== undefined) options["hoverDelay"] = props.hoverDelay;
       if (props.schedule !== undefined) options["schedule"] = props.schedule;
-      options["onSelect"] = attrs["onSelect"];
-      options["onOpenChange"] = attrs["onOpenChange"];
       return options;
-    });
+    }));
     const api = handle.api as unknown as PrimitiveMenuApi;
 
     // A controller is the host's imperative handle on the primitive api:
@@ -194,7 +200,7 @@ export const Menu = defineComponent({
         style: { ...BASE_STYLE, ...((attrs["style"] as object | undefined) ?? {}) },
       };
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onSelect" || key === "onOpenChange" || key === "style") continue;
+        if (key === "style") continue;
         host[key] = value;
       }
       return renderPart(handle, "root", {

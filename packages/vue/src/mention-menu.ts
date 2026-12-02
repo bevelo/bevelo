@@ -10,6 +10,12 @@ import { mentionMenuPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import type { VNodeChild } from "vue";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(mentionMenuPrimitive, {
+  modelValue: ["text", "onTextChange"],
+  text: ["text", "onTextChange"],
+});
 
 const EMPTY_ITEMS: readonly never[] = [];
 const noop = (): void => {};
@@ -18,6 +24,7 @@ export const MentionMenu = defineComponent({
   name: "MentionMenu",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     text: { type: String, required: false },
     defaultText: { type: String, default: "" },
     trigger: { type: String, default: "@" },
@@ -31,24 +38,11 @@ export const MentionMenu = defineComponent({
     status: { type: String, default: "" },
     id: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs }) {
-    const handle = usePrimitive(mentionMenuPrimitive, () => ({
-      defaultText: props.defaultText,
-      trigger: props.trigger,
+    const handle = usePrimitive(mentionMenuPrimitive, schema.bind(props, () => ({
       items: props.items ?? EMPTY_ITEMS,
-      disabled: props.disabled,
-      label: props.label,
-      placeholder: props.placeholder,
-      field: props.field,
-      status: props.status,
-      text: props.text,
-      id: props.id,
-      onTextChange: attrs["onTextChange"],
-      onSelect: attrs["onSelect"],
-      filter: props.filter,
-      insert: props.insert,
-      onOpenChange: attrs["onOpenChange"],
-    }));
+    })));
     const api = handle.api as unknown as {
       entries(): readonly { item: { id: string; label: string; description?: string; icon?: never } }[];
       sections(): readonly { group?: string; options: readonly { index: number }[] }[];
@@ -101,11 +95,7 @@ export const MentionMenu = defineComponent({
         key: "panel",
       }, [h(Fragment, null, [statusPart, emptyPart, listPart])], { portal: true });
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onTextChange" || key === "onSelect" || key === "onOpenChange") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
         h(Fragment, null, [fieldPart, panelPart]),
       ]);

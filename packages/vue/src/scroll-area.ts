@@ -7,24 +7,23 @@
 import { defineComponent } from "vue";
 import { scrollAreaPrimitive } from "@bevelo/core/primitives/scroll-area";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
+
+const schema = vueOptions(scrollAreaPrimitive);
 
 export const ScrollArea = defineComponent({
   name: "ScrollArea",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     label: { type: String, required: false },
     type: { type: String, required: false },
     scrollHideDelay: { type: Number, required: false },
     dir: { type: String, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(scrollAreaPrimitive, () => ({
-      label: props.label,
-      type: props.type,
-      scrollHideDelay: props.scrollHideDelay,
-      dir: props.dir,
-      onScroll: attrs["onScroll"],
-    }));
+    const handle = usePrimitive(scrollAreaPrimitive, schema.bind(props));
 
     return () => {
       void handle.revision.value;
@@ -36,11 +35,7 @@ export const ScrollArea = defineComponent({
       const barY = renderPart(handle, "scrollbar", { key: "scrollbar-y" }, [thumbY], { scope: "y" });
       const corner = renderPart(handle, "corner", { key: "corner" });
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onScroll") continue;
-        host[key] = value;
-      }
+      const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [viewport, barX, barY, corner]);
     };
   },

@@ -12,8 +12,14 @@ import type { PrimitiveSheetApi } from "@bevelo/core/primitives/sheet";
 import type { Child } from "@bevelo/core";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
+import { vueOptions } from "./options";
 
-const SHEET_STRIP = ["onOpenChange", "onDismiss", "onDetentChange", "ref", "style"] as const;
+const schema = vueOptions(sheetPrimitive, {
+  modelValue: ["open", "onOpenChange"],
+  open: ["open", "onOpenChange"],
+});
+
+const SHEET_STRIP = ["style"] as const;
 
 function stripOwnedAttrs(attrs: Record<string, unknown>, owned: readonly string[]): Record<string, unknown> {
   const host: Record<string, unknown> = {};
@@ -36,6 +42,7 @@ export const Sheet = defineComponent({
   name: "Sheet",
   inheritAttrs: false,
   props: {
+    ...schema.props,
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     modal: { type: Boolean, required: false, default: true },
@@ -56,8 +63,9 @@ export const Sheet = defineComponent({
     reducedMotion: { type: Boolean, required: false, default: undefined },
     controller: { type: Object, required: false },
   },
+  emits: schema.emits,
   setup(props, { attrs, slots, expose }) {
-    const handle = usePrimitive(sheetPrimitive, () => {
+    const handle = usePrimitive(sheetPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {
         modal: props.modal ?? true,
         dismissible: props.dismissible ?? true,
@@ -77,11 +85,8 @@ export const Sheet = defineComponent({
       if (props.dismissDistance !== undefined) options["dismissDistance"] = props.dismissDistance;
       if (props.flickVelocity !== undefined) options["flickVelocity"] = props.flickVelocity;
       if (props.reducedMotion !== undefined) options["reducedMotion"] = props.reducedMotion;
-      if (attrs["onOpenChange"] !== undefined) options["onOpenChange"] = attrs["onOpenChange"];
-      if (attrs["onDismiss"] !== undefined) options["onDismiss"] = attrs["onDismiss"];
-      if (attrs["onDetentChange"] !== undefined) options["onDetentChange"] = attrs["onDetentChange"];
       return options;
-    });
+    }));
 
     const api = handle.api as unknown as PrimitiveSheetApi;
     const controller = props.controller as { api?: PrimitiveSheetApi } | undefined;
