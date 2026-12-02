@@ -1458,10 +1458,19 @@ export type {
 
 export {
   flattenTree,
+  toggleTreeId,
+  treeAncestorIds,
+  treeBranchIds,
+  treeFromPaths,
+  treeOpenedIds,
+  treeSelectionIds,
+  treeSelectStep,
 } from "./primitives/tree-logic";
 export type {
   TreeItem,
   TreeRow,
+  TreeSelectionMode,
+  TreeSelectStep,
 } from "./primitives/tree-logic";
 
 
