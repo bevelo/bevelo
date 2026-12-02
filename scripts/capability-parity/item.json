@@ -1,0 +1,22 @@
+{
+  "capabilities": {
+    "fullSwipe": {
+      "react": [
+        "onFullSwipe"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": [
+        "controller"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}
