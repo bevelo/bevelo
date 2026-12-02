@@ -258,6 +258,7 @@ interface TabsScope {
   /** Absent when the host passes `items`: the parts then name items, they do not make them. */
   readonly registerTab: RegisterEntry<PrimitiveTabsItem> | undefined;
   readonly registerPanel: RegisterEntry<CollectionEntry>;
+  readonly mountAllPanels: boolean;
 }
 
 const TabsScopeContext = createContext<TabsScope | null>(null);
@@ -346,6 +347,7 @@ function TabsComposition(props: ComposedTabsProps): ReactElement {
         items,
         registerTab: hostItems === undefined ? tabs.register : undefined,
         registerPanel: panels.register,
+        mountAllPanels: props.mountAllPanels !== false,
       },
     },
     children,
@@ -469,11 +471,11 @@ function TabPart(props: {
  * composed panel for another tab is refused with a message that says so.
  */
 export function TabsPanel({ value, children, ...props }: TabsNamedPartProps): ReactNode {
-  const { handle, items, registerPanel } = useTabsScope("TabsPanel");
+  const { handle, items, registerPanel, mountAllPanels } = useTabsScope("TabsPanel");
   useCollectionItem(value === undefined ? undefined : registerPanel, { value: value ?? "" });
   // Its tab may still be registering; the root reports a panel no tab names.
   if (value !== undefined && !items.some((item) => item.value === value)) return null;
-  return createElement(PanelPart, { handle, items, value, children, props });
+  return createElement(PanelPart, { handle, items, value, children, props, mountAllPanels });
 }
 
 function PanelPart({
@@ -482,7 +484,9 @@ function PanelPart({
   value,
   children,
   props,
+  mountAllPanels,
 }: {
+  readonly mountAllPanels: boolean;
   readonly handle: TabsHandle;
   readonly items: readonly PrimitiveTabsItem[];
   readonly value: string | undefined;
@@ -491,6 +495,8 @@ function PanelPart({
 }): ReactNode {
   const index = itemIndex("TabsPanel", items, value);
   if (handle.part("panel", { index }) === undefined) {
+    // The primitive has not taken a just-registered tab yet; it renders again when it has.
+    if (mountAllPanels) return null;
     throw new Error(
       "<TabsPanel" +
         ' value="' +
