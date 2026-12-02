@@ -138,7 +138,9 @@ describe("compound Autocomplete", () => {
   it("moves through suggestions with arrows and commits with Enter", () => {
     const onChange = vi.fn();
     const onHighlight = vi.fn();
-    const view = render(<City onChange={onChange} onHighlight={onHighlight} disabledCity="Bern" />);
+    const view = render(
+      <City loop onChange={onChange} onHighlight={onHighlight} disabledCity="Bern" />,
+    );
     const field = input(view.container);
     const open = press(field, "ArrowDown");
     expect(open.defaultPrevented).toBe(true);
@@ -158,8 +160,8 @@ describe("compound Autocomplete", () => {
     expect(field.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("stops at the last suggestion when loop is off", () => {
-    const view = render(<City loop={false} defaultOpen />);
+  it("stops at either end by default, like the primitive", () => {
+    const view = render(<City defaultOpen />);
     const field = input(view.container);
     press(field, "ArrowUp");
     expect(highlighted(view.container)).toBe("Lisbon");

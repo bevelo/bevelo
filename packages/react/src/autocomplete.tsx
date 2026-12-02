@@ -271,7 +271,7 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
     status: statusProp,
     open: openProp,
     defaultOpen = false,
-    loop = true,
+    loop = false,
     openOnFocus = false,
     submitOnSelect = false,
     onSubmit,
