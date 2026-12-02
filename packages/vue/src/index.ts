@@ -46,8 +46,22 @@ export { Checkbox } from "./checkbox";
 export type { CheckboxProps } from "./checkbox";
 export { Collapsible } from "./collapsible";
 export type { CollapsibleProps } from "./collapsible";
-export { ColorPicker } from "./color-picker";
-export type { ColorPickerProps } from "./color-picker";
+export {
+  ColorPicker,
+  ColorPickerAlphaThumb,
+  ColorPickerArea,
+  ColorPickerAreaCanvas,
+  ColorPickerAreaThumb,
+  ColorPickerChannelInput,
+  ColorPickerEyeDropper,
+  ColorPickerInput,
+  ColorPickerSlider,
+  ColorPickerSliderThumb,
+  ColorPickerSwatch,
+  ColorPickerSwatchItem,
+  ColorPickerSwatches,
+} from "./color-picker";
+export type { ColorPickerApi, ColorPickerProps } from "./color-picker";
 export { Combobox } from "./combobox";
 export type { ComboboxProps } from "./combobox";
 export { Command } from "./command";
