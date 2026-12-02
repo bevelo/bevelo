@@ -1,0 +1,25 @@
+{
+  "capabilities": {
+    "value-label": {
+      "react": ["format", "locale", "getValueLabel"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "parts": {
+      "react": ["MeterLabel", "MeterTrack", "MeterIndicator", "MeterValue"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": "The element composes label, track and bar in light DOM itself and has no render-function children to hand part state to; every part carries data-part/data-slot for styling, the bar carries data-percent, and the announced text comes from format/getValueLabel (capability(meter.value-label))."
+    },
+    "id": {
+      "react": ["id"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

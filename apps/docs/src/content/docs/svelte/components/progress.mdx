@@ -33,6 +33,25 @@ Use indeterminate for work that cannot say how far along it is (a search, a sync
 <ComponentExample name="progress/clamped"
   caption={"A host that reports 140% of the range gets a full bar: the value is clamped to max for both the announced number and the percentage, so the bar never overflows."} />
 
+## Formatting the value
+
+`format` (Intl number options, or a function), `locale` and `getValueLabel(value, { min, max, formatted, percent })` produce the value text: the root's `aria-valuetext` and the readout's text. `valueText` still wins over all three, and `locale` alone changes nothing: the default text is the rounded percentage.
+
+```svelte
+<Progress value={120} max={250} format={{ style: "unit", unit: "gigabyte" }} />
+<Progress value={3} max={12} getValueLabel={(value, details) => `${value} of ${details.max} files`} />
+```
+
+<ComponentExample name="progress/format"
+  caption={"Units, a percentage, a host formatter and a locale shape the text each progress reads out."} />
+
+## Composing the parts
+
+With `children` the root renders only them, and `ProgressLabel`, `ProgressTrack`, `ProgressIndicator` and `ProgressValue` place the pieces. `ProgressIndicator` is sized from the value's share; `ProgressValue` shows the value text, or its `children` snippet renders the part state (`value`, `min`, `max`, `percent`, `text`, `status`).
+
+<ComponentExample name="progress/render"
+  caption={"The readout and the indicator rendered from the part state."} />
+
 ## Keyboard
 
 <ComponentTable component="progress" />

@@ -1,0 +1,25 @@
+{
+  "capabilities": {
+    "value-label": {
+      "react": ["format", "locale", "getValueLabel"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "parts": {
+      "react": ["ProgressLabel", "ProgressTrack", "ProgressIndicator", "ProgressValue"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": "The element composes label, track, bar and readout in light DOM itself and has no render-function children to hand part state to; every part carries data-part/data-slot for styling, the bar carries data-percent, and the readout's text comes from format/getValueLabel (capability(progress.value-label))."
+    },
+    "id": {
+      "react": ["id"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

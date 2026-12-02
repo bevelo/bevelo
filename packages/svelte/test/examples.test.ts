@@ -78,6 +78,8 @@ import ListboxBasic from "../../../examples/components/listbox/svelte/basic.svel
 import MenuBasic from "../../../examples/components/menu/svelte/basic.svelte";
 import MenubarBasic from "../../../examples/components/menubar/svelte/basic.svelte";
 import MeterBasic from "../../../examples/components/meter/svelte/basic.svelte";
+import MeterRender from "../../../examples/components/meter/svelte/render.svelte";
+import MeterFormat from "../../../examples/components/meter/svelte/format.svelte";
 import MeterOutOfRange from "../../../examples/components/meter/svelte/out-of-range.svelte";
 import MeterThresholds from "../../../examples/components/meter/svelte/thresholds.svelte";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/svelte/basic.svelte";
@@ -105,6 +107,8 @@ import PopoverDisabled from "../../../examples/components/popover/svelte/disable
 import PopoverPlacement from "../../../examples/components/popover/svelte/placement.svelte";
 import PopoverModal from "../../../examples/components/popover/svelte/modal.svelte";
 import ProgressBasic from "../../../examples/components/progress/svelte/basic.svelte";
+import ProgressRender from "../../../examples/components/progress/svelte/render.svelte";
+import ProgressFormat from "../../../examples/components/progress/svelte/format.svelte";
 import ProgressClamped from "../../../examples/components/progress/svelte/clamped.svelte";
 import ProgressRange from "../../../examples/components/progress/svelte/range.svelte";
 import ProgressZero from "../../../examples/components/progress/svelte/zero.svelte";
@@ -276,6 +280,8 @@ const EXAMPLES = [
   ["menu/basic", MenuBasic],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
+  ["meter/render", MeterRender],
+  ["meter/format", MeterFormat],
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
@@ -303,6 +309,8 @@ const EXAMPLES = [
   ["popover/placement", PopoverPlacement],
   ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
+  ["progress/render", ProgressRender],
+  ["progress/format", ProgressFormat],
   ["progress/clamped", ProgressClamped],
   ["progress/range", ProgressRange],
   ["progress/zero", ProgressZero],
@@ -410,7 +418,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(195);
+    expect(EXAMPLES).toHaveLength(197);
   });
 
   for (const [name, Example] of EXAMPLES) {

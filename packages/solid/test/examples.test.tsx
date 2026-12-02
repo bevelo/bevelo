@@ -79,6 +79,8 @@ import { Example as ListboxBasic } from "../../../examples/components/listbox/so
 import { Example as MenuBasic } from "../../../examples/components/menu/solid/basic";
 import { Example as MenubarBasic } from "../../../examples/components/menubar/solid/basic";
 import { Example as MeterBasic } from "../../../examples/components/meter/solid/basic";
+import { Example as MeterRender } from "../../../examples/components/meter/solid/render";
+import { Example as MeterFormat } from "../../../examples/components/meter/solid/format";
 import { Example as MeterOutOfRange } from "../../../examples/components/meter/solid/out-of-range";
 import { Example as MeterThresholds } from "../../../examples/components/meter/solid/thresholds";
 import { Example as NavigationMenuBasic } from "../../../examples/components/navigation-menu/solid/basic";
@@ -106,6 +108,8 @@ import { Example as PopoverDisabled } from "../../../examples/components/popover
 import { Example as PopoverPlacement } from "../../../examples/components/popover/solid/placement";
 import { Example as PopoverModal } from "../../../examples/components/popover/solid/modal";
 import { Example as ProgressBasic } from "../../../examples/components/progress/solid/basic";
+import { Example as ProgressRender } from "../../../examples/components/progress/solid/render";
+import { Example as ProgressFormat } from "../../../examples/components/progress/solid/format";
 import { Example as ProgressClamped } from "../../../examples/components/progress/solid/clamped";
 import { Example as ProgressRange } from "../../../examples/components/progress/solid/range";
 import { Example as ProgressZero } from "../../../examples/components/progress/solid/zero";
@@ -277,6 +281,8 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["menu/basic", MenuBasic],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
+  ["meter/render", MeterRender],
+  ["meter/format", MeterFormat],
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
@@ -304,6 +310,8 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["popover/placement", PopoverPlacement],
   ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
+  ["progress/render", ProgressRender],
+  ["progress/format", ProgressFormat],
   ["progress/clamped", ProgressClamped],
   ["progress/range", ProgressRange],
   ["progress/zero", ProgressZero],
@@ -426,7 +434,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(195);
+    expect(EXAMPLES).toHaveLength(197);
   });
 
   for (const [name, Example] of EXAMPLES) {

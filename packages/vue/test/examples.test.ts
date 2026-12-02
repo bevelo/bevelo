@@ -79,6 +79,8 @@ import ListboxBasic from "../../../examples/components/listbox/vue/basic.vue";
 import MenuBasic from "../../../examples/components/menu/vue/basic.vue";
 import MenubarBasic from "../../../examples/components/menubar/vue/basic.vue";
 import MeterBasic from "../../../examples/components/meter/vue/basic.vue";
+import MeterRender from "../../../examples/components/meter/vue/render.vue";
+import MeterFormat from "../../../examples/components/meter/vue/format.vue";
 import MeterOutOfRange from "../../../examples/components/meter/vue/out-of-range.vue";
 import MeterThresholds from "../../../examples/components/meter/vue/thresholds.vue";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/vue/basic.vue";
@@ -106,6 +108,8 @@ import PopoverDisabled from "../../../examples/components/popover/vue/disabled.v
 import PopoverPlacement from "../../../examples/components/popover/vue/placement.vue";
 import PopoverModal from "../../../examples/components/popover/vue/modal.vue";
 import ProgressBasic from "../../../examples/components/progress/vue/basic.vue";
+import ProgressRender from "../../../examples/components/progress/vue/render.vue";
+import ProgressFormat from "../../../examples/components/progress/vue/format.vue";
 import ProgressClamped from "../../../examples/components/progress/vue/clamped.vue";
 import ProgressRange from "../../../examples/components/progress/vue/range.vue";
 import ProgressZero from "../../../examples/components/progress/vue/zero.vue";
@@ -277,6 +281,8 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["menu/basic", MenuBasic],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
+  ["meter/render", MeterRender],
+  ["meter/format", MeterFormat],
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
@@ -304,6 +310,8 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["popover/placement", PopoverPlacement],
   ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
+  ["progress/render", ProgressRender],
+  ["progress/format", ProgressFormat],
   ["progress/clamped", ProgressClamped],
   ["progress/range", ProgressRange],
   ["progress/zero", ProgressZero],
@@ -411,7 +419,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(195);
+    expect(EXAMPLES).toHaveLength(197);
   });
 
   for (const [name, Example] of EXAMPLES) {

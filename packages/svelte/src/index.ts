@@ -92,7 +92,11 @@ export {
 } from "./mention-menu.svelte";
 export { default as Menu, type MenuProps } from "./menu.svelte";
 export { default as Menubar, type MenubarItemState, type MenubarProps } from "./menubar.svelte";
-export { default as Meter, type MeterProps } from "./meter.svelte";
+export { default as Meter, type MeterPartState, type MeterProps } from "./meter.svelte";
+export { default as MeterLabel } from "./gauge-label.svelte";
+export { default as MeterTrack } from "./gauge-track.svelte";
+export { default as MeterIndicator } from "./gauge-indicator.svelte";
+export { default as MeterValue } from "./gauge-value.svelte";
 export { default as NativeSelect, type NativeSelectProps } from "./native-select.svelte";
 export {
   default as NavigationMenu,
@@ -109,7 +113,11 @@ export {
 export { default as PasswordInput, type PasswordInputProps } from "./password-input.svelte";
 export { Preferences, usePreference } from "./preferences.js";
 export { default as Popover, type PopoverProps } from "./popover.svelte";
-export { default as Progress, type ProgressProps } from "./progress.svelte";
+export { default as Progress, type ProgressPartState, type ProgressProps } from "./progress.svelte";
+export { default as ProgressLabel } from "./gauge-label.svelte";
+export { default as ProgressTrack } from "./gauge-track.svelte";
+export { default as ProgressIndicator } from "./gauge-indicator.svelte";
+export { default as ProgressValue } from "./gauge-value.svelte";
 export { default as Radio, type RadioProps } from "./radio.svelte";
 export { default as Rating, type RatingStarView, type RatingProps } from "./rating.svelte";
 export {
