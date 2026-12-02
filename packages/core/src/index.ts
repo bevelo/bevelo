@@ -1510,6 +1510,24 @@ export {
 
 export {
   defaultOptionFilter,
+  comboboxMatcher,
+  comboboxValueList,
+  comboboxMatchSegments,
+  comboboxValueText,
+  comboboxSelectAllState,
+  comboboxLimitReached,
+  comboboxStep,
+} from "./primitives/combobox-logic";
+export type {
+  ComboboxEntry,
+  ComboboxMatch,
+  ComboboxFilterSpec,
+  ComboboxMatchSegment,
+  ComboboxSnapshot,
+  ComboboxPolicy,
+  ComboboxReport,
+  ComboboxCommand,
+  ComboboxStep,
 } from "./primitives/combobox-logic";
 
 export {
