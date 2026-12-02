@@ -418,7 +418,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(197);
+    expect(EXAMPLES).toHaveLength(200);
   });
 
   for (const [name, Example] of EXAMPLES) {
