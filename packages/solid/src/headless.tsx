@@ -345,6 +345,8 @@ export interface PartOptions {
   readonly tag?: string | undefined;
   /** Render under core's layerRoot() instead of where the host places it. */
   readonly portal?: boolean | undefined;
+  /** Where a portalled part renders; the layer root when left out. */
+  readonly portalTarget?: HTMLElement | undefined;
 }
 
 const PART_INTERNALS = new Set([
@@ -730,7 +732,7 @@ export function usePart<State = Record<string, unknown>>(
   const readPart = (): PrimitivePart | undefined => handle.part(name, address());
   const tag = (): string => readOptions().tag ?? readPart()?.tag ?? "div";
   const portalled = (): boolean => readOptions().portal ?? isPortalPart(readPart());
-  const mountTarget = (): HTMLElement => layerRoot();
+  const mountTarget = (): HTMLElement => readOptions().portalTarget ?? layerRoot();
 
   const merge = createPropMerger();
 

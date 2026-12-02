@@ -26,6 +26,8 @@ import type {
 import { usePart, usePrimitive } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { descriptionChannel } from "./description-content";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 
 /**
  * The root part's state, as a render function sees it. Not exported: the
@@ -63,6 +65,12 @@ export interface HoverCardProps {
   children?: JSX.Element | readonly Child[];
   /** Reported whenever the open value changes. */
   onOpenChange?: (open: boolean) => void;
+  /** Receives the card's api (`show`, `hide`, `close`, ...) while mounted. */
+  controller?: Controller<PrimitiveHoverCardApi>;
+  /** Where the card is portalled; the layer root when left out. */
+  container?: HTMLElement | (() => HTMLElement | undefined);
+  /** Whether the device can hover; defaults to the platform probe. */
+  canHover?: () => boolean;
   /** The clock the delays run on. Defaults to setTimeout. */
   schedule?: Schedule;
   /** Solid's class spelling. */
@@ -77,7 +85,7 @@ export interface HoverCardProps {
 }
 
 /** The names the wrapper owns: everything else is an element prop. */
-const OWNED = ["open", "defaultOpen", "openDelay", "closeDelay", "anchor", "placement", "label", "onOpenChange", "schedule", "ref"] as const;
+const OWNED = ["open", "defaultOpen", "openDelay", "closeDelay", "anchor", "placement", "label", "onOpenChange", "schedule", "controller", "container", "canHover", "ref"] as const;
 
 /** Where the panel sits before the engine writes a transform. */
 const BASE_STYLE = { position: "fixed", left: "0", top: "0" } as const;
@@ -95,11 +103,13 @@ export function HoverCard(props: HoverCardProps): JSX.Element {
       ...(props.schedule === undefined ? {} : { schedule: props.schedule }),
       ...(props.anchor === undefined ? {} : { anchor: props.anchor }),
       placement: props.placement ?? "bottom",
-      canHover: hoverCapability,
+      canHover: props.canHover ?? hoverCapability,
     }),
   );
 
   const api = handle.api;
+  useControllerAttach(props.controller, api);
+  const target = typeof props.container === "function" ? props.container() : props.container;
   // One read of the host's children, memoised: reading `props.children` creates
   // the host's child components, so the shape check and the panel must share one
   // value rather than each read it.
@@ -126,5 +136,10 @@ export function HoverCard(props: HoverCardProps): JSX.Element {
     // The card keeps its content while it fades and drops it while closed.
     // `showing` is the primitive's answer, read reactively.
     children: (handle.state() as unknown as HoverCardPartState).showing ? content() : null,
-  }));
+  }), undefined, target === undefined ? undefined : { portal: true, portalTarget: target });
+}
+
+/** A controller for a `HoverCard`: its `show()`, `hide()` and `close()`, once it is mounted. */
+export function createHoverCardController(): Controller<PrimitiveHoverCardApi> {
+  return createController<PrimitiveHoverCardApi>();
 }

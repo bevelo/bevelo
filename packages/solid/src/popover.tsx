@@ -36,6 +36,8 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender, PartOptions } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { descriptionChannel } from "./description-content";
+import { createOverlayController, overlayContent, useOverlay } from "./overlay-controller";
+import type { OverlayChildren, OverlayController } from "./overlay-controller";
 
 /** The panel's part state, as a render function sees it. */
 interface PopoverPartState {
@@ -70,10 +72,16 @@ export interface PopoverProps {
   label?: string;
   /** The anchor element; read again on every reposition. */
   anchor?: () => Element | undefined;
-  /** The panel content: descriptions, or Solid nodes for the content slot. */
-  children?: JSX.Element | readonly Child[];
+  /** The panel content: descriptions, Solid nodes for the content slot, or a function of `{ payload, close }`. */
+  children?: OverlayChildren<readonly Child[]>;
   /** Reported whenever the open value changes. */
   onOpenChange?: (open: boolean) => void;
+  /** Opens the panel from detached triggers; it follows whichever trigger opened it. */
+  controller?: OverlayController<any, any>;
+  /** Reported whenever a trigger or `open()` changes the payload the content renders. */
+  onPayloadChange?: (payload: unknown) => void;
+  /** Where the panel is portalled; the layer root when left out. */
+  container?: HTMLElement | (() => HTMLElement | undefined);
   /** Solid's class spelling. */
   class?: string;
   /** The React spelling, accepted for hosts porting a wrapper. */
@@ -98,13 +106,35 @@ const OWNED = [
   "label",
   "anchor",
   "onOpenChange",
+  "controller",
+  "onPayloadChange",
+  "container",
   "ref",
 ] as const;
 
 /** Where the panel sits before the engine writes a transform. */
 const BASE_STYLE = { position: "fixed", left: "0", top: "0" } as const;
 
+/**
+ * A controller for `Popover`'s `controller` prop and its `overlayTrigger`
+ * triggers: the panel follows whichever trigger opened it, and a children
+ * function receives that trigger's `{ payload, close }`.
+ */
+export const createPopoverController = createOverlayController;
+
 export function Popover(props: PopoverProps): JSX.Element {
+  const overlay = useOverlay(props.controller, {
+    isOpen: () => api.isOpen(),
+    request: (open) => {
+      if (open) api.open();
+      else api.close();
+    },
+    payloadChanged: (payload) => props.onPayloadChange?.(payload),
+  });
+  const anchor = (): (() => Element | undefined) | undefined =>
+    props.controller === undefined
+      ? props.anchor
+      : () => overlay.anchor() ?? props.anchor?.() ?? undefined;
   const handle = usePrimitive(
     popoverPrimitive,
     () => ({
@@ -115,16 +145,20 @@ export function Popover(props: PopoverProps): JSX.Element {
       placement: props.placement ?? "bottom",
       offset: props.offset ?? 8,
       label: props.label ?? "",
-      ...(props.anchor === undefined ? {} : { anchor: props.anchor }),
-      ...(props.onOpenChange === undefined ? {} : { onOpenChange: props.onOpenChange }),
+      ...(anchor() === undefined ? {} : { anchor: anchor() }),
+      onOpenChange: (open: boolean) => {
+        props.onOpenChange?.(open);
+        overlay.connection.report(open);
+      },
     }),
   );
 
-  const api = handle.api;
+  const api: PrimitivePopoverApi = handle.api;
+  overlay.connection.attach();
   // One read of the host's children, memoised: reading `props.children` creates
   // the host's child components, so the shape check and the panel must share
   // one value rather than each read it.
-  const children = createMemo(() => props.children);
+  const children = createMemo(() => overlayContent(props.children, overlay.scope()));
   const description = createMemo(() => descriptionChannel(children()));
   const solidContent = createMemo(() =>
     description() === undefined ? (children() as JSX.Element) : null,
@@ -138,7 +172,8 @@ export function Popover(props: PopoverProps): JSX.Element {
   ));
   const panelSlot = createMemo(() => <div data-slot="panel-content" />);
 
-  const partOptions: PartOptions = { portal: true };
+  const target = typeof props.container === "function" ? props.container() : props.container;
+  const partOptions: PartOptions = target === undefined ? { portal: true } : { portal: true, portalTarget: target };
   const childrenView = createMemo(() => [
     contentSlot(),
     // The description channel renders after the slot, and only while the panel

@@ -40,7 +40,7 @@ export { DateInput } from "./date-input";
 export type { DateInputProps } from "./date-input";
 export { DatePicker } from "./date-picker";
 export type { DatePickerProps } from "./date-picker";
-export { Dialog } from "./dialog";
+export { Dialog, createDialogController } from "./dialog";
 export type { DialogProps } from "./dialog";
 export { Drawer, createDrawerController } from "./drawer";
 export type { DrawerProps } from "./drawer";
@@ -48,7 +48,7 @@ export { Field } from "./field";
 export type { FieldProps } from "./field";
 export { FileInput } from "./file-input";
 export type { FileInputProps } from "./file-input";
-export { HoverCard } from "./hover-card";
+export { HoverCard, createHoverCardController } from "./hover-card";
 export type { HoverCardProps } from "./hover-card";
 export { ImageCropper } from "./image-cropper";
 export type { ImageCropperProps } from "./image-cropper";
@@ -77,7 +77,7 @@ export type { PaginationProps } from "./pagination";
 export { PasswordInput } from "./password-input";
 export type { PasswordInputProps } from "./password-input";
 export { Preferences, usePreference } from "./preferences";
-export { Popover } from "./popover";
+export { Popover, createPopoverController } from "./popover";
 export type { PopoverProps } from "./popover";
 export { Progress } from "./progress";
 export type { ProgressProps } from "./progress";
@@ -146,8 +146,17 @@ export { TimeInput } from "./time-input";
 export type { TimeInputProps } from "./time-input";
 export { Timeline } from "./timeline";
 export type { TimelineProps } from "./timeline";
-export { Toast } from "./toast";
-export type { ToastProps } from "./toast";
+export {
+  Toast,
+  ToastRegion,
+  ToastTitle,
+  ToastDescription,
+  ToastClose,
+  ToastAction,
+  createToaster,
+  createToastController,
+} from "./toast";
+export type { ToastProps, ToastRegionProps, Toaster, ToasterItem } from "./toast";
 export { ToggleGroup } from "./toggle-group";
 export type { ToggleGroupProps } from "./toggle-group";
 export { Toggle } from "./toggle";
@@ -156,7 +165,9 @@ export { TokenInput } from "./token-input";
 export type { TokenInputProps } from "./token-input";
 export { Toolbar, createToolbarController } from "./toolbar";
 export type { ToolbarProps } from "./toolbar";
-export { Tooltip } from "./tooltip";
+export { Tooltip, createTooltipController } from "./tooltip";
+export { createOverlayController, overlayTrigger } from "./overlay-controller";
+export type { OverlayController, OverlayScope, OverlayTriggerOptions } from "./overlay-controller";
 export type { TooltipProps } from "./tooltip";
 export { TreeGrid } from "./tree-grid";
 export type { TreeGridProps } from "./tree-grid";

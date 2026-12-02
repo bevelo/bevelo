@@ -23,7 +23,7 @@
 //
 // @stable — follows semver.
 
-import { For } from "solid-js";
+import { For, Show, createContext, createSignal, onCleanup, splitProps, untrack, useContext } from "solid-js";
 import type { JSX } from "solid-js";
 import { toastPrimitive, toastStatusGlyph } from "@bevelo/core/primitives/toast";
 import type {
@@ -34,6 +34,10 @@ import type {
   ToastPosition,
   ToastSchedule,
 } from "@bevelo/core/primitives/toast";
+import { createToaster } from "@bevelo/core/primitives/toast";
+import type { Toaster, ToasterItem } from "@bevelo/core/primitives/toast";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
@@ -81,6 +85,8 @@ export interface ToastProps {
   style?: JSX.CSSProperties | string;
   /** Replace the region's element. It receives the part's props and state. */
   render?: HeadlessPartRender<ToastRegionState>;
+  /** Receives the region's api (`dismiss`, `settle`, the pause verbs) while mounted. */
+  controller?: Controller<PrimitiveToastApi>;
   /** Solid's ref channel: the api plus the region element, once it exists. */
   ref?: (handle: ToastHandle | null) => void;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
@@ -97,6 +103,7 @@ const OWNED = [
   "onAction",
   "schedule",
   "now",
+  "controller",
   "ref",
 ] as const;
 
@@ -116,6 +123,7 @@ export function Toast(props: ToastProps): JSX.Element {
   );
 
   const api = handle.api;
+  useControllerAttach(props.controller, api);
   const state = (): ToastRegionState => handle.state() as unknown as ToastRegionState;
   const items = (): readonly PrimitiveToastItem[] => state().items ?? [];
   const ids = (): string[] => items().map((item) => item.id);
@@ -269,5 +277,214 @@ function ToastItem(props: {
     }),
     undefined,
     address,
+  );
+}
+
+/** A controller for a `Toast`: its api, once the region is mounted. */
+export function createToastController(): Controller<PrimitiveToastApi> {
+  return createController<PrimitiveToastApi>();
+}
+
+export { createToaster };
+export type { Toaster, ToasterItem };
+
+interface ToastItemScope {
+  readonly item: () => ToasterItem;
+  readonly toaster: Toaster;
+}
+
+const ToastItemContext = createContext<ToastItemScope>();
+
+export interface ToastRegionProps extends Omit<ToastProps, "messages"> {
+  /** The store the region renders. */
+  toaster: Toaster;
+  /** With `align`, an alternative to `position`. */
+  side?: "top" | "bottom" | "left" | "right";
+  align?: "start" | "center" | "end";
+  /** How many of the newest messages a function-rendered region shows. */
+  maxVisible?: number;
+  /** Renders each message itself; `ToastTitle`, `ToastAction` and the other parts read the message they sit in. */
+  children?: (item: ToasterItem) => JSX.Element;
+}
+
+function regionPosition(props: ToastRegionProps): ToastPosition {
+  if (props.position !== undefined) return props.position;
+  const { side, align } = props;
+  if (side === "top" || side === "bottom") {
+    return `${side}-${align === "start" ? "left" : align === "end" ? "right" : "center"}`;
+  }
+  if (side === "left" || side === "right") return `bottom-${side}`;
+  return "bottom-right";
+}
+
+/**
+ * Renders a toaster. Without children it is a `Toast` fed by the toaster; with
+ * a children function, that function renders each message inside the region
+ * and the `Toast*` parts read the message.
+ */
+export function ToastRegion(props: ToastRegionProps): JSX.Element {
+  const [own, rest] = splitProps(props, ["toaster", "side", "align", "maxVisible", "children"]);
+  const [messages, setMessages] = createSignal(own.toaster.messages());
+  const [items, setItems] = createSignal(own.toaster.items());
+  onCleanup(
+    own.toaster.subscribe(() => {
+      setMessages(own.toaster.messages());
+      setItems(own.toaster.items());
+    }),
+  );
+  const visible = (): readonly ToasterItem[] =>
+    own.maxVisible !== undefined && own.maxVisible > 0 ? items().slice(-own.maxVisible) : items();
+  const render = own.children;
+  if (render === undefined) {
+    return (
+      <Toast
+        {...rest}
+        position={regionPosition(props)}
+        messages={messages()}
+        onDismiss={(id) => {
+          own.toaster.dismiss(id, "close-press");
+          rest.onDismiss?.(id);
+        }}
+        onAction={(id) => {
+          own.toaster.action(id);
+          rest.onAction?.(id);
+        }}
+      />
+    );
+  }
+  return (
+    <Show when={visible().length > 0}>
+      <div
+        role="region"
+        aria-label={rest.label ?? "Notifications"}
+        data-slot="toast-region"
+        data-part="root"
+        data-position={regionPosition(props)}
+        class={rest.class ?? rest.className}
+      >
+        <For each={visible().map((item) => item.id)}>
+          {(id) => {
+            const item = (): ToasterItem =>
+              items().find((entry) => entry.id === id) ?? ({ id, title: "", index: 0 } as ToasterItem);
+            // Read through, so the host's markup follows an update without re-rendering it.
+            const live = new Proxy({} as ToasterItem, { get: (_target, key) => item()[key as keyof ToasterItem] });
+            return (
+              <ToastItemContext.Provider value={{ item, toaster: own.toaster }}>
+                {untrack(() => render(live))}
+              </ToastItemContext.Provider>
+            );
+          }}
+        </For>
+      </div>
+    </Show>
+  );
+}
+
+type DivProps = JSX.HTMLAttributes<HTMLDivElement>;
+type ButtonProps = Omit<JSX.ButtonHTMLAttributes<HTMLButtonElement>, "type" | "onClick" | "children"> & {
+  onClick?: (event: MouseEvent) => void;
+};
+
+/** The message's title, inside a `ToastRegion` children function. */
+export function ToastTitle(props: DivProps): JSX.Element {
+  const scope = useContext(ToastItemContext);
+  const [own, rest] = splitProps(props, ["children"]);
+  return (
+    <div data-part="title" {...rest}>
+      {own.children ?? scope?.item().title}
+    </div>
+  );
+}
+
+/** The message's description, inside a `ToastRegion` children function; nothing when it has none. */
+export function ToastDescription(props: JSX.HTMLAttributes<HTMLParagraphElement>): JSX.Element {
+  const scope = useContext(ToastItemContext);
+  const [own, rest] = splitProps(props, ["children"]);
+  const text = (): JSX.Element => own.children ?? scope?.item().description;
+  return (
+    <Show when={text() !== undefined && text() !== null}>
+      <p data-part="description" {...rest}>
+        {text()}
+      </p>
+    </Show>
+  );
+}
+
+/** Dismisses the message it sits in, with reason `close-press`. */
+export function ToastClose(props: ButtonProps & { children?: JSX.Element }): JSX.Element {
+  const scope = useContext(ToastItemContext);
+  const [own, rest] = splitProps(props, ["children", "onClick"]);
+  return (
+    <button
+      type="button"
+      data-part="close"
+      {...rest}
+      onClick={(event) => {
+        own.onClick?.(event);
+        const current = scope?.item();
+        if (scope !== undefined && current !== undefined) scope.toaster.dismiss(current.id, "close-press");
+      }}
+    >
+      {own.children ?? "×"}
+    </button>
+  );
+}
+
+/**
+ * Runs the message's action (or `action`), then dismisses the message. A
+ * returned promise holds `data-pending` until it settles; a throw keeps the
+ * message and sets `data-error`. Children may be a function of `{ pending, error }`.
+ */
+export function ToastAction(
+  props: ButtonProps & {
+    action?: () => unknown;
+    children?: JSX.Element | ((state: { readonly pending: boolean; readonly error: unknown }) => JSX.Element);
+  },
+): JSX.Element {
+  const scope = useContext(ToastItemContext);
+  const [own, rest] = splitProps(props, ["children", "onClick", "action"]);
+  const [pending, setPending] = createSignal(false);
+  const [error, setError] = createSignal<unknown>(null);
+  const label = (): JSX.Element => {
+    const children = own.children;
+    if (typeof children === "function" && children.length === 1) {
+      return (children as (state: { pending: boolean; error: unknown }) => JSX.Element)({
+        pending: pending(),
+        error: error(),
+      });
+    }
+    return (children as JSX.Element | undefined) ?? scope?.item().action?.label;
+  };
+  return (
+    <Show when={scope === undefined || label() !== undefined}>
+      <button
+        type="button"
+        data-part="action"
+        data-pending={pending() ? "" : undefined}
+        data-error={error() === null ? undefined : ""}
+        {...rest}
+        onClick={async (event) => {
+          own.onClick?.(event);
+          const run = own.action ?? scope?.item().action?.onAction;
+          if (run === undefined) return;
+          setError(null);
+          try {
+            const result = run();
+            if (result instanceof Promise) {
+              setPending(true);
+              await result;
+              setPending(false);
+            }
+            const current = scope?.item();
+            if (scope !== undefined && current !== undefined) scope.toaster.dismiss(current.id, "action");
+          } catch (caught) {
+            setPending(false);
+            setError(() => caught);
+          }
+        }}
+      >
+        {label()}
+      </button>
+    </Show>
   );
 }
