@@ -233,3 +233,139 @@ describe("calendar capabilities", () => {
     expect(dayOf(element, "2026-10-20").textContent).toBe("[20]");
   });
 });
+
+describe("date picker capabilities", () => {
+  function picker(props: Record<string, unknown>, attributes: Record<string, string> = {}) {
+    const element = document.createElement("bevelo-date-picker") as unknown as Scripted;
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    Object.assign(element, props);
+    const seen: unknown[] = [];
+    element.addEventListener("bevelo-change", (event) => seen.push((event as CustomEvent).detail));
+    document.body.append(element);
+    flush();
+    return { element, seen };
+  }
+  const open = (element: Element): void => {
+    element.querySelector<HTMLElement>('[data-slot="date-picker-trigger"]')!.click();
+    flush();
+  };
+  const panel = () => [...document.querySelectorAll<HTMLElement>('[data-slot="date-picker-content"]')].at(-1) ?? null;
+  const press = (iso: string): void => click(panel()!.querySelector(`[data-date="${iso}"]`)!);
+
+  it("capability(date-picker.parts) renders the hint, heading and days through render properties", () => {
+    const { element, seen } = picker(
+      {
+        renderHint: ({ example }: { example: string }) => `Format: ${example}`,
+        renderHeading: ({ label }: { label: string }) => `Shown: ${label}`,
+        renderDay: (state: { selected: boolean; label: string }) => (state.selected ? `[${state.label}]` : state.label),
+      },
+      { "default-value": "2026-10-16" },
+    );
+    expect(element.querySelector('[data-part="hint"]')?.textContent).toBe("Format: MM/DD/YYYY");
+    open(element);
+    expect(panel()!.querySelector("h2")?.textContent).toBe("Shown: October 2026");
+    expect(panel()!.querySelector('[data-date="2026-10-16"]')?.textContent).toBe("[16]");
+    press("2026-10-20");
+    expect(seen.at(-1)).toEqual({ value: "2026-10-20", reason: "day-press" });
+  });
+
+  it("capability(date-picker.range) picks a range in two fields and submits both ends", () => {
+    const { element, seen } = picker({}, { mode: "range", "start-name": "in", "end-name": "out" });
+    const [start, end] = [...element.querySelectorAll<HTMLInputElement>('input[data-slot="date-picker-input"]')];
+    start!.value = "2026-10-12";
+    start!.dispatchEvent(new Event("input", { bubbles: true }));
+    start!.dispatchEvent(new FocusEvent("blur"));
+    flush();
+    expect(seen.at(-1)).toEqual({ value: ["2026-10-12"], reason: "input" });
+    open(element);
+    press("2026-10-15");
+    expect(seen.at(-1)).toEqual({ value: ["2026-10-12", "2026-10-15"], reason: "day-press" });
+    expect(element.querySelectorAll<HTMLInputElement>('input[data-slot="date-picker-input"]')[1]!.value).toBe("2026-10-15");
+    expect(end).toBeDefined();
+    expect(element.querySelector<HTMLInputElement>('input[name="in"]')?.value).toBe("2026-10-12");
+    expect(element.querySelector<HTMLInputElement>('input[name="out"]')?.value).toBe("2026-10-15");
+  });
+
+  it("capability(date-picker.unavailable) refuses unavailable days in the panel", () => {
+    const { element, seen } = picker({ unavailable: { weekday: [0, 6] } }, { "default-value": "2026-10-16" });
+    open(element);
+    expect(panel()!.querySelector('[data-date="2026-10-17"]')?.hasAttribute("data-unavailable")).toBe(true);
+    press("2026-10-17");
+    expect(seen).toEqual([]);
+  });
+
+  it("capability(date-picker.deselectable) clears the value on a second press of its day", () => {
+    const { element, seen } = picker({}, { "default-value": "2026-10-16", deselectable: "" });
+    open(element);
+    press("2026-10-16");
+    expect(seen.at(-1)).toEqual({ value: null, reason: "day-press" });
+  });
+
+  it("capability(date-picker.range-limits) refuses a range outside minDays/maxDays", () => {
+    const { element, seen } = picker({}, { mode: "range", "default-value": "2026-10-12", "min-days": "3" });
+    open(element);
+    press("2026-10-13");
+    expect(seen).toEqual([]);
+    press("2026-10-14");
+    expect(seen.at(-1)).toEqual({ value: ["2026-10-12", "2026-10-14"], reason: "day-press" });
+  });
+
+  it("capability(date-picker.close-on-select) keeps the panel open when close-on-select is false", () => {
+    const { element } = picker({}, { "default-value": "2026-10-16", "close-on-select": "false" });
+    open(element);
+    press("2026-10-20");
+    expect(panel()).not.toBeNull();
+  });
+
+  it("capability(date-picker.dismissible) closes on an outside press unless dismissible is false", () => {
+    const sticky = picker({}, { "default-value": "2026-10-16", dismissible: "false" });
+    open(sticky.element);
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    flush();
+    expect(panel()).not.toBeNull();
+    sticky.element.remove();
+    flush();
+    const closing = picker({}, { "default-value": "2026-10-16" });
+    open(closing.element);
+    expect(panel()).not.toBeNull();
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    flush();
+    expect(panel()).toBeNull();
+  });
+
+  it("capability(date-picker.months) shows two months and steps the panel", () => {
+    const { element } = picker({}, { "default-value": "2026-10-16", months: "2", "page-by": "page" });
+    open(element);
+    expect(panel()!.querySelector("h2")?.textContent).toBe("October 2026 – November 2026");
+    expect(panel()!.querySelector('[data-date="2026-11-20"]')).not.toBeNull();
+    click(panel()!.querySelector('[data-part="next"]')!);
+    expect(panel()!.querySelector("h2")?.textContent).toBe("December 2026 – January 2027");
+  });
+
+  it("capability(date-picker.formats) formats the panel heading and weekdays", () => {
+    const { element } = picker({}, { "default-value": "2026-10-16", "month-format": "short", "weekday-format": "narrow" });
+    open(element);
+    expect(panel()!.querySelector("h2")?.textContent).toBe("Oct 2026");
+    expect(panel()!.querySelector("abbr")?.textContent).toBe("S");
+  });
+
+  it("capability(date-picker.placement) positions the panel at the requested side and alignment", () => {
+    const { element } = picker({ defaultValue: { year: 2026, month: 10, day: 16 } }, { side: "bottom", align: "end" });
+    open(element);
+    expect(panel()?.getAttribute("data-placement")).toBe("bottom-end");
+  });
+
+  it("capability(date-picker.controller) sets the value, focuses and closes through the element's api", () => {
+    const { element, seen } = picker({}, { "default-value": "2026-10-16" });
+    const api = element.api as Record<string, (...args: unknown[]) => unknown>;
+    api.setValue!("2026-11-02");
+    flush();
+    expect(seen.at(-1)).toEqual({ value: "2026-11-02", reason: "imperative" });
+    api.open!();
+    flush();
+    expect(panel()).not.toBeNull();
+    api.close!();
+    flush();
+    expect(document.activeElement).toBe(element.querySelector("input"));
+  });
+});
