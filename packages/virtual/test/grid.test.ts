@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { createSizeIndex, gridCells, gridWindow } from "../src/index";
-import type { GridWindowOptions } from "../src/index";
+import { createSizeIndex, gridCells, gridWindow } from "../src/live/index";
+import type { GridWindowOptions } from "../src/live/index";
 
 function grid(overrides: Partial<GridWindowOptions> = {}): GridWindowOptions {
   return {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { DEFAULT_OVERSCAN, computeRange } from "../src/index";
-import type { RangeInput } from "../src/index";
+import { DEFAULT_OVERSCAN, computeRange } from "../src/live/index";
+import type { RangeInput } from "../src/live/index";
 
 function range(overrides: Partial<RangeInput> & Pick<RangeInput, "count" | "estimate">): RangeInput {
   const base: RangeInput = {

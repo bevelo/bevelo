@@ -622,7 +622,11 @@ importers:
         specifier: workspace:*
         version: link:../virtual
 
-  packages/virtual: {}
+  packages/virtual:
+    dependencies:
+      '@bevelo/runtime':
+        specifier: workspace:*
+        version: link:../runtime
 
   packages/vue:
     dependencies:

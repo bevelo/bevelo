@@ -4,8 +4,8 @@ import {
   keepMounted,
   normalizeIndices,
   withStickyIndices,
-} from "../src/index";
-import type { Range } from "../src/index";
+} from "../src/live/index";
+import type { Range } from "../src/live/index";
 
 const range = (start: number, end: number): Range => ({
   start,

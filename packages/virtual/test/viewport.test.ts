@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { observeViewport } from "../src/index";
-import type { Scheduler, ViewportFacts } from "../src/index";
+import { observeViewport } from "../src/live/index";
+import type { Scheduler } from "@bevelo/runtime";
+import type { ViewportFacts } from "../src/live/index";
 
 interface TestScheduler extends Scheduler {
   advance(ms: number): void;

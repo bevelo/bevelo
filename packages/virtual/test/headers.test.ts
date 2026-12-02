@@ -6,9 +6,9 @@ import {
   headerBand,
   stickyColumnOffsets,
   stickyTrailingColumnOffsets,
-} from "../src/headers";
-import { createSizeIndex } from "../src/measure";
-import type { HeaderRow } from "../src/headers";
+} from "../src/pure/headers";
+import { createSizeIndex } from "../src/pure/measure";
+import type { HeaderRow } from "../src/pure/headers";
 
 /** `[y, height]` pairs for the reported rows, easier to assert than whole objects. */
 function geometry(rows: readonly HeaderRow[]): Array<[number, number]> {
