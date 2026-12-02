@@ -10,9 +10,13 @@
 // registry and the overlay composition, and a host supplies its id policy and its element shape.
 // Nothing in it attaches a DOM listener; the host does, and calls `pointer` and `keyDown`.
 //
-// Three members touch the DOM: the bitmap export's default factory (`renderToBitmap`), and the SVG
-// context's default text measure and image encoder (`createSvgContext`, `renderToSvg`). Each does so
-// only when called — importing this module in a Node process with no DOM stays safe.
+// The surface module (`./surface`) is the camera, hit test, dirty-rect and backing-size maths the
+// engine is built on, plus the few functions that size a `<canvas>` element.
+//
+// Some members touch the DOM: the surface's element sizing, the bitmap export's default factory
+// (`renderToBitmap`), and the SVG context's default text measure and image encoder
+// (`createSvgContext`, `renderToSvg`). Each does so only when called — importing this module in a
+// Node process with no DOM stays safe.
 //
 // What is deliberately absent: any storage, any synchronisation, any frame loop, any history,
 // and any product vocabulary. A board is a host's idea; this package has never heard of one.
@@ -21,7 +25,6 @@
 // @experimental — the engine and the tool layer are new; the whole surface may change in any minor release.
 
 export type {
-  CanvasCamera,
   CanvasChange,
   CanvasDocument,
   CanvasEditableDocument,
@@ -29,7 +32,7 @@ export type {
   CanvasRenderer,
 } from "./types";
 
-export { orderAfter, orderBefore, orderBetween } from "./order";
+export { compareOrder, orderAfter, orderBefore, orderBetween } from "./order";
 
 export { createCanvasSession } from "./session";
 export type {
@@ -240,3 +243,6 @@ export { loadImageBitmap } from "./image";
 export type { LoadImageOptions } from "./image";
 
 export { canvasAgentTools } from "./agent";
+export type { CanvasAgentTool } from "./agent";
+
+export * from "./surface";

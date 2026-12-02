@@ -41,7 +41,6 @@
     "./error-state": "./src/primitives/error-state.ts",
     "./field": "./src/primitives/field.ts",
     "./file-input": "./src/primitives/file-input.ts",
-    "./foundation/canvas": "./src/foundation/canvas/index.ts",
     "./foundation/cells": "./src/foundation/cells.ts",
     "./foundation/color": "./src/foundation/color.ts",
     "./foundation/date": "./src/foundation/date/index.ts",
@@ -393,10 +392,6 @@
       "./file-input": {
         "types": "./dist/primitives/file-input.d.ts",
         "import": "./dist/primitives/file-input.js"
-      },
-      "./foundation/canvas": {
-        "types": "./dist/foundation/canvas/index.d.ts",
-        "import": "./dist/foundation/canvas/index.js"
       },
       "./foundation/cells": {
         "types": "./dist/foundation/cells.d.ts",

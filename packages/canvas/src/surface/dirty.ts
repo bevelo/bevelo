@@ -27,7 +27,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
-import type { Rect } from "../direct-manipulation/geometry";
+import type { Rect } from "@bevelo/runtime";
 
 /** What is waiting to be repainted. */
 export interface DirtyBatch {

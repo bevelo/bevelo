@@ -8,7 +8,7 @@
 //
 // @experimental — follows the tool layer; may change in any minor release.
 
-import type { Point, Rect } from "@bevelo/core";
+import type { Point, Rect } from "./surface";
 
 /** The eight handles: four corners and four edge midpoints. */
 export type ResizeHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";

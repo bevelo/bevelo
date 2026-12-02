@@ -20,7 +20,7 @@
 // @experimental — the thresholds are the spec's first reading and may be reversed by product.
 
 import { strokeBounds } from "../draw";
-import type { Point, Rect } from "@bevelo/core";
+import type { Point, Rect } from "../surface";
 import { SELECTION_COLOUR } from "../compose";
 import { NO_AREA, boxBetween, outset } from "../geometry";
 import type { CanvasPointerEvent, CanvasTool, ToolIntent, ToolView } from "../tool";

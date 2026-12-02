@@ -12,7 +12,7 @@
 // fixed set of fixtures, and the test says so. The random cases use a fixed seed.
 
 import { describe, expect, it } from "vite-plus/test";
-import type { Point, Rect } from "@bevelo/core";
+import type { Point, Rect } from "../src/surface";
 import {
   CONNECTOR_HIT_SLOP,
   CURVE_HANDLE_RATIO,

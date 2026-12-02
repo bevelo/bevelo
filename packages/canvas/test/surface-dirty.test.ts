@@ -9,7 +9,7 @@ import {
   markEverythingDirty,
   outwardRect,
   unionRect,
-} from "../../src/foundation/canvas";
+} from "../src/surface";
 
 const surface = { x: 0, y: 0, width: 100, height: 100 } as const;
 

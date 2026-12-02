@@ -8,12 +8,12 @@
 // travel, with the scale held.
 
 import type { CanvasTool } from "../tool";
-import type { CanvasCamera, CanvasElement } from "../types";
+import type { Camera, CanvasElement } from "../types";
 
 /** Creates a pan tool. */
 export function panTool<T extends CanvasElement>(): CanvasTool<T> {
   // The press point in CSS pixels, and the camera it started from. Null when no pan is on.
-  let origin: { readonly screen: { readonly x: number; readonly y: number }; readonly camera: CanvasCamera } | undefined;
+  let origin: { readonly screen: { readonly x: number; readonly y: number }; readonly camera: Camera } | undefined;
 
   return {
     id: "pan",

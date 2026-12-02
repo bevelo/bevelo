@@ -13,14 +13,14 @@
 //
 // @experimental — new surface; the signature may change in any minor release.
 
-import { MAX_BACKING_SIDE } from "@bevelo/core";
-import type { Rect } from "@bevelo/core";
+import { MAX_BACKING_SIDE } from "./surface";
+import type { Rect } from "./surface";
 import { unionPainted } from "./compose";
 import { outset } from "./geometry";
 import type { MeasureText } from "./draw";
 import { createSvgContext } from "./svg";
 import type { SvgContextOptions } from "./svg";
-import type { CanvasCamera, CanvasDocument, CanvasElement, CanvasRenderer } from "./types";
+import type { Camera, CanvasDocument, CanvasElement, CanvasRenderer } from "./types";
 
 /** The world rect the default bounds read over: the whole world, like the session's order window. */
 const WORLD: Rect = { x: -1e9, y: -1e9, width: 2e9, height: 2e9 };
@@ -69,7 +69,7 @@ export interface RenderedBitmap {
    * `bitmap = scale · world + offset`, with the offset placing the bounds' top-left corner at
    * the padding's edge. A bounds far from the world origin lands on the bitmap all the same.
    */
-  readonly camera: CanvasCamera;
+  readonly camera: Camera;
 }
 
 /**
@@ -93,7 +93,7 @@ interface ExportFrame {
   readonly padding: number;
   readonly width: number;
   readonly height: number;
-  readonly camera: CanvasCamera;
+  readonly camera: Camera;
 }
 
 /**
@@ -122,7 +122,7 @@ function exportFrame<T extends CanvasElement>(
   }
   const width = Math.ceil((bounds.width + padding * 2) * scale);
   const height = Math.ceil((bounds.height + padding * 2) * scale);
-  const camera: CanvasCamera = { scale, offset: { x: (padding - bounds.x) * scale, y: (padding - bounds.y) * scale } };
+  const camera: Camera = { scale, offset: { x: (padding - bounds.x) * scale, y: (padding - bounds.y) * scale } };
   return { bounds, padding, width, height, camera };
 }
 
@@ -214,7 +214,7 @@ export interface RenderedSvg {
   /** The SVG's height. */
   readonly height: number;
   /** The camera the renderer was given, as for {@link RenderedBitmap.camera}. */
-  readonly camera: CanvasCamera;
+  readonly camera: Camera;
 }
 
 /**

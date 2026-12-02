@@ -23,12 +23,12 @@
 //
 // @experimental — the peer shape follows `onPending`; the cursor and tag metrics are a first cut.
 
-import type { Point, Rect } from "@bevelo/core";
+import type { Point, Rect } from "./surface";
 import { unionPainted } from "./compose";
 import type { DraftFields } from "./draft";
 import { withField } from "./fields";
 import { NO_AREA, outset } from "./geometry";
-import type { CanvasCamera, CanvasDocument, CanvasElement, CanvasRenderer } from "./types";
+import type { Camera, CanvasDocument, CanvasElement, CanvasRenderer } from "./types";
 
 /**
  * A gesture in progress, by element id: the fields it has written so far.
@@ -65,7 +65,7 @@ export interface PresenceOptions<T extends CanvasElement> {
   /** The document a peer's selection and pending fields are read against: `session.document` for a session host. */
   readonly document: () => CanvasDocument<T>;
   /** The camera the engine paints with, so the claim can size screen-constant marks. */
-  readonly camera: () => CanvasCamera;
+  readonly camera: () => Camera;
   /** The clock `seen` is on. Defaults to `Date.now`. */
   readonly now?: () => number;
   /** How long a peer stays live after it was last seen. Defaults to {@link PRESENCE_EXPIRE_MS}. */
@@ -81,7 +81,7 @@ export interface PresenceOptions<T extends CanvasElement> {
 /** A presence layer: what to paint, and where it paints. */
 export interface PresenceLayer {
   /** Paints every live peer, in world units, under the camera transform the engine applied. */
-  draw(ctx: CanvasRenderingContext2D, camera: CanvasCamera): void;
+  draw(ctx: CanvasRenderingContext2D, camera: Camera): void;
   /** The world rect the live peers cover now. Zero-size when there is nothing to paint. */
   area(): Rect;
   /**
@@ -293,7 +293,7 @@ export function createPresenceLayer<T extends CanvasElement>(options: PresenceOp
     return unionPainted(marks().flatMap((mark) => reachOf(mark, scale)));
   };
 
-  const draw = (ctx: CanvasRenderingContext2D, camera: CanvasCamera): void => {
+  const draw = (ctx: CanvasRenderingContext2D, camera: Camera): void => {
     const scale = camera.scale;
     if (!(scale > 0) || !Number.isFinite(scale)) return;
     // Outlines and ghosts first, every cursor after: a cursor is never hidden under someone's box.

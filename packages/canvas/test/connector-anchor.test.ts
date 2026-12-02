@@ -8,7 +8,7 @@
 // an anchor changes and not again for the same value. The random cases use a fixed seed.
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Point, Rect } from "@bevelo/core";
+import type { Point, Rect } from "../src/surface";
 import {
   anchorPoint,
   connectorBounds,

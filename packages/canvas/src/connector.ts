@@ -33,8 +33,8 @@
 //
 // @experimental — the connector model is new; the shape may change in any minor release.
 
-import { intersectRects } from "@bevelo/core";
-import type { Point, Rect } from "@bevelo/core";
+import { intersectRects } from "./surface";
+import type { Point, Rect } from "./surface";
 import { orthogonalRoute, polylineCrosses, stubFor } from "./connector-avoid";
 import type { Heading, RoutePort } from "./connector-avoid";
 import type { CanvasElement } from "./types";

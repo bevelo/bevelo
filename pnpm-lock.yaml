@@ -439,9 +439,9 @@ importers:
 
   packages/canvas:
     dependencies:
-      '@bevelo/core':
+      '@bevelo/runtime':
         specifier: workspace:*
-        version: link:../core
+        version: link:../runtime
 
   packages/core:
     dependencies:

@@ -18,7 +18,7 @@ import {
   worldToBacking,
   worldToScreen,
   zoomAt,
-} from "../../src/foundation/canvas";
+} from "../src/surface";
 
 const camera = { scale: 2, offset: { x: 10, y: 20 } } as const;
 

@@ -9,7 +9,7 @@
 //
 // @experimental — the containment model is new; may change in any minor release.
 
-import type { Point, Rect } from "@bevelo/core";
+import type { Point, Rect } from "../surface";
 import { SELECTION_COLOUR } from "../compose";
 import { NO_AREA, boxBetween } from "../geometry";
 import { orderBetween } from "../order";

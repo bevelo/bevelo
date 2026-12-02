@@ -19,7 +19,7 @@
 // @experimental — the stroke width is fixed here; a host that wants a width picker supplies its
 // own shape builder, not a different tool.
 
-import type { Rect } from "@bevelo/core";
+import type { Rect } from "../surface";
 import { drawStroke, pressureVaries, strokeBounds } from "../draw";
 import type { InkPoint } from "../draw";
 import { DEFAULT_PRESSURE } from "../ink-outline";

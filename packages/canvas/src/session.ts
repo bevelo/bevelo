@@ -26,14 +26,14 @@
 //
 // @experimental — the session is the tool layer's entry point; its options may grow with the tools.
 
-import { screenToWorld } from "@bevelo/core";
-import type { Camera, Point, Rect } from "@bevelo/core";
+import { screenToWorld } from "./surface";
+import type { Camera, Point, Rect } from "./surface";
 import { createCanvasEngine } from "./engine";
 import type { CanvasEngine } from "./engine";
 import { composeRenderer, unionPainted } from "./compose";
 import { createToolRegistry, SELECT_TOOL_ID } from "./registry";
 import type { CanvasToolRegistry } from "./registry";
-import { orderAfter, orderBetween } from "./order";
+import { compareOrder, orderAfter, orderBetween } from "./order";
 import { canvasTools } from "./tools";
 import type { CanvasKeyEvent, CanvasPointerEvent, ElementTraits, ToolContext, ToolEngine, ToolFactory, ToolIntent, ToolView } from "./tool";
 import type { SelectionView } from "./tool";
@@ -842,7 +842,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       const members = structure
         .descendantsOf(id)
         .filter((member) => orderOf.has(member))
-        .sort((left, right) => (orderOf.get(left)! < orderOf.get(right)! ? -1 : 1));
+        .sort((left, right) => compareOrder({ id: left, order: orderOf.get(left)! }, { id: right, order: orderOf.get(right)! }));
       if (members.length === 0) continue;
       const span = new Set([id, ...members]);
       let above: string | undefined;

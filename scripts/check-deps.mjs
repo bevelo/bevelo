@@ -9,7 +9,8 @@
 // The rule is layered rather than a matrix of every pair:
 //
 //   tier 0  runtime, date, icons, styles          foundations — no internal deps
-//   tier 1  motion, virtual, dnd, date-fns        engines — tier 0 only
+//   tier 1  motion, virtual, dnd, date-fns, dom,  engines — tier 0 only
+//           canvas
 //   tier 2  core                                  the kernel — tiers 0-1
 //   tier 3  shortcuts, testing, web               above the kernel — tiers 0-2
 //   tier 4  react, solid, svelte, vue             adapters — anything below
@@ -28,14 +29,9 @@ const packagesDir = join(root, "packages");
 
 const TIERS = {
   0: ["runtime", "date", "icons", "styles"],
-  1: ["motion", "virtual", "dnd", "date-fns", "dom"],
+  1: ["motion", "virtual", "dnd", "date-fns", "dom", "canvas"],
   2: ["core"],
-  // canvas sits here rather than beside the engines: it needs the geometry, hit test and
-  // dirty-rect algebra core owns, and copying them into a tier-1 package would be the
-  // "fourth spelling of a rectangle" the canvas foundation exists to prevent. Nothing at
-  // tier 2 or below may depend on it, which is the right shape — a component that wants a
-  // canvas is a tier-4 adapter or an app.
-  3: ["shortcuts", "testing", "web", "canvas"],
+  3: ["shortcuts", "testing", "web"],
   4: ["react", "solid", "svelte", "vue"],
 };
 

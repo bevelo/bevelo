@@ -21,7 +21,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
-import type { Point, Rect } from "../direct-manipulation/geometry";
+import type { Point, Rect } from "@bevelo/runtime";
 import type { Camera } from "./viewport";
 import { screenToWorld } from "./viewport";
 

@@ -6,7 +6,7 @@ import {
   readCanvasCssSize,
   readDevicePixelRatio,
   syncCanvasSizing,
-} from "../../src/foundation/canvas";
+} from "../src/surface";
 
 /** A window property this suite overrode, put back after the test. jsdom's own
  * properties live on the prototype, so deleting the own one restores them. */

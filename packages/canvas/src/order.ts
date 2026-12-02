@@ -89,3 +89,18 @@ function midpoint(a: string, b: string | undefined): string {
   if (b !== undefined && b.length > 1) return b.slice(0, 1);
   return ORDER_DIGITS.charAt(low) + midpoint(a.slice(1), undefined);
 }
+
+/**
+ * The paint order of two elements: by `order`, then by `id` when the keys are equal.
+ *
+ * Two replicas that append at the same time both compute `orderAfter` of the same last key, so
+ * equal keys are normal, not an error. Breaking the tie by id gives every replica the same stack,
+ * the same paint and the same hit test, whatever order the elements arrived in.
+ */
+export function compareOrder(
+  left: { readonly id: string; readonly order: string },
+  right: { readonly id: string; readonly order: string },
+): number {
+  if (left.order !== right.order) return left.order < right.order ? -1 : 1;
+  return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
+}

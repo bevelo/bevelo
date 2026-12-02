@@ -10,10 +10,10 @@ import {
   wheelPan,
   wheelZoomScale,
   zoomToCapped,
-} from "../../src/foundation/canvas/gesture";
-import type { GestureConfig, WheelInput } from "../../src/foundation/canvas/gesture";
-import { IDENTITY_CAMERA, screenToWorld } from "../../src/foundation/canvas/viewport";
-import type { Camera } from "../../src/foundation/canvas/viewport";
+} from "../src/surface/gesture";
+import type { GestureConfig, WheelInput } from "../src/surface/gesture";
+import { IDENTITY_CAMERA, screenToWorld } from "../src/surface/viewport";
+import type { Camera } from "../src/surface/viewport";
 
 const SURFACE = { width: 800, height: 600 };
 const CONFIG: GestureConfig = { ...DEFAULT_GESTURE_CONFIG };
@@ -172,21 +172,11 @@ describe("canvas gesture", () => {
   });
 
   describe("rule 4 — a pinch zooms about the fingers and a lift does not jump", () => {
-    const start = {
-      first: { id: 1, x: 300, y: 300 },
-      second: { id: 2, x: 500, y: 300 },
-    };
+    // Two fingers 200px apart about (400,300), spread to 400px: twice the span.
+    const doubled = { kind: "pinch", pinch: { scale: 2, origin: { x: 400, y: 300 }, x: 0, y: 0 } } as const;
 
     it("zooms about the midpoint", () => {
-      const change = reducePinch(
-        IDENTITY_CAMERA,
-        { start },
-        [
-          { id: 1, x: 200, y: 300 },
-          { id: 2, x: 600, y: 300 },
-        ],
-        CONFIG,
-      );
+      const change = reducePinch(IDENTITY_CAMERA, doubled, CONFIG);
       expect(change.phase).toBe("pinch");
       expect(change.claimed).toBe(true);
       expect(change.camera.scale).toBeCloseTo(2, 9);
@@ -196,13 +186,14 @@ describe("canvas gesture", () => {
     });
 
     it("reports a pan, not a jump, when one finger lifts", () => {
-      const change = reducePinch(IDENTITY_CAMERA, { start }, [{ id: 1, x: 260, y: 300 }], CONFIG);
+      const change = reducePinch(IDENTITY_CAMERA, { kind: "pan" }, CONFIG);
       expect(change.phase).toBe("pan");
       expect(change.claimed).toBe(false);
+      expect(change.camera).toBe(IDENTITY_CAMERA);
     });
 
     it("reports ended when both fingers are gone", () => {
-      const change = reducePinch(IDENTITY_CAMERA, { start }, [], CONFIG);
+      const change = reducePinch(IDENTITY_CAMERA, { kind: "ended" }, CONFIG);
       expect(change.phase).toBe("ended");
       expect(change.claimed).toBe(false);
     });
@@ -210,11 +201,7 @@ describe("canvas gesture", () => {
     it("clamps a pinch at the maximum without losing the anchor", () => {
       const change = reducePinch(
         { scale: 3.5, offset: { x: 0, y: 0 } },
-        { start },
-        [
-          { id: 1, x: 0, y: 300 },
-          { id: 2, x: 800, y: 300 },
-        ],
+        { kind: "pinch", pinch: { scale: 4, origin: { x: 400, y: 300 }, x: 0, y: 0 } },
         CONFIG,
       );
       expect(change.camera.scale).toBe(CONFIG.maxScale);
@@ -332,11 +319,7 @@ describe("canvas gesture", () => {
 
       const pinch = reducePinch(
         IDENTITY_CAMERA,
-        { start: { first: { id: 1, x: 300, y: 300 }, second: { id: 2, x: 500, y: 300 } } },
-        [
-          { id: 1, x: 200, y: 300 },
-          { id: 2, x: 600, y: 300 },
-        ],
+        { kind: "pinch", pinch: { scale: 2, origin: { x: 400, y: 300 }, x: 0, y: 0 } },
         CONFIG,
       );
       expect(pinch.announcement).toBe("Zoom 200%");

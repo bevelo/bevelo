@@ -20,9 +20,9 @@
 //
 // @experimental — follows the tool layer; the selection colour and margins are the first cut.
 
-import { unionRect } from "@bevelo/core";
-import type { Point, Rect } from "@bevelo/core";
-import type { CanvasCamera, CanvasElement, CanvasRenderer } from "./types";
+import { unionRect } from "./surface";
+import type { Point, Rect } from "./surface";
+import type { Camera, CanvasElement, CanvasRenderer } from "./types";
 import type { CanvasTool, ToolView } from "./tool";
 import { NO_AREA } from "./geometry";
 import { rotateHandlePoint, ROTATE_HANDLE_RADIUS_PX } from "./rotation";
@@ -184,7 +184,7 @@ export function composeRenderer<T extends CanvasElement>(
       host.draw(ctx, element, camera);
     },
 
-    drawOverlay(ctx: CanvasRenderingContext2D, camera: CanvasCamera): void {
+    drawOverlay(ctx: CanvasRenderingContext2D, camera: Camera): void {
       const now = view();
       // Each layer is painted inside its own save/restore, so a layer that sets a dash or a
       // colour cannot leak it into the next one.
@@ -252,7 +252,7 @@ function resetShadow(ctx: CanvasRenderingContext2D): void {
 }
 
 /** Strokes a dashed outline round each selected element, and a lone selection's corner handles. Works in world units, like every overlay. */
-function drawSelection<T extends CanvasElement>(ctx: CanvasRenderingContext2D, camera: CanvasCamera, view: ToolView<T>): void {
+function drawSelection<T extends CanvasElement>(ctx: CanvasRenderingContext2D, camera: Camera, view: ToolView<T>): void {
   const ids = view.selection.ids();
   if (ids.length === 0) return;
   // Constant on-screen width and dash: divide by the scale, because the renderer contract leaves

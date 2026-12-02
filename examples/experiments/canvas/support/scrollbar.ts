@@ -9,8 +9,8 @@
 // fills its frame. A board has no edge, so the window here may start one screen before the content and
 // may end at the content's far edge: the range is the content grown by one screen on each side.
 
-import { screenToWorld } from "@bevelo/core";
-import type { Camera, Point, Rect, SurfaceSize } from "@bevelo/core";
+import { screenToWorld } from "@bevelo/canvas";
+import type { Camera, Point, Rect, SurfaceSize } from "@bevelo/canvas";
 
 /** The thickness of a bar, in CSS pixels. */
 export const SCROLLBAR_THICKNESS_PX = 8;

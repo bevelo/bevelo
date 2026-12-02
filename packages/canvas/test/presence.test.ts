@@ -7,7 +7,7 @@
 // when it is stroked. The painted extent must sit inside the claim at every scale.
 
 import { describe, expect, it } from "vite-plus/test";
-import type { Rect } from "@bevelo/core";
+import type { Rect } from "../src/surface";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
 import { createDraftDocument } from "../src/draft";
@@ -22,7 +22,7 @@ import {
   TAG_MAX_WIDTH_PX,
 } from "../src/presence";
 import type { PresencePeer } from "../src/presence";
-import type { CanvasCamera, CanvasRenderer } from "../src/types";
+import type { Camera, CanvasRenderer } from "../src/types";
 import { withField } from "../src/fields";
 import { box, fakeCanvas, paintedRects } from "./support/recorder";
 import { createCanvasEngine } from "../src/engine";
@@ -120,7 +120,7 @@ function peer(over: Partial<PresencePeer> = {}): PresencePeer {
 
 function setup(peers: readonly PresencePeer[], scale = 1, now = 1000) {
   const document = memoryDocument<MemoryElement>({ elements: ELEMENTS });
-  const clock = { now, peers, camera: { scale, offset: { x: 0, y: 0 } } as CanvasCamera };
+  const clock = { now, peers, camera: { scale, offset: { x: 0, y: 0 } } as Camera };
   const layer = createPresenceLayer<MemoryElement>({
     peers: () => clock.peers,
     document: () => document,
@@ -272,7 +272,7 @@ describe("canvas: withPresence through the engine", () => {
   it("removing a peer repaints where its cursor was", () => {
     const document = memoryDocument<MemoryElement>({ elements: ELEMENTS });
     const state: { peers: readonly PresencePeer[] } = { peers: [peer({ cursor: { x: 20, y: 20 } })] };
-    let camera: CanvasCamera = { scale: 1, offset: { x: 0, y: 0 } };
+    let camera: Camera = { scale: 1, offset: { x: 0, y: 0 } };
     const layer = createPresenceLayer<MemoryElement>({ peers: () => state.peers, document: () => document, camera: () => camera, now: () => 1000 });
     const host: CanvasRenderer<MemoryElement> = { draw() {} };
     const { canvas, calls } = fakeCanvas({ width: 200, height: 200 });

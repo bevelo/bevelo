@@ -18,8 +18,8 @@
 //
 // @experimental — the tool layer is new; the contract may change in any minor release.
 
-import type { Point, Rect } from "@bevelo/core";
-import type { CanvasCamera, CanvasDocument, CanvasEditableDocument, CanvasElement } from "./types";
+import type { Point, Rect } from "./surface";
+import type { Camera, CanvasDocument, CanvasEditableDocument, CanvasElement } from "./types";
 import type { CanvasEngine } from "./engine";
 import type { InkPoint } from "./draw";
 import type { ConnectorAnchor, ConnectorArrow, ConnectorRouting } from "./connector";
@@ -130,7 +130,7 @@ export interface ElementTraits {
 /** What overlays and tools may read. The document is read-only here. */
 export interface ToolView<T extends CanvasElement = CanvasElement> {
   readonly document: CanvasDocument<T>;
-  readonly camera: CanvasCamera;
+  readonly camera: Camera;
   readonly selection: SelectionView;
   /** The traits of an element, as the session resolves them: the host's answer, with `linkable` false for connectors. */
   traits(element: T): ElementTraits;
@@ -206,7 +206,7 @@ export type CanvasTool<T extends CanvasElement = CanvasElement> = CanvasToolCore
     | { drawOverlay?: undefined; overlayBounds?: undefined }
     | {
         /** Paints in world units, after the host overlay and the selection outline. */
-        drawOverlay(ctx: CanvasRenderingContext2D, camera: CanvasCamera, view: ToolView<T>): void;
+        drawOverlay(ctx: CanvasRenderingContext2D, camera: Camera, view: ToolView<T>): void;
         overlayBounds(view: ToolView<T>): Rect | undefined;
       }
   );

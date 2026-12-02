@@ -1,15 +1,13 @@
-// The canvas foundation's public surface: the size a surface is drawn at, the
+// The surface maths the engine is built on: the size a surface is drawn at, the
 // camera over it, the hit test under a pointer, the rectangles to repaint, and
 // the one file that touches the element.
 //
-// One module per question, so a component imports the answer it needs and each
-// test stays about one decision. Nothing in core imports this file, so a host
-// that only wants the size model does not pay for the camera or the adapter.
+// One module per question, so each test stays about one decision.
 //
-// The camera reuses direct-manipulation's `Point`, `Size` and `Rect`: a fourth
-// spelling of the same rectangle across foundation domains is the drift this
-// layer exists to prevent, and the reference kit's four spellings are what that
-// comment in `direct-manipulation/geometry` was written about.
+// `Point`, `Size` and `Rect` are @bevelo/runtime's, so the engine shares one
+// spelling of a rectangle with the rest of the kit without depending on core.
+
+export type { Point, Rect, Size } from "@bevelo/runtime";
 
 export {
   backingChanged,
@@ -88,7 +86,7 @@ export type {
   GestureConfig,
   KeyInput,
   PanMode,
-  PinchState,
+  PinchReading,
   SurfaceSize,
   WheelInput,
 } from "./gesture";

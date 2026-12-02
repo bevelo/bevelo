@@ -19,8 +19,8 @@ import { selectTool } from "../src/tools/select";
 import { stickyTool } from "../src/tools/sticky";
 import type { CanvasPointerEvent, SelectionView, ToolContext, ToolEngine } from "../src/tool";
 import type { CanvasTool } from "../src/tool";
-import type { CanvasCamera } from "../src/types";
-import type { Point } from "@bevelo/core";
+import type { Camera } from "../src/types";
+import type { Point } from "../src/surface";
 import { box, drag, pointer, sessionHarness, SURFACE } from "./support/recorder";
 
 afterEach(() => {
@@ -40,7 +40,7 @@ function resizable(): MemoryElement {
 function unitHarness(options: {
   readonly elements: readonly MemoryElement[];
   readonly selected?: readonly string[];
-  readonly camera?: CanvasCamera;
+  readonly camera?: Camera;
 }): {
   readonly document: MemoryDocument<MemoryElement>;
   readonly tool: CanvasTool<MemoryElement>;

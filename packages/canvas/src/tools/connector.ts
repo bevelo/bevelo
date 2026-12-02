@@ -21,7 +21,7 @@
 //
 // @experimental — the stroke width and the default routing are the spec's first values.
 
-import type { Point, Rect } from "@bevelo/core";
+import type { Point, Rect } from "../surface";
 import { anchorPoint, CONNECTOR_PORTS, connectorBounds, connectorRoute, exitPoint, nearestPort } from "../connector";
 import type { ConnectorPort } from "../connector";
 import { SELECTION_COLOUR } from "../compose";

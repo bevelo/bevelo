@@ -7,8 +7,10 @@ import {
   reducePinch,
   reduceWheel,
   zoomPercent,
-} from "@bevelo/core";
-import type { Camera, CameraReason, Point, PinchState, SurfaceSize } from "@bevelo/core";
+} from "@bevelo/canvas";
+import { pinchGesture } from "@bevelo/core";
+import type { ContactPair } from "@bevelo/core";
+import type { Camera, CameraReason, Point, SurfaceSize } from "@bevelo/canvas";
 import type { Experiment } from "../types";
 import { ScrollbarOverlay } from "./support/scrollbar-overlay";
 import { dragOffset, pageOffset, scrollbarHit, scrollbarLayout, unionOf, type ScrollbarLayout } from "./support/scrollbar";
@@ -97,7 +99,7 @@ function Demo(): JSX.Element {
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef<Camera>({ scale: 1, offset: { x: 0, y: 0 } });
-  const pinchRef = useRef<PinchState | null>(null);
+  const pinchRef = useRef<{ readonly start: ContactPair } | null>(null);
   const panningRef = useRef<{ id: number; x: number; y: number } | null>(null);
   /** A thumb being dragged: the pointer that holds it, its axis, and where on the thumb it was grabbed. */
   const barRef = useRef<{ readonly id: number; readonly axis: "x" | "y"; readonly grab: number } | null>(null);
@@ -273,7 +275,7 @@ function Demo(): JSX.Element {
       const pinch = pinchRef.current;
       if (pinch !== null) {
         const list = [...contacts.entries()].map(([id, point]) => ({ id, x: point.x, y: point.y }));
-        const change = reducePinch(cameraRef.current, pinch, list, config);
+        const change = reducePinch(cameraRef.current, pinchGesture(pinch.start, list), config);
         if (change.phase !== "pinch") {
           pinchRef.current = null;
           return;

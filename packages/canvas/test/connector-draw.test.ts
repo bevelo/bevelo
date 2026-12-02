@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { drawConnector } from "../src/draw";
 import type { CanvasStyle } from "../src/draw";
-import type { Point } from "@bevelo/core";
+import type { Point } from "../src/surface";
 
 interface Call {
   readonly call: string;
