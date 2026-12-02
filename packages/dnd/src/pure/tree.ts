@@ -4,7 +4,7 @@
 //
 // @experimental — may change in any minor release.
 
-import type { ItemTrack } from "@bevelo/runtime/geometry";
+import type { ItemTrack, Point } from "@bevelo/runtime/geometry";
 import { rowsOf } from "./rows";
 import type { Outline, Placement, TreeRules, TreeZone } from "./state";
 
@@ -130,6 +130,35 @@ function treeSiblings(
 
 /**
  * The tree maths a tree zone carries. A zone spec or a `TreeZone` names it, so the drag
- * reducer reaches tree projection only through a zone that is a tree.
+ * reducer reaches tree projection, depth intent and subtree carry only through a zone that
+ * is a tree.
  */
-export const outline: Outline = { end: subtreeEnd, placement: treePlacement, siblings: treeSiblings, project: projectTree };
+export const outline: Outline = {
+  subtree(zone, index) {
+    const { track, depthOf } = zone;
+    const end = subtreeEnd(track, depthOf, index);
+    let height = 0;
+    for (let at = index + 1; at < end; at += 1) height = Math.max(height, depthOf(track.keyAt(at)) - depthOf(track.keyAt(index)));
+    return { end, height };
+  },
+  placement: treePlacement,
+  siblings: treeSiblings,
+  gap(zone, gap, want, source, carried) {
+    const projection = projectTree({ track: zone.track, rules: zone, gap, want, source: { ids: source.ids, carried, height: source.height } });
+    return projection === null
+      ? null
+      : {
+          kind: "gap",
+          zoneId: zone.id,
+          placement: { parentId: projection.parentId, before: projection.before },
+          index: projection.index,
+          depth: projection.depth,
+        };
+  },
+  depth(zone, pointer, source, rtl) {
+    if (!(zone.indent > 0)) return source.depth;
+    const cross = (point: Point): number => (zone.axis === "x" ? point.y : point.x);
+    const levels = Math.round((cross(pointer) - cross(source.grab) - cross(zone.origin)) / zone.indent);
+    return source.depth + (rtl ? -levels : levels);
+  },
+};

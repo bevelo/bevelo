@@ -9,7 +9,6 @@ import type { Axis, ItemTrack, Point, Rect, Size } from "@bevelo/runtime/geometr
 import { expandRect, rectContains, slotAt } from "@bevelo/runtime/geometry";
 import { rowsOf } from "./rows";
 import type { Rows } from "./rows";
-import type { TreeProjection, TreeProjectionSource } from "./tree";
 
 export type Operation = "move" | "copy" | "swap" | "link";
 
@@ -61,19 +60,16 @@ export interface TreeZone extends ZoneBase, TreeRules {
 
 /** Tree maths behind a tree zone; `outline` from `@bevelo/dnd/tree` implements it. */
 export interface Outline {
-  /** One past the last visible descendant of the row at `index`. */
-  end(track: ItemTrack, depthOf: (key: string) => number, index: number): number;
+  /** The row at `index` with its visible descendants: one past the last of them, and how many levels they span below it. */
+  subtree(zone: TreeZone, index: number): { readonly end: number; readonly height: number };
   /** Where the row at `index` sits by key, skipping carried keys. */
   placement(zone: TreeZone, index: number, carried: ReadonlySet<string>): Placement;
   /** 1-based position of track index `at` among non-carried siblings at `depth`, and their count. */
   siblings(zone: TreeZone, at: number, depth: number, carried: ReadonlySet<string>): { position: number; total: number };
-  project(input: {
-    readonly track: ItemTrack;
-    readonly rules: TreeRules;
-    readonly gap: number;
-    readonly want: number;
-    readonly source: TreeProjectionSource;
-  }): TreeProjection | null;
+  /** The gap target at row gap `gap` for depth intent `want`; null when no depth is allowed there. */
+  gap(zone: TreeZone, gap: number, want: number, source: DragSource, carried: ReadonlySet<string>): GapTarget | null;
+  /** A pointer's depth intent: the source depth plus its cross-axis travel over the indent, mirrored in RTL. */
+  depth(zone: TreeZone, pointer: Point, source: DragSource, rtl: boolean): number;
 }
 export type Zone = ListZone | TreeZone;
 
@@ -336,14 +332,11 @@ function begin<Op extends Operation>(
     const { zone, index } = root;
     if (zone === covered && index < coveredEnd) continue;
     roots.push(root);
-    const tree = zone.kind === "tree" ? zone : null;
+    const subtree = zone.kind === "tree" ? zone.outline.subtree(zone, index) : { end: index + 1, height: 0 };
     covered = zone;
-    coveredEnd = tree === null ? index + 1 : tree.outline.end(zone.track, tree.depthOf, index);
-    for (let at = index; at < coveredEnd; at += 1) {
-      const key = zone.track.keyAt(at);
-      carried.push(key);
-      if (tree !== null) height = Math.max(height, tree.depthOf(key) - tree.depthOf(root.key));
-    }
+    coveredEnd = subtree.end;
+    height = Math.max(height, subtree.height);
+    for (let at = index; at < coveredEnd; at += 1) carried.push(zone.track.keyAt(at));
   }
   const carriedSet = new Set(carried);
   const { zone, index } = home;
@@ -399,12 +392,7 @@ function byPointer<Op extends Operation>(
   };
   const hit = hitTest(layout, centre, state.hit, config.hysteresis ?? DEFAULT_HYSTERESIS, new Set(source.carried));
   const zone = zoneById(layout, hit?.zoneId);
-  let depth = source.depth;
-  if (zone?.kind === "tree" && zone.indent > 0) {
-    const { axis } = zone;
-    const levels = Math.round((crossOf(pointer, axis) - crossOf(source.grab, axis) - crossOf(zone.origin, axis)) / zone.indent);
-    depth += config.rtl === true ? -levels : levels;
-  }
+  const depth = zone?.kind === "tree" ? zone.outline.depth(zone, pointer, source, config.rtl === true) : source.depth;
   return resolve(config, { ...state, pointer, layout }, hit, depth);
 }
 
@@ -478,7 +466,17 @@ function resolve<Op extends Operation>(
   let chosen: DropTarget | null = null;
   if (hit !== null && zone !== undefined) {
     const carried = new Set(source.carried);
-    const gap = gapTarget(zone, hit.gap, depth, source, carried);
+    const rows = rowsOf(zone.track, carried);
+    const gap: GapTarget | null =
+      zone.kind === "tree"
+        ? zone.outline.gap(zone, hit.gap, depth, source, carried)
+        : {
+            kind: "gap",
+            zoneId: zone.id,
+            placement: { parentId: zone.id, before: hit.gap < rows.count ? rows.key(hit.gap) : null },
+            index: hit.gap,
+            depth: 0,
+          };
     const item: ItemTarget | null =
       hit.item === null || carried.has(hit.item.key)
         ? null
@@ -491,41 +489,6 @@ function resolve<Op extends Operation>(
     }
   }
   return unless(state, { ...state, hit, depth, operation, target: keep(state.target, chosen) });
-}
-
-function gapTarget(
-  zone: Zone,
-  gap: number,
-  depth: number,
-  source: DragSource,
-  carried: ReadonlySet<string>,
-): GapTarget | null {
-  if (zone.kind === "tree") {
-    const projection = zone.outline.project({
-      track: zone.track,
-      rules: zone,
-      gap,
-      want: depth,
-      source: { ids: source.ids, carried, height: source.height },
-    });
-    return projection === null
-      ? null
-      : {
-          kind: "gap",
-          zoneId: zone.id,
-          placement: { parentId: projection.parentId, before: projection.before },
-          index: projection.index,
-          depth: projection.depth,
-        };
-  }
-  const rows = rowsOf(zone.track, carried);
-  return {
-    kind: "gap",
-    zoneId: zone.id,
-    placement: { parentId: zone.id, before: gap < rows.count ? rows.key(gap) : null },
-    index: gap,
-    depth: 0,
-  };
 }
 
 /**
