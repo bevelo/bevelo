@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { Children, createContext, Fragment, createElement, isValidElement, useContext, useEffect, useMemo, useRef } from "react";
+import { Children, createContext, Fragment, createElement, isValidElement, useContext, useEffect, useId, useMemo, useRef } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import * as CarouselParts from "./carousel-parts";
 import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
@@ -17,6 +17,10 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 import { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
+import { useCollection, useCollectionItem } from "./compound-registry";
+import type { CollectionEntry, RegisterEntry } from "./compound-registry";
+
+const NO_SLIDES: readonly CollectionEntry[] = [];
 
 /** How long one slide takes to travel, in milliseconds. */
 const SLIDE_MS = 300;
@@ -126,6 +130,9 @@ const CarouselCompoundContext = createContext<{
   readonly handle: CarouselHandle;
   readonly state: CarouselRootState;
   readonly slidesPerPage: number | "auto" | undefined;
+  readonly register: RegisterEntry<CollectionEntry>;
+  /** Each mounted slide's index, by document order. */
+  readonly slideIndex: ReadonlyMap<string, number>;
 } | null>(null);
 const CarouselSlideIndexContext = createContext<number>(0);
 
@@ -286,7 +293,19 @@ export function Carousel(props: CarouselProps): ReactElement {
 
   const isCompound = !isDescriptionList(children) && hasCarouselCompound(children);
   const slides = isCompound ? [] : slideContent(children);
-  const resolvedChildCount = isCompound ? countCompoundSlides(children) : slides.length;
+  // The walk counts the slides on the first render (the server's too); every
+  // slide also registers, so slides inside host components count once mounted.
+  const slideRegistry = useCollection(NO_SLIDES);
+  const registeredSlides = slideRegistry.items;
+  const slideIndex = useMemo(
+    () => new Map(registeredSlides.map((entry, position) => [entry.value, position])),
+    [registeredSlides],
+  );
+  const resolvedChildCount = isCompound
+    ? registeredSlides.length > 0
+      ? registeredSlides.length
+      : countCompoundSlides(children)
+    : slides.length;
   const resolvedLabel =
     label ?? (typeof element["aria-label"] === "string" ? element["aria-label"] : "Carousel");
   const resolvedAutoplayMs =
@@ -462,7 +481,15 @@ export function Carousel(props: CarouselProps): ReactElement {
 
   return createElement(
     CarouselCompoundContext.Provider,
-    { value: { handle: handle as unknown as CarouselHandle, state, slidesPerPage } },
+    {
+      value: {
+        handle: handle as unknown as CarouselHandle,
+        state,
+        slidesPerPage,
+        register: slideRegistry.register,
+        slideIndex,
+      },
+    },
     root,
   );
 }
@@ -520,7 +547,9 @@ export function CarouselItem({
 }): ReactNode {
   const ctx = useContext(CarouselCompoundContext);
   const slotIndex = useContext(CarouselSlideIndexContext);
-  const resolvedIndex = index ?? slotIndex;
+  const token = useId();
+  const slideRef = useCollectionItem(ctx?.register, { value: token });
+  const resolvedIndex = index ?? ctx?.slideIndex.get(token) ?? slotIndex;
   if (ctx === null) {
     const fallbackChildren =
       typeof children === "function"
@@ -536,7 +565,11 @@ export function CarouselItem({
   return usePart(
     ctx.handle as never,
     "slide",
-    resolvedChildren === undefined ? rest : { ...rest, children: resolvedChildren },
+    {
+      ...rest,
+      ref: slideRef,
+      ...(resolvedChildren === undefined ? {} : { children: resolvedChildren }),
+    },
     render as never,
     { index: resolvedIndex },
   );

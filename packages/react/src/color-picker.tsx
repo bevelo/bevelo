@@ -16,7 +16,9 @@ import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, PartOptions } from "./headless";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
-import { useIsomorphicLayoutEffect } from "./primitive";
+import { mergeRefs, useIsomorphicLayoutEffect } from "./primitive";
+import { useCollection, useCollectionItem } from "./compound-registry";
+import type { CollectionEntry, RegisterEntry } from "./compound-registry";
 
 // The colour picker on the headless path.
 //
@@ -108,7 +110,11 @@ type ColorPickerHandle_ = HeadlessHandle<
 const ColorPickerHandleContext = createContext<ColorPickerHandle_ | null>(null);
 
 /** The presets a composed tree names, read off the swatch-item parts. */
-const ColorPickerScopeContext = createContext<{ readonly presets: readonly string[] }>({
+const ColorPickerScopeContext = createContext<{
+  readonly presets: readonly string[];
+  /** Absent when the host passes `presets`: the items then name presets, they do not make them. */
+  readonly register?: RegisterEntry<CollectionEntry> | undefined;
+}>({
   presets: [],
 });
 
@@ -349,11 +355,13 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
   // is memoised: building it inline would notify on every render and loop. An
   // explicit `presets` prop keeps its identity across this component's own
   // re-renders, which is what the kernel needs.
-  const derived = useMemo(() => presetsFromParts(children), [children]);
-  const values = useMemo(
-    () => (presets !== undefined && presets.length > 0 ? presets : derived),
-    [presets, derived],
-  );
+  const walked = useMemo(() => presetsFromParts(children).map((preset) => ({ value: preset })), [children]);
+  // Swatch items inside host components register once mounted.
+  const collection = useCollection(walked);
+  const hostPresets = presets !== undefined && presets.length > 0 ? presets : undefined;
+  const registered = collection.items;
+  const derived = useMemo(() => [...new Set(registered.map((entry) => entry.value))], [registered]);
+  const values = hostPresets ?? derived;
   const handle = usePrimitive(colorPickerPrimitive, {
     ...(value === undefined ? {} : { value }),
     ...(defaultValue === undefined ? {} : { defaultValue }),
@@ -386,7 +394,7 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
     style,
     children: createElement(
       ColorPickerScopeContext.Provider,
-      { value: { presets: values } },
+      { value: { presets: values, register: hostPresets === undefined ? collection.register : undefined } },
       children,
     ),
   });
@@ -535,7 +543,12 @@ export interface ColorPickerSwatchItemProps extends ColorPickerPartProps {
  */
 export function ColorPickerSwatchItem({ value, ...props }: ColorPickerSwatchItemProps): ReactNode {
   const scope = useContext(ColorPickerScopeContext);
+  const itemRef = useCollectionItem(value === undefined ? undefined : scope.register, { value: value ?? "" });
   const index = value === undefined ? -1 : scope.presets.indexOf(value);
+  // An item inside a host component names no preset until its registration lands.
+  if (index === -1 && value !== undefined && scope.register !== undefined) {
+    return createElement("span", { ref: itemRef, hidden: true });
+  }
   if (index === -1) {
     throw new Error(
       "<ColorPickerSwatchItem" +
@@ -545,11 +558,16 @@ export function ColorPickerSwatchItem({ value, ...props }: ColorPickerSwatchItem
         ". Pass the colour as value, or pass the picker an explicit presets list.",
     );
   }
+  return createElement(SwatchItemPart, { host: { ...props, ref: props.ref === undefined ? itemRef : mergeRefs<HTMLElement>(itemRef, props.ref as Ref<HTMLElement>) }, index });
+}
+
+/** A swatch item's part as its own component, so an item with no preset yet calls no part hooks. */
+function SwatchItemPart(props: { readonly host: ColorPickerPartProps; readonly index: number }): ReactNode {
   return useColorPickerPart(
     "swatch-item",
     useColorPickerHandle("ColorPickerSwatchItem"),
-    props,
-    { index },
+    props.host,
+    { index: props.index },
   );
 }
 

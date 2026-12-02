@@ -19,7 +19,9 @@ import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
-import { ToggleGroupScopeContext } from "./compound-helpers";
+import { toggleGroupEntry, ToggleGroupScopeContext } from "./compound-helpers";
+import { useCollectionItem } from "./compound-registry";
+import { mergeRefs } from "./primitive";
 import type { ToggleGroupScope } from "./compound-helpers";
 import { ToggleIconPart as TogglePartsIcon } from "./toggle-parts";
 
@@ -121,20 +123,35 @@ function ToggleInGroup(props: {
 }): ReactNode {
   const { scope, toggleProps } = props;
   const { value = "", ariaLabel, render, children, ref, ...element } = toggleProps;
-  const index = scope.indexByValue.get(value) ?? 0;
+  const itemRef = useCollectionItem(scope.register, toggleGroupEntry(toggleProps, value));
+  const found = scope.indexByValue.get(value);
+  // A toggle inside a host component has no index until its registration
+  // lands; a hidden marker holds its place in document order meanwhile.
+  if (found === undefined) return createElement("span", { ref: itemRef, hidden: true });
+  const index = found;
   const resolvedAriaLabel =
     ariaLabel ?? (typeof element["aria-label"] === "string" ? element["aria-label"] : undefined);
   const partProps = {
     ...(resolvedAriaLabel === undefined ? {} : { "aria-label": resolvedAriaLabel }),
-    ...(ref === undefined ? {} : { ref }),
+    ref: ref === undefined ? itemRef : mergeRefs(itemRef, ref),
     ...(children === undefined ? {} : { children }),
   };
-  const node = usePart(scope.handle as never, "toggle", partProps, render as never, { index });
+  const node = createElement(GroupTogglePart, { handle: scope.handle, index, host: partProps, render });
   return createElement(
     ToggleGroupItemContext.Provider,
     { value: { handle: scope.handle, index } },
     node,
   );
+}
+
+/** A grouped toggle's part as its own component, so a toggle with no index yet calls no part hooks. */
+function GroupTogglePart(props: {
+  readonly handle: unknown;
+  readonly index: number;
+  readonly host: Record<string, unknown>;
+  readonly render: unknown;
+}): ReactNode {
+  return usePart(props.handle as never, "toggle", props.host, props.render as never, { index: props.index });
 }
 
 /**

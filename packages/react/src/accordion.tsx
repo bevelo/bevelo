@@ -20,10 +20,11 @@ import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { renderElement, type PartElementProps, type PartHostProps, type RenderProp } from "./primitive";
+import { mergeRefs, renderElement, type PartElementProps, type PartHostProps, type RenderProp } from "./primitive";
 import * as AccordionParts from "./accordion-parts";
 import { nodeText } from "./compound-helpers";
-import { useEntryRegistry, useRegisterEntry } from "./compound-registry";
+import { useCollection, useCollectionItem } from "./compound-registry";
+import type { RegisterEntry } from "./compound-registry";
 
 export interface AccordionApi {
   open(value: string): void;
@@ -148,12 +149,18 @@ function AccordionRow(props: {
 interface AccordionCompoundScope {
   readonly handle: Handle;
   readonly indexByValue: Map<string, number>;
-  /** Values the root found in its own children. */
-  readonly walked: ReadonlySet<string>;
-  readonly register: (item: AccordionItemData) => () => void;
+  readonly register: RegisterEntry<AccordionItemData>;
 }
 const AccordionCompoundContext = createContext<AccordionCompoundScope | null>(null);
 const AccordionItemIndexContext = createContext<number | null>(null);
+
+function accordionEntry(value: string, children: unknown, disabled: unknown): AccordionItemData {
+  return {
+    value,
+    label: nodeText(children as ReactNode),
+    ...(disabled === true ? { disabled: true } : {}),
+  };
+}
 
 function extractAccordionItems(children: ReactNode): AccordionItemData[] {
   const list: AccordionItemData[] = [];
@@ -170,11 +177,7 @@ function extractAccordionItems(children: ReactNode): AccordionItemData[] {
     if (node.type === AccordionItem) {
       const p = node.props as Record<string, unknown>;
       const value = typeof p["value"] === "string" && p["value"] !== "" ? p["value"] : String(list.length);
-      list.push({
-        value,
-        label: nodeText(p["children"] as ReactNode),
-        ...(p["disabled"] === true ? { disabled: true } : {}),
-      });
+      list.push(accordionEntry(value, p["children"], p["disabled"]));
     }
   };
   walk(children);
@@ -207,14 +210,8 @@ export function Accordion(props: AccordionProps): ReactNode {
     () => (itemsProp !== undefined ? itemsProp : extractAccordionItems(children)),
     [itemsProp, children],
   );
-  // Items the walk cannot see (inside another component) register once mounted.
-  const registry = useEntryRegistry<AccordionItemData>();
-  const { withRegistered } = registry;
-  const items = useMemo(
-    () => (compound ? withRegistered(walkedItems) : walkedItems),
-    [compound, withRegistered, walkedItems],
-  );
-  const walked = useMemo(() => new Set(walkedItems.map((item) => item.value)), [walkedItems]);
+  const collection = useCollection(walkedItems);
+  const items = compound ? collection.items : walkedItems;
   const indexByValue = useMemo(() => {
     const map = new Map<string, number>();
     items.forEach((it, idx) => map.set(it.value, idx));
@@ -265,8 +262,7 @@ export function Accordion(props: AccordionProps): ReactNode {
           value: {
             handle: handle as unknown as Handle,
             indexByValue,
-            walked,
-            register: registry.register,
+            register: collection.register,
           },
         },
         children,
@@ -302,17 +298,23 @@ export interface AccordionItemProps extends PartHostProps<Record<string, unknown
 
 export function AccordionItem({ value, disabled, ...props }: AccordionItemProps): ReactNode {
   const scope = useContext(AccordionCompoundContext);
-  useRegisterEntry<AccordionItemData>(
-    scope?.register,
-    { value: value ?? "", label: value ?? "", ...(disabled === true ? { disabled: true } : {}) },
-    scope === null || value === undefined || scope.walked.has(value),
+  // An item without a value is known by its position in the walk only.
+  const itemRef = useCollectionItem(
+    value === undefined ? undefined : scope?.register,
+    accordionEntry(value ?? "", props.children, disabled),
   );
   if (scope === null) {
     return AccordionParts.AccordionItemPart(props as never);
   }
   const index = value !== undefined ? (scope.indexByValue.get(value) ?? 0) : 0;
-  const { render, ...rest } = props;
-  const part = usePart<Record<string, unknown>>(scope.handle, "item", rest, render, { index });
+  const { render, ref, ...rest } = props;
+  const part = usePart<Record<string, unknown>>(
+    scope.handle,
+    "item",
+    { ...rest, ref: ref === undefined ? itemRef : mergeRefs(itemRef, ref) },
+    render,
+    { index },
+  );
   return createElement(AccordionItemIndexContext.Provider, { value: index }, part);
 }
 

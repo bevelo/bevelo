@@ -10,7 +10,8 @@ import type {
   PrimitiveToggleGroupOptions,
   PrimitiveToggleGroupState,
 } from "@bevelo/core/primitives/toggle-group";
-import { nodeText, ToggleGroupScopeContext } from "./compound-helpers";
+import { toggleGroupEntry, ToggleGroupScopeContext } from "./compound-helpers";
+import { useCollection } from "./compound-registry";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -110,18 +111,7 @@ function extractToggleItems(
   }
   const tag = (el.type as { displayName?: string } | string | undefined);
   if (typeof el.props["value"] === "string" && (typeof tag !== "string" && tag?.displayName === "toggle")) {
-    const val = el.props["value"];
-    const labelText =
-      typeof el.props["aria-label"] === "string"
-        ? el.props["aria-label"]
-        : typeof el.props["label"] === "string"
-          ? el.props["label"]
-          : nodeText(el.props["children"] as ReactNode) || val;
-    out.push({
-      value: val,
-      label: labelText,
-      ...(el.props["disabled"] === true ? { disabled: true } : {}),
-    });
+    out.push(toggleGroupEntry(el.props, el.props["value"]));
     return out;
   }
   if (el.props["children"] !== undefined) {
@@ -150,10 +140,12 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
   } = props;
 
   const isCompound = itemsProp === undefined && children !== undefined;
-  const resolvedItems = useMemo(
-    () => (itemsProp !== undefined ? itemsProp : isCompound ? extractToggleItems(children) : NO_ITEMS),
-    [itemsProp, isCompound, children],
+  const walkedItems = useMemo(
+    () => (isCompound ? extractToggleItems(children) : NO_ITEMS),
+    [isCompound, children],
   );
+  const collection = useCollection(walkedItems);
+  const resolvedItems = itemsProp ?? collection.items;
   const indexByValue = useMemo(() => {
     const map = new Map<string, number>();
     resolvedItems.forEach((item, index) => map.set(item.value, index));
@@ -175,7 +167,7 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
   if (isCompound) {
     return createElement(
       ToggleGroupScopeContext.Provider,
-      { value: { handle: handle as never, indexByValue } },
+      { value: { handle: handle as never, indexByValue, register: collection.register } },
       usePart(
         handle as never,
         "root",

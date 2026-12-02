@@ -22,7 +22,8 @@ import { mergeRefs, renderElement } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
-import { useEntryRegistry, useRegisterEntry } from "./compound-registry";
+import { useCollection, useCollectionItem } from "./compound-registry";
+import type { RegisterEntry } from "./compound-registry";
 
 // The headless path for Listbox: the primitive owns the option model, the
 // selection, the active row and the keyboard; React owns every element.
@@ -161,10 +162,27 @@ const ListboxCompoundContext = createContext<{
   readonly handle: Handle;
   readonly state: ListboxPartState;
   readonly indexByValue: Map<string, number>;
-  /** Values the root found in its own children. */
-  readonly walked: ReadonlySet<string>;
-  readonly register: (option: ListboxOption) => () => void;
+  readonly register: RegisterEntry<ListboxOption>;
 } | null>(null);
+/** The label of the group an item sits in, as the walk reads it. */
+const ListboxGroupLabelContext = createContext<string | undefined>(undefined);
+
+function groupLabelOf(label: unknown, children: ReactNode): string | undefined {
+  if (typeof label === "string") return label;
+  const arr = Array.isArray(children) ? children : [children];
+  const lbl = arr.find((k) => isValidElement(k) && k.type === ListboxGroupLabel);
+  return isValidElement(lbl) ? nodeText((lbl.props as { children?: ReactNode }).children) : undefined;
+}
+
+function listboxEntry(value: string, label: unknown, children: unknown, disabled: unknown, group: string | undefined): ListboxOption {
+  const text = typeof label === "string" ? label : typeof children === "function" ? "" : nodeText(children as ReactNode);
+  return {
+    value,
+    label: text || value,
+    ...(disabled === true ? { disabled: true } : {}),
+    ...(group ? { group } : {}),
+  };
+}
 const ListboxItemStateContext = createContext<{ readonly selected: boolean } | null>(null);
 
 function extractListboxOptions(children: ReactNode): ListboxOption[] {
@@ -182,27 +200,12 @@ function extractListboxOptions(children: ReactNode): ListboxOption[] {
     }
     if (el.type === ListboxGroup) {
       const kids = el.props["children"] as ReactNode;
-      const arr = Array.isArray(kids) ? kids : [kids];
-      const lbl = arr.find((k) => isValidElement(k) && k.type === ListboxGroupLabel);
-      const gLabel =
-        typeof el.props["label"] === "string"
-          ? el.props["label"]
-          : isValidElement(lbl)
-            ? nodeText((lbl.props as { children?: ReactNode }).children)
-            : undefined;
-      walk(kids, gLabel);
+      walk(kids, groupLabelOf(el.props["label"], kids));
       return;
     }
     if (el.type === ListboxItem) {
       const val = typeof el.props["value"] === "string" ? el.props["value"] : "";
-      const labelProp = el.props["label"];
-      const textVal = typeof labelProp === "string" ? labelProp : nodeText(el.props["children"] as ReactNode);
-      options.push({
-        value: val,
-        label: textVal || val,
-        ...(el.props["disabled"] === true ? { disabled: true } : {}),
-        ...(groupLabel ? { group: groupLabel } : {}),
-      });
+      options.push(listboxEntry(val, el.props["label"], el.props["children"], el.props["disabled"], groupLabel));
       return;
     }
     if (el.props["children"] !== undefined) {
@@ -240,17 +243,8 @@ export function Listbox(props: ListboxProps): ReactNode {
     () => (options === undefined && children !== undefined ? extractListboxOptions(children) : EMPTY_OPTIONS),
     [options, children],
   );
-  // Items the walk cannot see (inside another component) register once mounted.
-  const registry = useEntryRegistry<ListboxOption>();
-  const { withRegistered } = registry;
-  const compoundOptions = useMemo(
-    () => withRegistered(extracted),
-    [withRegistered, extracted],
-  );
-  const walked = useMemo(
-    () => new Set(extracted.map((option) => option.value)),
-    [extracted],
-  );
+  const collection = useCollection(extracted);
+  const compoundOptions = collection.items;
   const isCompound = children !== undefined && options === undefined;
   const resolvedOptions = options ?? (isCompound ? compoundOptions : EMPTY_OPTIONS);
   const resolvedValue = value === null ? undefined : value;
@@ -367,7 +361,7 @@ export function Listbox(props: ListboxProps): ReactNode {
   }
   return createElement(
     ListboxCompoundContext.Provider,
-    { value: { handle, state, indexByValue, walked, register: registry.register } },
+    { value: { handle, state, indexByValue, register: collection.register } },
     root,
   );
 }
@@ -405,16 +399,8 @@ export function ListboxItem({
   readonly children?: ReactNode | ((state: ListboxItemState) => ReactNode) | undefined;
 }): ReactNode {
   const scope = useContext(ListboxCompoundContext);
-  const registeredLabel = label ?? (typeof children === "function" ? "" : nodeText(children));
-  useRegisterEntry<ListboxOption>(
-    scope?.register,
-    {
-      value,
-      label: registeredLabel || value,
-      ...(disabled === true ? { disabled: true } : {}),
-    },
-    scope === null || scope.walked.has(value),
-  );
+  const group = useContext(ListboxGroupLabelContext);
+  const itemRef = useCollectionItem(scope?.register, listboxEntry(value, label, children, disabled, group));
   if (scope === null) {
     const fallbackState: ListboxItemState = {
       index: explicitIndex ?? 0,
@@ -439,12 +425,14 @@ export function ListboxItem({
     );
   }
   const index = scope.indexByValue.get(value) ?? explicitIndex;
-  if (index === undefined) return null;
+  // Until the root has this item's registration it has no index; a hidden
+  // marker holds its place in document order.
+  if (index === undefined) return createElement("div", { ref: itemRef, hidden: true });
   const selected = scope.state.values.includes(value);
   return createElement(
     ListboxItemStateContext.Provider,
     { value: { selected } },
-    createElement(OptionPart, { handle: scope.handle, index, host: { ...rest, children }, render }),
+    createElement(OptionPart, { handle: scope.handle, index, host: { ...rest, ref: itemRef, children }, render }),
   );
 }
 
@@ -477,11 +465,15 @@ export function ListboxItemIcon({
   });
 }
 export function ListboxGroup({
-  label: _label,
+  label,
   children,
   ...rest
 }: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {
-  return createElement("div", { role: "group", "data-part": "group", ...rest }, children);
+  return createElement(
+    ListboxGroupLabelContext.Provider,
+    { value: groupLabelOf(label, children) },
+    createElement("div", { role: "group", "data-part": "group", ...rest }, children),
+  );
 }
 export function ListboxGroupLabel(props: ComponentPropsWithoutRef<"div">): ReactNode {
   return createElement("div", { "data-part": "label", "data-scope": "group", ...props });

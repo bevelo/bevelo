@@ -8,6 +8,7 @@ import {
   isValidElement,
   useContext,
   useMemo,
+  useState,
 } from "react";
 import type {
   CSSProperties,
@@ -28,7 +29,10 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
+import { useCollection, useCollectionItem } from "./compound-registry";
+import type { CollectionEntry, RegisterEntry } from "./compound-registry";
 
 export type TabsApi = PrimitiveTabsApi;
 
@@ -251,6 +255,10 @@ function TabsWhole(props: ComposedTabsProps): ReactElement {
 interface TabsScope {
   readonly handle: TabsHandle;
   readonly items: readonly PrimitiveTabsItem[];
+  /** Absent when the host passes `items`: the parts then name items, they do not make them. */
+  readonly registerTab: RegisterEntry<PrimitiveTabsItem> | undefined;
+  readonly registerPanel: RegisterEntry<CollectionEntry>;
+  readonly mountAllPanels: boolean;
 }
 
 const TabsScopeContext = createContext<TabsScope | null>(null);
@@ -263,15 +271,14 @@ const TabsScopeContext = createContext<TabsScope | null>(null);
  * the item's label stays empty — the tab element is given the host's content and
  * that content wins. Panels need no entry beyond their tab.
  *
- * It stays a walk because the primitive needs every item on its first render
- * (the ids, the selection fallback and the tab stop come from the list), a
- * server render included. It reads through any element's children (a nested
- * Tabs aside), so a host component that wraps the list still works; a TabsTab
- * rendered by a host component is out of its sight, and such a tree passes
- * `items` instead.
+ * The walk is the list on the first render (the ids, the selection fallback
+ * and the tab stop come from it, a server render included). It reads through
+ * any element's children (a nested Tabs aside); a TabsTab rendered by a host
+ * component is out of its sight and registers itself once mounted.
  */
-function itemsFromParts(node: ReactNode): PrimitiveTabsItem[] {
+function itemsFromParts(node: ReactNode): { items: PrimitiveTabsItem[]; panels: CollectionEntry[] } {
   const items: PrimitiveTabsItem[] = [];
+  const panels: CollectionEntry[] = [];
   const visit = (child: ReactNode): void => {
     if (Array.isArray(child)) {
       for (const entry of child) {
@@ -285,9 +292,13 @@ function itemsFromParts(node: ReactNode): PrimitiveTabsItem[] {
     if (child.type === TabsTab) {
       const props = child.props as { value?: unknown; disabled?: unknown };
       if (typeof props.value === "string" && !items.some((item) => item.value === props.value)) {
-        items.push({ value: props.value, label: "", disabled: props.disabled === true });
+        items.push(tabEntry(props.value, props.disabled));
       }
       return;
+    }
+    if (child.type === TabsPanel) {
+      const value = (child.props as { value?: unknown }).value;
+      if (typeof value === "string") panels.push({ value });
     }
     if (child.type === Tabs) {
       return;
@@ -295,23 +306,50 @@ function itemsFromParts(node: ReactNode): PrimitiveTabsItem[] {
     visit((child.props as { children?: ReactNode }).children);
   };
   visit(node);
-  return items;
+  return { items, panels };
+}
+
+function tabEntry(value: string, disabled: unknown): PrimitiveTabsItem {
+  return { value, label: "", disabled: disabled === true };
+}
+
+function missingItem(part: string, value: string, items: readonly PrimitiveTabsItem[]): string {
+  const known = items.map((item) => item.value).join(", ");
+  return "<" + part + ' value="' + value + '">: no item has that value. The items are: ' + (known || "none") + ".";
 }
 
 /** The composition root: an instance published to the parts, no element of its own. */
 function TabsComposition(props: ComposedTabsProps): ReactElement {
   const { children, items: given } = props;
-  const items = useMemo(
-    () => (given !== undefined && given.length > 0 ? given : itemsFromParts(children)),
-    [given, children],
-  );
+  const walked = useMemo(() => itemsFromParts(children), [children]);
+  const tabs = useCollection(walked.items);
+  const panels = useCollection(walked.panels);
+  const hostItems = given !== undefined && given.length > 0 ? given : undefined;
+  const items = hostItems ?? tabs.items;
+  // A panel that names no tab is a wiring mistake; it is checked once every
+  // part of this commit has registered, so a tab inside a host component counts.
+  const [wiringError, setWiringError] = useState<string | undefined>(undefined);
+  useIsomorphicLayoutEffect(() => {
+    const known = hostItems ?? tabs.current();
+    const stray = panels.current().find((panel) => !known.some((item) => item.value === panel.value));
+    setWiringError(stray === undefined ? undefined : missingItem("TabsPanel", stray.value, known));
+  });
+  if (wiringError !== undefined) throw new Error(wiringError);
   // The indicator part is published whenever parts are composed: it renders
   // only where a TabsIndicator asks for it.
   const handle = usePrimitive(tabsPrimitive, tabsOptions({ ...props, indicator: true }, items));
   useControllerAttach(props.controller, handle.api);
   return createElement(
     TabsScopeContext.Provider,
-    { value: { handle, items } },
+    {
+      value: {
+        handle,
+        items,
+        registerTab: hostItems === undefined ? tabs.register : undefined,
+        registerPanel: panels.register,
+        mountAllPanels: props.mountAllPanels !== false,
+      },
+    },
     children,
   );
 }
@@ -348,10 +386,7 @@ function itemIndex(
   }
   const index = items.findIndex((item) => item.value === value);
   if (index === -1) {
-    const known = items.map((item) => item.value).join(", ");
-    throw new Error(
-      "<" + part + ' value="' + value + '">: no item has that value. The items are: ' + (known || "none") + ".",
-    );
+    throw new Error(missingItem(part, value, items));
   }
   return index;
 }
@@ -398,15 +433,32 @@ export function TabsList(props: TabsPartProps): ReactNode {
  * primitive cannot make, after the primitive's own key handler.
  */
 export function TabsTab({ value, children, ...props }: TabsNamedPartProps): ReactNode {
-  const { handle, items } = useTabsScope("TabsTab");
+  const { handle, items, registerTab } = useTabsScope("TabsTab");
+  const tabRef = useCollectionItem(
+    value === undefined ? undefined : registerTab,
+    tabEntry(value ?? "", props.disabled),
+  );
+  // A tab inside a host component has no item until its registration lands;
+  // a hidden marker holds its place in document order meanwhile.
+  if (registerTab !== undefined && value !== undefined && !items.some((item) => item.value === value)) {
+    return createElement("span", { ref: tabRef, hidden: true });
+  }
   const index = itemIndex("TabsTab", items, value);
   const { render, ...rest } = props;
   // A host that names its tabs in `items` and leaves the part empty still gets
   // the item's label; explicit children win.
   const label = children === undefined ? items[index]?.label : children;
-  return usePart(handle as never, "tab", { ...rest, children: label }, render, {
-    index,
-  });
+  return createElement(TabPart, { handle, index, host: { ...rest, ref: tabRef, children: label }, render });
+}
+
+/** A tab part as its own component, so a tab that has no item yet calls no part hooks. */
+function TabPart(props: {
+  readonly handle: TabsHandle;
+  readonly index: number;
+  readonly host: Record<string, unknown>;
+  readonly render: unknown;
+}): ReactNode {
+  return usePart(props.handle as never, "tab", props.host, props.render as never, { index: props.index });
 }
 
 /**
@@ -419,9 +471,32 @@ export function TabsTab({ value, children, ...props }: TabsNamedPartProps): Reac
  * composed panel for another tab is refused with a message that says so.
  */
 export function TabsPanel({ value, children, ...props }: TabsNamedPartProps): ReactNode {
-  const { handle, items } = useTabsScope("TabsPanel");
+  const { handle, items, registerPanel, mountAllPanels } = useTabsScope("TabsPanel");
+  useCollectionItem(value === undefined ? undefined : registerPanel, { value: value ?? "" });
+  // Its tab may still be registering; the root reports a panel no tab names.
+  if (value !== undefined && !items.some((item) => item.value === value)) return null;
+  return createElement(PanelPart, { handle, items, value, children, props, mountAllPanels });
+}
+
+function PanelPart({
+  handle,
+  items,
+  value,
+  children,
+  props,
+  mountAllPanels,
+}: {
+  readonly mountAllPanels: boolean;
+  readonly handle: TabsHandle;
+  readonly items: readonly PrimitiveTabsItem[];
+  readonly value: string | undefined;
+  readonly children: TabsNamedPartProps["children"];
+  readonly props: TabsPartProps;
+}): ReactNode {
   const index = itemIndex("TabsPanel", items, value);
   if (handle.part("panel", { index }) === undefined) {
+    // The primitive has not taken a just-registered tab yet; it renders again when it has.
+    if (mountAllPanels) return null;
     throw new Error(
       "<TabsPanel" +
         ' value="' +
