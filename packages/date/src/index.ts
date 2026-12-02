@@ -4,7 +4,11 @@
 // days/months/years), calendar (grids and ISO weeks), range (inclusive spans)
 // and format (Intl, with ISO as the fallback). Nothing here touches the DOM,
 // the host clock or a random source; a calendar component supplies `now`, the
-// locale and the week start.
+// locale and the week start. pattern (locale field order for date inputs) and
+// timezone (IANA zone conversions) are re-exported here and also published as
+// subpaths.
+//
+// Stability: every module in this package is @stable and follows semver.
 
 export {
   dayOfWeek,

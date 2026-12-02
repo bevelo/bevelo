@@ -22,7 +22,7 @@
 // reads it — `list` is the only source of what is on screen. A cache used for two
 // purposes is a cache that is wrong for both once a change arrives out of order.
 //
-// @experimental — follows the engine's types.
+// @experimental — may change in any minor release.
 
 import {
   cullRect,
@@ -388,7 +388,7 @@ export function createCanvasEngine<T extends CanvasElement>(
       const hasOverlay = renderer.drawOverlay !== undefined;
       if (windowWide) {
         // The window is the one rect that was just cleared and repainted, so the overlay goes
-        // straight on top of it — no second clear, no second pass over the elements.
+        // straight on top of it, without clearing or walking the elements again.
         renderer.drawOverlay?.(ctx, camera);
       } else if (hasOverlay) {
         // The overlay has no element behind it, so the engine cannot know where it painted

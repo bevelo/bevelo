@@ -5,7 +5,7 @@
 // held, and Shift adds to the selection instead of replacing it. A path with fewer than three points
 // selects nothing; a press with no movement clears the selection.
 //
-// @experimental — first cut of the lasso; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "../surface";
 import { SELECTION_COLOUR } from "../compose";

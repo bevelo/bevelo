@@ -5,7 +5,7 @@
 // one: `NO_AREA` is the zero-size rect the composer treats as "nothing this frame", and
 // `outset` is always called with a half stroke width so the painted pixels stay inside the box.
 //
-// @experimental — internal to the tool layer; re-shaped as the tools need it.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./surface";
 

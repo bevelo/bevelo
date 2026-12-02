@@ -11,8 +11,7 @@
 // Like the text tool it stays active after placing, so several notes drop in a row. It has no
 // overlay and no gesture state: a click is a commit, so there is nothing uncommitted to cancel.
 //
-// @experimental — the card size is the spec's first value, carried by the intent like the text
-// tool's box.
+// @experimental — may change in any minor release.
 
 import type { CanvasTool } from "../tool";
 import type { CanvasElement } from "../types";

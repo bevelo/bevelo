@@ -82,7 +82,7 @@
       "description": "Dates: civil date arithmetic, calendars, ranges, formatting.",
       "entryPoints": 2,
       "modules": 9,
-      "lines": 1988,
+      "lines": 1989,
       "dependsOn": []
     },
     {
@@ -93,7 +93,7 @@
       "description": "date-fns adapter: the token format/parse engine behind the @bevelo/date contract.",
       "entryPoints": 0,
       "modules": 1,
-      "lines": 374,
+      "lines": 373,
       "dependsOn": [
         "@bevelo/date"
       ]
@@ -106,7 +106,7 @@
       "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
       "entryPoints": 9,
       "modules": 21,
-      "lines": 5813,
+      "lines": 5803,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -119,7 +119,7 @@
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
       "entryPoints": 2,
       "modules": 37,
-      "lines": 12278,
+      "lines": 12280,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -243,7 +243,7 @@
       "description": "Keyboard shortcuts: one listener, named scopes, layer awareness, aria-keyshortcuts.",
       "entryPoints": 0,
       "modules": 3,
-      "lines": 747,
+      "lines": 749,
       "dependsOn": [
         "@bevelo/core"
       ]
@@ -256,7 +256,7 @@
       "description": "Design tokens for the kit's attribute contract, plus an optional base layer.",
       "entryPoints": 3,
       "modules": 3,
-      "lines": 5733,
+      "lines": 5701,
       "dependsOn": []
     },
     {

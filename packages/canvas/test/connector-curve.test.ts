@@ -295,7 +295,7 @@ describe("canvas: curvedRoute, the sampled polyline", () => {
 
 describe("canvas: curvedRoute, deviation from the curve (measured, not proven)", () => {
   // Fixtures whose ends turn away from the chord, so the curve really bends. Each is an anchored curve
-  // between two boxes. The reference is a 4096-segment sampling of the Bernstein form, not of curvedRoute.
+  // between two boxes. The expected curve is a 4096-segment sampling of the Bernstein form, not of curvedRoute.
   const fixtures: Array<{ readonly label: string; readonly from: Rect; readonly to: Rect; readonly anchors: ConnectorAnchors }> = [
     { label: "east to north, down and right", from: box(0, 0, 100, 100), to: box(300, 200, 100, 100), anchors: { from: "e", to: "n" } },
     { label: "south to east, down and right", from: box(0, 0, 100, 100), to: box(300, 200, 100, 100), anchors: { from: "s", to: "e" } },

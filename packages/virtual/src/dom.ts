@@ -1,5 +1,5 @@
 /**
- * @stable
+ * @stable — follows semver.
  */
 import { DEFAULT_OVERSCAN, computeRange, type Range, type RangeIndex, type RangeInput } from "./range";
 import { createSizeIndex } from "./measure";
@@ -43,9 +43,8 @@ export interface VirtualizerOptions {
    * Which axis the list scrolls along. Defaults to `false`: a vertical list.
    *
    * A horizontal list is the same window maths reading `scrollLeft` and `clientWidth` instead
-   * of `scrollTop` and `clientHeight`. The reference makes this a flag too; the alternative —
-   * a second set of "column" functions — is the duplication that lets one axis drift from the
-   * other, which is why `columnWindow` already delegates to `computeRange`.
+   * of `scrollTop` and `clientHeight`. A flag, rather than a second set of "column" functions, avoids the duplication that lets one axis drift from the
+   * other, which is also why `columnWindow` already delegates to `computeRange`.
    */
   readonly horizontal?: boolean;
   /**
@@ -72,7 +71,7 @@ export interface VirtualizerOptions {
    * and "heights are right from then on".
    *
    * Omitted, the identity is the index, which is correct only for a list that never
-   * reorders — the same caveat the reference has, stated instead of assumed.
+   * reorders.
    *
    * A host that writes `data-key` on its measured rows must also pass this: the element
    * records its size under the key it carries, and `sizeOf(index)` can only answer if it can
@@ -109,8 +108,8 @@ export interface VirtualizerOptions {
    * content's total size — a streaming last row reporting a taller measurement, say —
    * keeps the end pinned instead of leaving the new pixels below the fold.
    *
-   * This is the scroll-pinning half of the reference's `anchorTo`. Its other half —
-   * keeping the visible item stable across a prepend by key — stays host-driven here:
+   * This option covers scroll pinning only. Keeping the visible item stable across a
+   * prepend by key stays host-driven:
    * `anchorFor` and `reconcileAnchor` are the primitives for it, and this module
    * deliberately does not diff keys across a count change.
    */
@@ -127,8 +126,8 @@ export interface VirtualizerOptions {
    * {@link VirtualizerOptions.scrollEndThreshold} of the end *before* the append — a
    * reader scrolled up through history is not pulled back down. It fires on count
    * growth only; a trim-from-the-front update that keeps the count is not followed
-   * (the reference covers that case with retained-key diffing, which this module does
-   * not do — see {@link VirtualizerOptions.anchorTo}).
+   * (that case needs retained-key diffing, which this module does not do — see
+   * {@link VirtualizerOptions.anchorTo}).
    */
   readonly followOnAppend?: VirtualizerFollowOnAppend;
   /**
@@ -172,9 +171,8 @@ export interface Virtualizer {
    *
    * The seam for dynamic heights: an element carrying `data-index` is measured when it
    * appears and whenever it resizes, and the index it names is what the next range uses.
-   * A host that writes this into a ref gets `measureElement` from the reference's API —
-   * the same call site, the same attribute — without the reference's per-element observer
-   * bookkeeping.
+   * A host writes this into a ref; one shared observer measures every row, so there is no
+   * per-element observer bookkeeping.
    */
   measureElement(element: Element | null): void;
   /** The measured size of one index, or undefined while it is still the estimate. */

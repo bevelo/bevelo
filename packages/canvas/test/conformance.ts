@@ -1,7 +1,7 @@
 // Conformance suite for @bevelo/canvas.
 //
-// docs/specs/SPEC-conformance.md: any implementation — this package's memory adapter, or an
-// adapter over a real document — is swappable when it passes these tests. Each test pins a
+// Any implementation of the document port (this package's memory adapter, or an adapter over a
+// real document) is swappable when it passes these tests. Each test pins a
 // documented contract line from `src/types.ts`, and none reads an internal helper.
 //
 // The suite takes a factory rather than an instance so an adapter can be handed in with its
@@ -9,8 +9,8 @@
 //
 //   runCanvasConformance((seed) => myAdapter(seed))
 //
-// A case numbered in a comment (`§3 rule 1`) names the rule in `CanvasDocument`'s doc comment
-// it pins, so a contract that changes can find every test that depended on it.
+// Each case's comment restates the rule in `CanvasDocument`'s doc comment it pins, so a contract
+// that changes can find every test that depended on it.
 
 import { describe, expect, it } from "vite-plus/test";
 import type { Rect } from "../src/surface";
@@ -55,7 +55,7 @@ function element(id: string, order: string, x = 0, y = 0, width = 10, height = 1
 
 export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
   describe("canvas: the document port", () => {
-    // §3 rule 1: list intersects with a half-open right/bottom edge.
+    // list intersects with a half-open right/bottom edge.
     it("returns elements that intersect, and not ones that only touch", () => {
       const document = api.empty();
       api.seed(document, element("inside", "a", 5, 5), false);
@@ -72,7 +72,7 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       expect(ids).not.toContain("touching-bottom");
     });
 
-    // §3 rule 1: a rect that covers everything returns everything.
+    // a rect that covers everything returns everything.
     it("is superset-tolerant: a rect covering everything returns everything", () => {
       const document = api.empty();
       for (let index = 0; index < 20; index += 1) {
@@ -81,7 +81,7 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       expect(document.list(box(-10_000, -10_000, 20_000, 20_000))).toHaveLength(20);
     });
 
-    // §2 and §3 rule 3: ascending by `order`, as a string, across key lengths.
+    // ascending by `order`, as a string, across key lengths.
     it("orders by the order key as a string, including keys of different lengths", () => {
       const document = api.empty();
       // "V" < "V0" < "V1" — a proper prefix sorts first, which is position order for a
@@ -92,7 +92,7 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       expect(document.list(box(0, 0, 100, 100)).map((entry) => entry.id)).toEqual(["a", "b", "c"]);
     });
 
-    // §2: bounds has positive area, so every returned element has one.
+    // bounds has positive area, so every returned element has one.
     it("every returned element has a positive box", () => {
       const document = api.empty();
       api.seed(document, element("ok", "a", 0, 0, 10, 10), false);
@@ -103,7 +103,7 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       }
     });
 
-    // §3 rule 3: get and has agree, after a set and after a delete.
+    // get and has agree, after a set and after a delete.
     it("get and has agree, before and after a write and a delete", () => {
       const document = api.empty();
       api.seed(document, element("one", "a"), false);
@@ -119,7 +119,7 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       expect(document.has("one")).toBe(false);
     });
 
-    // §3 rule 4: set writes exactly one field.
+    // set writes exactly one field.
     it("set leaves every other field untouched", () => {
       const document = api.empty();
       api.seed(document, { ...element("one", "a", 3, 4), label: "before" }, false);
@@ -153,7 +153,7 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       expect(document.get("one")?.bounds).toEqual(box(5, 6, 40, 30));
     });
 
-    // §3 rule 5: a listener reads the new value in the callback.
+    // a listener reads the new value in the callback.
     it("fires subscribe after the change is readable", () => {
       const document = api.empty();
       api.seed(document, { ...element("one", "a"), label: "before" }, false);
@@ -167,7 +167,7 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       expect(seen).toBe("after");
     });
 
-    // §3 rule 6: unsubscribe stops delivery.
+    // unsubscribe stops delivery.
     it("stops delivering after unsubscribe", () => {
       const document = api.empty();
       api.seed(document, element("one", "a"), false);
@@ -181,7 +181,7 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       expect(seen).toHaveLength(1);
     });
 
-    // §3 rule 6: subscribe fires for the host's own writes, which the engine relies on to
+    // subscribe fires for the host's own writes, which the engine relies on to
     // paint a drag without a second notification path.
     it("reports the host's own write", () => {
       const document = api.empty();
@@ -192,7 +192,7 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       expect(kinds).toEqual(["change"]);
     });
 
-    // §3 rule 5: a delete is absent from all three readers once the remove is delivered.
+    // a delete is absent from all three readers once the remove is delivered.
     it("a delete removes the element from list, get and has", () => {
       const document = api.empty();
       api.seed(document, element("one", "a", 0, 0), false);
@@ -208,7 +208,7 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       expect(document.has("one")).toBe(false);
     });
 
-    // §3 rule 2: a superset is allowed, so `list` is never relied on to be exact.
+    // a superset is allowed, so `list` is never relied on to be exact.
     it("may return more than intersects, but never fewer", () => {
       const document = api.empty();
       for (let index = 0; index < 10; index += 1) {
@@ -308,7 +308,7 @@ export interface CanvasEditableApi<T extends SuiteElement = SuiteElement> {
  */
 export function runCanvasEditableConformance(api: CanvasEditableApi<SuiteElement>): void {
   describe("canvas: the editable port", () => {
-    // §insert: an id that already resolves throws. The second element must not replace the first:
+    // insert: an id that already resolves throws. The second element must not replace the first:
     // a silent overwrite would leave the engine erasing the wrong box.
     it("insert throws for an id that already resolves, and the stored element is unchanged", () => {
       const document = api.empty();
@@ -328,7 +328,7 @@ export function runCanvasEditableConformance(api: CanvasEditableApi<SuiteElement
       expect(() => api.withElements([element("one", "a"), element("one", "b")])).toThrow(/duplicate element id "one"/);
     });
 
-    // §subscribe: an insert reports add, and by the time the listener runs the element is readable.
+    // subscribe: an insert reports add, and by the time the listener runs the element is readable.
     it("insert reports add, and get, has and list agree with it inside the listener", () => {
       const document = api.empty();
       const seen: { readonly kind: string; readonly has: boolean; readonly get: boolean; readonly listed: boolean }[] = [];
@@ -347,7 +347,7 @@ export function runCanvasEditableConformance(api: CanvasEditableApi<SuiteElement
       expect(seen).toEqual([{ kind: "add", has: true, get: true, listed: true }]);
     });
 
-    // §delete: remove is reported, and afterwards every read agrees the element is gone.
+    // delete: remove is reported, and afterwards every read agrees the element is gone.
     it("delete reports remove, and list, get and has agree it is gone", () => {
       const document = api.empty();
       document.insert(element("one", "a", 10, 10));

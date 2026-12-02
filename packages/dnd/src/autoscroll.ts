@@ -2,7 +2,7 @@
 // move over this interval" and leaves the timer, the frame and the scrolling to
 // the binding. That is what makes the acceleration testable page by page.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./geometry";
 

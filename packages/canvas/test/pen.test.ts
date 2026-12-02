@@ -1,7 +1,5 @@
 // The pen tool: a freehand stroke becomes one ink element, its bounds cover the painted width, and
 // a cancel drops the stroke without writing it.
-//
-// The spec's testPlan names the pen cases; this file is their home, next to the other gestures.
 
 import { describe, expect, it } from "vite-plus/test";
 import { strokeBounds } from "../src/draw";

@@ -1,7 +1,6 @@
 /* @bevelo/styles — the entry point is the tokens and nothing else.
 
    The kit ships no component look: a component puts its state in attributes and
-   the host's stylesheet is what reads them, the same contract the reference
-   kit keeps. ./base.css stays as a subpath for a host that wants the neutral
+   the host's stylesheet is what reads them. ./base.css stays as a subpath for a host that wants the neutral
    look written against those attributes without writing it first. */
 @import "./tokens.css";

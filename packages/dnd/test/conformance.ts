@@ -1,7 +1,7 @@
 // Conformance suite for @bevelo/dnd.
 //
-// docs/LIBRARY-PARITY.md §3.2: any implementation — this package, or an adapter over
-// dnd-kit — is "swappable" when it passes these tests. Each test pins a documented
+// Any implementation of the dnd API is swappable for this one when it passes these
+// tests. Each test pins a documented
 // contract line; none reads an internal helper or tuning constant.
 import { describe, expect, it } from "vite-plus/test";
 import type {

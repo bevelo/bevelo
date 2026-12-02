@@ -9,7 +9,7 @@
 // module the cross-container questions, which is why nothing here reads a
 // sensor, a clock or the DOM.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 import type { Point, Rect } from "./geometry";
 import { intersectionArea, rectContains } from "./geometry";

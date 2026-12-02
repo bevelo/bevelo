@@ -1,8 +1,7 @@
 // The rectangle, ellipse and line tools, through a session with a shape builder that records the
 // intent it was given.
 //
-// The thresholds are the subtle part, and the spec leaves them to product review, so each one is
-// pinned at its boundary: a pure horizontal or vertical drag of rect or ellipse creates nothing,
+// The thresholds are the subtle part, so each one is pinned at its boundary: a pure horizontal or vertical drag of rect or ellipse creates nothing,
 // a line made the same way does, and the distance rule for lines is Euclidean. The stroke rule is
 // pinned as numbers: a rect's `bounds` is its box outset by half the stroke, so the painted pixels
 // are inside the element's box.

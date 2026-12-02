@@ -16,8 +16,10 @@
 // The preview is the stroke so far, painted in the selection blue the same way the element will
 // be. Its overlay area is the stroke's own bounds, so the engine repaints only what the pen touched.
 //
-// @experimental — the stroke width is fixed here; a host that wants a width picker supplies its
-// own shape builder, not a different tool.
+// The stroke width is fixed here; a host that wants a width picker supplies its own shape builder,
+// not a different tool.
+//
+// @experimental — may change in any minor release.
 
 import type { Rect } from "../surface";
 import { drawStroke, pressureVaries, strokeBounds } from "../draw";

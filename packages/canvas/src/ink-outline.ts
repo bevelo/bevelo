@@ -16,7 +16,7 @@
 //
 // The function is pure and allocation-only: same samples and options, same polygon. Hosts can cache it.
 //
-// @experimental — follows the ink codec it draws.
+// @experimental — may change in any minor release.
 
 import type { InkPoint } from "./draw";
 

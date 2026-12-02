@@ -2,7 +2,7 @@
 // a spring, a colour on a tween) and the one place that turns a user-facing policy
 // into something that builds segments.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import { delaySegment, repeatSegment } from "./decorators";
 import { DEFAULT_TWEEN_MS, inertiaSegment, instantSegment, keyframesSegment, springSegment, tweenSegment } from "./segment";

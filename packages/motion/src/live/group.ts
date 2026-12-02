@@ -25,7 +25,7 @@
 // late on every release or starts the children before the parent moves, depending on
 // job registration order.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { FrameLoop } from "@bevelo/runtime";
 import type { Stage } from "./types";
@@ -165,7 +165,7 @@ export function createGroup(options: GroupOptions): Group {
    * added still throws. Rejected alternative: forgetting the child outright, which makes
    * the order of remove() and stage.dispose() matter.
    */
-  const retired = new Map<string, GroupTarget>();
+  const removedTargets = new Map<string, GroupTarget>();
   /** Resolvers for every promise handed out that has not settled yet. */
   const waiting: (() => void)[] = [];
   /** What selfTarget answers. Empty until the group's own stage is pointed somewhere. */
@@ -296,7 +296,7 @@ export function createGroup(options: GroupOptions): Group {
         throw new Error(label + ': child "' + key + '" is already in the group; add() returns the remove');
       }
       // A key added again starts from scratch rather than inheriting a previous gate.
-      retired.delete(key);
+      removedTargets.delete(key);
       const entry: ChildEntry = { key, stage, targets: {}, open: false, offset: 0 };
       // A child added while a play runs appends one slot after the last one that play laid
       // out. Rejected alternative: hold it until the next play, which leaves a mounted
@@ -310,7 +310,7 @@ export function createGroup(options: GroupOptions): Group {
       return () => {
         const removed = children.get(key);
         if (removed === undefined) return;
-        retired.set(key, removed.targets);
+        removedTargets.set(key, removed.targets);
         children.delete(key);
       };
     },
@@ -318,7 +318,7 @@ export function createGroup(options: GroupOptions): Group {
     targetOf(key: string, property: string): number | undefined {
       const child = children.get(key);
       if (child === undefined) {
-        const held = retired.get(key);
+        const held = removedTargets.get(key);
         if (held !== undefined) return held[property];
         // A track reading a key nobody added is a wiring bug, and a silent undefined would
         // hide it behind an element that simply never moves.
@@ -337,14 +337,14 @@ export function createGroup(options: GroupOptions): Group {
 
     play(target: GroupTarget, playOptions: GroupPlayOptions = {}): Promise<void> {
       assertLive("play");
-      // Drop retired gates from previous plays so removed children do not accumulate forever.
-      retired.clear();
+      // Drop removed children's gates from previous plays so removed children do not accumulate forever.
+      removedTargets.clear();
       const stagger = requireWait("stagger", playOptions.stagger ?? 0);
       const delay = requireWait("delay", playOptions.delay ?? 0);
       const direction = requireDirection(playOptions.direction ?? "forward");
       const when = requireWhen(playOptions.when ?? "together");
       // Copied and frozen: a host that keeps mutating the object it passed must not move a
-      // schedule that is already running. Rejected alternative: keeping the reference,
+      // schedule that is already running. Rejected alternative: keeping the caller's object,
       // which makes a retarget depend on whether the caller reuses its bag.
       const bag: GroupTarget = Object.freeze({ ...target });
       for (const [property, value] of Object.entries(bag)) {

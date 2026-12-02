@@ -19,7 +19,7 @@
 // bytes in an asset and points in memory, and the decode is the adapter's job. What the
 // kit owns is the *format*, so a stroke written by one client reads in another.
 //
-// @experimental — follows the engine it draws for.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./surface";
 import { arrowTriangles, CONNECTOR_LABEL_FONT_SIZE } from "./connector";
@@ -410,8 +410,7 @@ export function drawText(
 
   // Alignment is done one way, not two. Without a measurer the canvas aligns the run itself
   // (`textAlign`), because the caller cannot supply the width it would need. With one, the x is
-  // computed here and `textAlign` is reset to left — setting both centres the run twice, which
-  // is the bug this branch replaced.
+  // computed here and `textAlign` is reset to left, because setting both centres the run twice.
   let x = rect.x;
   if (measure !== undefined && align !== "left") {
     const width = measure(style.text, style.font);
@@ -1286,7 +1285,7 @@ export function strokeBounds(
  *
  * Points are mapped, never mutated: two elements sharing decoded bytes stay independent.
  *
- * @experimental — follows the bounds-as-position rule; see the design's §14.8.
+ * @experimental — may change in any minor release.
  */
 export function placedGeometry(
   points: readonly InkPoint[],

@@ -1,10 +1,8 @@
 // Time-zone conversions over the runtime's own IANA data.
 //
-// docs/LIBRARY-PARITY.md lists "time-zone-aware arithmetic through an IANA
-// database" as missing from date.civil; SPEC-timezone.md decides to own it
-// narrowly. Every JavaScript runtime already carries the tz database inside
-// Intl.DateTimeFormat, so the contract is satisfied without shipping data and
-// without a dependency: the wall clock in a zone is read from Intl, and offsets
+// The package owns time-zone arithmetic narrowly. Every JavaScript runtime
+// already carries the tz database inside Intl.DateTimeFormat, so the contract is
+// satisfied without shipping data and without a dependency: the wall clock in a zone is read from Intl, and offsets
 // and day lengths are derived from it.
 //
 // Rejected alternative: bundle a copy of the IANA database, or adapt Temporal or
@@ -226,8 +224,7 @@ export function instantFor(civil: CivilDate, zone: string, time?: ZoneTime): num
  * 00:00. That follows from `instantFor`'s gap policy rather than being a
  * special case here.
  *
- * Named startOfDay per SPEC-timezone.md; ./arithmetic owns startOfDay for civil
- * dates, so a barrel that re-exports both has to alias one of them.
+ * ./arithmetic also exports a startOfDay, for civil dates, so a barrel that re-exports both has to alias one of them.
  *
  * @throws RangeError when the instant is not finite or the zone is unknown.
  */

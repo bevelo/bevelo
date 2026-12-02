@@ -726,7 +726,7 @@ describe("cancel", () => {
     const held = card.style.transform;
     expect(translateOf(card).y).toBe(offset);
     expect(scene.projecting).toBe(false);
-    // The compositor hint is part of the picture too: a freeze does not retire it, because
+    // The compositor hint is part of the picture too: a freeze does not clear it, because
     // the transform it describes is still being held. Rejected alternative: the quiet flush
     // a landing uses, which unpromotes the layer the host asked to keep.
     expect(card.style.willChange).toBe("transform");

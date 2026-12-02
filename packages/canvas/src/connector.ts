@@ -31,7 +31,7 @@
 // route. A zero-size box that sits inside another one shares no area either, but it has no route,
 // because neither box is separated from the other on any axis. Non-finite numbers have no route.
 //
-// @experimental — the connector model is new; the shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { intersectRects } from "./surface";
 import type { Point, Rect } from "./surface";

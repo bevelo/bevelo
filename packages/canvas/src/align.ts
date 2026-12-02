@@ -5,7 +5,7 @@
 // - Distribute keeps the first and last box (by position on the axis) where they are and spaces the
 //   others so the gaps between neighbours are equal. Fewer than three boxes do not move.
 //
-// @experimental — first cut of align and distribute; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Rect } from "./surface";
 

@@ -1,7 +1,7 @@
 // Document-scoped runtime bundle: one FrameLoop, one Environment, and one
 // RectCache per Document (with a lazy SSR fallback when no document exists).
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 import { createEnvironment } from "./env";
 import { createFrameLoop } from "./frame";
@@ -10,7 +10,7 @@ import type { Environment, FrameLoop, RectCache } from "./types";
 
 /**
  * Shared live-DOM runtime instances scoped to a single `Document`.
- * @experimental
+ * @stable — follows semver.
  */
 export interface DocumentRuntime {
   readonly doc: Document | null;
@@ -53,7 +53,7 @@ function createRuntime(doc: Document | null, onDispose: () => void): DocumentRun
 /**
  * Returns the shared `DocumentRuntime` for `doc` (defaulting to the global
  * `document`, or an SSR-safe inert runtime when `document` is undefined).
- * @experimental
+ * @stable — follows semver.
  */
 export function getDocumentRuntime(doc?: Document): DocumentRuntime {
   const target = doc ?? (typeof document === "undefined" ? null : document);

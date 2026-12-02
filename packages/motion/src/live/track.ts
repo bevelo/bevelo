@@ -5,7 +5,7 @@
 // should be; a change re-segments from (value, velocity), which is what makes an
 // interruption continuous instead of a restart.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import { resolvePolicy } from "../pure/policy";
 import { instantSegment } from "../pure/segment";
@@ -122,7 +122,7 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
     get settled(): boolean {
       // An armed launch is travel that has not started yet, so it is not settled: presence and
       // the stage's hint both read this, and calling a released throw "at rest" for one frame
-      // is how a will-change hint gets retired mid-flight.
+      // is how a will-change hint gets cleared mid-flight.
       return segment === undefined && armed === undefined;
     },
 

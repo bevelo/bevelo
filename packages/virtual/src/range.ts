@@ -1,5 +1,5 @@
 /**
- * @stable
+ * @stable — follows semver.
  */
 import { normalizeCount, normalizeLength, normalizeOverscan, sanitizeSize, isSize } from "./sizes";
 
@@ -24,9 +24,9 @@ export interface RangeInput {
    * hero. The scroll offset is reduced by it, so item 0 sits at the viewport's top edge when
    * the list itself reaches it.
    *
-   * `total` never includes the margin, and `offset` stays list-relative. The reference makes
-   * item offsets include the margin and has every renderer subtract it again; reporting
-   * list-relative geometry means a host places rows inside the list and never does that
+   * `total` never includes the margin, and `offset` stays list-relative. Item offsets that
+   * included the margin would make every renderer subtract it again; list-relative geometry
+   * means a host places rows inside the list and never does that
    * arithmetic.
    */
   readonly scrollMargin?: number;

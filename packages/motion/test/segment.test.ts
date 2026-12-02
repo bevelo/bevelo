@@ -22,7 +22,7 @@ describe("springSegment", () => {
   it("is the solver's value and velocity, sampled in milliseconds", () => {
     const solution = solveSpring({ stiffness: 170, damping: 10, mass: 1, from: 0, to: 100, velocity: -120 });
     const segment = springSegment(policy, input);
-    // The reference is the solver itself, not a table of numbers copied out of one
+    // The expected values come from the solver itself, not a table of numbers copied out of one
     // run: this asserts the unit conversion (ms in, units/s out) and nothing else.
     for (const milliseconds of [0, 100, 300, 700]) {
       expect(segment.at(milliseconds).value).toBe(solution.at(milliseconds / 1000));

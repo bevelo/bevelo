@@ -1,8 +1,8 @@
 // One drag at a time.
 //
-// The controller is the object the old component code wrote by hand: it turns pointer
-// signals into a session, applies the modifiers once, measures through one cache,
-// resolves what the active node is over, and reports the order the list would take.
+// The controller turns pointer signals into a session, applies the modifiers once,
+// measures through one cache, resolves what the active node is over, and reports the
+// order the list would take.
 // Everything it decides is a pure function from the modules next door; what it owns is
 // the lifecycle.
 //
@@ -16,7 +16,7 @@
 // "translate the active rect, collide, sort" is one that can disagree with the session
 // about what `over` means.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type {
   ActivationConstraints,
@@ -157,7 +157,7 @@ export function createDragController(options: DragControllerOptions): DragContro
     PointerSensorEvent
   >({
     // The sensor's own threshold is off: activation belongs to the runtime's pointer tracker,
-    // which is the one activation guard per document (the dedup ledger of phase 0). Two
+    // which is the one activation guard per document. Two
     // thresholds disagree, and the loser is the first pixels of every gesture.
     sensor: withModifiers(
       { sensor: createPointerSensor({ clock: systemClock, activationDistance: 0 }), measure: modifierFrame },
@@ -260,9 +260,9 @@ export function createDragController(options: DragControllerOptions): DragContro
    * the one whose reads fill the rects a drag collides against, and the only one
    * that installs scroll and resize listeners on its own — and the controller's
    * `cache` option, which a host may share with whatever else measures the same
-   * elements. Subscribing to only the option was the old bug: with no option
-   * passed, the controller's own cache is never read, so its observers were
-   * never installed and a scroll left every candidate rect stale.
+   * elements. Subscribing to only the option would miss staleness: with no option
+   * passed, the controller's own cache is never read, so its observers would
+   * never be installed and a scroll would leave every candidate rect stale.
    */
   const markStale = (): void => {
     if (disposed || session.state.phase !== "dragging") return;
@@ -432,7 +432,7 @@ export function createDragController(options: DragControllerOptions): DragContro
    * the session's own ordering runs over its item list and is reset by `setItems` whenever the
    * registry is measured, while the controller's is the one the host is told about (the `end`
    * event and the plan). Reading the session's would make an idle snapshot disagree with the drag
-   * that preceded it — which is exactly the bug this whole change is about, one layer down.
+   * that preceded it.
    */
   let resolvedOrder: readonly string[] = [];
   /**
@@ -774,21 +774,18 @@ export function createDragController(options: DragControllerOptions): DragContro
     const attachment: Attachment = { node };
     const tracker = createPointerTracker(trackerOptionsFor(attachment));
     const stop = tracker.attach(node.element, node.handle);
-    // Register the node only if nothing else has. `ownsSpace` alone was the wrong test: a
-    // controller handed a space it did not create — which is what a `motion.div drag` outside
-    // a DndContext does, and what a host does when it shares one space between two
-    // controllers — refused to register anything, and `beginDrag` then found no rect for the
-    // node it was asked to drag. The drag silently never started: no start event, no move, no
-    // transform. Measured by the compat suite, which drives a real pointer sequence.
+    // Register the node only if nothing else has. Whether this controller created the space is
+    // the wrong test: a controller handed a shared space must still register the nodes it
+    // drags, or `beginDrag` finds no rect and the drag never starts.
     //
-    // Asking the space is what the real question is: a caller that already registered the
+    // So the space is asked: a caller that already registered the
     // node keeps its own registration (its data, its disabled flag), and one that did not gets
     // the minimal entry a drag needs.
     const unregister = space.hasDraggable(node.id) ? undefined : space.registerDraggable(node);
     attachments.set(attachment, { tracker, stop, unregister });
     // Deliberately measured later, not here: a row that just mounted may not have been laid out
     // yet, so a measurement now would cache the zero box and the next host that asks for the
-    // element's rect would be told 0×0 — the failure the react compat suite caught. The order
+    // element's rect would be told 0×0. The order
     // does not need it either (see reconcile): ids that arrived since the last measurement are
     // appended without a layout read.
     return () => {

@@ -1,13 +1,13 @@
 // Segment acceleration: hand a whole segment to the browser instead of sampling it per
-// frame (§6).
+// frame.
 //
 // A segment is closed form, so the entire curve can be one element.animate() call: two
 // keyframes at the segment's endpoints and a linear() easing generated from the function.
 // No per-frame JS, no velocity estimate, nothing left to sample. On interruption the
 // animation is cancelled and the engine continues from the segment's own value — which is
-// why this is a driver over one animation instead of upstream's grouped-transform engine
-// (motion-dom's TransformAnimation is 1,196 lines because a transform lane there is a group
-// of independently interrupted animations; here one segment is one animation).
+// why this is a driver over one animation rather than a grouped-transform engine where a
+// transform lane is a group of independently interrupted animations: here one segment is
+// one animation.
 //
 // Decisions:
 //
@@ -51,7 +51,7 @@
 // Nothing here calls requestAnimationFrame: the wall clock is frame.scheduler.now(), and the
 // browser's own currentTime owns the animation once it starts.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { FrameLoop } from "@bevelo/runtime";
 import type { Segment } from "../pure/types";
@@ -129,8 +129,8 @@ export interface WaapiRunOptions {
    * `animate` is read off the element), while a stage belongs to exactly one element — a
    * driver-level stage would silently claim the wrong element's lane the second time it was
    * used. Only an accelerated run claims: a refused or demoted run is on the JS path, where
-   * the caller's own track was the writer all along. Omitted means the old contract,
-   * unchanged: the caller owns the lane and writes the value back itself.
+   * the caller's own track was the writer all along. Omitted, the caller owns the lane and
+   * writes the value back itself.
    */
   readonly stage?: Stage;
   /**

@@ -31,8 +31,8 @@ button,
   gap: var(--ui-space-2);
   block-size: var(--ui-size-control-md);
   padding: 0 var(--ui-space-3);
-  background: var(--ui-color-surface-raised);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  background: var(--ui-color-surface-1);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
   box-shadow: var(--ui-shadow-drop);
   font-size: var(--ui-text-sm);
@@ -43,8 +43,8 @@ button,
 button[aria-pressed="true"],
 [role="button"][aria-pressed="true"] {
   border-color: var(--ui-color-accent);
-  background: color-mix(in oklab, var(--ui-color-accent) 14%, var(--ui-color-surface-raised));
-  color: var(--ui-color-text);
+  background: color-mix(in oklab, var(--ui-color-accent) 14%, var(--ui-color-surface-1));
+  color: var(--ui-color-ink);
 }
 ```
 

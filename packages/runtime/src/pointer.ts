@@ -2,7 +2,7 @@
 // pointer capture, coalesced samples, velocity, and the primary-button guard
 // applied once instead of once per component.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 import type {
   ActivationOptions,
@@ -42,7 +42,7 @@ interface ActivationCandidate {
   readonly delayMs: number | undefined;
   readonly tolerance: number | undefined;
   timer: ReturnType<typeof setTimeout> | number | undefined;
-  /** True once tolerance retired this candidate; the others keep racing. */
+  /** True once tolerance ruled this candidate out; the others keep racing. */
   dead: boolean;
 }
 
@@ -80,7 +80,7 @@ interface Press {
   active: boolean;
   /**
    * The constraints this press resolved at pointerdown, racing: the first one
-   * satisfied activates, and one tolerance breach retires only its own
+   * satisfied activates, and one tolerance breach rules out only its own
    * candidate. An empty list is a press that can never activate.
    */
   readonly candidates: readonly ActivationCandidate[];
@@ -214,7 +214,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
         // Distance first across every live candidate: a press that has travelled
         // far enough for any of them is a drag. Tolerance is each delay candidate's
         // own guard — "while waiting for the delay" is literal, so it only applies
-        // while that candidate's timer is still pending, and a breach retires that
+        // while that candidate's timer is still pending, and a breach rules out that
         // candidate alone, not the press (the dnd-kit shape of stacked sensors,
         // where one sensor's failed delay leaves the others racing).
         for (const candidate of current.candidates) {
@@ -243,7 +243,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
           }
           anyLive = true;
         }
-        // Every candidate retired means the press can never activate; the reason
+        // Every candidate ruled out means the press can never activate; the reason
         // is still "tolerance", the same abandonment the single-spec press reports.
         if (!anyLive && current.candidates.length > 0) cancel("tolerance");
         continue;

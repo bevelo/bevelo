@@ -6,12 +6,11 @@
    names, so a host that overrides one token changes every component that used
    it, in every state.
 
-   The values are the reference kit's design language, measured from its
-   tokens.css and adopted wholesale: a warm near-black paper, light-dark pairs,
-   a four-step shadow scale with line rings, four radii, three control sizes and
-   a 20px leading. Only the values are new — the token names are the ones
-   base.css was written against, and every old name is kept as an alias at the
-   bottom of this file, so a host that themed the neutral system keeps working.
+   The design language: a warm near-black paper, light-dark pairs, a four-step
+   shadow scale with line rings, four radii, three control sizes and a 20px
+   leading.
+
+   @stable — token names follow semver; values may be tuned in a minor release.
 
    The tokens come in seven groups:
    - colour: semantic roles, never raw palette values in base.css
@@ -180,11 +179,11 @@
   --ui-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Role durations: quick is an exit or a small state change, fast a small
-     entrance, base the medium default, slow a large or full-surface move and
-     spring the ~1.5x a springy settle asks for. */
+     entrance and base the medium default (both follow --ui-duration), slow a
+     large or full-surface move and spring the ~1.5x a springy settle asks for. */
   --ui-duration-quick: 0.12s;
-  --ui-duration-fast: 0.2s;
-  --ui-duration-base: 0.3s;
+  --ui-duration-fast: var(--ui-duration);
+  --ui-duration-base: var(--ui-duration);
   --ui-duration-slow: 0.45s;
   --ui-duration-spring: 0.45s;
 
@@ -268,35 +267,6 @@
   --ui-btn-drop-pressed: 0 1px 1px light-dark(rgb(23 23 23 / 6%), rgb(0 0 0 / 26%)),
     0 2px 5px -2px light-dark(rgb(23 23 23 / 8%), rgb(0 0 0 / 34%));
 
-  /* ---------------------------------------------------------------------
-     Aliases
-     The old names. Everything that referenced them keeps working: a host's
-     override of --ui-color-border still reaches the rules that read it, and the
-     new names above are the same values. The two exceptions are --ui-size-sm and
-     --ui-size-lg, whose values moved to the size group; see the README.
-     --------------------------------------------------------------------- */
-  --ui-color-surface: var(--ui-color-paper);
-  --ui-color-surface-raised: var(--ui-color-surface-1);
-  --ui-color-border: var(--ui-color-line-faint);
-  --ui-color-border-strong: var(--ui-color-line);
-  --ui-color-text: var(--ui-color-ink);
-  --ui-color-text-muted: var(--ui-color-muted);
-
-  --ui-radius-sm: var(--ui-radius-row);
-  --ui-radius-md: var(--ui-radius-control);
-  --ui-radius-lg: var(--ui-radius-popup);
-
-  --ui-shadow-1: var(--ui-shadow-drop);
-
-  --ui-size-xs: var(--ui-text-xs);
-  --ui-size-sm: var(--ui-text-md);
-  --ui-size-base: var(--ui-text-lg);
-  --ui-size-lg: var(--ui-text-lg);
-  --ui-size-xl: var(--ui-text-xl);
-  --ui-size-2xl: var(--ui-text-2xl);
-
-  --ui-duration-fast: var(--ui-duration);
-  --ui-duration-base: var(--ui-duration);
 }
 
 /* Forced light, including inside a dark subtree. light-dark() resolves against

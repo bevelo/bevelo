@@ -13,7 +13,7 @@
 // - Rejecting `finished` on stop(): every caller would need a catch, and "the
 //   motion ended without reaching the target" is a normal outcome, not an error.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Scheduler } from "./clock";
 import { linear, type Easing } from "./easing";
@@ -261,9 +261,8 @@ export function animate(options: NumericAnimateOptions | AnimateOptions): Animat
    * Playback state. The motion is integrated, not timestamp-derived: each tick
    * adds `dt * rate` to `elapsedMs`, which is what makes pause (rate frozen),
    * speed (rate scaled) and reverse (rate negated) three views of one number
-   * rather than three loops. Drift is bounded by the same argument the old
-   * timestamp model made — every tick re-reads the clock, so a missed frame
-   * costs its delta, never its position.
+   * rather than three loops. Drift is still bounded: every tick re-reads the
+   * clock, so a missed frame costs its delta, never its position.
    */
   let elapsedMs = 0;
   let lastNow = 0;

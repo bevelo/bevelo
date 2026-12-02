@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as motion from "../src/index";
 
-// Guards the package contract: everything the spec names is reachable from the
-// entry point, and nothing experimental leaks alongside it. A module can be fully
+// Guards the package contract: everything the package documents is reachable from
+// the entry point, and nothing else leaks alongside it. A module can be fully
 // tested by importing it directly and still be missing from the public surface,
 // which is the failure this file exists for.
 
@@ -90,7 +90,7 @@ const functions = [
 ] as const;
 
 /** Exports that are data, not functions, and still part of the pinned surface. */
-const data = ["DEFAULT_EASE", "DEFAULT_SPRING", "DEFAULT_STOPS", "DEFAULT_TWEEN_MS", "POLICY_KINDS", "SVG_ATTRIBUTE_NAMES"] as const;
+const data = ["DEFAULT_SPRING", "POLICY_KINDS", "SVG_ATTRIBUTE_NAMES"] as const;
 
 describe("public surface", () => {
   it.each(functions)("exports %s as a function", (name) => {

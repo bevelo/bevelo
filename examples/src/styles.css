@@ -45,8 +45,8 @@
    surface. */
 .muted {
   margin: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-sm);
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-md);
 }
 
 /* Visually hidden but announced: the label an icon-only demonstration needs. */

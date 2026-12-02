@@ -2,7 +2,7 @@
 // in a hidden tab, or frozen by the browser.
 //
 // Every animation, poller, measurement and announcement eventually asks "is the
-// user there?" and each one answers it differently today: one checks
+// user there?", and answering it ad hoc gives different answers: one check reads
 // `document.hidden`, another IntersectionObserver, a third assumes yes. The four
 // states differ in ways that matter more than the boolean they collapse into. A
 // hidden tab runs no frames (an animation started there jumps on return and its

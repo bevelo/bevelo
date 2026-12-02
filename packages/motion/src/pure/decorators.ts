@@ -7,7 +7,7 @@
 // its start value with zero velocity, and interruption still samples one
 // function rather than replaying a timeline.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Evaluated, RepeatType, Segment } from "./types";
 

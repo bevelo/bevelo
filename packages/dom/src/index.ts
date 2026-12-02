@@ -2,6 +2,11 @@
 // presence, portals and scroll effects. This package owns the single layer
 // stack; adapters must not maintain a second one.
 //
+// This is the kit's DOM layer, not a general-purpose DOM library. Component
+// helpers such as ratingStarFractionForPress or resizablePrepareDrag are exported
+// because core and the framework adapters import them; their shape follows those
+// components, not a standalone contract.
+//
 // @experimental — the shape may change in any minor release.
 
 export * from "./platform";

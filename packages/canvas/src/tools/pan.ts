@@ -2,10 +2,10 @@
 //
 // It moves the camera through the engine's `setCamera`, and it never writes the document and never
 // paints an overlay. There is no rollback on cancel: a view that moved is not a change anyone
-// else needs to know about, so the tool has no uncommitted state to undo.
+// else needs to know about, so the tool has no uncommitted state to undo. The offset is the
+// press-time offset plus the screen travel, with the scale held.
 //
-// @experimental — the pan rule is the spec's: the offset is the press-time offset plus the screen
-// travel, with the scale held.
+// @experimental — may change in any minor release.
 
 import type { CanvasTool } from "../tool";
 import type { Camera, CanvasElement } from "../types";

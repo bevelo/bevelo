@@ -7,7 +7,7 @@
 // through one stage on the element, so nothing else may write that element's
 // transform while it is attached.
 //
-// @experimental — the shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { springFromDuration } from "../spring";
 import { springSegment } from "../pure/segment";

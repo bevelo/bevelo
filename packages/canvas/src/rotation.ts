@@ -14,7 +14,7 @@
 // Resizing a turned element needs handles on the turned axes, which this cut does not have: an
 // element whose angle is not zero shows the rotate handle and no corner handles.
 //
-// @experimental — first cut of rotation; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./surface";
 import type { CanvasElement } from "./types";

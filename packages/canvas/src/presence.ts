@@ -21,7 +21,7 @@
 // unions in what it claimed last frame: after the peers change, a host invalidates `dirtyArea()` so
 // the next paint erases the old cursor and draws the new one.
 //
-// @experimental — the peer shape follows `onPending`; the cursor and tag metrics are a first cut.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./surface";
 import { unionPainted } from "./compose";

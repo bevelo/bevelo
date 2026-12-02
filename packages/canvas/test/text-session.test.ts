@@ -222,7 +222,7 @@ describe("canvas: session, the select tool and the editor", () => {
     expect(log).toEqual(["begin a"]);
   });
 
-  it("Enter is consumed on a lone editable selection even with no editor, as the spec's select rule says", () => {
+  it("Enter is consumed on a lone editable selection even with no editor", () => {
     const { session, document } = editSession({ elements: [TEXT_A] });
     session.tools.use("select");
     drag(session, [5, 5], [5, 5]);

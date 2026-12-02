@@ -18,8 +18,7 @@
 // event, a pointer that left the surface during a transform) and bounds that are
 // infinite both miss rather than accidentally matching at 0.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "@bevelo/runtime";
 import type { Camera } from "./viewport";

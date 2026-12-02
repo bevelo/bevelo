@@ -11,7 +11,7 @@
 // handful of pixels, and running every element's real draw for that would cost the whole document's
 // paint on every update.
 //
-// @experimental — a first cut; the overview's look is a host decision it may later take as options.
+// @experimental — may change in any minor release.
 
 import type { Camera, Point, Rect, Size } from "./surface";
 import { fitCamera } from "./camera-fit";

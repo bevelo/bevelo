@@ -19,7 +19,7 @@
 // time it is themselves, which is what lets the manual loop produce the values a
 // browser would.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 import type {
   Beat,
@@ -132,7 +132,7 @@ function createCore(readNow: () => number): FrameCore {
   let inFrame = false;
   let disposed = false;
   let demandListener: () => void = NOOP;
-  /** Rank of the last pass that ran in this frame; only the dev assertion reads it. */
+  /** Rank of the most recent pass run in this frame; only the dev assertion reads it. */
   let lastRank = -1;
 
   function ask(): void {

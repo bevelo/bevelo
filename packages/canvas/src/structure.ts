@@ -15,7 +15,7 @@
 // Members are found by scanning the document once and indexing parent ids. The index is rebuilt
 // lazily after any change, because a change event does not say which field changed.
 //
-// @experimental — the containment model is new; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { intersectRects } from "./surface";
 import type { Rect } from "./surface";

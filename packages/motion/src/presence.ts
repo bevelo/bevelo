@@ -11,7 +11,7 @@
 // what makes reversal cheap and correct: there is no "current motion" to unwind,
 // only a current position.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import { animate, type Animation, type Driver } from "./animate";
 import { linear } from "./easing";

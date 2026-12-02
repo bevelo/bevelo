@@ -26,7 +26,7 @@
 //   with a per-frame transform there is no second write to separate, and a forced
 //   reflow here would be a hidden synchronous layout.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import { getDocumentRuntime } from "@bevelo/runtime";
 import { animate, type Animation, type Driver } from "./animate";

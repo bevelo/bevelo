@@ -648,8 +648,8 @@ describe("the SVG stage's registration and length edges", () => {
     expect(() => stage.track({ name: "r", intent: () => 2 })).toThrow(/already registered/);
     expect(() => stage.track({ name: "area", intent: () => 2 })).toThrow(/already registered/);
     expect(() => stage.derived("area", ["r"], () => 0)).toThrow(/already registered/);
-    // Phase 1: a derived value reads tracks, so chaining is refused at the line that made it.
-    expect(() => stage.derived("other", ["area"], () => 0)).toThrow(/phase 1/);
+    // A derived value reads tracks only, so chaining is refused at the line that made it.
+    expect(() => stage.derived("other", ["area"], () => 0)).toThrow(/may only read tracks/);
     expect(() => stage.derived("third", ["nope"], () => 0)).toThrow(/not a track registered before it/);
   });
 });

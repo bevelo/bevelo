@@ -9,7 +9,7 @@
 // lives, so a pointer handler can call them with anything and get a usable
 // viewport back rather than an exception mid-gesture.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 /**
  * How far the timeline is zoomed in, in pixels per millisecond. The range is

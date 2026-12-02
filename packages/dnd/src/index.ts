@@ -1,7 +1,13 @@
 // Public surface of @bevelo/dnd. Everything a consumer may use is listed here;
 // anything not exported is private to the package. The pure modules (geometry,
-// collision, sensors, sortable, autoscroll, session) have no DOM in them, and
-// dom.ts is the only file that touches the document.
+// collision, sensors, sortable, reorder, spatial, modifiers, autoscroll, session,
+// gestures) have no DOM in them; dom.ts and live/ are the parts that touch the
+// document.
+//
+// Stability: the pure layer that decides where things go (geometry, collision,
+// spatial, sensors, modifiers, sortable, reorder, multi-container, transform) is
+// @stable and follows semver. The session, gestures, autoscroll, the DOM binding
+// and the live controller are @experimental and may change in any minor release.
 
 export type {
   Edge,
@@ -192,7 +198,8 @@ export type { SortablePlanInput } from "./live/plan";
 export { createDragSelection } from "./live/multi";
 export type { DragSelection, DragSelectionDrop, DragSelectionOptions } from "./live/multi";
 
-// The dnd-kit migration surface: the two helpers every dnd-kit host imports by hand.
+// Two helpers a commit handler and a row's inline style reach for: the array move and
+// the transform string.
 export { arrayMove } from "./reorder";
 export { transformCss } from "./transform";
 export type { CssTransform } from "./transform";

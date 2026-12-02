@@ -14,7 +14,7 @@
 // - Padding that would leave no room on an axis is dropped on that axis: the box outranks the margin.
 // - The scale is clamped to `[minScale, maxScale]`, read as a pair whichever way round they come.
 //
-// @experimental — follows the engine's camera; the defaults are a first cut.
+// @experimental — may change in any minor release.
 
 import { clampScale } from "./surface";
 import type { Camera, Rect, Size } from "./surface";

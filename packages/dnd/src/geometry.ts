@@ -4,7 +4,7 @@
 // inside a pointer handler would end the interaction. Bad input therefore
 // propagates as NaN or as an empty result, never as an exception.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 /** A position in viewport coordinates, matching clientX/clientY. */
 export interface Point {
@@ -39,7 +39,7 @@ export function intersection(a: Rect, b: Rect): Rect | undefined {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** The centre of a rect, the reference point every collision strategy scores from. */
+/** The centre of a rect, the point every collision strategy scores from. */
 export function center(rect: Rect): Point {
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 }

@@ -6,7 +6,7 @@
 // "opaque": not interpolated, and the target value is applied at the end of the
 // segment.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { ParsedValue } from "./types";
 

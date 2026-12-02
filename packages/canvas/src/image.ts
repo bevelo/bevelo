@@ -12,7 +12,7 @@
 // already draws (a placeholder), so the loader reports the absence rather than making the host catch
 // an error it would only turn back into the same placeholder.
 //
-// @experimental — new surface; the signature may change in any minor release.
+// @experimental — may change in any minor release.
 
 /** How the image is requested. */
 export interface LoadImageOptions {

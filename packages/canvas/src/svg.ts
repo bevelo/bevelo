@@ -23,7 +23,7 @@
 // shapes it, so a font the viewer lacks falls back as it would in any SVG. `measureText` reports only a
 // width. `imageSmoothingQuality` is accepted and has no SVG counterpart.
 //
-// @experimental — new surface; the signature may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { intrinsicSizeOf } from "./draw";
 import type { MeasureText } from "./draw";

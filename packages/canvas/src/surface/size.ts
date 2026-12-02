@@ -23,8 +23,7 @@
 // so it produces a zero backing store rather than the minimum of one pixel: a
 // context allocated for nothing is worse than no context.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Size } from "@bevelo/runtime";
 

@@ -1,5 +1,5 @@
 /**
- * @stable
+ * @stable — follows semver.
  */
 import { DEFAULT_OVERSCAN, computeRange } from "./range";
 import type { RangeIndex } from "./range";

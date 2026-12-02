@@ -13,8 +13,7 @@
 // setup is a state write during a render, and the platform domain's bindings made
 // the same choice for the same reason.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Size } from "@bevelo/runtime";
 import type { CanvasSizing, CanvasSizingOptions } from "./size";

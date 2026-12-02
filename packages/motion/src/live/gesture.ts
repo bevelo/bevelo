@@ -2,8 +2,7 @@
 //
 // The host's intent function reads `gestures.hovered ? raised : rest`; nothing here knows
 // what raised or rest are, which policy travels between them, or which element a stage
-// writes. That split is why the upstream prop family (`whileHover`/`whileTap`/`whileFocus`)
-// is deliberately not reproduced: a prop that names a visual state is a second way to say
+// writes. That split is why there is no `whileHover`/`whileTap`/`whileFocus` prop family: a prop that names a visual state is a second way to say
 // what the intent already says, and two ways to say it is how a component hover-animates
 // through the prop and drag-animates through the tracker. Rejected alternative: shipping the
 // props, which would have to resolve variants, merge with an animate target and decide
@@ -43,7 +42,7 @@
 // focused element in jsdom whether it was tabbed to or clicked, and makes the one behaviour
 // this module exists for unobservable.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 /** What createGestureState needs. */
 export interface GestureStateOptions {
@@ -212,8 +211,8 @@ export interface PanGestureInfo {
 /**
  * One gesture occurrence. State answers "is it hovered"; events answer "it
  * just happened" — a tap completed, a pan crossed its threshold, a hover
- * began. The engine names them after what it observed; the compat layer maps
- * them onto the host's callback names.
+ * began. The engine names them after what it observed; a host maps them onto
+ * its own callback names.
  */
 export type GestureEvent =
   | { readonly type: "hoverStart" | "hoverEnd" | "pressStart" | "panSessionStart" | "tap" | "tapCancel" | "focus" | "blur"; readonly event: Event; readonly point: GesturePoint }
@@ -484,7 +483,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
       g.panStartY = y;
       emit({ type: "panStart", event, info: panInfo(held, event) });
       // The tap this press might have been is cancelled the moment it becomes
-      // a pan: framer's onTapCancel fires here for the same reason.
+      // a pan.
       emit({ type: "tapCancel", event, point: { x, y } });
       return;
     }

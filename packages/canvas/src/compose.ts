@@ -18,7 +18,7 @@
 // unions, and returns a zero-size rect when none is left. Nothing in this file calls `unionRect`
 // directly for that reason.
 //
-// @experimental — follows the tool layer; the selection colour and margins are the first cut.
+// @experimental — may change in any minor release.
 
 import { unionRect } from "./surface";
 import type { Point, Rect } from "./surface";
@@ -148,7 +148,7 @@ export function composeRenderer<T extends CanvasElement>(
     if (union.width === 0) return EMPTY;
     // Whatever paints outside the bounds has to be inside the claim. The outline reaches
     // (inset + half width) / scale; a lone selection's handles reach half a side plus half the
-    // border. Today both are 5 px, so the max is the same number — the point of the max is to
+    // border. Both are 5 px, so the max is the same number — the point of the max is to
     // make "the handles are inside the claim" a rule instead of a coincidence the day either
     // constant moves. The composer unions the previous frame's area itself, so a claim that
     // shrinks still erases what it painted before.

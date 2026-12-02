@@ -5,7 +5,7 @@
 // what, what the order becomes — as functions over rects and ids. Nothing in this
 // file reads geometry itself; it is the seam between those answers and elements.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { ActivationConstraints, FrameLoop, Rect, RectCache } from "@bevelo/runtime";
 import type { Strategy } from "../collision";

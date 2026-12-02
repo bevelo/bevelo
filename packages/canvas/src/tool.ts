@@ -16,7 +16,7 @@
 //    engine repaints that area and not the window. `CanvasTool` makes `drawOverlay` without
 //    `overlayBounds` a compile error, which is the case that otherwise fails only at runtime.
 //
-// @experimental — the tool layer is new; the contract may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./surface";
 import type { Camera, CanvasDocument, CanvasEditableDocument, CanvasElement } from "./types";

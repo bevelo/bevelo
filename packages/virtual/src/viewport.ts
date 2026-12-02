@@ -3,7 +3,7 @@
 // plain numbers. The consumer decides what those numbers mean; no component
 // state or DOM tree is owned here.
 //
-// @experimental: the shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Scheduler } from "./dom";
 

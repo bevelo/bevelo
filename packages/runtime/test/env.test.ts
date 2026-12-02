@@ -10,7 +10,7 @@ interface FakeMediaQueryList {
   matches: boolean;
   addListener(listener: MediaListener): void;
   removeListener(listener: MediaListener): void;
-  // Absent on the legacy shape: this is exactly what the fallback detects.
+  // Absent on the deprecated addListener shape: this is exactly what the fallback detects.
   addEventListener?: (type: string, listener: MediaListener) => void;
   removeEventListener?: (type: string, listener: MediaListener) => void;
 }

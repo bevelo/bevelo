@@ -13,7 +13,7 @@
 // front of. Keys written before this rule (an older `orderAfter` grew "z" to "z0") are still read
 // correctly; `orderBetween` throws for the one pair it cannot split, `k` and `k + "0…0"`.
 //
-// @experimental — follows the element shape it keys; may change in any minor release.
+// @experimental — may change in any minor release.
 
 const ORDER_DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const TOP = ORDER_DIGITS.length - 1;

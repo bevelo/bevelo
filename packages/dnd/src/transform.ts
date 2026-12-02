@@ -2,24 +2,20 @@
 //
 // A sortable host does not animate anything itself: it asks the engine where a row
 // should sit (a PlanEntry, in this package's shape) and writes that offset into the
-// row's inline transform. The reference library shipped the same idea as
-// CSS.Transform.toString over its {x, y, scaleX, scaleY}; transformCss is that string,
-// computed from this engine's offset, so a host's inline style keeps working when the
-// import changes and nothing else does.
+// row's inline transform. transformCss is that string, computed from the offset as
+// {x, y, scaleX, scaleY}.
 //
 // Pure: no DOM, no measurement, no state. The numbers are the engine's, unrounded.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 import type { Point } from "./geometry";
 
 /**
- * A transform in the shape the reference library's hooks returned, and the shape this
- * engine's plan entries carry (x/y, plus an optional scale).
+ * A transform in the shape this engine's plan entries carry (x/y, plus an optional scale).
  *
  * The scale is optional because most plans never name one: a reorder moves rows, it does
- * not resize them, and a transform with no scale is the shorter string the reference wrote
- * for exactly that case.
+ * not resize them, and a transform with no scale writes the shorter string.
  */
 export interface CssTransform extends Point {
   readonly scaleX?: number;
@@ -27,12 +23,10 @@ export interface CssTransform extends Point {
 }
 
 /**
- * The CSS transform to write for one offset, as the reference's CSS.Transform.toString
- * wrote it.
+ * The CSS transform to write for one offset.
  *
  * Translation first, then scale when either scale is named: an omitted scale means 1, so
- * a transform that names only scaleX still carries both (a host that wrote the reference's
- * helper into style.transform gets the same string). A null or undefined transform has no
+ * a transform that names only scaleX still carries both. A null or undefined transform has no
  * string, which is what an absent inline transform is.
  *
  * Numbers are not rounded. A plan's offsets are fractional whenever the measured slots

@@ -4,6 +4,10 @@
 // exported. The modules stay separate on disk so the pure ones can be tested
 // with plain values and the binding one with jsdom, but the package presents one
 // contract.
+//
+// Stability: the window, measure, anchor, grid and header maths and the virtualizer are
+// @stable and follow semver. The viewport observer
+// (`observeViewport`) is @experimental.
 
 export { DEFAULT_OVERSCAN, computeRange } from "./range";
 export type { Range, RangeIndex, RangeInput } from "./range";

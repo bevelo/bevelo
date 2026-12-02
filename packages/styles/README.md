@@ -2,8 +2,11 @@
 
 Design tokens for `@bevelo/core`, and an optional base layer. The components put their
 state in attributes — `role`, `aria-*`, `data-*` — and the host's stylesheet is what
-reads them; the kit ships no component look by default, the same contract the reference
-kit keeps. It ships no build step and no JavaScript: three CSS files.
+reads them; the kit ships no component look by default. It ships no build step and no
+JavaScript: three CSS files.
+
+Stability: `@stable`. Token names and the attribute selectors in `base.css` follow semver;
+token values may be tuned in a minor release.
 
 ## Files
 
@@ -46,8 +49,7 @@ defaults.
 
 ## The token table
 
-The values are the reference kit's design language: a warm near-black paper, light-dark
-pairs, a four-step shadow scale with line rings, four radii, three control sizes and a
+The design language: a warm near-black paper, light-dark pairs, a four-step shadow scale with line rings, four radii, three control sizes and a
 20px leading.
 
 | group        | token                                  | value                                                                                          |
@@ -87,8 +89,7 @@ pairs, a four-step shadow scale with line rings, four radii, three control sizes
 | motion       | `--ui-duration`                        | `0.15s`, `0s` under `prefers-reduced-motion: reduce`                                           |
 |              | `--ui-ease-standard` / `--ui-ease-out` | `cubic-bezier(0.2, 0, 0, 1)` / `cubic-bezier(0, 0, 0.2, 1)`                                    |
 
-The full list, including the legacy aliases, is at the top and bottom of
-`src/tokens.css`.
+The full list is in `src/tokens.css`.
 
 ## Theming
 
@@ -166,8 +167,8 @@ Motion: `--ui-duration`, `--ui-ease-standard|out`.
 
 - Colours use `light-dark()`, which needs Chrome 123+, Safari 17.5+ or Firefox 120+.
   The file is one pair per colour rather than three blocks per theme; a browser without
-  `light-dark()` would paint the light value in both themes, so the kit's browser floor
-  moved to the versions above when the values moved.
+  `light-dark()` would paint the light value in both themes, which sets the kit's browser
+  floor.
 - `base.css` reads two runtime values as numbers with typed `attr()`
   (`attr(data-percent type(<number>), 0)`), for the progress/meter fill and the slider
   thumb. Browsers without typed `attr()` paint an empty track at 0%; everything else on
@@ -200,7 +201,7 @@ paints as text. So the check is a fixture built from the components' own markup:
    height. None of that fixture CSS ships.
 2. **Screenshot 1280 wide, light and dark, at 2x DPR.** Headless Chrome, one capture of
    the page and one per component section, plus a `data-theme="dark"` page.
-3. **Measure, not only look.** A second pass reads back `getComputedStyle` and
+3. **Measure, not only look.** The fixture then reads back `getComputedStyle` and
    `getBoundingClientRect` for the kit's controls: a default button is 34px and a large
    one 38px (`data-size`), a text field is 34px, a menu row is 32px, the focus ring is a
    3px halo, the radii resolve to 7/8/10/12, and a popup and a dialog carry the two- and
@@ -208,48 +209,33 @@ paints as text. So the check is a fixture built from the components' own markup:
    (16px) font size and no border.
 4. **Fix until both passes are clean**, then re-run `check-css` and `pnpm build`.
 
-`docs/specs/visual-tokens.md` is the spec for this change and records the before/after
-measurements and the rules that changed. The method exists because the first version of
-this file was written from the components' names rather than their output; roughly a third
-of it keyed on attributes nothing emitted, and `examples/src/styles.css` (a second, older
-copy of the look) overrode the rest in the docs app. Both are why the look lives in one
-file now.
+A stylesheet written from the components' names rather than their output keys on
+attributes nothing emits, which is why the method starts from rendered markup and why the
+look lives in one file.
 
 The package still has no script and no build of its own: the two checks above run from the
 repo root and from the apps that consume the file.
 
-## Deviations from the spec
+## Design notes
 
-- **Two new token groups beyond the spec's names.** The spec adds `--ui-size-sm|lg` for
-  control heights, but `--ui-size-sm` and `--ui-size-lg` were already the font-size names
-  base.css was written against. Renaming them to control heights would have broken the
-  "keep the old names as aliases" rule for every host that themed type, so the control
-  heights are `--ui-size-control-sm|md|lg` (plus `--ui-size-item` and `--ui-size-icon`,
-  which did not collide) and the type scale moved to `--ui-text-*`. The old
-  `--ui-size-*` names all remain as aliases of the text scale, with their old values, so
-  nothing that referenced them changes size.
-- **The alias direction is old → new.** `base.css` reads the old colour names
-  (`--ui-color-border`, `--ui-color-text`, `--ui-color-surface`, …) which alias the new
-  ones, so a host that overrides one of the documented old names still reaches every rule
-  that used it. New names are the source of truth for values; old names are the public
-  surface.
-- **Motion is a fourth token group the spec does not list.** `base.css` cannot honour
-  reduced motion without durations and easings to switch off, and keeping the values in
-  `base.css` would have broken its tokens-only rule.
+- **Control heights and the type scale are separate groups.** Control heights are
+  `--ui-size-control-sm|md|lg` (plus `--ui-size-item` and `--ui-size-icon`), and font
+  sizes are `--ui-text-*`, so a size token never means two things.
+- **Motion is a token group.** `base.css` cannot honour reduced motion without durations
+  and easings to switch off, and keeping the values in `base.css` would break its
+  tokens-only rule.
 - Token names are namespaced per group (`--ui-color-*`, `--ui-space-*`,
-  `--ui-size-*`) rather than the bare member names the spec lists. A group prefix keeps a
-  host's own `--ui-accent` or `--ui-radius` from being reinterpreted as a kit token by
-  accident.
+  `--ui-size-*`) rather than bare member names. A group prefix keeps a host's own
+  `--ui-accent` or `--ui-radius` from being reinterpreted as a kit token by accident.
 - The colour picker's field and hue ramp are drawn from token colours
-  (`--ui-color-surface` → `--ui-color-accent`, with `--ui-color-text` for the shading), not
+  (`--ui-color-paper` → `--ui-color-accent`, with `--ui-color-ink` for the shading), not
   from a literal spectrum. A true hue ramp needs six or more colour literals, which the
   tokens-only rule forbids; a host that wants one paints over `[data-square]` and
   `[data-hue]`, and the component's own pointer position keeps working either way.
 - `[data-preview]` in the colour picker paints the accent token. The component never
   writes the picked colour to that element (it writes it to the trigger's swatch), so the
   stylesheet has no value to read.
-- The kit's success and warning hues are not in the reference table, so they keep the
-  previous OKLCH values, now as `light-dark()` pairs.
+- The success and warning hues are OKLCH values, written as `light-dark()` pairs.
 
 ## Not in this package
 

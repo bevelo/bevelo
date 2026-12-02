@@ -11,7 +11,7 @@
 // gate imports `src/index.ts` in a bare Node process with no DOM, so a module that reached for
 // `document` at the top level would fail that import. A test injects a stub factory instead.
 //
-// @experimental — new surface; the signature may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { MAX_BACKING_SIDE } from "./surface";
 import type { Rect } from "./surface";

@@ -21,7 +21,7 @@
 // information computed twice — and because a phase that changes on a *frame* (entering to
 // present, exiting to gone) is not a moment the host can see at all.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { FrameLoop } from "@bevelo/runtime";
 import type { Stage } from "./types";
@@ -323,7 +323,7 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
    * Rebuilds the snapshot the host reads, keeping its identity when nothing changed.
    *
    * The comparison walks keys and phases instead of building a candidate array first:
-   * this runs on every sync and on every frame that promotes or retires a key, and a
+   * this runs on every sync and on every frame that promotes or removes a key, and a
    * 200-row list would otherwise allocate 200 short-lived objects per render.
    */
   function render(): boolean {
@@ -347,7 +347,7 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
     if (same) return false;
     snapshot = nextOrder.map((key) => ({ key, phase: phaseOf(key) }));
     // Inside render, so every caller gets the notification exactly when the snapshot is
-    // replaced: a sync, a frame that promoted a key, a frame that retired one, a detach.
+    // replaced: a sync, a frame that promoted a key, a frame that removed one, a detach.
     notify();
     return true;
   }
@@ -375,7 +375,7 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
 
   /**
    * The frame's only presence work: read every unfinished key's stage, then either
-   * promote it (entering -> present) or retire it (exiting -> gone).
+   * promote it (entering -> present) or remove it (exiting -> gone).
    *
    * It runs in the write pass at the commit beat, after the stages have sampled and
    * written: a settle is only true once the last segment stopped, and the callback this

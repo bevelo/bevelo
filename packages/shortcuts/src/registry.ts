@@ -27,7 +27,7 @@
 // host that already owns a key listener (a terminal, an iframe bridge, a test
 // harness) can drive the same dispatch without a second listener.
 //
-// @stable — follows semver.
+// @experimental — may change in any minor release.
 
 import { layers } from "@bevelo/core/platform";
 import {

@@ -22,7 +22,7 @@
 //   old snapshot is captured, which only the caller's synchronous code can
 //   guarantee; .add() is that code.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import { getDocumentRuntime } from "@bevelo/runtime";
 

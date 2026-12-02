@@ -327,20 +327,20 @@ export function bindMediaQueries(
     last = next;
     onChange(next, changes);
   };
-  const bindings: { readonly list: MediaQueryList; readonly legacy: boolean }[] = [];
+  const bindings: { readonly list: MediaQueryList; readonly addListener: boolean }[] = [];
   for (const list of lists) {
     if (typeof list.addEventListener === "function") {
       list.addEventListener("change", emit);
-      bindings.push({ list, legacy: false });
+      bindings.push({ list, addListener: false });
     } else if (typeof list.addListener === "function") {
       list.addListener(emit);
-      bindings.push({ list, legacy: true });
+      bindings.push({ list, addListener: true });
     }
   }
   view.addEventListener("resize", emit);
   return () => {
-    for (const { list, legacy } of bindings) {
-      if (legacy) {
+    for (const { list, addListener } of bindings) {
+      if (addListener) {
         list.removeListener(emit);
       } else {
         list.removeEventListener("change", emit);

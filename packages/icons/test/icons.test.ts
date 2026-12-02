@@ -168,7 +168,7 @@ function everyPath(): { name: IconName; d: string }[] {
   );
 }
 
-/** The names the spec calls for. Kept as a list so a deletion is a test failure,
+/** The curated icon names. Kept as a list so a deletion is a test failure,
  * not a quiet shrink of the surface. */
 const CURATED: readonly IconName[] = [
   "check",

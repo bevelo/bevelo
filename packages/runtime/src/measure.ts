@@ -21,7 +21,7 @@
 // for an un-invertible transform, which reads as first-class in a test and as a
 // crash in a component.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 import type { MeasureOptions, Rect, RectCache } from "./types";
 

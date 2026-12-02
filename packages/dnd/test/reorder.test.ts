@@ -57,7 +57,7 @@ describe("arrayMove", () => {
     }
   });
 
-  it("counts a negative index back from the end, as the reference does", () => {
+  it("counts a negative index back from the end", () => {
     expect(arrayMove(["a", "b", "c"], 0, -1)).toEqual(["b", "c", "a"]);
     expect(arrayMove(["a", "b", "c"], 2, -2)).toEqual(["a", "c", "b"]);
   });

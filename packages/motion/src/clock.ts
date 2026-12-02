@@ -12,7 +12,7 @@
 // - Letting the animation loop call rAF directly: then a component could not run
 //   the motion in a test, in a worker, or with a fixed clock.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 /** Frame budget for 60fps, used by the fallback scheduler and the manual clock. */
 const FRAME_MS = 16;

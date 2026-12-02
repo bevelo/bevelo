@@ -5,8 +5,7 @@
 // A repaint is not free even when the area is small — the context's clip and the
 // compositor's damage tracking cost more per rectangle than the pixels usually
 // do — so a batch that accumulated hundreds of stamp-sized rects is slower than
-// one big union. Four is the reference's rule of thumb and is kept as the
-// default: few enough that a normal edit is one or two rects, many enough that a
+// one big union. Four is the default: few enough that a normal edit is one or two rects, many enough that a
 // drag's trail becomes a union instead of a list.
 //
 // Two decisions that a caller can observe:
@@ -24,8 +23,7 @@
 // a resize, a theme switch or a font load repaints all of it, and inventing a
 // rect for it would make a caller treat a special case as an ordinary one.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Rect } from "@bevelo/runtime";
 

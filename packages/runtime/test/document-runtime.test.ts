@@ -5,7 +5,7 @@ import { createFrameLoop } from "../src/frame";
 import { getDocumentRuntime } from "../src/document-runtime";
 import { createRectCache } from "../src/measure";
 
-describe("document-runtime & runtime hardening", () => {
+describe("document-runtime edge cases", () => {
   afterEach(() => {
     getDocumentRuntime(document).dispose();
   });

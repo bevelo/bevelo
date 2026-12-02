@@ -88,7 +88,7 @@ function fakeCanvas(width = 200, height = 200): { canvas: HTMLCanvasElement; ctx
   return { canvas, ctx, calls };
 }
 
-describe("canvas production hardening", () => {
+describe("canvas edge cases", () => {
   it("refuses id corruption and non-finite geometry in withField", () => {
     const el: MemoryElement = { id: "a", order: "1", bounds: box(10, 20, 30, 40) };
     expect(withField(el, "id", "b")).toBe(el);

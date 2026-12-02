@@ -13,7 +13,7 @@
 // - It owns no frame loop. The host calls `engine.paint()`. Each event does mark what it changed
 //   dirty, so the next `paint` has the work to do.
 // - It keeps no history. Selection is session state, and the document is the only thing an undo
-//   would have to revert (the design document leaves that to the document layer).
+//   would have to revert, and undo belongs to the document layer.
 //
 // Two things it puts between the tools and the host's document (`session.document` is the result,
 // and it is what a host's renderer and export should read):
@@ -24,7 +24,7 @@
 // - With `isConnector`, derived connectors (connector-derive.ts): a connector's bounds are computed
 //   from its endpoints on read and never written.
 //
-// @experimental — the session is the tool layer's entry point; its options may grow with the tools.
+// @experimental — may change in any minor release.
 
 import { screenToWorld } from "./surface";
 import type { Camera, Point, Rect } from "./surface";

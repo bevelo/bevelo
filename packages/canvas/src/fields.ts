@@ -9,7 +9,7 @@
 // matching component of `bounds`. A write named `bounds` is still accepted, for a host whose own
 // code sets a whole box, but nothing in this package writes one.
 //
-// @experimental — follows the element shape; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Rect } from "./surface";
 import type { CanvasElement } from "./types";

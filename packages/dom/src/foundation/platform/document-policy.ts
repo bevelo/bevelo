@@ -2,8 +2,8 @@
 // what locking the page's scrollbar costs in layout, and when a focused region is
 // allowed to pull focus back.
 //
-// These are the three things `platform.ts` does imperatively today, and each has a
-// decision inside that is worth testing without a document:
+// `platform.ts` applies these three imperatively, and each has a decision inside
+// that is worth testing without a document:
 //
 // - Inertness is a choice about regions. The layer root holds the overlays, so
 //   inerting it silences the dialog that is open; a live region that goes inert

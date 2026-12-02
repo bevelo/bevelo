@@ -22,8 +22,7 @@
 // filters that answer with `intersectRects` before it selects anything; without the filter a
 // superset adapter would select elements the marquee never touched.
 //
-// @experimental — first cut of the selection gestures; the marquee, drag and corner-resize rules
-// are the spec's.
+// @experimental — may change in any minor release.
 
 import { intersectRects } from "../surface";
 import type { Point, Rect } from "../surface";

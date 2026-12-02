@@ -14,7 +14,7 @@
 // gesture that has already reported is "settled": it stays quiet until every
 // pointer is up, so one press cannot produce a long press and then a drag.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Point } from "./geometry";
 

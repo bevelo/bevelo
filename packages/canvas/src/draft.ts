@@ -21,7 +21,7 @@
 // the recorded fields after every change, so a host can publish them on its presence channel and
 // a collaborator can paint the same preview without a document write.
 //
-// @experimental — part of the session's write path; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { intersectRects } from "./surface";
 import type { Rect } from "./surface";

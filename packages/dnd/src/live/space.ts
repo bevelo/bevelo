@@ -11,7 +11,7 @@
 // policy (it listens for scroll and resize), and a second measurement path here would be
 // the duplicated invalidation policy the runtime package exists to delete.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import { createRectCache } from "@bevelo/runtime";
 import type { Rect, RectCache } from "@bevelo/runtime";

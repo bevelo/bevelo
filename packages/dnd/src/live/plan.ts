@@ -1,18 +1,18 @@
 // The plan: one spatial answer for a whole list, board or carousel.
 //
 // A plan is data — id to offset — which is why the same model serves the sortable list,
-// the board, the overlay and (later) the virtual window. The engine applies a plan
+// the board and the overlay. The engine applies a plan
 // through tracks, so a plan is animated by the same settle as everything else.
 //
-// The sortable answer is dnd-kit's sorting strategy, not a slot diff: rows strictly
+// The sortable answer uses the same arithmetic as dnd-kit's sorting strategies, not a slot diff: rows strictly
 // between the active index and the over index shift by one active-item pitch (measured
 // gap included), and the grid form moves every row to the rect arrayMove would give it.
-// See sortable.ts for the port and the reasoning; this file only maps ids to indices.
+// See sortable.ts for the arithmetic and the reasoning; this file only maps ids to indices.
 //
 // Every function here is pure: no DOM, no clock, and no mutation of the items it is
 // given. That is what lets the same input be evaluated twice in a test and compared.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Rect } from "../geometry";
 import { sortingStrategy } from "../sortable";

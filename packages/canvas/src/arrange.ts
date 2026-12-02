@@ -9,7 +9,7 @@
 //   element above or below it. A run of selected elements moves together, so a selection that is
 //   already on top stays where it is.
 //
-// @experimental — follows the tool layer; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { orderBetween } from "./order";
 
