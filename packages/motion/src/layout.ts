@@ -27,7 +27,7 @@
 //
 // @experimental — may change in any minor release.
 
-import { getDocumentRuntime } from "@bevelo/runtime";
+import { environmentOf } from "@bevelo/runtime";
 import { animate, type Animation, type Driver } from "./animate";
 import { createScheduler } from "./clock";
 import { easeOutCubic, type Easing } from "./easing";
@@ -95,7 +95,7 @@ export interface LayoutOptions {
 
 /** What the browser reports as the reduced-motion preference, where it exists. */
 function prefersReducedMotion(): boolean {
-  return getDocumentRuntime().env.reducedMotion();
+  return environmentOf().reducedMotion();
 }
 
 /** The driver used when the caller did not inject one. */

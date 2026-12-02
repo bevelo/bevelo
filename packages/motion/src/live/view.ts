@@ -24,7 +24,7 @@
 //
 // @experimental — may change in any minor release.
 
-import { getDocumentRuntime } from "@bevelo/runtime";
+import { environmentOf } from "@bevelo/runtime";
 
 /** What a view transition needs from its host. */
 export interface ViewTransitionOptions {
@@ -617,7 +617,7 @@ export function animateView(
   }
 
   const transition = doc.startViewTransition(runUpdate);
-  if (getDocumentRuntime(doc).env.reducedMotion()) {
+  if (environmentOf(doc).reducedMotion()) {
     transition.skipTransition();
   }
   // finished rejects on skip/abort; either way the names are done being needed.

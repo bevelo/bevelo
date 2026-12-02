@@ -21,10 +21,11 @@ export type { ReadableStore, Store } from "./pure/store";
 export { createStore } from "./pure/store";
 export type { Scroller, TrackSource } from "./scroll";
 export { observeSize, scrollerOf, scrollParents, startAutoscroll } from "./scroll";
-export type { DocumentRuntime } from "./document-runtime";
 
 export { createFrameLoop, createManualFrameLoop } from "./frame";
-export { getDocumentRuntime } from "./document-runtime";
+export {
+  disposeDocumentRuntime, environmentOf, frameLoopOf, rectCacheOf,
+} from "./document-runtime";
 export { canMeasureLayout, createRectCache, getClientRect, getTransformAgnosticClientRect } from "./measure";
 export { createEnvironment } from "./env";
 export { createPointerTracker } from "./pointer";

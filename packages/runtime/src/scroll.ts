@@ -4,7 +4,7 @@
 //
 // @experimental — may change in any minor release.
 
-import { getDocumentRuntime } from "./document-runtime";
+import { frameLoopOf } from "./document-runtime";
 import type { AutoscrollPolicy, Axis, ItemTrack } from "./pure/geometry";
 import { autoscrollVelocity, defaultAutoscroll } from "./pure/geometry";
 import type { FrameLoop, Point, Rect, Size } from "./types";
@@ -124,7 +124,7 @@ function createScroller(target: Element | Window): Scroller {
     }, SCROLL_IDLE_MS);
     if (listeners.size === 0) return;
     dirty = true;
-    getDocumentRuntime(doc).frame.request();
+    frameLoopOf(doc).request();
   }
 
   function onNativeScrollEnd(): void {
@@ -181,7 +181,7 @@ function createScroller(target: Element | Window): Scroller {
       const record = { listener };
       listeners.add(record);
       if (stopJob === null) {
-        stopJob = getDocumentRuntime(doc).frame.job({ kind: "read", beat: "measure", name: "scroller", run: deliver });
+        stopJob = frameLoopOf(doc).job({ kind: "read", beat: "measure", name: "scroller", run: deliver });
       }
       return () => {
         if (!listeners.delete(record)) return;
@@ -261,7 +261,7 @@ function hubFor(doc: Document): SizeHub | null {
   if (existing !== undefined) return existing;
   const Observer = (doc.defaultView as (Window & { ResizeObserver?: typeof ResizeObserver }) | null)?.ResizeObserver;
   if (Observer === undefined) return null;
-  const frame = getDocumentRuntime(doc).frame;
+  const frame = frameLoopOf(doc);
   const hub: SizeHub = {
     observer: new Observer((entries) => {
       for (const entry of entries) {
@@ -322,7 +322,7 @@ export function observeSize(
     const owed = hub.owed.get(el) ?? new Set();
     owed.add(subscriber);
     hub.owed.set(el, owed);
-    getDocumentRuntime(doc).frame.request();
+    frameLoopOf(doc).request();
   }
   subscribers.add(subscriber);
   let live = true;

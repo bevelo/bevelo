@@ -51,7 +51,7 @@
 // @experimental — may change in any minor release.
 
 import type { FrameLoop, Rect } from "@bevelo/runtime";
-import { getClientRect, getDocumentRuntime } from "@bevelo/runtime";
+import { environmentOf, getClientRect } from "@bevelo/runtime";
 import { createLanes } from "./lane";
 import { createTrack, type TrackDeps } from "./track";
 import { createValueTrack } from "./bundle";
@@ -582,7 +582,7 @@ function measurePathLength(element: Element, fallback: number | undefined): numb
  * been cheaper and would have made reduced motion a promise a host could forget.
  */
 function inheritedReducedMotionFor(element: Element): () => boolean {
-  const env = getDocumentRuntime(element.ownerDocument ?? undefined).env;
+  const env = environmentOf(element.ownerDocument ?? undefined);
   return () => env.reducedMotion();
 }
 
