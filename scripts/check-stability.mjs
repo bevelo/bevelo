@@ -5,7 +5,7 @@
 // the module's leading comment, so it sits where a reader already is.
 //
 // A public module is the target of a `package.json` export. In other packages a public module that
-// declares exports should carry a tag (an untagged one is a warning) or tag each declaration;
+// declares exports must carry a tag or tag each declaration;
 // stating both tags fails.
 //
 // @bevelo/core is held to a stricter, derived policy:
@@ -322,7 +322,7 @@ function checkCore(failures, counts) {
 // ---------------------------------------------------------------------------------------------
 // Other packages
 
-function checkPackage(pkg, failures, warnings) {
+function checkPackage(pkg, failures) {
   const pkgDir = join(packagesDir, pkg);
   if (!existsSync(join(pkgDir, "package.json")) || !existsSync(join(pkgDir, "src"))) return;
   for (const file of exportTargets(pkgDir)) {
@@ -335,7 +335,7 @@ function checkPackage(pkg, failures, warnings) {
     const fileTag = tagIn(head);
     const tags = new Set([fileTag, ...declarations.map((d) => tagIn(d.doc))].filter(Boolean));
     if (tags.size === 0) {
-      warnings.push(path + ": untagged public module");
+      failures.push(path + ": untagged public module");
     } else if (tags.size > 1) {
       failures.push(path + ": states both @stable and @experimental");
     }
@@ -343,11 +343,9 @@ function checkPackage(pkg, failures, warnings) {
 }
 
 const failures = [];
-const warnings = [];
 const counts = { stable: 0, experimental: 0, internal: 0, fixed: 0 };
 checkCore(failures, counts);
-for (const pkg of readdirSync(packagesDir).sort()) if (pkg !== "core") checkPackage(pkg, failures, warnings);
-if (!fix) for (const warning of warnings) console.warn("stability warning: " + warning);
+for (const pkg of readdirSync(packagesDir).sort()) if (pkg !== "core") checkPackage(pkg, failures);
 
 const summary =
   `${counts.stable} stable, ${counts.experimental} experimental, ${counts.internal} internal core modules` +
