@@ -494,3 +494,52 @@ export type {
   ObserveMeta,
   ObserveSource,
 } from "./agent";
+
+export {
+  clonePreview,
+  createDragDrop,
+  createDragItem,
+  createDragOverlay,
+  createDragState,
+  createDropZone,
+  expandAfter,
+  flipSettle,
+  inPlacePreview,
+  keyboardInstructions,
+  overlayPreview,
+} from "./dnd";
+export type {
+  Dnd,
+  DndOptions,
+  DndZone,
+  DragItem,
+  DragOverlay,
+  DragState,
+  DropResult,
+  DropZone,
+  Operation,
+  Placeholder,
+  PreviewStrategy,
+  SettleContext,
+  SettleStrategy,
+  ZoneSpec,
+} from "./dnd";
+export { createVirtualItems } from "./virtual";
+export type {
+  ScrollToItemOptions,
+  VirtualItem,
+  VirtualItems,
+  Virtualizer,
+  VirtualizerOptions,
+  VirtualSnapshot,
+} from "./virtual";
+export { createPresenceGroupSignal, createPresenceSignal, cssRunner } from "./presence";
+export type {
+  PresenceGroupOptions,
+  PresenceItem,
+  PresenceMode,
+  PresenceOptions,
+  PresenceRunner,
+  PresenceSignal,
+  PresenceState,
+} from "./presence";

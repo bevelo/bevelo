@@ -93,13 +93,17 @@
     "./sidebar": "./src/sidebar.tsx",
     "./skeleton": "./src/skeleton.tsx",
     "./spinner": "./src/spinner.tsx",
-    "./steps": "./src/steps.tsx"
+    "./steps": "./src/steps.tsx",
+    "./dnd": "./src/dnd.ts",
+    "./virtual": "./src/virtual.ts",
+    "./presence": "./src/presence.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run"
   },
   "devDependencies": {
+    "@bevelo/runtime": "workspace:*",
     "solid-js": "^1.9.19",
     "vite-plugin-solid": "^2.11.16"
   },
@@ -494,6 +498,18 @@
       "./steps": {
         "types": "./dist/steps.d.ts",
         "import": "./dist/steps.js"
+      },
+      "./dnd": {
+        "types": "./dist/dnd.d.ts",
+        "import": "./dist/dnd.js"
+      },
+      "./virtual": {
+        "types": "./dist/virtual.d.ts",
+        "import": "./dist/virtual.js"
+      },
+      "./presence": {
+        "types": "./dist/presence.d.ts",
+        "import": "./dist/presence.js"
       }
     }
   }
