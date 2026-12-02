@@ -47,6 +47,7 @@ import CollapsibleControlled from "../../../examples/components/collapsible/vue/
 import CollapsibleOpen from "../../../examples/components/collapsible/vue/open.vue";
 import ColorPickerBasic from "../../../examples/components/color-picker/vue/basic.vue";
 import ComboboxBasic from "../../../examples/components/combobox/vue/basic.vue";
+import ComboboxGroups from "../../../examples/components/combobox/vue/groups.vue";
 import CommandBasic from "../../../examples/components/command/vue/basic.vue";
 import DateInputBasic from "../../../examples/components/date-input/vue/basic.vue";
 import DatePickerBasic from "../../../examples/components/date-picker/vue/basic.vue";
@@ -242,6 +243,7 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["collapsible/open", CollapsibleOpen],
   ["color-picker/basic", ColorPickerBasic],
   ["combobox/basic", ComboboxBasic],
+  ["combobox/groups", ComboboxGroups],
   ["command/basic", CommandBasic],
   ["date-input/basic", DateInputBasic],
   ["date-picker/basic", DatePickerBasic],
@@ -405,7 +407,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(194);
   });
 
   for (const [name, Example] of EXAMPLES) {
