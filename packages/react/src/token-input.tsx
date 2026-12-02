@@ -452,32 +452,71 @@ export function TokenInput(props: TokenInputProps): ReactElement {
     ...element
   } = props as TokenInputListProps;
 
+  // The host owns the list, so every edit (typed, removed or from the controller)
+  // is a report; the lists reported over stack up for `undo` to report back.
+  const latest = useRef({ tokens, onChange, disabled });
+  latest.current = { tokens, onChange, disabled };
+  const history = useRef<(readonly PrimitiveToken[])[]>([]);
+  const reportTokens = useCallback((next: readonly PrimitiveToken[]) => {
+    history.current = [...history.current.slice(-49), latest.current.tokens];
+    latest.current.onChange?.(next);
+  }, []);
   const handle = usePrimitive(tokenInputPrimitive, {
     tokens,
     disabled,
     label,
     placeholder,
     suggestions,
+    onChange: reportTokens,
     ...(inputValue === undefined ? {} : { inputValue }),
-    ...(onChange === undefined ? {} : { onChange }),
     ...(onInput === undefined ? {} : { onInput }),
     ...(onQueryChange === undefined ? {} : { onQueryChange }),
   });
-  const controllerApi = useMemo<TokenInputApi>(
-    () => ({
+  const editorRef = useRef<HTMLInputElement | null>(null);
+  const controllerApi = useMemo<TokenInputApi>(() => {
+    const edit = (
+      change: (current: readonly PrimitiveToken[]) => readonly PrimitiveToken[],
+    ): void => {
+      if (!latest.current.disabled) reportTokens(change(latest.current.tokens));
+    };
+    return {
       ...handle.api,
       getValue: () =>
         handle.api.tokens().map((t) => ({ id: t.id, type: "token", value: t.id, label: t.label })),
       getLabel: () => handle.api.tokens().map((t) => t.label).join(", "),
-      insert: () => {},
-      updateToken: () => {},
-      removeToken: () => {},
-      undo: () => {},
-      clear: () => {},
-      focus: () => {},
-    }),
-    [handle.api],
-  );
+      insert: (segment, options) => {
+        const tagged = withTokenId(
+          typeof segment === "string" ? { type: "token", value: segment, label: segment } : segment,
+        ) as Token;
+        const token = { id: tagged.id ?? tagged.value, label: tagged.label };
+        edit((current) => {
+          const at = options?.at;
+          const index =
+            at === "start"
+              ? 0
+              : typeof at === "number"
+                ? Math.max(0, Math.min(at, current.length))
+                : current.length;
+          return [...current.slice(0, index), token, ...current.slice(index)];
+        });
+      },
+      updateToken: (id, patch) =>
+        edit((current) =>
+          current.map((token) =>
+            token.id === id ? { id: patch.id ?? token.id, label: patch.label ?? token.label } : token,
+          ),
+        ),
+      removeToken: (id) => edit((current) => current.filter((token) => token.id !== id)),
+      undo: () => {
+        const previous = history.current.at(-1);
+        if (previous === undefined || latest.current.disabled) return;
+        history.current = history.current.slice(0, -1);
+        latest.current.onChange?.(previous);
+      },
+      clear: () => edit(() => []),
+      focus: () => editorRef.current?.focus(),
+    };
+  }, [handle.api, reportTokens]);
   useControllerAttach(controller, controllerApi);
 
   const chips = usePart(handle as never, "chips", {
@@ -491,7 +530,7 @@ export function TokenInput(props: TokenInputProps): ReactElement {
     ),
   });
 
-  const editor = usePart(handle as never, "input-editor", {});
+  const editor = usePart(handle as never, "input-editor", { ref: editorRef });
   const visibleCount = handle.api.visibleOptions().length;
   const listbox = usePart(handle as never, "listbox", {
     children: Array.from({ length: visibleCount }, (_unused, index) =>

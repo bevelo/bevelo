@@ -3,7 +3,7 @@
 // submits with Enter, and is driven through its controller (insert, update,
 // remove, undo, clear). The text codecs round-trip segments.
 
-import { act } from "react";
+import { act, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -92,6 +92,45 @@ describe("TokenInput list shape", () => {
     render(<TokenInput controller={controller} tokens={[{ id: "x", label: "Xray" }]} />);
     expect(controller.getValue()).toEqual([{ id: "x", type: "token", value: "x", label: "Xray" }]);
     expect(controller.getLabel()).toBe("Xray");
+  });
+
+  it("edits the host's token list through the controller", () => {
+    const controller = createTokenInputController();
+    const reports: (readonly { id: string; label: string }[])[] = [];
+    function Host() {
+      const [tokens, setTokens] = useState<readonly { id: string; label: string }[]>([
+        { id: "a", label: "Alpha" },
+      ]);
+      return (
+        <TokenInput
+          label="Tags"
+          controller={controller}
+          tokens={tokens}
+          onChange={(next) => {
+            reports.push(next);
+            setTokens(next);
+          }}
+        />
+      );
+    }
+    const { container } = render(<Host />);
+    const labels = () => controller.tokens().map((t) => t.label);
+
+    act(() => controller.insert({ id: "b", type: "tag", value: "b", label: "Beta" }));
+    act(() => controller.insert("Zero", { at: "start" }));
+    expect(labels()).toEqual(["Zero", "Alpha", "Beta"]);
+    act(() => controller.updateToken("b", { label: "Bravo" }));
+    expect(labels()).toEqual(["Zero", "Alpha", "Bravo"]);
+    act(() => controller.removeToken("a"));
+    expect(labels()).toEqual(["Zero", "Bravo"]);
+    act(() => controller.undo());
+    expect(labels()).toEqual(["Zero", "Alpha", "Bravo"]);
+    act(() => controller.clear());
+    expect(labels()).toEqual([]);
+    expect(reports).toHaveLength(6);
+
+    act(() => controller.focus());
+    expect(document.activeElement).toBe(container.querySelector("input"));
   });
 });
 
