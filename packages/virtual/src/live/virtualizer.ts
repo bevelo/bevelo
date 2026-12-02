@@ -5,7 +5,7 @@
 //
 // @experimental — may change in any minor release.
 
-import { getDocumentRuntime, type FrameLoop } from "@bevelo/runtime";
+import { frameLoopOf, type FrameLoop } from "@bevelo/runtime";
 import type { Axis, ItemTrack, Point, Size } from "@bevelo/runtime/geometry";
 import { observeSize, scrollerOf, type Scroller, type TrackSource } from "@bevelo/runtime/scroll";
 import { createStore, type ReadableStore } from "@bevelo/runtime/store";
@@ -443,7 +443,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     if (next === null || scroller === null) return;
     const doc = isWindow(next) ? next.document : next.ownerDocument;
     const own = opts.frame === undefined;
-    frame ??= opts.frame ?? getDocumentRuntime(doc).frame;
+    frame ??= opts.frame ?? frameLoopOf(doc);
     const loop = frame;
     if (stopJobs === null) {
       const jobs = [

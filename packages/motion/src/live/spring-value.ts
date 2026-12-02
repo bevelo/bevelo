@@ -5,7 +5,7 @@
 //
 // @experimental — may change in any minor release.
 
-import { getDocumentRuntime } from "@bevelo/runtime";
+import { environmentOf, frameLoopOf } from "@bevelo/runtime";
 import type { FrameLoop } from "@bevelo/runtime";
 import { solveSpring } from "../spring";
 import type { SpringConfig, SpringSolution } from "../spring";
@@ -49,7 +49,7 @@ interface Run {
 
 /** Samples the analytic solveSpring in the compute pass; onUpdate runs in the write pass. Retarget keeps velocity. */
 export function createSpringValue(initial: number, options: SpringValueOptions): SpringValue {
-  const frame = options.frame ?? getDocumentRuntime().frame;
+  const frame = options.frame ?? frameLoopOf();
   let value = initial;
   let velocity = 0;
   let run: Run | null = null;
@@ -158,17 +158,17 @@ export function springRunner(options: SpringRunnerOptions): PresenceRunner {
   const springs = new WeakMap<Element, SpringValue>();
   return (el, phase, signal) => {
     const target = phase === "entering" ? 1 : 0;
-    const runtime = getDocumentRuntime(el.ownerDocument);
+    const doc = el.ownerDocument;
     let spring = springs.get(el);
     if (spring === undefined) {
       spring = createSpringValue(1 - target, {
         onUpdate: (progress) => options.write(el, progress),
         spring: options.spring,
-        frame: options.frame ?? runtime.frame,
+        frame: options.frame ?? frameLoopOf(doc),
       });
       springs.set(el, spring);
     }
-    if (runtime.env.reducedMotion()) {
+    if (environmentOf(doc).reducedMotion()) {
       spring.jump(target);
       return Promise.resolve();
     }

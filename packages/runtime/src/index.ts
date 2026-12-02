@@ -24,7 +24,9 @@ export { observeSize, scrollerOf, scrollParents, startAutoscroll } from "./scrol
 export type { DocumentRuntime } from "./document-runtime";
 
 export { createFrameLoop, createManualFrameLoop } from "./frame";
-export { getDocumentRuntime } from "./document-runtime";
+export {
+  disposeDocumentRuntime, environmentOf, frameLoopOf, getDocumentRuntime, rectCacheOf,
+} from "./document-runtime";
 export { canMeasureLayout, createRectCache, getClientRect, getTransformAgnosticClientRect } from "./measure";
 export { createEnvironment } from "./env";
 export { createPointerTracker } from "./pointer";

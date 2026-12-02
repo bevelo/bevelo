@@ -5,7 +5,7 @@
 //
 // @experimental — may change in any minor release.
 
-import { getDocumentRuntime } from "@bevelo/runtime";
+import { frameLoopOf } from "@bevelo/runtime";
 import type { FrameLoop, LayoutMove } from "@bevelo/runtime";
 import type { SpringConfig } from "../spring";
 import { createSpringValue } from "./spring-value";
@@ -59,7 +59,7 @@ export function flip(moves: readonly LayoutMove[], options: FlipOptions = {}): F
   const inverses = moves.map(inverseOf).filter((inverse): inverse is Inverse => inverse !== null);
   const first = moves[0];
   if (inverses.length === 0 || first === undefined) return { finished: Promise.resolve(), cancel() {} };
-  const frame = options.frame ?? getDocumentRuntime(first.el.ownerDocument).frame;
+  const frame = options.frame ?? frameLoopOf(first.el.ownerDocument);
 
   let done = false;
   let resolveFinished: () => void = () => {};

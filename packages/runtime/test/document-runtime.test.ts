@@ -2,8 +2,71 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createEnvironment } from "../src/env";
 import { createFrameLoop } from "../src/frame";
-import { getDocumentRuntime } from "../src/document-runtime";
+import {
+  disposeDocumentRuntime, environmentOf, frameLoopOf, getDocumentRuntime, rectCacheOf,
+} from "../src/document-runtime";
 import { createRectCache } from "../src/measure";
+
+vi.mock("../src/env", async (importActual) => {
+  const actual = await importActual<typeof import("../src/env")>();
+  return { ...actual, createEnvironment: vi.fn(actual.createEnvironment) };
+});
+vi.mock("../src/measure", async (importActual) => {
+  const actual = await importActual<typeof import("../src/measure")>();
+  return { ...actual, createRectCache: vi.fn(actual.createRectCache) };
+});
+
+describe("per-document services", () => {
+  afterEach(() => {
+    vi.mocked(createEnvironment).mockClear();
+    vi.mocked(createRectCache).mockClear();
+  });
+
+  it("builds the frame loop without building the environment or rect cache", () => {
+    const doc = document.implementation.createHTMLDocument("frame-only");
+    const frame = frameLoopOf(doc);
+    expect(frameLoopOf(doc)).toBe(frame);
+    expect(getDocumentRuntime(doc).frame).toBe(frame);
+    expect(createEnvironment).not.toHaveBeenCalled();
+    expect(createRectCache).not.toHaveBeenCalled();
+    disposeDocumentRuntime(doc);
+  });
+
+  it("creates each service once per document on first access", () => {
+    const doc = document.implementation.createHTMLDocument("lazy");
+    const other = document.implementation.createHTMLDocument("other");
+
+    const env = environmentOf(doc);
+    expect(createEnvironment).toHaveBeenCalledTimes(1);
+    expect(createRectCache).not.toHaveBeenCalled();
+    expect(environmentOf(doc)).toBe(env);
+    expect(getDocumentRuntime(doc).env).toBe(env);
+    expect(environmentOf(other)).not.toBe(env);
+
+    const rects = getDocumentRuntime(doc).rects;
+    expect(createRectCache).toHaveBeenCalledTimes(1);
+    expect(rectCacheOf(doc)).toBe(rects);
+    expect(createEnvironment).toHaveBeenCalledTimes(2);
+
+    disposeDocumentRuntime(doc);
+    disposeDocumentRuntime(other);
+  });
+
+  it("disposes created services and rebuilds them on the next access", () => {
+    const doc = document.implementation.createHTMLDocument("dispose");
+    const frame = frameLoopOf(doc);
+    const runtime = getDocumentRuntime(doc);
+    const disposeFrame = vi.spyOn(frame, "dispose");
+
+    disposeDocumentRuntime(doc);
+
+    expect(disposeFrame).toHaveBeenCalledTimes(1);
+    expect(createEnvironment).not.toHaveBeenCalled();
+    expect(frameLoopOf(doc)).not.toBe(frame);
+    expect(getDocumentRuntime(doc)).not.toBe(runtime);
+    disposeDocumentRuntime(doc);
+  });
+});
 
 describe("document-runtime edge cases", () => {
   afterEach(() => {

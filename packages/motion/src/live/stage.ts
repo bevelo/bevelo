@@ -13,8 +13,8 @@
 //
 // @experimental — may change in any minor release.
 
-import { getClientRect, getDocumentRuntime } from "@bevelo/runtime";
-import type { Rect } from "@bevelo/runtime";
+import { environmentOf, frameLoopOf, getClientRect } from "@bevelo/runtime";
+import type { Environment, Rect } from "@bevelo/runtime";
 import { createLanes } from "./lane";
 import { createTrack, type TrackDeps } from "./track";
 import { createValueTrack } from "./bundle";
@@ -60,13 +60,14 @@ interface DerivedEntry {
 /** Creates a stage for an element. One stage per element; the caller owns disposal. */
 export function createStage(element: Element, options: StageOptions = {}): Stage {
   const doc = element.ownerDocument;
-  const runtime = getDocumentRuntime(doc ?? undefined);
-  const frame = options.frame ?? runtime.frame;
+  const frame = options.frame ?? frameLoopOf(doc ?? undefined);
   const label = options.name === undefined ? "stage" : "stage:" + options.name;
   const writer = createStyleWriter(element);
   // One resolver per stage, shared by every track: a stage that asked the environment
   // per sample would allocate a closure per track per frame.
-  const reducedMotion = options.reducedMotion ?? (() => runtime.env.reducedMotion());
+  let env: Environment | undefined;
+  const reducedMotion =
+    options.reducedMotion ?? (() => (env ??= environmentOf(doc ?? undefined)).reducedMotion());
   const tracks: TrackEntry[] = [];
   const valueTracks: ValueTrackEntry[] = [];
   const derived: DerivedEntry[] = [];
