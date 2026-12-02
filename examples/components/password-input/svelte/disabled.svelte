@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/password-input/react/disabled.tsx (password-input-disabled): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { PasswordInput } from "@ui-kit/svelte";
+  import { PasswordInput } from "@bevelo/svelte";
 </script>
 
 <div class="stack">

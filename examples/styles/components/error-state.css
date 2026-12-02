@@ -1,4 +1,4 @@
-@scope ([data-example], [data-example]) {
+@scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* Something failed: the same status-screen column as empty-state, with the
      palette's one hue on the mark and the retry as the action. */

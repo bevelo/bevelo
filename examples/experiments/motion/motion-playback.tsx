@@ -6,8 +6,8 @@ import {
   easeOutBack,
   linear,
   springSegment,
-} from "@ui-kit/motion";
-import type { Animation, Driver, Easing, SpringPolicy } from "@ui-kit/motion";
+} from "@bevelo/motion";
+import type { Animation, Driver, Easing, SpringPolicy } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Motion's animate() controls, exercised on one card: pause freezes the

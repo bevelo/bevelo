@@ -1,5 +1,5 @@
-import "@ui-kit/web/elements/tabs";
-import { UiTabsElement } from "@ui-kit/web/elements/tabs";
+import "@bevelo/web/elements/tabs";
+import { UiTabsElement } from "@bevelo/web/elements/tabs";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

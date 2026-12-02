@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/radio/react/disabled.tsx (radio-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Radio } from "@ui-kit/vue";
+  import { Radio } from "@bevelo/vue";
 </script>
 
 <template>

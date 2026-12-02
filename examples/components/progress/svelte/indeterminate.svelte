@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/progress/react/indeterminate.tsx (progress-indeterminate): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Progress } from "@ui-kit/svelte";
+  import { Progress } from "@bevelo/svelte";
 </script>
 
 <div class="stack">

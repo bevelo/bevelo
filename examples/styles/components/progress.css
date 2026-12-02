@@ -1,5 +1,4 @@
-/* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="progress"] {
     display: flex;
     flex-wrap: wrap;
@@ -9,7 +8,7 @@
     max-width: 100%;
   }
 
-  :is([data-slot="stack"], .stack):has(> [data-slot="progress"]) {
+  [data-slot="stack"]:has(> [data-slot="progress"]) {
     width: 20rem;
     max-width: 100%;
   }
@@ -55,7 +54,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="progress-track"][data-indeterminate] [data-slot="progress-indicator"] {
+    [data-slot="progress-track"][data-indeterminate]
+      [data-slot="progress-indicator"] {
       width: 100%;
       background: color-mix(in oklab, var(--ink) 30%, transparent);
       animation: none;

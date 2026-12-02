@@ -5,7 +5,7 @@ import {
     AnimatePresence,
     useIsPresent,
     type Transition,
-} from "@ui-kit/react/compat"
+} from "@bevelo/react/compat"
 
 /**
  * This demonstrates children with layoutId animating

@@ -1,6 +1,6 @@
 // A compound menu written the reference way: parts in, selection out.
 //
-// The parts describe the item model; @ui-kit/core's menu owns the panel, roving
+// The parts describe the item model; @bevelo/core's menu owns the panel, roving
 // focus, keyboard activation and dismissal. Enter on the focused item reports
 // its value through onAction, exactly as a click does.
 
@@ -11,7 +11,7 @@ import {
   MenuItem,
   MenuSeparator,
   MenuTrigger,
-} from "@ui-kit/react";
+} from "@bevelo/react";
 
 /** A command menu opened from the keyboard, reporting the chosen command. */
 export function EditorMenu() {

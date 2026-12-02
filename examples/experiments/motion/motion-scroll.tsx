@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { createFrameLoop } from "@ui-kit/runtime";
-import { createInView, createScrollSource, createStage } from "@ui-kit/motion";
-import type { Policy, Stage } from "@ui-kit/motion";
+import { createFrameLoop } from "@bevelo/runtime";
+import { createInView, createScrollSource, createStage } from "@bevelo/motion";
+import type { Policy, Stage } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Scroll is state the engine does not own: createScrollSource samples the position once per

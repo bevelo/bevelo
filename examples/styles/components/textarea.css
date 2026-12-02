@@ -1,5 +1,5 @@
-@scope ([data-example], [data-example]) {
-  [data-slot="textarea"]+[data-slot="field-description"] {
+@scope ([data-example]) {
+  [data-slot="textarea"] + [data-slot="field-description"] {
     font-variant-numeric: tabular-nums;
   }
 

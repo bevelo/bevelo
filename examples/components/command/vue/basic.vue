@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/command/react/basic.tsx (command-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Command } from "@ui-kit/vue";
-  import type { CommandGroup } from "@ui-kit/core";
+  import { Command } from "@bevelo/vue";
+  import type { CommandGroup } from "@bevelo/core";
 
   const open = ref(false);
   const last = ref("nothing run yet");

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { HoverCard } from "@ui-kit/react";
-import { createHoverCardController } from "@ui-kit/react/hover-card";
-import type { Child } from "@ui-kit/core";
+import { HoverCard } from "@bevelo/react";
+import { createHoverCardController } from "@bevelo/react/hover-card";
+import type { Child } from "@bevelo/core";
 import type { ComponentDoc } from "../types";
 
 // Content is a Child[] description tree. It is only rendered while the card is

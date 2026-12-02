@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/toggle-group/react/controlled.tsx (toggle-group-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { ToggleGroup } from "@ui-kit/solid";
+import { ToggleGroup } from "@bevelo/solid";
 
 const formatting = [
   { value: "bold", label: "Bold" },

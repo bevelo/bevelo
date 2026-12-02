@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/label/react/required.tsx (label-required): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Input, Label } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Input, Label } from "@bevelo/solid";
 
 /** required marks the control; the label only draws the marker. */
 export function Example() {

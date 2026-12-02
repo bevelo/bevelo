@@ -1,6 +1,6 @@
-import "@ui-kit/web/elements/toast";
-import { UiToastElement } from "@ui-kit/web/elements/toast";
-import type { ToastMessage } from "@ui-kit/core";
+import "@bevelo/web/elements/toast";
+import { UiToastElement } from "@bevelo/web/elements/toast";
+import type { ToastMessage } from "@bevelo/core";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

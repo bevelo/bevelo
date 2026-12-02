@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/alert-dialog/react/decision.tsx (alert-dialog-decision): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { AlertDialog } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { AlertDialog } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const open = ref(false);
   const log = ref("nothing answered yet");

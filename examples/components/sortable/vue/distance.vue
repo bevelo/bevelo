@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/sortable/react/distance.tsx (sortable-distance): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Sortable } from "@ui-kit/vue";
+  import { Sortable } from "@bevelo/vue";
 
   interface Row {
     id: string;

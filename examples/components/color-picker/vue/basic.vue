@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/color-picker/react/basic.tsx (color-picker-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { ColorPicker } from "@ui-kit/vue";
+  import { ColorPicker } from "@bevelo/vue";
 
   const color = ref("#3b82f6");
 

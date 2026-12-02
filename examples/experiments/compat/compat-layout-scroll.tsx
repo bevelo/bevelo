@@ -1,6 +1,6 @@
 import { useRef, useState, type JSX, type ReactNode } from "react";
-import { motion } from "@ui-kit/react/compat";
-import type { LayoutSnapshot } from "@ui-kit/motion";
+import { motion } from "@bevelo/react/compat";
+import type { LayoutSnapshot } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // layout-stress-scroll.tsx from the motion repo, scaled down to a gallery

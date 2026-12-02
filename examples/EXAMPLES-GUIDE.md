@@ -18,7 +18,7 @@ cannot document a prop the component does not have.
 
 ```tsx
 import { useState } from "react";
-import { Button } from "@ui-kit/react";
+import { Button } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {
@@ -43,7 +43,7 @@ export const doc: ComponentDoc = {
 
 1. **Read the real component first**: `packages/core/src/components/<name>.ts`. The
    props in your examples must be the props it declares, with the defaults it
-   documents. The React wrapper is the same name in PascalCase from `@ui-kit/react`.
+   documents. The React wrapper is the same name in PascalCase from `@bevelo/react`.
 2. **3 to 5 variants per component.** Always include: the common case; the state
    that changes behaviour (disabled / readOnly / invalid / loading / empty);
    and one edge or interaction case (controlled, RTL, error, keyboard path).
@@ -69,7 +69,7 @@ export const doc: ComponentDoc = {
 ## Verify
 
 ```sh
-cd /Users/milo/work/ui-next/examples && npx tsc -p tsconfig.json --noEmit
+cd examples && npx tsc -p tsconfig.json --noEmit
 ```
 
 Typecheck is the gate: a wrong prop name fails it, which is exactly the point —

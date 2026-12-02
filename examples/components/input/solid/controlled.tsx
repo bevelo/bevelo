@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/input/react/controlled.tsx (input-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Input } from "@ui-kit/solid";
+import { Input } from "@bevelo/solid";
 
 /** Controlled, digits only: anything else is reported, refused and rewritten. */
 export function Example() {

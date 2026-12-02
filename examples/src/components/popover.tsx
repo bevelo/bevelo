@@ -6,7 +6,7 @@ import {
   PopoverContent,
   PopoverData as Popover,
   PopoverTrigger,
-} from "@ui-kit/react";
+} from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

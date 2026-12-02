@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/progress/react/zero.tsx (progress-zero): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Button, Progress } from "@ui-kit/solid";
+import { Button, Progress } from "@bevelo/solid";
 
 /** A bar that starts at 0: zero is its own state, not the indeterminate one. */
 export function Example() {

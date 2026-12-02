@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/button-group/react/vertical.tsx (button-group-vertical): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** orientation="vertical" is announced on the group and lays the column out. */
 export function Example() {

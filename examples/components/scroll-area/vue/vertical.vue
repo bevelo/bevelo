@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/scroll-area/react/vertical.tsx (scroll-area-vertical): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { ScrollArea } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { ScrollArea } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const rows: Child[] = Array.from({ length: 24 }, (_, index) => ({
     tag: "p",

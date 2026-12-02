@@ -1,5 +1,4 @@
-/* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (3); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1); [data-open] -> [data-state="open"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="hover-card-trigger"] {
     border-radius: 4px;
     color: var(--ink);
@@ -9,7 +8,7 @@
     text-underline-offset: 3px;
 
     &:hover,
-    &[data-state="open"] {
+    &[data-open] {
       text-decoration-color: var(--ink);
     }
   }
@@ -19,28 +18,28 @@
     width: 18rem;
     font-size: var(--text-sm);
 
-    &>p:first-of-type,
-    & :is([data-slot="stack"], .stack)>p:first-child {
+    & > p:first-of-type,
+    & [data-slot="stack"] > p:first-child {
       font-size: var(--text-md);
       font-weight: 600;
     }
 
-    & :is([data-slot="stack"], .stack) {
+    & [data-slot="stack"] {
       gap: var(--space-1);
     }
 
-    & p+p {
+    & p + p {
       margin-top: 0;
     }
 
-    & p:is([data-slot="hint"], .muted) {
+    & p[data-slot="hint"] {
       margin-top: var(--space-1);
     }
   }
 
   /* Two short selects in one row, and room around the link for a card on any side. */
   :scope[data-example="hover-card/side"] {
-    & :is([data-slot="stack"], .stack) {
+    & [data-slot="stack"] {
       width: auto;
     }
 

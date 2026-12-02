@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/segmented-control/react/disabled.tsx (segmented-control-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { SegmentedControl } from "@ui-kit/vue";
+  import { SegmentedControl } from "@bevelo/vue";
 
   const all = [
     { value: "day", label: "Day" },

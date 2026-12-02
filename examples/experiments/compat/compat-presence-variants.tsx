@@ -1,5 +1,5 @@
 import { useState, type JSX } from "react";
-import { AnimatePresence, motion } from "@ui-kit/react/compat";
+import { AnimatePresence, motion } from "@bevelo/react/compat";
 import type { Experiment } from "../types";
 
 // AnimatePresence depth: mode="wait" sequencing, variant labels with

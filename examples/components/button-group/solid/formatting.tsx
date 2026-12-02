@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/button-group/react/formatting.tsx (button-group-formatting): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Button } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const bold: Child[] = [
   { tag: "span", attrs: { "aria-hidden": "true" }, children: ["B"] },

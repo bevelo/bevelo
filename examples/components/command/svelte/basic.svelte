@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/command/react/basic.tsx (command-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Command } from "@ui-kit/svelte";
-  import type { CommandGroup } from "@ui-kit/core";
+  import { Command } from "@bevelo/svelte";
+  import type { CommandGroup } from "@bevelo/core";
 
   const groups: readonly CommandGroup[] = [
     {

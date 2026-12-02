@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { useRef, useEffect } from "react";
-import { motion } from "@ui-kit/react/compat"
+import { motion } from "@bevelo/react/compat"
 
 /**
  * An example of Motion's CSS variable support, including fallback support

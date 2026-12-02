@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/field/react/invalid.tsx (field-invalid): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Field } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Field } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let value = $state("4242");
   const invalid = $derived(value.length < 16);

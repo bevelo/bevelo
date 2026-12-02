@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/menu/react/basic.tsx (menu-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Menu } from "@ui-kit/solid";
-import type { MenuItem } from "@ui-kit/core";
+import { Menu } from "@bevelo/solid";
+import type { MenuItem } from "@bevelo/core";
 
 const items: MenuItem[] = [
   { id: "rename", label: "Rename", shortcut: "F2" },

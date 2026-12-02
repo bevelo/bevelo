@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/select/react/disabled.tsx (select-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Select } from "@ui-kit/vue";
+  import { Select } from "@bevelo/vue";
 
   const sizes = [
     { value: "small", label: "Small" },

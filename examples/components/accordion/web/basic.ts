@@ -1,5 +1,5 @@
-import "@ui-kit/web/elements/accordion";
-import { UiAccordionElement } from "@ui-kit/web/elements/accordion";
+import "@bevelo/web/elements/accordion";
+import { UiAccordionElement } from "@bevelo/web/elements/accordion";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

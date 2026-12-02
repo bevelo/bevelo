@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/field";
+import "@bevelo/web/elements/field";
 
 export function mount(root: HTMLElement) {
   root.innerHTML =

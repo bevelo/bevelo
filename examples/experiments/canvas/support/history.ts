@@ -9,8 +9,8 @@
 // It patches the document in place, so the session, the renderer and the readouts keep the one
 // object they already hold.
 
-import { readField } from "@ui-kit/canvas";
-import type { CanvasElement, MemoryDocument } from "@ui-kit/canvas";
+import { readField } from "@bevelo/canvas";
+import type { CanvasElement, MemoryDocument } from "@bevelo/canvas";
 
 type Inverse<E> =
   | { readonly kind: "set"; readonly id: string; readonly field: string; readonly value: unknown }

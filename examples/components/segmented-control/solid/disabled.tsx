@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/segmented-control/react/disabled.tsx (segmented-control-disabled): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { SegmentedControl } from "@ui-kit/solid";
-import type { SegmentedItem } from "@ui-kit/core";
+// props and visible behaviour, using @bevelo/solid.
+import { SegmentedControl } from "@bevelo/solid";
+import type { SegmentedItem } from "@bevelo/core";
 
 const all: readonly SegmentedItem[] = [
   { value: "day", label: "Day" },

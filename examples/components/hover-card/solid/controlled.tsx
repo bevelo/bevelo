@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/hover-card/react/controlled.tsx (hover-card-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { HoverCard } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { HoverCard } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const preview: Child[] = [
   { tag: "strong", children: ["Grace Hopper"] },

@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/checkbox/react/button-shape.tsx (checkbox-button-shape): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Checkbox } from "@ui-kit/solid";
+import { Checkbox } from "@bevelo/solid";
 
 /** renderAsButton: role=checkbox on a real button; Enter never activates. */
 export function Example() {

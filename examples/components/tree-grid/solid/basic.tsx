@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/tree-grid/react/basic.tsx (tree-grid-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { TreeGrid } from "@ui-kit/solid";
-import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+import { TreeGrid } from "@bevelo/solid";
+import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 
 const sizes = new Map<string, string>([
   ["src", "—"],

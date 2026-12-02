@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/button-group/react/spaced.tsx (button-group-spaced): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** No data-attached: the buttons keep one name but draw their own edges. */
 export function Example() {

@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/toggle/react/basic.tsx (toggle-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Toggle } from "@ui-kit/solid";
+import { Toggle } from "@bevelo/solid";
 
 /** Uncontrolled: onPressedChange reports the state the toggle moved to. */
 export function Example() {

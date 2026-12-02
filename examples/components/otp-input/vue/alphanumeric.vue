@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/otp-input/react/alphanumeric.tsx (otp-input-alphanumeric): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { OtpInput } from "@ui-kit/vue";
+  import { OtpInput } from "@bevelo/vue";
 
   const code = ref("");
 

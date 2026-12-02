@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/hover-card/react/placement.tsx (hover-card-placement): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { HoverCard } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { HoverCard } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let trigger = $state<HTMLButtonElement | undefined>(undefined);
   let open = $state(false);

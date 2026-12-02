@@ -1,5 +1,5 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
-import { motion } from "@ui-kit/react/compat"
+import { motion } from "@bevelo/react/compat"
 
 /**
  * An example of using whileHover to convert between different value types

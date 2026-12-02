@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Accordion } from "@ui-kit/react";
+import { Accordion } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

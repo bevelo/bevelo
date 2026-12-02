@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/tooltip/react/controlled.tsx (tooltip-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Tooltip } from "@ui-kit/solid";
+import { Tooltip } from "@bevelo/solid";
 
 /** Controlled: the host owns open and can flip it without a pointer. */
 export function Example() {

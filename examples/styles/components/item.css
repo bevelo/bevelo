@@ -1,4 +1,4 @@
-@scope ([data-example], [data-example]) {
+@scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* One row of a list: leading mark, content, trailing hint. The swipe form
      keeps the same row inside item-frame and parks action trays on both

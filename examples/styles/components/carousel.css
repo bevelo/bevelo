@@ -1,5 +1,4 @@
-/* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (6); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-in-view] -> [data-active] (1); [data-selected] -> [data-active] (2); [data-playing] -> [data-state="playing"] (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="carousel"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -8,40 +7,50 @@
     max-width: 100%;
     margin-inline: auto;
 
-    &> :is([data-slot="row"], .row) {
+    & > [data-slot="row"] {
       flex-wrap: nowrap;
       justify-content: center;
     }
 
-    &>[data-slot="controls"] {
+    & > [data-slot="controls"] {
       justify-content: center;
       margin-bottom: var(--space-1);
     }
   }
 
   /* Slides are the same width with or without Previous and Next beside them. */
-  [data-slot="carousel"]:not( :has(> :is([data-slot="row"], .row) > [data-slot="carousel-viewport"])) {
+  [data-slot="carousel"]:not(
+    :has(> [data-slot="row"] > [data-slot="carousel-viewport"])
+  ) {
     width: calc(24rem - 2 * (var(--size) + var(--space-2)));
   }
 
   /* Rows under side buttons line up with the slides. */
-  [data-slot="carousel"]:has(> :is([data-slot="row"], .row) > [data-slot="carousel-viewport"])> :is([data-slot="row"], .row):not(:has(> [data-slot="carousel-viewport"])) {
+  [data-slot="carousel"]:has(
+      > [data-slot="row"] > [data-slot="carousel-viewport"]
+    )
+    > [data-slot="row"]:not(:has(> [data-slot="carousel-viewport"])) {
     padding-inline: calc(var(--size) + var(--space-2));
   }
 
-  :scope :is([data-slot="stack"], .stack):has(> [data-slot="carousel"]) {
+  :scope [data-slot="stack"]:has(> [data-slot="carousel"]) {
     width: calc(24rem - 2 * (var(--size) + var(--space-2)));
     max-width: 100%;
     margin-inline: auto;
 
-    &>[data-slot="carousel"] {
+    & > [data-slot="carousel"] {
       align-self: stretch;
       width: auto;
       margin-inline: 0;
     }
   }
 
-  :scope :is([data-slot="stack"], .stack):has(> [data-slot="carousel"] > :is([data-slot="row"], .row) > [data-slot="carousel-viewport"]) {
+  :scope
+    [data-slot="stack"]:has(
+      > [data-slot="carousel"]
+        > [data-slot="row"]
+        > [data-slot="carousel-viewport"]
+    ) {
     width: 24rem;
   }
 
@@ -84,7 +93,7 @@
     flex: 0 0 100%;
     min-width: 0;
 
-    &:not([data-active]) {
+    &:not([data-in-view]) {
       opacity: 0.4;
     }
 
@@ -93,7 +102,7 @@
       padding-block: 4px;
     }
 
-    &>button {
+    & > button {
       width: 100%;
       height: 3rem;
       padding: 0;
@@ -108,9 +117,8 @@
   }
 
   [data-slot="carousel-play-toggle"] {
-
-    &[data-state="playing"]>[data-show="stopped"],
-    &:not([data-state="playing"])>[data-show="playing"] {
+    &[data-playing] > [data-show="stopped"],
+    &:not([data-playing]) > [data-show="playing"] {
       display: none;
     }
   }
@@ -134,11 +142,11 @@
     box-shadow: inset 0 0 0 1px var(--line);
     cursor: default;
 
-    &:hover:not([data-active]) {
+    &:hover:not([data-selected]) {
       box-shadow: inset 0 0 0 1px var(--ink);
     }
 
-    &[data-active] {
+    &[data-selected] {
       width: 20px;
       background: var(--ink);
       box-shadow: none;
@@ -152,7 +160,7 @@
     border-radius: 999px;
     background: var(--line-faint);
 
-    &>* {
+    & > * {
       height: 100%;
       background: var(--ink);
       transform-origin: left;
@@ -165,7 +173,7 @@
   }
 
   /* Previous and Next sit on either side of the slides. */
-  [data-slot="carousel"]> :is([data-slot="row"], .row)>[data-slot="carousel-viewport"] {
+  [data-slot="carousel"] > [data-slot="row"] > [data-slot="carousel-viewport"] {
     flex: 1;
     min-width: 0;
   }

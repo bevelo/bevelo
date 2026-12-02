@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/tooltip/react/open-at-mount.tsx (tooltip-open-at-mount): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Tooltip } from "@ui-kit/svelte";
+  import { Tooltip } from "@bevelo/svelte";
 
   let anchor: HTMLButtonElement | undefined;
 

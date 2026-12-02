@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/meter/react/basic.tsx (meter-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Meter } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Meter } from "@bevelo/solid";
 
 /** valueText wins over the number when the meter is announced. */
 export function Example() {

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/button-group/react/spaced.tsx (button-group-spaced): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 
   const log = ref("no page change yet");
 

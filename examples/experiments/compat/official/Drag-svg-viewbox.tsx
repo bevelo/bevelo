@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { useRef } from "react"
-import { motion, MotionConfig, transformViewBoxPoint } from "@ui-kit/react/compat"
+import { motion, MotionConfig, transformViewBoxPoint } from "@bevelo/react/compat"
 
 /**
  * Example demonstrating SVG drag with mismatched viewBox and dimensions.

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/menu/react/basic.tsx (menu-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Menu } from "@ui-kit/svelte";
-  import type { MenuItem } from "@ui-kit/core";
+  import { Menu } from "@bevelo/svelte";
+  import type { MenuItem } from "@bevelo/core";
 
   const items: MenuItem[] = [
     { id: "rename", label: "Rename", shortcut: "F2" },

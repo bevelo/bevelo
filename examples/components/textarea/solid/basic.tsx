@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/textarea/react/basic.tsx (textarea-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Textarea } from "@ui-kit/solid";
+import { Textarea } from "@bevelo/solid";
 
 /** Uncontrolled: Enter is reported, the textarea keeps its own text. */
 export function Example() {

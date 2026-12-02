@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/number-input/react/states.tsx (number-input-states): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { NumberInput } from "@ui-kit/vue";
+  import { NumberInput } from "@bevelo/vue";
 </script>
 
 <template>

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/tree/react/basic.tsx (tree-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Tree } from "@ui-kit/svelte";
-  import type { TreeItem } from "@ui-kit/core";
+  import { Tree } from "@bevelo/svelte";
+  import type { TreeItem } from "@bevelo/core";
 
   const project: readonly TreeItem[] = [
     {

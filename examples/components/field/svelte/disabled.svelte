@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/field/react/disabled.tsx (field-disabled): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Field } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Field } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const control: Child[] = [
     {

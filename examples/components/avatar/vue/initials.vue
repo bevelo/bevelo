@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/avatar/react/initials.tsx (avatar-initials): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Avatar } from "@ui-kit/vue";
+  import { Avatar } from "@bevelo/vue";
 </script>
 
 <template>

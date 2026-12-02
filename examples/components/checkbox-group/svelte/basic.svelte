@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/checkbox-group/react/basic.tsx (checkbox-group-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { CheckboxGroup } from "@ui-kit/svelte";
+  import { CheckboxGroup } from "@bevelo/svelte";
 
   const permissions = [
     { id: "read", label: "Read", description: "See the project and its history" },

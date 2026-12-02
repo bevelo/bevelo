@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/tree-grid/react/basic.tsx (tree-grid-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { TreeGrid } from "@ui-kit/vue";
-  import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+  import { TreeGrid } from "@bevelo/vue";
+  import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 
   const sizes = new Map<string, string>([
     ["src", "—"],

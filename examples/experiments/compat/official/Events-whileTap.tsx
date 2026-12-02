@@ -1,5 +1,5 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
-import { motion } from "@ui-kit/react/compat"
+import { motion } from "@bevelo/react/compat"
 
 const style = {
     width: 100,

@@ -1,33 +1,37 @@
-/* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (3); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (7). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example="drawer-non-modal" -> "drawer-non-modal" (1).; "drawer/non-modal" -> "drawer-non-modal" (1). */
-@scope ([data-example], [data-example]) {
-
+@scope ([data-example]) {
   /* Stacks, forms and fields take the sheet's width, not the 20rem a stack with a field gets elsewhere. */
-  :scope [data-slot="drawer-content"]> :is(:is([data-slot="stack"], .stack), form) {
+  :scope [data-slot="drawer-content"] > :is([data-slot="stack"], form) {
     width: auto;
     max-width: none;
   }
 
-  :scope [data-slot="drawer-content"] :is([data-slot="field"],
-    [data-slot="field-control"],
-    textarea,
-    input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
+  :scope
+    [data-slot="drawer-content"]
+    :is(
+      [data-slot="field"],
+      [data-slot="field-control"],
+      textarea,
+      input:not([type="checkbox"], [type="radio"], [type="hidden"])
+    ) {
     box-sizing: border-box;
     width: 100%;
     max-width: none;
   }
 
   /* A goal between its decrease and increase buttons. */
-  :scope[data-example="drawer/basic"] [data-slot="drawer-content"]> :is([data-slot="row"], .row) {
+  :scope[data-example="drawer/basic"]
+    [data-slot="drawer-content"]
+    > [data-slot="row"] {
     flex-wrap: nowrap;
     justify-content: space-between;
 
-    &> :is([data-slot="stack"], .stack) {
+    & > [data-slot="stack"] {
       flex: 1;
       align-items: center;
       gap: 0;
       text-align: center;
 
-      &> :first-child {
+      & > :first-child {
         font-size: 2.5rem;
         font-weight: 600;
         line-height: 1.1;
@@ -42,12 +46,8 @@
     }
   }
 
-  /* adapted: position: relative -> fixed with per-side insets. The reference
-     wraps the panel in a full-screen flex host the sheet driver positions
-     inline; ours portals the panel itself, so the edge anchoring lives here. */
   [data-slot="drawer-content"] {
-    position: fixed;
-    z-index: 50;
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -68,14 +68,12 @@
     }
 
     &:is([data-side="bottom"], [data-side="top"]) {
-      inset-inline: 0;
       max-width: 32rem;
       height: fit-content;
       margin-inline: auto;
     }
 
     &[data-side="bottom"] {
-      bottom: 0;
       border-radius: var(--radius-popup) var(--radius-popup) 0 0;
 
       &::after {
@@ -89,7 +87,6 @@
     }
 
     &[data-side="top"] {
-      top: 0;
       border-radius: 0 0 var(--radius-popup) var(--radius-popup);
 
       &::after {
@@ -103,7 +100,6 @@
     }
 
     &:is([data-side="left"], [data-side="right"]) {
-      inset-block: 0;
       width: 20rem;
       max-width: 85vw;
       height: 100%;
@@ -111,7 +107,6 @@
     }
 
     &[data-side="left"] {
-      left: 0;
       border-radius: 0 var(--radius-popup) var(--radius-popup) 0;
 
       &::after {
@@ -125,7 +120,6 @@
     }
 
     &[data-side="right"] {
-      right: 0;
       border-radius: var(--radius-popup) 0 0 var(--radius-popup);
 
       &::after {
@@ -151,35 +145,35 @@
       user-select: none;
     }
 
-    &> :is(:is([data-slot="stack"], .stack), form) {
+    & > :is([data-slot="stack"], form) {
       align-items: stretch;
     }
 
     /* The title and description sit close together; a form spaces its fields. */
-    &> :is([data-slot="stack"], .stack):has(> [data-slot="drawer-title"]) {
+    & > [data-slot="stack"]:has(> [data-slot="drawer-title"]) {
       gap: var(--space-1);
     }
 
-    &>form {
+    & > form {
       display: flex;
       flex-direction: column;
       gap: var(--space-3);
     }
 
-    &> :is([data-slot="stack"], .stack):last-child {
+    & > [data-slot="stack"]:last-child {
       margin-top: auto;
     }
 
-    &> :is([data-slot="stack"], .stack):has([data-slot="drawer-close"]) {
+    & > [data-slot="stack"]:has([data-slot="drawer-close"]) {
       gap: var(--space-2);
     }
 
-    &> :is([data-slot="row"], .row) {
+    & > [data-slot="row"] {
       justify-content: flex-end;
     }
 
     /* A long middle section scrolls between a fixed header and actions. */
-    &>[data-slot="scroll"] {
+    & > [data-slot="scroll"] {
       flex: 1;
       min-height: 0;
       max-height: none;
@@ -260,21 +254,24 @@
   }
 
   /* Release notes long enough to scroll on any screen, between the header and the button. */
-  :scope[data-example="drawer/scrollable"] [data-slot="drawer-content"]>[data-slot="scroll"] {
+  :scope[data-example="drawer/scrollable"]
+    [data-slot="drawer-content"]
+    > [data-slot="scroll"] {
     max-height: 18rem;
     padding-block: var(--space-3);
     border-block: 1px solid var(--line-faint);
   }
 
   /* Places behind the directions sheet: whole rows to pick from, the chosen one marked. */
-  :scope[data-example="drawer-non-modal"] :is([data-slot="stack"], .stack):has(> [data-slot="list"]) {
+  :scope[data-example="drawer/non-modal"]
+    [data-slot="stack"]:has(> [data-slot="list"]) {
     align-items: center;
 
-    &>[data-slot="list"] {
+    & > [data-slot="list"] {
       width: 22rem;
       max-width: 100%;
 
-      &>li {
+      & > li {
         padding: 0;
       }
 
@@ -305,13 +302,13 @@
     width: 28rem;
     max-width: 100%;
 
-    &> :is([data-slot="row"], .row) {
+    & > [data-slot="row"] {
       justify-content: space-between;
       padding: 0 var(--space-3) var(--space-3);
       font-weight: 600;
     }
 
-    &>[data-slot="list"] {
+    & > [data-slot="list"] {
       width: auto;
     }
   }

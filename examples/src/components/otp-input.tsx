@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, OtpInput } from "@ui-kit/react";
+import { Button, OtpInput } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

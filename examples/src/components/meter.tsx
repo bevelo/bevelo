@@ -1,4 +1,4 @@
-import { Meter } from "@ui-kit/react";
+import { Meter } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

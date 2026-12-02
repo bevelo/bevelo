@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/textarea/react/autoresize.tsx (textarea-autoresize): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Textarea } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Textarea } from "@bevelo/solid";
 
 /** autoResize: the box grows with the text and shrinks when it is deleted. */
 export function Example() {

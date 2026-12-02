@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/timeline/react/horizontal.tsx (timeline-horizontal): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Timeline } from "@ui-kit/solid";
-import type { TimelineItem } from "@ui-kit/core";
+// props and visible behaviour, using @bevelo/solid.
+import { Timeline } from "@bevelo/solid";
+import type { TimelineItem } from "@bevelo/core";
 
 const items: readonly TimelineItem[] = [
   { id: "placed", title: "Placed", time: "10:02", status: "complete" },

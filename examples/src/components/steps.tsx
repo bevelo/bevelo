@@ -1,4 +1,4 @@
-import { Steps } from "@ui-kit/react";
+import { Steps } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

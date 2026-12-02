@@ -1,5 +1,4 @@
-/* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-side="top"] -> [data-position^="top"] (2); [data-side="bottom"] -> [data-position^="bottom"] (1); [data-align="center"] -> [data-position$="center"] (1); [data-type="error"] -> [data-status="error"] (2); [data-type="success"] -> [data-status="success"] (1); [data-type="info"] -> [data-status="info"] (1); [data-type="warning"] -> [data-status="warning"] (1); [data-type="loading"] -> [data-status="loading"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; "toast/position" -> "toast-position" (2). */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="toast-region"] {
     --dir: -1;
     box-sizing: border-box;
@@ -11,17 +10,19 @@
     list-style: none;
     outline: none;
 
-    &[data-position^="top"] {
+    &[data-side="top"] {
       --dir: 1;
     }
 
     /* Centered on the page: the default translate already centers it, so a side margin would push it over. */
-    &[data-position$="center"] {
+    &[data-align="center"] {
       margin-inline: 0;
     }
 
     &[data-expanded] {
-      height: calc(var(--toast-stack-height) + (var(--toast-count) - 1) * var(--space-3));
+      height: calc(
+        var(--toast-stack-height) + (var(--toast-count) - 1) * var(--space-3)
+      );
     }
   }
 
@@ -43,7 +44,11 @@
     height: var(--toast-height);
     font-size: var(--text-md);
     outline-offset: 2px;
-    translate: calc(var(--toast-swipe-x, 0px) + var(--exit-x, 0px)) calc(var(--y) + var(--toast-swipe-y, 0px) + var(--exit-y, 0px) * var(--slide, 1));
+    translate: calc(var(--toast-swipe-x, 0px) + var(--exit-x, 0px))
+      calc(
+        var(--y) + var(--toast-swipe-y, 0px) + var(--exit-y, 0px) *
+          var(--slide, 1)
+      );
     scale: calc(1 - var(--toast-index) * 0.05);
     transition-property: translate, scale, opacity, height, box-shadow;
     transition-duration: 400ms;
@@ -62,11 +67,11 @@
       transition: inherit;
     }
 
-    [data-position^="bottom"] & {
+    [data-side="bottom"] & {
       bottom: 0;
     }
 
-    [data-position^="top"] & {
+    [data-side="top"] & {
       top: 0;
     }
 
@@ -79,7 +84,9 @@
     }
 
     &[data-expanded] {
-      --y: calc(var(--dir) * (var(--toast-offset) + var(--toast-index) * var(--space-3)));
+      --y: calc(
+        var(--dir) * (var(--toast-offset) + var(--toast-index) * var(--space-3))
+      );
       scale: 1;
       transition-duration: 200ms;
       transition-timing-function: ease-out;
@@ -133,7 +140,7 @@
       transition-property: opacity;
     }
 
-    &> :is([data-slot="stack"], .stack) {
+    & > [data-slot="stack"] {
       flex: 1;
       align-items: flex-start;
       gap: 2px;
@@ -155,11 +162,11 @@
       }
     }
 
-    &>[data-slot="toast-title"] {
+    & > [data-slot="toast-title"] {
       flex: 1;
     }
 
-    &>svg {
+    & > svg {
       flex-shrink: 0;
       width: var(--size-icon);
       height: var(--size-icon);
@@ -167,19 +174,19 @@
     }
 
     /* A toast holds one icon per type; the type rules below choose which one shows. */
-    &>svg+svg {
+    & > svg + svg {
       display: block;
     }
 
-    &[data-status="error"] [data-show="error"] {
+    &[data-type="error"] [data-show="error"] {
       color: var(--danger);
     }
 
-    &:not([data-status="success"]) [data-show="success"],
-    &:not([data-status="info"]) [data-show="info"],
-    &:not([data-status="warning"]) [data-show="warning"],
-    &:not([data-status="error"]) [data-show="error"],
-    &:not([data-status="loading"]) [data-show="loading"] {
+    &:not([data-type="success"]) [data-show="success"],
+    &:not([data-type="info"]) [data-show="info"],
+    &:not([data-type="warning"]) [data-show="warning"],
+    &:not([data-type="error"]) [data-show="error"],
+    &:not([data-type="loading"]) [data-show="loading"] {
       display: none;
     }
 
@@ -202,7 +209,7 @@
   }
 
   /* Each select beside its label, one per line, so the controls fit a phone. */
-  :scope[data-example="toast-position"] [data-slot="controls"] {
+  :scope[data-example="toast/position"] [data-slot="controls"] {
     display: grid;
     grid-template-columns: auto auto;
     gap: var(--space-2) var(--space-3);
@@ -216,16 +223,20 @@
     }
   }
 
-  :scope[data-example="toast-position"] :is([data-slot="stack"], .stack):has(> [data-slot="controls"]) {
+  :scope[data-example="toast/position"]
+    [data-slot="stack"]:has(> [data-slot="controls"]) {
     width: auto;
   }
 
   /* The projects list, with each row's Delete at its end. */
-  :scope[data-example="toast/overlay-host"] :is([data-slot="list"], [data-slot="controls"]) {
+  :scope[data-example="toast/overlay-host"]
+    :is([data-slot="list"], [data-slot="controls"]) {
     width: 20rem;
   }
 
-  :scope[data-example="toast/overlay-host"] [data-slot="list"]> :is([data-slot="row"], .row) {
+  :scope[data-example="toast/overlay-host"]
+    [data-slot="list"]
+    > [data-slot="row"] {
     justify-content: space-between;
     padding-inline-end: var(--space-1);
   }

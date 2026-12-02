@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/waterfall/react/basic.tsx (waterfall-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Waterfall } from "@ui-kit/solid";
-import type { Child, WaterfallItem } from "@ui-kit/core";
+// props and visible behaviour, using @bevelo/solid.
+import { Waterfall } from "@bevelo/solid";
+import type { Child, WaterfallItem } from "@bevelo/core";
 
 const notes: readonly WaterfallItem[] = [
   { id: "welcome", height: 96 },

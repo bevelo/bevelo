@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/number-input/react/empty.tsx (number-input-empty): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { NumberInput } from "@ui-kit/solid";
+import { NumberInput } from "@bevelo/solid";
 
 /** Empty: an emptied or unparseable field commits undefined on blur. */
 export function Example() {

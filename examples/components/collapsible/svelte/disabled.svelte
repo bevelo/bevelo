@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/collapsible/react/disabled.tsx (collapsible-disabled): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Collapsible } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Collapsible } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const closed: Child[] = ["This content cannot be revealed from the trigger."];
   const locked: Child[] = ["Already open, and the trigger cannot close it."];

@@ -11,7 +11,7 @@ import {
   ColorPickerSwatch,
   ColorPickerSwatches,
   ColorPickerSwatchItem,
-} from "@ui-kit/react";
+} from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

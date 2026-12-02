@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/segmented-control/react/rtl.tsx (segmented-control-rtl): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { SegmentedControl } from "@ui-kit/svelte";
-  import type { SegmentedItem } from "@ui-kit/core";
+  import { SegmentedControl } from "@bevelo/svelte";
+  import type { SegmentedItem } from "@bevelo/core";
 
   let log = $state("small");
 

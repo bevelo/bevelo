@@ -1,6 +1,4 @@
-/* adapted: --shadow-1 -> --shadow-card (1); [data-slot="row"] -> :is([data-slot="row"], .row) (3); [data-slot="grid"] -> :is([data-slot="grid"], .grid-2) (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; "tooltip/controlled" -> "tooltip-controlled" (1). */
-@scope ([data-example], [data-example]) {
-
+@scope ([data-example]) {
   /* The tooltip grows out of its trigger and fades in, and one that opens at once, in a group, doesn't animate. */
   [data-slot="tooltip-content"] {
     display: flex;
@@ -58,11 +56,11 @@
     }
   }
 
-  :is([data-slot="row"], .row)[role="group"]:has([data-slot="tooltip-trigger"]) {
+  [data-slot="row"][role="group"]:has([data-slot="tooltip-trigger"]) {
     gap: var(--space-1);
   }
 
-  :is([data-slot="grid"], .grid-2):has([data-level]) {
+  [data-slot="grid"]:has([data-level]) {
     display: grid;
     grid-template-columns: repeat(7, var(--space-6));
     gap: var(--space-1);
@@ -104,10 +102,10 @@
     padding: var(--space-1);
     border-radius: var(--radius-surface);
     background: var(--surface-1);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-1);
   }
 
-  ul>li [data-slot="tooltip-trigger"] {
+  ul > li [data-slot="tooltip-trigger"] {
     justify-content: flex-start;
     width: 100%;
     height: auto;
@@ -131,13 +129,13 @@
       outline-offset: -3px;
     }
 
-    &>svg {
+    & > svg {
       width: 14px;
       height: 14px;
       color: var(--muted);
     }
 
-    &>span {
+    & > span {
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -145,17 +143,17 @@
     }
   }
 
-  :is([data-slot="row"], .row):has(> input):has([data-slot="tooltip-trigger"]) {
+  [data-slot="row"]:has(> input):has([data-slot="tooltip-trigger"]) {
     flex-wrap: nowrap;
     width: 20rem;
     max-width: 100%;
 
-    &>input {
+    & > input {
       flex: 1;
     }
   }
 
-  :is([data-slot="row"], .row):has(> code):has([data-slot="tooltip-trigger"])>code {
+  [data-slot="row"]:has(> code):has([data-slot="tooltip-trigger"]) > code {
     padding: 6px 10px;
     border-radius: var(--radius-control);
     background: var(--tint);
@@ -164,26 +162,26 @@
   }
 
   /* The controls leave room for the tooltip that opens above Export. */
-  :scope[data-example="tooltip-controlled"] [data-slot="controls"] {
+  :scope[data-example="tooltip/controlled"] [data-slot="controls"] {
     margin-bottom: var(--space-8);
   }
 
   /* The side buttons sit around an empty middle, wide enough for a tooltip that flips into it on a phone. */
-  :scope[data-example="tooltip/side"] :is([data-slot="grid"], .grid-2) {
+  :scope[data-example="tooltip/side"] [data-slot="grid"] {
     grid-template-columns: auto 7rem auto;
     justify-items: center;
     gap: var(--space-2);
 
-    &> :nth-child(1 of :not([data-slot="tooltip-content"])),
-    &> :nth-child(4 of :not([data-slot="tooltip-content"])) {
+    & > :nth-child(1 of :not([data-slot="tooltip-content"])),
+    & > :nth-child(4 of :not([data-slot="tooltip-content"])) {
       grid-column: 2;
     }
 
-    &> :nth-child(2 of :not([data-slot="tooltip-content"])) {
+    & > :nth-child(2 of :not([data-slot="tooltip-content"])) {
       grid-column: 1;
     }
 
-    &> :nth-child(3 of :not([data-slot="tooltip-content"])) {
+    & > :nth-child(3 of :not([data-slot="tooltip-content"])) {
       grid-column: 3;
     }
   }

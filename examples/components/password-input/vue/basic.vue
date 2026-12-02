@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/password-input/react/basic.tsx (password-input-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { PasswordInput } from "@ui-kit/vue";
+  import { PasswordInput } from "@bevelo/vue";
 
   const length = ref(0);
 

@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/radio/react/controlled.tsx (radio-controlled): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Button, Radio } from "@ui-kit/svelte";
+  import { Button, Radio } from "@bevelo/svelte";
 
   let value = $state("free");
 

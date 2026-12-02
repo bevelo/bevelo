@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/password-input/react/controlled.tsx (password-input-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Button, PasswordInput } from "@ui-kit/solid";
+import { Button, PasswordInput } from "@bevelo/solid";
 
 /** Controlled: the host owns the text; reveal stays the user's. */
 export function Example() {

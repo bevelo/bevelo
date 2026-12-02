@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ImageCropper } from "@ui-kit/react";
+import { ImageCropper } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 // A data-URI photograph so the examples run offline: a 4:3 scene with a horizon,

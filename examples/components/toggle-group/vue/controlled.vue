@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/toggle-group/react/controlled.tsx (toggle-group-controlled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { ToggleGroup } from "@ui-kit/vue";
+  import { ToggleGroup } from "@bevelo/vue";
 
   const pressed = ref<string[]>(["italic"]);
   const formatting = [

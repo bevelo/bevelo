@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Menubar } from "@ui-kit/react";
-import { createMenubarController } from "@ui-kit/react/menubar";
+import { Menubar } from "@bevelo/react";
+import { createMenubarController } from "@bevelo/react/menubar";
 import type { ComponentDoc } from "../types";
 
 const menus = [

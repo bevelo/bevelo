@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/otp-input/react/controlled.tsx (otp-input-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Button, OtpInput } from "@ui-kit/solid";
+import { Button, OtpInput } from "@bevelo/solid";
 
 /** Controlled: the cells render what the host passes; buttons write it directly. */
 export function Example() {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calendar } from "@ui-kit/react";
+import { Calendar } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 type Day = { year: number; month: number; day: number };
@@ -83,13 +83,16 @@ export const doc: ComponentDoc = {
       description:
         "February 2024 with today fixed in the middle of the month. Moving with the arrows and pressing Enter updates the selection; the log shows the date the host was handed.",
       render() {
+        const [month, setMonth] = useState<Day>({ year: 2024, month: 2, day: 1 });
         const [selected, setSelected] = useState<Day>({ year: 2024, month: 2, day: 14 });
         return (
           <div className="stack">
             <Calendar
-              month={{ year: 2024, month: 2, day: 1 }}
+              month={month}
               today={{ year: 2024, month: 2, day: 14 }}
               selected={selected}
+              header
+              onMonthChange={setMonth}
               onSelect={setSelected}
             />
             <p data-log>selected: {iso(selected)}</p>

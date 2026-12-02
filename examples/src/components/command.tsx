@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Command } from "@ui-kit/react";
+import { Command } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

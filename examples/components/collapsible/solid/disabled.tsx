@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/collapsible/react/disabled.tsx (collapsible-disabled): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Collapsible } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+// props and visible behaviour, using @bevelo/solid.
+import { Collapsible } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const closed: Child[] = ["This content cannot be revealed from the trigger."];
 const locked: Child[] = ["Already open, and the trigger cannot close it."];

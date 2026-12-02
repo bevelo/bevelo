@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/tree-grid/react/basic.tsx (tree-grid-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { TreeGrid } from "@ui-kit/svelte";
-  import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+  import { TreeGrid } from "@bevelo/svelte";
+  import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 
   const sizes = new Map<string, string>([
     ["src", "—"],

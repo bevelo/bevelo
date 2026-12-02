@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/file-input/react/constraints.tsx (file-input-constraints): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { FileInput } from "@ui-kit/vue";
-  import { formatFileSize } from "@ui-kit/core";
+  import { FileInput } from "@bevelo/vue";
+  import { formatFileSize } from "@bevelo/core";
 
   const log = ref("nothing chosen yet");
 

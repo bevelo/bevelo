@@ -1,9 +1,7 @@
-/* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
-
+@scope ([data-example]) {
   /* A table footer: the summary and page size on one line, the pages centered below. */
   :scope[data-example="pagination/total"] {
-    & :is([data-slot="stack"], .stack) {
+    & [data-slot="stack"] {
       align-self: center;
       align-items: stretch;
       gap: var(--space-4);
@@ -11,7 +9,7 @@
       max-width: 100%;
     }
 
-    & :is([data-slot="row"], .row) {
+    & [data-slot="row"] {
       justify-content: space-between;
     }
 
@@ -54,9 +52,12 @@
       background: var(--tint);
     }
 
-    & :is([data-slot="pagination-link"],
-      [data-slot="pagination-previous"],
-      [data-slot="pagination-next"]) {
+    &
+      :is(
+        [data-slot="pagination-link"],
+        [data-slot="pagination-previous"],
+        [data-slot="pagination-next"]
+      ) {
       gap: 4px;
       height: 28px;
       min-width: 28px;
@@ -84,7 +85,7 @@
         color: var(--line-disabled);
       }
 
-      &>span {
+      & > span {
         font-size: var(--text-sm);
         font-variant-numeric: tabular-nums;
       }
@@ -102,11 +103,13 @@
     font-variant-numeric: tabular-nums;
   }
 
-  :is([data-slot="pagination-first"],
+  :is(
+    [data-slot="pagination-first"],
     [data-slot="pagination-last"],
     [data-slot="pagination-link"],
     [data-slot="pagination-next"],
-    [data-slot="pagination-previous"]) {
+    [data-slot="pagination-previous"]
+  ) {
     min-width: var(--size);
     padding-inline: var(--space-2);
     font-variant-numeric: tabular-nums;
@@ -121,7 +124,9 @@
     }
   }
 
-  :is([data-slot="pagination-previous"], [data-slot="pagination-next"]):has(> :not(svg, [data-slot="visually-hidden"])) {
+  :is([data-slot="pagination-previous"], [data-slot="pagination-next"]):has(
+    > :not(svg, [data-slot="visually-hidden"])
+  ) {
     gap: 6px;
     padding-inline: 10px;
   }
@@ -141,11 +146,13 @@
       gap: 0;
     }
 
-    :is([data-slot="pagination-first"],
+    :is(
+      [data-slot="pagination-first"],
       [data-slot="pagination-last"],
       [data-slot="pagination-link"],
       [data-slot="pagination-next"],
-      [data-slot="pagination-previous"]) {
+      [data-slot="pagination-previous"]
+    ) {
       min-width: 30px;
       padding-inline: 4px;
     }
@@ -155,29 +162,19 @@
     }
 
     :scope[data-example="pagination/render"] {
-
-      & :is([data-slot="pagination-link"],
-        [data-slot="pagination-previous"],
-        [data-slot="pagination-next"]) {
+      &
+        :is(
+          [data-slot="pagination-link"],
+          [data-slot="pagination-previous"],
+          [data-slot="pagination-next"]
+        ) {
         min-width: 26px;
         padding-inline: 7px;
 
-        &>span {
+        & > span {
           display: none;
         }
       }
-    }
-  }
-
-  /* adapted: the reference fits a full range on one line at a phone width because
-     its previous/next buttons are icon-only, so the word is not part of the row's
-     width. Ours print the word, and the same row is then wider than the stage: it
-     is drawn from the frame's edge outwards, with the first button's label beyond
-     it. Wrapping keeps every button inside the preview at the width we render. */
-  @media (width < 40rem) {
-    [data-slot="pagination-list"] {
-      flex-wrap: wrap;
-      row-gap: var(--space-1);
     }
   }
 }

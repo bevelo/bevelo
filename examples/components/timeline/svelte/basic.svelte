@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/timeline/react/basic.tsx (timeline-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Timeline } from "@ui-kit/svelte";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/svelte";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: readonly TimelineItem[] = [
     {

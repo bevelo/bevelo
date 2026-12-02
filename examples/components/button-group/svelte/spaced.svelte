@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/button-group/react/spaced.tsx (button-group-spaced): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Button } from "@ui-kit/svelte";
+  import { Button } from "@bevelo/svelte";
 
   let log = $state("no page change yet");
 </script>

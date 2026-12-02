@@ -1,5 +1,4 @@
-/* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-selected] -> [data-state="active"] (4). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="tabs/" -> "tabs-". */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="tabs"] {
     display: flex;
     flex-direction: column;
@@ -15,7 +14,7 @@
   }
 
   /* A demo with controls above its tabs keeps the tabs' width and still fits a phone. */
-  :scope[data-example^="tabs-"]>*> :has(> [data-slot="tabs"]) {
+  :scope[data-example^="tabs/"] > * > :has(> [data-slot="tabs"]) {
     width: 24rem;
     max-width: 100%;
   }
@@ -62,7 +61,7 @@
       color: var(--ink);
     }
 
-    &[data-state="active"] {
+    &[data-selected] {
       background: var(--surface-1);
       box-shadow:
         inset 0 0 0 1px var(--ink),
@@ -82,17 +81,18 @@
       justify-content: flex-start;
       padding-inline: 10px;
 
-      &:hover:not([data-disabled], [data-state="active"]) {
+      &:hover:not([data-disabled], [data-selected]) {
         background: var(--tint);
       }
     }
 
-    [data-slot="tabs-list"]:has([data-slot="tabs-indicator"])>&[data-state="active"] {
+    [data-slot="tabs-list"]:has([data-slot="tabs-indicator"])
+      > &[data-selected] {
       background: transparent;
       box-shadow: none;
     }
 
-    &>[data-slot="badge"] {
+    & > [data-slot="badge"] {
       height: 18px;
       padding-inline: 6px;
       color: var(--muted);
@@ -104,7 +104,7 @@
     display: flex;
     color: var(--muted);
 
-    [data-state="active"]>& {
+    [data-selected] > & {
       color: inherit;
     }
   }
@@ -145,14 +145,14 @@
       display: none;
     }
 
-    &>[data-slot="field"],
+    & > [data-slot="field"],
     & [data-slot="field-control"] {
       width: 100%;
     }
   }
 
   /* The panels share one framed cell, so they overlap while one slides out and the next slides in. */
-  :is([data-slot="stack"], .stack):has(> [data-slot="tabs-panel"]) {
+  [data-slot="stack"]:has(> [data-slot="tabs-panel"]) {
     display: grid;
     box-sizing: border-box;
     width: 100%;
@@ -162,7 +162,7 @@
     border-radius: var(--radius-surface);
     background: var(--surface-1);
 
-    &>[data-slot="tabs-panel"] {
+    & > [data-slot="tabs-panel"] {
       grid-area: 1 / 1;
       min-height: 0;
       border: 0;
@@ -189,7 +189,7 @@
   }
 
   :scope[data-example="tabs/animation"] {
-    & :is([data-slot="stack"], .stack)>[data-slot="tabs-panel"] {
+    & [data-slot="stack"] > [data-slot="tabs-panel"] {
       transition:
         opacity var(--duration),
         translate var(--duration);

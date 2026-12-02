@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/scroll-area/react/horizontal.tsx (scroll-area-horizontal): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { ScrollArea } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { ScrollArea } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const wideRows: Child[] = Array.from({ length: 8 }, (_, index) => ({
     tag: "p",

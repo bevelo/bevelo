@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/autocomplete/react/basic.tsx (autocomplete-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Autocomplete } from "@ui-kit/svelte";
+  import { Autocomplete } from "@bevelo/svelte";
 
   const options = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry", "Date"];
   let log = $state("nothing chosen yet");

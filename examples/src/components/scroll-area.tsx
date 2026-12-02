@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ScrollArea } from "@ui-kit/react";
-import type { Child } from "@ui-kit/core";
+import { ScrollArea } from "@bevelo/react";
+import type { Child } from "@bevelo/core";
 import type { ComponentDoc } from "../types";
 
 /**

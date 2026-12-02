@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/trigger-menu/react/basic.tsx (trigger-menu-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { TriggerMenu } from "@ui-kit/solid";
-import type { MenuItem } from "@ui-kit/core";
+import { TriggerMenu } from "@bevelo/solid";
+import type { MenuItem } from "@bevelo/core";
 
 const items: readonly MenuItem[] = [
   { id: "new", label: "New file", shortcut: "mod+N" },

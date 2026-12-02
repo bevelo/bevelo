@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { NavigationMenu } from "@ui-kit/react";
-import { createNavigationMenuController } from "@ui-kit/react/navigation-menu";
+import { NavigationMenu } from "@bevelo/react";
+import { createNavigationMenuController } from "@bevelo/react/navigation-menu";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

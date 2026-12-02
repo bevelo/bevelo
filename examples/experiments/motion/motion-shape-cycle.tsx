@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { animate, createScheduler, easeInOut, mixValue, morphPath, parseValue } from "@ui-kit/motion";
-import type { Animation, Driver, ParsedValue, PathMorph } from "@ui-kit/motion";
+import { animate, createScheduler, easeInOut, mixValue, morphPath, parseValue } from "@bevelo/motion";
+import type { Animation, Driver, ParsedValue, PathMorph } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // The flubber demo, rebuilt from the engine's own pieces. Flubber contributed two ideas —

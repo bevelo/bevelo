@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { VirtualList } from "@ui-kit/react";
-import { createVirtualListController } from "@ui-kit/react/virtual-list";
+import { VirtualList } from "@bevelo/react";
+import { createVirtualListController } from "@bevelo/react/virtual-list";
 import type { ComponentDoc } from "../types";
 
 /**

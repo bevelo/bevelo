@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { memo } from "react";
-import { m, LazyMotion, } from "@ui-kit/react/compat"
+import { m, LazyMotion, } from "@bevelo/react/compat"
 
 /**
  * An example of dynamically loading features from a different entry point.

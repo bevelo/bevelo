@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/hover-card/react/basic.tsx (hover-card-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { HoverCard } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { HoverCard } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const preview: Child[] = [
     { tag: "strong", children: ["Ada Lovelace"] },

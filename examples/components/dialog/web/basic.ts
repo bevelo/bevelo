@@ -1,5 +1,5 @@
-import "@ui-kit/web/elements/dialog";
-import { UiDialogElement } from "@ui-kit/web/elements/dialog";
+import "@bevelo/web/elements/dialog";
+import { UiDialogElement } from "@bevelo/web/elements/dialog";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

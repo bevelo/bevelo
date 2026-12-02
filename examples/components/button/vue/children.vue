@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/button/react/children.tsx (button-children): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 
   const content = [{ tag: "strong", children: ["Publish"] }, " all changes"];
 </script>

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/button/react/icon.tsx (button-icon): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { Button } from "@ui-kit/svelte";
+  import { icon } from "@bevelo/icons";
+  import { Button } from "@bevelo/svelte";
 
   let log = $state("idle");
 </script>

@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/toggle-group/react/basic.tsx (toggle-group-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { ToggleGroup } from "@ui-kit/solid";
-import type { ToggleGroupItem } from "@ui-kit/core";
+import { ToggleGroup } from "@bevelo/solid";
+import type { ToggleGroupItem } from "@bevelo/core";
 
 const items: readonly ToggleGroupItem[] = [
   { value: "bold", label: "Bold" },

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/switch/react/custom-mark.tsx (switch-custom-mark): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { Switch } from "@ui-kit/svelte";
+  import { icon } from "@bevelo/icons";
+  import { Switch } from "@bevelo/svelte";
 
   function stateMark(name: "sun" | "moon", state: "on" | "off") {
     const base = icon(name);

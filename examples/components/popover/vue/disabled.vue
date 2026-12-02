@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/popover/react/disabled.tsx (popover-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Popover } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Popover } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const open = ref(false);
   const log = ref("no request yet");

@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/virtual-list/react/render-row.tsx (virtual-list-render-row): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal, onCleanup, onMount } from "solid-js";
-import { VirtualList } from "@ui-kit/solid";
+import { VirtualList } from "@bevelo/solid";
 
 /** renderRow is a function of the data index; the window is read off data-visible. */
 export function Example() {

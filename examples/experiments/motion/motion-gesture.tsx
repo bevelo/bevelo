@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from "react";
-import { createFrameLoop } from "@ui-kit/runtime";
-import type { FrameLoop } from "@ui-kit/runtime";
-import { createGestureState, createStage } from "@ui-kit/motion";
-import type { GestureSnapshot, Policy } from "@ui-kit/motion";
+import { createFrameLoop } from "@bevelo/runtime";
+import type { FrameLoop } from "@bevelo/runtime";
+import { createGestureState, createStage } from "@bevelo/motion";
+import type { GestureSnapshot, Policy } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Gesture state is *state*, not values: hover, press and focus are three booleans the

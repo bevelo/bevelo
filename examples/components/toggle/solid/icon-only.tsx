@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/toggle/react/icon-only.tsx (toggle-icon-only): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Toggle } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Toggle } from "@bevelo/solid";
 
 const star = [{ tag: "span" as const, children: ["★"] }];
 

@@ -3,7 +3,7 @@ import {
   columnWindowFromIndex,
   createSizeIndex,
   gridWindow,
-} from "@ui-kit/virtual";
+} from "@bevelo/virtual";
 import type { Experiment } from "../types";
 
 // A spreadsheet: 20,000 rows by 500 columns, both windowed, with a frozen header row and a

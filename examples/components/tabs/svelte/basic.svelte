@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/tabs/react/basic.tsx (tabs-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Tabs } from "@ui-kit/svelte";
+  import { Tabs } from "@bevelo/svelte";
 
   const items = [
     {

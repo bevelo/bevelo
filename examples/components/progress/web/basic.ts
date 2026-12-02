@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/progress";
+import "@bevelo/web/elements/progress";
 
 export function mount(root: HTMLElement) {
   root.innerHTML =

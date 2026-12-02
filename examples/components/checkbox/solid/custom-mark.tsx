@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/checkbox/react/custom-mark.tsx (checkbox-custom-mark): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { icon } from "@ui-kit/icons";
+// props and visible behaviour, using @bevelo/solid.
+import { icon } from "@bevelo/icons";
 import { createSignal } from "solid-js";
-import { Checkbox } from "@ui-kit/solid";
+import { Checkbox } from "@bevelo/solid";
 
 /** indicator replaces the tick; the star is aria-hidden decoration. */
 export function Example() {

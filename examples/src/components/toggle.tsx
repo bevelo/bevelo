@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Toggle } from "@ui-kit/react";
+import { Toggle } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

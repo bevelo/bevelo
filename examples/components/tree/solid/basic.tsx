@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/tree/react/basic.tsx (tree-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Tree } from "@ui-kit/solid";
-import type { TreeItem } from "@ui-kit/core";
+import { Tree } from "@bevelo/solid";
+import type { TreeItem } from "@bevelo/core";
 
 const project: readonly TreeItem[] = [
   {

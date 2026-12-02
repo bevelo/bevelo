@@ -6,7 +6,7 @@
 // literally the same data: a button and a switch whose accessible tree must not
 // depend on which adapter placed the elements.
 
-import { Button, Switch } from "@ui-kit/react";
+import { Button, Switch } from "@bevelo/react";
 
 /**
  * The props of the example, adapter-free.

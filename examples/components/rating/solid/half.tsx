@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/rating/react/half.tsx (rating-half): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Rating } from "@ui-kit/solid";
+import { Rating } from "@bevelo/solid";
 
 /** allowHalf: arrows step by half a star and clicks snap to the half grid. */
 export function Example() {

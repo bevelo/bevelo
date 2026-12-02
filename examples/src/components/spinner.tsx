@@ -1,4 +1,4 @@
-import { Spinner } from "@ui-kit/react";
+import { Spinner } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

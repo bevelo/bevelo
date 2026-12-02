@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Table } from "@ui-kit/react";
-import type { Child, TableColumn, TableRow, TableSort } from "@ui-kit/core";
+import { Table } from "@bevelo/react";
+import type { Child, TableColumn, TableRow, TableSort } from "@bevelo/core";
 import type { ComponentDoc } from "../types";
 
 /** The host's data; the table only ever sees rows derived from it. */

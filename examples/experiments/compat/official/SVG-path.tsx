@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { useState } from "react"
-import { motion, useMotionValue, useTransform } from "@ui-kit/react/compat"
+import { motion, useMotionValue, useTransform } from "@bevelo/react/compat"
 
 /**
  * An example of animating SVG motion.path using Motion's special pathLength property

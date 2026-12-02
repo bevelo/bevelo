@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/pagination/react/clamped.tsx (pagination-clamped): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Pagination } from "@ui-kit/solid";
+import { Pagination } from "@bevelo/solid";
 
 /** page=999 on five pages renders page 5; the first press reports 5 back. */
 export function Example() {

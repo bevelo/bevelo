@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/collapsible/react/controlled.tsx (collapsible-controlled): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Collapsible } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Collapsible } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let open = $state(false);
   const body: Child[] = ["Region, retry policy and timeout overrides."];

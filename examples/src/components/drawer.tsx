@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Drawer } from "@ui-kit/react";
-import type { Child } from "@ui-kit/core";
+import { Drawer } from "@bevelo/react";
+import type { Child } from "@bevelo/core";
 import type { ComponentDoc } from "../types";
 
 // Drawer content is a Child[] description tree, like dialog's.

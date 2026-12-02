@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/time-input/react/basic.tsx (time-input-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { TimeInput } from "@ui-kit/svelte";
+  import { TimeInput } from "@bevelo/svelte";
 
   interface Time {
     hour: number;

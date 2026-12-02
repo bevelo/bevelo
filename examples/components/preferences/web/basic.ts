@@ -1,8 +1,8 @@
-import { createAttributePreference } from "@ui-kit/core";
-import "@ui-kit/web/preferences";
-import "@ui-kit/web/elements/toggle";
+import { createAttributePreference } from "@bevelo/core";
+import "@bevelo/web/preferences";
+import "@bevelo/web/elements/toggle";
 import { log } from "../../../mount/web-log";
-import type { UiPreferencesElement } from "@ui-kit/web";
+import type { UiPreferencesElement } from "@bevelo/web";
 
 const view = createAttributePreference({
   key: "ui-kit-docs-files-view",

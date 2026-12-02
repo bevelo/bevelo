@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, SegmentedControl } from "@ui-kit/react";
+import { Button, SegmentedControl } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

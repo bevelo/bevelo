@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from "react";
 import { flushSync } from "react-dom";
-import { animateView } from "@ui-kit/motion";
+import { animateView } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Motion's view-pair demos, on the platform's own mechanism: animateView wraps

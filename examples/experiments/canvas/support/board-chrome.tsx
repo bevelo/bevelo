@@ -4,7 +4,7 @@
 // The chrome reads a session and calls its methods. It owns no state: the hook owns that.
 
 import type { JSX, ReactNode } from "react";
-import type { CanvasElement } from "@ui-kit/canvas";
+import type { CanvasElement } from "@bevelo/canvas";
 import type { BoardSession } from "./use-board-session";
 
 /** The words each registered tool wears. The registry knows the ids; the words are the host's. */

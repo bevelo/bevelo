@@ -1,5 +1,5 @@
 import { useState, type JSX } from "react";
-import { m, motion } from "@ui-kit/react/compat";
+import { m, motion } from "@bevelo/react/compat";
 import type { Experiment } from "../types";
 
 // motion.create() wraps a host component so it animates through the same

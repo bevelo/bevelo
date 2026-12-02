@@ -1,4 +1,4 @@
-import { Icon, IconButton } from "@ui-kit/react";
+import { Icon, IconButton } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

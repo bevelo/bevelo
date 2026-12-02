@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/resizable/react/basic.tsx (resizable-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Resizable } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Resizable } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const panels = [
     { id: "sidebar", defaultSize: 30, min: 15 },

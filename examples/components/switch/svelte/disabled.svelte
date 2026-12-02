@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/switch/react/disabled.tsx (switch-disabled): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Switch } from "@ui-kit/svelte";
+  import { Switch } from "@bevelo/svelte";
 </script>
 
 <div class="stack">

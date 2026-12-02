@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/meter/react/out-of-range.tsx (meter-out-of-range): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Meter } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Meter } from "@bevelo/solid";
 
 /** Out-of-range clamps; swapped low/high are ordered before use. */
 export function Example() {

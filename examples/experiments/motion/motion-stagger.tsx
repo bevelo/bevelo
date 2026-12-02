@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { createFrameLoop } from "@ui-kit/runtime";
-import type { FrameLoop } from "@ui-kit/runtime";
-import { createGroup, createStage } from "@ui-kit/motion";
-import type { Group, GroupDirection, GroupPlayOptions, Policy, Stage } from "@ui-kit/motion";
+import { createFrameLoop } from "@bevelo/runtime";
+import type { FrameLoop } from "@bevelo/runtime";
+import { createGroup, createStage } from "@bevelo/motion";
+import type { Group, GroupDirection, GroupPlayOptions, Policy, Stage } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // A group is a schedule, not a second animation system: every card keeps its own stage,

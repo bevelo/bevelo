@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Textarea } from "@ui-kit/react";
+import { Textarea } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

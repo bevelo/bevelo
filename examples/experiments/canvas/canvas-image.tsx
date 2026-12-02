@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type JSX } from "react";
-import { canvasTools, drawImage, drawRect, loadImageBitmap, orderAfter, renderToBitmap } from "@ui-kit/canvas";
+import { canvasTools, drawImage, drawRect, loadImageBitmap, orderAfter, renderToBitmap } from "@bevelo/canvas";
 import type {
   CanvasElement,
   CanvasImageCrop,
@@ -9,8 +9,8 @@ import type {
   ImageFit,
   MemoryDocument,
   ToolIntent,
-} from "@ui-kit/canvas";
-import type { Rect } from "@ui-kit/core";
+} from "@bevelo/canvas";
+import type { Rect } from "@bevelo/core";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
 import { inset } from "./support/board-model";

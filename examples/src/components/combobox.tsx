@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Combobox } from "@ui-kit/react";
+import { Combobox } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

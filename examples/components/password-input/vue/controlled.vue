@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/password-input/react/controlled.tsx (password-input-controlled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Button, PasswordInput } from "@ui-kit/vue";
+  import { Button, PasswordInput } from "@bevelo/vue";
 
   const value = ref("correct horse");
 

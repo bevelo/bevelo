@@ -3,7 +3,7 @@
 //
 // Reference: one .tsx per variant, each calling the React hooks useShortcut and
 // useShortcutHint, and (in the second) the shortcuts singleton's setScope.
-// @ui-kit/shortcuts has no hooks on purpose — one listener, a registry and named
+// @bevelo/shortcuts has no hooks on purpose — one listener, a registry and named
 // scopes are policy, not React — so the same two examples bind through an
 // instance created in an effect and disposed on teardown. The reference's two
 // hook jobs map onto the kit's own functions: the hint text is formatShortcut,
@@ -21,13 +21,13 @@
 // dispatch deliberately refuses a chord without a command modifier while the
 // keystroke is going into a text field, and it has no opt-out for that, so the
 // clear binding here is "mod+backspace" — a chord that is allowed to mean
-// something while typing. That is a gap in @ui-kit/shortcuts, not a choice
+// something while typing. That is a gap in @bevelo/shortcuts, not a choice
 // about the example.
 
 import { createElement, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { createShortcuts, formatShortcut } from "@ui-kit/shortcuts";
-import type { Shortcuts } from "@ui-kit/shortcuts";
+import { createShortcuts, formatShortcut } from "@bevelo/shortcuts";
+import type { Shortcuts } from "@bevelo/shortcuts";
 import type { Example } from "../src/types";
 
 /** The keys hint a button shows for its own binding. */

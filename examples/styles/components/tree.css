@@ -1,6 +1,4 @@
-/* adapted: --shadow-1 -> --shadow-card (2); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
-
+@scope ([data-example]) {
   /* Trees grow downward as branches open, so the rows above stay put. */
   :scope:has([data-slot="tree"]) {
     justify-content: flex-start;
@@ -16,13 +14,13 @@
     padding: 5px;
     border-radius: var(--radius-surface);
     background: var(--surface-1);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-1);
     color: var(--ink);
     font-size: var(--text-md);
   }
 
   /* A tree under a controls row keeps its width, and narrows with the preview. */
-  :is([data-slot="stack"], .stack):has(> [data-slot="tree"]) {
+  [data-slot="stack"]:has(> [data-slot="tree"]) {
     width: 20rem;
     max-width: 100%;
   }
@@ -37,10 +35,10 @@
     padding: 5px;
     border-radius: var(--radius-surface);
     background: var(--surface-1);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-1);
     overscroll-behavior: contain;
 
-    &>[data-slot="tree"] {
+    & > [data-slot="tree"] {
       display: block;
       position: relative;
       width: auto;
@@ -56,7 +54,7 @@
       height: var(--size-item);
       margin: 0;
 
-      &>[data-slot="tree-label"] {
+      & > [data-slot="tree-label"] {
         height: 100%;
       }
     }
@@ -66,8 +64,8 @@
     outline: none;
 
     /* A web label rendered as its child, like a link, sits inside the label element. */
-    &:focus-visible>[data-slot="tree-label"],
-    &:focus-visible> :not([data-slot])>[data-slot="tree-label"] {
+    &:focus-visible > [data-slot="tree-label"],
+    &:focus-visible > :not([data-slot]) > [data-slot="tree-label"] {
       box-shadow: inset 0 0 0 1px var(--ink);
 
       &:not([data-selected], [data-current]) {
@@ -76,7 +74,7 @@
     }
   }
 
-  [data-slot="tree-group"]>[data-slot="tree-item"] {
+  [data-slot="tree-group"] > [data-slot="tree-item"] {
     margin-top: 1px;
   }
 
@@ -97,7 +95,9 @@
     user-select: none;
 
     &:not([data-branch]) {
-      padding-inline-start: calc(var(--space-2) + var(--tree-indent) + var(--size-icon) + var(--space-2));
+      padding-inline-start: calc(
+        var(--space-2) + var(--tree-indent) + var(--size-icon) + var(--space-2)
+      );
     }
 
     &:hover:not([data-disabled], [data-selected], [data-current]) {
@@ -120,32 +120,32 @@
       cursor: progress;
     }
 
-    &>svg {
+    & > svg {
       flex-shrink: 0;
       width: var(--size-icon);
       height: var(--size-icon);
       color: var(--muted);
     }
 
-    &[data-disabled]>svg {
+    &[data-disabled] > svg {
       color: inherit;
     }
 
-    &>svg+svg,
-    &[data-expanded]>svg:has(+ svg) {
+    & > svg + svg,
+    &[data-expanded] > svg:has(+ svg) {
       display: none;
     }
 
-    &[data-expanded]>svg+svg {
+    &[data-expanded] > svg + svg {
       display: block;
     }
 
-    &>span:not([data-slot]) {
+    & > span:not([data-slot]) {
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    &[data-pending]>svg:last-child {
+    &[data-pending] > svg:last-child {
       margin-inline-start: auto;
       animation: tree-spin 1s linear infinite;
     }
@@ -159,7 +159,7 @@
     height: var(--size-icon);
     color: var(--muted);
 
-    &>svg {
+    & > svg {
       width: 14px;
       height: 14px;
     }
@@ -183,7 +183,7 @@
     &[data-loading] {
       rotate: none;
 
-      &>svg {
+      & > svg {
         animation: tree-spin 1s linear infinite;
       }
     }
@@ -195,14 +195,14 @@
   }
 
   :is([data-slot="tree-indicator"], [data-slot="tree-label"]) {
-    &>svg[data-show] {
+    & > svg[data-show] {
       display: none;
     }
 
-    &[data-loading]>svg[data-show="loading"],
-    &[data-failed]:not([data-loading])>svg[data-show="failed"],
-    &:not([data-loading], [data-failed])>svg[data-show="idle"],
-    &[data-pending]>svg[data-show="pending"] {
+    &[data-loading] > svg[data-show="loading"],
+    &[data-failed]:not([data-loading]) > svg[data-show="failed"],
+    &:not([data-loading], [data-failed]) > svg[data-show="idle"],
+    &[data-pending] > svg[data-show="pending"] {
       display: block;
     }
   }
@@ -228,7 +228,8 @@
         height: 12px;
         background: currentColor;
         content: "";
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+          center / contain no-repeat;
       }
     }
 

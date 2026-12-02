@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/time-input/react/hour12.tsx (time-input-hour12): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { TimeInput } from "@ui-kit/solid";
-import type { TimeValue } from "@ui-kit/core";
+import { TimeInput } from "@bevelo/solid";
+import type { TimeValue } from "@bevelo/core";
 
 function format(value: TimeValue | undefined): string {
   if (value === undefined) {

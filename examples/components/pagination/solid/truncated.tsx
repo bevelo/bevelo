@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/pagination/react/truncated.tsx (pagination-truncated): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Pagination } from "@ui-kit/solid";
+import { Pagination } from "@bevelo/solid";
 
 /** Twenty-four pages: first and last stay, one neighbour each side, gaps ellipsize. */
 export function Example() {

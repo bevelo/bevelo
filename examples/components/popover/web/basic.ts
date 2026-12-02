@@ -1,5 +1,5 @@
-import "@ui-kit/web/elements/popover";
-import { UiPopoverElement } from "@ui-kit/web/elements/popover";
+import "@bevelo/web/elements/popover";
+import { UiPopoverElement } from "@bevelo/web/elements/popover";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

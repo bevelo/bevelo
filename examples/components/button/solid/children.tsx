@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/button/react/children.tsx (button-children): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Button } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Button } from "@bevelo/solid";
 
 /** children replaces label: a description object and a string child. */
 export function Example() {

@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/color-picker/react/basic.tsx (color-picker-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { ColorPicker } from "@ui-kit/svelte";
+  import { ColorPicker } from "@bevelo/svelte";
 
   let color = $state("#3b82f6");
 

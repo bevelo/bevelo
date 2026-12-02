@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/carousel/react/basic.tsx (carousel-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Carousel } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Carousel } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const slides: Child[] = ["Slide one", "Slide two", "Slide three", "Slide four"];
   let index = $state(0);

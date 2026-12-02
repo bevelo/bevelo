@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ToggleGroup } from "@ui-kit/react";
-import type { ToggleGroupItem } from "@ui-kit/core";
+import { ToggleGroup } from "@bevelo/react";
+import type { ToggleGroupItem } from "@bevelo/core";
 import type { ComponentDoc } from "../types";
 
 const formatting: readonly ToggleGroupItem[] = [

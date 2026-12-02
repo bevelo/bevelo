@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/toggle/react/controlled.tsx (toggle-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Toggle } from "@ui-kit/solid";
+import { Toggle } from "@bevelo/solid";
 
 /** Controlled: the host owns the value and can set it without a press. */
 export function Example() {

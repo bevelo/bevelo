@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/scroll-area/react/both.tsx (scroll-area-both): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { ScrollArea } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+// props and visible behaviour, using @bevelo/solid.
+import { ScrollArea } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const wideRows: Child[] = Array.from({ length: 18 }, (_, index) => ({
   tag: "p",

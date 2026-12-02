@@ -1,4 +1,4 @@
-@scope ([data-example], [data-example]) {
+@scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* A message in a bordered surface. Flat children — icon, slot, host
      content, title, description, close — so the box is a grid; only

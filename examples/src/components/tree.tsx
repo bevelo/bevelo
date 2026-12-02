@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Tree } from "@ui-kit/react";
-import type { TreeItem } from "@ui-kit/core";
+import { Tree } from "@bevelo/react";
+import type { TreeItem } from "@bevelo/core";
 import type { ComponentDoc } from "../types";
 
 const project: readonly TreeItem[] = [

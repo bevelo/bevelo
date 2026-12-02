@@ -1,11 +1,10 @@
-/* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (4); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (5); [data-open] -> [data-state="open"] (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example="popover-basic" -> "popover-basic" (2); data-example="popover-modal" -> "popover-modal" (3); data-example="popover-placement" -> "popover-placement" (3).; "popover/basic" -> "popover-basic" (1); "popover/modal" -> "popover-modal" (1); "popover/placement" -> "popover-placement" (1). */
-@scope ([data-example], [data-example]) {
-
+@scope ([data-example]) {
   /* The trigger sits near the top, centered, with room below for the open popover inside the preview. */
-  :scope:is([data-example="popover-basic"],
+  :scope:is(
+    [data-example="popover/basic"],
     [data-example="popover/form"],
     [data-example="popover/draft"],
-    [data-example="popover-modal"],
+    [data-example="popover/modal"],
     [data-example="popover/focus"],
     [data-example="popover/hover"],
     [data-example="popover/controlled"],
@@ -15,35 +14,42 @@
     [data-example="popover/custom-rendering"],
     [data-example="popover/offsets"],
     [data-example="popover/align"],
-    [data-example="popover/anchor"]) {
+    [data-example="popover/anchor"]
+  ) {
     justify-content: flex-start;
     min-height: 16rem;
   }
 
-  :scope:is([data-example="popover-basic"],
+  :scope:is(
+    [data-example="popover/basic"],
     [data-example="popover/form"],
     [data-example="popover/focus"],
     [data-example="popover/controlled"],
     [data-example="popover/shortcut"],
-    [data-example="popover/anchor"]) {
+    [data-example="popover/anchor"]
+  ) {
     min-height: 20rem;
   }
 
-  :scope:is([data-example="popover/draft"], [data-example="popover-modal"]) {
+  :scope:is([data-example="popover/draft"], [data-example="popover/modal"]) {
     min-height: 23rem;
   }
 
   /* Stacks, forms and fields take the popover's width, not the 20rem a stack with a field gets elsewhere. */
-  :scope [data-slot="popover-content"]> :is(:is([data-slot="stack"], .stack), form) {
+  :scope [data-slot="popover-content"] > :is([data-slot="stack"], form) {
     width: auto;
     max-width: none;
   }
 
-  :scope [data-slot="popover-content"] :is([data-slot="field"],
-    [data-slot="field-control"],
-    textarea,
-    select,
-    input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
+  :scope
+    [data-slot="popover-content"]
+    :is(
+      [data-slot="field"],
+      [data-slot="field-control"],
+      textarea,
+      select,
+      input:not([type="checkbox"], [type="radio"], [type="hidden"])
+    ) {
     box-sizing: border-box;
     width: 100%;
     max-width: none;
@@ -57,11 +63,11 @@
     padding: var(--space-4);
     font-size: var(--text-sm);
 
-    &> :is(:is([data-slot="stack"], .stack), form) {
+    & > :is([data-slot="stack"], form) {
       align-items: stretch;
     }
 
-    &>form {
+    & > form {
       display: flex;
       flex-direction: column;
       gap: var(--space-3);
@@ -75,7 +81,7 @@
       font-size: var(--text-sm);
     }
 
-    &> :is([data-slot="stack"], .stack):has(> [data-slot="label"]) {
+    & > [data-slot="stack"]:has(> [data-slot="label"]) {
       gap: var(--space-2);
     }
 
@@ -84,14 +90,14 @@
     }
 
     /* Actions sit at the bottom, aligned to the end, with the primary last. */
-    &> :is([data-slot="row"], .row),
-    &>form> :is([data-slot="row"], .row) {
+    & > [data-slot="row"],
+    & > form > [data-slot="row"] {
       justify-content: flex-end;
       margin-top: var(--space-1);
     }
 
     /* A question inside the popover, with its answers at the end. */
-    &> :is([data-slot="row"], .row)[role="alert"] {
+    & > [data-slot="row"][role="alert"] {
       justify-content: space-between;
       padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
       border-radius: var(--radius-control);
@@ -122,7 +128,7 @@
   }
 
   /* The title and description read as one header. */
-  [data-slot="popover-title"]+[data-slot="popover-description"] {
+  [data-slot="popover-title"] + [data-slot="popover-description"] {
     margin-top: calc(var(--space-3) * -1 + 2px);
   }
 
@@ -132,8 +138,8 @@
     text-underline-offset: 3px;
   }
 
-  [data-slot="popover-trigger"]:not([data-state="open"]) [data-show="open"],
-  [data-slot="popover-trigger"][data-state="open"] [data-hide="open"] {
+  [data-slot="popover-trigger"]:not([data-open]) [data-show="open"],
+  [data-slot="popover-trigger"][data-open] [data-hide="open"] {
     display: none;
   }
 
@@ -148,14 +154,17 @@
     margin-block: 6rem;
   }
 
-  :scope[data-example="popover-placement"] [data-slot="popover-trigger"] {
+  :scope[data-example="popover/placement"] [data-slot="popover-trigger"] {
     margin-block: 6rem;
   }
 
   /* Each select beside its label, one per line, so the controls fit a phone. */
-  :scope:is([data-example="popover-placement"],
-    [data-example="popover-modal"],
-    [data-example="popover/offsets"]) [data-slot="controls"] {
+  :scope:is(
+      [data-example="popover/placement"],
+      [data-example="popover/modal"],
+      [data-example="popover/offsets"]
+    )
+    [data-slot="controls"] {
     display: grid;
     grid-template-columns: auto auto;
     gap: var(--space-2) var(--space-3);
@@ -169,8 +178,11 @@
     }
   }
 
-  :scope:is([data-example="popover-placement"],
-    [data-example="popover/offsets"]) :is([data-slot="stack"], .stack):has(> [data-slot="controls"]) {
+  :scope:is(
+      [data-example="popover/placement"],
+      [data-example="popover/offsets"]
+    )
+    [data-slot="stack"]:has(> [data-slot="controls"]) {
     width: auto;
   }
 
@@ -178,7 +190,7 @@
   :scope[data-example="popover/payload"] {
     min-height: 27rem;
 
-    & :is([data-slot="stack"], .stack):has(> [data-slot="list"]) {
+    & [data-slot="stack"]:has(> [data-slot="list"]) {
       width: 24rem;
       max-width: 100%;
     }
@@ -189,14 +201,37 @@
   }
 
   /* The search field and its filter button, side by side. */
-  :scope[data-example="popover/anchor"] :is([data-slot="row"], .row):has(> input[type="search"]) {
+  :scope[data-example="popover/anchor"]
+    [data-slot="row"]:has(> input[type="search"]) {
     flex-wrap: nowrap;
     width: 20rem;
     max-width: 100%;
 
-    &>input {
+    & > input {
       flex: 1;
       width: auto;
+    }
+  }
+
+  [data-slot="popover-frame"] {
+    position: relative;
+    box-sizing: border-box;
+    width: min(28rem, 100%);
+    height: 16rem;
+    overflow: hidden;
+    border-radius: var(--radius-surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  [data-slot="popover-corner"] {
+    position: absolute;
+    right: var(--space-4);
+    bottom: var(--space-4);
+
+    & [data-slot="popover-content"] {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + var(--space-2));
     }
   }
 }

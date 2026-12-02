@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/textarea/react/clearable.tsx (textarea-clearable): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Textarea } from "@ui-kit/solid";
+import { Textarea } from "@bevelo/solid";
 
 /** clearable: the button appears with a value; Escape clears from the keyboard. */
 export function Example() {

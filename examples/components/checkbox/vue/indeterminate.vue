@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/checkbox/react/indeterminate.tsx (checkbox-indeterminate): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { computed, ref } from "vue";
-  import { Checkbox } from "@ui-kit/vue";
+  import { Checkbox } from "@bevelo/vue";
 
   const permissions = ["Read", "Write", "Admin"];
   const selected = ref(["Read"]);

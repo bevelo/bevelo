@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/number-input/react/states.tsx (number-input-states): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { NumberInput } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { NumberInput } from "@bevelo/solid";
 
 /** disabled and readOnly both refuse steps; only disabled leaves the tab order. */
 export function Example() {

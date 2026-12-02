@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { Toast } from "@ui-kit/react";
-import type { ToastMessage, ToastPosition } from "@ui-kit/core";
+import { Toast } from "@bevelo/react";
+import type { ToastMessage, ToastPosition } from "@bevelo/core";
 import type { ComponentDoc } from "../types";
 
 const allStatuses: ToastMessage[] = [

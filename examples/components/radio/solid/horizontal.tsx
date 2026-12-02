@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/radio/react/horizontal.tsx (radio-horizontal): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Radio } from "@ui-kit/solid";
+import { Radio } from "@bevelo/solid";
 
 const sizes = [
   { value: "s", label: "Small" },

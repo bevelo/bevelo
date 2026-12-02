@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/input/react/invalid.tsx (input-invalid): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { computed, ref } from "vue";
-  import { Input } from "@ui-kit/vue";
+  import { Input } from "@bevelo/vue";
 
   const value = ref("not-an-address");
   const invalid = computed(() => !value.value.includes("@"));

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/avatar/react/broken-source.tsx (avatar-broken-source): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Avatar } from "@ui-kit/vue";
+  import { Avatar } from "@bevelo/vue";
 
   const status = ref("loading");
 

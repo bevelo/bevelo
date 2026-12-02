@@ -1,5 +1,5 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
-import { motion, useMotionValue } from "@ui-kit/react/compat"
+import { motion, useMotionValue } from "@bevelo/react/compat"
 
 function Box({ i }: { i: number }) {
     const y = useMotionValue(0)

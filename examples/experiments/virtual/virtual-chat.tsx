@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { useVirtualizer } from "@ui-kit/react";
+import { useVirtualizer } from "@bevelo/react";
 import type { Experiment } from "../types";
 
 // virtual-chat: the TanStack Virtual chat contract on this engine.

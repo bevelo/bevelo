@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/input/react/clearable-toggled.tsx (input-clearable-toggled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Input } from "@ui-kit/vue";
+  import { Input } from "@bevelo/vue";
 
   const clearable = ref(false);
   const log = ref("nothing cleared yet");

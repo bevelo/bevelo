@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/waterfall/react/basic.tsx (waterfall-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Waterfall } from "@ui-kit/svelte";
-  import type { Child, WaterfallItem } from "@ui-kit/core";
+  import { Waterfall } from "@bevelo/svelte";
+  import type { Child, WaterfallItem } from "@bevelo/core";
 
   const notes: readonly WaterfallItem[] = [
     { id: "welcome", height: 96 },

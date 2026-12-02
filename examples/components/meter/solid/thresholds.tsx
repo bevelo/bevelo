@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/meter/react/thresholds.tsx (meter-thresholds): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Meter } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Meter } from "@bevelo/solid";
 
 /** Same value, three optimum placements: the state follows the HTML rules. */
 export function Example() {

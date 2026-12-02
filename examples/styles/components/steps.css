@@ -1,4 +1,4 @@
-@scope ([data-example], [data-example]) {
+@scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* A sequence with a position in it: complete, current, upcoming. The
      indicator is a small ring — filled once passed, ringed while current —

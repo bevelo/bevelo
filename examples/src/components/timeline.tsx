@@ -1,4 +1,4 @@
-import { Timeline } from "@ui-kit/react";
+import { Timeline } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

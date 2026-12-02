@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/button-group/react/horizontal.tsx (button-group-horizontal): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** The group is its markup; each button is the adapter's Button and reports its own press. */
 export function Example() {

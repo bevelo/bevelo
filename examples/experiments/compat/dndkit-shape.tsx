@@ -9,7 +9,7 @@ import {
   useSensors,
   useSortable,
   type DndDragEvent,
-} from "@ui-kit/react/compat";
+} from "@bevelo/react/compat";
 import type { Experiment } from "../types";
 
 // dnd-kit's shapes over this engine's one controller.

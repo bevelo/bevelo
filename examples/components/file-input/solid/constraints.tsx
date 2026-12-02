@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/file-input/react/constraints.tsx (file-input-constraints): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { FileInput } from "@ui-kit/solid";
-import { formatFileSize } from "@ui-kit/core";
+import { FileInput } from "@bevelo/solid";
+import { formatFileSize } from "@bevelo/core";
 
 function describe(files: readonly File[]): string {
   return files.length === 0

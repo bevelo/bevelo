@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/select/react/multiple.tsx (select-multiple): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Select } from "@ui-kit/solid";
+import { Select } from "@bevelo/solid";
 
 const toppings = [
   { value: "cheese", label: "Cheese" },

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from "react";
-import { animate, createScheduler, linear, morphPath } from "@ui-kit/motion";
-import type { Animation, Driver } from "@ui-kit/motion";
+import { animate, createScheduler, linear, morphPath } from "@bevelo/motion";
+import type { Animation, Driver } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Motion's svg path demos go one further than path-dash: the `d` itself

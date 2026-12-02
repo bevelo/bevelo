@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type JSX } from "react";
-import { motion } from "@ui-kit/react/compat";
-import type { LayoutSnapshot } from "@ui-kit/motion";
+import { motion } from "@bevelo/react/compat";
+import type { LayoutSnapshot } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Layout FLIP measured, not guessed — the Animation-layout-delay-children and

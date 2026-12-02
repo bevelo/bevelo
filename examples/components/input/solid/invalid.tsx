@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/input/react/invalid.tsx (input-invalid): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Input } from "@ui-kit/solid";
+import { Input } from "@bevelo/solid";
 
 /** invalid mirrors aria-invalid; describedBy points at the host's message. */
 export function Example() {

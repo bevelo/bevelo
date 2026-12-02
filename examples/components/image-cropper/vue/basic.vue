@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/image-cropper/react/basic.tsx (image-cropper-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { onMounted, ref } from "vue";
-  import { ImageCropper } from "@ui-kit/vue";
+  import { ImageCropper } from "@bevelo/vue";
 
   // A data-URI photograph so the example runs offline, as in the React variant.
   const photo =

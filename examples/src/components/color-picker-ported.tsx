@@ -21,7 +21,7 @@ import {
   ColorPickerSwatch,
   ColorPickerSwatches,
   ColorPickerSwatchItem,
-} from "@ui-kit/react/color-picker";
+} from "@bevelo/react/color-picker";
 import type { ComponentDoc } from "../types";
 
 const presets = [

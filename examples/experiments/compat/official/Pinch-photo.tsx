@@ -1,5 +1,5 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
-import { domMax, LazyMotion, motion, pinchFeatures } from "@ui-kit/react/compat"
+import { domMax, LazyMotion, motion, pinchFeatures } from "@bevelo/react/compat"
 
 /**
  * Pinch (two touches, or a trackpad pinch) to zoom and rotate, and drag to

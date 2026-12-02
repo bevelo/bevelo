@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/toolbar/react/basic.tsx (toolbar-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Toolbar } from "@ui-kit/svelte";
-  import type { ToolbarItem } from "@ui-kit/core";
+  import { Toolbar } from "@bevelo/svelte";
+  import type { ToolbarItem } from "@bevelo/core";
 
   const items: readonly ToolbarItem[] = [
     { value: "cut", label: "Cut" },

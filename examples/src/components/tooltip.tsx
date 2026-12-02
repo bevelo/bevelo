@@ -6,8 +6,8 @@ import {
   TooltipContent,
   TooltipData as Tooltip,
   TooltipTrigger,
-} from "@ui-kit/react";
-import { createTooltipController } from "@ui-kit/react/tooltip";
+} from "@bevelo/react";
+import { createTooltipController } from "@bevelo/react/tooltip";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

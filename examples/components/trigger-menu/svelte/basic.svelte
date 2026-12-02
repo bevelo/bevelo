@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/trigger-menu/react/basic.tsx (trigger-menu-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { TriggerMenu } from "@ui-kit/svelte";
-  import type { MenuItem } from "@ui-kit/core";
+  import { TriggerMenu } from "@bevelo/svelte";
+  import type { MenuItem } from "@bevelo/core";
 
   const items: readonly MenuItem[] = [
     { id: "new", label: "New file", shortcut: "mod+N" },

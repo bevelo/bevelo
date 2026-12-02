@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/select/react/groups.tsx (select-groups): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Select } from "@ui-kit/svelte";
+  import { Select } from "@bevelo/svelte";
 
   let log = $state("nothing chosen");
 

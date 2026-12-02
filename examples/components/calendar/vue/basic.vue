@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/calendar/react/basic.tsx (calendar-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Calendar } from "@ui-kit/vue";
+  import { Calendar } from "@bevelo/vue";
 
   interface Day {
     year: number;

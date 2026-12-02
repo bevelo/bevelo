@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/avatar/react/broken-source.tsx (avatar-broken-source): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Avatar } from "@ui-kit/solid";
+import { Avatar } from "@bevelo/solid";
 
 /** A source that cannot load lands on error and shows the initials. */
 export function Example() {

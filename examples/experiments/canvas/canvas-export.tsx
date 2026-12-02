@@ -1,5 +1,5 @@
 import { useReducer, useState, type JSX } from "react";
-import { renderToBitmap, renderToSvg } from "@ui-kit/canvas";
+import { renderToBitmap, renderToSvg } from "@bevelo/canvas";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
 import { boardRenderer } from "./support/board-paint";

@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/virtual-list/react/overscan.tsx (virtual-list-overscan): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal, onCleanup, onMount } from "solid-js";
-import { VirtualList } from "@ui-kit/solid";
+import { VirtualList } from "@bevelo/solid";
 
 /** overscan is the extra rows above and below the viewport: 0 tight, 3 roomy. */
 export function Example() {

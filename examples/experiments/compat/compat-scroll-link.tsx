@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { motion, scroll, useMotionTemplate, useScroll, useTransform } from "@ui-kit/react/compat";
+import { motion, scroll, useMotionTemplate, useScroll, useTransform } from "@bevelo/react/compat";
 import type { Experiment } from "../types";
 
 // Scroll-linked animation three ways at once: the hook (useScroll +

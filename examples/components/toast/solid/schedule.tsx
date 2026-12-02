@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/toast/react/schedule.tsx (toast-schedule): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Toast } from "@ui-kit/solid";
-import type { ToastMessage, ToastSchedule } from "@ui-kit/core";
+import { Toast } from "@bevelo/solid";
+import type { ToastMessage, ToastSchedule } from "@bevelo/core";
 
 /** An injected schedule stores the callback; nothing fires until the host does. */
 export function Example() {

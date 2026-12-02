@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/tooltip/react/open-at-mount.tsx (tooltip-open-at-mount): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Tooltip } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Tooltip } from "@bevelo/solid";
 
 /** defaultOpen: open with no gesture; Escape still closes it. */
 export function Example() {

@@ -1,5 +1,4 @@
-/* adapted: --shadow-1 -> --shadow-card (1); [data-slot="row"] -> :is([data-slot="row"], .row) (2); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1); [data-hovering], [data-dragging] -> [data-active] (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="resizable"] {
     box-sizing: border-box;
     width: 28rem;
@@ -8,7 +7,7 @@
     overflow: hidden;
     border-radius: var(--radius-surface);
     background: var(--surface-1);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-1);
 
     & & {
       width: auto;
@@ -20,7 +19,7 @@
     }
   }
 
-  :is([data-slot="stack"], .stack):has(> [data-slot="resizable"]) {
+  [data-slot="stack"]:has(> [data-slot="resizable"]) {
     width: 28rem;
     max-width: 100%;
   }
@@ -38,22 +37,14 @@
       padding: 0;
     }
 
-    /* adapted: a panel's content is host content, and a host may pass plain text
-       where the reference's demos pass an h3 and a list. A word inside an
-       anonymous flex item does not shrink below its own width, so on a narrow
-       viewport it ran past the panel and the panel's overflow:hidden cut it.
-       Wrapping anywhere keeps the word inside its panel; a real h3, below, still
-       ellipsises instead. */
-    overflow-wrap: anywhere;
-
-    &> :is(h3, :is([data-slot="hint"], .muted)),
+    & > :is(h3, [data-slot="hint"]),
     & li {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    &>h3+ul {
+    & > h3 + ul {
       margin-top: var(--space-2);
     }
 
@@ -61,18 +52,18 @@
       color: var(--muted);
     }
 
-    & li:is([data-slot="row"], .row) {
+    & li[data-slot="row"] {
       flex-wrap: nowrap;
       height: var(--size-sm);
       color: var(--ink);
 
-      &>span {
+      & > span {
         overflow: hidden;
         text-overflow: ellipsis;
       }
     }
 
-    &[data-collapsed] li:is([data-slot="row"], .row)>span {
+    &[data-collapsed] li[data-slot="row"] > span {
       display: none;
     }
   }
@@ -105,7 +96,7 @@
       }
     }
 
-    &:is(:hover, [data-active]) {
+    &:is(:hover, [data-hovering], [data-dragging]) {
       background: var(--ink);
     }
 
@@ -119,7 +110,7 @@
       cursor: default;
     }
 
-    &>div {
+    & > div {
       flex-shrink: 0;
       box-sizing: border-box;
       width: 8px;
@@ -129,18 +120,17 @@
       box-shadow: inset 0 0 0 1px var(--line);
     }
 
-    &[aria-orientation="horizontal"]>div {
+    &[aria-orientation="horizontal"] > div {
       width: 20px;
       height: 8px;
     }
 
-    &:is(:hover, [data-active], :focus-visible)>div {
+    &:is(:hover, [data-hovering], [data-dragging], :focus-visible) > div {
       box-shadow: inset 0 0 0 1px var(--ink);
     }
 
     /* A finger needs a wider target than a pointer. */
-    @media (pointer: coarse),
-    (max-width: 40rem) {
+    @media (pointer: coarse), (max-width: 40rem) {
       &::before {
         inset: 0 -12px;
       }
@@ -149,13 +139,13 @@
         inset: -12px 0;
       }
 
-      &>div {
+      & > div {
         width: 10px;
         height: 28px;
         border-radius: 5px;
       }
 
-      &[aria-orientation="horizontal"]>div {
+      &[aria-orientation="horizontal"] > div {
         width: 28px;
         height: 10px;
       }

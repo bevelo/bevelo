@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/radio/react/custom-marks.tsx (radio-custom-marks): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { Radio } from "@ui-kit/svelte";
+  import { icon } from "@bevelo/icons";
+  import { Radio } from "@bevelo/svelte";
 
   let value = $state("light");
 

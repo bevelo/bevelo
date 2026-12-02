@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/otp-input/react/controlled.tsx (otp-input-controlled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Button, OtpInput } from "@ui-kit/vue";
+  import { Button, OtpInput } from "@bevelo/vue";
 
   const code = ref("");
 

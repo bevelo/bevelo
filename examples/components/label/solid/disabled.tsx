@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/label/react/disabled.tsx (label-disabled): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Input, Label } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Input, Label } from "@bevelo/solid";
 
 /** The label swallows its click so the words cannot reach a disabled control. */
 export function Example() {

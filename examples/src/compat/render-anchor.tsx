@@ -6,7 +6,7 @@
 // still get exactly one press path with the same details.
 
 import { useState } from "react";
-import { Button } from "@ui-kit/react";
+import { Button } from "@bevelo/react";
 
 /** A button that renders an anchor, keeping the press contract. */
 export function SaveLink() {

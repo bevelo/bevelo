@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/segmented-control/react/rtl.tsx (segmented-control-rtl): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { SegmentedControl } from "@ui-kit/solid";
-import type { SegmentedItem } from "@ui-kit/core";
+import { SegmentedControl } from "@bevelo/solid";
+import type { SegmentedItem } from "@bevelo/core";
 
 const sizes: readonly SegmentedItem[] = [
   { value: "small", label: "Small" },

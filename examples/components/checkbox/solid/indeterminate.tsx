@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/checkbox/react/indeterminate.tsx (checkbox-indeterminate): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Checkbox } from "@ui-kit/solid";
+import { Checkbox } from "@bevelo/solid";
 
 const permissions = ["Read", "Write", "Admin"] as const;
 

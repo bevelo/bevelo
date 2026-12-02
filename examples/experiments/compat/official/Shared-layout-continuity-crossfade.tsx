@@ -1,5 +1,5 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
-import { motion, useCycle, AnimatePresence } from "@ui-kit/react/compat"
+import { motion, useCycle, AnimatePresence } from "@bevelo/react/compat"
 
 /**
  * An example of a component resuming animation and layout state using Shared layout and layoutId

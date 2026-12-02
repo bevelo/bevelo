@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/toggle-group/react/disabled.tsx (toggle-group-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { ToggleGroup } from "@ui-kit/vue";
+  import { ToggleGroup } from "@bevelo/vue";
 
   const formatting = [
     { value: "bold", label: "Bold" },

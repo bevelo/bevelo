@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/checkbox/react/custom-mark.tsx (checkbox-custom-mark): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { icon } from "@ui-kit/icons";
+  import { icon } from "@bevelo/icons";
   import { ref } from "vue";
-  import { Checkbox } from "@ui-kit/vue";
+  import { Checkbox } from "@bevelo/vue";
 
   const watched = ref(false);
   const mark = [icon("star")];

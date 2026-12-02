@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/radio/react/disabled.tsx (radio-disabled): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Radio } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Radio } from "@bevelo/solid";
 
 const delivery = [
   { value: "standard", label: "Standard, 3 to 5 days" },

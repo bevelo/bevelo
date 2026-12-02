@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/progress/react/zero.tsx (progress-zero): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Button, Progress } from "@ui-kit/vue";
+  import { Button, Progress } from "@bevelo/vue";
 
   const value = ref(0);
 

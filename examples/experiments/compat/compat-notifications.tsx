@@ -1,6 +1,6 @@
 import { useState, type JSX } from "react";
-import { AnimatePresence, motion } from "@ui-kit/react/compat";
-import type { PanGestureInfo } from "@ui-kit/motion";
+import { AnimatePresence, motion } from "@bevelo/react/compat";
+import type { PanGestureInfo } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // AnimatePresence-notifications-list from the motion repo: a bottom-anchored

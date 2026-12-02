@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { FileInput, createFileInputController } from "@ui-kit/react";
-import { formatFileSize } from "@ui-kit/core";
-import type { FileRejection } from "@ui-kit/core/primitives/file-input";
+import { FileInput, createFileInputController } from "@bevelo/react";
+import { formatFileSize } from "@bevelo/core";
+import type { FileRejection } from "@bevelo/core/primitives/file-input";
 import type { ComponentDoc } from "../types";
 
 function describe(files: readonly File[]): string {

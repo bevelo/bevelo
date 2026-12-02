@@ -1,5 +1,5 @@
-import "@ui-kit/web/elements/tooltip";
-import { UiTooltipElement } from "@ui-kit/web/elements/tooltip";
+import "@bevelo/web/elements/tooltip";
+import { UiTooltipElement } from "@bevelo/web/elements/tooltip";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

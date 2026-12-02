@@ -1,5 +1,5 @@
-import "@ui-kit/web/elements/menu";
-import { UiMenuElement } from "@ui-kit/web/elements/menu";
+import "@bevelo/web/elements/menu";
+import { UiMenuElement } from "@bevelo/web/elements/menu";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

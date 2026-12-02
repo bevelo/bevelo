@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/otp-input/react/basic.tsx (otp-input-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { OtpInput } from "@ui-kit/solid";
+import { OtpInput } from "@bevelo/solid";
 
 /** Uncontrolled: every keystroke is reported and completion is reported once. */
 export function Example() {

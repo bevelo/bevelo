@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/checkbox-group/react/disabled.tsx (checkbox-group-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { CheckboxGroup } from "@ui-kit/vue";
+  import { CheckboxGroup } from "@bevelo/vue";
 
   const groupDisabled = ref(false);
   const items = [

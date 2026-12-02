@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/slider/react/basic.tsx (slider-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Slider } from "@ui-kit/solid";
+import { Slider } from "@bevelo/solid";
 
 /** Controlled: the host owns the value and writes each settled report back. */
 export function Example() {

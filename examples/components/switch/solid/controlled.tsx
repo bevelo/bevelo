@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/switch/react/controlled.tsx (switch-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Switch } from "@ui-kit/solid";
+import { Switch } from "@bevelo/solid";
 
 /** Controlled: the prop is the value; the host button sets it directly. */
 export function Example() {

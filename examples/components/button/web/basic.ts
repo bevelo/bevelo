@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/button";
+import "@bevelo/web/elements/button";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

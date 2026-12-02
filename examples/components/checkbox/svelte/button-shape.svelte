@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/checkbox/react/button-shape.tsx (checkbox-button-shape): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Checkbox } from "@ui-kit/svelte";
+  import { Checkbox } from "@bevelo/svelte";
 
   let pinned = $state(false);
 </script>

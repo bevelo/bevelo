@@ -8,7 +8,7 @@ import {
   useSpring,
   useTransform,
   useVelocity,
-} from "@ui-kit/react/compat";
+} from "@bevelo/react/compat";
 import type { Experiment } from "../types";
 
 // The value layer a framer-motion host expects: MotionValues in style, and the

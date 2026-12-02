@@ -1,8 +1,8 @@
 // The example boards' undo history: one step per synchronous block of writes.
 
 import { describe, expect, it } from "vite-plus/test";
-import { memoryDocument } from "@ui-kit/canvas";
-import type { MemoryElement } from "@ui-kit/canvas";
+import { memoryDocument } from "@bevelo/canvas";
+import type { MemoryElement } from "@bevelo/canvas";
 import { attachHistory } from "./experiments/canvas/support/history";
 
 const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));

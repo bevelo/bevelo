@@ -29,9 +29,9 @@ import {
   reduceWheel,
   zoomAt,
   zoomPercent,
-} from "@ui-kit/core";
-import type { Camera, Rect } from "@ui-kit/core";
-import { boundsOfElements, createCanvasSession, createTextEditor, documentBounds, fitCamera, memoryDocument } from "@ui-kit/canvas";
+} from "@bevelo/core";
+import type { Camera, Rect } from "@bevelo/core";
+import { boundsOfElements, createCanvasSession, createTextEditor, documentBounds, fitCamera, memoryDocument } from "@bevelo/canvas";
 import { attachHistory } from "./history";
 import type { History } from "./history";
 import type {
@@ -49,7 +49,7 @@ import type {
   SurfaceBox,
   ToolIntent,
   ToolRegistration,
-} from "@ui-kit/canvas";
+} from "@bevelo/canvas";
 
 /** What a renderer may ask of its host: the document it paints, and the element under edit. */
 export interface BoardHost<E extends CanvasElement> {

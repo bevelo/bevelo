@@ -1,5 +1,4 @@
-/* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="field"] {
     display: flex;
     flex-direction: column;
@@ -12,15 +11,15 @@
       flex-direction: row;
       align-items: flex-start;
 
-      &>[data-slot="checkbox"] {
+      & > [data-slot="checkbox"] {
         margin-top: 2px;
       }
 
-      &>[data-slot="switch"] {
+      & > [data-slot="switch"] {
         margin-top: 0;
       }
 
-      &> :is([data-slot="stack"], .stack) {
+      & > [data-slot="stack"] {
         gap: var(--space-1);
       }
     }

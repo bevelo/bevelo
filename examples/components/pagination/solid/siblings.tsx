@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/pagination/react/siblings.tsx (pagination-siblings): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Pagination } from "@ui-kit/solid";
+import { Pagination } from "@bevelo/solid";
 
 /** siblingCount 0 and 2 on the same page count: neighbours on each side. */
 export function Example() {

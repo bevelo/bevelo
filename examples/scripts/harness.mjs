@@ -122,7 +122,7 @@ export { window };
 
 /** Every example, as { component, example }. */
 export async function loadExamples() {
-  const { components } = await import("@ui-kit/examples");
+  const { components } = await import("@bevelo/examples");
   return components.flatMap((component) =>
     component.examples.map((example) => ({ component: component.name, example })),
   );

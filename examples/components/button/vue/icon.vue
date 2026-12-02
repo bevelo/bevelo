@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/button/react/icon.tsx (button-icon): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { icon } from "@ui-kit/icons";
+  import { icon } from "@bevelo/icons";
   import { ref } from "vue";
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 
   const log = ref("idle");
 

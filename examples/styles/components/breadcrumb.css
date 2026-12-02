@@ -1,4 +1,4 @@
-@scope ([data-example], [data-example]) {
+@scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* Where the reader is in a hierarchy. Links read as links, the current page
      is text with aria-current, and separators are paint, not content. */

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Listbox } from "@ui-kit/react";
+import { Listbox } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 const fruits = [

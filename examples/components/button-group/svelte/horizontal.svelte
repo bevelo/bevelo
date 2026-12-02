@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/button-group/react/horizontal.tsx (button-group-horizontal): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Button } from "@ui-kit/svelte";
+  import { Button } from "@bevelo/svelte";
 
   let log = $state("nothing pressed yet");
 

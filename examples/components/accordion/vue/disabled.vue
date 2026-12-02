@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/accordion/react/disabled.tsx (accordion-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Accordion } from "@ui-kit/vue";
+  import { Accordion } from "@bevelo/vue";
 
   const items = [
     { value: "account", label: "Account", content: ["Name, email and password."] },

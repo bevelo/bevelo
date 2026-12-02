@@ -11,8 +11,8 @@ import {
   DialogData as Dialog,
   DialogTitle,
   DialogTrigger,
-} from "@ui-kit/react";
-import type { Child } from "@ui-kit/core";
+} from "@bevelo/react";
+import type { Child } from "@bevelo/core";
 import type { ComponentDoc } from "../types";
 
 // The panel's content can be written two ways, and both are the same thing at

@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/tooltip/react/basic.tsx (tooltip-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Tooltip } from "@ui-kit/solid";
+import { Tooltip } from "@bevelo/solid";
 
 /** Controlled: the trigger events move open, the panel reports the rest. */
 export function Example() {

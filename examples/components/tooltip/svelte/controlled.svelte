@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/tooltip/react/controlled.tsx (tooltip-controlled): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Tooltip } from "@ui-kit/svelte";
+  import { Tooltip } from "@bevelo/svelte";
 
   let open = $state(false);
   let trigger: HTMLButtonElement | undefined;

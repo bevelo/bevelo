@@ -1,4 +1,4 @@
-import { Item } from "@ui-kit/react";
+import { Item } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

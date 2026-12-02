@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/number-input/react/basic.tsx (number-input-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { NumberInput } from "@ui-kit/solid";
+import { NumberInput } from "@bevelo/solid";
 
 function show(value: number | undefined): string {
   return value === undefined ? "nothing" : String(value);

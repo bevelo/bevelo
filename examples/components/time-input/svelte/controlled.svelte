@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/time-input/react/controlled.tsx (time-input-controlled): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { TimeInput } from "@ui-kit/svelte";
-  import type { TimeValue } from "@ui-kit/core";
+  import { TimeInput } from "@bevelo/svelte";
+  import type { TimeValue } from "@bevelo/core";
 
   let value = $state<TimeValue | undefined>({ hour: 7, minute: 45 });
 

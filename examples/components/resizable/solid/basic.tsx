@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/resizable/react/basic.tsx (resizable-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Resizable } from "@ui-kit/solid";
-import type { Child, ResizablePanel } from "@ui-kit/core";
+import { Resizable } from "@bevelo/solid";
+import type { Child, ResizablePanel } from "@bevelo/core";
 
 const panels: readonly ResizablePanel[] = [
   { id: "sidebar", defaultSize: 30, min: 15 },

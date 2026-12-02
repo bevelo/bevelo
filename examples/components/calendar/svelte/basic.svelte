@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/calendar/react/basic.tsx (calendar-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Calendar } from "@ui-kit/svelte";
+  import { Calendar } from "@bevelo/svelte";
 
   interface Day {
     year: number;

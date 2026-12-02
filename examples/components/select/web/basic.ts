@@ -1,5 +1,5 @@
-import "@ui-kit/web/elements/select";
-import { UiSelectElement } from "@ui-kit/web/elements/select";
+import "@bevelo/web/elements/select";
+import { UiSelectElement } from "@bevelo/web/elements/select";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

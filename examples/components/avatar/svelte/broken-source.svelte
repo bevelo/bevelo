@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/avatar/react/broken-source.tsx (avatar-broken-source): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Avatar } from "@ui-kit/svelte";
+  import { Avatar } from "@bevelo/svelte";
 
   let status = $state("loading");
 

@@ -6,7 +6,7 @@ import {
     useViewportScroll,
     useSpring,
     useTransform,
-} from "@ui-kit/react/compat"
+} from "@bevelo/react/compat"
 
 const randomInt = (min, max) => Math.round(mix(min, max, Math.random()))
 const generateParagraphLength = () => randomInt(10, 40)

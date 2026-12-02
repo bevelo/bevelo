@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/trigger-menu/react/basic.tsx (trigger-menu-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { TriggerMenu } from "@ui-kit/vue";
-  import type { MenuItem } from "@ui-kit/core";
+  import { TriggerMenu } from "@bevelo/vue";
+  import type { MenuItem } from "@bevelo/core";
 
   const items: MenuItem[] = [
     { id: "new", label: "New file", shortcut: "mod+N" },

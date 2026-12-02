@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/button-group/react/formatting.tsx (button-group-formatting): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Button } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Button } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let log = $state("no command chosen yet");
 

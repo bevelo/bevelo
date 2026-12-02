@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/select/react/controlled.tsx (select-controlled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Select } from "@ui-kit/vue";
+  import { Select } from "@bevelo/vue";
 
   const value = ref<string | string[] | null>("small");
   const sizes = [

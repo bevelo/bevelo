@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { type CSSProperties, useState } from "react"
-import { motion, AnimatePresence } from "@ui-kit/react/compat"
+import { motion, AnimatePresence } from "@bevelo/react/compat"
 
 /**
  * This demonstrates children with layoutId animating

@@ -6,8 +6,8 @@
 // this file is the same code a reference-style host already wrote.
 
 import { useState } from "react";
-import { Button } from "@ui-kit/react";
-import type { PressDetails } from "@ui-kit/core";
+import { Button } from "@bevelo/react";
+import type { PressDetails } from "@bevelo/core";
 
 /** A button that reports how the last press arrived. */
 export function PressButton() {

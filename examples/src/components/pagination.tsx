@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pagination } from "@ui-kit/react";
+import { Pagination } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Collapsible } from "@ui-kit/react";
+import { Collapsible } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

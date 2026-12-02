@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/toolbar/react/vertical.tsx (toolbar-vertical): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Toolbar } from "@ui-kit/vue";
-  import type { ToolbarItem } from "@ui-kit/core";
+  import { Toolbar } from "@bevelo/vue";
+  import type { ToolbarItem } from "@bevelo/core";
 
   const items: ToolbarItem[] = [
     { value: "undo", label: "Undo" },

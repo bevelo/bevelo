@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/file-input/react/multiple-dropzone.tsx (file-input-multiple-dropzone): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { FileInput } from "@ui-kit/svelte";
+  import { FileInput } from "@bevelo/svelte";
 
   let log = $state("no files chosen");
 

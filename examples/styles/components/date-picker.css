@@ -1,29 +1,29 @@
-/* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (8); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="date-picker/" -> "date-picker-". */
-@scope ([data-example], [data-example]) {
-
+@scope ([data-example]) {
   /* The field sits near the top, centered, with room below for the open calendar inside the preview. */
-  :scope[data-example^="date-picker-"] {
+  :scope[data-example^="date-picker/"] {
     justify-content: flex-start;
     min-height: 26rem;
   }
 
-  :scope:is([data-example="date-picker/presets"],
+  :scope:is(
+    [data-example="date-picker/presets"],
     [data-example="date-picker/dismissible"],
-    [data-example="date-picker/controller"]) {
+    [data-example="date-picker/controller"]
+  ) {
     min-height: 29rem;
   }
 
   /* In a field, the picker takes the field's width. */
-  [data-slot="field"]>[data-slot="date-picker"] {
+  [data-slot="field"] > [data-slot="date-picker"] {
     align-self: stretch;
 
-    &> :is([data-slot="row"], .row):has(> [data-slot="date-picker-input"]) {
+    & > [data-slot="row"]:has(> [data-slot="date-picker-input"]) {
       width: 100%;
     }
   }
 
   /* A picker inside a stack sits on the stack's center line. */
-  :is([data-slot="stack"], .stack):has(> [data-slot="date-picker"]) {
+  [data-slot="stack"]:has(> [data-slot="date-picker"]) {
     align-items: center;
   }
 
@@ -34,55 +34,8 @@
     gap: var(--space-2);
     max-width: 100%;
 
-    /* The field box: the row around the inputs and trigger in the reference's markup, or
-       this element itself in ours.
-
-       The rules below were written for a `.row` wrapper — `:has(> [data-slot=date-picker-input])`
-       — but this component renders the input and the trigger as its own direct children, so
-       the wrapper never existed. With nothing matching, the field had no border, no
-       background, no height and no horizontal arrangement: measured 180×54 with an 18px
-       bare input and a 28px button stacked under it, instead of a 34px bordered field.
-       The flat case is stated first so the shared box can apply to either shape. */
-    &:has(> [data-slot="date-picker-input"]) {
-      box-sizing: border-box;
-      width: 12rem;
-      max-width: 100%;
-      height: var(--size);
-      flex-direction: row;
-      align-items: center;
-      gap: var(--space-1);
-      padding-inline: 0 3px;
-      border-radius: var(--radius-control);
-      background: var(--surface-1);
-      box-shadow: inset 0 0 0 1px var(--line);
-
-      &:hover {
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 45%, var(--surface-1));
-      }
-
-      &:has(input:focus-visible) {
-        box-shadow: inset 0 0 0 1px var(--ink);
-        outline: 3px solid var(--halo);
-        outline-offset: 0;
-      }
-
-      /* The input fills the field and the trigger keeps its 28px square. */
-      &>[data-slot="date-picker-input"] {
-        flex: 1;
-        min-width: 0;
-        height: 100%;
-        padding-inline: 10px 0;
-        border: 0;
-        background: transparent;
-      }
-
-      &>[data-slot="date-picker-trigger"] {
-        flex: none;
-      }
-    }
-
     /* The row around the inputs and trigger is the field. */
-    &> :is([data-slot="row"], .row):has(> [data-slot="date-picker-input"]) {
+    & > [data-slot="row"]:has(> [data-slot="date-picker-input"]) {
       flex-wrap: nowrap;
       gap: var(--space-1);
       box-sizing: border-box;
@@ -95,7 +48,8 @@
       box-shadow: inset 0 0 0 1px var(--line);
 
       &:hover {
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 45%, var(--surface-1));
+        box-shadow: inset 0 0 0 1px
+          color-mix(in oklab, var(--ink) 45%, var(--surface-1));
       }
 
       &:has(input:focus-visible) {
@@ -105,20 +59,23 @@
       }
     }
 
-    &> :is([data-slot="row"], .row):has(> [data-slot="date-picker-input"] ~ [data-slot="date-picker-input"]) {
+    &
+      > [data-slot="row"]:has(
+        > [data-slot="date-picker-input"] ~ [data-slot="date-picker-input"]
+      ) {
       width: 16rem;
     }
 
-    &:has([aria-invalid="true"])> :is([data-slot="row"], .row) {
+    &:has([aria-invalid="true"]) > [data-slot="row"] {
       box-shadow: inset 0 0 0 1px var(--danger);
     }
 
-    &[data-disabled]> :is([data-slot="row"], .row) {
+    &[data-disabled] > [data-slot="row"] {
       box-shadow: inset 0 0 0 1px var(--line-faint);
       color: var(--line-disabled);
     }
 
-    &[data-readonly]> :is([data-slot="row"], .row) {
+    &[data-readonly] > [data-slot="row"] {
       background: var(--tint);
     }
   }
@@ -190,7 +147,7 @@
     transform-origin: var(--transform-origin);
 
     /* As in Calendar, the header takes the grid's width rather than widening the popup for a long heading. */
-    &> :is([data-slot="row"], .row):first-child {
+    & > [data-slot="row"]:first-child {
       flex-wrap: nowrap;
       justify-content: space-between;
       width: 0;
@@ -198,14 +155,14 @@
       padding-bottom: var(--space-1);
     }
 
-    &> :is([data-slot="row"], .row):has(> [data-slot="date-picker-preset"]) {
+    & > [data-slot="row"]:has(> [data-slot="date-picker-preset"]) {
       gap: var(--space-1);
       padding-top: 6px;
       border-top: 1px solid var(--line-faint);
     }
 
     /* Messages wrap to the grid's width instead of widening the popup. */
-    &> :is([data-slot="hint"], .muted) {
+    & > [data-slot="hint"] {
       width: 0;
       min-width: 100%;
       margin: 0;
@@ -213,8 +170,7 @@
       border-top: 1px solid var(--line-faint);
     }
 
-    /* adapted: our calendar root is the grid, not the reference's calendar wrapper. */
-    & [data-slot="calendar-grid"] {
+    & [data-slot="calendar"] {
       padding: 0;
       background: none;
       box-shadow: none;

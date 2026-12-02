@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { createLasso, createMove, createRepeat } from "@ui-kit/core";
+import { createLasso, createMove, createRepeat } from "@bevelo/core";
 import type { Experiment } from "../types";
 
 // The interaction behaviours on one board.

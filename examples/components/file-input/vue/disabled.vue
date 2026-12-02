@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/file-input/react/disabled.tsx (file-input-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { FileInput } from "@ui-kit/vue";
+  import { FileInput } from "@bevelo/vue";
 
   function chosen(): void {
     // Refused before this can run; kept here so the callback is a real one.

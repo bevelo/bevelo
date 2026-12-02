@@ -1,6 +1,6 @@
 import { useCallback, useState, type JSX } from "react";
-import { DndContext, SortableContext, useSortable } from "@ui-kit/react/compat";
-import type { DndDragEvent, SortableState } from "@ui-kit/react/compat";
+import { DndContext, SortableContext, useSortable } from "@bevelo/react/compat";
+import type { DndDragEvent, SortableState } from "@bevelo/react/compat";
 import type { Experiment } from "../types";
 
 // A board built out of the dnd-kit-shaped surface, with the engine animating the gaps.
@@ -13,8 +13,8 @@ import type { Experiment } from "../types";
 //
 // What the combination buys, and why the two halves are not interchangeable:
 //
-// - The drag needs collision, ordering and a plan, which is `@ui-kit/dnd`.
-// - The movement needs a clock, a curve and interruptible segments, which is `@ui-kit/motion`.
+// - The drag needs collision, ordering and a plan, which is `@bevelo/dnd`.
+// - The movement needs a clock, a curve and interruptible segments, which is `@bevelo/motion`.
 // - `animateLayoutChanges` is the seam: it hands the plan's offset to a segment on the
 //   context's own frame loop, so the displaced cards and any `motion.*` element on the same
 //   page sample on one loop and nothing paints twice.

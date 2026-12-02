@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/segmented-control/react/controlled.tsx (segmented-control-controlled): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Button, SegmentedControl } from "@ui-kit/svelte";
-  import type { SegmentedItem } from "@ui-kit/core";
+  import { Button, SegmentedControl } from "@bevelo/svelte";
+  import type { SegmentedItem } from "@bevelo/core";
 
   let value = $state("day");
 

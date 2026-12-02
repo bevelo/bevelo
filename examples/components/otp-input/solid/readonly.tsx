@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/otp-input/react/readonly.tsx (otp-input-readonly): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { OtpInput } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { OtpInput } from "@bevelo/solid";
 
 /** readOnly: the code stays readable and focusable, nothing can change it. */
 export function Example() {

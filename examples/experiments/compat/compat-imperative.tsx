@@ -1,5 +1,5 @@
 import { useRef, useState, type JSX } from "react";
-import { motion, useAnimate, useAnimation } from "@ui-kit/react/compat";
+import { motion, useAnimate, useAnimation } from "@bevelo/react/compat";
 import type { Experiment } from "../types";
 
 // Imperative animation two ways: useAnimation hands variant steps to a

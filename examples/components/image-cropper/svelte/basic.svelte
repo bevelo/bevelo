@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/image-cropper/react/basic.tsx (image-cropper-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { ImageCropper } from "@ui-kit/svelte";
+  import { ImageCropper } from "@bevelo/svelte";
 
   // A data-URI photograph so the example runs offline, as in the React variant.
   const photo =

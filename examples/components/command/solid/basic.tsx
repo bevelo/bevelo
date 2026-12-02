@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/command/react/basic.tsx (command-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Command } from "@ui-kit/solid";
-import type { CommandGroup } from "@ui-kit/core";
+import { Command } from "@bevelo/solid";
+import type { CommandGroup } from "@bevelo/core";
 
 const groups: readonly CommandGroup[] = [
   {

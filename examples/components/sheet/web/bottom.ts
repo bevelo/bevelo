@@ -1,6 +1,6 @@
-import "@ui-kit/web/elements/button";
-import "@ui-kit/web/elements/sheet";
-import { UiSheetElement } from "@ui-kit/web/elements/sheet";
+import "@bevelo/web/elements/button";
+import "@bevelo/web/elements/sheet";
+import { UiSheetElement } from "@bevelo/web/elements/sheet";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/collapsible/react/basic.tsx (collapsible-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Collapsible } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+// props and visible behaviour, using @bevelo/solid.
+import { Collapsible } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const body: Child[] = ["Orders placed before 15:00 ship the same working day."];
 

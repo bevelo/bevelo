@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/rating/react/max.tsx (rating-max): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Rating } from "@ui-kit/vue";
+  import { Rating } from "@bevelo/vue";
 
   const value = ref(7);
 

@@ -1,5 +1,5 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
-import { Reorder } from "@ui-kit/react/compat"
+import { Reorder } from "@bevelo/react/compat"
 import { useState } from "react"
 
 interface Item {

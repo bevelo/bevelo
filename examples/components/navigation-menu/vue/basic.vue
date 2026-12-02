@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/navigation-menu/react/basic.tsx (navigation-menu-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { NavigationMenu } from "@ui-kit/vue";
-  import type { NavigationMenuItem } from "@ui-kit/core";
+  import { NavigationMenu } from "@bevelo/vue";
+  import type { NavigationMenuItem } from "@bevelo/core";
 
   const items: NavigationMenuItem[] = [
     {

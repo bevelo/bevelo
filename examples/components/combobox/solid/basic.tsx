@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/combobox/react/basic.tsx (combobox-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Combobox } from "@ui-kit/solid";
-import type { ListboxOption } from "@ui-kit/core";
+import { Combobox } from "@bevelo/solid";
+import type { ListboxOption } from "@bevelo/core";
 
 const options: readonly ListboxOption[] = [
   { value: "apple", label: "Apple" },

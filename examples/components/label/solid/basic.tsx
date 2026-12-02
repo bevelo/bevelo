@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/label/react/basic.tsx (label-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Input, Label } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Input, Label } from "@bevelo/solid";
 
 /** The label names a control the host places; both use one id. */
 export function Example() {

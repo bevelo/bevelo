@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/button/react/pending.tsx (button-pending): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** The promise keeps the button busy; every press meanwhile is ignored. */
 export function Example() {

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/tooltip/react/basic.tsx (tooltip-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Tooltip } from "@ui-kit/vue";
+  import { Tooltip } from "@bevelo/vue";
 
   const trigger = ref<HTMLButtonElement | null>(null);
   const open = ref(false);

@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/pagination/react/truncated.tsx (pagination-truncated): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Pagination } from "@ui-kit/svelte";
+  import { Pagination } from "@bevelo/svelte";
 
   let page = $state(12);
 

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/combobox/react/basic.tsx (combobox-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Combobox } from "@ui-kit/vue";
+  import { Combobox } from "@bevelo/vue";
 
   const options = [
     { value: "apple", label: "Apple" },

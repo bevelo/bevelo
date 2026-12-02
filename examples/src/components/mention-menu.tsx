@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { MentionMenu } from "@ui-kit/react";
-import { icon } from "@ui-kit/icons";
-import type { MentionItem } from "@ui-kit/core/mention-menu";
+import { MentionMenu } from "@bevelo/react";
+import { icon } from "@bevelo/icons";
+import type { MentionItem } from "@bevelo/core/mention-menu";
 import type { ComponentDoc } from "../types";
 
 const people: readonly MentionItem[] = [

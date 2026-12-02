@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/number-input/react/empty.tsx (number-input-empty): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { NumberInput } from "@ui-kit/svelte";
+  import { NumberInput } from "@bevelo/svelte";
 
   let value = $state<number | undefined>(undefined);
   let log = $state("reported: no value");

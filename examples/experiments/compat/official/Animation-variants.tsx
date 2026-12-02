@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { Fragment, useState } from "react"
-import { motion, useMotionValue } from "@ui-kit/react/compat"
+import { motion, useMotionValue } from "@bevelo/react/compat"
 
 const MotionFragment = motion.create(Fragment)
 

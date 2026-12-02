@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/button/react/basic.tsx (button-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** The React variant log line, driven by the press details instead of a ref. */
 export function Example() {

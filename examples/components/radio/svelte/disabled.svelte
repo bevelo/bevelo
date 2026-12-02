@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/radio/react/disabled.tsx (radio-disabled): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Radio } from "@ui-kit/svelte";
+  import { Radio } from "@bevelo/svelte";
 
   const delivery = [
     { value: "standard", label: "Standard, 3 to 5 days" },

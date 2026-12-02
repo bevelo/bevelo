@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/alert-dialog/react/decision.tsx (alert-dialog-decision): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { AlertDialog } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { AlertDialog } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const body: Child[] = ["This cannot be undone."];
 

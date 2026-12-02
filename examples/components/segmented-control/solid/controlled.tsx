@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/segmented-control/react/controlled.tsx (segmented-control-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Button, SegmentedControl } from "@ui-kit/solid";
-import type { SegmentedItem } from "@ui-kit/core";
+import { Button, SegmentedControl } from "@bevelo/solid";
+import type { SegmentedItem } from "@bevelo/core";
 
 const items: readonly SegmentedItem[] = [
   { value: "hour", label: "Hour" },

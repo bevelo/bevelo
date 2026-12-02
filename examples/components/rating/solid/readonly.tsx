@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/rating/react/readonly.tsx (rating-readonly): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Rating } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Rating } from "@bevelo/solid";
 
 /** readOnly: focusable and announced, but no change can land. */
 export function Example() {

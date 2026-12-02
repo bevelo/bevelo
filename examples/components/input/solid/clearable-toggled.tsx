@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/input/react/clearable-toggled.tsx (input-clearable-toggled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Input } from "@ui-kit/solid";
+import { Input } from "@bevelo/solid";
 
 /** clearable switched on after mount: same root, same caret, new button. */
 export function Example() {

@@ -1,5 +1,4 @@
-/* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1); [data-open] -> [data-state="open"] (1); [data-highlighted] -> [data-active] (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="autocomplete-label"] {
     font-weight: 500;
 
@@ -12,55 +11,10 @@
     display: none;
   }
 
-  /* The root is the field box.
-     Every rule below is written for a `.row` wrapper around the input, because the
-     reference's examples write `<div className="row"><Autocomplete …/></div>`. This
-     component renders the input, its clear/trigger buttons and its popup as direct
-     children of `[data-slot="autocomplete"]`, so no `.row` exists and none of it applied:
-     the clear button stayed in flow (24px tall) and pushed the root to 58px, with the
-     input 12px off its centre. The root takes the wrapper's job — the box, the width and
-     the positioning context the absolute buttons need. */
-  [data-slot="autocomplete"] {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 0;
-    width: 20rem;
-    max-width: 100%;
-    color: var(--muted);
-
-    &>[data-slot="autocomplete-input"] {
-      flex: 1;
-      min-width: 0;
-      max-width: none;
-    }
-
-    /* Leave room for the buttons sitting on the input's trailing edge. */
-    &:has(> [data-slot="autocomplete-trigger"], > [data-slot="autocomplete-clear"])>[data-slot="autocomplete-input"] {
-      padding-inline-end: calc(var(--space-2) + 24px);
-    }
-
-    &:has(> [data-slot="autocomplete-trigger"]):has(> [data-slot="autocomplete-clear"])>[data-slot="autocomplete-input"] {
-      padding-inline-end: calc(var(--space-2) + 48px);
-    }
-
-    &>[data-slot="autocomplete-clear"] {
-      position: absolute;
-      inset-block: 0;
-      inset-inline-end: 5px;
-      margin-block: auto;
-    }
-
-    /* The popup is portalled or in flow; either way it must not take the field's width. */
-    &>[data-slot="autocomplete-content"] {
-      position: absolute;
-      inset-inline: 0;
-      top: 100%;
-    }
-  }
-
-  :is([data-slot="row"], .row):has(> [data-slot="autocomplete-input"],
-    > * > [data-slot="autocomplete-input"]) {
+  [data-slot="row"]:has(
+    > [data-slot="autocomplete-input"],
+    > * > [data-slot="autocomplete-input"]
+  ) {
     position: relative;
     flex-wrap: nowrap;
     gap: 0;
@@ -68,7 +22,7 @@
     max-width: 100%;
     color: var(--muted);
 
-    &>*:has(> [data-slot="autocomplete-input"]) {
+    & > *:has(> [data-slot="autocomplete-input"]) {
       flex: 1;
     }
 
@@ -77,17 +31,28 @@
       max-width: none;
     }
 
-    &:has( :is([data-slot="autocomplete-trigger"],
-        [data-slot="autocomplete-clear"])) [data-slot="autocomplete-input"] {
+    &:has(
+        :is(
+          [data-slot="autocomplete-trigger"],
+          [data-slot="autocomplete-clear"]
+        )
+      )
+      [data-slot="autocomplete-input"] {
       padding-inline-end: calc(var(--space-2) + 24px);
     }
 
-    &:has([data-slot="autocomplete-trigger"]):has([data-slot="autocomplete-clear"]) [data-slot="autocomplete-input"] {
+    &:has([data-slot="autocomplete-trigger"]):has(
+        [data-slot="autocomplete-clear"]
+      )
+      [data-slot="autocomplete-input"] {
       padding-inline-end: calc(var(--space-2) + 48px);
     }
 
-    & :is([data-slot="autocomplete-trigger"],
-      [data-slot="autocomplete-clear"]) {
+    &
+      :is(
+        [data-slot="autocomplete-trigger"],
+        [data-slot="autocomplete-clear"]
+      ) {
       position: absolute;
       inset-block: 0;
       inset-inline-end: 5px;
@@ -98,7 +63,7 @@
       inset-inline-end: calc(5px + 24px);
     }
 
-    &>svg:first-child {
+    & > svg:first-child {
       position: absolute;
       inset-inline-start: 10px;
       pointer-events: none;
@@ -129,7 +94,7 @@
       color: var(--ink);
     }
 
-    &[data-state="open"] {
+    &[data-open] {
       color: var(--ink);
     }
 
@@ -150,10 +115,11 @@
       width: auto;
       height: auto;
       max-height: 85dvh;
-      padding: var(--space-2) var(--space-2) max(env(safe-area-inset-bottom), var(--space-3));
+      padding: var(--space-2) var(--space-2)
+        max(env(safe-area-inset-bottom), var(--space-3));
       scroll-padding-top: 48px;
 
-      &>[data-slot$="-header"] {
+      & > [data-slot$="-header"] {
         position: sticky;
         top: calc(var(--space-2) * -1);
         z-index: 1;
@@ -169,22 +135,21 @@
   }
 
   [data-slot="autocomplete-item"] {
-
     &:is(a),
-    &>a:not([data-slot]) {
+    & > a:not([data-slot]) {
       color: inherit;
       text-decoration: none;
     }
 
-    &> :is(:is([data-slot="hint"], .muted), svg):last-child:not(:first-child) {
+    & > :is([data-slot="hint"], svg):last-child:not(:first-child) {
       margin-inline-start: auto;
     }
 
-    &>svg:last-child:is([dir="rtl"], [dir="rtl"] *) {
+    & > svg:last-child:is([dir="rtl"], [dir="rtl"] *) {
       scale: -1 1;
     }
 
-    &> :is([data-slot="stack"], .stack) {
+    & > [data-slot="stack"] {
       flex: 1;
       align-items: flex-start;
       gap: 0;
@@ -193,12 +158,11 @@
   }
 
   [data-slot^="autocomplete-"] {
-
-    &:not([data-pending])>[data-show="pending"],
-    &[data-pending]>[data-hide="pending"],
-    &:not([data-selected])>[data-show="selected"],
-    &:not([data-disabled])>[data-show="disabled"],
-    &:not([data-active])>[data-show="highlighted"] {
+    &:not([data-pending]) > [data-show="pending"],
+    &[data-pending] > [data-hide="pending"],
+    &:not([data-selected]) > [data-show="selected"],
+    &:not([data-disabled]) > [data-show="disabled"],
+    &:not([data-highlighted]) > [data-show="highlighted"] {
       display: none;
     }
   }
@@ -207,7 +171,7 @@
     display: flex;
     color: var(--muted);
 
-    [data-active]>& {
+    [data-highlighted] > & {
       color: inherit;
     }
   }
@@ -230,7 +194,8 @@
   }
 
   /* Only this demo animates; the slide and fade are what it shows. */
-  :scope[data-example="autocomplete/animation"] [data-slot="autocomplete-content"] {
+  :scope[data-example="autocomplete/animation"]
+    [data-slot="autocomplete-content"] {
     transition:
       opacity 0.15s,
       translate 0.2s cubic-bezier(0.22, 1, 0.36, 1);

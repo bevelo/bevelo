@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/listbox/react/basic.tsx (listbox-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Listbox } from "@ui-kit/svelte";
+  import { Listbox } from "@bevelo/svelte";
 
   const options = [
     { value: "apple", label: "Apple" },

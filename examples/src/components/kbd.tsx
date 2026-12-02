@@ -1,4 +1,4 @@
-import { Kbd } from "@ui-kit/react";
+import { Kbd } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

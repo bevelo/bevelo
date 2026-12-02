@@ -1,5 +1,4 @@
-/* adapted: [data-loading-status="loaded"] -> [data-state="loaded"] (1); [data-loading-status="error"] -> [data-state="error"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="avatar"] {
     display: inline-grid;
     flex-shrink: 0;
@@ -14,11 +13,11 @@
     outline-offset: -1px;
     user-select: none;
 
-    &[data-state="loaded"] {
+    &[data-loading-status="loaded"] {
       outline-color: color-mix(in oklab, var(--ink) 12%, transparent);
     }
 
-    &[data-state="error"] {
+    &[data-loading-status="error"] {
       background: var(--tint);
     }
   }

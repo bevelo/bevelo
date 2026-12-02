@@ -5,7 +5,7 @@
 // on a bar never reaches the board's pan.
 
 import { Fragment, type CSSProperties, type JSX } from "react";
-import type { Rect } from "@ui-kit/core";
+import type { Rect } from "@bevelo/core";
 import type { ScrollAxis, ScrollbarLayout } from "./scrollbar";
 
 function boxStyle(rect: Rect): CSSProperties {

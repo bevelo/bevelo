@@ -1,4 +1,4 @@
-/* Layout only — the look of the components is @ui-kit/styles/base.css.
+/* Layout only — the look of the components is @bevelo/styles/base.css.
    The examples put their state in attributes (aria-*, data-*), so the one
    stylesheet that decides what a component looks like is the one written against
    those attributes. This file used to be a second, older copy of that look
@@ -8,7 +8,7 @@
    things next to each other. Nothing here names a role, a data attribute or a
    component, and nothing here paints a control.
 
-   Every value is a @ui-kit/styles token, so a host that themes the tokens moves
+   Every value is a @bevelo/styles token, so a host that themes the tokens moves
    the examples with it. */
 
 /* A vertical stack of examples and their logs. */

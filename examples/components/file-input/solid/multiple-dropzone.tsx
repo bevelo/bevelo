@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/file-input/react/multiple-dropzone.tsx (file-input-multiple-dropzone): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { FileInput } from "@ui-kit/solid";
+import { FileInput } from "@bevelo/solid";
 
 /** multiple keeps every accepted file; dropzone adds the drag target. */
 export function Example() {

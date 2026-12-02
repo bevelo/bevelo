@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertDialog } from "@ui-kit/react";
+import { AlertDialog } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

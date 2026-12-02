@@ -1,0 +1,62 @@
+@scope ([data-example]) {
+  /* Core: Rating keys */
+
+  [data-slot="stack"]:has(> [data-slot="rating-readout"]) {
+    align-items: center;
+  }
+
+  [data-slot="rating-readout"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  [data-slot="rating-value"] {
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="rating"] {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  [data-slot="rating-star"] {
+    --size-icon: 28px;
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--ink);
+    cursor: default;
+
+    & > svg {
+      fill: transparent;
+      transition: fill var(--duration);
+    }
+
+    &[data-filled] > svg {
+      fill: currentColor;
+    }
+  }
+
+  @media (hover: hover) {
+    [data-slot="rating-star"] {
+      &:hover > svg,
+      &:has(~ [data-slot="rating-star"]:hover) > svg {
+        fill: currentColor;
+      }
+
+      &:hover ~ [data-slot="rating-star"] > svg {
+        fill: transparent;
+      }
+    }
+  }
+}

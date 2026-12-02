@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/tabs/react/vertical.tsx (tabs-vertical): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Tabs } from "@ui-kit/vue";
+  import { Tabs } from "@bevelo/vue";
 
   const items = [
     { value: "build", label: "Build", content: [{ tag: "p", children: ["Passed in 3 minutes 40 seconds."] }] },

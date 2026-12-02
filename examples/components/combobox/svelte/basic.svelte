@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/combobox/react/basic.tsx (combobox-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Combobox } from "@ui-kit/svelte";
-  import type { ListboxOption } from "@ui-kit/core";
+  import { Combobox } from "@bevelo/svelte";
+  import type { ListboxOption } from "@bevelo/core";
 
   const options: readonly ListboxOption[] = [
     { value: "apple", label: "Apple" },

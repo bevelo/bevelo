@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/avatar/react/initials.tsx (avatar-initials): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Avatar } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Avatar } from "@bevelo/solid";
 
 /** No src: initials are the fallback, derived from the name. */
 export function Example() {

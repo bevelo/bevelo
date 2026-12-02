@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/checkbox-group/react/custom.tsx (checkbox-group-custom): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { CheckboxGroup } from "@ui-kit/svelte";
+  import { icon } from "@bevelo/icons";
+  import { CheckboxGroup } from "@bevelo/svelte";
 
   let value = $state<string[]>(["write"]);
 

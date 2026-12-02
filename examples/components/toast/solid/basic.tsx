@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/toast/react/basic.tsx (toast-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Toast } from "@ui-kit/solid";
-import type { ToastMessage } from "@ui-kit/core";
+import { Toast } from "@bevelo/solid";
+import type { ToastMessage } from "@bevelo/core";
 
 /** The host owns the list; the component removes each message on its timer. */
 export function Example() {

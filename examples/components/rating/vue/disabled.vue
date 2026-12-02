@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/rating/react/disabled.tsx (rating-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Rating } from "@ui-kit/vue";
+  import { Rating } from "@bevelo/vue";
 </script>
 
 <template>

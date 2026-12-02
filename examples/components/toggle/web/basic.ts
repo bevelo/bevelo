@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/toggle";
+import "@bevelo/web/elements/toggle";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/toast/react/position.tsx (toast-position): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Toast } from "@ui-kit/svelte";
-  import type { ToastMessage, ToastPosition } from "@ui-kit/core";
+  import { Toast } from "@bevelo/svelte";
+  import type { ToastMessage, ToastPosition } from "@bevelo/core";
 
   let position = $state<ToastPosition>("top-center");
   let messages = $state<ToastMessage[]>([

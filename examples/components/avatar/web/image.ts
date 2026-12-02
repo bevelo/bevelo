@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/avatar";
+import "@bevelo/web/elements/avatar";
 
 export function mount(root: HTMLElement) {
   root.innerHTML =

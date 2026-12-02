@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/checkbox-group/react/basic.tsx (checkbox-group-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { CheckboxGroup } from "@ui-kit/solid";
-import type { CheckboxGroupItem } from "@ui-kit/core";
+import { CheckboxGroup } from "@bevelo/solid";
+import type { CheckboxGroupItem } from "@bevelo/core";
 
 const permissions: readonly CheckboxGroupItem[] = [
   { id: "read", label: "Read", description: "See the project and its history" },

@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/checkbox-group/react/custom.tsx (checkbox-group-custom): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { icon } from "@ui-kit/icons";
-import { CheckboxGroup } from "@ui-kit/solid";
+import { icon } from "@bevelo/icons";
+import { CheckboxGroup } from "@bevelo/solid";
 
 const items = [
   { id: "read", label: "Read", icon: [icon("eye")] },

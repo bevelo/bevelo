@@ -1,5 +1,5 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
-import { useAnimate } from "@ui-kit/react/compat"
+import { useAnimate } from "@bevelo/react/compat"
 
 export const App = () => {
     const [scope, animate] = useAnimate()

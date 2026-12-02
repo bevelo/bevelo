@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/avatar/react/image.tsx (avatar-image): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Avatar } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Avatar } from "@bevelo/solid";
 
 // An inline SVG so the example does not depend on the network or on a file.
 const portrait =

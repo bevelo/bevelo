@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/number-input/react/formatted.tsx (number-input-formatted): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { NumberInput } from "@ui-kit/solid";
+import { NumberInput } from "@bevelo/solid";
 
 function format(amount: number): string {
   return "GBP " + amount.toFixed(2);

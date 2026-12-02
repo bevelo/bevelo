@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/switch/react/custom-mark.tsx (switch-custom-mark): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { Switch } from "@ui-kit/vue";
+  import { icon } from "@bevelo/icons";
+  import { Switch } from "@bevelo/vue";
 
   function stateMark(name: "sun" | "moon", state: "on" | "off") {
     const base = icon(name);

@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/input";
+import "@bevelo/web/elements/input";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

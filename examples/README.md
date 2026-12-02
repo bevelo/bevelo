@@ -51,7 +51,7 @@ see, and the two would drift the first time someone edits one of them.
 
 ## Generating
 
-    cd /Users/milo/work/ui-next
+    # from the repository root
     node examples/scripts/split.mjs
 
 The script reads every module in `src/components` with the TypeScript parser
@@ -69,7 +69,7 @@ The adapters are real, so the reference layout gets its other three trees:
 `components/<name>/vue/<variant>.vue`, `.../solid/<variant>.tsx` and
 `.../svelte/<variant>.svelte`. A port is **not** a reference to the React file
 the way the `react/` tree is one: it is a small component written in that
-framework, using `@ui-kit/vue`, `@ui-kit/solid` or `@ui-kit/svelte`, with the
+framework, using `@bevelo/vue`, `@bevelo/solid` or `@bevelo/svelte`, with the
 same props and the same visible behaviour as the React variant it mirrors.
 
 The curated set is fifteen components — button, input, checkbox, radio, switch,
@@ -77,7 +77,7 @@ slider, select, tabs, dialog, menu, table, toast, tooltip, progress, avatar — 
 for table and avatar the port is the variant the docs show (the sortable table and
 the picture with a name) because neither has a `basic` variant. That is 45 files.
 
-    cd /Users/milo/work/ui-next
+    # from the repository root
     node examples/scripts/generate-framework-examples.mjs
 
 The script is the template table: it reads each React variant file to learn the
@@ -100,7 +100,7 @@ line-for-line translation:
 
 The typecheck is split along the same line. `tsconfig.json` is a React program,
 so its roots are `components/*/react`; the Solid ports are checked by
-`tsconfig.frameworks.json` (`pnpm --filter @ui-kit/examples typecheck:framework`),
+`tsconfig.frameworks.json` (`pnpm --filter @bevelo/examples typecheck:framework`),
 and all three trees are compiled and mounted by
 `packages/{vue,solid,svelte}/test/examples.test.ts` through each adapter's own
 build plugin.
@@ -117,7 +117,7 @@ The look itself lives one level up: `styles/` is the ported reference layer —
 `tokens.css` maps the reference's variable names onto the kit's `--ui-*`
 tokens, and `base.css` plus `components/*.css` are the whole component
 stylesheet for examples, scoped to `[data-example]` and the layer root.
-`@ui-kit/styles` ships tokens only, so this layer is not a second opinion
+`@bevelo/styles` ships tokens only, so this layer is not a second opinion
 on top of a shipped look; it is the only one an example gets.
 
 ## Writing a new variant
@@ -125,7 +125,7 @@ on top of a shipped look; it is the only one an example gets.
 1. Add it to `examples/src/components/<name>.tsx` following
    [EXAMPLES-GUIDE.md](./EXAMPLES-GUIDE.md).
 2. Run `node examples/scripts/split.mjs`.
-3. Verify with `pnpm --filter @ui-kit/examples typecheck` at the repo root.
+3. Verify with `pnpm --filter @bevelo/examples typecheck` at the repo root.
    The typecheck includes the generated tree, so a reference file that names a
    variant the module does not declare fails there.
 
@@ -138,4 +138,4 @@ on top of a shipped look; it is the only one an example gets.
   `mount(host)` and clear the host on teardown.
 
 - `shortcuts/react.ts` — the reference's two shortcuts examples, adapted to
-  `@ui-kit/shortcuts` (no hooks there; an instance in an effect).
+  `@bevelo/shortcuts` (no hooks there; an instance in an effect).

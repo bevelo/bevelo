@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/otp-input/react/alphanumeric.tsx (otp-input-alphanumeric): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { OtpInput } from "@ui-kit/svelte";
+  import { OtpInput } from "@bevelo/svelte";
 
   let code = $state("");
 

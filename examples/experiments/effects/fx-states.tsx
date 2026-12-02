@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { Progress, Skeleton, Spinner, Toast } from "@ui-kit/react";
+import { Progress, Skeleton, Spinner, Toast } from "@bevelo/react";
 import { pointInTriangle } from "./helpers";
 import type { Experiment } from "../types";
 

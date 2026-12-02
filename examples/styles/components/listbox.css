@@ -1,5 +1,4 @@
-/* adapted: --shadow-1 -> --shadow-card (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1); [data-highlighted] -> [data-active] (3). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="listbox"] {
     display: flex;
     flex-direction: column;
@@ -10,7 +9,7 @@
     padding: 5px;
     border-radius: var(--radius-surface);
     background: var(--surface-1);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-1);
     color: var(--ink);
     font-size: var(--text-md);
 
@@ -23,7 +22,7 @@
       color: var(--line-disabled);
     }
 
-    [data-slot="field"]>& {
+    [data-slot="field"] > & {
       width: 100%;
     }
   }
@@ -38,7 +37,7 @@
       background: color-mix(in oklab, var(--ink) 8%, transparent);
     }
 
-    &[data-active] {
+    &[data-highlighted] {
       box-shadow: inset 0 0 0 1px var(--ink);
 
       &:not([data-selected]) {
@@ -59,16 +58,16 @@
       outline-offset: -3px;
     }
 
-    [data-disabled]>&[data-selected] {
+    [data-disabled] > &[data-selected] {
       background: none;
       box-shadow: none;
     }
 
-    &>svg:last-child {
+    & > svg:last-child {
       margin-inline-start: auto;
     }
 
-    &:not([data-selected])>svg:last-child {
+    &:not([data-selected]) > svg:last-child {
       visibility: hidden;
     }
   }
@@ -79,7 +78,7 @@
     display: flex;
     padding: 0;
 
-    &>svg {
+    & > svg {
       width: 14px;
       height: 14px;
     }
@@ -89,7 +88,7 @@
     display: flex;
     color: var(--muted);
 
-    :is([data-active], [data-selected])>& {
+    :is([data-highlighted], [data-selected]) > & {
       color: inherit;
     }
   }
@@ -125,7 +124,7 @@
         color: var(--ink);
       }
 
-      &[data-active]:not([data-selected]) {
+      &[data-highlighted]:not([data-selected]) {
         background: var(--tint);
         box-shadow: none;
         color: var(--ink);
@@ -158,12 +157,12 @@
   }
 
   /* The form's buttons sit under the list, at its end. */
-  :scope[data-example="listbox/form"] :is([data-slot="stack"], .stack) {
+  :scope[data-example="listbox/form"] [data-slot="stack"] {
     align-items: stretch;
     width: 20rem;
     max-width: 100%;
 
-    &>form {
+    & > form {
       justify-content: flex-end;
     }
   }

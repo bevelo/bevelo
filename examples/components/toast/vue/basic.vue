@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/toast/react/basic.tsx (toast-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Toast } from "@ui-kit/vue";
-  import type { ToastMessage } from "@ui-kit/core";
+  import { Toast } from "@bevelo/vue";
+  import type { ToastMessage } from "@bevelo/core";
 
   const messages = ref<ToastMessage[]>([
     {

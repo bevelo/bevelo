@@ -1,4 +1,4 @@
-@scope ([data-example], [data-example]) {
+@scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* A windowed list: the root is the scroller (role=list, data-visible is the
      rendered range), rows are absolutely positioned role=listitem placeholders

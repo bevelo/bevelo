@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/textarea/react/count.tsx (textarea-count): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Textarea } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Textarea } from "@bevelo/solid";
 
 /** showCount reads used / limit; native maxlength caps typing. */
 export function Example() {

@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/textarea/react/autoresize.tsx (textarea-autoresize): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Textarea } from "@ui-kit/svelte";
+  import { Textarea } from "@bevelo/svelte";
 </script>
 
 <div class="stack">

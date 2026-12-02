@@ -1,4 +1,4 @@
-import { Badge } from "@ui-kit/react";
+import { Badge } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { useEffect, useCallback } from "react"
-import { motion, useAnimation } from "@ui-kit/react/compat"
+import { motion, useAnimation } from "@bevelo/react/compat"
 
 /**
  * This is an example of SVGs working without explicitly setting initial

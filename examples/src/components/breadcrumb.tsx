@@ -1,4 +1,4 @@
-import { Breadcrumb } from "@ui-kit/react";
+import { Breadcrumb } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

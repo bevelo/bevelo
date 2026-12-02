@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from "react";
 import { flushSync } from "react-dom";
-import { createFrameLoop } from "@ui-kit/runtime";
-import { createScene } from "@ui-kit/motion";
-import type { Policy, Scene } from "@ui-kit/motion";
+import { createFrameLoop } from "@bevelo/runtime";
+import { createScene } from "@bevelo/motion";
+import type { Policy, Scene } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // A shared morph: two elements carry the same sharedId in one scene, and the arriving one

@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/progress/react/zero.tsx (progress-zero): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Button, Progress } from "@ui-kit/svelte";
+  import { Button, Progress } from "@bevelo/svelte";
 
   let value = $state(0);
 

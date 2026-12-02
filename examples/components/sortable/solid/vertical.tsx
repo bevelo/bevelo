@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/sortable/react/vertical.tsx (sortable-vertical): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Sortable } from "@ui-kit/solid";
-import type { SortableItem } from "@ui-kit/core";
+import { Sortable } from "@bevelo/solid";
+import type { SortableItem } from "@bevelo/core";
 
 const initial: readonly SortableItem[] = [
   { id: "design", label: "Design the empty state" },

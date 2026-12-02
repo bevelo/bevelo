@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/navigation-menu/react/basic.tsx (navigation-menu-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { NavigationMenu } from "@ui-kit/svelte";
-  import type { NavigationMenuItem } from "@ui-kit/core";
+  import { NavigationMenu } from "@bevelo/svelte";
+  import type { NavigationMenuItem } from "@bevelo/core";
 
   const items: readonly NavigationMenuItem[] = [
     {

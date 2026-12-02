@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/progress/react/range.tsx (progress-range): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Progress } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Progress } from "@bevelo/solid";
 
 /** valueText replaces the percentage for both the announcement and the print. */
 export function Example() {

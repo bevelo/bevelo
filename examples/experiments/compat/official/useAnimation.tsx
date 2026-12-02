@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { useEffect } from "react";
-import { motion, useAnimation, useMotionValue } from "@ui-kit/react/compat"
+import { motion, useAnimation, useMotionValue } from "@bevelo/react/compat"
 
 /**
  * An example of firing an animation onMount using the useAnimation hook

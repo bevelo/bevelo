@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/password-input/react/disabled.tsx (password-input-disabled): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { PasswordInput } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { PasswordInput } from "@bevelo/solid";
 
 /** disabled: no typing, no reveal, the toggle leaves the tab order. */
 export function Example() {

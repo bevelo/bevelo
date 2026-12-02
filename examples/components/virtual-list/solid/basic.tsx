@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/virtual-list/react/basic.tsx (virtual-list-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { VirtualList } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { VirtualList } from "@bevelo/solid";
 
 /** The scroller renders a window of 1000 rows; renderRow fills the visible ones. */
 export function Example() {

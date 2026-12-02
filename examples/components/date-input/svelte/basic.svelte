@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/date-input/react/basic.tsx (date-input-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { DateInput } from "@ui-kit/svelte";
+  import { DateInput } from "@bevelo/svelte";
 
   interface Day {
     year: number;

@@ -3,9 +3,9 @@
 // The engine calls `draw` once per element and never chooses between renderers, because choosing would
 // need a `type` field on the element. The selection outline is not here: the session paints it.
 
-import { connectorRoute, decodeStroke, drawConnector, drawConnectorLabel, drawEllipse, drawLine, drawRect, drawStroke, drawText, drawTextBlock, hasPressure, placedGeometry } from "@ui-kit/canvas";
-import type { CanvasCamera, CanvasDocument, CanvasRenderer, InkPoint } from "@ui-kit/canvas";
-import type { Point, Rect } from "@ui-kit/core";
+import { connectorRoute, decodeStroke, drawConnector, drawConnectorLabel, drawEllipse, drawLine, drawRect, drawStroke, drawText, drawTextBlock, hasPressure, placedGeometry } from "@bevelo/canvas";
+import type { CanvasCamera, CanvasDocument, CanvasRenderer, InkPoint } from "@bevelo/canvas";
+import type { Point, Rect } from "@bevelo/core";
 import type { BoardHost } from "./use-board-session";
 import { BOARD_SHADOW, inset, isConnectorElement, SHADOW_SPILL, type BoardElement } from "./board-model";
 

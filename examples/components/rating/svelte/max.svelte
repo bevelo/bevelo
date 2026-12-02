@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/rating/react/max.tsx (rating-max): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Rating } from "@ui-kit/svelte";
+  import { Rating } from "@bevelo/svelte";
 
   let value = $state(7);
 

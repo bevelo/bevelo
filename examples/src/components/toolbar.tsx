@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Toolbar } from "@ui-kit/react";
-import type { ToolbarItem } from "@ui-kit/core";
+import { Toolbar } from "@bevelo/react";
+import type { ToolbarItem } from "@bevelo/core";
 import type { ComponentDoc } from "../types";
 
 const clipboard: readonly ToolbarItem[] = [

@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/select/react/disabled.tsx (select-disabled): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Select } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Select } from "@bevelo/solid";
 
 const sizes = [
   { value: "small", label: "Small" },

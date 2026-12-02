@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { createFrameLoop, createPointerTracker } from "@ui-kit/runtime";
-import { createStage, inertiaSegment } from "@ui-kit/motion";
-import type { InertiaPolicy, Policy } from "@ui-kit/motion";
+import { createFrameLoop, createPointerTracker } from "@bevelo/runtime";
+import { createStage, inertiaSegment } from "@bevelo/motion";
+import type { InertiaPolicy, Policy } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Drag as a motion primitive, not a drag-and-drop system: the pointer tracker is the
 // input, and the card's position is two tracks on a stage. There is no drop target and no
-// plan here — that is @ui-kit/dnd — only the part every drag starts with: a value that
+// plan here — that is @bevelo/dnd — only the part every drag starts with: a value that
 // follows a pointer under constraints, and a release that keeps its momentum.
 //
 // The interesting part is the hand-off. A drag writes the tracks with jump() — the pointer

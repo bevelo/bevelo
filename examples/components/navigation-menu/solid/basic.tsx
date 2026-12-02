@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/navigation-menu/react/basic.tsx (navigation-menu-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { NavigationMenu } from "@ui-kit/solid";
-import type { NavigationMenuItem } from "@ui-kit/core";
+import { NavigationMenu } from "@bevelo/solid";
+import type { NavigationMenuItem } from "@bevelo/core";
 
 const items: readonly NavigationMenuItem[] = [
   {

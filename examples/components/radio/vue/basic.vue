@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/radio/react/basic.tsx (radio-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Radio } from "@ui-kit/vue";
+  import { Radio } from "@bevelo/vue";
 
   const log = ref("Standard is selected at the start");
   const plans = [

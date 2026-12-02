@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/meter";
+import "@bevelo/web/elements/meter";
 
 export function mount(root: HTMLElement) {
   root.innerHTML =

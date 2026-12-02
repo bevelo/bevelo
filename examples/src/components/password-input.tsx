@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, PasswordInput } from "@ui-kit/react";
+import { Button, PasswordInput } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

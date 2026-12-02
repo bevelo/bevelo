@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/tabs/react/controlled.tsx (tabs-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Tabs } from "@ui-kit/solid";
+import { Tabs } from "@bevelo/solid";
 
 const items = [
   { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Four unread messages."] }] },

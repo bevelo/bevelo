@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Waterfall } from "@ui-kit/react";
-import type { Child } from "@ui-kit/core";
-import type { WaterfallItem } from "@ui-kit/core/waterfall";
+import { Waterfall } from "@bevelo/react";
+import type { Child } from "@bevelo/core";
+import type { WaterfallItem } from "@bevelo/core/waterfall";
 import type { ComponentDoc } from "../types";
 
 /**

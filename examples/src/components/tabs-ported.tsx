@@ -4,7 +4,7 @@
 // one change: the import path. The tree, the part names, the values and the copy
 // are the reference's.
 
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-kit/react/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@bevelo/react/tabs";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

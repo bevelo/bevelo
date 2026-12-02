@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/dialog/react/basic.tsx (dialog-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Dialog } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Dialog } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const body: Child[] = [
     { tag: "p", children: ["A dialog is a real modal: the page behind it is inert."] },

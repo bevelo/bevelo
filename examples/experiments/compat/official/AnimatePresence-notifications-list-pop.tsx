@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { forwardRef, useState } from "react";
-import { motion, AnimatePresence } from "@ui-kit/react/compat"
+import { motion, AnimatePresence } from "@bevelo/react/compat"
 
 const Notification = forwardRef(function (
     { id, notifications, setNotifications, style },

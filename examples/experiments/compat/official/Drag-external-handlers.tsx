@@ -6,7 +6,7 @@ import {
     useMotionValue,
     useMotionTemplate,
     useTransform,
-} from "@ui-kit/react/compat"
+} from "@bevelo/react/compat"
 
 const parent = {
     background: "rgba(255,255,255,0.2)",

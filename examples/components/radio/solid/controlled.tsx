@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/radio/react/controlled.tsx (radio-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Button, Radio } from "@ui-kit/solid";
+import { Button, Radio } from "@bevelo/solid";
 
 const plans = [
   { value: "free", label: "Free" },

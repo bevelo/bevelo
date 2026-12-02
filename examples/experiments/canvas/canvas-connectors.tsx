@@ -1,6 +1,6 @@
 import type { JSX } from "react";
-import { connectorBounds, connectorGeometry, connectorRoute } from "@ui-kit/canvas";
-import type { ConnectorAnchor, ConnectorArrow, ConnectorRouting } from "@ui-kit/canvas";
+import { connectorBounds, connectorGeometry, connectorRoute } from "@bevelo/canvas";
+import type { ConnectorAnchor, ConnectorArrow, ConnectorRouting } from "@bevelo/canvas";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
 import { boardRenderer } from "./support/board-paint";

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/virtual-list/react/empty.tsx (virtual-list-empty): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { onMounted, onUnmounted, ref } from "vue";
-  import { VirtualList } from "@ui-kit/vue";
+  import { VirtualList } from "@bevelo/vue";
 
   const wrap = ref<HTMLElement | null>(null);
   const windowText = ref("");

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { TimeInput } from "@ui-kit/react";
-import type { TimeValue } from "@ui-kit/core";
+import { TimeInput } from "@bevelo/react";
+import type { TimeValue } from "@bevelo/core";
 import type { ComponentDoc } from "../types";
 
 const format = (value: TimeValue | undefined): string => {

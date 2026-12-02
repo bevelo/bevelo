@@ -1,4 +1,4 @@
-import { Input, Label } from "@ui-kit/react";
+import { Input, Label } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

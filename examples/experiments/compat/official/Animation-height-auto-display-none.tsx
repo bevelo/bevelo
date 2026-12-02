@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { useState } from "react"
-import { mix, motion } from "@ui-kit/react/compat"
+import { mix, motion } from "@bevelo/react/compat"
 
 /**
  * This is an example of animating height: auto from a component that was display: none

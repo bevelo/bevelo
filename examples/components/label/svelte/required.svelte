@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/label/react/required.tsx (label-required): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Input, Label } from "@ui-kit/svelte";
+  import { Input, Label } from "@bevelo/svelte";
 </script>
 
 <div class="stack">

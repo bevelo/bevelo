@@ -1,4 +1,4 @@
-@scope ([data-example], [data-example]) {
+@scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* The table family — table[role=table|grid|treegrid] with data-selection and
      data-empty, thead[data-sticky], th[data-column|data-kind|data-align|

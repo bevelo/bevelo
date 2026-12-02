@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { createFrameLoop } from "@ui-kit/runtime";
-import { createSvgStage } from "@ui-kit/motion";
-import type { Policy, Stage, Track } from "@ui-kit/motion";
+import { createFrameLoop } from "@bevelo/runtime";
+import { createSvgStage } from "@bevelo/motion";
+import type { Policy, Stage, Track } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // An SVG stage is the same track/segment/policy machinery bound to a different sink: the

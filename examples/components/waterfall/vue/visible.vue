@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/waterfall/react/visible.tsx (waterfall-visible): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Waterfall } from "@ui-kit/vue";
-  import type { Child, WaterfallItem } from "@ui-kit/core";
+  import { Waterfall } from "@bevelo/vue";
+  import type { Child, WaterfallItem } from "@bevelo/core";
 
   const archive: WaterfallItem[] = Array.from({ length: 12 }, (_, index) => ({
     id: "note-" + String(index + 1),

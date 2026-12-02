@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/drawer/react/right.tsx (drawer-right): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Drawer } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Drawer } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 /** Controlled: the host owns open, and the body's own button asks to close. */
 export function Example() {

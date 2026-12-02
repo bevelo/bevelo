@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/time-input/react/states.tsx (time-input-states): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { TimeInput } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { TimeInput } from "@bevelo/solid";
 
 /** disabled leaves the tab order; readOnly stays focusable but refuses writes. */
 export function Example() {

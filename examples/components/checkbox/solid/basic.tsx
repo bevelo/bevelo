@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/checkbox/react/basic.tsx (checkbox-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Checkbox } from "@ui-kit/solid";
+import { Checkbox } from "@bevelo/solid";
 
 /** Uncontrolled: defaultChecked starts it, the callback reports what it became. */
 export function Example() {

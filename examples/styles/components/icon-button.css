@@ -1,4 +1,4 @@
-@scope ([data-example], [data-example]) {
+@scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* A button that is only a mark. The wrapper is chrome-free — the hosted
      button inside keeps its own slot, size and variant and already reads as a

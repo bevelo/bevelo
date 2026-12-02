@@ -1,6 +1,6 @@
-import { createAttributePreference } from "@ui-kit/core";
-import { SegmentedControl } from "@ui-kit/react";
-import { Preferences, usePreference } from "@ui-kit/react/preferences";
+import { createAttributePreference } from "@bevelo/core";
+import { SegmentedControl } from "@bevelo/react";
+import { Preferences, usePreference } from "@bevelo/react/preferences";
 import type { ComponentDoc } from "../types";
 
 const view = createAttributePreference({

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/accordion/react/controlled.tsx (accordion-controlled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Accordion } from "@ui-kit/vue";
+  import { Accordion } from "@bevelo/vue";
 
   const open = ref<string[]>(["returns"]);
   const items = [

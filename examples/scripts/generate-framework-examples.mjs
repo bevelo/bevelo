@@ -21,8 +21,8 @@
 //      file it wrote for a variant that is no longer curated is removed. Running
 //      it twice prints "0 written" the second time.
 //
-// The ports use the framework adapters (@ui-kit/vue, @ui-kit/solid,
-// @ui-kit/svelte), keep the React variant props and visible behaviour, and stay
+// The ports use the framework adapters (@bevelo/vue, @bevelo/solid,
+// @bevelo/svelte), keep the React variant props and visible behaviour, and stay
 // small enough to read beside the React file. Two kinds of React variant can only
 // be ported approximately, because no adapter exposes the instance api that React
 // reaches through a ref (api.show(), api.open()):
@@ -276,7 +276,7 @@ function headerFor(framework, reactPath, id) {
     "",
     "The " + framework.id.charAt(0).toUpperCase() + framework.id.slice(1) +
       " port of " + reactPath + " (" + id + "): the same",
-    "props and visible behaviour, using @ui-kit/" + framework.id + ".",
+    "props and visible behaviour, using @bevelo/" + framework.id + ".",
   ];
   if (framework.extension === ".tsx") {
     return lines.map((line) => (line === "" ? "//" : "// " + line)).join("\n") + "\n";
@@ -290,7 +290,7 @@ const TEMPLATES = {};
 TEMPLATES["button/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 
   const log = ref("nothing pressed yet");
 
@@ -309,7 +309,7 @@ TEMPLATES["button/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** The React variant log line, driven by the press details instead of a ref. */
 export function Example() {
@@ -325,7 +325,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button } from "@ui-kit/svelte";
+  import { Button } from "@bevelo/svelte";
 
   let log = $state("nothing pressed yet");
 
@@ -347,7 +347,7 @@ TEMPLATES["button/disabled"] = {
   // disabled leaves the tab order; focusableWhenDisabled keeps it with
   // aria-disabled so a keyboard user can reach the reason.
   vue: `<script setup lang="ts">
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 </script>
 
 <template>
@@ -357,7 +357,7 @@ TEMPLATES["button/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { Button } from "@ui-kit/solid";
+  solid: `import { Button } from "@bevelo/solid";
 
 /** The first leaves the tab order; the second stays reachable, aria-disabled. */
 export function Example() {
@@ -370,7 +370,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button } from "@ui-kit/svelte";
+  import { Button } from "@bevelo/svelte";
 </script>
 
 <div class="row">
@@ -384,7 +384,7 @@ TEMPLATES["button/pending"] = {
   // A promise from onPress holds the busy state; presses meanwhile are ignored.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 
   const saved = ref(0);
 
@@ -404,7 +404,7 @@ TEMPLATES["button/pending"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** The promise keeps the button busy; every press meanwhile is ignored. */
 export function Example() {
@@ -424,7 +424,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button } from "@ui-kit/svelte";
+  import { Button } from "@bevelo/svelte";
 
   let saved = $state(0);
 
@@ -447,7 +447,7 @@ TEMPLATES["button/children"] = {
   // children is the content slot: a description object plus a string, the same
   // Child[] every adapter accepts — no JSX required.
   vue: `<script setup lang="ts">
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 
   const content = [{ tag: "strong", children: ["Publish"] }, " all changes"];
 </script>
@@ -458,7 +458,7 @@ TEMPLATES["button/children"] = {
   </div>
 </template>
 `,
-  solid: `import { Button } from "@ui-kit/solid";
+  solid: `import { Button } from "@bevelo/solid";
 
 /** children replaces label: a description object and a string child. */
 export function Example() {
@@ -471,7 +471,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button } from "@ui-kit/svelte";
+  import { Button } from "@bevelo/svelte";
 
   const content = [{ tag: "strong", children: ["Publish"] }, " all changes"];
 </script>
@@ -483,12 +483,12 @@ export function Example() {
 };
 
 TEMPLATES["button/icon"] = {
-  // The icon is the same description @ui-kit/icons ships everywhere; mixed
+  // The icon is the same description @bevelo/icons ships everywhere; mixed
   // with a string child it still names the button when there is no label.
   vue: `<script setup lang="ts">
-  import { icon } from "@ui-kit/icons";
+  import { icon } from "@bevelo/icons";
   import { ref } from "vue";
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 
   const log = ref("idle");
 
@@ -509,9 +509,9 @@ TEMPLATES["button/icon"] = {
   </div>
 </template>
 `,
-  solid: `import { icon } from "@ui-kit/icons";
+  solid: `import { icon } from "@bevelo/icons";
 import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** children mixes icon descriptions and text; the text still names the button. */
 export function Example() {
@@ -526,8 +526,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { Button } from "@ui-kit/svelte";
+  import { icon } from "@bevelo/icons";
+  import { Button } from "@bevelo/svelte";
 
   let log = $state("idle");
 </script>
@@ -543,7 +543,7 @@ export function Example() {
 TEMPLATES["input/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Input } from "@ui-kit/vue";
+  import { Input } from "@bevelo/vue";
 
   const log = ref("nothing typed yet");
 
@@ -571,7 +571,7 @@ TEMPLATES["input/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Input } from "@ui-kit/solid";
+import { Input } from "@bevelo/solid";
 
 /** Uncontrolled: the input owns its value, the host only reads the reports. */
 export function Example() {
@@ -592,7 +592,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Input } from "@ui-kit/svelte";
+  import { Input } from "@bevelo/svelte";
 
   let log = $state("nothing typed yet");
 
@@ -624,7 +624,7 @@ TEMPLATES["input/controlled"] = {
   // refusal — the prop is the truth and a rejected keystroke snaps back.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Input } from "@ui-kit/vue";
+  import { Input } from "@bevelo/vue";
 
   const value = ref("42");
 
@@ -643,7 +643,7 @@ TEMPLATES["input/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Input } from "@ui-kit/solid";
+import { Input } from "@bevelo/solid";
 
 /** Controlled, digits only: anything else is reported, refused and rewritten. */
 export function Example() {
@@ -666,7 +666,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Input } from "@ui-kit/svelte";
+  import { Input } from "@bevelo/svelte";
 
   let value = $state("42");
 
@@ -687,7 +687,7 @@ export function Example() {
 TEMPLATES["input/clearable"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Input } from "@ui-kit/vue";
+  import { Input } from "@bevelo/vue";
 
   const log = ref("nothing cleared yet");
 
@@ -714,7 +714,7 @@ TEMPLATES["input/clearable"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Input } from "@ui-kit/solid";
+import { Input } from "@bevelo/solid";
 
 /** clearable: the button and Escape share the clear path and its report. */
 export function Example() {
@@ -734,7 +734,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Input } from "@ui-kit/svelte";
+  import { Input } from "@bevelo/svelte";
 
   let log = $state("nothing cleared yet");
 
@@ -765,7 +765,7 @@ TEMPLATES["input/clearable-toggled"] = {
   // the wrapper root never swaps, so the caret survives the toggle.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Input } from "@ui-kit/vue";
+  import { Input } from "@bevelo/vue";
 
   const clearable = ref(false);
   const log = ref("nothing cleared yet");
@@ -796,7 +796,7 @@ TEMPLATES["input/clearable-toggled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Input } from "@ui-kit/solid";
+import { Input } from "@bevelo/solid";
 
 /** clearable switched on after mount: same root, same caret, new button. */
 export function Example() {
@@ -822,7 +822,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Input } from "@ui-kit/svelte";
+  import { Input } from "@bevelo/svelte";
 
   let clearable = $state(false);
   let log = $state("nothing cleared yet");
@@ -859,7 +859,7 @@ TEMPLATES["input/invalid"] = {
   // describedBy, and the error text is the host's own element.
   vue: `<script setup lang="ts">
   import { computed, ref } from "vue";
-  import { Input } from "@ui-kit/vue";
+  import { Input } from "@bevelo/vue";
 
   const value = ref("not-an-address");
   const invalid = computed(() => !value.value.includes("@"));
@@ -885,7 +885,7 @@ TEMPLATES["input/invalid"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Input } from "@ui-kit/solid";
+import { Input } from "@bevelo/solid";
 
 /** invalid mirrors aria-invalid; describedBy points at the host's message. */
 export function Example() {
@@ -913,7 +913,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Input } from "@ui-kit/svelte";
+  import { Input } from "@bevelo/svelte";
 
   let value = $state("not-an-address");
   const invalid = $derived(!value.includes("@"));
@@ -944,7 +944,7 @@ export function Example() {
 TEMPLATES["checkbox/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Checkbox } from "@ui-kit/vue";
+  import { Checkbox } from "@bevelo/vue";
 
   const last = ref("checked");
 
@@ -965,7 +965,7 @@ TEMPLATES["checkbox/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Checkbox } from "@ui-kit/solid";
+import { Checkbox } from "@bevelo/solid";
 
 /** Uncontrolled: defaultChecked starts it, the callback reports what it became. */
 export function Example() {
@@ -983,7 +983,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Checkbox } from "@ui-kit/svelte";
+  import { Checkbox } from "@bevelo/svelte";
 
   let last = $state("checked");
 
@@ -1004,7 +1004,7 @@ TEMPLATES["checkbox/controlled"] = {
   // writes the value back.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Checkbox } from "@ui-kit/vue";
+  import { Checkbox } from "@bevelo/vue";
 
   const accepted = ref(false);
 </script>
@@ -1017,7 +1017,7 @@ TEMPLATES["checkbox/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Checkbox } from "@ui-kit/solid";
+import { Checkbox } from "@bevelo/solid";
 
 /** Controlled: the prop is the value; the report only asks for the next one. */
 export function Example() {
@@ -1031,7 +1031,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Checkbox } from "@ui-kit/svelte";
+  import { Checkbox } from "@bevelo/svelte";
 
   let accepted = $state(false);
 
@@ -1052,7 +1052,7 @@ TEMPLATES["checkbox/indeterminate"] = {
   // report replaces the whole selection, each child's report edits one entry.
   vue: `<script setup lang="ts">
   import { computed, ref } from "vue";
-  import { Checkbox } from "@ui-kit/vue";
+  import { Checkbox } from "@bevelo/vue";
 
   const permissions = ["Read", "Write", "Admin"];
   const selected = ref(["Read"]);
@@ -1092,7 +1092,7 @@ TEMPLATES["checkbox/indeterminate"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Checkbox } from "@ui-kit/solid";
+import { Checkbox } from "@bevelo/solid";
 
 const permissions = ["Read", "Write", "Admin"] as const;
 
@@ -1130,7 +1130,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Checkbox } from "@ui-kit/svelte";
+  import { Checkbox } from "@bevelo/svelte";
 
   const permissions = ["Read", "Write", "Admin"];
   let selected = $state(["Read"]);
@@ -1171,7 +1171,7 @@ export function Example() {
 
 TEMPLATES["checkbox/disabled"] = {
   vue: `<script setup lang="ts">
-  import { Checkbox } from "@ui-kit/vue";
+  import { Checkbox } from "@bevelo/vue";
 </script>
 
 <template>
@@ -1181,7 +1181,7 @@ TEMPLATES["checkbox/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { Checkbox } from "@ui-kit/solid";
+  solid: `import { Checkbox } from "@bevelo/solid";
 
 /** A checked disabled box keeps its state; both leave the tab order. */
 export function Example() {
@@ -1194,7 +1194,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Checkbox } from "@ui-kit/svelte";
+  import { Checkbox } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -1209,7 +1209,7 @@ TEMPLATES["checkbox/button-shape"] = {
   // swallowed, and a disabled one carries aria-disabled, not the attribute.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Checkbox } from "@ui-kit/vue";
+  import { Checkbox } from "@bevelo/vue";
 
   const pinned = ref(false);
 </script>
@@ -1223,7 +1223,7 @@ TEMPLATES["checkbox/button-shape"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Checkbox } from "@ui-kit/solid";
+import { Checkbox } from "@bevelo/solid";
 
 /** renderAsButton: role=checkbox on a real button; Enter never activates. */
 export function Example() {
@@ -1238,7 +1238,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Checkbox } from "@ui-kit/svelte";
+  import { Checkbox } from "@bevelo/svelte";
 
   let pinned = $state(false);
 </script>
@@ -1255,9 +1255,9 @@ TEMPLATES["checkbox/custom-mark"] = {
   // indicator replaces the tick with the host's star; the mark stays
   // aria-hidden, so the label plus state is all a reader hears.
   vue: `<script setup lang="ts">
-  import { icon } from "@ui-kit/icons";
+  import { icon } from "@bevelo/icons";
   import { ref } from "vue";
-  import { Checkbox } from "@ui-kit/vue";
+  import { Checkbox } from "@bevelo/vue";
 
   const watched = ref(false);
   const mark = [icon("star")];
@@ -1280,9 +1280,9 @@ TEMPLATES["checkbox/custom-mark"] = {
   </div>
 </template>
 `,
-  solid: `import { icon } from "@ui-kit/icons";
+  solid: `import { icon } from "@bevelo/icons";
 import { createSignal } from "solid-js";
-import { Checkbox } from "@ui-kit/solid";
+import { Checkbox } from "@bevelo/solid";
 
 /** indicator replaces the tick; the star is aria-hidden decoration. */
 export function Example() {
@@ -1307,8 +1307,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { Checkbox } from "@ui-kit/svelte";
+  import { icon } from "@bevelo/icons";
+  import { Checkbox } from "@bevelo/svelte";
 
   let watched = $state(false);
   const mark = [icon("star")];
@@ -1334,7 +1334,7 @@ export function Example() {
 TEMPLATES["radio/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Radio } from "@ui-kit/vue";
+  import { Radio } from "@bevelo/vue";
 
   const log = ref("Standard is selected at the start");
   const plans = [
@@ -1356,7 +1356,7 @@ TEMPLATES["radio/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Radio } from "@ui-kit/solid";
+import { Radio } from "@bevelo/solid";
 
 const plans = [
   { value: "free", label: "Free" },
@@ -1381,7 +1381,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Radio } from "@ui-kit/svelte";
+  import { Radio } from "@bevelo/svelte";
 
   const plans = [
     { value: "free", label: "Free" },
@@ -1408,7 +1408,7 @@ TEMPLATES["radio/controlled"] = {
   // checked the group still has exactly one tab stop on the first radio.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Button, Radio } from "@ui-kit/vue";
+  import { Button, Radio } from "@bevelo/vue";
 
   const value = ref("free");
   const plans = [
@@ -1437,7 +1437,7 @@ TEMPLATES["radio/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Button, Radio } from "@ui-kit/solid";
+import { Button, Radio } from "@bevelo/solid";
 
 const plans = [
   { value: "free", label: "Free" },
@@ -1460,7 +1460,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button, Radio } from "@ui-kit/svelte";
+  import { Button, Radio } from "@bevelo/svelte";
 
   let value = $state("free");
 
@@ -1490,7 +1490,7 @@ TEMPLATES["radio/horizontal"] = {
   // up and down are ignored.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Radio } from "@ui-kit/vue";
+  import { Radio } from "@bevelo/vue";
 
   const value = ref("m");
   const sizes = [
@@ -1519,7 +1519,7 @@ TEMPLATES["radio/horizontal"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Radio } from "@ui-kit/solid";
+import { Radio } from "@bevelo/solid";
 
 const sizes = [
   { value: "s", label: "Small" },
@@ -1546,7 +1546,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Radio } from "@ui-kit/svelte";
+  import { Radio } from "@bevelo/svelte";
 
   let value = $state("m");
 
@@ -1579,7 +1579,7 @@ TEMPLATES["radio/disabled"] = {
   // An item-level disabled radio is skipped by movement and clicks; a
   // group-level disabled marks the whole radiogroup aria-disabled.
   vue: `<script setup lang="ts">
-  import { Radio } from "@ui-kit/vue";
+  import { Radio } from "@bevelo/vue";
 </script>
 
 <template>
@@ -1609,7 +1609,7 @@ TEMPLATES["radio/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { Radio } from "@ui-kit/solid";
+  solid: `import { Radio } from "@bevelo/solid";
 
 const delivery = [
   { value: "standard", label: "Standard, 3 to 5 days" },
@@ -1636,7 +1636,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Radio } from "@ui-kit/svelte";
+  import { Radio } from "@bevelo/svelte";
 
   const delivery = [
     { value: "standard", label: "Standard, 3 to 5 days" },
@@ -1665,7 +1665,7 @@ TEMPLATES["radio/rtl"] = {
   // the first radio sits on the right.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Radio } from "@ui-kit/vue";
+  import { Radio } from "@bevelo/vue";
 
   const value = ref("standard");
   const plans = [
@@ -1693,7 +1693,7 @@ TEMPLATES["radio/rtl"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Radio } from "@ui-kit/solid";
+import { Radio } from "@bevelo/solid";
 
 const plans = [
   { value: "free", label: "Free" },
@@ -1719,7 +1719,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Radio } from "@ui-kit/svelte";
+  import { Radio } from "@bevelo/svelte";
 
   let value = $state("standard");
 
@@ -1752,8 +1752,8 @@ TEMPLATES["radio/custom-marks"] = {
   // renders before its label. Both slots are aria-hidden.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { icon } from "@ui-kit/icons";
-  import { Radio } from "@ui-kit/vue";
+  import { icon } from "@bevelo/icons";
+  import { Radio } from "@bevelo/vue";
 
   const value = ref("light");
   const themes = [
@@ -1785,8 +1785,8 @@ TEMPLATES["radio/custom-marks"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { icon } from "@ui-kit/icons";
-import { Radio } from "@ui-kit/solid";
+import { icon } from "@bevelo/icons";
+import { Radio } from "@bevelo/solid";
 
 const themes = [
   { value: "light", label: "Light", icon: [icon("sun")] },
@@ -1816,8 +1816,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { Radio } from "@ui-kit/svelte";
+  import { icon } from "@bevelo/icons";
+  import { Radio } from "@bevelo/svelte";
 
   let value = $state("light");
 
@@ -1852,7 +1852,7 @@ export function Example() {
 TEMPLATES["switch/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Switch } from "@ui-kit/vue";
+  import { Switch } from "@bevelo/vue";
 
   const log = ref("nothing toggled yet");
 
@@ -1869,7 +1869,7 @@ TEMPLATES["switch/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Switch } from "@ui-kit/solid";
+import { Switch } from "@bevelo/solid";
 
 /** Uncontrolled: onCheckedChange reports the state the switch moved to. */
 export function Example() {
@@ -1883,7 +1883,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Switch } from "@ui-kit/svelte";
+  import { Switch } from "@bevelo/svelte";
 
   let log = $state("nothing toggled yet");
 
@@ -1904,7 +1904,7 @@ TEMPLATES["switch/controlled"] = {
   // button below writes the same state from outside the switch.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Switch } from "@ui-kit/vue";
+  import { Switch } from "@bevelo/vue";
 
   const checked = ref(false);
 
@@ -1926,7 +1926,7 @@ TEMPLATES["switch/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Switch } from "@ui-kit/solid";
+import { Switch } from "@bevelo/solid";
 
 /** Controlled: the prop is the value; the host button sets it directly. */
 export function Example() {
@@ -1947,7 +1947,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Switch } from "@ui-kit/svelte";
+  import { Switch } from "@bevelo/svelte";
 
   let checked = $state(false);
 
@@ -1966,7 +1966,7 @@ export function Example() {
 
 TEMPLATES["switch/disabled"] = {
   vue: `<script setup lang="ts">
-  import { Switch } from "@ui-kit/vue";
+  import { Switch } from "@bevelo/vue";
 </script>
 
 <template>
@@ -1979,7 +1979,7 @@ TEMPLATES["switch/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { Switch } from "@ui-kit/solid";
+  solid: `import { Switch } from "@bevelo/solid";
 
 /** disabled keeps aria-disabled and aria-checked but leaves the tab order. */
 export function Example() {
@@ -1995,7 +1995,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Switch } from "@ui-kit/svelte";
+  import { Switch } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -2013,7 +2013,7 @@ TEMPLATES["switch/keyboard"] = {
   // reports, Enter is suppressed before the native click can fire.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Switch } from "@ui-kit/vue";
+  import { Switch } from "@bevelo/vue";
 
   const log = ref("nothing toggled yet");
 
@@ -2031,7 +2031,7 @@ TEMPLATES["switch/keyboard"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Switch } from "@ui-kit/solid";
+import { Switch } from "@bevelo/solid";
 
 /** Space toggles and reports; Enter never reaches the click handler. */
 export function Example() {
@@ -2051,7 +2051,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Switch } from "@ui-kit/svelte";
+  import { Switch } from "@bevelo/svelte";
 
   let log = $state("nothing toggled yet");
 
@@ -2070,10 +2070,10 @@ export function Example() {
 
 TEMPLATES["switch/custom-mark"] = {
   // The React variant's stateMark hands the indicator slot both faces of one
-  // svg set; the ports build the same pair from @ui-kit/icons.
+  // svg set; the ports build the same pair from @bevelo/icons.
   vue: `<script setup lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { Switch } from "@ui-kit/vue";
+  import { icon } from "@bevelo/icons";
+  import { Switch } from "@bevelo/vue";
 
   function stateMark(name: "sun" | "moon", state: "on" | "off") {
     const base = icon(name);
@@ -2096,8 +2096,8 @@ TEMPLATES["switch/custom-mark"] = {
   </div>
 </template>
 `,
-  solid: `import { icon } from "@ui-kit/icons";
-import { Switch } from "@ui-kit/solid";
+  solid: `import { icon } from "@bevelo/icons";
+import { Switch } from "@bevelo/solid";
 
 /** indicator replaces the thumb: sun for off, moon for on, one aria-hidden slot. */
 export function Example() {
@@ -2121,8 +2121,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { Switch } from "@ui-kit/svelte";
+  import { icon } from "@bevelo/icons";
+  import { Switch } from "@bevelo/svelte";
 
   function stateMark(name: "sun" | "moon", state: "on" | "off") {
     const base = icon(name);
@@ -2151,7 +2151,7 @@ TEMPLATES["slider/basic"] = {
   // owns `value` and writes the reported value back.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Slider } from "@ui-kit/vue";
+  import { Slider } from "@bevelo/vue";
 
   const value = ref(30);
 
@@ -2168,7 +2168,7 @@ TEMPLATES["slider/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Slider } from "@ui-kit/solid";
+import { Slider } from "@bevelo/solid";
 
 /** Controlled: the host owns the value and writes each settled report back. */
 export function Example() {
@@ -2182,7 +2182,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Slider } from "@ui-kit/svelte";
+  import { Slider } from "@bevelo/svelte";
 
   let value = $state(30);
 
@@ -2203,7 +2203,7 @@ TEMPLATES["slider/step"] = {
   // React variant's toFixed(1) does.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Slider } from "@ui-kit/vue";
+  import { Slider } from "@bevelo/vue";
 
   const value = ref(0.4);
 
@@ -2227,7 +2227,7 @@ TEMPLATES["slider/step"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Slider } from "@ui-kit/solid";
+import { Slider } from "@bevelo/solid";
 
 /** Controlled, min 0 max 1 step 0.1: every settled value keeps one decimal. */
 export function Example() {
@@ -2248,7 +2248,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Slider } from "@ui-kit/svelte";
+  import { Slider } from "@bevelo/svelte";
 
   let value = $state(0.4);
 
@@ -2266,14 +2266,14 @@ export function Example() {
 
 TEMPLATES["slider/disabled"] = {
   vue: `<script setup lang="ts">
-  import { Slider } from "@ui-kit/vue";
+  import { Slider } from "@bevelo/vue";
 </script>
 
 <template>
   <Slider label="Volume" :default-value="40" :disabled="true" />
 </template>
 `,
-  solid: `import { Slider } from "@ui-kit/solid";
+  solid: `import { Slider } from "@bevelo/solid";
 
 /** disabled keeps the thumb, leaves the tab order and refuses input. */
 export function Example() {
@@ -2281,7 +2281,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Slider } from "@ui-kit/svelte";
+  import { Slider } from "@bevelo/svelte";
 </script>
 
 <Slider label="Volume" defaultValue={40} disabled />
@@ -2293,7 +2293,7 @@ TEMPLATES["slider/rtl"] = {
   // port shows it live instead, inside the same dir="rtl" wrapper.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Slider } from "@ui-kit/vue";
+  import { Slider } from "@bevelo/vue";
 
   const value = ref(30);
 
@@ -2310,7 +2310,7 @@ TEMPLATES["slider/rtl"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Slider } from "@ui-kit/solid";
+import { Slider } from "@bevelo/solid";
 
 /** dir="rtl" swaps the horizontal arrows and counts the drag from the right. */
 export function Example() {
@@ -2324,7 +2324,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Slider } from "@ui-kit/svelte";
+  import { Slider } from "@bevelo/svelte";
 
   let value = $state(30);
 
@@ -2343,7 +2343,7 @@ export function Example() {
 TEMPLATES["select/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Select } from "@ui-kit/vue";
+  import { Select } from "@bevelo/vue";
 
   const log = ref("medium selected");
   const sizes = [
@@ -2381,7 +2381,7 @@ TEMPLATES["select/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Select } from "@ui-kit/solid";
+import { Select } from "@bevelo/solid";
 
 const sizes = [
   { value: "small", label: "Small" },
@@ -2409,7 +2409,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Select } from "@ui-kit/svelte";
+  import { Select } from "@bevelo/svelte";
 
   const sizes = [
     { value: "small", label: "Small" },
@@ -2452,7 +2452,7 @@ TEMPLATES["select/controlled"] = {
   // undefined would hand control back. The host writes back what it accepts.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Select } from "@ui-kit/vue";
+  import { Select } from "@bevelo/vue";
 
   const value = ref<string | string[] | null>("small");
   const sizes = [
@@ -2475,7 +2475,7 @@ TEMPLATES["select/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Select } from "@ui-kit/solid";
+import { Select } from "@bevelo/solid";
 
 const sizes = [
   { value: "small", label: "Small" },
@@ -2500,7 +2500,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Select } from "@ui-kit/svelte";
+  import { Select } from "@bevelo/svelte";
 
   let value = $state<string | string[] | null>("small");
 
@@ -2527,7 +2527,7 @@ TEMPLATES["select/multiple"] = {
   // multiple keeps the panel open on every toggle; the report is the array.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Select } from "@ui-kit/vue";
+  import { Select } from "@bevelo/vue";
 
   const log = ref("nothing chosen");
   const toppings = [
@@ -2557,7 +2557,7 @@ TEMPLATES["select/multiple"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Select } from "@ui-kit/solid";
+import { Select } from "@bevelo/solid";
 
 const toppings = [
   { value: "cheese", label: "Cheese" },
@@ -2587,7 +2587,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Select } from "@ui-kit/svelte";
+  import { Select } from "@bevelo/svelte";
 
   let log = $state("nothing chosen");
 
@@ -2622,7 +2622,7 @@ TEMPLATES["select/groups"] = {
   // is announced but can be neither chosen nor reached with the arrows.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Select } from "@ui-kit/vue";
+  import { Select } from "@bevelo/vue";
 
   const log = ref("nothing chosen");
   const produce = [
@@ -2651,7 +2651,7 @@ TEMPLATES["select/groups"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Select } from "@ui-kit/solid";
+import { Select } from "@bevelo/solid";
 
 const produce = [
   { value: "apple", label: "Apple", group: "Fruit" },
@@ -2678,7 +2678,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Select } from "@ui-kit/svelte";
+  import { Select } from "@bevelo/svelte";
 
   let log = $state("nothing chosen");
 
@@ -2709,7 +2709,7 @@ export function Example() {
 
 TEMPLATES["select/disabled"] = {
   vue: `<script setup lang="ts">
-  import { Select } from "@ui-kit/vue";
+  import { Select } from "@bevelo/vue";
 
   const sizes = [
     { value: "small", label: "Small" },
@@ -2722,7 +2722,7 @@ TEMPLATES["select/disabled"] = {
   <Select label="Size" :options="sizes" default-value="large" disabled />
 </template>
 `,
-  solid: `import { Select } from "@ui-kit/solid";
+  solid: `import { Select } from "@bevelo/solid";
 
 const sizes = [
   { value: "small", label: "Small" },
@@ -2736,7 +2736,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Select } from "@ui-kit/svelte";
+  import { Select } from "@bevelo/svelte";
 
   const sizes = [
     { value: "small", label: "Small" },
@@ -2751,7 +2751,7 @@ export function Example() {
 
 TEMPLATES["tabs/basic"] = {
   vue: `<script setup lang="ts">
-  import { Tabs } from "@ui-kit/vue";
+  import { Tabs } from "@bevelo/vue";
 
   const items = [
     {
@@ -2776,7 +2776,7 @@ TEMPLATES["tabs/basic"] = {
   <Tabs label="Account" default-value="profile" :items="items" />
 </template>
 `,
-  solid: `import { Tabs } from "@ui-kit/solid";
+  solid: `import { Tabs } from "@bevelo/solid";
 
 const items = [
   {
@@ -2802,7 +2802,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Tabs } from "@ui-kit/svelte";
+  import { Tabs } from "@bevelo/svelte";
 
   const items = [
     {
@@ -2832,7 +2832,7 @@ TEMPLATES["tabs/controlled"] = {
   // below selects Sent without the tablist ever seeing a private copy.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Tabs } from "@ui-kit/vue";
+  import { Tabs } from "@bevelo/vue";
 
   const value = ref("inbox");
 
@@ -2852,7 +2852,7 @@ TEMPLATES["tabs/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Tabs } from "@ui-kit/solid";
+import { Tabs } from "@bevelo/solid";
 
 const items = [
   { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Four unread messages."] }] },
@@ -2875,7 +2875,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Tabs } from "@ui-kit/svelte";
+  import { Tabs } from "@bevelo/svelte";
 
   let value = $state("inbox");
 
@@ -2899,7 +2899,7 @@ TEMPLATES["tabs/manual"] = {
   // The fourth tab is disabled, so the arrows skip it.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Tabs } from "@ui-kit/vue";
+  import { Tabs } from "@bevelo/vue";
 
   const value = ref("inbox");
 
@@ -2925,7 +2925,7 @@ TEMPLATES["tabs/manual"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Tabs } from "@ui-kit/solid";
+import { Tabs } from "@bevelo/solid";
 
 const items = [
   { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Selected when the host was last told."] }] },
@@ -2952,7 +2952,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Tabs } from "@ui-kit/svelte";
+  import { Tabs } from "@bevelo/svelte";
 
   let value = $state("inbox");
 
@@ -2979,7 +2979,7 @@ export function Example() {
 
 TEMPLATES["tabs/vertical"] = {
   vue: `<script setup lang="ts">
-  import { Tabs } from "@ui-kit/vue";
+  import { Tabs } from "@bevelo/vue";
 
   const items = [
     { value: "build", label: "Build", content: [{ tag: "p", children: ["Passed in 3 minutes 40 seconds."] }] },
@@ -2992,7 +2992,7 @@ TEMPLATES["tabs/vertical"] = {
   <Tabs label="Release stages" orientation="vertical" default-value="build" :items="items" />
 </template>
 `,
-  solid: `import { Tabs } from "@ui-kit/solid";
+  solid: `import { Tabs } from "@bevelo/solid";
 
 const items = [
   { value: "build", label: "Build", content: [{ tag: "p", children: ["Passed in 3 minutes 40 seconds."] }] },
@@ -3006,7 +3006,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Tabs } from "@ui-kit/svelte";
+  import { Tabs } from "@bevelo/svelte";
 
   const items = [
     { value: "build", label: "Build", content: [{ tag: "p", children: ["Passed in 3 minutes 40 seconds."] }] },
@@ -3024,7 +3024,7 @@ TEMPLATES["tabs/missing-value"] = {
   // answer, not a silent fallback to the first tab.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Tabs } from "@ui-kit/vue";
+  import { Tabs } from "@bevelo/vue";
 
   const value = ref("archived");
 
@@ -3043,7 +3043,7 @@ TEMPLATES["tabs/missing-value"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Tabs } from "@ui-kit/solid";
+import { Tabs } from "@bevelo/solid";
 
 const items = [
   { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Back on a tab that exists."] }] },
@@ -3065,7 +3065,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Tabs } from "@ui-kit/svelte";
+  import { Tabs } from "@bevelo/svelte";
 
   let value = $state("archived");
 
@@ -3089,8 +3089,8 @@ TEMPLATES["dialog/basic"] = {
   // children, so no host closure has to be threaded through a Child[].
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Dialog } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Dialog } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const open = ref(false);
   const log = ref("nothing has happened yet");
@@ -3121,8 +3121,8 @@ TEMPLATES["dialog/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Dialog } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Dialog } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const body: Child[] = [
   { tag: "p", children: ["A dialog is a real modal: the page behind it is inert."] },
@@ -3153,8 +3153,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Dialog } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Dialog } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const body: Child[] = [
     { tag: "p", children: ["A dialog is a real modal: the page behind it is inert."] },
@@ -3191,8 +3191,8 @@ TEMPLATES["menu/basic"] = {
   // the schema items prop and owns the trigger and the open value.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Menu } from "@ui-kit/vue";
-  import type { MenuItem } from "@ui-kit/core";
+  import { Menu } from "@bevelo/vue";
+  import type { MenuItem } from "@bevelo/core";
 
   const trigger = ref<HTMLButtonElement | null>(null);
   const open = ref(false);
@@ -3234,8 +3234,8 @@ TEMPLATES["menu/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Menu } from "@ui-kit/solid";
-import type { MenuItem } from "@ui-kit/core";
+import { Menu } from "@bevelo/solid";
+import type { MenuItem } from "@bevelo/core";
 
 const items: MenuItem[] = [
   { id: "rename", label: "Rename", shortcut: "F2" },
@@ -3269,8 +3269,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Menu } from "@ui-kit/svelte";
-  import type { MenuItem } from "@ui-kit/core";
+  import { Menu } from "@bevelo/svelte";
+  import type { MenuItem } from "@bevelo/core";
 
   const items: MenuItem[] = [
     { id: "rename", label: "Rename", shortcut: "F2" },
@@ -3313,8 +3313,8 @@ TEMPLATES["table/sortable"] = {
   // three of the same invoices so the file stands on its own.
   vue: `<script setup lang="ts">
   import { computed, ref } from "vue";
-  import { Table } from "@ui-kit/vue";
-  import type { TableSort } from "@ui-kit/core";
+  import { Table } from "@bevelo/vue";
+  import type { TableSort } from "@bevelo/core";
 
   const columns = [
     { id: "name", header: "Customer", sortable: true },
@@ -3366,8 +3366,8 @@ TEMPLATES["table/sortable"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Table } from "@ui-kit/solid";
-import type { TableRow, TableSort } from "@ui-kit/core";
+import { Table } from "@bevelo/solid";
+import type { TableRow, TableSort } from "@bevelo/core";
 
 const columns = [
   { id: "name", header: "Customer", sortable: true },
@@ -3414,8 +3414,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Table } from "@ui-kit/svelte";
-  import type { TableSort } from "@ui-kit/core";
+  import { Table } from "@bevelo/svelte";
+  import type { TableSort } from "@bevelo/core";
 
   const columns = [
     { id: "name", header: "Customer", sortable: true },
@@ -3469,8 +3469,8 @@ export function Example() {
 TEMPLATES["toast/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Toast } from "@ui-kit/vue";
-  import type { ToastMessage } from "@ui-kit/core";
+  import { Toast } from "@bevelo/vue";
+  import type { ToastMessage } from "@bevelo/core";
 
   const messages = ref<ToastMessage[]>([
     {
@@ -3504,8 +3504,8 @@ TEMPLATES["toast/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Toast } from "@ui-kit/solid";
-import type { ToastMessage } from "@ui-kit/core";
+import { Toast } from "@bevelo/solid";
+import type { ToastMessage } from "@bevelo/core";
 
 /** The host owns the list; the component removes each message on its timer. */
 export function Example() {
@@ -3535,8 +3535,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toast } from "@ui-kit/svelte";
-  import type { ToastMessage } from "@ui-kit/core";
+  import { Toast } from "@bevelo/svelte";
+  import type { ToastMessage } from "@bevelo/core";
 
   let messages = $state<ToastMessage[]>([
     {
@@ -3569,8 +3569,8 @@ export function Example() {
 TEMPLATES["toast/statuses"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Toast } from "@ui-kit/vue";
-  import type { ToastMessage } from "@ui-kit/core";
+  import { Toast } from "@bevelo/vue";
+  import type { ToastMessage } from "@bevelo/core";
 
   const allStatuses: ToastMessage[] = [
     { id: "info", title: "Sync started", description: "Pulling 1,204 contacts.", status: "info" },
@@ -3599,8 +3599,8 @@ TEMPLATES["toast/statuses"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Toast } from "@ui-kit/solid";
-import type { ToastMessage } from "@ui-kit/core";
+import { Toast } from "@bevelo/solid";
+import type { ToastMessage } from "@bevelo/core";
 
 const allStatuses: readonly ToastMessage[] = [
   { id: "info", title: "Sync started", description: "Pulling 1,204 contacts.", status: "info" },
@@ -3627,8 +3627,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toast } from "@ui-kit/svelte";
-  import type { ToastMessage } from "@ui-kit/core";
+  import { Toast } from "@bevelo/svelte";
+  import type { ToastMessage } from "@bevelo/core";
 
   const allStatuses: readonly ToastMessage[] = [
     { id: "info", title: "Sync started", description: "Pulling 1,204 contacts.", status: "info" },
@@ -3655,8 +3655,8 @@ export function Example() {
 TEMPLATES["toast/position"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Toast } from "@ui-kit/vue";
-  import type { ToastMessage, ToastPosition } from "@ui-kit/core";
+  import { Toast } from "@bevelo/vue";
+  import type { ToastMessage, ToastPosition } from "@bevelo/core";
 
   const position = ref<ToastPosition>("top-center");
   const messages = ref<ToastMessage[]>([
@@ -3685,8 +3685,8 @@ TEMPLATES["toast/position"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Toast } from "@ui-kit/solid";
-import type { ToastMessage, ToastPosition } from "@ui-kit/core";
+import { Toast } from "@bevelo/solid";
+import type { ToastMessage, ToastPosition } from "@bevelo/core";
 
 /** position is a data attribute on the region; placing it is the stylesheet's job. */
 export function Example() {
@@ -3717,8 +3717,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toast } from "@ui-kit/svelte";
-  import type { ToastMessage, ToastPosition } from "@ui-kit/core";
+  import { Toast } from "@bevelo/svelte";
+  import type { ToastMessage, ToastPosition } from "@bevelo/core";
 
   let position = $state<ToastPosition>("top-center");
   let messages = $state<ToastMessage[]>([
@@ -3750,8 +3750,8 @@ export function Example() {
 TEMPLATES["toast/schedule"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Toast } from "@ui-kit/vue";
-  import type { ToastMessage, ToastSchedule } from "@ui-kit/core";
+  import { Toast } from "@bevelo/vue";
+  import type { ToastMessage, ToastSchedule } from "@bevelo/core";
 
   const messages = ref<ToastMessage[]>([
     {
@@ -3798,8 +3798,8 @@ TEMPLATES["toast/schedule"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Toast } from "@ui-kit/solid";
-import type { ToastMessage, ToastSchedule } from "@ui-kit/core";
+import { Toast } from "@bevelo/solid";
+import type { ToastMessage, ToastSchedule } from "@bevelo/core";
 
 /** An injected schedule stores the callback; nothing fires until the host does. */
 export function Example() {
@@ -3847,8 +3847,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toast } from "@ui-kit/svelte";
-  import type { ToastMessage, ToastSchedule } from "@ui-kit/core";
+  import { Toast } from "@bevelo/svelte";
+  import type { ToastMessage, ToastSchedule } from "@bevelo/core";
 
   let messages = $state<ToastMessage[]>([
     {
@@ -3899,7 +3899,7 @@ TEMPLATES["tooltip/basic"] = {
   // ports are controlled instead, so the trigger own events move the prop.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Tooltip } from "@ui-kit/vue";
+  import { Tooltip } from "@bevelo/vue";
 
   const trigger = ref<HTMLButtonElement | null>(null);
   const open = ref(false);
@@ -3940,7 +3940,7 @@ TEMPLATES["tooltip/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Tooltip } from "@ui-kit/solid";
+import { Tooltip } from "@bevelo/solid";
 
 /** Controlled: the trigger events move open, the panel reports the rest. */
 export function Example() {
@@ -3974,7 +3974,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Tooltip } from "@ui-kit/svelte";
+  import { Tooltip } from "@bevelo/svelte";
 
   let trigger: HTMLButtonElement;
   let open = $state(false);
@@ -4015,7 +4015,7 @@ TEMPLATES["tooltip/instant"] = {
   // placement="right" is a preference that flips when the viewport has no room.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Tooltip } from "@ui-kit/vue";
+  import { Tooltip } from "@bevelo/vue";
 
   const trigger = ref<HTMLButtonElement | null>(null);
   const open = ref(false);
@@ -4054,7 +4054,7 @@ TEMPLATES["tooltip/instant"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Tooltip } from "@ui-kit/solid";
+import { Tooltip } from "@bevelo/solid";
 
 /** delayDuration=0, closeDelay=0: the panel follows the pointer instantly. */
 export function Example() {
@@ -4086,7 +4086,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Tooltip } from "@ui-kit/svelte";
+  import { Tooltip } from "@bevelo/svelte";
 
   let open = $state(false);
   let trigger: HTMLButtonElement | undefined;
@@ -4129,7 +4129,7 @@ TEMPLATES["tooltip/controlled"] = {
   // pointer, and Escape reports through onOpenChange.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Tooltip } from "@ui-kit/vue";
+  import { Tooltip } from "@bevelo/vue";
 
   const trigger = ref<HTMLButtonElement | null>(null);
   const open = ref(false);
@@ -4172,7 +4172,7 @@ TEMPLATES["tooltip/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Tooltip } from "@ui-kit/solid";
+import { Tooltip } from "@bevelo/solid";
 
 /** Controlled: the host owns open and can flip it without a pointer. */
 export function Example() {
@@ -4212,7 +4212,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Tooltip } from "@ui-kit/svelte";
+  import { Tooltip } from "@bevelo/svelte";
 
   let open = $state(false);
   let trigger: HTMLButtonElement | undefined;
@@ -4259,7 +4259,7 @@ TEMPLATES["tooltip/open-at-mount"] = {
   // still waits for the anchor before it takes a placement.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Tooltip } from "@ui-kit/vue";
+  import { Tooltip } from "@bevelo/vue";
 
   const anchor = ref<HTMLButtonElement | null>(null);
 
@@ -4280,7 +4280,7 @@ TEMPLATES["tooltip/open-at-mount"] = {
   </div>
 </template>
 `,
-  solid: `import { Tooltip } from "@ui-kit/solid";
+  solid: `import { Tooltip } from "@bevelo/solid";
 
 /** defaultOpen: open with no gesture; Escape still closes it. */
 export function Example() {
@@ -4301,7 +4301,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Tooltip } from "@ui-kit/svelte";
+  import { Tooltip } from "@bevelo/svelte";
 
   let anchor: HTMLButtonElement | undefined;
 
@@ -4324,14 +4324,14 @@ export function Example() {
 
 TEMPLATES["progress/basic"] = {
   vue: `<script setup lang="ts">
-  import { Progress } from "@ui-kit/vue";
+  import { Progress } from "@bevelo/vue";
 </script>
 
 <template>
   <Progress :value="42" label="Uploading report" :show-value="true" />
 </template>
 `,
-  solid: `import { Progress } from "@ui-kit/solid";
+  solid: `import { Progress } from "@bevelo/solid";
 
 /** label names the bar, showValue prints the value beside it. */
 export function Example() {
@@ -4339,7 +4339,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Progress } from "@ui-kit/svelte";
+  import { Progress } from "@bevelo/svelte";
 </script>
 
 <Progress value={42} label="Uploading report" showValue />
@@ -4350,7 +4350,7 @@ TEMPLATES["progress/indeterminate"] = {
   // Omitting value is how indeterminate is asked for: no aria-valuenow, no
   // data-value, and showValue has nothing to print.
   vue: `<script setup lang="ts">
-  import { Progress } from "@ui-kit/vue";
+  import { Progress } from "@bevelo/vue";
 </script>
 
 <template>
@@ -4363,7 +4363,7 @@ TEMPLATES["progress/indeterminate"] = {
   </div>
 </template>
 `,
-  solid: `import { Progress } from "@ui-kit/solid";
+  solid: `import { Progress } from "@bevelo/solid";
 
 /** No value: work is happening without claiming how much. */
 export function Example() {
@@ -4379,7 +4379,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Progress } from "@ui-kit/svelte";
+  import { Progress } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -4397,7 +4397,7 @@ TEMPLATES["progress/zero"] = {
   // indeterminate cannot be expressed as zero.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Button, Progress } from "@ui-kit/vue";
+  import { Button, Progress } from "@bevelo/vue";
 
   const value = ref(0);
 
@@ -4422,7 +4422,7 @@ TEMPLATES["progress/zero"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Button, Progress } from "@ui-kit/solid";
+import { Button, Progress } from "@bevelo/solid";
 
 /** A bar that starts at 0: zero is its own state, not the indeterminate one. */
 export function Example() {
@@ -4443,7 +4443,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button, Progress } from "@ui-kit/svelte";
+  import { Button, Progress } from "@bevelo/svelte";
 
   let value = $state(0);
 
@@ -4467,7 +4467,7 @@ TEMPLATES["progress/range"] = {
   // min/max describe the scale; valueText gives assistive technology a human
   // sentence, and showValue prints the same sentence beside the bar.
   vue: `<script setup lang="ts">
-  import { Progress } from "@ui-kit/vue";
+  import { Progress } from "@bevelo/vue";
 </script>
 
 <template>
@@ -4481,7 +4481,7 @@ TEMPLATES["progress/range"] = {
   />
 </template>
 `,
-  solid: `import { Progress } from "@ui-kit/solid";
+  solid: `import { Progress } from "@bevelo/solid";
 
 /** valueText replaces the percentage for both the announcement and the print. */
 export function Example() {
@@ -4498,7 +4498,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Progress } from "@ui-kit/svelte";
+  import { Progress } from "@bevelo/svelte";
 </script>
 
 <Progress
@@ -4516,7 +4516,7 @@ TEMPLATES["progress/clamped"] = {
   // A value outside the range is clamped for both ARIA and styling, so the
   // bar never overflows.
   vue: `<script setup lang="ts">
-  import { Progress } from "@ui-kit/vue";
+  import { Progress } from "@bevelo/vue";
 </script>
 
 <template>
@@ -4526,7 +4526,7 @@ TEMPLATES["progress/clamped"] = {
   </div>
 </template>
 `,
-  solid: `import { Progress } from "@ui-kit/solid";
+  solid: `import { Progress } from "@bevelo/solid";
 
 /** 140 clamps to a full bar: aria-valuenow=100, data-percent=100. */
 export function Example() {
@@ -4539,7 +4539,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Progress } from "@ui-kit/svelte";
+  import { Progress } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -4554,7 +4554,7 @@ TEMPLATES["avatar/image"] = {
   // the docs show. The portrait is the same inline SVG the React module uses, so
   // the port needs no network and no asset file either.
   vue: `<script setup lang="ts">
-  import { Avatar } from "@ui-kit/vue";
+  import { Avatar } from "@bevelo/vue";
 
   // An inline SVG so the example does not depend on the network or on a file.
   const portrait =
@@ -4567,7 +4567,7 @@ TEMPLATES["avatar/image"] = {
   </div>
 </template>
 `,
-  solid: `import { Avatar } from "@ui-kit/solid";
+  solid: `import { Avatar } from "@bevelo/solid";
 
 // An inline SVG so the example does not depend on the network or on a file.
 const portrait =
@@ -4583,7 +4583,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Avatar } from "@ui-kit/svelte";
+  import { Avatar } from "@bevelo/svelte";
 
   // An inline SVG so the example does not depend on the network or on a file.
   const portrait =
@@ -4601,7 +4601,7 @@ TEMPLATES["avatar/initials"] = {
   // With no src the component starts in error and paints initials: first and
   // last word for two or more words, one letter for a single word.
   vue: `<script setup lang="ts">
-  import { Avatar } from "@ui-kit/vue";
+  import { Avatar } from "@bevelo/vue";
 </script>
 
 <template>
@@ -4612,7 +4612,7 @@ TEMPLATES["avatar/initials"] = {
   </div>
 </template>
 `,
-  solid: `import { Avatar } from "@ui-kit/solid";
+  solid: `import { Avatar } from "@bevelo/solid";
 
 /** No src: initials are the fallback, derived from the name. */
 export function Example() {
@@ -4626,7 +4626,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Avatar } from "@ui-kit/svelte";
+  import { Avatar } from "@bevelo/svelte";
 </script>
 
 <div class="row">
@@ -4642,7 +4642,7 @@ TEMPLATES["avatar/broken-source"] = {
   // fallback; onStatusChange reports loading then error.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Avatar } from "@ui-kit/vue";
+  import { Avatar } from "@bevelo/vue";
 
   const status = ref("loading");
 
@@ -4666,7 +4666,7 @@ TEMPLATES["avatar/broken-source"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Avatar } from "@ui-kit/solid";
+import { Avatar } from "@bevelo/solid";
 
 /** A source that cannot load lands on error and shows the initials. */
 export function Example() {
@@ -4687,7 +4687,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Avatar } from "@ui-kit/svelte";
+  import { Avatar } from "@bevelo/svelte";
 
   let status = $state("loading");
 
@@ -4714,7 +4714,7 @@ TEMPLATES["avatar/sizes"] = {
   // size sets data-size to sm, md or lg; loading only switches the img
   // between lazy and eager.
   vue: `<script setup lang="ts">
-  import { Avatar } from "@ui-kit/vue";
+  import { Avatar } from "@bevelo/vue";
 
   // An inline SVG so the example does not depend on the network or on a file.
   const portrait =
@@ -4729,7 +4729,7 @@ TEMPLATES["avatar/sizes"] = {
   </div>
 </template>
 `,
-  solid: `import { Avatar } from "@ui-kit/solid";
+  solid: `import { Avatar } from "@bevelo/solid";
 
 // An inline SVG so the example does not depend on the network or on a file.
 const portrait =
@@ -4747,7 +4747,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Avatar } from "@ui-kit/svelte";
+  import { Avatar } from "@bevelo/svelte";
 
   // An inline SVG so the example does not depend on the network or on a file.
   const portrait =
@@ -4764,7 +4764,7 @@ export function Example() {
 
 TEMPLATES["accordion/basic"] = {
   vue: `<script setup lang="ts">
-  import { Accordion } from "@ui-kit/vue";
+  import { Accordion } from "@bevelo/vue";
 
   const items = [
     { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
@@ -4777,8 +4777,8 @@ TEMPLATES["accordion/basic"] = {
   <Accordion id="accordion-basic" :default-value="['shipping']" :items="items" />
 </template>
 `,
-  solid: `import { Accordion } from "@ui-kit/solid";
-import type { AccordionItem } from "@ui-kit/core";
+  solid: `import { Accordion } from "@bevelo/solid";
+import type { AccordionItem } from "@bevelo/core";
 
 const items: readonly AccordionItem[] = [
   { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
@@ -4792,7 +4792,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Accordion } from "@ui-kit/svelte";
+  import { Accordion } from "@bevelo/svelte";
 
   const items = [
     { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
@@ -4809,7 +4809,7 @@ TEMPLATES["accordion/multiple"] = {
   // type="multiple" keeps the whole set: opening a second section leaves the
   // first one open.
   vue: `<script setup lang="ts">
-  import { Accordion } from "@ui-kit/vue";
+  import { Accordion } from "@bevelo/vue";
 
   const items = [
     { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
@@ -4827,7 +4827,7 @@ TEMPLATES["accordion/multiple"] = {
   />
 </template>
 `,
-  solid: `import { Accordion } from "@ui-kit/solid";
+  solid: `import { Accordion } from "@bevelo/solid";
 
 const items = [
   { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
@@ -4848,7 +4848,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Accordion } from "@ui-kit/svelte";
+  import { Accordion } from "@bevelo/svelte";
 
   const items = [
     { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
@@ -4871,7 +4871,7 @@ TEMPLATES["accordion/controlled"] = {
   // a button the component does not own.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Accordion } from "@ui-kit/vue";
+  import { Accordion } from "@bevelo/vue";
 
   const open = ref<string[]>(["returns"]);
   const items = [
@@ -4901,7 +4901,7 @@ TEMPLATES["accordion/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Accordion } from "@ui-kit/solid";
+import { Accordion } from "@bevelo/solid";
 
 const items = [
   { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
@@ -4931,7 +4931,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Accordion } from "@ui-kit/svelte";
+  import { Accordion } from "@bevelo/svelte";
 
   let open = $state<string[]>(["returns"]);
 
@@ -4960,7 +4960,7 @@ TEMPLATES["accordion/disabled"] = {
   // An item-level disabled trigger cannot be opened, closed or reached with
   // the arrows; root disabled removes every trigger from the tab order.
   vue: `<script setup lang="ts">
-  import { Accordion } from "@ui-kit/vue";
+  import { Accordion } from "@bevelo/vue";
 
   const items = [
     { value: "account", label: "Account", content: ["Name, email and password."] },
@@ -4990,7 +4990,7 @@ TEMPLATES["accordion/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { Accordion } from "@ui-kit/solid";
+  solid: `import { Accordion } from "@bevelo/solid";
 
 const items = [
   { value: "account", label: "Account", content: ["Name, email and password."] },
@@ -5018,7 +5018,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Accordion } from "@ui-kit/svelte";
+  import { Accordion } from "@bevelo/svelte";
 
   const items = [
     { value: "account", label: "Account", content: ["Name, email and password."] },
@@ -5048,7 +5048,7 @@ TEMPLATES["accordion/keep-mounted"] = {
   // CSS needs to animate height; collapsible=false keeps the last open
   // section from being closed again.
   vue: `<script setup lang="ts">
-  import { Accordion } from "@ui-kit/vue";
+  import { Accordion } from "@bevelo/vue";
 
   const items = [
     {
@@ -5074,7 +5074,7 @@ TEMPLATES["accordion/keep-mounted"] = {
   />
 </template>
 `,
-  solid: `import { Accordion } from "@ui-kit/solid";
+  solid: `import { Accordion } from "@bevelo/solid";
 
 const items = [
   {
@@ -5103,7 +5103,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Accordion } from "@ui-kit/svelte";
+  import { Accordion } from "@bevelo/svelte";
 
   const items = [
     {
@@ -5132,8 +5132,8 @@ export function Example() {
 TEMPLATES["alert-dialog/decision"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { AlertDialog } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { AlertDialog } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const open = ref(false);
   const log = ref("nothing answered yet");
@@ -5174,8 +5174,8 @@ TEMPLATES["alert-dialog/decision"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { AlertDialog } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { AlertDialog } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const body: Child[] = ["This cannot be undone."];
 
@@ -5208,8 +5208,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { AlertDialog } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { AlertDialog } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const body: Child[] = ["This cannot be undone."];
 
@@ -5253,7 +5253,7 @@ export function Example() {
 TEMPLATES["autocomplete/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Autocomplete } from "@ui-kit/vue";
+  import { Autocomplete } from "@bevelo/vue";
 
   const options = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry", "Date"];
   const log = ref("nothing chosen yet");
@@ -5271,7 +5271,7 @@ TEMPLATES["autocomplete/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Autocomplete } from "@ui-kit/solid";
+import { Autocomplete } from "@bevelo/solid";
 
 const options = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry", "Date"];
 
@@ -5287,7 +5287,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Autocomplete } from "@ui-kit/svelte";
+  import { Autocomplete } from "@bevelo/svelte";
 
   const options = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry", "Date"];
   let log = $state("nothing chosen yet");
@@ -5310,7 +5310,7 @@ TEMPLATES["button-group/horizontal"] = {
   // and uses the adapter's Button for the three actions.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 
   const log = ref("nothing pressed yet");
 
@@ -5341,7 +5341,7 @@ TEMPLATES["button-group/horizontal"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** The group is its markup; each button is the adapter's Button and reports its own press. */
 export function Example() {
@@ -5361,7 +5361,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button } from "@ui-kit/svelte";
+  import { Button } from "@bevelo/svelte";
 
   let log = $state("nothing pressed yet");
 
@@ -5396,7 +5396,7 @@ TEMPLATES["button-group/vertical"] = {
   // named role=group markup and the buttons keep their own tab stops.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 
   const log = ref("zoom unchanged");
 
@@ -5432,7 +5432,7 @@ TEMPLATES["button-group/vertical"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** orientation="vertical" is announced on the group and lays the column out. */
 export function Example() {
@@ -5452,7 +5452,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button } from "@ui-kit/svelte";
+  import { Button } from "@bevelo/svelte";
 
   let log = $state("zoom unchanged");
 </script>
@@ -5475,7 +5475,7 @@ TEMPLATES["button-group/spaced"] = {
   // presence, so the buttons get their own edges again.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 
   const log = ref("no page change yet");
 
@@ -5506,7 +5506,7 @@ TEMPLATES["button-group/spaced"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** No data-attached: the buttons keep one name but draw their own edges. */
 export function Example() {
@@ -5526,7 +5526,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button } from "@ui-kit/svelte";
+  import { Button } from "@bevelo/svelte";
 
   let log = $state("no page change yet");
 </script>
@@ -5549,7 +5549,7 @@ TEMPLATES["button-group/formatting"] = {
   // the whole bar while the buttons stay independent.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Button } from "@ui-kit/vue";
+  import { Button } from "@bevelo/vue";
 
   const log = ref("no command chosen yet");
 
@@ -5587,8 +5587,8 @@ TEMPLATES["button-group/formatting"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Button } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const bold: Child[] = [
   { tag: "span", attrs: { "aria-hidden": "true" }, children: ["B"] },
@@ -5621,8 +5621,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Button } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let log = $state("no command chosen yet");
 
@@ -5656,7 +5656,7 @@ export function Example() {
 TEMPLATES["calendar/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Calendar } from "@ui-kit/vue";
+  import { Calendar } from "@bevelo/vue";
 
   interface Day {
     year: number;
@@ -5693,7 +5693,7 @@ TEMPLATES["calendar/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Calendar } from "@ui-kit/solid";
+import { Calendar } from "@bevelo/solid";
 /** A civil date: the shape the calendar and the date fields take. */
 interface CivilDate {
   year: number;
@@ -5724,7 +5724,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Calendar } from "@ui-kit/svelte";
+  import { Calendar } from "@bevelo/svelte";
 
   interface Day {
     year: number;
@@ -5761,8 +5761,8 @@ TEMPLATES["carousel/basic"] = {
   // The slide content is description children (Child[]), positionally.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Carousel } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Carousel } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const slides: Child[] = ["Slide one", "Slide two", "Slide three", "Slide four"];
   const index = ref(0);
@@ -5780,8 +5780,8 @@ TEMPLATES["carousel/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Carousel } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Carousel } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const slides: Child[] = ["Slide one", "Slide two", "Slide three", "Slide four"];
 
@@ -5799,8 +5799,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Carousel } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Carousel } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const slides: Child[] = ["Slide one", "Slide two", "Slide three", "Slide four"];
   let index = $state(0);
@@ -5820,7 +5820,7 @@ export function Example() {
 TEMPLATES["checkbox-group/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { CheckboxGroup } from "@ui-kit/vue";
+  import { CheckboxGroup } from "@bevelo/vue";
 
   const permissions = [
     { id: "read", label: "Read", description: "See the project and its history" },
@@ -5848,8 +5848,8 @@ TEMPLATES["checkbox-group/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { CheckboxGroup } from "@ui-kit/solid";
-import type { CheckboxGroupItem } from "@ui-kit/core";
+import { CheckboxGroup } from "@bevelo/solid";
+import type { CheckboxGroupItem } from "@bevelo/core";
 
 const permissions: readonly CheckboxGroupItem[] = [
   { id: "read", label: "Read", description: "See the project and its history" },
@@ -5874,7 +5874,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { CheckboxGroup } from "@ui-kit/svelte";
+  import { CheckboxGroup } from "@bevelo/svelte";
 
   const permissions = [
     { id: "read", label: "Read", description: "See the project and its history" },
@@ -5906,7 +5906,7 @@ TEMPLATES["checkbox-group/controlled"] = {
   // report path the boxes use.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { CheckboxGroup } from "@ui-kit/vue";
+  import { CheckboxGroup } from "@bevelo/vue";
 
   const permissions = [
     { id: "read", label: "Read", description: "See the project and its history" },
@@ -5945,7 +5945,7 @@ TEMPLATES["checkbox-group/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { CheckboxGroup } from "@ui-kit/solid";
+import { CheckboxGroup } from "@bevelo/solid";
 
 const permissions = [
   { id: "read", label: "Read", description: "See the project and its history" },
@@ -5978,7 +5978,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { CheckboxGroup } from "@ui-kit/svelte";
+  import { CheckboxGroup } from "@bevelo/svelte";
 
   let value = $state<string[]>(["read", "write"]);
 
@@ -6016,7 +6016,7 @@ TEMPLATES["checkbox-group/disabled"] = {
   // group-level disabled switch disables every box at once.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { CheckboxGroup } from "@ui-kit/vue";
+  import { CheckboxGroup } from "@bevelo/vue";
 
   const groupDisabled = ref(false);
   const items = [
@@ -6048,7 +6048,7 @@ TEMPLATES["checkbox-group/disabled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { CheckboxGroup } from "@ui-kit/solid";
+import { CheckboxGroup } from "@bevelo/solid";
 
 const items = [
   { id: "read", label: "Read", description: "See the project and its history" },
@@ -6078,7 +6078,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { CheckboxGroup } from "@ui-kit/svelte";
+  import { CheckboxGroup } from "@bevelo/svelte";
 
   let groupDisabled = $state(false);
 
@@ -6111,8 +6111,8 @@ TEMPLATES["checkbox-group/custom"] = {
   // label as its name.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { icon } from "@ui-kit/icons";
-  import { CheckboxGroup } from "@ui-kit/vue";
+  import { icon } from "@bevelo/icons";
+  import { CheckboxGroup } from "@bevelo/vue";
 
   const value = ref<string[]>(["write"]);
   const items = [
@@ -6133,8 +6133,8 @@ TEMPLATES["checkbox-group/custom"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { icon } from "@ui-kit/icons";
-import { CheckboxGroup } from "@ui-kit/solid";
+import { icon } from "@bevelo/icons";
+import { CheckboxGroup } from "@bevelo/solid";
 
 const items = [
   { id: "read", label: "Read", icon: [icon("eye")] },
@@ -6158,8 +6158,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { CheckboxGroup } from "@ui-kit/svelte";
+  import { icon } from "@bevelo/icons";
+  import { CheckboxGroup } from "@bevelo/svelte";
 
   let value = $state<string[]>(["write"]);
 
@@ -6182,8 +6182,8 @@ export function Example() {
 
 TEMPLATES["collapsible/basic"] = {
   vue: `<script setup lang="ts">
-  import { Collapsible } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Collapsible } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const body: Child[] = ["Orders placed before 15:00 ship the same working day."];
 </script>
@@ -6192,8 +6192,8 @@ TEMPLATES["collapsible/basic"] = {
   <Collapsible label="Shipping details" :children="body" />
 </template>
 `,
-  solid: `import { Collapsible } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+  solid: `import { Collapsible } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const body: Child[] = ["Orders placed before 15:00 ship the same working day."];
 
@@ -6203,8 +6203,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Collapsible } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Collapsible } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const body: Child[] = ["Orders placed before 15:00 ship the same working day."];
 </script>
@@ -6217,8 +6217,8 @@ TEMPLATES["collapsible/open"] = {
   // defaultOpen mounts the panel on the first render; the id prop fixes the
   // trigger and panel ids instead of the instance counter.
   vue: `<script setup lang="ts">
-  import { Collapsible } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Collapsible } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const body: Child[] = [
     "1.4: keyboard table for every disclosure.",
@@ -6230,8 +6230,8 @@ TEMPLATES["collapsible/open"] = {
   <Collapsible id="release-notes" default-open label="Release notes" :children="body" />
 </template>
 `,
-  solid: `import { Collapsible } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+  solid: `import { Collapsible } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const body: Child[] = [
   "1.4: keyboard table for every disclosure.",
@@ -6244,8 +6244,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Collapsible } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Collapsible } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const body: Child[] = [
     "1.4: keyboard table for every disclosure.",
@@ -6262,8 +6262,8 @@ TEMPLATES["collapsible/controlled"] = {
   // button outside the trigger.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Collapsible } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Collapsible } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const open = ref(false);
   const body: Child[] = ["Region, retry policy and timeout overrides."];
@@ -6291,8 +6291,8 @@ TEMPLATES["collapsible/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Collapsible } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Collapsible } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const body: Child[] = ["Region, retry policy and timeout overrides."];
 
@@ -6316,8 +6316,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Collapsible } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Collapsible } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let open = $state(false);
   const body: Child[] = ["Region, retry policy and timeout overrides."];
@@ -6339,8 +6339,8 @@ TEMPLATES["collapsible/disabled"] = {
   // A disabled trigger refuses presses and reports nothing; an open panel
   // stays open.
   vue: `<script setup lang="ts">
-  import { Collapsible } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Collapsible } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const closed: Child[] = ["This content cannot be revealed from the trigger."];
   const locked: Child[] = ["Already open, and the trigger cannot close it."];
@@ -6353,8 +6353,8 @@ TEMPLATES["collapsible/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { Collapsible } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+  solid: `import { Collapsible } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const closed: Child[] = ["This content cannot be revealed from the trigger."];
 const locked: Child[] = ["Already open, and the trigger cannot close it."];
@@ -6370,8 +6370,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Collapsible } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Collapsible } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const closed: Child[] = ["This content cannot be revealed from the trigger."];
   const locked: Child[] = ["Already open, and the trigger cannot close it."];
@@ -6387,7 +6387,7 @@ export function Example() {
 TEMPLATES["color-picker/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { ColorPicker } from "@ui-kit/vue";
+  import { ColorPicker } from "@bevelo/vue";
 
   const color = ref("#3b82f6");
 
@@ -6404,7 +6404,7 @@ TEMPLATES["color-picker/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { ColorPicker } from "@ui-kit/solid";
+import { ColorPicker } from "@bevelo/solid";
 
 /** Uncontrolled: the picker keeps its value and reports each accepted change. */
 export function Example() {
@@ -6418,7 +6418,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { ColorPicker } from "@ui-kit/svelte";
+  import { ColorPicker } from "@bevelo/svelte";
 
   let color = $state("#3b82f6");
 
@@ -6437,7 +6437,7 @@ export function Example() {
 TEMPLATES["combobox/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Combobox } from "@ui-kit/vue";
+  import { Combobox } from "@bevelo/vue";
 
   const options = [
     { value: "apple", label: "Apple" },
@@ -6465,8 +6465,8 @@ TEMPLATES["combobox/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Combobox } from "@ui-kit/solid";
-import type { ListboxOption } from "@ui-kit/core";
+import { Combobox } from "@bevelo/solid";
+import type { ListboxOption } from "@bevelo/core";
 
 const options: readonly ListboxOption[] = [
   { value: "apple", label: "Apple" },
@@ -6487,8 +6487,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Combobox } from "@ui-kit/svelte";
-  import type { ListboxOption } from "@ui-kit/core";
+  import { Combobox } from "@bevelo/svelte";
+  import type { ListboxOption } from "@bevelo/core";
 
   const options: readonly ListboxOption[] = [
     { value: "apple", label: "Apple" },
@@ -6513,8 +6513,8 @@ export function Example() {
 TEMPLATES["command/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Command } from "@ui-kit/vue";
-  import type { CommandGroup } from "@ui-kit/core";
+  import { Command } from "@bevelo/vue";
+  import type { CommandGroup } from "@bevelo/core";
 
   const open = ref(false);
   const last = ref("nothing run yet");
@@ -6555,8 +6555,8 @@ TEMPLATES["command/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Command } from "@ui-kit/solid";
-import type { CommandGroup } from "@ui-kit/core";
+import { Command } from "@bevelo/solid";
+import type { CommandGroup } from "@bevelo/core";
 
 const groups: readonly CommandGroup[] = [
   {
@@ -6596,8 +6596,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Command } from "@ui-kit/svelte";
-  import type { CommandGroup } from "@ui-kit/core";
+  import { Command } from "@bevelo/svelte";
+  import type { CommandGroup } from "@bevelo/core";
 
   const groups: readonly CommandGroup[] = [
     {
@@ -6641,7 +6641,7 @@ export function Example() {
 TEMPLATES["date-input/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { DateInput } from "@ui-kit/vue";
+  import { DateInput } from "@bevelo/vue";
 
   interface Day {
     year: number;
@@ -6677,7 +6677,7 @@ TEMPLATES["date-input/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { DateInput } from "@ui-kit/solid";
+import { DateInput } from "@bevelo/solid";
 /** A civil date: the shape the calendar and the date fields take. */
 interface CivilDate {
   year: number;
@@ -6710,7 +6710,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { DateInput } from "@ui-kit/svelte";
+  import { DateInput } from "@bevelo/svelte";
 
   interface Day {
     year: number;
@@ -6749,7 +6749,7 @@ export function Example() {
 TEMPLATES["date-picker/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { DatePicker } from "@ui-kit/vue";
+  import { DatePicker } from "@bevelo/vue";
 
   interface Day {
     year: number;
@@ -6785,7 +6785,7 @@ TEMPLATES["date-picker/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { DatePicker } from "@ui-kit/solid";
+import { DatePicker } from "@bevelo/solid";
 /** A civil date: the shape the calendar and the date fields take. */
 interface CivilDate {
   year: number;
@@ -6818,7 +6818,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { DatePicker } from "@ui-kit/svelte";
+  import { DatePicker } from "@bevelo/svelte";
 
   interface Day {
     year: number;
@@ -6857,8 +6857,8 @@ TEMPLATES["drawer/right"] = {
   // The panel body is description children, including its own close button.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Drawer } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Drawer } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const open = ref(false);
   const log = ref("nothing has happened yet");
@@ -6901,8 +6901,8 @@ TEMPLATES["drawer/right"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Drawer } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Drawer } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 /** Controlled: the host owns open, and the body's own button asks to close. */
 export function Example() {
@@ -6943,8 +6943,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Drawer } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Drawer } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let open = $state(false);
   let log = $state("nothing has happened yet");
@@ -6989,8 +6989,8 @@ export function Example() {
 TEMPLATES["field/basic"] = {
   // The control is host content, passed as description children like React does.
   vue: `<script setup lang="ts">
-  import { Field } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Field } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const control: Child[] = [
     {
@@ -7017,8 +7017,8 @@ TEMPLATES["field/basic"] = {
   />
 </template>
 `,
-  solid: `import { Field } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+  solid: `import { Field } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const control: Child[] = [
   {
@@ -7048,8 +7048,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Field } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Field } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const control: Child[] = [
     {
@@ -7079,7 +7079,7 @@ export function Example() {
 TEMPLATES["file-input/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { FileInput } from "@ui-kit/vue";
+  import { FileInput } from "@bevelo/vue";
 
   const log = ref("no files chosen");
 
@@ -7100,7 +7100,7 @@ TEMPLATES["file-input/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { FileInput } from "@ui-kit/solid";
+import { FileInput } from "@bevelo/solid";
 
 /** Uncontrolled: choosing or dropping files is reported, refusals included. */
 export function Example() {
@@ -7124,7 +7124,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { FileInput } from "@ui-kit/svelte";
+  import { FileInput } from "@bevelo/svelte";
 
   let log = $state("no files chosen");
 
@@ -7147,8 +7147,8 @@ export function Example() {
 TEMPLATES["file-input/constraints"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { FileInput } from "@ui-kit/vue";
-  import { formatFileSize } from "@ui-kit/core";
+  import { FileInput } from "@bevelo/vue";
+  import { formatFileSize } from "@bevelo/core";
 
   const log = ref("nothing chosen yet");
 
@@ -7183,8 +7183,8 @@ TEMPLATES["file-input/constraints"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { FileInput } from "@ui-kit/solid";
-import { formatFileSize } from "@ui-kit/core";
+import { FileInput } from "@bevelo/solid";
+import { formatFileSize } from "@bevelo/core";
 
 function describe(files: readonly File[]): string {
   return files.length === 0
@@ -7223,8 +7223,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { FileInput } from "@ui-kit/svelte";
-  import { formatFileSize } from "@ui-kit/core";
+  import { FileInput } from "@bevelo/svelte";
+  import { formatFileSize } from "@bevelo/core";
 
   let log = $state("nothing chosen yet");
 
@@ -7262,7 +7262,7 @@ TEMPLATES["file-input/multiple-dropzone"] = {
   // the api-clear button.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { FileInput } from "@ui-kit/vue";
+  import { FileInput } from "@bevelo/vue";
 
   const log = ref("no files chosen");
 
@@ -7279,7 +7279,7 @@ TEMPLATES["file-input/multiple-dropzone"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { FileInput } from "@ui-kit/solid";
+import { FileInput } from "@bevelo/solid";
 
 /** multiple keeps every accepted file; dropzone adds the drag target. */
 export function Example() {
@@ -7300,7 +7300,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { FileInput } from "@ui-kit/svelte";
+  import { FileInput } from "@bevelo/svelte";
 
   let log = $state("no files chosen");
 
@@ -7318,7 +7318,7 @@ export function Example() {
 
 TEMPLATES["file-input/disabled"] = {
   vue: `<script setup lang="ts">
-  import { FileInput } from "@ui-kit/vue";
+  import { FileInput } from "@bevelo/vue";
 
   function chosen(): void {
     // Refused before this can run; kept here so the callback is a real one.
@@ -7329,7 +7329,7 @@ TEMPLATES["file-input/disabled"] = {
   <FileInput label="Read-only receipt" disabled dropzone :on-files-change="chosen" />
 </template>
 `,
-  solid: `import { FileInput } from "@ui-kit/solid";
+  solid: `import { FileInput } from "@bevelo/solid";
 
 /** disabled refuses the picker and drops; the control renders the same. */
 export function Example() {
@@ -7339,7 +7339,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { FileInput } from "@ui-kit/svelte";
+  import { FileInput } from "@bevelo/svelte";
 
   function chosen(): void {
     // Refused before this can run; kept here so the callback is a real one.
@@ -7356,8 +7356,8 @@ TEMPLATES["hover-card/basic"] = {
   // own pointer events own open.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { HoverCard } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { HoverCard } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const trigger = ref<HTMLButtonElement | null>(null);
   const open = ref(false);
@@ -7399,8 +7399,8 @@ TEMPLATES["hover-card/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { HoverCard } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { HoverCard } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const preview: Child[] = [
   { tag: "strong", children: ["Ada Lovelace"] },
@@ -7436,8 +7436,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { HoverCard } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { HoverCard } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const preview: Child[] = [
     { tag: "strong", children: ["Ada Lovelace"] },
@@ -7479,8 +7479,8 @@ TEMPLATES["hover-card/controlled"] = {
   // Same api-to-controlled adaptation as hover-card/basic: the host writes open.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { HoverCard } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { HoverCard } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const trigger = ref<HTMLButtonElement | null>(null);
   const open = ref(false);
@@ -7523,8 +7523,8 @@ TEMPLATES["hover-card/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { HoverCard } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { HoverCard } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const preview: Child[] = [
   { tag: "strong", children: ["Grace Hopper"] },
@@ -7561,8 +7561,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { HoverCard } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { HoverCard } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let trigger = $state<HTMLButtonElement | undefined>(undefined);
   let open = $state(false);
@@ -7602,8 +7602,8 @@ TEMPLATES["hover-card/focus"] = {
   // Same api-to-controlled adaptation; focus and blur join the pointer pair.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { HoverCard } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { HoverCard } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const trigger = ref<HTMLButtonElement | null>(null);
   const open = ref(false);
@@ -7652,8 +7652,8 @@ TEMPLATES["hover-card/focus"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { HoverCard } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { HoverCard } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const preview: Child[] = [
   { tag: "strong", children: ["Preview by focus"] },
@@ -7698,8 +7698,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { HoverCard } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { HoverCard } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let trigger = $state<HTMLButtonElement | undefined>(undefined);
   let open = $state(false);
@@ -7751,8 +7751,8 @@ TEMPLATES["hover-card/placement"] = {
   // Same api-to-controlled adaptation; placement is the only new prop.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { HoverCard } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { HoverCard } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const trigger = ref<HTMLButtonElement | null>(null);
   const open = ref(false);
@@ -7795,8 +7795,8 @@ TEMPLATES["hover-card/placement"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { HoverCard } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { HoverCard } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const preview: Child[] = [
   { tag: "strong", children: ["Prefers top"] },
@@ -7833,8 +7833,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { HoverCard } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { HoverCard } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let trigger = $state<HTMLButtonElement | undefined>(undefined);
   let open = $state(false);
@@ -7875,7 +7875,7 @@ TEMPLATES["image-cropper/basic"] = {
   // api-driven reset button is the one behaviour it cannot reproduce.
   vue: `<script setup lang="ts">
   import { onMounted, ref } from "vue";
-  import { ImageCropper } from "@ui-kit/vue";
+  import { ImageCropper } from "@bevelo/vue";
 
   // A data-URI photograph so the example runs offline, as in the React variant.
   const photo =
@@ -7911,7 +7911,7 @@ TEMPLATES["image-cropper/basic"] = {
 </template>
 `,
   solid: `import { createSignal, onMount } from "solid-js";
-import { ImageCropper } from "@ui-kit/solid";
+import { ImageCropper } from "@bevelo/solid";
 
 // A data-URI photograph so the example runs offline, as in the React variant.
 const photo =
@@ -7953,7 +7953,7 @@ export function Example() {
 `,
   svelte: `<script lang="ts">
   import { onMount } from "svelte";
-  import { ImageCropper } from "@ui-kit/svelte";
+  import { ImageCropper } from "@bevelo/svelte";
 
   // A data-URI photograph so the example runs offline, as in the React variant.
   const photo =
@@ -7993,8 +7993,8 @@ TEMPLATES["field/invalid"] = {
   // control carries aria-invalid itself; the field's data-invalid is styling.
   vue: `<script setup lang="ts">
   import { computed, ref } from "vue";
-  import { Field } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Field } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const value = ref("4242");
   const invalid = computed(() => value.value.length < 16);
@@ -8035,8 +8035,8 @@ TEMPLATES["field/invalid"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Field } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Field } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 /** Error beside a hint: describedBy names both, hint first. */
 export function Example() {
@@ -8077,8 +8077,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Field } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Field } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let value = $state("4242");
   const invalid = $derived(value.length < 16);
@@ -8122,8 +8122,8 @@ TEMPLATES["field/disabled"] = {
   // The field marks itself disabled and swallows caption clicks, but the
   // control is still the host's to disable — shown together here.
   vue: `<script setup lang="ts">
-  import { Field } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Field } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const control: Child[] = [
     {
@@ -8149,8 +8149,8 @@ TEMPLATES["field/disabled"] = {
   />
 </template>
 `,
-  solid: `import { Field } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+  solid: `import { Field } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const control: Child[] = [
   {
@@ -8179,8 +8179,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Field } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Field } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const control: Child[] = [
     {
@@ -8208,7 +8208,7 @@ export function Example() {
 
 TEMPLATES["label/basic"] = {
   vue: `<script setup lang="ts">
-  import { Input, Label } from "@ui-kit/vue";
+  import { Input, Label } from "@bevelo/vue";
 </script>
 
 <template>
@@ -8218,7 +8218,7 @@ TEMPLATES["label/basic"] = {
   </div>
 </template>
 `,
-  solid: `import { Input, Label } from "@ui-kit/solid";
+  solid: `import { Input, Label } from "@bevelo/solid";
 
 /** The label names a control the host places; both use one id. */
 export function Example() {
@@ -8231,7 +8231,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Input, Label } from "@ui-kit/svelte";
+  import { Input, Label } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -8243,7 +8243,7 @@ export function Example() {
 
 TEMPLATES["label/required"] = {
   vue: `<script setup lang="ts">
-  import { Input, Label } from "@ui-kit/vue";
+  import { Input, Label } from "@bevelo/vue";
 </script>
 
 <template>
@@ -8254,7 +8254,7 @@ TEMPLATES["label/required"] = {
   </div>
 </template>
 `,
-  solid: `import { Input, Label } from "@ui-kit/solid";
+  solid: `import { Input, Label } from "@bevelo/solid";
 
 /** required marks the control; the label only draws the marker. */
 export function Example() {
@@ -8268,7 +8268,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Input, Label } from "@ui-kit/svelte";
+  import { Input, Label } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -8281,7 +8281,7 @@ export function Example() {
 
 TEMPLATES["label/disabled"] = {
   vue: `<script setup lang="ts">
-  import { Input, Label } from "@ui-kit/vue";
+  import { Input, Label } from "@bevelo/vue";
 </script>
 
 <template>
@@ -8291,7 +8291,7 @@ TEMPLATES["label/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { Input, Label } from "@ui-kit/solid";
+  solid: `import { Input, Label } from "@bevelo/solid";
 
 /** The label swallows its click so the words cannot reach a disabled control. */
 export function Example() {
@@ -8304,7 +8304,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Input, Label } from "@ui-kit/svelte";
+  import { Input, Label } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -8317,7 +8317,7 @@ export function Example() {
 TEMPLATES["listbox/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Listbox } from "@ui-kit/vue";
+  import { Listbox } from "@bevelo/vue";
 
   const options = [
     { value: "apple", label: "Apple" },
@@ -8346,8 +8346,8 @@ TEMPLATES["listbox/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Listbox } from "@ui-kit/solid";
-import type { ListboxOption } from "@ui-kit/core";
+import { Listbox } from "@bevelo/solid";
+import type { ListboxOption } from "@bevelo/core";
 
 const options: readonly ListboxOption[] = [
   { value: "apple", label: "Apple" },
@@ -8378,7 +8378,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Listbox } from "@ui-kit/svelte";
+  import { Listbox } from "@bevelo/svelte";
 
   const options = [
     { value: "apple", label: "Apple" },
@@ -8409,7 +8409,7 @@ export function Example() {
 TEMPLATES["menubar/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Menubar } from "@ui-kit/vue";
+  import { Menubar } from "@bevelo/vue";
 
   const items = [
     { value: "file", label: "File" },
@@ -8445,8 +8445,8 @@ TEMPLATES["menubar/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Menubar } from "@ui-kit/solid";
-import type { MenubarItem } from "@ui-kit/core";
+import { Menubar } from "@bevelo/solid";
+import type { MenubarItem } from "@bevelo/core";
 
 const items: readonly MenubarItem[] = [
   { value: "file", label: "File" },
@@ -8480,7 +8480,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Menubar } from "@ui-kit/svelte";
+  import { Menubar } from "@bevelo/svelte";
 
   const items = [
     { value: "file", label: "File" },
@@ -8511,7 +8511,7 @@ export function Example() {
 
 TEMPLATES["meter/basic"] = {
   vue: `<script setup lang="ts">
-  import { Meter } from "@ui-kit/vue";
+  import { Meter } from "@bevelo/vue";
 </script>
 
 <template>
@@ -8521,7 +8521,7 @@ TEMPLATES["meter/basic"] = {
   </div>
 </template>
 `,
-  solid: `import { Meter } from "@ui-kit/solid";
+  solid: `import { Meter } from "@bevelo/solid";
 
 /** valueText wins over the number when the meter is announced. */
 export function Example() {
@@ -8534,7 +8534,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Meter } from "@ui-kit/svelte";
+  import { Meter } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -8548,7 +8548,7 @@ TEMPLATES["meter/thresholds"] = {
   // The state is computed with the HTML <meter> rules: optimal where the
   // optimum lives, critical opposite it, suboptimal between.
   vue: `<script setup lang="ts">
-  import { Meter } from "@ui-kit/vue";
+  import { Meter } from "@bevelo/vue";
 </script>
 
 <template>
@@ -8562,7 +8562,7 @@ TEMPLATES["meter/thresholds"] = {
   </div>
 </template>
 `,
-  solid: `import { Meter } from "@ui-kit/solid";
+  solid: `import { Meter } from "@bevelo/solid";
 
 /** Same value, three optimum placements: the state follows the HTML rules. */
 export function Example() {
@@ -8579,7 +8579,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Meter } from "@ui-kit/svelte";
+  import { Meter } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -8597,7 +8597,7 @@ TEMPLATES["meter/out-of-range"] = {
   // A value beyond max is clamped before it is announced; swapped
   // thresholds are ordered, not treated as a broken range.
   vue: `<script setup lang="ts">
-  import { Meter } from "@ui-kit/vue";
+  import { Meter } from "@bevelo/vue";
 </script>
 
 <template>
@@ -8609,7 +8609,7 @@ TEMPLATES["meter/out-of-range"] = {
   </div>
 </template>
 `,
-  solid: `import { Meter } from "@ui-kit/solid";
+  solid: `import { Meter } from "@bevelo/solid";
 
 /** Out-of-range clamps; swapped low/high are ordered before use. */
 export function Example() {
@@ -8624,7 +8624,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Meter } from "@ui-kit/svelte";
+  import { Meter } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -8639,8 +8639,8 @@ export function Example() {
 TEMPLATES["navigation-menu/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { NavigationMenu } from "@ui-kit/vue";
-  import type { NavigationMenuItem } from "@ui-kit/core";
+  import { NavigationMenu } from "@bevelo/vue";
+  import type { NavigationMenuItem } from "@bevelo/core";
 
   const items: NavigationMenuItem[] = [
     {
@@ -8684,8 +8684,8 @@ TEMPLATES["navigation-menu/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { NavigationMenu } from "@ui-kit/solid";
-import type { NavigationMenuItem } from "@ui-kit/core";
+import { NavigationMenu } from "@bevelo/solid";
+import type { NavigationMenuItem } from "@bevelo/core";
 
 const items: readonly NavigationMenuItem[] = [
   {
@@ -8727,8 +8727,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { NavigationMenu } from "@ui-kit/svelte";
-  import type { NavigationMenuItem } from "@ui-kit/core";
+  import { NavigationMenu } from "@bevelo/svelte";
+  import type { NavigationMenuItem } from "@bevelo/core";
 
   const items: readonly NavigationMenuItem[] = [
     {
@@ -8774,7 +8774,7 @@ export function Example() {
 TEMPLATES["number-input/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { NumberInput } from "@ui-kit/vue";
+  import { NumberInput } from "@bevelo/vue";
 
   const value = ref<number | undefined>(3);
 
@@ -8801,7 +8801,7 @@ TEMPLATES["number-input/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { NumberInput } from "@ui-kit/solid";
+import { NumberInput } from "@bevelo/solid";
 
 function show(value: number | undefined): string {
   return value === undefined ? "nothing" : String(value);
@@ -8819,7 +8819,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { NumberInput } from "@ui-kit/svelte";
+  import { NumberInput } from "@bevelo/svelte";
 
   let value = $state<number | undefined>(3);
 
@@ -8845,7 +8845,7 @@ TEMPLATES["number-input/decimal"] = {
   // never render 0.30000000000000004.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { NumberInput } from "@ui-kit/vue";
+  import { NumberInput } from "@bevelo/vue";
 
   const value = ref<number | undefined>(0.5);
   const log = ref("reported: 0.5");
@@ -8871,7 +8871,7 @@ TEMPLATES["number-input/decimal"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { NumberInput } from "@ui-kit/solid";
+import { NumberInput } from "@bevelo/solid";
 
 /** Controlled decimals: the host writes back what onValueChange reports. */
 export function Example() {
@@ -8896,7 +8896,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { NumberInput } from "@ui-kit/svelte";
+  import { NumberInput } from "@bevelo/svelte";
 
   let value = $state<number | undefined>(0.5);
   let log = $state("reported: 0.5");
@@ -8926,7 +8926,7 @@ TEMPLATES["number-input/empty"] = {
   // can tell "none entered" from "zero".
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { NumberInput } from "@ui-kit/vue";
+  import { NumberInput } from "@bevelo/vue";
 
   const value = ref<number | undefined>(undefined);
   const log = ref("reported: no value");
@@ -8945,7 +8945,7 @@ TEMPLATES["number-input/empty"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { NumberInput } from "@ui-kit/solid";
+import { NumberInput } from "@bevelo/solid";
 
 /** Empty: an emptied or unparseable field commits undefined on blur. */
 export function Example() {
@@ -8967,7 +8967,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { NumberInput } from "@ui-kit/svelte";
+  import { NumberInput } from "@bevelo/svelte";
 
   let value = $state<number | undefined>(undefined);
   let log = $state("reported: no value");
@@ -8990,7 +8990,7 @@ TEMPLATES["number-input/formatted"] = {
   // reads typed text; parse runs on blur and Enter, never per keystroke.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { NumberInput } from "@ui-kit/vue";
+  import { NumberInput } from "@bevelo/vue";
 
   const value = ref<number | undefined>(12.5);
   const log = ref("reported: 12.5");
@@ -9027,7 +9027,7 @@ TEMPLATES["number-input/formatted"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { NumberInput } from "@ui-kit/solid";
+import { NumberInput } from "@bevelo/solid";
 
 function format(amount: number): string {
   return "GBP " + amount.toFixed(2);
@@ -9063,7 +9063,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { NumberInput } from "@ui-kit/svelte";
+  import { NumberInput } from "@bevelo/svelte";
 
   let value = $state<number | undefined>(12.5);
   let log = $state("reported: 12.5");
@@ -9103,7 +9103,7 @@ TEMPLATES["number-input/states"] = {
   // disabled leaves the tab order and the form; readOnly stays focusable
   // and submittable but still refuses steps and writes.
   vue: `<script setup lang="ts">
-  import { NumberInput } from "@ui-kit/vue";
+  import { NumberInput } from "@bevelo/vue";
 </script>
 
 <template>
@@ -9115,7 +9115,7 @@ TEMPLATES["number-input/states"] = {
   </div>
 </template>
 `,
-  solid: `import { NumberInput } from "@ui-kit/solid";
+  solid: `import { NumberInput } from "@bevelo/solid";
 
 /** disabled and readOnly both refuse steps; only disabled leaves the tab order. */
 export function Example() {
@@ -9130,7 +9130,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { NumberInput } from "@ui-kit/svelte";
+  import { NumberInput } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -9145,7 +9145,7 @@ export function Example() {
 TEMPLATES["otp-input/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { OtpInput } from "@ui-kit/vue";
+  import { OtpInput } from "@bevelo/vue";
 
   const code = ref("");
   const completed = ref("nothing completed yet");
@@ -9168,7 +9168,7 @@ TEMPLATES["otp-input/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { OtpInput } from "@ui-kit/solid";
+import { OtpInput } from "@bevelo/solid";
 
 /** Uncontrolled: every keystroke is reported and completion is reported once. */
 export function Example() {
@@ -9184,7 +9184,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { OtpInput } from "@ui-kit/svelte";
+  import { OtpInput } from "@bevelo/svelte";
 
   let code = $state("");
   let completed = $state("nothing completed yet");
@@ -9211,7 +9211,7 @@ TEMPLATES["otp-input/alphanumeric"] = {
   // printed on paper usually is.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { OtpInput } from "@ui-kit/vue";
+  import { OtpInput } from "@bevelo/vue";
 
   const code = ref("");
 
@@ -9228,7 +9228,7 @@ TEMPLATES["otp-input/alphanumeric"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { OtpInput } from "@ui-kit/solid";
+import { OtpInput } from "@bevelo/solid";
 
 /** alphanumeric: letters are accepted where a numeric code would refuse them. */
 export function Example() {
@@ -9242,7 +9242,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { OtpInput } from "@ui-kit/svelte";
+  import { OtpInput } from "@bevelo/svelte";
 
   let code = $state("");
 
@@ -9263,7 +9263,7 @@ TEMPLATES["otp-input/controlled"] = {
   // and a host that ignored onValueChange would keep the old code.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Button, OtpInput } from "@ui-kit/vue";
+  import { Button, OtpInput } from "@bevelo/vue";
 
   const code = ref("");
 
@@ -9292,7 +9292,7 @@ TEMPLATES["otp-input/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Button, OtpInput } from "@ui-kit/solid";
+import { Button, OtpInput } from "@bevelo/solid";
 
 /** Controlled: the cells render what the host passes; buttons write it directly. */
 export function Example() {
@@ -9310,7 +9310,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button, OtpInput } from "@ui-kit/svelte";
+  import { Button, OtpInput } from "@bevelo/svelte";
 
   let code = $state("");
 
@@ -9334,7 +9334,7 @@ TEMPLATES["otp-input/readonly"] = {
   // readOnly keeps the cells focusable and readable but refuses typing,
   // Backspace and paste.
   vue: `<script setup lang="ts">
-  import { OtpInput } from "@ui-kit/vue";
+  import { OtpInput } from "@bevelo/vue";
 </script>
 
 <template>
@@ -9347,7 +9347,7 @@ TEMPLATES["otp-input/readonly"] = {
   </div>
 </template>
 `,
-  solid: `import { OtpInput } from "@ui-kit/solid";
+  solid: `import { OtpInput } from "@bevelo/solid";
 
 /** readOnly: the code stays readable and focusable, nothing can change it. */
 export function Example() {
@@ -9363,7 +9363,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { OtpInput } from "@ui-kit/svelte";
+  import { OtpInput } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -9380,7 +9380,7 @@ TEMPLATES["otp-input/disabled"] = {
   // disabled keeps the cells it was given but leaves the tab order entirely;
   // a partial code is a normal state for a host-supplied value.
   vue: `<script setup lang="ts">
-  import { OtpInput } from "@ui-kit/vue";
+  import { OtpInput } from "@bevelo/vue";
 </script>
 
 <template>
@@ -9393,7 +9393,7 @@ TEMPLATES["otp-input/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { OtpInput } from "@ui-kit/solid";
+  solid: `import { OtpInput } from "@bevelo/solid";
 
 /** disabled with a partial code: cells stay rendered, tab stops are gone. */
 export function Example() {
@@ -9409,7 +9409,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { OtpInput } from "@ui-kit/svelte";
+  import { OtpInput } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -9425,7 +9425,7 @@ export function Example() {
 TEMPLATES["pagination/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Pagination } from "@ui-kit/vue";
+  import { Pagination } from "@bevelo/vue";
 
   const page = ref(3);
 
@@ -9442,7 +9442,7 @@ TEMPLATES["pagination/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Pagination } from "@ui-kit/solid";
+import { Pagination } from "@bevelo/solid";
 
 /** Controlled: the host owns the page, every request is already clamped. */
 export function Example() {
@@ -9456,7 +9456,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Pagination } from "@ui-kit/svelte";
+  import { Pagination } from "@bevelo/svelte";
 
   let page = $state(3);
 
@@ -9477,7 +9477,7 @@ TEMPLATES["pagination/truncated"] = {
   // nothing rather than as controls.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Pagination } from "@ui-kit/vue";
+  import { Pagination } from "@bevelo/vue";
 
   const page = ref(12);
 
@@ -9497,7 +9497,7 @@ TEMPLATES["pagination/truncated"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Pagination } from "@ui-kit/solid";
+import { Pagination } from "@bevelo/solid";
 
 /** Twenty-four pages: first and last stay, one neighbour each side, gaps ellipsize. */
 export function Example() {
@@ -9514,7 +9514,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Pagination } from "@ui-kit/svelte";
+  import { Pagination } from "@bevelo/svelte";
 
   let page = $state(12);
 
@@ -9538,7 +9538,7 @@ TEMPLATES["pagination/siblings"] = {
   // addition to first and last.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Pagination } from "@ui-kit/vue";
+  import { Pagination } from "@bevelo/vue";
 
   const narrow = ref(15);
   const wide = ref(15);
@@ -9560,7 +9560,7 @@ TEMPLATES["pagination/siblings"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Pagination } from "@ui-kit/solid";
+import { Pagination } from "@bevelo/solid";
 
 /** siblingCount 0 and 2 on the same page count: neighbours on each side. */
 export function Example() {
@@ -9575,7 +9575,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Pagination } from "@ui-kit/svelte";
+  import { Pagination } from "@bevelo/svelte";
 
   let narrow = $state(15);
   let wide = $state(15);
@@ -9601,7 +9601,7 @@ TEMPLATES["pagination/clamped"] = {
   // first press reports the clamped page back.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Pagination } from "@ui-kit/vue";
+  import { Pagination } from "@bevelo/vue";
 
   const page = ref(999);
 
@@ -9618,7 +9618,7 @@ TEMPLATES["pagination/clamped"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Pagination } from "@ui-kit/solid";
+import { Pagination } from "@bevelo/solid";
 
 /** page=999 on five pages renders page 5; the first press reports 5 back. */
 export function Example() {
@@ -9632,7 +9632,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Pagination } from "@ui-kit/svelte";
+  import { Pagination } from "@bevelo/svelte";
 
   let page = $state(999);
 
@@ -9652,7 +9652,7 @@ TEMPLATES["pagination/disabled"] = {
   // disabled marks the nav aria-disabled and disables every control, which
   // leaves no tab stop at all.
   vue: `<script setup lang="ts">
-  import { Pagination } from "@ui-kit/vue";
+  import { Pagination } from "@bevelo/vue";
 </script>
 
 <template>
@@ -9662,7 +9662,7 @@ TEMPLATES["pagination/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { Pagination } from "@ui-kit/solid";
+  solid: `import { Pagination } from "@bevelo/solid";
 
 /** disabled: one landmark, every control disabled, no tab stop remains. */
 export function Example() {
@@ -9675,7 +9675,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Pagination } from "@ui-kit/svelte";
+  import { Pagination } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -9688,7 +9688,7 @@ export function Example() {
 TEMPLATES["password-input/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { PasswordInput } from "@ui-kit/vue";
+  import { PasswordInput } from "@bevelo/vue";
 
   const length = ref(0);
 
@@ -9708,7 +9708,7 @@ TEMPLATES["password-input/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { PasswordInput } from "@ui-kit/solid";
+import { PasswordInput } from "@bevelo/solid";
 
 /** Uncontrolled: the field keeps the password, the host only sees its length. */
 export function Example() {
@@ -9725,7 +9725,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { PasswordInput } from "@ui-kit/svelte";
+  import { PasswordInput } from "@bevelo/svelte";
 
   let length = $state(0);
 
@@ -9749,7 +9749,7 @@ TEMPLATES["password-input/controlled"] = {
   // state is the user's and is unaffected.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Button, PasswordInput } from "@ui-kit/vue";
+  import { Button, PasswordInput } from "@bevelo/vue";
 
   const value = ref("correct horse");
 
@@ -9778,7 +9778,7 @@ TEMPLATES["password-input/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Button, PasswordInput } from "@ui-kit/solid";
+import { Button, PasswordInput } from "@bevelo/solid";
 
 /** Controlled: the host owns the text; reveal stays the user's. */
 export function Example() {
@@ -9796,7 +9796,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button, PasswordInput } from "@ui-kit/svelte";
+  import { Button, PasswordInput } from "@bevelo/svelte";
 
   let value = $state("correct horse");
 
@@ -9820,7 +9820,7 @@ TEMPLATES["password-input/visible"] = {
   // visible is the starting state only: once mounted the toggle belongs to
   // the user and a later prop change is ignored.
   vue: `<script setup lang="ts">
-  import { PasswordInput } from "@ui-kit/vue";
+  import { PasswordInput } from "@bevelo/vue";
 </script>
 
 <template>
@@ -9833,7 +9833,7 @@ TEMPLATES["password-input/visible"] = {
   </div>
 </template>
 `,
-  solid: `import { PasswordInput } from "@ui-kit/solid";
+  solid: `import { PasswordInput } from "@bevelo/solid";
 
 /** visible=true swaps the starting state; the user owns the toggle after mount. */
 export function Example() {
@@ -9849,7 +9849,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { PasswordInput } from "@ui-kit/svelte";
+  import { PasswordInput } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -9866,7 +9866,7 @@ TEMPLATES["password-input/disabled"] = {
   // A disabled field cannot be typed into or revealed: the input is disabled
   // and the toggle is disabled and outside the tab order.
   vue: `<script setup lang="ts">
-  import { PasswordInput } from "@ui-kit/vue";
+  import { PasswordInput } from "@bevelo/vue";
 </script>
 
 <template>
@@ -9876,7 +9876,7 @@ TEMPLATES["password-input/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { PasswordInput } from "@ui-kit/solid";
+  solid: `import { PasswordInput } from "@bevelo/solid";
 
 /** disabled: no typing, no reveal, the toggle leaves the tab order. */
 export function Example() {
@@ -9889,7 +9889,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { PasswordInput } from "@ui-kit/svelte";
+  import { PasswordInput } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -9901,8 +9901,8 @@ export function Example() {
 
 TEMPLATES["preferences/basic"] = {
   vue: `<script setup lang="ts">
-  import { createAttributePreference } from "@ui-kit/core";
-  import { Preferences, SegmentedControl, usePreference } from "@ui-kit/vue";
+  import { createAttributePreference } from "@bevelo/core";
+  import { Preferences, SegmentedControl, usePreference } from "@bevelo/vue";
 
   const view = createAttributePreference({
     key: "ui-kit-docs-files-view",
@@ -9950,9 +9950,9 @@ TEMPLATES["preferences/basic"] = {
   </Preferences>
 </template>
 `,
-  solid: `import { createAttributePreference } from "@ui-kit/core";
-import { Preferences, SegmentedControl, usePreference } from "@ui-kit/solid";
-import type { SegmentedItem } from "@ui-kit/core";
+  solid: `import { createAttributePreference } from "@bevelo/core";
+import { Preferences, SegmentedControl, usePreference } from "@bevelo/solid";
+import type { SegmentedItem } from "@bevelo/core";
 
 const view = createAttributePreference({
   key: "ui-kit-docs-files-view",
@@ -10003,8 +10003,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { createAttributePreference } from "@ui-kit/core";
-  import { Preferences, SegmentedControl, usePreference } from "@ui-kit/svelte";
+  import { createAttributePreference } from "@bevelo/core";
+  import { Preferences, SegmentedControl, usePreference } from "@bevelo/svelte";
 
   const view = createAttributePreference({
     key: "ui-kit-docs-files-view",
@@ -10052,8 +10052,8 @@ export function Example() {
 TEMPLATES["popover/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Popover } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Popover } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const open = ref(false);
   const log = ref("nothing opened yet");
@@ -10090,8 +10090,8 @@ TEMPLATES["popover/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Popover } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Popover } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const body: Child[] = [
   { tag: "p", children: ["Dispatched on Tuesday. Two of the three parcels are on the van."] },
@@ -10126,8 +10126,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Popover } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Popover } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const body: Child[] = [
     { tag: "p", children: ["Dispatched on Tuesday. Two of the three parcels are on the van."] },
@@ -10165,8 +10165,8 @@ TEMPLATES["popover/modal"] = {
   // and restores focus to the trigger on close.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Popover } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Popover } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const open = ref(false);
   const trigger = ref<HTMLButtonElement | null>(null);
@@ -10215,8 +10215,8 @@ TEMPLATES["popover/modal"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Popover } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Popover } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 /** modal: focus moves in, Tab is trapped, the page behind goes inert. */
 export function Example() {
@@ -10257,8 +10257,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Popover } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Popover } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let open = $state(false);
   let trigger: HTMLButtonElement | undefined;
@@ -10311,8 +10311,8 @@ TEMPLATES["popover/placement"] = {
   // there is no room on the asked side.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Popover } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Popover } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const open = ref(false);
   const trigger = ref<HTMLButtonElement | null>(null);
@@ -10347,8 +10347,8 @@ TEMPLATES["popover/placement"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Popover } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Popover } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const body: Child[] = [
   { tag: "p", children: ["Asked for top with a 16px gap; near the top of the page it flips."] },
@@ -10379,8 +10379,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Popover } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Popover } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let open = $state(false);
   let trigger: HTMLButtonElement | undefined;
@@ -10420,8 +10420,8 @@ TEMPLATES["popover/disabled"] = {
   // onOpenChange is never called.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Popover } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Popover } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const open = ref(false);
   const log = ref("no request yet");
@@ -10458,8 +10458,8 @@ TEMPLATES["popover/disabled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Popover } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Popover } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const body: Child[] = [
   { tag: "p", children: ["This text is never shown while the panel is disabled."] },
@@ -10497,8 +10497,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Popover } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Popover } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let open = $state(false);
   let log = $state("no request yet");
@@ -10531,7 +10531,7 @@ export function Example() {
 TEMPLATES["rating/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Rating } from "@ui-kit/vue";
+  import { Rating } from "@bevelo/vue";
 
   const value = ref(3);
 
@@ -10548,7 +10548,7 @@ TEMPLATES["rating/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Rating } from "@ui-kit/solid";
+import { Rating } from "@bevelo/solid";
 
 /** Controlled: the host owns the value, a half star is reported only when allowed. */
 export function Example() {
@@ -10562,7 +10562,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Rating } from "@ui-kit/svelte";
+  import { Rating } from "@bevelo/svelte";
 
   let value = $state(3);
 
@@ -10582,7 +10582,7 @@ TEMPLATES["rating/half"] = {
   // allowHalf moves the step, the rounding and the click target together.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Rating } from "@ui-kit/vue";
+  import { Rating } from "@bevelo/vue";
 
   const value = ref(2.5);
 
@@ -10599,7 +10599,7 @@ TEMPLATES["rating/half"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Rating } from "@ui-kit/solid";
+import { Rating } from "@bevelo/solid";
 
 /** allowHalf: arrows step by half a star and clicks snap to the half grid. */
 export function Example() {
@@ -10613,7 +10613,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Rating } from "@ui-kit/svelte";
+  import { Rating } from "@bevelo/svelte";
 
   let value = $state(2.5);
 
@@ -10633,7 +10633,7 @@ TEMPLATES["rating/readonly"] = {
   // readOnly keeps the tab stop and claims the arrows, but refuses every
   // change; the stars drop out of the accessibility tree.
   vue: `<script setup lang="ts">
-  import { Rating } from "@ui-kit/vue";
+  import { Rating } from "@bevelo/vue";
 </script>
 
 <template>
@@ -10646,7 +10646,7 @@ TEMPLATES["rating/readonly"] = {
   </div>
 </template>
 `,
-  solid: `import { Rating } from "@ui-kit/solid";
+  solid: `import { Rating } from "@bevelo/solid";
 
 /** readOnly: focusable and announced, but no change can land. */
 export function Example() {
@@ -10662,7 +10662,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Rating } from "@ui-kit/svelte";
+  import { Rating } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -10679,7 +10679,7 @@ TEMPLATES["rating/disabled"] = {
   // disabled refuses changes and leaves the tab order entirely — the
   // visible difference from readOnly.
   vue: `<script setup lang="ts">
-  import { Rating } from "@ui-kit/vue";
+  import { Rating } from "@bevelo/vue";
 </script>
 
 <template>
@@ -10689,7 +10689,7 @@ TEMPLATES["rating/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { Rating } from "@ui-kit/solid";
+  solid: `import { Rating } from "@bevelo/solid";
 
 /** disabled: no tab stop, no change; for a rating out of reach, not fixed. */
 export function Example() {
@@ -10702,7 +10702,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Rating } from "@ui-kit/svelte";
+  import { Rating } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -10717,7 +10717,7 @@ TEMPLATES["rating/max"] = {
   // shortcuts can only name the first nine stars.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Rating } from "@ui-kit/vue";
+  import { Rating } from "@bevelo/vue";
 
   const value = ref(7);
 
@@ -10734,7 +10734,7 @@ TEMPLATES["rating/max"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Rating } from "@ui-kit/solid";
+import { Rating } from "@bevelo/solid";
 
 /** max=10: End jumps to the tenth star; digit keys stop at nine. */
 export function Example() {
@@ -10753,7 +10753,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Rating } from "@ui-kit/svelte";
+  import { Rating } from "@bevelo/svelte";
 
   let value = $state(7);
 
@@ -10772,8 +10772,8 @@ export function Example() {
 TEMPLATES["resizable/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Resizable } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Resizable } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const panels = [
     { id: "sidebar", defaultSize: 30, min: 15 },
@@ -10804,8 +10804,8 @@ TEMPLATES["resizable/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Resizable } from "@ui-kit/solid";
-import type { Child, ResizablePanel } from "@ui-kit/core";
+import { Resizable } from "@bevelo/solid";
+import type { Child, ResizablePanel } from "@bevelo/core";
 
 const panels: readonly ResizablePanel[] = [
   { id: "sidebar", defaultSize: 30, min: 15 },
@@ -10830,8 +10830,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Resizable } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Resizable } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const panels = [
     { id: "sidebar", defaultSize: 30, min: 15 },
@@ -10855,8 +10855,8 @@ export function Example() {
 TEMPLATES["scroll-area/vertical"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { ScrollArea } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { ScrollArea } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const rows: Child[] = Array.from({ length: 24 }, (_, index) => ({
     tag: "p",
@@ -10879,8 +10879,8 @@ TEMPLATES["scroll-area/vertical"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { ScrollArea } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { ScrollArea } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const rows: Child[] = Array.from({ length: 24 }, (_, index) => ({
   tag: "p",
@@ -10905,8 +10905,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { ScrollArea } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { ScrollArea } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const rows: Child[] = Array.from({ length: 24 }, (_, index) => ({
     tag: "p",
@@ -10930,8 +10930,8 @@ export function Example() {
 
 TEMPLATES["scroll-area/horizontal"] = {
   vue: `<script setup lang="ts">
-  import { ScrollArea } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { ScrollArea } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const wideRows: Child[] = Array.from({ length: 8 }, (_, index) => ({
     tag: "p",
@@ -10945,8 +10945,8 @@ TEMPLATES["scroll-area/horizontal"] = {
   </div>
 </template>
 `,
-  solid: `import { ScrollArea } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+  solid: `import { ScrollArea } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const wideRows: Child[] = Array.from({ length: 8 }, (_, index) => ({
   tag: "p",
@@ -10962,8 +10962,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { ScrollArea } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { ScrollArea } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const wideRows: Child[] = Array.from({ length: 8 }, (_, index) => ({
     tag: "p",
@@ -10979,8 +10979,8 @@ export function Example() {
 
 TEMPLATES["scroll-area/both"] = {
   vue: `<script setup lang="ts">
-  import { ScrollArea } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { ScrollArea } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const wideRows: Child[] = Array.from({ length: 18 }, (_, index) => ({
     tag: "p",
@@ -10999,8 +10999,8 @@ TEMPLATES["scroll-area/both"] = {
   </div>
 </template>
 `,
-  solid: `import { ScrollArea } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+  solid: `import { ScrollArea } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const wideRows: Child[] = Array.from({ length: 18 }, (_, index) => ({
   tag: "p",
@@ -11021,8 +11021,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { ScrollArea } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { ScrollArea } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const wideRows: Child[] = Array.from({ length: 18 }, (_, index) => ({
     tag: "p",
@@ -11044,8 +11044,8 @@ export function Example() {
 TEMPLATES["scroll-area/fits"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { ScrollArea } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { ScrollArea } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const rows: Child[] = Array.from({ length: 2 }, (_, index) => ({
     tag: "p",
@@ -11068,8 +11068,8 @@ TEMPLATES["scroll-area/fits"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { ScrollArea } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { ScrollArea } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const rows: Child[] = Array.from({ length: 2 }, (_, index) => ({
   tag: "p",
@@ -11093,8 +11093,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { ScrollArea } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { ScrollArea } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const rows: Child[] = Array.from({ length: 2 }, (_, index) => ({
     tag: "p",
@@ -11119,7 +11119,7 @@ export function Example() {
 TEMPLATES["segmented-control/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { SegmentedControl } from "@ui-kit/vue";
+  import { SegmentedControl } from "@bevelo/vue";
 
   const items = [
     { value: "day", label: "Day" },
@@ -11146,8 +11146,8 @@ TEMPLATES["segmented-control/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { SegmentedControl } from "@ui-kit/solid";
-import type { SegmentedItem } from "@ui-kit/core";
+import { SegmentedControl } from "@bevelo/solid";
+import type { SegmentedItem } from "@bevelo/core";
 
 const items: readonly SegmentedItem[] = [
   { value: "day", label: "Day" },
@@ -11167,7 +11167,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { SegmentedControl } from "@ui-kit/svelte";
+  import { SegmentedControl } from "@bevelo/svelte";
 
   const items = [
     { value: "day", label: "Day" },
@@ -11193,7 +11193,7 @@ TEMPLATES["segmented-control/controlled"] = {
   // control does not own.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Button, SegmentedControl } from "@ui-kit/vue";
+  import { Button, SegmentedControl } from "@bevelo/vue";
 
   const value = ref("day");
   const items = [
@@ -11227,8 +11227,8 @@ TEMPLATES["segmented-control/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Button, SegmentedControl } from "@ui-kit/solid";
-import type { SegmentedItem } from "@ui-kit/core";
+import { Button, SegmentedControl } from "@bevelo/solid";
+import type { SegmentedItem } from "@bevelo/core";
 
 const items: readonly SegmentedItem[] = [
   { value: "hour", label: "Hour" },
@@ -11256,8 +11256,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Button, SegmentedControl } from "@ui-kit/svelte";
-  import type { SegmentedItem } from "@ui-kit/core";
+  import { Button, SegmentedControl } from "@bevelo/svelte";
+  import type { SegmentedItem } from "@bevelo/core";
 
   let value = $state("day");
 
@@ -11286,7 +11286,7 @@ TEMPLATES["segmented-control/disabled"] = {
   // A disabled control has no tab stop; a disabled item is announced but
   // skipped by every movement.
   vue: `<script setup lang="ts">
-  import { SegmentedControl } from "@ui-kit/vue";
+  import { SegmentedControl } from "@bevelo/vue";
 
   const all = [
     { value: "day", label: "Day" },
@@ -11316,8 +11316,8 @@ TEMPLATES["segmented-control/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { SegmentedControl } from "@ui-kit/solid";
-import type { SegmentedItem } from "@ui-kit/core";
+  solid: `import { SegmentedControl } from "@bevelo/solid";
+import type { SegmentedItem } from "@bevelo/core";
 
 const all: readonly SegmentedItem[] = [
   { value: "day", label: "Day" },
@@ -11341,8 +11341,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { SegmentedControl } from "@ui-kit/svelte";
-  import type { SegmentedItem } from "@ui-kit/core";
+  import { SegmentedControl } from "@bevelo/svelte";
+  import type { SegmentedItem } from "@bevelo/core";
 
   const all: readonly SegmentedItem[] = [
     { value: "day", label: "Day" },
@@ -11368,7 +11368,7 @@ TEMPLATES["segmented-control/rtl"] = {
   // moves to the next segment.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { SegmentedControl } from "@ui-kit/vue";
+  import { SegmentedControl } from "@bevelo/vue";
 
   const log = ref("small");
   const sizes = [
@@ -11395,8 +11395,8 @@ TEMPLATES["segmented-control/rtl"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { SegmentedControl } from "@ui-kit/solid";
-import type { SegmentedItem } from "@ui-kit/core";
+import { SegmentedControl } from "@bevelo/solid";
+import type { SegmentedItem } from "@bevelo/core";
 
 const sizes: readonly SegmentedItem[] = [
   { value: "small", label: "Small" },
@@ -11421,8 +11421,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { SegmentedControl } from "@ui-kit/svelte";
-  import type { SegmentedItem } from "@ui-kit/core";
+  import { SegmentedControl } from "@bevelo/svelte";
+  import type { SegmentedItem } from "@bevelo/core";
 
   let log = $state("small");
 
@@ -11446,7 +11446,7 @@ export function Example() {
 
 TEMPLATES["separator/horizontal"] = {
   vue: `<script setup lang="ts">
-  import { Separator } from "@ui-kit/vue";
+  import { Separator } from "@bevelo/vue";
 </script>
 
 <template>
@@ -11457,7 +11457,7 @@ TEMPLATES["separator/horizontal"] = {
   </div>
 </template>
 `,
-  solid: `import { Separator } from "@ui-kit/solid";
+  solid: `import { Separator } from "@bevelo/solid";
 
 /** A semantic separator: it has a role and the name the host gives it. */
 export function Example() {
@@ -11471,7 +11471,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Separator } from "@ui-kit/svelte";
+  import { Separator } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -11485,7 +11485,7 @@ export function Example() {
 TEMPLATES["sortable/vertical"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Sortable } from "@ui-kit/vue";
+  import { Sortable } from "@bevelo/vue";
 
   interface Row {
     id: string;
@@ -11526,8 +11526,8 @@ TEMPLATES["sortable/vertical"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Sortable } from "@ui-kit/solid";
-import type { SortableItem } from "@ui-kit/core";
+import { Sortable } from "@bevelo/solid";
+import type { SortableItem } from "@bevelo/core";
 
 const initial: readonly SortableItem[] = [
   { id: "design", label: "Design the empty state" },
@@ -11567,8 +11567,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Sortable } from "@ui-kit/svelte";
-  import type { SortableItem } from "@ui-kit/core";
+  import { Sortable } from "@bevelo/svelte";
+  import type { SortableItem } from "@bevelo/core";
 
   const initial: readonly SortableItem[] = [
     { id: "design", label: "Design the empty state" },
@@ -11606,7 +11606,7 @@ export function Example() {
 TEMPLATES["sortable/horizontal"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Sortable } from "@ui-kit/vue";
+  import { Sortable } from "@bevelo/vue";
 
   interface Row {
     id: string;
@@ -11652,8 +11652,8 @@ TEMPLATES["sortable/horizontal"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Sortable } from "@ui-kit/solid";
-import type { SortableItem } from "@ui-kit/core";
+import { Sortable } from "@bevelo/solid";
+import type { SortableItem } from "@bevelo/core";
 
 const initial: readonly SortableItem[] = [
   { id: "guide", label: "Write the guide" },
@@ -11694,8 +11694,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Sortable } from "@ui-kit/svelte";
-  import type { SortableItem } from "@ui-kit/core";
+  import { Sortable } from "@bevelo/svelte";
+  import type { SortableItem } from "@bevelo/core";
 
   const initial: readonly SortableItem[] = [
     { id: "guide", label: "Write the guide" },
@@ -11732,7 +11732,7 @@ export function Example() {
 
 TEMPLATES["sortable/disabled"] = {
   vue: `<script setup lang="ts">
-  import { Sortable } from "@ui-kit/vue";
+  import { Sortable } from "@bevelo/vue";
 
   interface Row {
     id: string;
@@ -11751,8 +11751,8 @@ TEMPLATES["sortable/disabled"] = {
   <Sortable label="Locked order" :items="rows" disabled />
 </template>
 `,
-  solid: `import { Sortable } from "@ui-kit/solid";
-import type { SortableItem } from "@ui-kit/core";
+  solid: `import { Sortable } from "@bevelo/solid";
+import type { SortableItem } from "@bevelo/core";
 
 const rows: readonly SortableItem[] = [
   { id: "guide", label: "Write the guide" },
@@ -11767,8 +11767,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Sortable } from "@ui-kit/svelte";
-  import type { SortableItem } from "@ui-kit/core";
+  import { Sortable } from "@bevelo/svelte";
+  import type { SortableItem } from "@bevelo/core";
 
   const rows: readonly SortableItem[] = [
     { id: "guide", label: "Write the guide" },
@@ -11785,7 +11785,7 @@ export function Example() {
 TEMPLATES["sortable/distance"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Sortable } from "@ui-kit/vue";
+  import { Sortable } from "@bevelo/vue";
 
   interface Row {
     id: string;
@@ -11832,8 +11832,8 @@ TEMPLATES["sortable/distance"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Sortable } from "@ui-kit/solid";
-import type { SortableItem } from "@ui-kit/core";
+import { Sortable } from "@bevelo/solid";
+import type { SortableItem } from "@bevelo/core";
 
 const initial: readonly SortableItem[] = [
   { id: "guide", label: "Write the guide" },
@@ -11875,8 +11875,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Sortable } from "@ui-kit/svelte";
-  import type { SortableItem } from "@ui-kit/core";
+  import { Sortable } from "@bevelo/svelte";
+  import type { SortableItem } from "@bevelo/core";
 
   const initial: readonly SortableItem[] = [
     { id: "guide", label: "Write the guide" },
@@ -11920,7 +11920,7 @@ export function Example() {
 TEMPLATES["sortable/gap-speed"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Sortable } from "@ui-kit/vue";
+  import { Sortable } from "@bevelo/vue";
 
   interface Row {
     id: string;
@@ -11972,8 +11972,8 @@ TEMPLATES["sortable/gap-speed"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Sortable } from "@ui-kit/solid";
-import type { SortableItem } from "@ui-kit/core";
+import { Sortable } from "@bevelo/solid";
+import type { SortableItem } from "@bevelo/core";
 
 const initial: readonly SortableItem[] = [
   { id: "guide", label: "Write the guide" },
@@ -12018,8 +12018,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Sortable } from "@ui-kit/svelte";
-  import type { SortableItem } from "@ui-kit/core";
+  import { Sortable } from "@bevelo/svelte";
+  import type { SortableItem } from "@bevelo/core";
 
   const initial: readonly SortableItem[] = [
     { id: "guide", label: "Write the guide" },
@@ -12068,7 +12068,7 @@ export function Example() {
 TEMPLATES["textarea/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Textarea } from "@ui-kit/vue";
+  import { Textarea } from "@bevelo/vue";
 
   const log = ref("no Enter yet");
 
@@ -12091,7 +12091,7 @@ TEMPLATES["textarea/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Textarea } from "@ui-kit/solid";
+import { Textarea } from "@bevelo/solid";
 
 /** Uncontrolled: Enter is reported, the textarea keeps its own text. */
 export function Example() {
@@ -12112,7 +12112,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Textarea } from "@ui-kit/svelte";
+  import { Textarea } from "@bevelo/svelte";
 
   let log = $state("no Enter yet");
 
@@ -12132,7 +12132,7 @@ TEMPLATES["textarea/count"] = {
   // showCount adds a polite live region; maxLength caps typing natively and
   // the over state is reached only by a host-supplied value.
   vue: `<script setup lang="ts">
-  import { Textarea } from "@ui-kit/vue";
+  import { Textarea } from "@bevelo/vue";
 </script>
 
 <template>
@@ -12150,7 +12150,7 @@ TEMPLATES["textarea/count"] = {
   </div>
 </template>
 `,
-  solid: `import { Textarea } from "@ui-kit/solid";
+  solid: `import { Textarea } from "@bevelo/solid";
 
 /** showCount reads used / limit; native maxlength caps typing. */
 export function Example() {
@@ -12171,7 +12171,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Textarea } from "@ui-kit/svelte";
+  import { Textarea } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -12193,7 +12193,7 @@ TEMPLATES["textarea/autoresize"] = {
   // autoResize fits height to content on mount and after every input; rows
   // still sets the attribute but the measured height overwrites it.
   vue: `<script setup lang="ts">
-  import { Textarea } from "@ui-kit/vue";
+  import { Textarea } from "@bevelo/vue";
 </script>
 
 <template>
@@ -12211,7 +12211,7 @@ TEMPLATES["textarea/autoresize"] = {
   </div>
 </template>
 `,
-  solid: `import { Textarea } from "@ui-kit/solid";
+  solid: `import { Textarea } from "@bevelo/solid";
 
 /** autoResize: the box grows with the text and shrinks when it is deleted. */
 export function Example() {
@@ -12232,7 +12232,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Textarea } from "@ui-kit/svelte";
+  import { Textarea } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -12255,7 +12255,7 @@ TEMPLATES["textarea/clearable"] = {
   // same. Both are refused while disabled or read-only.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Textarea } from "@ui-kit/vue";
+  import { Textarea } from "@bevelo/vue";
 
   const log = ref("nothing cleared yet");
 
@@ -12278,7 +12278,7 @@ TEMPLATES["textarea/clearable"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Textarea } from "@ui-kit/solid";
+import { Textarea } from "@bevelo/solid";
 
 /** clearable: the button appears with a value; Escape clears from the keyboard. */
 export function Example() {
@@ -12298,7 +12298,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Textarea } from "@ui-kit/svelte";
+  import { Textarea } from "@bevelo/svelte";
 
   let log = $state("nothing cleared yet");
 
@@ -12324,7 +12324,7 @@ TEMPLATES["textarea/states"] = {
   // invalid is only the host's verdict written as aria-invalid; required and
   // describedBy wire semantics without validating anything.
   vue: `<script setup lang="ts">
-  import { Textarea } from "@ui-kit/vue";
+  import { Textarea } from "@bevelo/vue";
 </script>
 
 <template>
@@ -12346,7 +12346,7 @@ TEMPLATES["textarea/states"] = {
   </div>
 </template>
 `,
-  solid: `import { Textarea } from "@ui-kit/solid";
+  solid: `import { Textarea } from "@bevelo/solid";
 
 /** The three states that stop a textarea behaving like an editor. */
 export function Example() {
@@ -12373,7 +12373,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Textarea } from "@ui-kit/svelte";
+  import { Textarea } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -12398,7 +12398,7 @@ export function Example() {
 TEMPLATES["time-input/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { TimeInput } from "@ui-kit/vue";
+  import { TimeInput } from "@bevelo/vue";
 
   interface Time {
     hour: number;
@@ -12431,8 +12431,8 @@ TEMPLATES["time-input/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { TimeInput } from "@ui-kit/solid";
-import type { TimeValue } from "@ui-kit/core";
+import { TimeInput } from "@bevelo/solid";
+import type { TimeValue } from "@bevelo/core";
 
 function format(value: TimeValue | undefined): string {
   if (value === undefined) {
@@ -12457,7 +12457,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { TimeInput } from "@ui-kit/svelte";
+  import { TimeInput } from "@bevelo/svelte";
 
   interface Time {
     hour: number;
@@ -12489,8 +12489,8 @@ export function Example() {
 TEMPLATES["time-input/hour12"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { TimeInput } from "@ui-kit/vue";
-  import type { TimeValue } from "@ui-kit/core";
+  import { TimeInput } from "@bevelo/vue";
+  import type { TimeValue } from "@bevelo/core";
 
   const log = ref("14:05");
 
@@ -12520,8 +12520,8 @@ TEMPLATES["time-input/hour12"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { TimeInput } from "@ui-kit/solid";
-import type { TimeValue } from "@ui-kit/core";
+import { TimeInput } from "@bevelo/solid";
+import type { TimeValue } from "@bevelo/core";
 
 function format(value: TimeValue | undefined): string {
   if (value === undefined) {
@@ -12548,8 +12548,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { TimeInput } from "@ui-kit/svelte";
-  import type { TimeValue } from "@ui-kit/core";
+  import { TimeInput } from "@bevelo/svelte";
+  import type { TimeValue } from "@bevelo/core";
 
   let log = $state("14:05");
 
@@ -12581,8 +12581,8 @@ export function Example() {
 TEMPLATES["time-input/single-field"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { TimeInput } from "@ui-kit/vue";
-  import type { TimeValue } from "@ui-kit/core";
+  import { TimeInput } from "@bevelo/vue";
+  import type { TimeValue } from "@bevelo/core";
 
   const log = ref("no change yet");
 
@@ -12615,8 +12615,8 @@ TEMPLATES["time-input/single-field"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { TimeInput } from "@ui-kit/solid";
-import type { TimeValue } from "@ui-kit/core";
+import { TimeInput } from "@bevelo/solid";
+import type { TimeValue } from "@bevelo/core";
 
 function format(value: TimeValue | undefined): string {
   if (value === undefined) {
@@ -12646,8 +12646,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { TimeInput } from "@ui-kit/svelte";
-  import type { TimeValue } from "@ui-kit/core";
+  import { TimeInput } from "@bevelo/svelte";
+  import type { TimeValue } from "@bevelo/core";
 
   let log = $state("no change yet");
 
@@ -12682,8 +12682,8 @@ export function Example() {
 TEMPLATES["time-input/controlled"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { TimeInput } from "@ui-kit/vue";
-  import type { TimeValue } from "@ui-kit/core";
+  import { TimeInput } from "@bevelo/vue";
+  import type { TimeValue } from "@bevelo/core";
 
   const value = ref<TimeValue | undefined>({ hour: 7, minute: 45 });
 
@@ -12717,8 +12717,8 @@ TEMPLATES["time-input/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { TimeInput } from "@ui-kit/solid";
-import type { TimeValue } from "@ui-kit/core";
+import { TimeInput } from "@bevelo/solid";
+import type { TimeValue } from "@bevelo/core";
 
 function format(value: TimeValue | undefined): string {
   if (value === undefined) {
@@ -12747,8 +12747,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { TimeInput } from "@ui-kit/svelte";
-  import type { TimeValue } from "@ui-kit/core";
+  import { TimeInput } from "@bevelo/svelte";
+  import type { TimeValue } from "@bevelo/core";
 
   let value = $state<TimeValue | undefined>({ hour: 7, minute: 45 });
 
@@ -12772,7 +12772,7 @@ export function Example() {
 
 TEMPLATES["time-input/states"] = {
   vue: `<script setup lang="ts">
-  import { TimeInput } from "@ui-kit/vue";
+  import { TimeInput } from "@bevelo/vue";
 </script>
 
 <template>
@@ -12782,7 +12782,7 @@ TEMPLATES["time-input/states"] = {
   </div>
 </template>
 `,
-  solid: `import { TimeInput } from "@ui-kit/solid";
+  solid: `import { TimeInput } from "@bevelo/solid";
 
 /** disabled leaves the tab order; readOnly stays focusable but refuses writes. */
 export function Example() {
@@ -12795,7 +12795,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { TimeInput } from "@ui-kit/svelte";
+  import { TimeInput } from "@bevelo/svelte";
 </script>
 
 <div class="stack">
@@ -12807,8 +12807,8 @@ export function Example() {
 
 TEMPLATES["timeline/basic"] = {
   vue: `<script setup lang="ts">
-  import { Timeline } from "@ui-kit/vue";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/vue";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: TimelineItem[] = [
     {
@@ -12840,8 +12840,8 @@ TEMPLATES["timeline/basic"] = {
   <Timeline label="Deployment history" :items="items" />
 </template>
 `,
-  solid: `import { Timeline } from "@ui-kit/solid";
-import type { TimelineItem } from "@ui-kit/core";
+  solid: `import { Timeline } from "@bevelo/solid";
+import type { TimelineItem } from "@bevelo/core";
 
 const items: readonly TimelineItem[] = [
   {
@@ -12874,8 +12874,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Timeline } from "@ui-kit/svelte";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/svelte";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: readonly TimelineItem[] = [
     {
@@ -12909,8 +12909,8 @@ export function Example() {
 
 TEMPLATES["timeline/statuses"] = {
   vue: `<script setup lang="ts">
-  import { Timeline } from "@ui-kit/vue";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/vue";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: TimelineItem[] = [
     { id: "done", title: "Read the file", description: "18,204 rows parsed.", status: "complete" },
@@ -12924,8 +12924,8 @@ TEMPLATES["timeline/statuses"] = {
   <Timeline label="Import run" :items="items" />
 </template>
 `,
-  solid: `import { Timeline } from "@ui-kit/solid";
-import type { TimelineItem } from "@ui-kit/core";
+  solid: `import { Timeline } from "@bevelo/solid";
+import type { TimelineItem } from "@bevelo/core";
 
 const items: readonly TimelineItem[] = [
   { id: "done", title: "Read the file", description: "18,204 rows parsed.", status: "complete" },
@@ -12939,8 +12939,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Timeline } from "@ui-kit/svelte";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/svelte";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: readonly TimelineItem[] = [
     { id: "done", title: "Read the file", description: "18,204 rows parsed.", status: "complete" },
@@ -12956,8 +12956,8 @@ export function Example() {
 
 TEMPLATES["timeline/horizontal"] = {
   vue: `<script setup lang="ts">
-  import { Timeline } from "@ui-kit/vue";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/vue";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: TimelineItem[] = [
     { id: "placed", title: "Placed", time: "10:02", status: "complete" },
@@ -12971,8 +12971,8 @@ TEMPLATES["timeline/horizontal"] = {
   <Timeline label="Order stages" orientation="horizontal" :items="items" />
 </template>
 `,
-  solid: `import { Timeline } from "@ui-kit/solid";
-import type { TimelineItem } from "@ui-kit/core";
+  solid: `import { Timeline } from "@bevelo/solid";
+import type { TimelineItem } from "@bevelo/core";
 
 const items: readonly TimelineItem[] = [
   { id: "placed", title: "Placed", time: "10:02", status: "complete" },
@@ -12986,8 +12986,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Timeline } from "@ui-kit/svelte";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/svelte";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: readonly TimelineItem[] = [
     { id: "placed", title: "Placed", time: "10:02", status: "complete" },
@@ -13003,8 +13003,8 @@ export function Example() {
 
 TEMPLATES["timeline/times"] = {
   vue: `<script setup lang="ts">
-  import { Timeline } from "@ui-kit/vue";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/vue";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: TimelineItem[] = [
     { id: "date", title: "Workspace created", time: "2024-03-01", status: "complete" },
@@ -13018,8 +13018,8 @@ TEMPLATES["timeline/times"] = {
   <Timeline label="Audit log" :items="items" />
 </template>
 `,
-  solid: `import { Timeline } from "@ui-kit/solid";
-import type { TimelineItem } from "@ui-kit/core";
+  solid: `import { Timeline } from "@bevelo/solid";
+import type { TimelineItem } from "@bevelo/core";
 
 const items: readonly TimelineItem[] = [
   { id: "date", title: "Workspace created", time: "2024-03-01", status: "complete" },
@@ -13033,8 +13033,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Timeline } from "@ui-kit/svelte";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/svelte";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: readonly TimelineItem[] = [
     { id: "date", title: "Workspace created", time: "2024-03-01", status: "complete" },
@@ -13050,8 +13050,8 @@ export function Example() {
 
 TEMPLATES["timeline/empty"] = {
   vue: `<script setup lang="ts">
-  import { Timeline } from "@ui-kit/vue";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/vue";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: TimelineItem[] = [];
 </script>
@@ -13063,8 +13063,8 @@ TEMPLATES["timeline/empty"] = {
   </div>
 </template>
 `,
-  solid: `import { Timeline } from "@ui-kit/solid";
-import type { TimelineItem } from "@ui-kit/core";
+  solid: `import { Timeline } from "@bevelo/solid";
+import type { TimelineItem } from "@bevelo/core";
 
 const items: readonly TimelineItem[] = [];
 
@@ -13079,8 +13079,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Timeline } from "@ui-kit/svelte";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/svelte";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: readonly TimelineItem[] = [];
 </script>
@@ -13095,7 +13095,7 @@ export function Example() {
 TEMPLATES["toggle/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Toggle } from "@ui-kit/vue";
+  import { Toggle } from "@bevelo/vue";
 
   const log = ref("never pressed");
 
@@ -13112,7 +13112,7 @@ TEMPLATES["toggle/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Toggle } from "@ui-kit/solid";
+import { Toggle } from "@bevelo/solid";
 
 /** Uncontrolled: onPressedChange reports the state the toggle moved to. */
 export function Example() {
@@ -13126,7 +13126,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toggle } from "@ui-kit/svelte";
+  import { Toggle } from "@bevelo/svelte";
 
   let log = $state("never pressed");
 
@@ -13147,7 +13147,7 @@ TEMPLATES["toggle-group/multiple"] = {
   // reported value list grows and shrinks.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { ToggleGroup } from "@ui-kit/vue";
+  import { ToggleGroup } from "@bevelo/vue";
 
   const log = ref("bold + underline pressed");
   const formatting = [
@@ -13175,7 +13175,7 @@ TEMPLATES["toggle-group/multiple"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { ToggleGroup } from "@ui-kit/solid";
+import { ToggleGroup } from "@bevelo/solid";
 
 const formatting = [
   { value: "bold", label: "Bold" },
@@ -13203,7 +13203,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { ToggleGroup } from "@ui-kit/svelte";
+  import { ToggleGroup } from "@bevelo/svelte";
 
   let log = $state("bold + underline pressed");
 
@@ -13235,7 +13235,7 @@ TEMPLATES["toggle-group/disabled"] = {
   // Group disabled has no tab stop at all; an item-level disabled button is
   // skipped by the arrows and cannot be pressed.
   vue: `<script setup lang="ts">
-  import { ToggleGroup } from "@ui-kit/vue";
+  import { ToggleGroup } from "@bevelo/vue";
 
   const formatting = [
     { value: "bold", label: "Bold" },
@@ -13264,7 +13264,7 @@ TEMPLATES["toggle-group/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { ToggleGroup } from "@ui-kit/solid";
+  solid: `import { ToggleGroup } from "@bevelo/solid";
 
 const formatting = [
   { value: "bold", label: "Bold" },
@@ -13296,7 +13296,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { ToggleGroup } from "@ui-kit/svelte";
+  import { ToggleGroup } from "@bevelo/svelte";
 
   const formatting = [
     { value: "bold", label: "Bold" },
@@ -13325,7 +13325,7 @@ TEMPLATES["toggle-group/controlled"] = {
   // set from outside.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { ToggleGroup } from "@ui-kit/vue";
+  import { ToggleGroup } from "@bevelo/vue";
 
   const pressed = ref<string[]>(["italic"]);
   const formatting = [
@@ -13359,7 +13359,7 @@ TEMPLATES["toggle-group/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { ToggleGroup } from "@ui-kit/solid";
+import { ToggleGroup } from "@bevelo/solid";
 
 const formatting = [
   { value: "bold", label: "Bold" },
@@ -13391,7 +13391,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { ToggleGroup } from "@ui-kit/svelte";
+  import { ToggleGroup } from "@bevelo/svelte";
 
   let pressed = $state<string[]>(["italic"]);
 
@@ -13425,7 +13425,7 @@ TEMPLATES["toggle-group/vertical-rtl"] = {
   // orientation changes which arrow pair moves; a horizontal group inside
   // dir=rtl follows the reading direction.
   vue: `<script setup lang="ts">
-  import { ToggleGroup } from "@ui-kit/vue";
+  import { ToggleGroup } from "@bevelo/vue";
 
   const formatting = [
     { value: "bold", label: "Bold" },
@@ -13452,7 +13452,7 @@ TEMPLATES["toggle-group/vertical-rtl"] = {
   </div>
 </template>
 `,
-  solid: `import { ToggleGroup } from "@ui-kit/solid";
+  solid: `import { ToggleGroup } from "@bevelo/solid";
 
 const formatting = [
   { value: "bold", label: "Bold" },
@@ -13482,7 +13482,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { ToggleGroup } from "@ui-kit/svelte";
+  import { ToggleGroup } from "@bevelo/svelte";
 
   const formatting = [
     { value: "bold", label: "Bold" },
@@ -13513,7 +13513,7 @@ TEMPLATES["toggle/icon"] = {
   // The icon is decorative next to a label: wrapped in aria-hidden, the
   // label stays the accessible name.
   vue: `<script setup lang="ts">
-  import { Toggle } from "@ui-kit/vue";
+  import { Toggle } from "@bevelo/vue";
 </script>
 
 <template>
@@ -13523,7 +13523,7 @@ TEMPLATES["toggle/icon"] = {
   </div>
 </template>
 `,
-  solid: `import { Toggle } from "@ui-kit/solid";
+  solid: `import { Toggle } from "@bevelo/solid";
 
 const bold = [{ tag: "span" as const, children: ["B"] }];
 const italic = [{ tag: "span" as const, children: ["I"] }];
@@ -13539,7 +13539,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toggle } from "@ui-kit/svelte";
+  import { Toggle } from "@bevelo/svelte";
 
   const bold = [{ tag: "span" as const, children: ["B"] }];
   const italic = [{ tag: "span" as const, children: ["I"] }];
@@ -13556,14 +13556,14 @@ TEMPLATES["toggle/icon-only"] = {
   // With no label the icon's own text becomes the accessible name; an
   // SVG-only icon would leave the toggle nameless.
   vue: `<script setup lang="ts">
-  import { Toggle } from "@ui-kit/vue";
+  import { Toggle } from "@bevelo/vue";
 </script>
 
 <template>
   <Toggle :icon="[{ tag: 'span', children: ['★'] }]" />
 </template>
 `,
-  solid: `import { Toggle } from "@ui-kit/solid";
+  solid: `import { Toggle } from "@bevelo/solid";
 
 const star = [{ tag: "span" as const, children: ["★"] }];
 
@@ -13573,7 +13573,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toggle } from "@ui-kit/svelte";
+  import { Toggle } from "@bevelo/svelte";
 
   const star = [{ tag: "span" as const, children: ["★"] }];
 </script>
@@ -13587,7 +13587,7 @@ TEMPLATES["toggle/controlled"] = {
   // toggle renders whatever the host holds.
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Toggle } from "@ui-kit/vue";
+  import { Toggle } from "@bevelo/vue";
 
   const pressed = ref(false);
 
@@ -13609,7 +13609,7 @@ TEMPLATES["toggle/controlled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Toggle } from "@ui-kit/solid";
+import { Toggle } from "@bevelo/solid";
 
 /** Controlled: the host owns the value and can set it without a press. */
 export function Example() {
@@ -13626,7 +13626,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toggle } from "@ui-kit/svelte";
+  import { Toggle } from "@bevelo/svelte";
 
   let pressed = $state(false);
 
@@ -13647,7 +13647,7 @@ TEMPLATES["toggle/disabled"] = {
   // disabled writes the native attribute and aria-disabled: out of the tab
   // order, and a press changes nothing.
   vue: `<script setup lang="ts">
-  import { Toggle } from "@ui-kit/vue";
+  import { Toggle } from "@bevelo/vue";
 </script>
 
 <template>
@@ -13657,7 +13657,7 @@ TEMPLATES["toggle/disabled"] = {
   </div>
 </template>
 `,
-  solid: `import { Toggle } from "@ui-kit/solid";
+  solid: `import { Toggle } from "@bevelo/solid";
 
 /** disabled: shows the state it holds but leaves the tab order entirely. */
 export function Example() {
@@ -13670,7 +13670,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toggle } from "@ui-kit/svelte";
+  import { Toggle } from "@bevelo/svelte";
 </script>
 
 <div class="row">
@@ -13683,7 +13683,7 @@ export function Example() {
 TEMPLATES["toggle-group/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { ToggleGroup } from "@ui-kit/vue";
+  import { ToggleGroup } from "@bevelo/vue";
 
   const items = [
     { value: "bold", label: "Bold" },
@@ -13710,8 +13710,8 @@ TEMPLATES["toggle-group/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { ToggleGroup } from "@ui-kit/solid";
-import type { ToggleGroupItem } from "@ui-kit/core";
+import { ToggleGroup } from "@bevelo/solid";
+import type { ToggleGroupItem } from "@bevelo/core";
 
 const items: readonly ToggleGroupItem[] = [
   { value: "bold", label: "Bold" },
@@ -13738,7 +13738,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { ToggleGroup } from "@ui-kit/svelte";
+  import { ToggleGroup } from "@bevelo/svelte";
 
   const items = [
     { value: "bold", label: "Bold" },
@@ -13767,8 +13767,8 @@ export function Example() {
 TEMPLATES["token-input/basic"] = {
   vue: `<script setup lang="ts">
   import { computed, ref } from "vue";
-  import { TokenInput } from "@ui-kit/vue";
-  import type { Token } from "@ui-kit/core";
+  import { TokenInput } from "@bevelo/vue";
+  import type { Token } from "@bevelo/core";
 
   const tokens = ref<Token[]>([
     { id: "design", label: "design" },
@@ -13796,8 +13796,8 @@ TEMPLATES["token-input/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { TokenInput } from "@ui-kit/solid";
-import type { Token } from "@ui-kit/core";
+import { TokenInput } from "@bevelo/solid";
+import type { Token } from "@bevelo/core";
 
 /** The host owns the tokens; every added or removed token is reported as a list. */
 export function Example() {
@@ -13821,8 +13821,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { TokenInput } from "@ui-kit/svelte";
-  import type { Token } from "@ui-kit/core";
+  import { TokenInput } from "@bevelo/svelte";
+  import type { Token } from "@bevelo/core";
 
   let tokens = $state<Token[]>([
     { id: "design", label: "design" },
@@ -13852,8 +13852,8 @@ export function Example() {
 TEMPLATES["toolbar/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Toolbar } from "@ui-kit/vue";
-  import type { ToolbarItem } from "@ui-kit/core";
+  import { Toolbar } from "@bevelo/vue";
+  import type { ToolbarItem } from "@bevelo/core";
 
   const items: ToolbarItem[] = [
     { value: "cut", label: "Cut" },
@@ -13877,8 +13877,8 @@ TEMPLATES["toolbar/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Toolbar } from "@ui-kit/solid";
-import type { ToolbarItem } from "@ui-kit/core";
+import { Toolbar } from "@bevelo/solid";
+import type { ToolbarItem } from "@bevelo/core";
 
 const items: readonly ToolbarItem[] = [
   { value: "cut", label: "Cut" },
@@ -13900,8 +13900,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toolbar } from "@ui-kit/svelte";
-  import type { ToolbarItem } from "@ui-kit/core";
+  import { Toolbar } from "@bevelo/svelte";
+  import type { ToolbarItem } from "@bevelo/core";
 
   const items: readonly ToolbarItem[] = [
     { value: "cut", label: "Cut" },
@@ -13927,8 +13927,8 @@ export function Example() {
 TEMPLATES["toolbar/vertical"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Toolbar } from "@ui-kit/vue";
-  import type { ToolbarItem } from "@ui-kit/core";
+  import { Toolbar } from "@bevelo/vue";
+  import type { ToolbarItem } from "@bevelo/core";
 
   const items: ToolbarItem[] = [
     { value: "undo", label: "Undo" },
@@ -13949,8 +13949,8 @@ TEMPLATES["toolbar/vertical"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Toolbar } from "@ui-kit/solid";
-import type { ToolbarItem } from "@ui-kit/core";
+import { Toolbar } from "@bevelo/solid";
+import type { ToolbarItem } from "@bevelo/core";
 
 const items: readonly ToolbarItem[] = [
   { value: "undo", label: "Undo" },
@@ -13974,8 +13974,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toolbar } from "@ui-kit/svelte";
-  import type { ToolbarItem } from "@ui-kit/core";
+  import { Toolbar } from "@bevelo/svelte";
+  import type { ToolbarItem } from "@bevelo/core";
 
   const items: readonly ToolbarItem[] = [
     { value: "undo", label: "Undo" },
@@ -13998,8 +13998,8 @@ export function Example() {
 TEMPLATES["toolbar/disabled"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Toolbar } from "@ui-kit/vue";
-  import type { ToolbarItem } from "@ui-kit/core";
+  import { Toolbar } from "@bevelo/vue";
+  import type { ToolbarItem } from "@bevelo/core";
 
   const items: ToolbarItem[] = [
     { value: "cut", label: "Cut" },
@@ -14023,8 +14023,8 @@ TEMPLATES["toolbar/disabled"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Toolbar } from "@ui-kit/solid";
-import type { ToolbarItem } from "@ui-kit/core";
+import { Toolbar } from "@bevelo/solid";
+import type { ToolbarItem } from "@bevelo/core";
 
 const items: readonly ToolbarItem[] = [
   { value: "cut", label: "Cut" },
@@ -14046,8 +14046,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toolbar } from "@ui-kit/svelte";
-  import type { ToolbarItem } from "@ui-kit/core";
+  import { Toolbar } from "@bevelo/svelte";
+  import type { ToolbarItem } from "@bevelo/core";
 
   const items: readonly ToolbarItem[] = [
     { value: "cut", label: "Cut" },
@@ -14073,8 +14073,8 @@ export function Example() {
 TEMPLATES["toolbar/icons"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Toolbar } from "@ui-kit/vue";
-  import type { ToolbarItem } from "@ui-kit/core";
+  import { Toolbar } from "@bevelo/vue";
+  import type { ToolbarItem } from "@bevelo/core";
 
   const items: ToolbarItem[] = [
     {
@@ -14113,8 +14113,8 @@ TEMPLATES["toolbar/icons"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Toolbar } from "@ui-kit/solid";
-import type { ToolbarItem } from "@ui-kit/core";
+import { Toolbar } from "@bevelo/solid";
+import type { ToolbarItem } from "@bevelo/core";
 
 const items: readonly ToolbarItem[] = [
   {
@@ -14151,8 +14151,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Toolbar } from "@ui-kit/svelte";
-  import type { ToolbarItem } from "@ui-kit/core";
+  import { Toolbar } from "@bevelo/svelte";
+  import type { ToolbarItem } from "@bevelo/core";
 
   const items: readonly ToolbarItem[] = [
     {
@@ -14193,8 +14193,8 @@ export function Example() {
 TEMPLATES["tree/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Tree } from "@ui-kit/vue";
-  import type { TreeItem } from "@ui-kit/core";
+  import { Tree } from "@bevelo/vue";
+  import type { TreeItem } from "@bevelo/core";
 
   const project: TreeItem[] = [
     {
@@ -14233,8 +14233,8 @@ TEMPLATES["tree/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Tree } from "@ui-kit/solid";
-import type { TreeItem } from "@ui-kit/core";
+import { Tree } from "@bevelo/solid";
+import type { TreeItem } from "@bevelo/core";
 
 const project: readonly TreeItem[] = [
   {
@@ -14274,8 +14274,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Tree } from "@ui-kit/svelte";
-  import type { TreeItem } from "@ui-kit/core";
+  import { Tree } from "@bevelo/svelte";
+  import type { TreeItem } from "@bevelo/core";
 
   const project: readonly TreeItem[] = [
     {
@@ -14319,8 +14319,8 @@ export function Example() {
 TEMPLATES["tree-grid/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { TreeGrid } from "@ui-kit/vue";
-  import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+  import { TreeGrid } from "@bevelo/vue";
+  import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 
   const sizes = new Map<string, string>([
     ["src", "—"],
@@ -14389,8 +14389,8 @@ TEMPLATES["tree-grid/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { TreeGrid } from "@ui-kit/solid";
-import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+import { TreeGrid } from "@bevelo/solid";
+import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 
 const sizes = new Map<string, string>([
   ["src", "—"],
@@ -14457,8 +14457,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { TreeGrid } from "@ui-kit/svelte";
-  import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+  import { TreeGrid } from "@bevelo/svelte";
+  import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 
   const sizes = new Map<string, string>([
     ["src", "—"],
@@ -14529,8 +14529,8 @@ export function Example() {
 TEMPLATES["trigger-menu/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { TriggerMenu } from "@ui-kit/vue";
-  import type { MenuItem } from "@ui-kit/core";
+  import { TriggerMenu } from "@bevelo/vue";
+  import type { MenuItem } from "@bevelo/core";
 
   const items: MenuItem[] = [
     { id: "new", label: "New file", shortcut: "mod+N" },
@@ -14554,8 +14554,8 @@ TEMPLATES["trigger-menu/basic"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { TriggerMenu } from "@ui-kit/solid";
-import type { MenuItem } from "@ui-kit/core";
+import { TriggerMenu } from "@bevelo/solid";
+import type { MenuItem } from "@bevelo/core";
 
 const items: readonly MenuItem[] = [
   { id: "new", label: "New file", shortcut: "mod+N" },
@@ -14577,8 +14577,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { TriggerMenu } from "@ui-kit/svelte";
-  import type { MenuItem } from "@ui-kit/core";
+  import { TriggerMenu } from "@bevelo/svelte";
+  import type { MenuItem } from "@bevelo/core";
 
   const items: readonly MenuItem[] = [
     { id: "new", label: "New file", shortcut: "mod+N" },
@@ -14606,7 +14606,7 @@ TEMPLATES["virtual-list/basic"] = {
   // which no adapter exposes. The port renders real rows through renderRow and
   // says so in the log line instead of inventing a measurement.
   vue: `<script setup lang="ts">
-  import { VirtualList } from "@ui-kit/vue";
+  import { VirtualList } from "@bevelo/vue";
 
   function row(index: number): string[] {
     return ["Invoice " + (index + 1)];
@@ -14628,7 +14628,7 @@ TEMPLATES["virtual-list/basic"] = {
   </div>
 </template>
 `,
-  solid: `import { VirtualList } from "@ui-kit/solid";
+  solid: `import { VirtualList } from "@bevelo/solid";
 
 /** The scroller renders a window of 1000 rows; renderRow fills the visible ones. */
 export function Example() {
@@ -14649,7 +14649,7 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { VirtualList } from "@ui-kit/svelte";
+  import { VirtualList } from "@bevelo/svelte";
 
   function row(index: number): string[] {
     return ["Invoice " + (index + 1)];
@@ -14672,7 +14672,7 @@ TEMPLATES["virtual-list/empty"] = {
   // not adapter-private state.
   vue: `<script setup lang="ts">
   import { onMounted, onUnmounted, ref } from "vue";
-  import { VirtualList } from "@ui-kit/vue";
+  import { VirtualList } from "@bevelo/vue";
 
   const wrap = ref<HTMLElement | null>(null);
   const windowText = ref("");
@@ -14716,7 +14716,7 @@ TEMPLATES["virtual-list/empty"] = {
 </template>
 `,
   solid: `import { createSignal, onCleanup, onMount } from "solid-js";
-import { VirtualList } from "@ui-kit/solid";
+import { VirtualList } from "@bevelo/solid";
 
 /** count=0 renders the data-empty slot; the host fills it and reads data-visible. */
 export function Example() {
@@ -14758,7 +14758,7 @@ export function Example() {
 `,
   svelte: `<script lang="ts">
   import { onMount } from "svelte";
-  import { VirtualList } from "@ui-kit/svelte";
+  import { VirtualList } from "@bevelo/svelte";
 
   let wrap: HTMLDivElement | undefined;
   let windowText = $state("");
@@ -14801,7 +14801,7 @@ TEMPLATES["virtual-list/overscan"] = {
   // matched to their log lines by DOM order.
   vue: `<script setup lang="ts">
   import { onMounted, onUnmounted, ref } from "vue";
-  import { VirtualList } from "@ui-kit/vue";
+  import { VirtualList } from "@bevelo/vue";
 
   const wrap = ref<HTMLElement | null>(null);
   const tightWindow = ref("");
@@ -14872,7 +14872,7 @@ TEMPLATES["virtual-list/overscan"] = {
 </template>
 `,
   solid: `import { createSignal, onCleanup, onMount } from "solid-js";
-import { VirtualList } from "@ui-kit/solid";
+import { VirtualList } from "@bevelo/solid";
 
 /** overscan is the extra rows above and below the viewport: 0 tight, 3 roomy. */
 export function Example() {
@@ -14944,7 +14944,7 @@ export function Example() {
 `,
   svelte: `<script lang="ts">
   import { onMount } from "svelte";
-  import { VirtualList } from "@ui-kit/svelte";
+  import { VirtualList } from "@bevelo/svelte";
 
   let wrap: HTMLDivElement | undefined;
   let tightWindow = $state("");
@@ -15017,7 +15017,7 @@ TEMPLATES["virtual-list/render-row"] = {
   // the same split the React variant's useVisibleWindow makes.
   vue: `<script setup lang="ts">
   import { onMounted, onUnmounted, ref } from "vue";
-  import { VirtualList } from "@ui-kit/vue";
+  import { VirtualList } from "@bevelo/vue";
 
   const wrap = ref<HTMLElement | null>(null);
   const windowText = ref("");
@@ -15059,7 +15059,7 @@ TEMPLATES["virtual-list/render-row"] = {
 </template>
 `,
   solid: `import { createSignal, onCleanup, onMount } from "solid-js";
-import { VirtualList } from "@ui-kit/solid";
+import { VirtualList } from "@bevelo/solid";
 
 /** renderRow is a function of the data index; the window is read off data-visible. */
 export function Example() {
@@ -15100,7 +15100,7 @@ export function Example() {
 `,
   svelte: `<script lang="ts">
   import { onMount } from "svelte";
-  import { VirtualList } from "@ui-kit/svelte";
+  import { VirtualList } from "@bevelo/svelte";
 
   let wrap: HTMLDivElement | undefined;
   let windowText = $state("");
@@ -15142,8 +15142,8 @@ export function Example() {
 
 TEMPLATES["waterfall/basic"] = {
   vue: `<script setup lang="ts">
-  import { Waterfall } from "@ui-kit/vue";
-  import type { Child, WaterfallItem } from "@ui-kit/core";
+  import { Waterfall } from "@bevelo/vue";
+  import type { Child, WaterfallItem } from "@bevelo/core";
 
   const notes: WaterfallItem[] = [
     { id: "welcome", height: 96 },
@@ -15167,8 +15167,8 @@ TEMPLATES["waterfall/basic"] = {
   <Waterfall label="Notes" :items="notes" :columns="2" :gap="8" :children="cards" />
 </template>
 `,
-  solid: `import { Waterfall } from "@ui-kit/solid";
-import type { Child, WaterfallItem } from "@ui-kit/core";
+  solid: `import { Waterfall } from "@bevelo/solid";
+import type { Child, WaterfallItem } from "@bevelo/core";
 
 const notes: readonly WaterfallItem[] = [
   { id: "welcome", height: 96 },
@@ -15193,8 +15193,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Waterfall } from "@ui-kit/svelte";
-  import type { Child, WaterfallItem } from "@ui-kit/core";
+  import { Waterfall } from "@bevelo/svelte";
+  import type { Child, WaterfallItem } from "@bevelo/core";
 
   const notes: readonly WaterfallItem[] = [
     { id: "welcome", height: 96 },
@@ -15221,8 +15221,8 @@ export function Example() {
 TEMPLATES["waterfall/visible"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
-  import { Waterfall } from "@ui-kit/vue";
-  import type { Child, WaterfallItem } from "@ui-kit/core";
+  import { Waterfall } from "@bevelo/vue";
+  import type { Child, WaterfallItem } from "@bevelo/core";
 
   const archive: WaterfallItem[] = Array.from({ length: 12 }, (_, index) => ({
     id: "note-" + String(index + 1),
@@ -15260,8 +15260,8 @@ TEMPLATES["waterfall/visible"] = {
 </template>
 `,
   solid: `import { createSignal } from "solid-js";
-import { Waterfall } from "@ui-kit/solid";
-import type { Child, WaterfallItem } from "@ui-kit/core";
+import { Waterfall } from "@bevelo/solid";
+import type { Child, WaterfallItem } from "@bevelo/core";
 
 const archive: readonly WaterfallItem[] = Array.from({ length: 12 }, (_, index) => ({
   id: "note-" + String(index + 1),
@@ -15299,8 +15299,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Waterfall } from "@ui-kit/svelte";
-  import type { Child, WaterfallItem } from "@ui-kit/core";
+  import { Waterfall } from "@bevelo/svelte";
+  import type { Child, WaterfallItem } from "@bevelo/core";
 
   const archive: readonly WaterfallItem[] = Array.from({ length: 12 }, (_, index) => ({
     id: "note-" + String(index + 1),
@@ -15339,8 +15339,8 @@ export function Example() {
 
 TEMPLATES["waterfall/columns"] = {
   vue: `<script setup lang="ts">
-  import { Waterfall } from "@ui-kit/vue";
-  import type { Child, WaterfallItem } from "@ui-kit/core";
+  import { Waterfall } from "@bevelo/vue";
+  import type { Child, WaterfallItem } from "@bevelo/core";
 
   const samples: WaterfallItem[] = [
     { id: "one", height: 60 },
@@ -15366,8 +15366,8 @@ TEMPLATES["waterfall/columns"] = {
   </div>
 </template>
 `,
-  solid: `import { Waterfall } from "@ui-kit/solid";
-import type { Child, WaterfallItem } from "@ui-kit/core";
+  solid: `import { Waterfall } from "@bevelo/solid";
+import type { Child, WaterfallItem } from "@bevelo/core";
 
 const samples: readonly WaterfallItem[] = [
   { id: "one", height: 60 },
@@ -15396,8 +15396,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Waterfall } from "@ui-kit/svelte";
-  import type { Child, WaterfallItem } from "@ui-kit/core";
+  import { Waterfall } from "@bevelo/svelte";
+  import type { Child, WaterfallItem } from "@bevelo/core";
 
   const samples: readonly WaterfallItem[] = [
     { id: "one", height: 60 },
@@ -15425,8 +15425,8 @@ export function Example() {
 
 TEMPLATES["waterfall/gap"] = {
   vue: `<script setup lang="ts">
-  import { Waterfall } from "@ui-kit/vue";
-  import type { Child, WaterfallItem } from "@ui-kit/core";
+  import { Waterfall } from "@bevelo/vue";
+  import type { Child, WaterfallItem } from "@bevelo/core";
 
   const samples: WaterfallItem[] = [
     { id: "one", height: 60 },
@@ -15452,8 +15452,8 @@ TEMPLATES["waterfall/gap"] = {
   </div>
 </template>
 `,
-  solid: `import { Waterfall } from "@ui-kit/solid";
-import type { Child, WaterfallItem } from "@ui-kit/core";
+  solid: `import { Waterfall } from "@bevelo/solid";
+import type { Child, WaterfallItem } from "@bevelo/core";
 
 const samples: readonly WaterfallItem[] = [
   { id: "one", height: 60 },
@@ -15482,8 +15482,8 @@ export function Example() {
 }
 `,
   svelte: `<script lang="ts">
-  import { Waterfall } from "@ui-kit/svelte";
-  import type { Child, WaterfallItem } from "@ui-kit/core";
+  import { Waterfall } from "@bevelo/svelte";
+  import type { Child, WaterfallItem } from "@bevelo/core";
 
   const samples: readonly WaterfallItem[] = [
     { id: "one", height: 60 },

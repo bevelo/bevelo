@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/rating/react/disabled.tsx (rating-disabled): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Rating } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Rating } from "@bevelo/solid";
 
 /** disabled: no tab stop, no change; for a rating out of reach, not fixed. */
 export function Example() {

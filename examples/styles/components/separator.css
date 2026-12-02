@@ -1,5 +1,4 @@
-/* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (4); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (3). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="separator"] {
     flex-shrink: 0;
     border: 0;
@@ -16,8 +15,9 @@
     }
   }
 
-  :is([data-slot="row"], .row):has(> [data-slot="separator"][data-orientation="horizontal"],
-    > :not([data-slot]) > [data-slot="separator"][data-orientation="horizontal"]) {
+  [data-slot="row"]:has(
+    > [data-slot="separator"][data-orientation="horizontal"]
+  ) {
     flex-wrap: nowrap;
     gap: var(--space-3);
     width: 20rem;
@@ -25,43 +25,28 @@
     color: var(--muted);
     font-size: var(--text-sm);
 
-    &>[data-slot="separator"],
-    &> :not([data-slot])>[data-slot="separator"] {
+    & > [data-slot="separator"] {
       flex: 1;
     }
   }
 
-  :is([data-slot="row"], .row):has(> [data-slot="separator"][data-orientation="vertical"],
-    > :not([data-slot]) > [data-slot="separator"][data-orientation="vertical"]) {
+  [data-slot="row"]:has(
+    > [data-slot="separator"][data-orientation="vertical"]
+  ) {
     flex-wrap: nowrap;
     align-items: stretch;
     gap: var(--space-4);
   }
 
-  /* adapted: that row stays on one line in the reference, whose demo is three
-     short controls. Our demo's five buttons are wider than a phone-width stage,
-     and a nowrap row that is capped at the stage's width paints its last button
-     past the frame's edge (the frame then cuts the label). At a narrow width the
-     row wraps instead, which keeps every button and every separator in the
-     preview. */
-  @media (width < 40rem) {
-
-    :is([data-slot="row"], .row):has(> [data-slot="separator"][data-orientation="vertical"],
-      > :not([data-slot]) > [data-slot="separator"][data-orientation="vertical"]) {
-      flex-wrap: wrap;
-    }
-  }
-
-  /* adapted: the React adapter wraps Separator in a plain div, so the reference's
-     direct-child checks also look through that wrapper. */
-  :is([data-slot="stack"], .stack):has(> [data-slot="separator"],
-    > :not([data-slot]) > [data-slot="separator"],
-    > :is([data-slot="row"], .row) > [data-slot="separator"][data-orientation="horizontal"]) {
+  [data-slot="stack"]:has(
+    > [data-slot="separator"],
+    > [data-slot="row"] > [data-slot="separator"][data-orientation="horizontal"]
+  ) {
     align-items: stretch;
     width: 20rem;
     max-width: 100%;
 
-    &> :is([data-slot="stack"], .stack) {
+    & > [data-slot="stack"] {
       gap: var(--space-1);
     }
   }
@@ -72,11 +57,11 @@
   }
 
   /* Profile stats: equal columns, each number over its label. */
-  :scope[data-example="separator/menu"] :is([data-slot="row"], .row) {
+  :scope[data-example="separator/menu"] [data-slot="row"] {
     width: 20rem;
     max-width: 100%;
 
-    &> :is([data-slot="stack"], .stack)> :first-child {
+    & > [data-slot="stack"] > :first-child {
       font-size: var(--text-lg);
       font-weight: 600;
       font-variant-numeric: tabular-nums;

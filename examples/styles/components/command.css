@@ -1,5 +1,4 @@
-/* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1); [data-highlighted] -> [data-active] (3). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="command"] {
     display: flex;
     flex-direction: column;
@@ -19,7 +18,7 @@
     }
   }
 
-  :is([data-slot="stack"], .stack):has(> [data-slot="command"] [data-slot="command-input"]) {
+  [data-slot="stack"]:has(> [data-slot="command"] [data-slot="command-input"]) {
     max-width: 24rem;
   }
 
@@ -44,7 +43,7 @@
     }
   }
 
-  [data-slot="command"]> :is([data-slot="row"], .row) {
+  [data-slot="command"] > [data-slot="row"] {
     flex-shrink: 0;
     flex-wrap: nowrap;
     padding-inline: var(--space-3);
@@ -102,7 +101,7 @@
     }
   }
 
-  [data-slot="command"]> :has(> [data-slot="command-list"]) {
+  [data-slot="command"] > :has(> [data-slot="command-list"]) {
     position: relative;
     flex: none;
     height: 16rem;
@@ -122,22 +121,22 @@
       height: 32px;
     }
 
-    &>svg,
-    &> :is([data-slot="hint"], .muted) {
+    & > svg,
+    & > [data-slot="hint"] {
       margin-inline-start: auto;
     }
 
-    &>svg {
+    & > svg {
       width: 14px;
       height: 14px;
     }
 
-    &:not([data-pending])>[data-slot="spinner"],
-    &:is(a):not([data-active])>svg {
+    &:not([data-pending]) > [data-slot="spinner"],
+    &:is(a):not([data-highlighted]) > svg {
       display: none;
     }
 
-    &>strong {
+    & > strong {
       font-weight: 500;
     }
   }
@@ -147,7 +146,7 @@
     margin-inline-start: 0;
     color: var(--muted);
 
-    :is([data-active], [data-disabled])>& {
+    :is([data-highlighted], [data-disabled]) > & {
       color: inherit;
     }
 
@@ -166,7 +165,8 @@
     text-underline-offset: 3px;
   }
 
-  [data-slot="command-item"]:not([data-active]) [data-slot="command-item-text"][data-matched] {
+  [data-slot="command-item"]:not([data-highlighted])
+    [data-slot="command-item-text"][data-matched] {
     color: var(--muted);
 
     & mark {
@@ -182,7 +182,7 @@
     padding: 0;
     overflow: hidden;
 
-    &>[data-slot="dialog-title"] {
+    & > [data-slot="dialog-title"] {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -191,7 +191,7 @@
       white-space: nowrap;
     }
 
-    &>[data-slot="command"] {
+    & > [data-slot="command"] {
       width: auto;
       max-width: none;
       border-radius: 0;

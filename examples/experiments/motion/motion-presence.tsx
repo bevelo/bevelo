@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { createFrameLoop } from "@ui-kit/runtime";
-import type { FrameLoop } from "@ui-kit/runtime";
-import { createPresenceList, createStage } from "@ui-kit/motion";
-import type { Policy, PresenceEntry, PresenceEntryPhase, PresenceList, Stage } from "@ui-kit/motion";
+import { createFrameLoop } from "@bevelo/runtime";
+import type { FrameLoop } from "@bevelo/runtime";
+import { createPresenceList, createStage } from "@bevelo/motion";
+import type { Policy, PresenceEntry, PresenceEntryPhase, PresenceList, Stage } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Presence over a keyed list: the chips the host wants are the host's state, and the

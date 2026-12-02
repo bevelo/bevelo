@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { DateInput } from "@ui-kit/react";
+import { DateInput } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
-// CivilDate is { year, month, day }; mirrored here so the examples do not import @ui-kit/date.
+// CivilDate is { year, month, day }; mirrored here so the examples do not import @bevelo/date.
 type DateValue = { year: number; month: number; day: number };
 
 function iso(date: DateValue | undefined): string {
@@ -62,6 +62,7 @@ export const doc: ComponentDoc = {
             <DateInput
               label="Start date"
               defaultValue={{ year: 2026, month: 3, day: 18 }}
+              pickable={false}
               onValueChange={(date) => setLast(iso(date))}
             />
             <p className="muted" data-log>
@@ -84,7 +85,7 @@ export const doc: ComponentDoc = {
         });
         return (
           <div className="stack">
-            <DateInput label="Start date" value={date} onValueChange={setDate} />
+            <DateInput label="Start date" value={date} pickable={false} onValueChange={setDate} />
             <p className="muted" data-log>
               value: {iso(date)}
             </p>
@@ -109,6 +110,7 @@ export const doc: ComponentDoc = {
               min={{ year: 2026, month: 3, day: 10 }}
               max={{ year: 2026, month: 3, day: 20 }}
               today={{ year: 2026, month: 3, day: 15 }}
+              pickable={false}
               onValueChange={(date) => setLast("value: " + iso(date))}
               onInvalid={(text) => setLast('invalid: "' + text + '"')}
             />
@@ -128,11 +130,12 @@ export const doc: ComponentDoc = {
         return (
           <div className="stack">
             <p className="muted">disabled</p>
-            <DateInput label="Locked date" defaultValue={{ year: 2026, month: 3, day: 18 }} disabled />
+            <DateInput label="Locked date" defaultValue={{ year: 2026, month: 3, day: 18 }} pickable={false} disabled />
             <p className="muted">readOnly</p>
             <DateInput
               label="Reference date"
               defaultValue={{ year: 2026, month: 3, day: 18 }}
+              pickable={false}
               readOnly
             />
           </div>

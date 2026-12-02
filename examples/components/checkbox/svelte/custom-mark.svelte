@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/checkbox/react/custom-mark.tsx (checkbox-custom-mark): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { icon } from "@ui-kit/icons";
-  import { Checkbox } from "@ui-kit/svelte";
+  import { icon } from "@bevelo/icons";
+  import { Checkbox } from "@bevelo/svelte";
 
   let watched = $state(false);
   const mark = [icon("star")];

@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/avatar/react/image.tsx (avatar-image): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Avatar } from "@ui-kit/vue";
+  import { Avatar } from "@bevelo/vue";
 
   // An inline SVG so the example does not depend on the network or on a file.
   const portrait =

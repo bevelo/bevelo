@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/meter/react/basic.tsx (meter-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Meter } from "@ui-kit/vue";
+  import { Meter } from "@bevelo/vue";
 </script>
 
 <template>

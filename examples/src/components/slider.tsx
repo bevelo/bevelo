@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Slider } from "@ui-kit/react";
+import { Slider } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 /**

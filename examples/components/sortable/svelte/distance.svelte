@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/sortable/react/distance.tsx (sortable-distance): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Sortable } from "@ui-kit/svelte";
-  import type { SortableItem } from "@ui-kit/core";
+  import { Sortable } from "@bevelo/svelte";
+  import type { SortableItem } from "@bevelo/core";
 
   const initial: readonly SortableItem[] = [
     { id: "guide", label: "Write the guide" },

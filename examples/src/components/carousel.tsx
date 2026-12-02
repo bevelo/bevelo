@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Carousel } from "@ui-kit/react";
+import { Carousel } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 const slides = ["Slide one", "Slide two", "Slide three", "Slide four"];
@@ -8,7 +8,7 @@ export const doc: ComponentDoc = {
   name: "carousel",
   title: "Carousel",
   description:
-    "Slides on one axis, moved by the arrow buttons, the dots, the keyboard and an optional timer. The focusable region owns the arrow keys while the buttons stay ordinary controls, and the track is translated by @ui-kit/motion, which ends the movement immediately when reduced motion is requested.",
+    "Slides on one axis, moved by the arrow buttons, the dots, the keyboard and an optional timer. The focusable region owns the arrow keys while the buttons stay ordinary controls, and the track is translated by @bevelo/motion, which ends the movement immediately when reduced motion is requested.",
   spec: "APG: Carousel",
   keyboard: [
     {

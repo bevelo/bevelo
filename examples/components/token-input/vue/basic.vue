@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/token-input/react/basic.tsx (token-input-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { computed, ref } from "vue";
-  import { TokenInput } from "@ui-kit/vue";
-  import type { Token } from "@ui-kit/core";
+  import { TokenInput } from "@bevelo/vue";
+  import type { Token } from "@bevelo/core";
 
   const tokens = ref<Token[]>([
     { id: "design", label: "design" },

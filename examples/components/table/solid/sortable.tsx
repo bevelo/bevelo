@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/table/react/sortable.tsx (table-sortable): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Table } from "@ui-kit/solid";
-import type { TableRow, TableSort } from "@ui-kit/core";
+import { Table } from "@bevelo/solid";
+import type { TableRow, TableSort } from "@bevelo/core";
 
 const columns = [
   { id: "name", header: "Customer", sortable: true },

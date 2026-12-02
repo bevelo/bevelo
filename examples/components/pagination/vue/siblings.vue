@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/pagination/react/siblings.tsx (pagination-siblings): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Pagination } from "@ui-kit/vue";
+  import { Pagination } from "@bevelo/vue";
 
   const narrow = ref(15);
   const wide = ref(15);

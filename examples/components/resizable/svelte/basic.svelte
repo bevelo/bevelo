@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/resizable/react/basic.tsx (resizable-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Resizable } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Resizable } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const panels = [
     { id: "sidebar", defaultSize: 30, min: 15 },

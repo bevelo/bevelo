@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/table/react/sortable.tsx (table-sortable): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { computed, ref } from "vue";
-  import { Table } from "@ui-kit/vue";
-  import type { TableSort } from "@ui-kit/core";
+  import { Table } from "@bevelo/vue";
+  import type { TableSort } from "@bevelo/core";
 
   const columns = [
     { id: "name", header: "Customer", sortable: true },

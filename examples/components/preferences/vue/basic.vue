@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/preferences/react/basic.tsx (preferences-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { createAttributePreference } from "@ui-kit/core";
-  import { Preferences, SegmentedControl, usePreference } from "@ui-kit/vue";
+  import { createAttributePreference } from "@bevelo/core";
+  import { Preferences, SegmentedControl, usePreference } from "@bevelo/vue";
 
   const view = createAttributePreference({
     key: "ui-kit-docs-files-view",

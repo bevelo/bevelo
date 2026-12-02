@@ -17,6 +17,7 @@
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import type { ComponentType } from "react";
+import { LogContext } from "../shared/react/log";
 
 /** One variant file from the generated tree. */
 export interface ExampleModule {
@@ -26,10 +27,6 @@ export interface ExampleModule {
 
 /**
  * Renders a variant module into a host element, and returns the unmount.
- *
- * The caller owns the host's lifetime; this owns only the React root, so the
- * unmount removes what React rendered and leaves the element in place (the docs
- * frame reuses its stage element between examples).
  */
 export function mount(module: ExampleModule, host: HTMLElement): () => void {
   const root = createRoot(host);
@@ -40,9 +37,17 @@ export function mount(module: ExampleModule, host: HTMLElement): () => void {
 }
 
 /**
- * A variant module as a React component, for a host that already has a tree
- * (the docs preview renders this in place of an app root).
+ * A variant module as a React component, for a host that already has a tree.
  */
-export function ExampleRoot({ module }: { module: ExampleModule }) {
+export function ExampleRoot({
+  module,
+  log,
+}: {
+  module: ExampleModule;
+  log?: (message: string) => void;
+}) {
+  if (log) {
+    return createElement(LogContext.Provider, { value: log }, createElement(module.Example));
+  }
   return createElement(module.Example);
 }

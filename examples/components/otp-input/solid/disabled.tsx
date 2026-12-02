@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/otp-input/react/disabled.tsx (otp-input-disabled): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { OtpInput } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { OtpInput } from "@bevelo/solid";
 
 /** disabled with a partial code: cells stay rendered, tab stops are gone. */
 export function Example() {

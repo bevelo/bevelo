@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { DatePicker } from "@ui-kit/react";
+import { DatePicker } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
-// CivilDate is { year, month, day }; mirrored here so the examples do not import @ui-kit/date.
+// CivilDate is { year, month, day }; mirrored here so the examples do not import @bevelo/date.
 type DateValue = { year: number; month: number; day: number };
 
 function iso(date: DateValue | undefined): string {
@@ -21,7 +21,7 @@ export const doc: ComponentDoc = {
     "A date field with an inline calendar panel. The field shares date-input's parsing helpers and the panel mounts the real calendar component, so the grid, its roving tabindex and its keyboard contract have one implementation rather than a copy.",
   keyboard: [
     {
-      keys: "Space",
+      keys: "Space ArrowDown",
       does: "Opens the calendar panel from the field. The key is prevented so the page does not scroll.",
     },
     {
@@ -30,7 +30,7 @@ export const doc: ComponentDoc = {
     },
     {
       keys: "Escape",
-      does: "Closes an open panel from anywhere inside the picker and returns focus to the field.",
+      does: "Closes an open panel from anywhere inside the picker and returns focus to the field or trigger that opened it.",
     },
     {
       keys: "ArrowLeft ArrowRight",
@@ -54,9 +54,9 @@ export const doc: ComponentDoc = {
     },
   ],
   notes: [
-    "The panel is inline, directly below the field, and is not portalled. It is a non-modal dialog (aria-modal=false) with no outside-press dismissal and no focus trap: the component only closes it on Escape, on a selected day, or because a host changed a controlled open.",
-    "The field has no mouse or touch affordance that opens the panel: there is no toggle button and no click handler on the input. A mouse user can only open it by controlling open from the host, which the second example does.",
-    "A present open makes the panel controlled, but unlike the collapsible and the combobox the component does not sync the prop into its machine, so a host-opened panel leaves the machine closed. Closing still reports onOpenChange, but the state graph is no longer the source of truth.",
+    "The panel is a non-modal dialog (aria-modal=false) portalled to the top layer and anchored to the field. Pressing outside the picker or pressing Escape closes it.",
+    "The disclosure button toggles the calendar panel for pointer and touch users; keyboard users can also open the panel from the field with Space, Enter or ArrowDown.",
+    "open / onOpenChange support controlled panel state synchronized with the state machine, while defaultOpen sets the initial uncontrolled state.",
     "There is no onInvalid callback here, although date-input has one: a typed date that cannot be parsed or falls outside min/max is kept in the field and marked aria-invalid, and the previous value stays in effect.",
     "The calendar is a real calendar instance mounted in the panel and updated with month, selection, bounds, locale, week start and today. isDateDisabled narrows the selectable days on top of min/max.",
     "label names both the field and the calendar panel; weekStartsOn is normalised into 0..6, so 7 means Sunday again. today is a prop and is never read from the clock.",

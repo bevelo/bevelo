@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NumberInput } from "@ui-kit/react";
+import { NumberInput } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 const show = (value: number | undefined): string => (value === undefined ? "no value" : String(value));

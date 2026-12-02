@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { icon } from "@ui-kit/icons";
-import { Checkbox } from "@ui-kit/react";
+import { icon } from "@bevelo/icons";
+import { Checkbox } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

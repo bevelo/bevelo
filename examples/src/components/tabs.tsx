@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Tabs } from "@ui-kit/react";
+import { Tabs } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

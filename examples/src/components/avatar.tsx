@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Avatar } from "@ui-kit/react";
+import { Avatar } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 // The reference's own example pulls a portrait from the network (github.com/shadcn.png);

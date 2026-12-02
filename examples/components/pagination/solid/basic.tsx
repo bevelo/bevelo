@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/pagination/react/basic.tsx (pagination-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Pagination } from "@ui-kit/solid";
+import { Pagination } from "@bevelo/solid";
 
 /** Controlled: the host owns the page, every request is already clamped. */
 export function Example() {

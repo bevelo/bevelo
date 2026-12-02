@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/switch/react/keyboard.tsx (switch-keyboard): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Switch } from "@ui-kit/solid";
+import { Switch } from "@bevelo/solid";
 
 /** Space toggles and reports; Enter never reaches the click handler. */
 export function Example() {

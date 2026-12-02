@@ -1,5 +1,5 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
-import { motion, useDragControls } from "@ui-kit/react/compat"
+import { motion, useDragControls } from "@bevelo/react/compat"
 
 /**
  * This is an example of triggering drag from an external element using useDragControls

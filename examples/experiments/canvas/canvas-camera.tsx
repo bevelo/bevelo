@@ -7,8 +7,8 @@ import {
   reducePinch,
   reduceWheel,
   zoomPercent,
-} from "@ui-kit/core";
-import type { Camera, CameraReason, Point, PinchState, SurfaceSize } from "@ui-kit/core";
+} from "@bevelo/core";
+import type { Camera, CameraReason, Point, PinchState, SurfaceSize } from "@bevelo/core";
 import type { Experiment } from "../types";
 import { ScrollbarOverlay } from "./support/scrollbar-overlay";
 import { dragOffset, pageOffset, scrollbarHit, scrollbarLayout, unionOf, type ScrollbarLayout } from "./support/scrollbar";

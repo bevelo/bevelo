@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/toolbar/react/disabled.tsx (toolbar-disabled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Toolbar } from "@ui-kit/solid";
-import type { ToolbarItem } from "@ui-kit/core";
+import { Toolbar } from "@bevelo/solid";
+import type { ToolbarItem } from "@bevelo/core";
 
 const items: readonly ToolbarItem[] = [
   { value: "cut", label: "Cut" },

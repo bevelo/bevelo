@@ -1,6 +1,6 @@
 // Copyable reference-idiom examples.
 //
-// Each module is self-contained: it imports from @ui-kit/react (and the
+// Each module is self-contained: it imports from @bevelo/react (and the
 // primitive subpath where it needs to own an element) and exports both the
 // component the docs render and the entry the examples index lists. A reader can
 // copy one file, not a fragment of a demo page.

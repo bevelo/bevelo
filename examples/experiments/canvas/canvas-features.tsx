@@ -9,9 +9,9 @@ import {
   serializeClipboard,
   turnedBox,
   withPresence,
-} from "@ui-kit/canvas";
-import type { AccessibleNode, CanvasClipboard, CanvasRotation, ElementTraits, PresenceLayer, PresencePeer } from "@ui-kit/canvas";
-import type { Point, Rect } from "@ui-kit/core";
+} from "@bevelo/canvas";
+import type { AccessibleNode, CanvasClipboard, CanvasRotation, ElementTraits, PresenceLayer, PresencePeer } from "@bevelo/canvas";
+import type { Point, Rect } from "@bevelo/core";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
 import { boardRenderer, TURNABLE } from "./support/board-paint";

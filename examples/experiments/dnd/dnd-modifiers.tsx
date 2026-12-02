@@ -5,7 +5,7 @@ import {
   createDragController,
   createDragSpace,
   restrictTo,
-} from "@ui-kit/dnd";
+} from "@bevelo/dnd";
 import type {
   DragController,
   DragLifecycleEvent,
@@ -13,11 +13,11 @@ import type {
   Modifier,
   ModifierState,
   Point,
-} from "@ui-kit/dnd";
-import { createStage } from "@ui-kit/motion";
-import type { Stage, Track } from "@ui-kit/motion";
-import { createFrameLoop } from "@ui-kit/runtime";
-import type { FrameLoop } from "@ui-kit/runtime";
+} from "@bevelo/dnd";
+import { createStage } from "@bevelo/motion";
+import type { Stage, Track } from "@bevelo/motion";
+import { createFrameLoop } from "@bevelo/runtime";
+import type { FrameLoop } from "@bevelo/runtime";
 import type { Experiment } from "../types";
 
 // Constraints: what the collision is allowed to see.

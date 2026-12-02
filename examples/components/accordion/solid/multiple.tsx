@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/accordion/react/multiple.tsx (accordion-multiple): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Accordion } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Accordion } from "@bevelo/solid";
 
 const items = [
   { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },

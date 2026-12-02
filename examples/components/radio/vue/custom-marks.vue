@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/radio/react/custom-marks.tsx (radio-custom-marks): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { icon } from "@ui-kit/icons";
-  import { Radio } from "@ui-kit/vue";
+  import { icon } from "@bevelo/icons";
+  import { Radio } from "@bevelo/vue";
 
   const value = ref("light");
   const themes = [

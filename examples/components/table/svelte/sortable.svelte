@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/table/react/sortable.tsx (table-sortable): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Table } from "@ui-kit/svelte";
-  import type { TableSort } from "@ui-kit/core";
+  import { Table } from "@bevelo/svelte";
+  import type { TableSort } from "@bevelo/core";
 
   const columns = [
     { id: "name", header: "Customer", sortable: true },

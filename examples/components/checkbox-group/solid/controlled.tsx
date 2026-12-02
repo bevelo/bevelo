@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/checkbox-group/react/controlled.tsx (checkbox-group-controlled): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { CheckboxGroup } from "@ui-kit/solid";
+import { CheckboxGroup } from "@bevelo/solid";
 
 const permissions = [
   { id: "read", label: "Read", description: "See the project and its history" },

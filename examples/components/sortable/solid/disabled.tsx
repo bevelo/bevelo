@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/sortable/react/disabled.tsx (sortable-disabled): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Sortable } from "@ui-kit/solid";
-import type { SortableItem } from "@ui-kit/core";
+// props and visible behaviour, using @bevelo/solid.
+import { Sortable } from "@bevelo/solid";
+import type { SortableItem } from "@bevelo/core";
 
 const rows: readonly SortableItem[] = [
   { id: "guide", label: "Write the guide" },

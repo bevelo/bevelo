@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/time-input/react/controlled.tsx (time-input-controlled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { TimeInput } from "@ui-kit/vue";
-  import type { TimeValue } from "@ui-kit/core";
+  import { TimeInput } from "@bevelo/vue";
+  import type { TimeValue } from "@bevelo/core";
 
   const value = ref<TimeValue | undefined>({ hour: 7, minute: 45 });
 

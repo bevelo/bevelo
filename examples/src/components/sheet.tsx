@@ -1,4 +1,4 @@
-import { Button, Sheet } from "@ui-kit/react";
+import { Button, Sheet } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

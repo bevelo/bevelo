@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { createFrameLoop } from "@ui-kit/runtime";
-import type { FrameLoop } from "@ui-kit/runtime";
-import { createStage, createWaapiDriver, tweenSegment } from "@ui-kit/motion";
-import type { Stage, Track, WaapiDriver, WaapiRun } from "@ui-kit/motion";
+import { createFrameLoop } from "@bevelo/runtime";
+import type { FrameLoop } from "@bevelo/runtime";
+import { createStage, createWaapiDriver, tweenSegment } from "@bevelo/motion";
+import type { Stage, Track, WaapiDriver, WaapiRun } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // The compositor handoff, made visible. A stage owns the element's "x" lane on the JS

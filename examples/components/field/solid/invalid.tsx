@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/field/react/invalid.tsx (field-invalid): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Field } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Field } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 /** Error beside a hint: describedBy names both, hint first. */
 export function Example() {

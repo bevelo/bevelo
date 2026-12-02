@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/textarea/react/autoresize.tsx (textarea-autoresize): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Textarea } from "@ui-kit/vue";
+  import { Textarea } from "@bevelo/vue";
 </script>
 
 <template>

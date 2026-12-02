@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type JSX, type PointerEvent as ReactPointerEvent } from "react";
-import { Button } from "@ui-kit/react";
+import { Button } from "@bevelo/react";
 import type { Experiment } from "../types";
 
 // The material half of the effects group: surfaces whose look is the demonstration.

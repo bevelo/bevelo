@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/number-input/react/decimal.tsx (number-input-decimal): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { NumberInput } from "@ui-kit/vue";
+  import { NumberInput } from "@bevelo/vue";
 
   const value = ref<number | undefined>(0.5);
   const log = ref("reported: 0.5");

@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/progress/react/indeterminate.tsx (progress-indeterminate): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Progress } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Progress } from "@bevelo/solid";
 
 /** No value: work is happening without claiming how much. */
 export function Example() {

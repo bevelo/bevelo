@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/date-input/react/basic.tsx (date-input-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { DateInput } from "@ui-kit/vue";
+  import { DateInput } from "@bevelo/vue";
 
   interface Day {
     year: number;

@@ -4,7 +4,7 @@
 // with one change: the import path. The tree, the part names, the values and the
 // copy are the reference's; only the import path changed.
 
-import { Avatar, AvatarFallback, AvatarImage } from "@ui-kit/react/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@bevelo/react/avatar";
 import type { ComponentDoc } from "../types";
 
 // The reference's two example files, unchanged except for the import above. They

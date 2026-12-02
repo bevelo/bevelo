@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { icon } from "@ui-kit/icons";
-import { CheckboxGroup } from "@ui-kit/react";
+import { icon } from "@bevelo/icons";
+import { CheckboxGroup } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 const permissions = [
@@ -93,7 +93,7 @@ export const doc: ComponentDoc = {
         "An item's indicator is a description slot, so a host can draw something other than a tick. The mark is aria-hidden: the box keeps its label as its name.",
       render() {
         const [value, setValue] = useState<string[]>(["write"]);
-        // The item's icon is a description slot, and @ui-kit/icons is description
+        // The item's icon is a description slot, and @bevelo/icons is description
         // data — so the same call a non-React adapter would make works here.
         const items = [
           { id: "read", label: "Read", icon: [icon("eye")] },

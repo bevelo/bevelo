@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/textarea";
+import "@bevelo/web/elements/textarea";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

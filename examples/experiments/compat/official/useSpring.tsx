@@ -5,7 +5,7 @@ import {
     useMotionValue,
     useSpring,
     useTransform,
-} from "@ui-kit/react/compat"
+} from "@bevelo/react/compat"
 import { useRef, useState } from "react"
 
 const spring = {

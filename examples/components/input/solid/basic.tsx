@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/input/react/basic.tsx (input-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Input } from "@ui-kit/solid";
+import { Input } from "@bevelo/solid";
 
 /** Uncontrolled: the input owns its value, the host only reads the reports. */
 export function Example() {

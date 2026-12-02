@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { motion } from "@ui-kit/react/compat";
+import { motion } from "@bevelo/react/compat";
 import type { Experiment } from "../types";
 
 // Gesture targets as variant labels — the Events-* example family (whileHover,

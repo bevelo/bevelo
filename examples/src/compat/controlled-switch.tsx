@@ -5,7 +5,7 @@
 // preference that fails to save stay visibly unchanged.
 
 import { useState } from "react";
-import { Switch } from "@ui-kit/react";
+import { Switch } from "@bevelo/react";
 
 /** A switch the host controls, with the request in a log. */
 export function NotificationSwitch() {

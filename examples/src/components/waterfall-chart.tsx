@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { WaterfallChart } from "@ui-kit/react";
-import type { WaterfallSpan } from "@ui-kit/core/waterfall-chart";
+import { WaterfallChart } from "@bevelo/react";
+import type { WaterfallSpan } from "@bevelo/core/waterfall-chart";
 import type { ComponentDoc } from "../types";
 
 /**

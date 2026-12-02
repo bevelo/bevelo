@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { TreeGrid } from "@ui-kit/react";
-import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+import { TreeGrid } from "@bevelo/react";
+import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 import type { ComponentDoc } from "../types";
 
 /** A small repository, which is the shape the grid is for: a tree with facts

@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { useEffect, useState } from "react"
-import { Reorder, useMotionValue, animate } from "@ui-kit/react/compat"
+import { Reorder, useMotionValue, animate } from "@bevelo/react/compat"
 
 const inactiveShadow = "0px 0px 0px rgba(0,0,0,0.8)"
 

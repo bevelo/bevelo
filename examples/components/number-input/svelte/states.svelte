@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/number-input/react/states.tsx (number-input-states): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { NumberInput } from "@ui-kit/svelte";
+  import { NumberInput } from "@bevelo/svelte";
 </script>
 
 <div class="stack">

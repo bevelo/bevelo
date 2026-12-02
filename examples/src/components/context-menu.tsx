@@ -1,4 +1,4 @@
-import { ContextMenu } from "@ui-kit/react";
+import { ContextMenu } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

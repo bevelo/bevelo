@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/popover/react/placement.tsx (popover-placement): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Popover } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { Popover } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const body: Child[] = [
   { tag: "p", children: ["Asked for top with a 16px gap; near the top of the page it flips."] },

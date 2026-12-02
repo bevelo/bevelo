@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/scroll-area/react/vertical.tsx (scroll-area-vertical): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { ScrollArea } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+import { ScrollArea } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const rows: Child[] = Array.from({ length: 24 }, (_, index) => ({
   tag: "p",

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/drawer/react/right.tsx (drawer-right): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Drawer } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { Drawer } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   let open = $state(false);
   let log = $state("nothing has happened yet");

@@ -1,5 +1,4 @@
-/* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (3); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-slot="output"] -> :is([data-slot="output"], [data-log]) (3). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-example]) {
+@scope ([data-example]) {
   [data-slot="slider"] {
     display: flex;
     flex-direction: column;
@@ -12,24 +11,27 @@
       height: 10rem;
     }
 
-    &> :is([data-slot="row"], .row)>[data-slot="label"] {
+    & > [data-slot="row"] > [data-slot="label"] {
       font-weight: 400;
     }
   }
 
-  :is([data-slot="slider"], [data-slot="field"]:has(> [data-slot="slider"]))> :is([data-slot="row"], .row) {
+  :is([data-slot="slider"], [data-slot="field"]:has(> [data-slot="slider"]))
+    > [data-slot="row"] {
     justify-content: space-between;
     gap: var(--space-4);
   }
 
-  :is([data-slot="stack"], .stack):has(> [data-slot="slider"]) {
+  [data-slot="stack"]:has(> [data-slot="slider"]) {
     align-items: stretch;
     width: 20rem;
     max-width: 100%;
   }
 
-  :is([data-slot="row"], .row):has(> [data-slot="slider"][data-orientation="vertical"],
-    > [data-slot="field"] > [data-slot="slider"][data-orientation="vertical"]) {
+  [data-slot="row"]:has(
+    > [data-slot="slider"][data-orientation="vertical"],
+    > [data-slot="field"] > [data-slot="slider"][data-orientation="vertical"]
+  ) {
     gap: var(--space-8);
   }
 
@@ -39,7 +41,7 @@
     width: auto;
   }
 
-  :is([data-slot="stack"], .stack)>form+[data-slot="field"]:has([data-slot="slider"]) {
+  [data-slot="stack"] > form + [data-slot="field"]:has([data-slot="slider"]) {
     padding-top: var(--space-4);
     border-top: 1px solid var(--line-faint);
   }
@@ -49,16 +51,12 @@
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
 
-    :is([data-slot="output"], [data-log])>& {
+    [data-slot="output"] > & {
       display: inline;
     }
   }
 
   [data-slot="slider-control"] {
-    /* The thumb is absolutely positioned from the value (the core writes
-       `inset-inline-start` in percent), so the control has to be its containing block.
-       Without this the thumb resolves against the page and lands outside the track. */
-    position: relative;
     display: flex;
     align-items: center;
     width: 100%;
@@ -78,7 +76,8 @@
     width: 100%;
     height: 2px;
     border-radius: 999px;
-    background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+    background: linear-gradient(var(--line), var(--line)) center / 100% 1px
+      no-repeat;
 
     &[data-orientation="vertical"] {
       width: 2px;
@@ -98,7 +97,7 @@
     height: 5px;
     margin-top: -4px;
 
-    &>span {
+    & > span {
       width: 1px;
       background: var(--line);
     }
@@ -107,11 +106,6 @@
   [data-slot="slider-indicator"] {
     border-radius: 999px;
     background: var(--ink);
-    /* Sized by the core: it writes `width` (or `height` when vertical) as a percentage
-       of the track, so the bar follows the value without an `attr()` dependency. */
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
 
     &[data-disabled] {
       background: var(--line-disabled);
@@ -152,11 +146,13 @@
   }
 
   /* A thumb with a value bubble keeps a lane above the track, so the bubble never covers the label. */
-  [data-slot="slider"]:has([data-slot="slider-thumb"] > :is([data-slot="output"], [data-log]))>[data-slot="slider-control"] {
+  [data-slot="slider"]:has([data-slot="slider-thumb"] > [data-slot="output"])
+    > [data-slot="slider-control"] {
     margin-top: var(--space-6);
   }
 
-  [data-slot="slider-thumb"]> :is(:is([data-slot="output"], [data-log]), [data-slot="slider-value"]) {
+  [data-slot="slider-thumb"]
+    > :is([data-slot="output"], [data-slot="slider-value"]) {
     position: absolute;
     bottom: calc(100% + var(--space-2));
     inset-inline-start: 50%;
@@ -178,7 +174,7 @@
       translate: var(--slider-thumb-position) 0;
     }
 
-    [data-slot="slider-thumb"]:is([data-dragging], :has(:focus-visible))>& {
+    [data-slot="slider-thumb"]:is([data-dragging], :has(:focus-visible)) > & {
       opacity: 1;
     }
   }

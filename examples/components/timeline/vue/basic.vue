@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/timeline/react/basic.tsx (timeline-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Timeline } from "@ui-kit/vue";
-  import type { TimelineItem } from "@ui-kit/core";
+  import { Timeline } from "@bevelo/vue";
+  import type { TimelineItem } from "@bevelo/core";
 
   const items: TimelineItem[] = [
     {

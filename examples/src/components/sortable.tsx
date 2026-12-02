@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sortable } from "@ui-kit/react";
+import { Sortable } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 interface Row {

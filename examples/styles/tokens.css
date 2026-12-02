@@ -1,86 +1,69 @@
-/* The examples' design tokens, in the reference kit's shape.
-
-   Ported from ui-sdk-repo/examples/styles/tokens.css. The names are the
-   reference's, because the ported rules are written against them; the values
-   are @ui-kit/styles' wherever the kit already publishes the same value, so an
-   example follows the theme the host set (a host that changes --ui-color-ink
-   changes the examples too) instead of pinning a second palette here. Only the
-   names the kit has no value for are defined in this file, and each one says so.
-
-   Scoped to [data-example] for the same reason base.css is: examples are the
-   only thing this layer dresses. The reference's comment on the block is kept:
-   the site sets its own --muted and --accent on every [data-color-scheme]
-   element, so a demo can paint a colour scheme inside an example. */
-
-@scope ([data-example], [data-example]) {
-
+@scope ([data-example]) {
+  /* The site sets its own --muted and --accent on every [data-color-scheme] element. */
   :scope,
   [data-color-scheme] {
-    /* colour: the kit's semantic tokens, the reference's roles */
-    --ink: var(--ui-color-ink);
-    --paper: var(--ui-color-paper);
-    --surface-1: var(--ui-color-surface-1);
-    --surface-2: var(--ui-color-surface-2);
-    --surface-3: var(--ui-color-surface-3);
-    --line: var(--ui-color-line);
-    --line-faint: var(--ui-color-line-faint);
-    --line-disabled: var(--ui-color-line-disabled);
-    --tint: var(--ui-color-tint);
-    --muted: var(--ui-color-muted);
-    --danger: var(--ui-color-danger);
+    --ink: light-dark(#171717, #dedcd7);
+    --paper: light-dark(#fff, #141413);
+    --surface-1: light-dark(#fff, #1a1a19);
+    --surface-2: light-dark(#fff, #212120);
+    --surface-3: light-dark(#fff, #282827);
+    --line: light-dark(#a2a2a0, #6f6e6b);
+    --line-faint: light-dark(#e2e2e0, #3a3937);
+    --line-disabled: light-dark(#a8a8a6, #5f5e5b);
+    --tint: light-dark(#f4f4f3, #262625);
+    --muted: light-dark(#6f6f6c, #9a9893);
+    --danger: light-dark(#d60020, #ec7a72);
     --accent: var(--ink);
-    --halo: var(--ui-color-halo);
-    /* Missing from the kit, so defined here: the reference tints a danger
-       surface and dims the whole page behind a modal. The kit's backdrop is
-       darker than this one, and an example is a small frame on a page, not a
-       full-page app. */
+    --halo: color-mix(in oklab, var(--accent) 22%, transparent);
     --danger-tint: color-mix(in oklab, var(--danger) 9%, var(--surface-2));
     --backdrop: light-dark(rgb(250 250 250 / 0.72), rgb(10 10 10 / 0.72));
 
-    /* shadow: the kit's four-step scale, under the reference's names */
-    --shadow-drop: var(--ui-shadow-drop);
-    --shadow-drop-pressed: var(--ui-shadow-drop-pressed);
-    --shadow-float: var(--ui-shadow-float);
-    --shadow-2: var(--ui-shadow-2);
-    --shadow-3: var(--ui-shadow-3);
-    /* The reference's card shadow (a ring plus a one-pixel drop) has no kit
-       token; renamed --shadow-card because its reference name is not a stable
-       identifier to copy. */
-    --shadow-card:
+    --shadow-drop: 0 2px 3px -1px
+      light-dark(color-mix(in oklab, #171717 16%, transparent), #0009);
+    --shadow-drop-pressed: 0 1px 1px -1px
+      light-dark(color-mix(in oklab, #171717 16%, transparent), #0009);
+    --shadow-1:
       0 0 0 1px var(--line),
       0 1px 2px light-dark(color-mix(in oklab, #171717 5%, transparent), #0006);
+    --shadow-float:
+      0 2px 4px -1px
+        light-dark(color-mix(in oklab, #171717 6%, transparent), #0008),
+      0 9px 22px -6px
+        light-dark(color-mix(in oklab, #171717 16%, transparent), #000c);
+    --shadow-2: 0 0 0 1px var(--line), var(--shadow-float);
+    --shadow-3:
+      0 0 0 1px var(--line),
+      0 4px 8px -2px
+        light-dark(color-mix(in oklab, #171717 6%, transparent), #0008),
+      0 22px 46px -12px
+        light-dark(color-mix(in oklab, #171717 26%, transparent), #000e);
 
-    /* geometry, size and type: the kit's tokens; --space-6 and --space-8 are
-       the reference's 24px and 32px on the kit's rem-based 4px unit, so they
-       scale with the root font size like every other kit length. */
-    --radius-row: var(--ui-radius-row);
-    --radius-control: var(--ui-radius-control);
-    --radius-surface: var(--ui-radius-surface);
-    --radius-popup: var(--ui-radius-popup);
+    --radius-row: 7px;
+    --radius-control: 8px;
+    --radius-surface: 10px;
+    --radius-popup: 12px;
 
-    --space-1: var(--ui-space-1);
-    --space-2: var(--ui-space-2);
-    --space-3: var(--ui-space-3);
-    --space-4: var(--ui-space-4);
-    --space-6: calc(var(--ui-space-1) * 6);
-    --space-8: calc(var(--ui-space-1) * 8);
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
 
-    --size-sm: var(--ui-size-control-sm);
-    --size: var(--ui-size-control-md);
-    --size-lg: var(--ui-size-control-lg);
-    --size-item: var(--ui-size-item);
-    --size-icon: var(--ui-size-icon);
+    --size-sm: 28px;
+    --size: 34px;
+    --size-lg: 38px;
+    --size-item: 32px;
+    --size-icon: 16px;
 
-    --text-xs: var(--ui-text-xs);
-    --text-sm: var(--ui-text-sm);
-    --text-md: var(--ui-text-md);
-    --text-lg: var(--ui-text-lg);
-    /* The reference reads its site's mono font; the kit's stack is the same
-       role, so an example does not depend on a font the kit does not ship. */
-    --mono: var(--ui-font-mono);
-    --leading: var(--ui-leading);
+    --text-xs: 12px;
+    --text-sm: 13px;
+    --text-md: 14px;
+    --text-lg: 16px;
+    --mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+    --leading: 20px;
 
-    --duration: var(--ui-duration);
+    --duration: 0.15s;
   }
 
   @media (prefers-reduced-motion: reduce) {

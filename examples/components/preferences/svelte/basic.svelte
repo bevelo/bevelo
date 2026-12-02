@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/preferences/react/basic.tsx (preferences-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { createAttributePreference } from "@ui-kit/core";
-  import { Preferences, SegmentedControl, usePreference } from "@ui-kit/svelte";
+  import { createAttributePreference } from "@bevelo/core";
+  import { Preferences, SegmentedControl, usePreference } from "@bevelo/svelte";
 
   const view = createAttributePreference({
     key: "ui-kit-docs-files-view",

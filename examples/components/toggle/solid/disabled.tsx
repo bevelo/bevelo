@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/toggle/react/disabled.tsx (toggle-disabled): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Toggle } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Toggle } from "@bevelo/solid";
 
 /** disabled: shows the state it holds but leaves the tab order entirely. */
 export function Example() {

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/file-input/react/multiple-dropzone.tsx (file-input-multiple-dropzone): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { FileInput } from "@ui-kit/vue";
+  import { FileInput } from "@bevelo/vue";
 
   const log = ref("no files chosen");
 

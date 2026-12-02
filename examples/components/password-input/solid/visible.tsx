@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/password-input/react/visible.tsx (password-input-visible): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { PasswordInput } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { PasswordInput } from "@bevelo/solid";
 
 /** visible=true swaps the starting state; the user owns the toggle after mount. */
 export function Example() {

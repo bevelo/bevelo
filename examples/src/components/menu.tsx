@@ -14,8 +14,8 @@ import {
   MenuSubContent,
   MenuSubTrigger,
   MenuTrigger,
-} from "@ui-kit/react";
-import { createMenuController } from "@ui-kit/react/menu";
+} from "@bevelo/react";
+import { createMenuController } from "@bevelo/react/menu";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

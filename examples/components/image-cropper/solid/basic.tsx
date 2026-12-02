@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/image-cropper/react/basic.tsx (image-cropper-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal, onMount } from "solid-js";
-import { ImageCropper } from "@ui-kit/solid";
+import { ImageCropper } from "@bevelo/solid";
 
 // A data-URI photograph so the example runs offline, as in the React variant.
 const photo =

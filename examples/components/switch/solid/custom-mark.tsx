@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/switch/react/custom-mark.tsx (switch-custom-mark): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { icon } from "@ui-kit/icons";
-import { Switch } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { icon } from "@bevelo/icons";
+import { Switch } from "@bevelo/solid";
 
 /** indicator replaces the thumb: sun for off, moon for on, one aria-hidden slot. */
 export function Example() {

@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/toggle-group/react/multiple.tsx (toggle-group-multiple): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { ToggleGroup } from "@ui-kit/svelte";
+  import { ToggleGroup } from "@bevelo/svelte";
 
   let log = $state("bold + underline pressed");
 

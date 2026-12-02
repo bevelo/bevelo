@@ -1,4 +1,4 @@
-import { Input, InputGroup } from "@ui-kit/react";
+import { Input, InputGroup } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {
@@ -47,7 +47,7 @@ export const doc: ComponentDoc = {
         "invalid paints the whole group, affixes included. A field that went red on the input alone would leave the suffix looking healthy.",
       render() {
         return (
-          <InputGroup addonEnd=".verdeln.app" invalid>
+          <InputGroup addonEnd=".example.com" invalid>
             <Input label="Workspace slug" defaultValue="my workspace" />
           </InputGroup>
         );

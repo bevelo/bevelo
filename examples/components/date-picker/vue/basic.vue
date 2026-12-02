@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/date-picker/react/basic.tsx (date-picker-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { DatePicker } from "@ui-kit/vue";
+  import { DatePicker } from "@bevelo/vue";
 
   interface Day {
     year: number;

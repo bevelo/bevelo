@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/tabs/react/basic.tsx (tabs-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Tabs } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Tabs } from "@bevelo/solid";
 
 const items = [
   {

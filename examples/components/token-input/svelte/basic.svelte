@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/token-input/react/basic.tsx (token-input-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { TokenInput } from "@ui-kit/svelte";
-  import type { Token } from "@ui-kit/core";
+  import { TokenInput } from "@bevelo/svelte";
+  import type { Token } from "@bevelo/core";
 
   let tokens = $state<Token[]>([
     { id: "design", label: "design" },

@@ -8,8 +8,8 @@
 // host element differently (React renders a tree, a custom element upgrades in
 // place).
 //
-// The kit's web adapter is @ui-kit/web's defineElement, so a module's `mount`
-// is what @ui-kit/web's element does not do for you: create the element, place
+// The kit's web adapter is @bevelo/web's defineElement, so a module's `mount`
+// is what @bevelo/web's element does not do for you: create the element, place
 // it, and connect the instance. `mount` here is the calling convention the
 // generated tree will use once it grows a `components/<name>/web/` branch; the
 // variant tree is React-only today because the examples registry is the React

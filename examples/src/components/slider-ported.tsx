@@ -13,7 +13,7 @@ import {
   SliderThumb,
   SliderTrack,
   SliderValue,
-} from "@ui-kit/react/slider";
+} from "@bevelo/react/slider";
 import type { ComponentDoc } from "../types";
 
 /**

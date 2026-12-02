@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/scroll-area/react/fits.tsx (scroll-area-fits): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { ScrollArea } from "@ui-kit/svelte";
-  import type { Child } from "@ui-kit/core";
+  import { ScrollArea } from "@bevelo/svelte";
+  import type { Child } from "@bevelo/core";
 
   const rows: Child[] = Array.from({ length: 2 }, (_, index) => ({
     tag: "p",

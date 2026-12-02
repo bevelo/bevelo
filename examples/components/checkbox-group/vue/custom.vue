@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/checkbox-group/react/custom.tsx (checkbox-group-custom): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { icon } from "@ui-kit/icons";
-  import { CheckboxGroup } from "@ui-kit/vue";
+  import { icon } from "@bevelo/icons";
+  import { CheckboxGroup } from "@bevelo/vue";
 
   const value = ref<string[]>(["write"]);
   const items = [

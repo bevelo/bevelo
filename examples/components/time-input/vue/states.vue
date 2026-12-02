@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/time-input/react/states.tsx (time-input-states): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { TimeInput } from "@ui-kit/vue";
+  import { TimeInput } from "@bevelo/vue";
 </script>
 
 <template>

@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/virtual-list/react/empty.tsx (virtual-list-empty): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal, onCleanup, onMount } from "solid-js";
-import { VirtualList } from "@ui-kit/solid";
+import { VirtualList } from "@bevelo/solid";
 
 /** count=0 renders the data-empty slot; the host fills it and reads data-visible. */
 export function Example() {

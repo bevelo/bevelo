@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/separator/react/horizontal.tsx (separator-horizontal): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Separator } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Separator } from "@bevelo/solid";
 
 /** A semantic separator: it has a role and the name the host gives it. */
 export function Example() {

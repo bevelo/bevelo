@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/separator/react/horizontal.tsx (separator-horizontal): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Separator } from "@ui-kit/vue";
+  import { Separator } from "@bevelo/vue";
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type JSX } from "react";
-import { motion } from "@ui-kit/react/compat";
+import { motion } from "@bevelo/react/compat";
 import type { Experiment } from "../types";
 
 // The Animation-* value examples the bridge CAN express, gathered because they

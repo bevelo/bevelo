@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/field/react/basic.tsx (field-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Field } from "@ui-kit/solid";
-import type { Child } from "@ui-kit/core";
+// props and visible behaviour, using @bevelo/solid.
+import { Field } from "@bevelo/solid";
+import type { Child } from "@bevelo/core";
 
 const control: Child[] = [
   {

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/toast/react/basic.tsx (toast-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Toast } from "@ui-kit/svelte";
-  import type { ToastMessage } from "@ui-kit/core";
+  import { Toast } from "@bevelo/svelte";
+  import type { ToastMessage } from "@bevelo/core";
 
   let messages = $state<ToastMessage[]>([
     {

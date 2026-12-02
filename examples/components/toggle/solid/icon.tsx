@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/toggle/react/icon.tsx (toggle-icon): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Toggle } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Toggle } from "@bevelo/solid";
 
 const bold = [{ tag: "span" as const, children: ["B"] }];
 const italic = [{ tag: "span" as const, children: ["I"] }];

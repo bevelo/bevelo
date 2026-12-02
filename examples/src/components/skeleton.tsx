@@ -1,4 +1,4 @@
-import { Skeleton } from "@ui-kit/react";
+import { Skeleton } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

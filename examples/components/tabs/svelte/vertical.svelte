@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/tabs/react/vertical.tsx (tabs-vertical): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Tabs } from "@ui-kit/svelte";
+  import { Tabs } from "@bevelo/svelte";
 
   const items = [
     { value: "build", label: "Build", content: [{ tag: "p", children: ["Passed in 3 minutes 40 seconds."] }] },

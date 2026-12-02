@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { useEffect } from "react";
-import { useDeprecatedAnimatedState } from "@ui-kit/react/compat"
+import { useDeprecatedAnimatedState } from "@bevelo/react/compat"
 
 /**
  * An example of useAnimatedState. This isn't a supported API and this example is only for development purposes.

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/checkbox/react/controlled.tsx (checkbox-controlled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Checkbox } from "@ui-kit/vue";
+  import { Checkbox } from "@bevelo/vue";
 
   const accepted = ref(false);
 </script>

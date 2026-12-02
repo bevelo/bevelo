@@ -1,6 +1,6 @@
 import { useState, type JSX } from "react";
-import { motion, useDragControls, useMotionValue } from "@ui-kit/react/compat";
-import type { PanGestureInfo } from "@ui-kit/motion";
+import { motion, useDragControls, useMotionValue } from "@bevelo/react/compat";
+import type { PanGestureInfo } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Gesture callbacks and the drag surface a framer-motion host reaches for:

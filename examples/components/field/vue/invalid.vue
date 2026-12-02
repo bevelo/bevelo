@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/field/react/invalid.tsx (field-invalid): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { computed, ref } from "vue";
-  import { Field } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Field } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const value = ref("4242");
   const invalid = computed(() => value.value.length < 16);

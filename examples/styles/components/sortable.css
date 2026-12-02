@@ -1,4 +1,4 @@
-@scope ([data-example], [data-example]) {
+@scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* A list whose rows can be dragged into a new order. Rows are plain blocks
      the host draws; the list only marks the row being carried and the row it

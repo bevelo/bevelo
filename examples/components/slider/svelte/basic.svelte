@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/slider/react/basic.tsx (slider-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Slider } from "@ui-kit/svelte";
+  import { Slider } from "@bevelo/svelte";
 
   let value = $state(30);
 

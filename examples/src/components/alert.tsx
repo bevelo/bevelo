@@ -1,4 +1,4 @@
-import { Alert, Button } from "@ui-kit/react";
+import { Alert, Button } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

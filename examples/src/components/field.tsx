@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Field, createFieldController } from "@ui-kit/react";
+import { Field, createFieldController } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 // Field renders its children and hands the host the ids that tie them together.

@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/waterfall/react/basic.tsx (waterfall-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Waterfall } from "@ui-kit/vue";
-  import type { Child, WaterfallItem } from "@ui-kit/core";
+  import { Waterfall } from "@bevelo/vue";
+  import type { Child, WaterfallItem } from "@bevelo/core";
 
   const notes: WaterfallItem[] = [
     { id: "welcome", height: 96 },

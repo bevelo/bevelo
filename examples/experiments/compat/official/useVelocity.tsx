@@ -5,7 +5,7 @@ import {
     useVelocity,
     useMotionValueEvent,
     frameData,
-} from "@ui-kit/react/compat"
+} from "@bevelo/react/compat"
 
 export const App = () => {
     const x = useMotionValue(0)

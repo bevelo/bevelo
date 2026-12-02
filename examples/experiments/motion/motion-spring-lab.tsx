@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from "react";
-import { createFrameLoop } from "@ui-kit/runtime";
-import type { FrameLoop } from "@ui-kit/runtime";
-import { createStage, createWaapiDriver, springSegment } from "@ui-kit/motion";
-import type { Segment, SpringPolicy, Stage, Track, WaapiDriver, WaapiRun } from "@ui-kit/motion";
+import { createFrameLoop } from "@bevelo/runtime";
+import type { FrameLoop } from "@bevelo/runtime";
+import { createStage, createWaapiDriver, springSegment } from "@bevelo/motion";
+import type { Segment, SpringPolicy, Stage, Track, WaapiDriver, WaapiRun } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // The same segment, two samplers. In JS mode a stage samples segment.at() once per frame;

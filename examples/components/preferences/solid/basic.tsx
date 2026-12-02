@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/preferences/react/basic.tsx (preferences-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { createAttributePreference } from "@ui-kit/core";
-import { Preferences, SegmentedControl, usePreference } from "@ui-kit/solid";
-import type { SegmentedItem } from "@ui-kit/core";
+// props and visible behaviour, using @bevelo/solid.
+import { createAttributePreference } from "@bevelo/core";
+import { Preferences, SegmentedControl, usePreference } from "@bevelo/solid";
+import type { SegmentedItem } from "@bevelo/core";
 
 const view = createAttributePreference({
   key: "ui-kit-docs-files-view",

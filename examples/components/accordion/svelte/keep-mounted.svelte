@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/accordion/react/keep-mounted.tsx (accordion-keep-mounted): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Accordion } from "@ui-kit/svelte";
+  import { Accordion } from "@bevelo/svelte";
 
   const items = [
     {

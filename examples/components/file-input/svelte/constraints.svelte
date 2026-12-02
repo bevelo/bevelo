@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/file-input/react/constraints.tsx (file-input-constraints): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { FileInput } from "@ui-kit/svelte";
-  import { formatFileSize } from "@ui-kit/core";
+  import { FileInput } from "@bevelo/svelte";
+  import { formatFileSize } from "@bevelo/core";
 
   let log = $state("nothing chosen yet");
 

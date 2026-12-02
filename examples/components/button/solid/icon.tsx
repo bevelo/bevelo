@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/button/react/icon.tsx (button-icon): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { icon } from "@ui-kit/icons";
+// props and visible behaviour, using @bevelo/solid.
+import { icon } from "@bevelo/icons";
 import { createSignal } from "solid-js";
-import { Button } from "@ui-kit/solid";
+import { Button } from "@bevelo/solid";
 
 /** children mixes icon descriptions and text; the text still names the button. */
 export function Example() {

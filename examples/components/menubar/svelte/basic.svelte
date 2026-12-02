@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/menubar/react/basic.tsx (menubar-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Menubar } from "@ui-kit/svelte";
+  import { Menubar } from "@bevelo/svelte";
 
   const items = [
     { value: "file", label: "File" },

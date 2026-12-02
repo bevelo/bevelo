@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/pagination/react/siblings.tsx (pagination-siblings): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Pagination } from "@ui-kit/svelte";
+  import { Pagination } from "@bevelo/svelte";
 
   let narrow = $state(15);
   let wide = $state(15);

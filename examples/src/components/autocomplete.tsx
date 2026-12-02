@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Autocomplete } from "@ui-kit/react";
+import { Autocomplete } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 const fruits = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry", "Date"];

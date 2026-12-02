@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/field/react/disabled.tsx (field-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Field } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Field } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const control: Child[] = [
     {

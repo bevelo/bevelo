@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/switch/react/keyboard.tsx (switch-keyboard): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Switch } from "@ui-kit/vue";
+  import { Switch } from "@bevelo/vue";
 
   const log = ref("nothing toggled yet");
 

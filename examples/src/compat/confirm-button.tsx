@@ -6,9 +6,9 @@
 // merged with the host's own. The result has the same DOM contract as the
 // generated <Button>, because it is the same instance view.
 
-import { mergeProps, usePart, usePrimitive } from "@ui-kit/react/headless";
-import { buttonPrimitive } from "@ui-kit/core/primitives/button";
-import { Button } from "@ui-kit/react";
+import { mergeProps, usePart, usePrimitive } from "@bevelo/react/headless";
+import { buttonPrimitive } from "@bevelo/core/primitives/button";
+import { Button } from "@bevelo/react";
 
 /** The press contract a host sees, matching <Button onClick>. */
 type PressHandler = (event: unknown, details: { source: string }) => unknown;

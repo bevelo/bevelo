@@ -2,8 +2,8 @@
 // in that script, not here.
 //
 // The Solid port of components/progress/react/basic.tsx (progress-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Progress } from "@ui-kit/solid";
+// props and visible behaviour, using @bevelo/solid.
+import { Progress } from "@bevelo/solid";
 
 /** label names the bar, showValue prints the value beside it. */
 export function Example() {

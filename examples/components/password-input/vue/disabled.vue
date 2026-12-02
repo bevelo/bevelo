@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/password-input/react/disabled.tsx (password-input-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { PasswordInput } from "@ui-kit/vue";
+  import { PasswordInput } from "@bevelo/vue";
 </script>
 
 <template>

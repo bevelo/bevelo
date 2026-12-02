@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/checkbox";
+import "@bevelo/web/elements/checkbox";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

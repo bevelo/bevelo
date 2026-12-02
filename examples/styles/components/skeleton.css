@@ -1,4 +1,4 @@
-@scope ([data-example], [data-example]) {
+@scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* The shape of content that has not arrived. Multi-line text is a stack
      of bars, the last shorter; every other shape is the box itself, sized

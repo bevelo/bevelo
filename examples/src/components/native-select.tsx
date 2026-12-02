@@ -1,4 +1,4 @@
-import { NativeSelect } from "@ui-kit/react";
+import { NativeSelect } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

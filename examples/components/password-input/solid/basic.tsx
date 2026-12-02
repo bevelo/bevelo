@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/password-input/react/basic.tsx (password-input-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { PasswordInput } from "@ui-kit/solid";
+import { PasswordInput } from "@bevelo/solid";
 
 /** Uncontrolled: the field keeps the password, the host only sees its length. */
 export function Example() {

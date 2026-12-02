@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/date-picker/react/basic.tsx (date-picker-basic): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { DatePicker } from "@ui-kit/svelte";
+  import { DatePicker } from "@bevelo/svelte";
 
   interface Day {
     year: number;

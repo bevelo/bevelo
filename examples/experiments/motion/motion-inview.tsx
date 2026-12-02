@@ -1,7 +1,7 @@
 import { useEffect, useRef, type JSX } from "react";
-import { createFrameLoop } from "@ui-kit/runtime";
-import { createInView, createStage } from "@ui-kit/motion";
-import type { Policy, Stage } from "@ui-kit/motion";
+import { createFrameLoop } from "@bevelo/runtime";
+import { createInView, createStage } from "@bevelo/motion";
+import type { Policy, Stage } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Motion's whileInView gallery: a grid of cards that each rise, fade and settle

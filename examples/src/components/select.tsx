@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Select } from "@ui-kit/react";
+import { Select } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 interface Option {

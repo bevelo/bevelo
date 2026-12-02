@@ -4,7 +4,7 @@
 //
 // Nothing here paints. board-paint.ts reads these fields, and the engine never reads them at all.
 
-import { encodeStroke } from "@ui-kit/canvas";
+import { encodeStroke } from "@bevelo/canvas";
 import type {
   CanvasConnectorFields,
   ConnectorAnchor,
@@ -13,8 +13,8 @@ import type {
   ElementTraits,
   MemoryElement,
   ToolIntent,
-} from "@ui-kit/canvas";
-import type { Point, Rect } from "@ui-kit/core";
+} from "@bevelo/canvas";
+import type { Point, Rect } from "@bevelo/core";
 
 /** The kinds a board element comes in. The engine never reads this; only the renderer does. */
 export type BoardKind = "rect" | "ellipse" | "line" | "ink" | "text" | "sticky" | "connector" | "frame" | "group";

@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/time-input/react/hour12.tsx (time-input-hour12): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { TimeInput } from "@ui-kit/vue";
-  import type { TimeValue } from "@ui-kit/core";
+  import { TimeInput } from "@bevelo/vue";
+  import type { TimeValue } from "@bevelo/core";
 
   const log = ref("14:05");
 

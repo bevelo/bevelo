@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/separator";
+import "@bevelo/web/elements/separator";
 
 export function mount(root: HTMLElement) {
   root.innerHTML =

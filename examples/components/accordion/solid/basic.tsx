@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/accordion/react/basic.tsx (accordion-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
-import { Accordion } from "@ui-kit/solid";
-import type { AccordionItem } from "@ui-kit/core";
+// props and visible behaviour, using @bevelo/solid.
+import { Accordion } from "@bevelo/solid";
+import type { AccordionItem } from "@bevelo/core";
 
 const items: readonly AccordionItem[] = [
   { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },

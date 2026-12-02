@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/date-input/react/basic.tsx (date-input-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { DateInput } from "@ui-kit/solid";
+import { DateInput } from "@bevelo/solid";
 /** A civil date: the shape the calendar and the date fields take. */
 interface CivilDate {
   year: number;

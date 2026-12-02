@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/switch/react/disabled.tsx (switch-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Switch } from "@ui-kit/vue";
+  import { Switch } from "@bevelo/vue";
 </script>
 
 <template>

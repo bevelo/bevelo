@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/switch";
+import "@bevelo/web/elements/switch";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

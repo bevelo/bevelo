@@ -3,7 +3,7 @@
 // with no DOM, and fails on anything that touches one.
 //
 // It lives beside the examples because that is where `react` and
-// `@ui-kit/examples` resolve from; the root `pnpm check:ssr` runs it.
+// `@bevelo/examples` resolve from; the root `pnpm check:ssr` runs it.
 //
 // Why this is a gate and not a unit test. "Components own their DOM" is a claim
 // that breaks the moment any component reads a `document` during render, and the

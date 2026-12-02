@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/meter/react/thresholds.tsx (meter-thresholds): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Meter } from "@ui-kit/svelte";
+  import { Meter } from "@bevelo/svelte";
 </script>
 
 <div class="stack">

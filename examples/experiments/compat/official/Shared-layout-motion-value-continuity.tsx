@@ -1,5 +1,5 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
-import { motion } from "@ui-kit/react/compat"
+import { motion } from "@bevelo/react/compat"
 import * as React from "react"
 import { useState } from "react"
 

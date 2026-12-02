@@ -1,4 +1,4 @@
-@scope ([data-example], [data-example]) {
+@scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* The context menu's own chrome is two layout-transparent markers: a
      zero-sized anchor at the press point and the host the menu mounts into.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { animate, createPinchGesture, easeOut } from "@ui-kit/motion";
-import type { Animation, Driver, PinchGesture, PinchSnapshot } from "@ui-kit/motion";
-import { createScheduler } from "@ui-kit/motion";
+import { animate, createPinchGesture, easeOut } from "@bevelo/motion";
+import type { Animation, Driver, PinchGesture, PinchSnapshot } from "@bevelo/motion";
+import { createScheduler } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Motion has drag momentum; the multi-pointer sibling is pinch/resize. The engine

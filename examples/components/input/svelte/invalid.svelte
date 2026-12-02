@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Svelte port of components/input/react/invalid.tsx (input-invalid): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Input } from "@ui-kit/svelte";
+  import { Input } from "@bevelo/svelte";
 
   let value = $state("not-an-address");
   const invalid = $derived(!value.includes("@"));

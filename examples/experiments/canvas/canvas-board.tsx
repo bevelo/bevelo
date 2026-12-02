@@ -1,6 +1,6 @@
 import { useRef, type JSX } from "react";
-import { encodeStroke, hasPressure, strokeBounds } from "@ui-kit/canvas";
-import type { InkPoint } from "@ui-kit/canvas";
+import { encodeStroke, hasPressure, strokeBounds } from "@bevelo/canvas";
+import type { InkPoint } from "@bevelo/canvas";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
 import { boardRenderer, pointsOf } from "./support/board-paint";

@@ -2,10 +2,10 @@
 // in that script, not here.
 //
 // The Solid port of components/listbox/react/basic.tsx (listbox-basic): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Listbox } from "@ui-kit/solid";
-import type { ListboxOption } from "@ui-kit/core";
+import { Listbox } from "@bevelo/solid";
+import type { ListboxOption } from "@bevelo/core";
 
 const options: readonly ListboxOption[] = [
   { value: "apple", label: "Apple" },

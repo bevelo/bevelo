@@ -1,5 +1,5 @@
 import { useState, type JSX } from "react";
-import { motion } from "@ui-kit/react/compat";
+import { motion } from "@bevelo/react/compat";
 import type { Experiment } from "../types";
 
 // SVG through the compat layer: motion.circle / motion.path route to the

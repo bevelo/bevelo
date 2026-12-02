@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/autocomplete/react/basic.tsx (autocomplete-basic): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { Autocomplete } from "@ui-kit/vue";
+  import { Autocomplete } from "@bevelo/vue";
 
   const options = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry", "Date"];
   const log = ref("nothing chosen yet");

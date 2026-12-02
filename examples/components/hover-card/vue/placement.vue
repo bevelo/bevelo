@@ -3,12 +3,12 @@
   in that script, not here.
 
   The Vue port of components/hover-card/react/placement.tsx (hover-card-placement): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
   import { ref } from "vue";
-  import { HoverCard } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { HoverCard } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const trigger = ref<HTMLButtonElement | null>(null);
   const open = ref(false);

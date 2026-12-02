@@ -1,4 +1,4 @@
-import { AspectRatio } from "@ui-kit/react";
+import { AspectRatio } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Resizable } from "@ui-kit/react";
+import { Button, Resizable } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 /** The reported sizes, rounded the way the separator's aria-valuenow is. */

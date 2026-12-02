@@ -2,9 +2,9 @@
 // in that script, not here.
 //
 // The Solid port of components/slider/react/rtl.tsx (slider-rtl): the same
-// props and visible behaviour, using @ui-kit/solid.
+// props and visible behaviour, using @bevelo/solid.
 import { createSignal } from "solid-js";
-import { Slider } from "@ui-kit/solid";
+import { Slider } from "@bevelo/solid";
 
 /** dir="rtl" swaps the horizontal arrows and counts the drag from the right. */
 export function Example() {

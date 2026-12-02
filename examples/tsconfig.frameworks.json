@@ -4,7 +4,7 @@
   //
   // examples/tsconfig.json is a React program and cannot typecheck Solid JSX,
   // so the generated ports get their own program here: jsx preserve plus the
-  // solid-js runtime types. Run it with "pnpm --filter @ui-kit/examples
+  // solid-js runtime types. Run it with "pnpm --filter @bevelo/examples
   // typecheck:framework" (the package's main typecheck stays the React tree).
   "compilerOptions": {
     "jsx": "preserve",

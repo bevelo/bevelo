@@ -5,7 +5,7 @@
 // boolean, so aria-expanded, the panel and the focus trap cannot drift.
 
 import { useState } from "react";
-import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from "@ui-kit/react";
+import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from "@bevelo/react";
 
 /** A dialog the host opens and closes, logging the reason. */
 export function ConfirmDialog() {

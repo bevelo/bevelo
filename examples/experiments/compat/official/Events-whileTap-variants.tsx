@@ -1,6 +1,6 @@
 // @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
-import { motion } from "@ui-kit/react/compat"
-import { useMotionValue } from "@ui-kit/react/compat"
+import { motion } from "@bevelo/react/compat"
+import { useMotionValue } from "@bevelo/react/compat"
 
 /**
  * An example of whileTap propagating through components.

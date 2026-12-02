@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { icon } from "@ui-kit/icons";
-import { Button } from "@ui-kit/react";
+import { icon } from "@bevelo/icons";
+import { Button } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {
@@ -119,7 +119,7 @@ export const doc: ComponentDoc = {
       id: "button-icon",
       title: "With an icon",
       description:
-        "The icon is a description child, the same data @ui-kit/icons ships to every adapter, so the button stays one node and the icon stays decorative.",
+        "The icon is a description child, the same data @bevelo/icons ships to every adapter, so the button stays one node and the icon stays decorative.",
       render() {
         const [log, setLog] = useState("idle");
         return (

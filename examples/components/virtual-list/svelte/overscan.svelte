@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Svelte port of components/virtual-list/react/overscan.tsx (virtual-list-overscan): the same
-  props and visible behaviour, using @ui-kit/svelte.
+  props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { VirtualList } from "@ui-kit/svelte";
+  import { VirtualList } from "@bevelo/svelte";
 
   let wrap: HTMLDivElement | undefined;
   let tightWindow = $state("");

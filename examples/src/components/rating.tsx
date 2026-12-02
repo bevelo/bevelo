@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Rating } from "@ui-kit/react";
+import { Rating } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

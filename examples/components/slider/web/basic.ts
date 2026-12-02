@@ -1,4 +1,4 @@
-import "@ui-kit/web/elements/slider";
+import "@bevelo/web/elements/slider";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {

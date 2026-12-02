@@ -3,11 +3,11 @@
   in that script, not here.
 
   The Vue port of components/collapsible/react/disabled.tsx (collapsible-disabled): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Collapsible } from "@ui-kit/vue";
-  import type { Child } from "@ui-kit/core";
+  import { Collapsible } from "@bevelo/vue";
+  import type { Child } from "@bevelo/core";
 
   const closed: Child[] = ["This content cannot be revealed from the trigger."];
   const locked: Child[] = ["Already open, and the trigger cannot close it."];

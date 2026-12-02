@@ -3,10 +3,10 @@
   in that script, not here.
 
   The Vue port of components/label/react/required.tsx (label-required): the same
-  props and visible behaviour, using @ui-kit/vue.
+  props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Input, Label } from "@ui-kit/vue";
+  import { Input, Label } from "@bevelo/vue";
 </script>
 
 <template>
