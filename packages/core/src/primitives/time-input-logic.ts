@@ -28,3 +28,24 @@ export function displayHour(hour: number, hour12: boolean): number {
   return ((hour + 11) % 12) + 1;
 }
 
+/** Reads `H:MM` or `HH:MM[:SS]` text as a time, clamping each field; anything else is undefined. */
+export function parseTimeText(text: string): TimeValue | undefined {
+  const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?/u.exec(text.trim());
+  if (!match) {
+    return undefined;
+  }
+  return {
+    hour: Math.min(23, Math.max(0, Number(match[1]))),
+    minute: Math.min(59, Math.max(0, Number(match[2]))),
+  };
+}
+
+/** A time as `HH:MM`, or `HH:MM:00` when the form wants seconds; empty when there is none. */
+export function timeValueText(value: TimeValue | undefined, withSeconds = false): string {
+  if (value === undefined) {
+    return "";
+  }
+  const text = `${String(value.hour).padStart(2, "0")}:${String(value.minute).padStart(2, "0")}`;
+  return withSeconds ? `${text}:00` : text;
+}
+
