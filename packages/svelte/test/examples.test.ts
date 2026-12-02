@@ -55,6 +55,7 @@ import DrawerRight from "../../../examples/components/drawer/svelte/right.svelte
 import FieldBasic from "../../../examples/components/field/svelte/basic.svelte";
 import FieldDisabled from "../../../examples/components/field/svelte/disabled.svelte";
 import FieldInvalid from "../../../examples/components/field/svelte/invalid.svelte";
+import FieldInput from "../../../examples/components/field/svelte/input.svelte";
 import FileInputBasic from "../../../examples/components/file-input/svelte/basic.svelte";
 import FileInputDisabled from "../../../examples/components/file-input/svelte/disabled.svelte";
 import FileInputMultipleDropzone from "../../../examples/components/file-input/svelte/multiple-dropzone.svelte";
@@ -251,6 +252,7 @@ const EXAMPLES = [
   ["field/basic", FieldBasic],
   ["field/disabled", FieldDisabled],
   ["field/invalid", FieldInvalid],
+  ["field/input", FieldInput],
   ["file-input/basic", FileInputBasic],
   ["file-input/disabled", FileInputDisabled],
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],

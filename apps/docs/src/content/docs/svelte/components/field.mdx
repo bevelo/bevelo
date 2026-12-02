@@ -31,7 +31,21 @@ Field is layout and description around a control the host supplies: a caption, a
 <Field id="account-email" label="Email" hint="We use it for sign-in only." required children={control} />
 ```
 
-In React there is also a composed form: `<Field>` accepts `FieldLabel`, `FieldDescription` and `FieldError` parts as real children — `<Field><FieldLabel>Email</FieldLabel><Input type="email" /><FieldDescription>…</FieldDescription></Field>` — and the presence of a part switches the field into composition mode.
+## Your own control
+
+A `children` snippet receives `control`, the attributes that wire a control to the field: its `id`, `aria-describedby`, `aria-invalid`, `disabled` and `required`. Spread them on your input and the caption's `for` and the messages reach it. The `labelContent`, `hintContent` and `errorContent` snippets replace those parts' text.
+
+```svelte
+<Field hint="Choose a unique username." parts>
+  {#snippet labelContent()}Username{/snippet}
+  {#snippet children(control)}<input {...control} name="username" />{/snippet}
+</Field>
+```
+
+The component instance exports `api()`, with `controlId()`, `labelId()` and `describedBy()`.
+
+<ComponentExample name="field/input"
+  caption={"The snippet's control attributes wire the input: its id is the caption's for, and aria-describedby names the hint."} />
 
 <ComponentExample name="field/basic"
   caption={"An explicit id makes the wiring plain: the caption's for and the control's id are the same, and aria-describedby names the hint the field rendered."} />

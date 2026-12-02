@@ -56,6 +56,7 @@ import { Example as DrawerRight } from "../../../examples/components/drawer/soli
 import { Example as FieldBasic } from "../../../examples/components/field/solid/basic";
 import { Example as FieldDisabled } from "../../../examples/components/field/solid/disabled";
 import { Example as FieldInvalid } from "../../../examples/components/field/solid/invalid";
+import { Example as FieldInput } from "../../../examples/components/field/solid/input";
 import { Example as FileInputBasic } from "../../../examples/components/file-input/solid/basic";
 import { Example as FileInputDisabled } from "../../../examples/components/file-input/solid/disabled";
 import { Example as FileInputMultipleDropzone } from "../../../examples/components/file-input/solid/multiple-dropzone";
@@ -252,6 +253,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["field/basic", FieldBasic],
   ["field/disabled", FieldDisabled],
   ["field/invalid", FieldInvalid],
+  ["field/input", FieldInput],
   ["file-input/basic", FileInputBasic],
   ["file-input/disabled", FileInputDisabled],
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],

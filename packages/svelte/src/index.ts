@@ -72,7 +72,7 @@ export { default as Direction, type DirectionProps } from "./direction.svelte";
 export { default as Drawer, type DrawerProps } from "./drawer.svelte";
 export { default as EmptyState, type EmptyStateProps } from "./empty-state.svelte";
 export { default as ErrorState, type ErrorStateProps } from "./error-state.svelte";
-export { default as Field, type FieldProps } from "./field.svelte";
+export { default as Field, type FieldProps, type FieldControl } from "./field.svelte";
 export { default as FileInput, type FileInputRow, type FileInputProps } from "./file-input.svelte";
 export { default as HoverCard, type HoverCardProps } from "./hover-card.svelte";
 export { default as IconButton, type IconButtonProps } from "./icon-button.svelte";

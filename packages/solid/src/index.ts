@@ -61,6 +61,8 @@ export { Drawer, createDrawerController } from "./drawer";
 export type { DrawerProps } from "./drawer";
 export { Field } from "./field";
 export type { FieldProps } from "./field";
+export { FieldLabel, FieldDescription, FieldError, FieldControl, createFieldController } from "./field";
+export type { FieldPartProps, FieldControlProps } from "./field";
 export { FileInput } from "./file-input";
 export type { FileInputProps } from "./file-input";
 export { HoverCard } from "./hover-card";

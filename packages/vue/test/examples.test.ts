@@ -56,6 +56,7 @@ import DrawerRight from "../../../examples/components/drawer/vue/right.vue";
 import FieldBasic from "../../../examples/components/field/vue/basic.vue";
 import FieldDisabled from "../../../examples/components/field/vue/disabled.vue";
 import FieldInvalid from "../../../examples/components/field/vue/invalid.vue";
+import FieldInput from "../../../examples/components/field/vue/input.vue";
 import FileInputBasic from "../../../examples/components/file-input/vue/basic.vue";
 import FileInputDisabled from "../../../examples/components/file-input/vue/disabled.vue";
 import FileInputMultipleDropzone from "../../../examples/components/file-input/vue/multiple-dropzone.vue";
@@ -252,6 +253,7 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["field/basic", FieldBasic],
   ["field/disabled", FieldDisabled],
   ["field/invalid", FieldInvalid],
+  ["field/input", FieldInput],
   ["file-input/basic", FileInputBasic],
   ["file-input/disabled", FileInputDisabled],
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],
