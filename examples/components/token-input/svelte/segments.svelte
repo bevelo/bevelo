@@ -17,7 +17,7 @@
 </script>
 
 <div class="stack">
-  <TokenInput bind:this={prompt} bind:value label="Prompt" onSubmit={(next) => (log = "Sent " + toText(next as TokenInputValue))}>
+  <TokenInput bind:this={prompt} bind:value label="Prompt" onSubmit={(next) => (log = "Sent " + toText(next))}>
     {#snippet token(entry)}
       <TokenInputToken>{entry.label}<TokenInputTokenRemove /></TokenInputToken>
     {/snippet}

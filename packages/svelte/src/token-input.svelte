@@ -16,7 +16,7 @@
       PrimitiveTokenInputOptions,
       {
         /** Renders a chip's content inside its chip, or with `children` a whole token; the token's label when left out. */
-        token?: Snippet<[PrimitiveToken]> | Snippet<[SegmentToken]> | undefined;
+        token?: Snippet<[PrimitiveToken & Partial<SegmentToken>]> | undefined;
         /** With `children`: controlled mixed text and token segments; bindable. */
         value?: TokenSegments | undefined;
         /** With `children`: the segments an uncontrolled field starts with. */
@@ -24,18 +24,15 @@
         /** Composed parts (`TokenInputEditor`, ...): the field holds mixed text and token segments. */
         children?: Snippet | undefined;
         /** The next token list, or with `children` the next segments and why they changed. */
-        onChange?:
-          | ((tokens: readonly PrimitiveToken[]) => void)
-          | ((value: TokenSegments, details: TokenSegmentsChangeDetails) => void)
-          | undefined;
+        onChange?(value: readonly PrimitiveToken[] | TokenSegments, details?: TokenSegmentsChangeDetails): void;
         /** Renders a suggestion inside its option; the suggestion text when left out. */
         option?: Snippet<[string]> | undefined;
         /** The remove button's mark on each chip. */
         removeIcon?: string | Snippet | undefined;
         /** Shows the tokens but refuses every add and remove, staying focusable. */
         readOnly?: boolean | undefined;
-        /** Enter in an empty editor: the tokens, as `{ id, type, value, label }` values. */
-        onSubmit?: ((value: { id: string; type: string; value: string; label: string }[]) => void) | ((value: TokenSegments) => void) | undefined;
+        /** Enter in an empty editor: the tokens as `{ id, type, value, label }`; with `children`, the segments and the editor's text. */
+        onSubmit?: ((value: TokenSegments) => void) | undefined;
       },
       HTMLDivElement
     > {}
@@ -109,7 +106,7 @@
 
   function submitOnEnter(event: KeyboardEvent): void {
     if (event.key !== "Enter" || event.isComposing || (editorElement?.value ?? "") !== "") return;
-    (onSubmit as ((value: unknown) => void) | undefined)?.(tokenValues(kernel.tokens()));
+    onSubmit?.(tokenValues(kernel.tokens()));
   }
 
   const root = $derived(handle.part("root"));
@@ -142,7 +139,7 @@
           {@const chip = handle.part("input-token", { index })}
           {@const remove = handle.part("input-token-remove", { index })}
           {#if chip}
-            <svelte:element this={chip.tag} {...partProps(chip)}><span data-token-label="">{#if token}{@render (token as Snippet<[PrimitiveToken]>)(entry)}{:else}{entry.label}{/if}</span>{#if remove}<svelte:element this={remove.tag} {...partProps(remove, readOnly ? { disabled: true } : {})}>{#if typeof removeIcon === "function"}{@render removeIcon()}{:else}{removeIcon}{/if}</svelte:element>{/if}</svelte:element>
+            <svelte:element this={chip.tag} {...partProps(chip)}><span data-token-label="">{#if token}{@render token(entry)}{:else}{entry.label}{/if}</span>{#if remove}<svelte:element this={remove.tag} {...partProps(remove, readOnly ? { disabled: true } : {})}>{#if typeof removeIcon === "function"}{@render removeIcon()}{:else}{removeIcon}{/if}</svelte:element>{/if}</svelte:element>
           {/if}
         {/each}
       </svelte:element>
