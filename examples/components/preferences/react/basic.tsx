@@ -10,7 +10,7 @@ const view = createPreference({
   values: ["list", "grid"],
   defaultValue: "list",
   attribute: "data-view",
-  storage: createLocalStorage("ui-sdk-preferences-view"),
+  storage: createLocalStorage("bevelo-preferences-view"),
 })
 
 const files = [

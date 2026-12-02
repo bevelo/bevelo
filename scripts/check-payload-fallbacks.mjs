@@ -4,8 +4,8 @@
 // The kernel diffs update payloads by identity. A fresh `?? []` or `?? {}`
 // built inside a primitive options object is a new reference on every render,
 // so once the host omits the prop each pass resynchronizes state, notifies
-// subscribers and re-renders — the loop that first surfaced as React's
-// "Maximum update depth exceeded" in the menu. Fallbacks must be hoisted
+// subscribers and re-renders, which React reports as "Maximum update depth
+// exceeded". Fallbacks must be hoisted
 // module constants. This check flags object-literal properties whose value
 // is a fresh empty array or object inside adapter sources. Render-local uses
 // (`.map` chains, spreads) are not payload-shaped and pass.

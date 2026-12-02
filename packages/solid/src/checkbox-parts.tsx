@@ -5,8 +5,7 @@
 // context. The tags are the primitive's own; a host may replace one through the
 // part's `tag` prop.
 //
-// @experimental — the composition surface follows the component; it becomes @stable
-// when the component does.
+// @experimental
 
 import { checkboxPrimitive } from "@bevelo/core/primitives/checkbox";
 import { createParts } from "./headless";

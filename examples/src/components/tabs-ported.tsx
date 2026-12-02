@@ -1,17 +1,13 @@
-// The reference kit's tabs examples, ported as written.
-//
-// These variants are the reference's `examples/components/tabs/react/*.tsx` with
-// one change: the import path. The tree, the part names, the values and the copy
-// are the reference's.
+// Tabs composed out of a list, tabs and panels.
 
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@bevelo/react/tabs";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {
   name: "tabs-ported",
-  title: "Tabs (reference port)",
+  title: "Tabs (composed parts)",
   description:
-    "The reference kit's tabs examples, composed out of a list, tabs and panels. This page exists to prove the part API against the reference: the examples are the reference's markup, not a second tutorial.",
+    "Tabs composed out of a list, tabs and panels, each placed by the host.",
   spec: "APG: Tabs",
   keyboard: [
     { keys: "ArrowRight / ArrowLeft", does: "Moves focus (and selection) along a horizontal tablist." },
@@ -20,9 +16,8 @@ export const doc: ComponentDoc = {
     { keys: "Enter Space", does: "Selects the focused tab in manual activation." },
   ],
   notes: [
-    "Ported from the reference's examples/components/tabs/react: the markup, the part names and the copy are the reference's; only the import path changed.",
     "The tabs name themselves: the values the TabsTab parts carry are the component's items, so a composed tablist needs no items prop. Passing items still works and wins, for a tablist whose panel content is a description tree.",
-    "The reference's activation prop is activationMode here, so the manual-activation variant was not ported; the keyboard table says which keys the component implements.",
+    "Manual activation is set with activationMode; the keyboard table says which keys the component implements.",
     "A disabled tab is skipped by the arrows and refuses a press, because the part's disabled flag becomes the item's.",
   ],
   examples: [
@@ -30,7 +25,7 @@ export const doc: ComponentDoc = {
       id: "tabs-ported-basic",
       title: "Basic",
       description:
-        "The reference's basic example: two tabs over two panels, the account tab selected first.",
+        "Two tabs over two panels, the account tab selected first.",
       render() {
         return (
           <Tabs defaultValue="account">
@@ -52,7 +47,7 @@ export const doc: ComponentDoc = {
       id: "tabs-ported-disabled",
       title: "Disabled tab",
       description:
-        "The reference's disabled example: the third tab is disabled, so the arrows skip it and a press does nothing.",
+        "The third tab is disabled, so the arrows skip it and a press does nothing.",
       render() {
         return (
           <Tabs defaultValue="overview">

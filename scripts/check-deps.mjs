@@ -2,9 +2,8 @@
 // The dependency direction, checked instead of described.
 //
 // The architecture says a foundation never depends on a domain, a domain never
-// depends on the component kernel, and nothing depends on an adapter. Until now
-// nothing enforced it: no script read package.json, so a wrong import would have been
-// caught by review or by nobody.
+// depends on the component kernel, and nothing depends on an adapter. This script
+// reads every package.json and enforces it.
 //
 // The rule is layered rather than a matrix of every pair:
 //

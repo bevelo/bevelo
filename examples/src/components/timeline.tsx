@@ -98,7 +98,7 @@ export const doc: ComponentDoc = {
       render() {
         return (
           <Timeline
-            label="Audit log"
+            label="Activity log"
             items={[
               { id: "date", title: "Workspace created", time: "2024-03-01", status: "complete" },
               {

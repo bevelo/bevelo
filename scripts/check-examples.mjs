@@ -1,9 +1,10 @@
-// A real browser check of the gallery: build the playground, serve it, and drive the three
-// examples a person would ask about first — a kanban board, a drag handle and a layout morph —
-// with actual mouse events, then screenshot what happened.
+// A real browser check of the experiment gallery: serve the built playground and drive its
+// drag, motion and canvas experiments (a kanban board, a drag handle, a layout morph, the canvas
+// board and more) with actual mouse events, then screenshot what happened. Run
+// `pnpm --filter @bevelo/playground build` first.
 //
 // Everything else in this repo runs in jsdom, which cannot see a drag: there is no layout, no
-// pointer capture and no coalesced events. These twenty examples exist to be *looked at*, so the
+// pointer capture and no coalesced events. These experiments exist to be *looked at*, so the
 // gate over them has to be a browser. Chrome comes from the system install, as the repo's other
 // browser gate does; Playwright drives it because the pointer choreography of a drag is ten
 // lines here and a hundred over raw CDP.

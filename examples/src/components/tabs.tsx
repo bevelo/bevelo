@@ -27,7 +27,7 @@ export const doc: ComponentDoc = {
   notes: [
     "The component owns focus, not selection: with value passed it renders the host's value, without it defaultValue, and every gesture reports the next value through onChange.",
     "A panel's content is a DOM description tree, not React nodes. JSX inside items[i].content is a type error; describe plain elements there, or render React content outside the tablist.",
-    "Every panel is mounted by default and the inactive ones are hidden, so each tab's aria-controls resolves (APG expects the panels to exist). mountAllPanels={false} unmounts the inactive panels for a tablist whose content is expensive, and the reference is then written only for the mounted one.",
+    "Every panel is mounted by default and the inactive ones are hidden, so each tab's aria-controls resolves (APG expects the panels to exist). mountAllPanels={false} unmounts the inactive panels for a tablist whose content is expensive, and the panel's aria-labelledby is then written only for the mounted one.",
     "A controlled value that names no enabled tab leaves nothing selected, rather than quietly falling back. Uncontrolled tabs do fall back to the first enabled tab.",
     "aria-controls is written for every tab even while its panel is unmounted. Ids use id as a prefix, or a counter when the host passes none.",
     "A disabled tab is skipped by the arrows and cannot be activated; disabling the whole tablist removes the tab stop entirely.",

@@ -1,6 +1,6 @@
 <!--
-  The Vue version of components/popover/react/disabled.tsx (popover-disabled): the same
-  props and visible behaviour, using @bevelo/vue.
+  A disabled popover in @bevelo/vue: the trigger asks to open and the panel
+  refuses, while the trigger's own handler still runs.
 -->
 <script setup lang="ts">
   import { ref } from "vue";

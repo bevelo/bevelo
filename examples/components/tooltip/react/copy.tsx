@@ -4,7 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@bevelo/react"
 import { CheckIcon, CopyIcon } from "lucide-react"
 import * as React from "react"
 
-const command = "npm install @ui-sdk/react"
+const command = "npm install @bevelo/react"
 
 function Example() {
   const [copied, setCopied] = React.useState(false)

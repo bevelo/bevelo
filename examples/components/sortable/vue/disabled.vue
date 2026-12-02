@@ -12,7 +12,7 @@
 
   const rows: Row[] = [
     { id: "guide", label: "Write the guide" },
-    { id: "tokens", label: "Audit the tokens" },
+    { id: "tokens", label: "Review the tokens" },
     { id: "motion", label: "Tune the motion" },
     { id: "release", label: "Cut the release" },
   ];

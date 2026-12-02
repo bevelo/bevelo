@@ -4,20 +4,17 @@ import type { Experiment } from "../types";
 
 // virtual-chat: the TanStack Virtual chat contract on this engine.
 //
-// The reference's chat guide is four options and three reads, and this demo is
-// exactly that surface:
+// The chat surface is four options and three reads:
 //
 //   anchorTo: "end"        an at-end viewport stays pinned while the content grows
 //   followOnAppend: true   an append carries a pinned viewport to the new end
 //   scrollEndThreshold     one row of slack still counts as "at the end"
 //   isAtEnd / scrollToEnd  the "jump to latest" pill reads and drives the same rule
 //
-// "Load older" prepends a batch. The reference keeps the visible message stable
-// internally, from retained keys; this kit leaves prepend anchoring to the host
+// "Load older" prepends a batch. Prepend anchoring is left to the host
 // (anchorFor/reconcileAnchor are the pure primitives). Rows here are a fixed
-// height, so the adjustment is exact arithmetic — scrollTop moves by the batch's
-// pixel height before the commit lands, which is the same correction the
-// reference applies from its index. A list with measured rows would want the
+// height, so the adjustment is exact arithmetic: scrollTop moves by the batch's
+// pixel height before the commit lands. A list with measured rows would want the
 // primitives instead: this demo's fixed height is what makes the one-liner honest.
 
 interface ChatMessage {
@@ -159,7 +156,7 @@ function VirtualChat(): JSX.Element {
     // prepended pixels are exactly OLDER_BATCH * ROW_HEIGHT, so moving scrollTop
     // now means the post-commit window already covers the same messages. Doing it
     // after the commit would measure nothing — the anchor row is outside the old
-    // window until the scroll moves, which is why the reference keeps an index
+    // window until the scroll moves, so the offset comes from the row count
     // instead of reading the DOM.
     if (element !== null) element.scrollTop += OLDER_BATCH * ROW_HEIGHT;
     const batch: ChatMessage[] = OLDER_TEXTS.map((text, index) => ({

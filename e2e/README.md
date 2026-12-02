@@ -4,42 +4,39 @@ The browser gates for the apps. Unit tests run in jsdom, which has no layout, no
 module graph and no prerendered document; everything this folder asserts is a thing
 jsdom cannot see.
 
-The docs site is **apps/docs** (see [docs/README.md](../docs/README.md)), so two
-of the three projects below point at it.
+The docs site is **apps/docs** (see [apps/docs/README.md](../apps/docs/README.md)),
+so two of the three projects below point at it.
 
 - **docs** (`tests/docs.spec.ts`) - the docs site as a reader meets it: a component
-  page is a readable prerendered document with JavaScript disabled, the four
+  page is a readable server-rendered document with JavaScript disabled, the four API
   reference pages generated from source (tokens with both halves of each
   `light-dark()` pair, the data-attribute families with the generated parts table,
   the web-elements adapter table, the changelog rendered from `CHANGELOG.md`), the
-  reference entries in the sidebar navigating, and the search index answering for a
-  component page and a reference page.
-- **playground** (`tests/playground.spec.ts`) - the sink renders all 115 tiles, the
-  planned chip filters them down to its 34, and the schema-derived prop panel
-  changes the preview DOM when `disabled` is toggled.
+  API reference entries in the sidebar navigating, and the search index answering
+  for a component page and an API reference page.
+- **playground** (`tests/playground.spec.ts`) - the fixture index lists every
+  fixture the example tree publishes, a sample of fixtures mounts in React, Vue,
+  Solid and Svelte, and a React fixture hydrates its server-rendered markup.
 - **docs-app** (`tests/docs-app.spec.ts`) - the TanStack Start + fumadocs
-  mechanics: a component page's framework tabs mount a real Vue, Solid or Svelte
-  component that logs its own press, `/for/vue/components/select` opens on Vue,
-  `/llms.txt` and `/docs/components/button.md` are Markdown, a guide page renders
-  with its sidebar entry active, the app's theme toggle flips `class="dark"` and
-  `color-scheme`, and the sidebar's Forms/Overlays families expand and navigate.
+  mechanics: each framework's component page mounts that adapter's own example,
+  the Code tab and Reset work, `/docs/components/<name>` redirects to the React
+  page, `/llms.txt` and the `*.md` pages are Markdown, a guide page renders with its
+  sidebar entry active, and the theme toggle flips `color-scheme` and survives a
+  reload.
 
 ## Running it
 
 ```sh
 pnpm test:e2e        # builds the apps, then runs the suite
-pnpm verify:e2e      # same thing, for the verify chain (NOT part of `verify`)
+pnpm verify:full     # pnpm verify, then the suite (the suite is not part of `verify`)
 ```
 
 `pnpm test:e2e` builds first because the suite runs against built output
 (`pnpm build:apps`): the playground preview serves `apps/playground/dist`, and the
-docs preview serves the `dist/` that `pnpm --filter @bevelo/docs build`
-writes, through the app's own `server.mjs`. Running
+docs preview serves the `dist/` that `pnpm --filter @bevelo/docs build` writes,
+through the app's own `server.mjs`. Running
 `pnpm exec playwright test -c e2e/playwright.config.ts` directly skips the build
 and tests whatever is there.
-
-`build:apps` builds the playground and the docs app, the two surfaces the
-suite serves.
 
 The browser is the Chrome already on the machine (`channel: "chrome"`, the same
 engine `scripts/check-browser.mjs` drives), so no browser download is needed.
@@ -65,40 +62,3 @@ dev server) at the same time as this suite: its generators rewrite
 `apps/docs/src/generated` and `src/content/docs/changelog.mdx` while the
 suite's server is serving the same tree, so a concurrent build races the pages it is
 being tested on.
-
-## Coverage
-
-```sh
-pnpm coverage        # vp test run --coverage in @bevelo/core
-```
-
-`packages/core/vite.config.ts` sets the v8 provider and the thresholds
-(statements 90, branches 80, functions 90, lines 90). The suite measures about
-93% statements, 86% branches, 95% functions and 93% lines, so the gate sits a few
-points under the measured numbers: an ordinary edit does not fail on noise, a
-whole module or branch family going untested does.
-
-## The docs site's own theme toggle
-
-`apps/docs` has no bespoke theme script: its root route wraps every page
-in fumadocs' `RootProvider`, whose theme switch (`[data-theme-toggle]`, labelled
-"Toggle Theme") is the app's own toggle. The test drives that button and asserts the
-two things the stylesheet depends on - the `dark`/`light` class on `<html>` and
-`color-scheme` - plus that the choice survives a reload.
-
-## Known issues found while writing these tests
-
-The deleted Next app rendered the React tab twice: `components/example.tsx`
-prepended a React panel and also got one from `framework-live.ts#frameworkTabs`,
-which mapped every framework (React included). The TanStack app fixes it rather than
-carrying the report forward - `frameworkTabs` filters React out and the example
-prepends the one React panel - so the suite's "four distinct tabs" assertion is now
-also an assertion about the fix.
-
-The sink's chip row overflows its flex item at every viewport width, so the last
-chips (Planned among them) sit underneath the search field and cannot be reached
-with a mouse. The planned-chip test activates the chip with the keyboard (focus +
-Enter), which is a real user path; the layout itself is reported rather than patched
-here.
-
-The docs site's search is fumadocs' own dialog over `/api/search`.

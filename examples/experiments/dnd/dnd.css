@@ -1,6 +1,6 @@
 /* The drag-and-drop experiments, one scoped block per example.
    Every block is its own @scope, so nothing here can leak into the app the gallery is mounted
-   in; parts are addressed by data-slot, which is the same vocabulary the visual audit reads. */
+   in; parts are addressed by data-slot. */
 
 /* The canonical list: rows a reader can watch swap places. */
 @scope ([data-example="dnd-sortable-list"]) {

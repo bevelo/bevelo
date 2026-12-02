@@ -92,9 +92,9 @@ export const doc: ComponentDoc = {
     "The panel is portalled to the layer root and positioned below the caret. A caret has no element, so the component keeps a zero-size marker at the caret's viewport position and lets the positioning engine place the panel against it; the caret's box itself comes from a mirror of the field's text.",
     "onSelect reports the chosen item, the text after the insertion, the range of the text before it that was replaced, and where the caret belongs after it. insert replaces the default insertion (the trigger, the label and a space), which is what a host that mentions ids instead of names uses.",
     "A controlled text is applied when the prop changes rather than after every keystroke: rewriting the field from a stale prop would move the caret to the end, which re-anchors the menu and loses the user's place. A host that rejects a change sets the prop back and the field follows on that commit.",
-    "Group headings and the rule between two groups are parts of this component, painted under the reference's data-slot names. The reference's separator is host markup (a part a host writes between items), so the rule here marks the boundary between two groups. An item's description is rendered in the reference's hint slot.",
+    "Group headings and the rule between two groups are parts of this component, painted under their data-slot names. A separator between items is host markup, so the rule here marks the boundary between two groups. An item's description is rendered in the hint slot.",
     "The empty state is a role=status line reading \"No matches\" and is not configurable; the status region next to it is host text for a loading state or a count, and is hidden by the stylesheet while it is empty.",
-    "No enter or exit animation is rendered: the panel is absent while closed, so data-starting-style and data-ending-style have nothing to describe. The Vue, Solid and Svelte ports of these variants are not written yet, so those tabs say so.",
+    "No enter or exit animation is rendered: the panel is absent while closed, so data-starting-style and data-ending-style have nothing to describe.",
   ],
   examples: [
     {

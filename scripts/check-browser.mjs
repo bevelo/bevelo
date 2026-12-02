@@ -3,13 +3,10 @@
 //
 // Everything else in this repo runs in jsdom, which has no layout: a slider's
 // geometry, a dialog's box, an SVG's bounding box and a modal's inert backdrop are
-// all zero or absent there. That is why the SVG namespace bug lived through 2,600
-// passing tests — the markup was "correct" and the pixels were empty.
+// all zero or absent there, so markup can be "correct" while the pixels are empty.
 //
 // No dependency: Chrome is driven over the DevTools protocol with the WebSocket
-// client Node already has, and the static build is served by a twenty-line
-// http server. Playwright would be nicer and is not installable offline; this
-// covers the four things only a browser can answer.
+// client Node already has. This covers the four things only a browser can answer.
 //
 // Run after `pnpm build` (it needs apps/docs/dist): `pnpm check:browser`.
 //
@@ -423,7 +420,7 @@ try {
   check("dialog: the page becomes interactive again", closed.inertSiblings === 0, String(closed.inertSiblings));
   check("dialog: focus returns to the trigger", closed.focusIsTrigger === true);
   // The a11y gate in jsdom checks this on the mounted tree; here it is the tree a
-  // browser actually has after a live open/close cycle. The audit is scoped to
+  // browser actually has after a live open/close cycle. The check is scoped to
   // the example figures: the docs chrome around them (menus, the mobile
   // sidebar) mounts its controlled panels lazily by design.
   check("dialog: every aria-controls resolves", closed.mismatchedIds === 0, String(closed.mismatchedIds));

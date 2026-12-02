@@ -3,11 +3,11 @@ import { expect, test } from "playwright/test";
 /**
  * The docs site, read the way a reader meets it.
  *
- * apps/docs is the docs site (docs/README.md): TanStack Start + fumadocs,
+ * apps/docs is the docs site (apps/docs/README.md): TanStack Start + fumadocs,
  * one server-rendered page per route. The sibling docs-app.spec.ts covers the
  * same app's framework tabs, route handlers and theme; this file covers what makes
  * it a documentation site rather than a component gallery - the server-rendered
- * document a reader gets before any JavaScript, the four reference pages that are
+ * document a reader gets before any JavaScript, the four API reference pages that are
  * generated from source (tokens, the data-attribute contract, the web-elements
  * adapter, and the changelog), the sidebar that points at them, and the search
  * index.
@@ -62,7 +62,7 @@ test.describe("docs: without JavaScript", () => {
   });
 });
 
-test.describe("docs: the reference pages", () => {
+test.describe("docs: the API reference pages", () => {
   test("tokens: every token file declaration, with both halves of each pair", async ({ page }) => {
     await page.goto("/docs/tokens");
     await expect(page).toHaveTitle("Tokens · Bevelo");
@@ -165,7 +165,7 @@ test.describe("docs: the reference pages", () => {
 });
 
 test.describe("docs: the sidebar and the search index", () => {
-  test("the reference pages are sidebar entries that navigate", async ({ page }) => {
+  test("the API reference pages are sidebar entries that navigate", async ({ page }) => {
     // Pages outside every section share the overview sidebar: the shared
     // folders and the top-level reference pages, without the framework trees.
     await page.goto("/docs/tokens");
@@ -199,7 +199,7 @@ test.describe("docs: the sidebar and the search index", () => {
     const tokenHits: { url: string }[] = await tokens.json();
     expect(tokenHits.some((hit) => hit.url === "/docs/tokens")).toBe(true);
 
-    // The reference pages are indexed from their own prose and descriptions, so
+    // The API reference pages are indexed from their own prose and descriptions, so
     // they are searchable the day they are added. The page's own name is the
     // query: "attribute" alone is too common a word to rank it in the top hits.
     const attributes = await request.get("/api/search?query=attributes");

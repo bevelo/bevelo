@@ -2,11 +2,11 @@
 // The accessibility gate: mounts every example, then checks the document it
 // produced against the invariants that do not depend on knowing the component.
 //
-// Why this exists. The kit ships 85 components whose ARIA is written by hand,
-// and component tests assert what each author remembered to assert. A defect that
-// no test names — an `aria-controls` pointing at a panel that is not mounted, a
-// control with no accessible name — survived 2,600 tests. This gate asks the
-// questions once, of every example, using @bevelo/testing's own checker:
+// Why this exists. Component ARIA is written by hand, and component tests assert
+// what each author remembered to assert. A defect that no test names (an
+// `aria-controls` pointing at a panel that is not mounted, a control with no
+// accessible name) passes every unit test. This gate asks the questions once, of
+// every example, using @bevelo/testing's own checker:
 //
 //   checkAria        duplicate ids, references that do not resolve, focusable
 //                    content inside something aria-hidden

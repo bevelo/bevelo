@@ -1,10 +1,10 @@
 {
   "extends": "../tsconfig.base.json",
-  // The authored modules (src/) and the reference layout the generator derives
-  // from them: src/components holds the code, components/<name>/react/ holds one
-  // file per variant that names it, and mount/prerender/shortcuts are the
-  // adapter ports. The generated tree is typechecked on purpose — a broken
-  // reference file must fail here, not in the docs' source panel.
+  // The authored modules (src/) and the per-variant tree: src/components holds
+  // the inline variants, components/<name>/react/ holds one file per variant
+  // (hand-written, or a reference into src/ written by scripts/split.mjs), and
+  // mount/prerender/shortcuts are the adapter helpers. The tree is typechecked
+  // so a broken variant file fails here, not in the docs' source panel.
   //
   // Only the react/ variant directories are roots: this is a React program
   // (jsx: react-jsx). The vue, solid and svelte ports under the same component

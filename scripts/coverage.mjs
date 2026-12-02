@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 // Coverage for every package that has a test suite, from one command.
 //
-// The core package has carried a coverage gate in its vite config for a while;
-// this script is the same gate for every package, so no package can quietly
-// drop below its number because nobody ran `--coverage` there. Two files make
+// One gate for every package, so no package can quietly drop below its number
+// because nobody ran `--coverage` there. Two files make
 // it work: coverage.json holds the thresholds, and each package's vite config
 // decides what counts (which src files, which provider). The script only runs,
 // reports and judges.
@@ -14,7 +13,7 @@
 //    run itself fails with the number it failed on. The script then re-reads
 //    the json summary and judges again from its own copy: vitest's own table is
 //    per file and easy to lose in a long log, and a gate whose evidence is not
-//    in the output is a gate nobody can audit. Passing the flags down also
+//    in the output is a gate nobody can check. Passing the flags down also
 //    means a package config cannot disagree with coverage.json: the command
 //    line wins over whatever the config said.
 // 2. The summary reporter is `text` plus `json-summary`, not `html`. A CI run

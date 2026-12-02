@@ -160,8 +160,8 @@ export const doc: ComponentDoc = {
               items={[
                 { value: "account", label: "Account", content: ["Name, email and password."] },
                 {
-                  value: "audit",
-                  label: "Audit log (disabled)",
+                  value: "access",
+                  label: "Access log (disabled)",
                   disabled: true,
                   content: ["Only an owner can read this."],
                 },

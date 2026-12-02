@@ -1,28 +1,19 @@
-// The shortcuts example module, ported from the reference kit's
-// examples/shortcuts/react/{basic,scope}.tsx.
+// The shortcuts example module: a basic page-level example and a scoped one.
 //
-// Reference: one .tsx per variant, each calling the React hooks useShortcut and
-// useShortcutHint, and (in the second) the shortcuts singleton's setScope.
-// @bevelo/shortcuts has no hooks on purpose — one listener, a registry and named
-// scopes are policy, not React — so the same two examples bind through an
-// instance created in an effect and disposed on teardown. The reference's two
-// hook jobs map onto the kit's own functions: the hint text is formatShortcut,
-// and the aria-keyshortcuts value is the instance's keyshortcutsFor, which is
-// the only place that knows a registration's id.
+// @bevelo/shortcuts has no hooks on purpose (one listener, a registry and named
+// scopes are policy, not React), so both examples bind through an instance
+// created in an effect and disposed on teardown. The hint text is
+// formatShortcut, and the aria-keyshortcuts value is the instance's
+// keyshortcutsFor, which is the only place that knows a registration's id.
 //
-// This file is .ts, not .tsx: it is not on the site's render path (nothing in
-// the examples registry imports it, the way the reference's variant files are
-// globbed by its prerender module), so the two examples are built with
-// createElement rather than JSX, and the variants stay data in the shape the
-// registry uses — an Example with a render function.
+// This file is .ts, not .tsx: nothing in the examples registry imports it, so
+// the two examples are built with createElement rather than JSX, and the
+// variants stay data in the shape the registry uses: an Example with a render
+// function.
 //
-// One thing the port could not keep: the reference binds plain "escape" inside
-// the textarea, which its useShortcut allows with allowInInput. The kit's
-// dispatch deliberately refuses a chord without a command modifier while the
-// keystroke is going into a text field, and it has no opt-out for that, so the
-// clear binding here is "mod+backspace" — a chord that is allowed to mean
-// something while typing. That is a gap in @bevelo/shortcuts, not a choice
-// about the example.
+// The clear binding is "mod+backspace" rather than plain "escape": dispatch
+// refuses a chord without a command modifier while the keystroke is going into
+// a text field, and has no opt-out for that.
 
 import { createElement, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -51,7 +42,7 @@ function log(message: string): ReactNode {
 }
 
 /**
- * The reference's basic example: a page-level shortcut for a new note and for
+ * The basic example: a page-level shortcut for a new note and for
  * saving, with the hint and the aria-keyshortcuts value read from the kit rather
  * than typed twice.
  */
@@ -103,7 +94,7 @@ function BasicExample(): ReactNode {
 }
 
 /**
- * The reference's scoped example: both chords are registered in the "note"
+ * The scoped example: both chords are registered in the "note"
  * scope, which the textarea turns on while it has focus, and the save is
  * additionally gated on the note not being empty.
  */

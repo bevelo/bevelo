@@ -34,7 +34,7 @@
 // surface deliberately leaves out is listed in HAND_WRITTEN_ALLOW with its reason.
 //
 // Usage: node scripts/generate-parts.mjs [--check]
-// `--check` is what `bun run check:parts` runs: it fails when a generated surface is
+// `--check` is what `pnpm check:parts` runs: it fails when a generated surface is
 // stale or a hand-written one projects the wrong roles, so a component whose parts
 // changed cannot leave any framework's surface behind.
 
@@ -479,8 +479,7 @@ function fileForReact({ title }, file, facts) {
 // The tags are the primitive's own; a host may replace any of them through the
 // part's \`tag\` prop, which is the same escape hatch the whole component has.
 //
-// @experimental — the composition surface follows the component; it becomes @stable
-// when the component does.
+// @experimental
 
 import { ${facts.primitive.factory} } from "@bevelo/core/primitives/${facts.primitive.file}";
 import { createParts } from "./headless";
@@ -562,8 +561,7 @@ function fileForSolid({ title }, file, facts) {
 // context. The tags are the primitive's own; a host may replace one through the
 // part's \`tag\` prop.
 //
-// @experimental — the composition surface follows the component; it becomes @stable
-// when the component does.
+// @experimental
 
 import { ${facts.primitive.factory} } from "@bevelo/core/primitives/${facts.primitive.file}";
 import { createParts } from "./headless";
@@ -614,8 +612,7 @@ function fileForVue({ title }, file, facts) {
 // primitive instance and provides it; each part renders the primitive's own
 // attributes and listeners on the host's element through \`renderPart\`.
 //
-// @experimental — the composition surface follows the primitive; it becomes @stable
-// when the primitive does.
+// @experimental
 
 import { ${facts.primitive.factory} } from "@bevelo/core/primitives/${facts.primitive.file}";
 import { createVuePart, createVuePartsRoot } from "./parts";

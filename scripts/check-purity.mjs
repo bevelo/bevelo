@@ -32,10 +32,9 @@ const SPLITS = [
 const FOUNDATIONS = ["runtime", "date", "icons", "styles"];
 
 /**
- * Primitives already migrated to the DOM-free boundary. Once a file is listed
- * here it may not regain an element type, a DOM global, or the live binding
- * packages. Add a primitive here only after its adapter owns those facts and
- * effects.
+ * Primitives held to the DOM-free boundary: a listed file may not reference an
+ * element type, a DOM global, or the live binding packages. A primitive is
+ * listed once its adapter owns those facts and effects.
  */
 const DOM_FREE_PRIMITIVES = [
   {

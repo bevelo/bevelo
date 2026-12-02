@@ -4,16 +4,17 @@
 # different reasons. They run in parallel: none of them needs another's output
 # (each builds what it tests), so a red docs build does not hide a red e2e run.
 #
-#   verify  pnpm verify   - typecheck, every unit suite, the capability
-#                           registry, exports, size, CSS, SSR, a11y,
-#                           all builds, the Chrome-driven browser gate, coverage
+#   verify  pnpm verify   - typecheck, comment hygiene, every unit suite,
+#                           dependency, purity, parity and export gates,
+#                           size, CSS, SSR, a11y, all builds, packed types,
+#                           the Chrome-driven browser gates, coverage
 #   e2e     pnpm test:e2e - builds the apps, then runs the Playwright
 #                           suite against the built output
 #   docs    (filtered)    - only apps/docs's docs build, named on its own
 #                           so a broken docs build is one obvious red job
 #
-# What each job proves, measured durations, how to run the same commands
-# locally, and what a GitHub runner still cannot check: README.md here.
+# What each job proves, how to run the same commands locally, and what this
+# workflow does not check: README.md here.
 
 name: ci
 

@@ -1,11 +1,9 @@
 /* Layout only — the look of the components is @bevelo/styles/base.css.
    The examples put their state in attributes (aria-*, data-*), so the one
    stylesheet that decides what a component looks like is the one written against
-   those attributes. This file used to be a second, older copy of that look
-   (generic button / [role=group] / [role=checkbox] rules); because the apps
-   import it after base.css, it won and broke the components it meant to help.
-   What is left is page scaffolding: the few classes the examples use to place
-   things next to each other. Nothing here names a role, a data attribute or a
+   those attributes. This file is page scaffolding only: the few classes the
+   examples use to place things next to each other. The apps import it after
+   base.css, so a component rule here would override the look. Nothing here names a role, a data attribute or a
    component, and nothing here paints a control.
 
    Every value is a @bevelo/styles token, so a host that themes the tokens moves

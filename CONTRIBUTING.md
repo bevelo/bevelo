@@ -1,0 +1,107 @@
+# Contributing to Bevelo
+
+Thanks for helping. This file covers setup, the checks a change must pass, and how
+to send it. [CONVENTIONS.md](./CONVENTIONS.md) holds the rules every package
+follows and the steps for adding a component.
+
+## Setup
+
+You need Node 22 and pnpm. The repo pins its pnpm version in `package.json`
+(`packageManager`), so Corepack picks the right one:
+
+```sh
+corepack enable
+pnpm install
+```
+
+The browser gates (`check:browser`, `check:reorder`, `check:examples`, the e2e
+suite) drive the Chrome installed on your machine. Set `CHROME_PATH` if it is not in
+a standard location.
+
+## Running the apps
+
+```sh
+pnpm run docs        # the docs site, http://localhost:5322
+pnpm playground      # the fixture playground, http://localhost:5320
+```
+
+Use `pnpm run docs`, not `pnpm docs`: `pnpm docs` is a pnpm built-in. The docs
+site is `apps/docs`; its README explains how pages and generated data are built.
+
+## The verify chain
+
+`pnpm verify` runs every gate CI runs in the `verify` job. Run it before you open a
+pull request. Each gate is also a script you can run alone:
+
+| script | catches |
+| --- | --- |
+| `typecheck` | type errors in every package, app and the examples |
+| `check:hygiene` | comments and docs that narrate history instead of describing the code |
+| `test` | failing unit, integration and DOM tests in every package |
+| `check:deps` | a package depending on a package in its own or a higher tier |
+| `check:purity` | DOM or upward imports in modules that must stay pure |
+| `check:svelte-bindings` | a Svelte part that renders a slot without attaching its DOM binding |
+| `check:svelte-part-names` | a Svelte part lookup that names a slot the primitive does not declare |
+| `check:payload-fallbacks` | a fresh `?? []` or `?? {}` in adapter options, which re-renders forever |
+| `check:stability` | a public module with no `@stable` or `@experimental` tag |
+| `check:parts` | a parts layer that is stale or projects the wrong parts |
+| `check:parity` | a component missing its React wrapper or its example |
+| `check:exports` | a published module the package root does not re-export |
+| `check:framework-exports` | a component missing from Vue, Svelte or `@bevelo/web` |
+| `check:size` | a package or subpath over its budget in `size-budget.json`, or a bundle pulling in an unrelated domain |
+| `check:css` | stylesheets that do not parse or bundle |
+| `check:ssr` | an example that touches the DOM while server-rendering |
+| `check:a11y` | broken ARIA references and controls with no accessible name in any example |
+| `build`, `build:packages` | a package or app that does not build |
+| `check:packed-types` | declarations that break once packed, as a consumer installs them |
+| `build:apps` | the playground or docs app failing to build |
+| `check:examples` | playground experiments that do not respond to real pointer input in Chrome |
+| `check:browser` | layout, pointer and focus behaviour in the built docs in Chrome |
+| `check:reorder` | a keyed reorder that moves more DOM nodes than it needs |
+| `coverage` | a package below its threshold in `coverage.json` |
+
+The end-to-end suite runs separately: `pnpm test:e2e` builds the apps and runs
+Playwright against them, and `pnpm run ci` runs `verify` then `test:e2e`. See
+[e2e/README.md](./e2e/README.md) and [.github/workflows/README.md](./.github/workflows/README.md).
+
+## Adding a component
+
+A component ships in core and all five adapters (React, Vue, Solid, Svelte, web
+components) with examples and a docs page per framework. Follow
+[CONVENTIONS.md, section 8](./CONVENTIONS.md#8-adding-a-component); the gates above
+fail on a partial one.
+
+## Stability tags
+
+Every public module says how settled it is:
+
+- **`@stable`**: changes only with a `CHANGELOG.md` entry. While Bevelo is 0.x,
+  breaking changes to stable APIs land in minor releases, never in patches.
+- **`@experimental`**: may change in any release.
+
+`pnpm check:stability` fails on a module with neither tag.
+
+## Comments
+
+Comments and docs describe the code as it is now. Keep plan ids, design-document
+references, "used to" or "no longer" notes, and how a file came to be out of the
+tree; that belongs in commit messages. `pnpm check:hygiene` enforces the common
+markers.
+
+## Commits and pull requests
+
+Commit messages follow Conventional Commits: `type(scope): summary`, for example
+`fix(core): close the navigation menu on an empty openId`. Common types are
+`feat`, `fix`, `refactor`, `docs`, `test` and `chore`; the scope is a package or
+area. Mark a breaking change with `!` (`refactor!: ...`) and describe it in
+`CHANGELOG.md`.
+
+Keep a pull request to one change. Say what changed for users of the library, and
+list the commands you ran. A change to behaviour comes with a test that fails
+without it.
+
+## Reporting bugs and security issues
+
+Open an issue with the bug report template. Report security issues privately; see
+[SECURITY.md](./SECURITY.md). Everyone taking part follows the
+[Code of Conduct](./CODE_OF_CONDUCT.md).

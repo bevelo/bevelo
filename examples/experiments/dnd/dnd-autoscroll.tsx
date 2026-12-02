@@ -35,7 +35,7 @@ import type { Experiment } from "../types";
 /** Sixty rows: tall enough that the list cannot fit its scroller. */
 const SEED: readonly string[] = Array.from(
   { length: 60 },
-  (_, index) => `Ticket ${String(index + 1).padStart(2, "0")}`,
+  (_, index) => `Task ${String(index + 1).padStart(2, "0")}`,
 );
 
 interface RowRig {
@@ -281,7 +281,7 @@ function Demo(): JSX.Element {
           Reverse the order
         </button>
         <p data-slot="readout">
-          {order.length} tickets · {live.phase}
+          {order.length} tasks · {live.phase}
         </p>
       </div>
       <ul data-slot="dnd-list" data-scroll="" ref={list}>
@@ -310,9 +310,9 @@ export const experiment: Experiment = {
   group: "dnd",
   title: "Drag past the edge and the list scrolls",
   blurb:
-    "Sixty tickets in a fixed-height scroller: hold the pointer near the top or bottom edge and the list walks while the dragged row stays glued to your finger.",
+    "Sixty tasks in a fixed-height scroller: hold the pointer near the top or bottom edge and the list walks while the dragged row stays glued to your finger.",
   tryThis: [
-    "Drag a ticket toward the top or bottom edge of the list and hold it there",
+    "Drag a task toward the top or bottom edge of the list and hold it there",
     "The list scrolls by itself; keep the pointer still — the row still follows",
     "Drop near the far end: the order you saw is the order you get",
     "On touch, press and hold a row for a beat before dragging; a scrolling finger cancels the hold",

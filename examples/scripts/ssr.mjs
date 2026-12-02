@@ -12,8 +12,7 @@
 // any DOM access throws `ReferenceError` for the component that did it.
 //
 // It also proves the markup is real: an empty `<div></div>` for a component means
-// the described pass produced nothing, which is the failure mode SSR had before
-// the adapter learned to render descriptions as React elements.
+// the described pass produced nothing.
 
 import "./ts-hooks.mjs";
 

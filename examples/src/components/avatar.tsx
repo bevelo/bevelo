@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Avatar } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
-// The reference's own example pulls a portrait from the network (github.com/shadcn.png);
-// the same URL here keeps the demo honest - if it cannot load, the component's error
+// The portrait loads from the network: if it cannot load, the component's error
 // path shows the initials fallback, which is what the failed-image variant tests.
 const portrait = "https://github.com/shadcn.png";
 

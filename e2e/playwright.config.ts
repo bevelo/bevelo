@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
  * what a static host plus the app's server would serve - the server-rendered HTML
  * on a route before any JavaScript, and the client render after it.
  *
- * apps/docs is the docs site (see docs/README.md): its own server entry
+ * apps/docs is the docs site (see apps/docs/README.md): its own server entry
  * (apps/docs/server.mjs) serves the built pages and is the only way to
  * exercise its route handlers and rewrites (llms.txt, the "*.md" pages, search,
  * OG images), so it gets its own project and its own port.
@@ -90,7 +90,7 @@ export default defineConfig({
   projects: [
     {
       // The docs site, read the way a reader meets it: the server-rendered
-      // document, the reference pages generated from source, the sidebar and the
+      // document, the API reference pages generated from source, the sidebar and the
       // search index. docs-app.spec.ts covers the same app's framework tabs,
       // route handlers and theme; both are the docs site's own projects.
       name: "docs",

@@ -15,5 +15,5 @@
 </script>
 
 <template>
-  <Timeline label="Audit log" :items="items" />
+  <Timeline label="Activity log" :items="items" />
 </template>

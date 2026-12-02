@@ -5,7 +5,7 @@
      the control's own contents flex to fill what the affixes leave. */
 
   /* An <Input> inside the control is itself an input-group (its wrapper is
-     the reference's field shape). Nested, it is the group's control, not a
+     the shared field shape). Nested, it is the group's control, not a
      second box: the outer border and ring are the field's. */
   [data-slot="input-group"] [data-part="input-wrapper"] {
     inline-size: auto;

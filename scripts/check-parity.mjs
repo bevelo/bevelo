@@ -4,13 +4,10 @@
 //
 // Why this exists. The a11y and SSR gates read the *examples*, not the
 // components — that is the only way to mount real markup — so a component with
-// no example is a component neither gate ever looks at. Twenty-two components
-// were added with tests, a React wrapper and a capability entry, and shipped
-// with no example: `pnpm verify` stayed green while a third of the kit was
-// unchecked. The defect was not in any component; it was that "covered" was
-// defined by a hand-maintained list instead of by the component directory.
+// no example is a component neither gate ever looks at, and `pnpm verify` would
+// stay green while it went unchecked.
 //
-// This gate makes the primitive directory the definition. For every primitive in
+// This gate makes the primitive directory the definition of "covered". For every primitive in
 // `packages/core/src/primitives` it asserts the surfaces agree:
 //
 //   core        packages/core/src/primitives/<name>.ts        (the definition)
@@ -21,10 +18,6 @@
 // engine has no host surface — but only by being listed in `INTERNAL` below with
 // the reason. An opt-out is a decision someone wrote down; a missing file is an
 // oversight, and this gate exists to tell the two apart.
-//
-// The capability registry is deliberately *not* checked here: capabilities name
-// domains and engine functions (`motion.spring`, `canvas.gesture`), never the
-// component set, so "is this component claimed" has no answer there.
 //
 // Run as part of `pnpm verify`: `pnpm check:parity`.
 
