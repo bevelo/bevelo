@@ -20,7 +20,7 @@ import type {
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
-import type { VNode, VNodeChild } from "vue";
+import type { VNode, VNodeChild, SlotsType } from "vue";
 import { vueOptions } from "./options";
 import { placementProps, usePlacement } from "./placement";
 
@@ -57,7 +57,15 @@ export const Menu = defineComponent({
     id: { type: String, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  slots: Object as SlotsType<{
+    /** A checked checkbox item's mark; defaults to "✓". */
+    checkIcon?: () => VNodeChild;
+    /** A checked radio item's mark; defaults to "•". */
+    radioIcon?: () => VNodeChild;
+    /** A submenu item's arrow; defaults to "›". */
+    submenuIcon?: () => VNodeChild;
+  }>,
+  setup(props, { attrs, slots }) {
     const resolved = usePlacement(props, "bottom-start");
     const placement = computed(() => resolved.value.placement);
     const rootPosition = computed<PanelPosition>(() => ({
@@ -130,7 +138,8 @@ export const Menu = defineComponent({
       if (node.kind === "checkbox" || node.kind === "radio") {
         children.push(
           renderPart(handle, "indicator", { key: "indicator" },
-            node.kind === "radio" ? "•" : "✓", { index: node.index }),
+            node.kind === "radio" ? (slots.radioIcon?.() ?? "•") : (slots.checkIcon?.() ?? "✓"),
+            { index: node.index }),
         );
       }
       const icon = node.item.icon;
@@ -148,7 +157,7 @@ export const Menu = defineComponent({
       }
       if (node.kind === "submenu") {
         children.push(
-          renderPart(handle, "arrow", { key: "arrow" }, "›", { index: node.index }),
+          renderPart(handle, "arrow", { key: "arrow" }, slots.submenuIcon?.() ?? "›", { index: node.index }),
         );
         if (node.panel !== undefined) {
           children.push(renderSubmenuPanel(node.panel, node.key));

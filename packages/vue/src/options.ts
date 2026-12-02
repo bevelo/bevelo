@@ -26,7 +26,7 @@
 import { getCurrentInstance, onBeforeUpdate, shallowRef } from "vue";
 import type { PropType } from "vue";
 import { canonicalEventName, propKindOf, unwatched } from "@bevelo/core";
-import type { PrimitiveFactory, PrimitiveOptions, PropSpec } from "@bevelo/core";
+import type { PrimitiveFactory, PrimitiveInput, PrimitiveOptions, PropSpec } from "@bevelo/core";
 
 type AnyFunction = (...args: never[]) => unknown;
 
@@ -134,7 +134,7 @@ function folds<Options extends PrimitiveOptions, State, Api>(
   canonical: string,
 ): boolean {
   const marker = (): void => {};
-  const probe = unwatched(() => primitive({ [alias]: marker } as never));
+  const probe = unwatched(() => primitive({ [alias]: marker } as PrimitiveInput<Options>));
   const folded = (probe.options() as Record<string, unknown>)[canonical] === marker;
   probe.dispose();
   return folded;
