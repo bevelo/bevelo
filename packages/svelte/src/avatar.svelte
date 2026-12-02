@@ -2,7 +2,7 @@
   // The Svelte adapter for `Avatar` on the headless path: the primitive owns
   // the loading machine and the initials derivation; Svelte owns the elements.
   import { avatarPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     src = undefined, alt = undefined, name = undefined, size = undefined,

@@ -3,7 +3,7 @@
   // current, and upcoming steps and switches step tags when `onSelect` is set.
   import { stepsPrimitive } from "@bevelo/core";
   import type { StepItem } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   const EMPTY_ITEMS: readonly StepItem[] = [];
 

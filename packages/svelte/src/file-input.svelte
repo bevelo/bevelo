@@ -3,7 +3,7 @@
   // owns the file machine and the core bindings own the hidden input — its
   // `files` sync, the form reset and the picker's click. The adapter composes.
   import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     accept = "", multiple = undefined, directory = undefined, disabled = undefined,

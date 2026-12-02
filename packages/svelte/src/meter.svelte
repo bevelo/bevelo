@@ -2,7 +2,7 @@
   // The Svelte adapter for `Meter` on the headless path: the primitive owns the
   // range, the clamp and the ARIA; Svelte owns the elements.
   import { meterPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     value = undefined, min = undefined, max = undefined, low = undefined,

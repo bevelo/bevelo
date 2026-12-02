@@ -3,7 +3,7 @@
   // owns the multi-select machine and the roving tab stop; Svelte owns the rows.
   // Focus follows the active id through the DOM probe.
   import { checkboxGroupPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     value = undefined, defaultValue = undefined, label = undefined, items = [],

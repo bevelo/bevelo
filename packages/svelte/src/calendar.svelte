@@ -6,7 +6,7 @@
   import { calendarPrimitive } from "@bevelo/core";
   import type { CivilDate } from "@bevelo/date";
   import { formatISODate } from "@bevelo/date";
-  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
+  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte.js";
 
   let {
     month = undefined, defaultMonth = undefined, today = undefined,

@@ -5,7 +5,7 @@
   // elements. A press on the trigger is not an outside press.
   import { colorPickerPrimitive } from "@bevelo/core";
   import type { Snippet } from "svelte";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
 
   let {
     value = undefined, defaultValue = undefined, format = undefined,

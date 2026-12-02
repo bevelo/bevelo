@@ -4,7 +4,7 @@
   // is the React one's: label, then track with the bar inside it, then the
   // readout.
   import { progressPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     value = undefined,

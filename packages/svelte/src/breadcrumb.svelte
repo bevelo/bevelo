@@ -3,7 +3,7 @@
   // derived by `breadcrumbPrimitive`.
   import { breadcrumbPrimitive } from "@bevelo/core";
   import type { BreadcrumbEntry, BreadcrumbItem } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   const EMPTY_ENTRIES: readonly BreadcrumbEntry[] = [];
 

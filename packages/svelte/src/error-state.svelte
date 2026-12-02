@@ -4,7 +4,7 @@
   import { errorStatePrimitive, isDescriptionList } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
   import type { Snippet } from "svelte";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   function present(value: unknown): boolean {

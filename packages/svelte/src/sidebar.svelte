@@ -5,7 +5,7 @@
   import type { Child } from "@bevelo/core";
   import { sidebarPrimitive } from "@bevelo/core/primitives/sidebar";
   import type { Snippet } from "svelte";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let {

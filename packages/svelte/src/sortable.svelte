@@ -4,7 +4,7 @@
   // geometry; Svelte owns the rows. The facade is flat props over the strict
   // single-list composition.
   import { sortableStrictPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     items = [], orientation = undefined, activationDistance = undefined,

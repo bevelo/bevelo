@@ -4,7 +4,7 @@
   // elements and the panel's content.
   import { collapsiblePrimitive } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let {

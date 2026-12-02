@@ -5,7 +5,7 @@
   // the DOM. Focus leaving the wrapper entirely closes the list.
   import { autocompletePrimitive } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const NO_OPTIONS: readonly string[] = [];

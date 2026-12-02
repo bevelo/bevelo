@@ -4,7 +4,7 @@
   // layer stacking via `bindPartAction`; Svelte owns the elements and portal.
   import { alertDialogPrimitive, dialogPrimitive } from "@bevelo/core/primitives/dialog";
   import type { Child } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let {

@@ -3,7 +3,7 @@
   // the placement machine; the channel probe measures the container; Svelte
   // owns the items. Item content is the host's own composition.
   import { waterfallPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
+  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte.js";
 
   const NO_ITEMS: readonly never[] = [];
 

@@ -2,7 +2,7 @@
   // The Svelte adapter for `Label` on the headless path: the primitive owns the
   // association and the required marker; Svelte owns the elements.
   import { labelPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     label = undefined, for: htmlFor = undefined, required = undefined,

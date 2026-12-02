@@ -2,7 +2,7 @@
   // The Svelte adapter for `Skeleton` on the headless path: the primitive owns
   // the shape and the line count; Svelte owns the elements.
   import { skeletonPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     shape = undefined, lines = undefined, width = undefined, height = undefined,

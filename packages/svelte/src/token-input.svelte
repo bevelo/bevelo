@@ -4,7 +4,7 @@
   // Svelte owns the chips. Focus is the machine's: a prevented default inside
   // the chips is it saying where the ring goes.
   import { tokenInputPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   const NO_TOKENS: readonly never[] = [];
   const NO_SUGGESTIONS: readonly string[] = [];

@@ -2,7 +2,7 @@
   // Strict virtual-list proof on Svelte: Svelte owns the elements, `usePrimitive`
   // + `bindPartAction` binds Core's viewport listener, and the primitive owns windowing.
   import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
-  import { bindPartAction, partProps, usePrimitive } from "./headless.svelte";
+  import { bindPartAction, partProps, usePrimitive } from "./headless.svelte.js";
 
   let {
     count,

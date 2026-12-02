@@ -5,7 +5,7 @@
   // input is the anchor: a press inside it is not an outside press.
   import { comboboxPrimitive, resolvePlacement } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const EMPTY_OPTIONS: readonly never[] = [];

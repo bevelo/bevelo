@@ -3,7 +3,7 @@
   // the order and the status words; Svelte owns the rows.
   import { timelinePrimitive } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   function statusWord(status: string | undefined): string {

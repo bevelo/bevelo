@@ -6,7 +6,7 @@
   // back to the trigger.
   import { triggerMenuPrimitive } from "@bevelo/core";
   import type { PrimitiveMenuApi } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import Menu from "./menu.svelte";
 
   let {

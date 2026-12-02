@@ -6,7 +6,7 @@
   // the field, a controlled host text writes back into the machine.
   import { mentionMenuPrimitive } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const EMPTY_ITEMS: readonly never[] = [];

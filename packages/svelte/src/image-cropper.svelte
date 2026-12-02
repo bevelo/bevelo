@@ -4,7 +4,7 @@
   // pointer and settle drags; Svelte owns the elements. The measure is the
   // adapter's: viewport box plus the image's natural size, re-run each commit.
   import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     src = undefined, minZoom = undefined, maxZoom = undefined, disabled = undefined,

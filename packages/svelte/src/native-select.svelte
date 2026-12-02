@@ -3,7 +3,7 @@
   // labelled `<select>` with placeholder prompt, options, and chevron icon.
   import { nativeSelectPrimitive, nativeSelectPrompt } from "@bevelo/core";
   import type { NativeSelectOption } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   const EMPTY_OPTIONS: readonly NativeSelectOption[] = [];
 

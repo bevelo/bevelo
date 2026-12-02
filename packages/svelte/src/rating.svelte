@@ -4,7 +4,7 @@
   // are injected from @bevelo/dom; Svelte owns the stars. Read-only stars swap
   // to spans — same part, an element that cannot be activated.
   import { ratingPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import HiddenInput from "./hidden-input.svelte";
 
   const STAR = "★";

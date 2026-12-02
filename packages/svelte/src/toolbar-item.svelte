@@ -3,7 +3,7 @@
   // toolbar items, rendered by this same component.
   import ToolbarItemNode from "./toolbar-item.svelte";
   import Describe from "./describe.svelte";
-  import { partProps } from "./headless.svelte";
+  import { partProps } from "./headless.svelte.js";
   import type { Child } from "@bevelo/core";
 
   let {

@@ -5,7 +5,7 @@
   // prevented default on keydown is the machine saying it moved — the probe
   // puts focus on the active segment.
   import { segmentedControlPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     value = undefined, defaultValue = undefined, disabled = undefined,

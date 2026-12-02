@@ -3,7 +3,7 @@
   // the parse/validate machine; Svelte owns the field and the picker button
   // (the `▾` is the component's own content).
   import { dateInputPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     value = undefined, defaultValue = undefined, min = undefined, max = undefined,

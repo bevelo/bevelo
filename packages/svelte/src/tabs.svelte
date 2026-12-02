@@ -4,7 +4,7 @@
   // elements.
   import { tabsPrimitive } from "@bevelo/core";
   import type { PrimitiveTabsItem } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const NO_ITEMS: readonly PrimitiveTabsItem[] = [];

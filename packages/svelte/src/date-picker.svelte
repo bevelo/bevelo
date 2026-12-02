@@ -8,7 +8,7 @@
   import { positionElement } from "@bevelo/core";
   import type { CivilDate } from "@bevelo/date";
   import { onDestroy, type Snippet } from "svelte";
-  import { usePrimitive, partProps, portal, bindPartAction } from "./headless.svelte";
+  import { usePrimitive, partProps, portal, bindPartAction } from "./headless.svelte.js";
   import Calendar from "./calendar.svelte";
 
   const NO_PRESETS: readonly { label: string; value: CivilDate }[] = [];

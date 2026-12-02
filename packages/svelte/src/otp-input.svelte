@@ -5,7 +5,7 @@
   // the cells exist — `focusRequest` is 0 until a gesture asks, so a mount
   // never steals focus.
   import { otpInputPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import HiddenInput from "./hidden-input.svelte";
 
   let {

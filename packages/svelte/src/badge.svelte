@@ -2,7 +2,7 @@
   // The Svelte adapter for `Badge` on the headless path: the primitive owns the
   // variant and the dot; Svelte owns the elements.
   import { badgePrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     label = undefined, variant = undefined, size = undefined, dot = undefined,

@@ -2,7 +2,7 @@
   // The Svelte adapter for `Loader` on the headless path: `loaderPrimitive`
   // owns delay/min-duration timers and state transitions via `bindPartAction`.
   import { loaderPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     loading = false,

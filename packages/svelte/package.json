@@ -95,12 +95,14 @@
     "./props": "./src/props.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --threshold error",
     "test": "vp test run"
   },
   "devDependencies": {
+    "@sveltejs/package": "^3.0.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "svelte": "^5.57.3"
+    "svelte": "^5.57.3",
+    "svelte-check": "4.7.8"
   },
   "dependencies": {
     "@bevelo/core": "workspace:*",

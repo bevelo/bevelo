@@ -4,7 +4,7 @@
   // focus orchestration; Svelte owns the elements.
   import { selectPrimitive, resolvePlacement } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const EMPTY_OPTIONS: readonly never[] = [];

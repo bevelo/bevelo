@@ -4,7 +4,7 @@
   // the panels. Panel content is the host's snippet, dealt by index.
   import { resizablePrimitive } from "@bevelo/core";
   import type { Snippet } from "svelte";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   const EMPTY_PANELS: readonly never[] = [];
 

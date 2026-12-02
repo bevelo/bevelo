@@ -7,7 +7,7 @@
   import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
   import type { PrimitiveSheetApi } from "@bevelo/core/primitives/sheet";
   import type { Snippet } from "svelte";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let {

@@ -4,7 +4,7 @@
   // Enter and exit are the adapter's: a fresh toast begins its enter once its
   // element exists, a closing one settles when its transition ends.
   import { toastPrimitive, toastStatusGlyph } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
   import type { Child } from "@bevelo/core";
 

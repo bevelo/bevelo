@@ -4,7 +4,7 @@
   // roves focus over the rows; Svelte owns the grid.
   import { waterfallChartPrimitive } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte";
+  import { usePrimitive, partProps, bindPartAction } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const NO_SPANS: readonly never[] = [];

@@ -8,7 +8,7 @@
 export { default as PartsRoot } from "./parts-root.svelte";
 export { default as PartsPart } from "./parts-part.svelte";
 export { default as Icon } from "./icon.svelte";
-export type { IconProps } from "./props";
+export type { IconProps } from "./props.js";
 
 export { default as Accordion } from "./accordion.svelte";
 export { default as Alert } from "./alert.svelte";
@@ -59,7 +59,7 @@ export { default as NumberInput } from "./number-input.svelte";
 export { default as OtpInput } from "./otp-input.svelte";
 export { default as Pagination } from "./pagination.svelte";
 export { default as PasswordInput } from "./password-input.svelte";
-export { Preferences, usePreference } from "./preferences";
+export { Preferences, usePreference } from "./preferences.js";
 export { default as Popover } from "./popover.svelte";
 export { default as Progress } from "./progress.svelte";
 export { default as Radio } from "./radio.svelte";
@@ -113,7 +113,7 @@ export {
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,
-} from "./agent";
+} from "./agent.js";
 export type {
   AgentAction,
   AgentAllow,
@@ -134,4 +134,4 @@ export type {
   CreateAgentOptions,
   ObserveMeta,
   ObserveSource,
-} from "./agent";
+} from "./agent.js";

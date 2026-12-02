@@ -5,7 +5,7 @@
   // trigger's aria-controls still names it.
   import { navigationMenuPrimitive, resolvePlacement } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const EMPTY_ITEMS: readonly never[] = [];

@@ -4,7 +4,7 @@
   // `ResizeObserver`; Svelte owns the elements.
   import { scrollAreaPrimitive } from "@bevelo/core";
   import type { Snippet } from "svelte";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
   import type { Child } from "@bevelo/core";
 

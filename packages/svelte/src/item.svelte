@@ -8,7 +8,7 @@
   import { createSwipeActions } from "@bevelo/core/interactions";
   import type { Snippet } from "svelte";
   import { onDestroy } from "svelte";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let {

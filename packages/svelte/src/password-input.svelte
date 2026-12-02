@@ -4,7 +4,7 @@
   // owns the elements and the caret choreography — the toggle press saves the
   // selection, and the reveal swap restores it after the type flip.
   import { passwordInputPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     value = undefined, defaultValue = undefined, disabled = undefined,

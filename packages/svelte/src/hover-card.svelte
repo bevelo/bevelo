@@ -7,7 +7,7 @@
   import type { Child } from "@bevelo/core";
   import { hoverCapability } from "@bevelo/dom";
   import type { Snippet } from "svelte";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let {

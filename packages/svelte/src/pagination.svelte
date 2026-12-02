@@ -2,7 +2,7 @@
   // The Svelte adapter for `Pagination` on the headless path: the primitive
   // owns the page machine; `paginationRange` computes the folded page list;
   import { paginationPrimitive, paginationRange } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     page = undefined, defaultPage = undefined, pageCount = undefined,

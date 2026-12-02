@@ -3,7 +3,7 @@
   // Core bindings own the value machine, focus restoration, and keyboard
   // contract; Svelte owns the elements.
   import { inputPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     value = undefined, defaultValue = undefined, type = undefined,

@@ -3,7 +3,7 @@
   // the segment machines; Svelte owns the elements — one field, or hour,
   // separator, minute.
   import { timeInputPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     value = undefined, defaultValue = undefined, minuteStep = undefined,

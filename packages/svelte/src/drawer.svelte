@@ -6,7 +6,7 @@
   import { drawerPrimitive } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
   import type { Snippet } from "svelte";
-  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let {

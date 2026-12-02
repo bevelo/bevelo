@@ -2,7 +2,7 @@
   // The canonical sortable list on Svelte: accepts string id arrays, optional
   // drag handle chrome, controller API, and external announcement callbacks.
   import { sortableStrictPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   const EMPTY_ITEMS: readonly string[] = [];
   const HANDLE_GLYPH = "\u28ff";

@@ -3,7 +3,7 @@
   // and its Core bindings own the step machine, press-and-hold repeat, and
   // focus restoration; Svelte owns the elements.
   import { numberInputPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import HiddenInput from "./hidden-input.svelte";
 
   let {

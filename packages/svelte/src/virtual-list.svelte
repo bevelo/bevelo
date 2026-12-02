@@ -6,7 +6,7 @@
   import { virtualListPrimitive } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
   import { onDestroy } from "svelte";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let {

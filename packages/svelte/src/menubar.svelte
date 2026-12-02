@@ -3,7 +3,7 @@
   // the open machine and the roving tab stop; Svelte owns the item buttons and
   // focus orchestration.
   import { menubarPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     items = [], label = undefined, expanded = undefined,

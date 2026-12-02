@@ -4,7 +4,7 @@
   import { contextMenuPrimitive } from "@bevelo/core/primitives/context-menu";
   import type { PrimitiveContextMenuApi } from "@bevelo/core/primitives/context-menu";
   import type { PrimitiveMenuApi, PrimitiveMenuOpenReason } from "@bevelo/core/primitives/menu";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
   import Menu from "./menu.svelte";
 
   let {

@@ -2,7 +2,7 @@
   // The Svelte adapter for `Spinner` on the headless path: the primitive owns
   // the size and the label; Svelte owns the elements.
   import { spinnerPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     size = undefined, label = undefined, decorative = undefined, ...rest

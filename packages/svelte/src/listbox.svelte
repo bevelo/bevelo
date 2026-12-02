@@ -4,7 +4,7 @@
   // hands focus back to the root so the typeahead keeps working.
   import { listboxPrimitive } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const EMPTY_OPTIONS: readonly never[] = [];

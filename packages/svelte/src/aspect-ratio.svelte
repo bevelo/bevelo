@@ -3,7 +3,7 @@
   // the frame's attributes and `aspect-ratio` declaration; Svelte owns the DOM.
   import { aspectRatioPrimitive } from "@bevelo/core";
   import type { Snippet } from "svelte";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     ratio = undefined,

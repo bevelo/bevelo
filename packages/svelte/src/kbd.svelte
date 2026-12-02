@@ -2,7 +2,7 @@
   // The Svelte adapter for `Kbd` on the headless path: the primitive owns the
   // chord split; Svelte owns the elements — key, separator, key, in order.
   import { kbdPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     label = undefined, keys = undefined, separator = undefined, size = undefined,

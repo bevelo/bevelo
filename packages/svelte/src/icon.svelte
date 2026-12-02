@@ -5,7 +5,7 @@
   import { icon } from "@bevelo/icons";
   import type { IconName } from "@bevelo/icons";
   import { toMarkup } from "@bevelo/core";
-  import type { IconProps } from "./props";
+  import type { IconProps } from "./props.js";
 
   let { name, size, strokeWidth, label, class: className }: IconProps = $props();
 

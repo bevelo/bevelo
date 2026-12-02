@@ -2,7 +2,7 @@
   // The Svelte adapter for `Separator` on the headless path: the primitive owns
   // the role, orientation and name; Svelte owns the one element.
   import { separatorPrimitive } from "@bevelo/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     orientation = undefined,

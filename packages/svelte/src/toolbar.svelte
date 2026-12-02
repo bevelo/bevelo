@@ -3,7 +3,7 @@
   // the roving tab stop and the arrow-key machine; the registry (core's roving
   // focus binding) turns the tab stop into real focus; Svelte owns the row.
   import { toolbarPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import ToolbarItemNode from "./toolbar-item.svelte";
 
   let {

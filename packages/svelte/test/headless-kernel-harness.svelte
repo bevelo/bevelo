@@ -1,6 +1,6 @@
 <script lang="ts">
   import { definePrimitive } from "@bevelo/core";
-  import { bindPartAction, partProps, usePrimitive } from "../src/headless.svelte";
+  import { bindPartAction, partProps, usePrimitive } from "../src/headless.svelte.js";
 
   let {
     label = undefined as string | undefined,

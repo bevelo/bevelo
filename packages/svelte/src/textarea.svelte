@@ -3,7 +3,7 @@
   // Core bindings own the value machine, focus restoration, count, and
   // autosize; Svelte owns the elements.
   import { textareaPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     value = undefined, defaultValue = undefined, rows = undefined, cols = undefined,

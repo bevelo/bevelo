@@ -8,7 +8,7 @@
   import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
   import type { Scheduler } from "@bevelo/motion";
   import { onDestroy } from "svelte";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   const SLIDE_MS = 300;
 

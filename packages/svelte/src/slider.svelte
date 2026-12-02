@@ -5,7 +5,7 @@
   import { sliderPrimitive } from "@bevelo/core";
   import type { PrimitiveSliderApi } from "@bevelo/core";
   import { onDestroy } from "svelte";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
   import HiddenInput from "./hidden-input.svelte";
 
   let {
