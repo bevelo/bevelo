@@ -425,6 +425,22 @@ export { WaterfallRootPart, WaterfallItemPart, WaterfallSpacerPart, WaterfallCon
 export { StrictVirtualList } from "./virtual-list-strict";
 export type { StrictVirtualListProps } from "./virtual-list-strict";
 
+// Interaction engines: drag and drop, virtualization and presence, as composables.
+export { useDnd, useDragItem, useDragOverlay, useDragState, useDropZone } from "./dnd";
+export type { Dnd, DndOptions, DragItemBinding, DragOverlayBinding, DropZoneBinding, ElementRef, ZoneSpec } from "./dnd";
+export { useVirtualizer } from "./virtual";
+export type { ScrollToItemOptions, VirtualItem, VirtualizerBinding, VirtualizerOptions, VirtualSnapshot } from "./virtual";
+export { usePresence, usePresenceGroup } from "./presence";
+export type {
+  PresenceBinding,
+  PresenceGroupItem,
+  PresenceGroupOptions,
+  PresenceMode,
+  PresenceOptions,
+  PresenceRunner,
+  PresenceState,
+} from "./presence";
+
 export {
   act,
   agentToolSurface,
