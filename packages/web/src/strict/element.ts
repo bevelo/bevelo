@@ -158,6 +158,12 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
    */
   readonly mapOptions?: (options: Record<string, unknown>, host: HTMLElement) => Record<string, unknown>;
   /**
+   * The element's `api`, when it offers more than the primitive's: methods
+   * that need the element (focus a segment) or state the element keeps.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly api?: (host: HTMLElement, instance: StrictElementContext["instance"]) => any;
+  /**
    * DOM effects that need the rendered tree, run once after the first render:
    * a measurement or gesture binding that patches cannot express. The return is
    * the cleanup, run on disconnect.
@@ -441,7 +447,7 @@ export function defineStrictElement<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     get api(): any {
       if (this.inner === undefined) throw new Error(`${definition.tag} is not connected`);
-      return this.inner.api;
+      return definition.api === undefined ? this.inner.api : definition.api(this, this.inner);
     }
     private unsubscribe: (() => void) | undefined;
     private readonly renderState: RenderState = { children: [] };

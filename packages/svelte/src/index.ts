@@ -43,7 +43,8 @@ export {
 } from "./combobox.svelte";
 export { default as Command, type CommandOptionState, type CommandProps } from "./command.svelte";
 export { default as ContextMenu, type ContextMenuProps } from "./context-menu.svelte";
-export { default as DateInput, type DateInputProps } from "./date-input.svelte";
+export { default as DateInput, type DateInputApi, type DateInputProps } from "./date-input.svelte";
+export { default as DateInputSegment, type DateInputSegmentProps } from "./date-input-segment.svelte";
 export { default as DatePicker, type DatePickerProps } from "./date-picker.svelte";
 export { default as Dialog, type DialogProps } from "./dialog.svelte";
 export { default as Direction, type DirectionProps } from "./direction.svelte";

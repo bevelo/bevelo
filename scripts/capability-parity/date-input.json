@@ -1,0 +1,25 @@
+{
+  "capabilities": {
+    "segmented": {
+      "react": ["granularity", "hourCycle", "DateInputSegment"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "form": {
+      "react": ["required", "name"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "unavailable": {
+      "react": ["unavailable"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "field-id": {
+      "react": ["id"],
+      "vue": true, "svelte": true, "solid": true,
+      "web": "a form-associated custom element is itself a labelable control, so `<label for>` names the host by its own `id`; there is no inner field to forward it to"
+    }
+  }
+}
