@@ -34,6 +34,19 @@ Submenus are separate layers: Escape closes one level per press, an outside pres
 <ComponentExample name="menu/basic"
   caption={"A trigger button opens a panel of commands. MenuGroup labels a related set, MenuItem takes a shortcut hint, and onSelect reports the value of the chosen command before the panel closes."} />
 
+## Checked Items, Placement and the Controller
+
+A checkbox row's toggle calls `onCheckedChange` with its next state and `{ value }`, and a radio row's choice calls `onChange` with its id, both after `onSelect`. A row whose `checked` is set is the host's: the menu reports the change and the host writes the value back, as the example below does for both radio groups. `side`, `align`, `offset`, `alignOffset`, `padding` and `boundary` place the panel (`placement` wins when both are given). `createMenuController()` makes a controller to pass as `controller`; while the menu is mounted it answers `open`, `close`, `toggle`, `isOpen` and `isChecked`. `TriggerMenu` is the menu with its own trigger button, and `contextTrigger` opens the panel at the pointer from an area the host renders.
+
+```tsx
+const menu = createMenuController();
+<Menu items={items} controller={menu} side="right" onCheckedChange={toggled} onChange={picked} />;
+menu.open();
+```
+
+<ComponentExample name="menu/radio-group"
+  caption={"Two radio groups whose choice is the host's: onChange reports the chosen id and the host writes it back into the items."} />
+
 ## Keyboard
 
 <ComponentTable component="menu" />

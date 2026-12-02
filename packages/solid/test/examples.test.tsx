@@ -74,6 +74,7 @@ import { Example as LabelDisabled } from "../../../examples/components/label/sol
 import { Example as LabelRequired } from "../../../examples/components/label/solid/required";
 import { Example as ListboxBasic } from "../../../examples/components/listbox/solid/basic";
 import { Example as MenuBasic } from "../../../examples/components/menu/solid/basic";
+import { Example as MenuRadioGroup } from "../../../examples/components/menu/solid/radio-group";
 import { Example as MenubarBasic } from "../../../examples/components/menubar/solid/basic";
 import { Example as MeterBasic } from "../../../examples/components/meter/solid/basic";
 import { Example as MeterOutOfRange } from "../../../examples/components/meter/solid/out-of-range";
@@ -269,6 +270,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["label/required", LabelRequired],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
+  ["menu/radio-group", MenuRadioGroup],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
   ["meter/out-of-range", MeterOutOfRange],
@@ -420,7 +422,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(194);
   });
 
   for (const [name, Example] of EXAMPLES) {

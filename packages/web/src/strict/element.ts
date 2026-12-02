@@ -152,6 +152,12 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
    * element contract carries, for one. */
   readonly mapReport?: (callback: string, args: readonly unknown[]) => readonly unknown[];
   /**
+   * Folds attributes the element spells the web way into the options the
+   * primitive reads (`side` and `align` into `placement`, say), after every
+   * other source. `host` reaches the element's `properties`.
+   */
+  readonly mapOptions?: (options: Record<string, unknown>, host: HTMLElement) => Record<string, unknown>;
+  /**
    * DOM effects that need the rendered tree, run once after the first render:
    * a measurement or gesture binding that patches cannot express. The return is
    * the cleanup, run on disconnect.
@@ -655,7 +661,7 @@ export function defineStrictElement<
         out.name = undefined;
         if (this.formDisabled) out.disabled = true;
       }
-      return out;
+      return definition.mapOptions === undefined ? out : definition.mapOptions(out, this);
     }
 
     private partRefFor(name: string, address?: number | PartAddress): (el: HTMLElement | null) => void {

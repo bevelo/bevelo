@@ -74,6 +74,7 @@ import LabelDisabled from "../../../examples/components/label/vue/disabled.vue";
 import LabelRequired from "../../../examples/components/label/vue/required.vue";
 import ListboxBasic from "../../../examples/components/listbox/vue/basic.vue";
 import MenuBasic from "../../../examples/components/menu/vue/basic.vue";
+import MenuRadioGroup from "../../../examples/components/menu/vue/radio-group.vue";
 import MenubarBasic from "../../../examples/components/menubar/vue/basic.vue";
 import MeterBasic from "../../../examples/components/meter/vue/basic.vue";
 import MeterOutOfRange from "../../../examples/components/meter/vue/out-of-range.vue";
@@ -269,6 +270,7 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["label/required", LabelRequired],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
+  ["menu/radio-group", MenuRadioGroup],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
   ["meter/out-of-range", MeterOutOfRange],
@@ -405,7 +407,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(194);
   });
 
   for (const [name, Example] of EXAMPLES) {

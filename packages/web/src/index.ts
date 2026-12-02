@@ -46,6 +46,7 @@ export { UiListboxElement } from "./elements/listbox";
 export { UiLoaderElement } from "./elements/loader";
 export { UiMentionMenuElement } from "./elements/mention-menu";
 export { UiMenuElement } from "./elements/menu";
+export type { UiMenuEventMap } from "./elements/menu";
 export { UiMenubarElement } from "./elements/menubar";
 export { UiMeterElement } from "./elements/meter";
 export { UiNativeSelectElement } from "./elements/native-select";

@@ -60,7 +60,7 @@ export { Listbox } from "./listbox";
 export type { ListboxProps } from "./listbox";
 export { MentionMenu } from "./mention-menu";
 export type { MentionMenuProps } from "./mention-menu";
-export { Menu } from "./menu";
+export { Menu, createMenuController } from "./menu";
 export type { MenuProps } from "./menu";
 export { Menubar, createMenubarController } from "./menubar";
 export type { MenubarProps } from "./menubar";

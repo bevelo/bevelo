@@ -73,6 +73,7 @@ import LabelDisabled from "../../../examples/components/label/svelte/disabled.sv
 import LabelRequired from "../../../examples/components/label/svelte/required.svelte";
 import ListboxBasic from "../../../examples/components/listbox/svelte/basic.svelte";
 import MenuBasic from "../../../examples/components/menu/svelte/basic.svelte";
+import MenuRadioGroup from "../../../examples/components/menu/svelte/radio-group.svelte";
 import MenubarBasic from "../../../examples/components/menubar/svelte/basic.svelte";
 import MeterBasic from "../../../examples/components/meter/svelte/basic.svelte";
 import MeterOutOfRange from "../../../examples/components/meter/svelte/out-of-range.svelte";
@@ -268,6 +269,7 @@ const EXAMPLES = [
   ["label/required", LabelRequired],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
+  ["menu/radio-group", MenuRadioGroup],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
   ["meter/out-of-range", MeterOutOfRange],
@@ -404,7 +406,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(194);
   });
 
   for (const [name, Example] of EXAMPLES) {
