@@ -1,5 +1,6 @@
 // <bevelo-toggle> — strict custom element: the press machine is the primitive's,
 // the pressed state is the host's (reports bevelo-change, does not flip alone).
+// Light-DOM children with `slot="icon"` fill the icon part before the label.
 //
 // @stable — follows semver.
 
@@ -19,11 +20,11 @@ export const UiToggleElement = defineStrictElement(togglePrimitive, {
   events: {
     onChange: "bevelo-change",
   },
-  compose: ({ part, slot, options }) => {
+  compose: ({ part, slot, slotted, options }) => {
     const label = typeof options.label === "string" ? options.label : "";
     const children = [...slot];
     if (label !== "") children.push(label);
-    return [part("root", [part("icon"), ...children])];
+    return [part("root", [part("icon", slotted("icon")), ...children])];
   },
 });
 

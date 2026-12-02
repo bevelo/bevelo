@@ -1,6 +1,7 @@
 // <bevelo-toggle-group> — strict custom element: a set of pressed/unpressed
 // buttons sharing one tab stop, single or multiple by `type`. Form-associated:
-// each pressed value is one entry under the host's `name`.
+// each pressed value is one entry under the host's `name`. Light-DOM children
+// with `slot="item-<value>"` replace that toggle's icon and label.
 //
 // @stable — follows semver.
 
@@ -15,11 +16,17 @@ export const UiToggleGroupElement = defineStrictElement(toggleGroupPrimitive, {
   events: {
     onChange: "bevelo-change",
   },
-  compose: ({ part, options }) => {
+  compose: ({ part, slotted, options }) => {
     const items = (options.items ?? []) as readonly PrimitiveToggleGroupItem[];
-    const rows = items.map((item, index) =>
-      part("toggle", [part("icon", asChildren(item.icon), {}, { index }), item.label], { key: item.value }, { index }),
-    );
+    const rows = items.map((item, index) => {
+      const content = slotted("item-" + item.value);
+      return part(
+        "toggle",
+        content.length > 0 ? content : [part("icon", asChildren(item.icon), {}, { index }), item.label],
+        { key: item.value },
+        { index },
+      );
+    });
     return [part("root", rows)];
   },
 });

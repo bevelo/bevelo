@@ -7,6 +7,7 @@
     collapsiblePrimitive,
     segmentedControlPrimitive,
     tabsPrimitive,
+    toggleGroupPrimitive,
   } from "@bevelo/core";
   import PartsRoot from "../src/parts-root.svelte";
   import PartsPart from "../src/parts-part.svelte";
@@ -41,5 +42,10 @@
     <PartsPart factory={segmentedControlPrimitive} name="control-item" index={0}><i>L</i></PartsPart>
     <PartsPart factory={segmentedControlPrimitive} name="control-item" index={1}><i>G</i></PartsPart>
     <span {@attach bindSegmentedIndicator} data-part="indicator" aria-hidden="true"></span>
+  </PartsRoot>
+{:else if kind === "toggle-group"}
+  <PartsRoot factory={toggleGroupPrimitive} {...options}>
+    <PartsPart factory={toggleGroupPrimitive} name="toggle" index={0}><b>B</b></PartsPart>
+    <PartsPart factory={toggleGroupPrimitive} name="toggle" index={1}><i>I</i></PartsPart>
   </PartsRoot>
 {/if}
