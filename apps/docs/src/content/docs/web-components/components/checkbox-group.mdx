@@ -18,6 +18,18 @@ CheckboxGroup is a set of checkboxes that reports the selected ids as one array 
 
 Each checkbox toggles independently but the group reports the full selected-id array — the host never diffs individual changes. `orientation` lays the boxes out; `disabled` on the group disables all of them (a per-item disabled is not in the item shape). For a single yes/no use [checkbox](/docs/components/checkbox) directly.
 
+## Compound Group and Select All
+
+Instead of `items`, a group can hold `<bevelo-checkbox>` children that join it by their `value`: the group owns the chosen ids (`value`, `defaultValue`) and reports the next list as its own `bevelo-change`. A child with `parent` is the select-all box for `all-values` (or the `allValues` property): checked when every id is chosen, indeterminate when some are, and toggling it chooses all or none. The group's `name` is given to each child that has none, so the children submit under it.
+
+```html
+<bevelo-checkbox-group label="Toppings" all-values="cheese olives" name="toppings">
+  <bevelo-checkbox parent label="All toppings"></bevelo-checkbox>
+  <bevelo-checkbox value="cheese" label="Cheese"></bevelo-checkbox>
+  <bevelo-checkbox value="olives" label="Olives"></bevelo-checkbox>
+</bevelo-checkbox-group>
+```
+
 ## Keyboard
 
 <ComponentTable component="checkbox-group" />

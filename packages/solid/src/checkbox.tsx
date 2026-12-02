@@ -11,7 +11,8 @@
 //
 // @stable — follows semver.
 
-import { Show, splitProps } from "solid-js";
+import { Show, splitProps, useContext } from "solid-js";
+import { CheckboxGroupScopeContext } from "./checkbox-group";
 import type { JSX } from "solid-js";
 import { checkboxPrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
@@ -40,6 +41,8 @@ export type CheckboxProps = {
   required?: boolean;
   name?: string;
   value?: string;
+  /** Inside a compound `CheckboxGroup`: the select-all box for the group's `allValues`. */
+  parent?: boolean;
   /** Associates the native input with a form it is not inside. */
   form?: string;
   label?: string;
@@ -65,6 +68,7 @@ export type CheckboxProps = {
 };
 
 const OPTION_KEYS = [
+  "parent",
   "checked",
   "defaultChecked",
   "indeterminate",
@@ -93,6 +97,21 @@ function markContent(indicator: JSX.Element | readonly Child[]): JSX.Element {
 export function Checkbox(props: CheckboxProps): JSX.Element {
   const [local, element] = splitProps(props, OPTION_KEYS);
 
+  // Inside a compound group, a box with a `value` (or the `parent` box) takes
+  // its state from the group and reports to it.
+  const group = useContext(CheckboxGroupScopeContext);
+  const grouped = () => {
+    if (group === undefined || (local.parent !== true && (local.value ?? "") === "")) return {};
+    const parentState = local.parent === true ? group.parentState() : undefined;
+    return {
+      checked: parentState === undefined ? group.isChecked(local.value ?? "") : parentState === "checked",
+      indeterminate: parentState === "indeterminate",
+      disabled: local.disabled === true || group.disabled(),
+      name: (local.name ?? "") !== "" ? (local.name ?? "") : (group.name() ?? ""),
+      onChange: () => (local.parent === true ? group.toggleAll() : group.toggle(local.value ?? "")),
+    };
+  };
+
   const options = () => ({
     ...(local.checked === undefined ? {} : { checked: local.checked }),
     ...(local.defaultChecked === undefined ? {} : { defaultChecked: local.defaultChecked }),
@@ -108,6 +127,7 @@ export function Checkbox(props: CheckboxProps): JSX.Element {
     renderAsButton: local.renderAsButton === true,
     indicator: local.indicator !== undefined,
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
+    ...grouped(),
   });
 
   const handle = usePrimitive(checkboxPrimitive, options);
