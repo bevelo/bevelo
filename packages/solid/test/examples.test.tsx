@@ -60,6 +60,7 @@ import { Example as FieldInput } from "../../../examples/components/field/solid/
 import { Example as FileInputBasic } from "../../../examples/components/file-input/solid/basic";
 import { Example as FileInputDisabled } from "../../../examples/components/file-input/solid/disabled";
 import { Example as FileInputMultipleDropzone } from "../../../examples/components/file-input/solid/multiple-dropzone";
+import { Example as FileInputPage } from "../../../examples/components/file-input/solid/page";
 import { Example as FileInputConstraints } from "../../../examples/components/file-input/solid/constraints";
 import { Example as HoverCardBasic } from "../../../examples/components/hover-card/solid/basic";
 import { Example as HoverCardPlacement } from "../../../examples/components/hover-card/solid/placement";
@@ -257,6 +258,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["file-input/basic", FileInputBasic],
   ["file-input/disabled", FileInputDisabled],
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],
+  ["file-input/page", FileInputPage],
   ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
   ["hover-card/placement", HoverCardPlacement],
@@ -424,7 +426,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(194);
+    expect(EXAMPLES).toHaveLength(195);
   });
 
   for (const [name, Example] of EXAMPLES) {

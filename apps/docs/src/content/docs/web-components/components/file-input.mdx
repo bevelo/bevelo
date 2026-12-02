@@ -18,6 +18,10 @@ FileInput is a hidden native file input behind a labelled picker button, plus th
 
 The drop zone and the picker button feed the same validator: `accept` filters by type, `maxSize` by bytes, `multiple` by count. A rejected file never enters the list and is reported through `onReject` with its reason — the host owns the message ("PDF only", "Under 5 MB"). `disabled` disables both the button and the drop zone.
 
+## Api
+
+The element's `api` getter returns `open()`, which opens the picker, and `files()`, `add()`, `remove(index)`, `clear()` and `reset()`, which change the list and fire `bevelo-change` like a gesture does. A host that wants its own list markup renders it from `bevelo-change` and removes a file with `api.remove(index)`.
+
 ## Keyboard
 
 <ComponentTable component="file-input" />

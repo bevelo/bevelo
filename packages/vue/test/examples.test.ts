@@ -60,6 +60,7 @@ import FieldInput from "../../../examples/components/field/vue/input.vue";
 import FileInputBasic from "../../../examples/components/file-input/vue/basic.vue";
 import FileInputDisabled from "../../../examples/components/file-input/vue/disabled.vue";
 import FileInputMultipleDropzone from "../../../examples/components/file-input/vue/multiple-dropzone.vue";
+import FileInputPage from "../../../examples/components/file-input/vue/page.vue";
 import FileInputConstraints from "../../../examples/components/file-input/vue/constraints.vue";
 import HoverCardBasic from "../../../examples/components/hover-card/vue/basic.vue";
 import HoverCardPlacement from "../../../examples/components/hover-card/vue/placement.vue";
@@ -257,6 +258,7 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["file-input/basic", FileInputBasic],
   ["file-input/disabled", FileInputDisabled],
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],
+  ["file-input/page", FileInputPage],
   ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
   ["hover-card/placement", HoverCardPlacement],
@@ -409,7 +411,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(194);
+    expect(EXAMPLES).toHaveLength(195);
   });
 
   for (const [name, Example] of EXAMPLES) {

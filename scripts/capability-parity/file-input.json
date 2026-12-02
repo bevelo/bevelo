@@ -1,0 +1,24 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "parts": {
+      "react": [
+        "FileInputTrigger",
+        "FileInputDropzone",
+        "FileInputList",
+        "FileInputItem",
+        "FileInputItemRemove"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": "Web: the element renders its own rows; a host that wants its own list markup renders it from the `bevelo-change` event's files and removes a row with `element.api.remove(index)`, covered by capability(file-input.controller)"
+    }
+  }
+}

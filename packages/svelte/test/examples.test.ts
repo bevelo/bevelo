@@ -59,6 +59,7 @@ import FieldInput from "../../../examples/components/field/svelte/input.svelte";
 import FileInputBasic from "../../../examples/components/file-input/svelte/basic.svelte";
 import FileInputDisabled from "../../../examples/components/file-input/svelte/disabled.svelte";
 import FileInputMultipleDropzone from "../../../examples/components/file-input/svelte/multiple-dropzone.svelte";
+import FileInputPage from "../../../examples/components/file-input/svelte/page.svelte";
 import FileInputConstraints from "../../../examples/components/file-input/svelte/constraints.svelte";
 import HoverCardBasic from "../../../examples/components/hover-card/svelte/basic.svelte";
 import HoverCardPlacement from "../../../examples/components/hover-card/svelte/placement.svelte";
@@ -256,6 +257,7 @@ const EXAMPLES = [
   ["file-input/basic", FileInputBasic],
   ["file-input/disabled", FileInputDisabled],
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],
+  ["file-input/page", FileInputPage],
   ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
   ["hover-card/placement", HoverCardPlacement],
@@ -408,7 +410,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(194);
+    expect(EXAMPLES).toHaveLength(195);
   });
 
   for (const [name, Example] of EXAMPLES) {
