@@ -33,12 +33,22 @@ import type { Ease, Policy, PropertyRole, ResolvedPolicy, Stage, StageOptions, T
 import { getDocumentRuntime } from "@bevelo/runtime";
 import type { Environment, FrameLoop } from "@bevelo/runtime";
 import { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
-import type { MotionPath } from "./compat-motion-utils";
-
+/**
+ * The name of the hidden track that drives a `path` option from 0 to 1. A host
+ * times the path by keying a policy with it in `policies`.
+ */
 export const MOTION_PATH_PROGRESS = "__motion_path";
 
+/** A curve between two points, sampled by progress; rotate is the tangent angle in degrees. */
+export interface StagePath {
+  readonly getSample: (
+    from: { readonly x: number; readonly y: number },
+    to: { readonly x: number; readonly y: number },
+  ) => (progress: number) => { readonly x: number; readonly y: number; readonly rotate?: number };
+}
+
 export interface StagePathDefinition {
-  readonly path?: MotionPath;
+  readonly path?: StagePath;
   readonly to: { readonly x: number; readonly y: number };
 }
 
@@ -143,7 +153,7 @@ function channelKind(property: string): "transform" | "origin" | "property" {
  * role unset, which makes every property inherit "other" — a 240px travel on a
  * 300ms tween reads as a slide show next to the rest of the kit.
  */
-export function roleOf(property: string): PropertyRole {
+export function stagePropertyRole(property: string): PropertyRole {
   if (property === "scale" || property === "scaleX" || property === "scaleY") return "scale";
   if (property === "opacity") return "opacity";
   return channelKind(property) === "property" ? "other" : "transform";
@@ -223,7 +233,7 @@ function bindTrack(name: string, initial: number, intent: () => StageIntent): Tr
   let held = initial;
   return {
     name,
-    role: roleOf(name),
+    role: stagePropertyRole(name),
     intent: (): number => {
       const next = intent()[name];
       // A string arriving on a numeric track is ignored rather than cast: the
@@ -248,7 +258,7 @@ function bindValueTrack(name: string, initial: number | string, intent: () => St
   let held = cssText(initial);
   return {
     name,
-    role: roleOf(name),
+    role: stagePropertyRole(name),
     intent: (): string => {
       const next = intent()[name];
       if (typeof next === "number" || typeof next === "string") held = cssText(next);
@@ -264,7 +274,7 @@ function bindValueTrack(name: string, initial: number | string, intent: () => St
       return {
         type: "keyframes",
         values: next.map((value) => value === null ? held : cssText(value)),
-        ...keyframeTiming(options().policies?.[name] ?? options().policy),
+        ...stageKeyframeTiming(options().policies?.[name] ?? options().policy),
       };
     },
     keyframeRevision: () => options().sequenceKey?.() ?? "",
@@ -279,7 +289,7 @@ function bindValueTrack(name: string, initial: number | string, intent: () => St
  * property falls back to the engine's default keyframes duration — the same
  * answer the reference gives a spring transition on a keyframe target.
  */
-export function keyframeTiming(
+export function stageKeyframeTiming(
   policy: Policy | ResolvedPolicy | undefined,
 ): {
   readonly durationMs?: number;
@@ -336,7 +346,7 @@ function bindKeyframesTrack(
   };
   return {
     name,
-    role: roleOf(name),
+    role: stagePropertyRole(name),
     intent: (): number => {
       const stops = stopsOf();
       if (stops !== undefined && stops.length > 0) {
@@ -363,11 +373,11 @@ function bindKeyframesTrack(
 
 function registerMotionPath(stage: Stage, read: () => StagePathDefinition | undefined): void {
   let previous: { readonly x: number; readonly y: number } | undefined;
-  let sample: ReturnType<MotionPath["getSample"]> = () => ({ x: 0, y: 0 });
+  let sample: ReturnType<StagePath["getSample"]> = () => ({ x: 0, y: 0 });
   let startedAt = 0;
   let goal = 0;
 
-  const plan = (): ReturnType<MotionPath["getSample"]> => {
+  const plan = (): ReturnType<StagePath["getSample"]> => {
     const next = read();
     if (next === undefined) return sample;
     const interpolate = next.path?.getSample ?? ((from: { x: number; y: number }, to: { x: number; y: number }) => (progress: number) => ({
@@ -578,7 +588,7 @@ export function useStage(intent: StageIntent, options: StageEngineOptions = {}):
         // A keyframe sequence: the stops are the path, the last stop the
         // resting target. Timing comes from the property's policy source —
         // the same place a scalar target's duration and easing live.
-        const timing = () => keyframeTiming(optionsRef.current.policies?.[name] ?? optionsRef.current.policy);
+        const timing = () => stageKeyframeTiming(optionsRef.current.policies?.[name] ?? optionsRef.current.policy);
         live.stage.track(bindKeyframesTrack(name, () => intentRef.current, timing, () => optionsRef.current));
       }
       live.registered.add(name);

@@ -16,12 +16,8 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json-summary"],
       // The wrappers are one file per component and the hand-written source of
-      // truth for the other three adapters, so all of them count. The compat
-      // bridges are a migration surface with dedicated parity coverage; keeping
-      // them in this unit-coverage denominator would measure the legacy seam,
-      // not the adapter contract.
+      // truth for the other three adapters, so all of them count.
       include: ["src/**/*.ts", "src/**/*.tsx"],
-      exclude: ["src/compat*.ts", "src/compat*.tsx"],
     },
   },
 });

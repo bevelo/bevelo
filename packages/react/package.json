@@ -27,7 +27,6 @@
     "./color-picker": "./src/color-picker.tsx",
     "./combobox": "./src/combobox.tsx",
     "./command": "./src/command.tsx",
-    "./compat": "./src/compat.tsx",
     "./context-menu": "./src/context-menu.tsx",
     "./date": "./src/date.ts",
     "./date-input": "./src/date-input.tsx",
@@ -247,10 +246,6 @@
       "./command": {
         "types": "./dist/command.d.ts",
         "import": "./dist/command.js"
-      },
-      "./compat": {
-        "types": "./dist/compat.d.ts",
-        "import": "./dist/compat.js"
       },
       "./context-menu": {
         "types": "./dist/context-menu.d.ts",
