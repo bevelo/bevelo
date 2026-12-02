@@ -14,8 +14,10 @@ import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import type { PrimitiveResizableOptions } from "@bevelo/core/primitives/resizable";
-import { isDescriptionList } from "@bevelo/core";
-import type { Child, PrimitiveOptions, ResizablePanel } from "@bevelo/core";
+import { isDescriptionList, resizableController } from "@bevelo/core";
+import type { Child, PrimitiveOptions, ResizableController, ResizablePanel } from "@bevelo/core";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
@@ -31,6 +33,12 @@ export type ResizableProps = {
   label?: string;
   /** Reports the sizes, in percent, after a gesture commits. */
   onResize?: (sizes: number[]) => void;
+  /** The layout after a gesture, beside `onResize`. */
+  onLayoutChange?: (layout: number[], details: { readonly reason: string }) => void;
+  /** The committed layout, beside `onResize`. */
+  onLayoutCommit?: (layout: number[], details: { readonly reason: string }) => void;
+  /** Receives the layout api (`sizes`, `resize`, `collapse`, `expand`...) while mounted. */
+  controller?: Controller<ResizableController>;
   /** One entry per panel, by index: the panel's content. */
   children?: JSX.Element | readonly Child[];
   class?: string;
@@ -54,7 +62,16 @@ type ResizableHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
 const EMPTY_PANELS: readonly ResizablePanel[] = [];
 
 /** The option names this wrapper owns; the rest are element props. */
-const OWNED = ["direction", "panels", "disabled", "label", "onResize"] as const;
+const OWNED = [
+  "direction",
+  "panels",
+  "disabled",
+  "label",
+  "onResize",
+  "onLayoutChange",
+  "onLayoutCommit",
+  "controller",
+] as const;
 
 /** One panel: its own component, so its part is one hook. */
 function PanelAt(props: {
@@ -87,10 +104,25 @@ export function Resizable(props: ResizableProps): JSX.Element {
       disabled: props.disabled === true,
       label: props.label ?? "",
     };
-    if (props.onResize !== undefined) options.onResize = props.onResize;
+    if (props.onResize !== undefined || props.onLayoutChange !== undefined || props.onLayoutCommit !== undefined) {
+      // The layout callbacks are the primitive's one committed report under the
+      // names and `{ reason }` payload the other adapters use.
+      options.onResize = (sizes: number[]) => {
+        props.onResize?.(sizes);
+        props.onLayoutChange?.(sizes, { reason: "drag" });
+        props.onLayoutCommit?.(sizes, { reason: "drag" });
+      };
+    }
     return options;
   });
   const presented = handle as unknown as ResizableHandle;
+  useControllerAttach(
+    props.controller,
+    resizableController(
+      handle.api as unknown as { sizes(): readonly number[]; adjust(index: number, move: number): void },
+      () => props.panels ?? EMPTY_PANELS,
+    ),
+  );
 
   // The host's content, one entry per panel, read when a panel is rendered
   // rather than at setup: a children getter may not have been resolved yet
@@ -131,6 +163,11 @@ export function Resizable(props: ResizableProps): JSX.Element {
     }),
     props.render,
   );
+}
+
+/** A controller for a `Resizable`: its layout api, once the group is mounted. */
+export function createResizableController(): Controller<ResizableController> {
+  return createController<ResizableController>();
 }
 
 export { ResizableRootPart, ResizablePanelPart, ResizableHandlePart, ResizableSurfacePart } from "./resizable-parts";

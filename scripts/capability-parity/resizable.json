@@ -1,0 +1,28 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "layout": {
+      "react": ["onLayoutChange", "onLayoutCommit"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "parts": {
+      "react": ["ResizablePanel", "ResizableHandle"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "id": "the group element's id attribute; every other adapter passes host attributes, id included, to the group element"
+  }
+}

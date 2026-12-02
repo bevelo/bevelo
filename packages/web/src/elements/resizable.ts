@@ -1,14 +1,22 @@
 // <bevelo-resizable> — strict custom element: panels separated by draggable,
 // keyboard-operable handles. Each light-DOM child element fills the panel at
-// its position in `panels`; `bevelo-resize` reports the new sizes.
+// its position in `panels`; `bevelo-resize` reports the new sizes, and
+// `bevelo-layout-change` / `bevelo-layout-commit` report the same layout with
+// `{ reason }` as their second detail entry.
 //
 // @stable — follows semver.
 
 import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
+import { resizableController } from "@bevelo/core";
 import type { Child, ResizablePanel } from "@bevelo/core";
+import { reportEvent } from "../runtime/index";
 import { defineStrictElement } from "../strict/element";
+import { extendApi } from "../strict/extend-api";
 
-export const UiResizableElement = defineStrictElement(resizablePrimitive, {
+/** The `detail` of `bevelo-layout-change` and `bevelo-layout-commit`: the layout and why it changed. */
+export type ResizableLayoutDetail = [layout: number[], details: { readonly reason: string }];
+
+const ResizableElement = defineStrictElement(resizablePrimitive, {
   tag: "bevelo-resizable",
   events: {
     onResize: "bevelo-resize",
@@ -24,7 +32,23 @@ export const UiResizableElement = defineStrictElement(resizablePrimitive, {
     });
     return [part("root", children)];
   },
+  // The primitive reports a committed layout once; the layout events are the
+  // same report under the names and payload the other adapters use.
+  bind: (host) => {
+    const relay = (event: Event): void => {
+      const layout = (event as CustomEvent<number[]>).detail;
+      reportEvent(host, "bevelo-layout-change", [layout, { reason: "drag" }]);
+      reportEvent(host, "bevelo-layout-commit", [layout, { reason: "drag" }]);
+    };
+    host.addEventListener("bevelo-resize", relay);
+    return () => host.removeEventListener("bevelo-resize", relay);
+  },
 });
+
+/** The element's `api`: the primitive's methods plus the layout controller the other adapters offer. */
+export const UiResizableElement = extendApi(ResizableElement, (api, host) =>
+  resizableController(api, () => ((host.panels ?? []) as readonly ResizablePanel[])),
+);
 
 declare global {
   interface HTMLElementTagNameMap {

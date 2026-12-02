@@ -5,6 +5,7 @@
     accordionPrimitive,
     bindSegmentedIndicator,
     collapsiblePrimitive,
+    resizablePrimitive,
     segmentedControlPrimitive,
     tabsPrimitive,
     toggleGroupPrimitive,
@@ -47,5 +48,11 @@
   <PartsRoot factory={toggleGroupPrimitive} {...options}>
     <PartsPart factory={toggleGroupPrimitive} name="toggle" index={0}><b>B</b></PartsPart>
     <PartsPart factory={toggleGroupPrimitive} name="toggle" index={1}><i>I</i></PartsPart>
+  </PartsRoot>
+{:else if kind === "resizable"}
+  <PartsRoot factory={resizablePrimitive} {...options}>
+    <PartsPart factory={resizablePrimitive} name="panel" index={0}>Navigation</PartsPart>
+    <PartsPart factory={resizablePrimitive} name="handle" index={0}><span class="grip"></span></PartsPart>
+    <PartsPart factory={resizablePrimitive} name="panel" index={1}>Main</PartsPart>
   </PartsRoot>
 {/if}

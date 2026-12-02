@@ -1452,9 +1452,11 @@ export type {
 
 
 export type {
+  ResizableController,
   ResizableDirection,
   ResizablePanel,
 } from "./primitives/resizable-logic";
+export { RESIZABLE_COLLAPSED_AT, resizableController, resizePanelIn } from "./primitives/resizable-logic";
 
 export {
   flattenTree,

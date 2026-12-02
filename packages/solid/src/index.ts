@@ -85,7 +85,7 @@ export { Radio } from "./radio";
 export type { RadioProps } from "./radio";
 export { Rating } from "./rating";
 export type { RatingProps } from "./rating";
-export { Resizable } from "./resizable";
+export { Resizable, createResizableController } from "./resizable";
 export type { ResizableProps } from "./resizable";
 export { ScrollArea } from "./scroll-area";
 export type { ScrollAreaProps } from "./scroll-area";
