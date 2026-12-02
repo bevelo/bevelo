@@ -42,6 +42,20 @@ export {
   type ComboboxProps,
 } from "./combobox.svelte";
 export { default as Command, type CommandOptionState, type CommandProps } from "./command.svelte";
+export { default as CommandEmpty, type CommandEmptyProps } from "./command-empty.svelte";
+export { default as CommandGroup, type CommandGroupProps } from "./command-group.svelte";
+export { default as CommandGroupLabel, type CommandGroupLabelProps } from "./command-group-label.svelte";
+export { default as CommandInput, type CommandInputProps } from "./command-input.svelte";
+export { default as CommandItem, type CommandItemProps } from "./command-item.svelte";
+export { default as CommandItemIcon, type CommandItemIconProps } from "./command-item-icon.svelte";
+export { default as CommandItemText, type CommandItemTextProps } from "./command-item-text.svelte";
+export { default as CommandList, type CommandListContent, type CommandListProps } from "./command-list.svelte";
+export { default as CommandPage, type CommandPageProps } from "./command-page.svelte";
+export { default as CommandSeparator, type CommandSeparatorProps } from "./command-separator.svelte";
+export { default as CommandShortcut, type CommandShortcutProps } from "./command-shortcut.svelte";
+export { default as CommandStatus, type CommandStatusProps } from "./command-status.svelte";
+export type { CommandApi, CommandItemState, CommandListState } from "./command-inline.svelte.js";
+export type { CommandData, CommandDataItem, CommandFilterMode } from "@bevelo/core";
 export { default as ContextMenu, type ContextMenuProps } from "./context-menu.svelte";
 export { default as DateInput, type DateInputProps } from "./date-input.svelte";
 export { default as DatePicker, type DatePickerProps } from "./date-picker.svelte";
