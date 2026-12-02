@@ -9,16 +9,16 @@ ImageCropper crops an image to an aspect ratio — drag to pan, zoom with the wh
 
 ## Usage
 
-`src` is the image URL, `aspect` the target ratio (controlled), `zoom`/`offsetX`/`offsetY` the transform (controlled), `minZoom`/`maxZoom` the zoom bounds, `shape` is `"rect"` or `"circle"`, `preview` shows the result, `disabled` disables interaction, `label` names the region, and `@change` reports `(crop)` on every change.
+`src` is the image URL, `aspect` the target ratio (controlled), `zoom`/`offsetX`/`offsetY` the transform (`v-model:zoom`, `v-model:offsetX`, `v-model:offsetY`), `minZoom`/`maxZoom` the zoom bounds, `shape` is `"rect"` or `"circle"`, `preview` shows the result, `disabled` disables interaction, `label` names the region, and `@change` reports `(crop)` on every change.
 
 ```vue
 <ImageCropper
   label="Profile photo"
   src="/photos/me.jpg"
   :aspect="1"
-  :zoom="zoom"
-  :offset-x="x"
-  :offset-y="y"
+  v-model:zoom="zoom"
+  v-model:offsetX="x"
+  v-model:offsetY="y"
   @change="changed"
 />
 ```

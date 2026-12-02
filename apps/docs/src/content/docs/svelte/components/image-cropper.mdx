@@ -9,16 +9,16 @@ ImageCropper crops an image to an aspect ratio — drag to pan, zoom with the wh
 
 ## Usage
 
-`src` is the image URL, `aspect` the target ratio (controlled), `zoom`/`offsetX`/`offsetY` the transform (controlled), `minZoom`/`maxZoom` the zoom bounds, `shape` is `"rect"` or `"circle"`, `preview` shows the result, `disabled` disables interaction, `label` names the region, and `onChange` reports `(crop)` on every change.
+`src` is the image URL, `aspect` the target ratio (controlled), `zoom`/`offsetX`/`offsetY` the transform (bindable), `minZoom`/`maxZoom` the zoom bounds, `shape` is `"rect"` or `"circle"`, `preview` shows the result, `disabled` disables interaction, `label` names the region, and `onChange` reports `(crop)` on every change.
 
 ```svelte
 <ImageCropper
   label="Profile photo"
   src="/photos/me.jpg"
   aspect={1}
-  {zoom}
-  offsetX={x}
-  offsetY={y}
+  bind:zoom
+  bind:offsetX={x}
+  bind:offsetY={y}
   onChange={changed}
 />
 ```
