@@ -74,10 +74,10 @@ export { createDragInputSensor, createKeyboardSensor, createPointerSensor } from
 
 export type {
   DragContext,
-  DragPhase,
+  SessionPhase,
   DragSession,
   DragSessionOptions,
-  DragState,
+  SessionState,
 } from "./pure/session";
 export { createDragSession } from "./pure/session";
 

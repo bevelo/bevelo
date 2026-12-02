@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { createDragSession } from "../src/pure/session";
-import type { DragState } from "../src/pure/session";
+import type { SessionState } from "../src/pure/session";
 import { createKeyboardSensor, createPointerSensor } from "../src/pure/sensors";
 import type { DragEvent } from "../src/pure/sensors";
 import type { DragItem } from "../src/pure/sortable";
@@ -20,7 +20,7 @@ function pointerSession(options: { sortable?: boolean } = {}) {
     items,
     sortable: options.sortable ?? true,
   });
-  const seen: DragState[] = [];
+  const seen: SessionState[] = [];
   session.subscribe((state) => seen.push(state));
   return {
     session,
@@ -38,7 +38,7 @@ function keyboardSession(options: { sortable?: boolean } = {}) {
     items,
     sortable: options.sortable ?? true,
   });
-  const seen: DragState[] = [];
+  const seen: SessionState[] = [];
   session.subscribe((state) => seen.push(state));
   return { session, seen };
 }
@@ -55,7 +55,7 @@ function scriptedSession() {
     collision: closestCenter,
     items,
   });
-  const seen: DragState[] = [];
+  const seen: SessionState[] = [];
   session.subscribe((state) => seen.push(state));
   return { session, seen };
 }

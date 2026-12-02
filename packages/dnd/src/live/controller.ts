@@ -31,7 +31,7 @@ import { systemClock } from "../pure/clock";
 import type { Point, Rect } from "../pure/geometry";
 import type { ModifierFrame } from "../pure/modifiers";
 import { withModifiers } from "../pure/modifiers";
-import type { DragSession, DragState } from "../pure/session";
+import type { DragSession, SessionState } from "../pure/session";
 import { createDragSession } from "../pure/session";
 import type { PointerSensorEvent, PointerSensorState } from "../pure/sensors";
 import { createPointerSensor } from "../pure/sensors";
@@ -493,7 +493,7 @@ export function createDragController(options: DragControllerOptions): DragContro
     return droppableContainerById.get(overId);
   }
 
-  function snapshotOf(state: DragState): DragSnapshot {
+  function snapshotOf(state: SessionState): DragSnapshot {
     const currentId = state.context.activeId;
     const overId = state.context.overId;
     return {

@@ -19,7 +19,7 @@ import type { DragItem } from "./sortable";
 import { applySort } from "./sortable";
 
 /** The four phases every drag attempt passes through, or returns to. */
-export type DragPhase = "idle" | "pending" | "dragging" | "settling";
+export type SessionPhase = "idle" | "pending" | "dragging" | "settling";
 
 /**
  * What the machine remembers. Everything is a plain value so a subscriber can
@@ -38,8 +38,8 @@ export interface DragContext {
 }
 
 /** A phase and its context: one snapshot, replaced as a whole on every change. */
-export interface DragState {
-  readonly phase: DragPhase;
+export interface SessionState {
+  readonly phase: SessionPhase;
   readonly context: DragContext;
 }
 
@@ -71,7 +71,7 @@ export interface DragSessionOptions<SensorState, Event> {
  */
 export interface DragSession<Event> {
   /** The current snapshot; stable between dispatches. */
-  readonly state: DragState;
+  readonly state: SessionState;
   /** Feeds one device event through the sensor and applies what it emits. */
   dispatch(event: Event): void;
   /** Abandons the drag from outside the sensor (Escape, unmount, a route change). */
@@ -81,7 +81,7 @@ export interface DragSession<Event> {
   /** Replaces the measurements; safe to call at any phase. */
   setItems(items: readonly DragItem[]): void;
   /** Notifies on every committed change; returns the unsubscribe. */
-  subscribe(listener: (state: DragState) => void): () => void;
+  subscribe(listener: (state: SessionState) => void): () => void;
 }
 
 const ORIGIN: Point = { x: 0, y: 0 };
@@ -104,7 +104,7 @@ export function createDragSession<SensorState, Event>(
   let lastPointer: Point | undefined;
   let cachedCandidates: CollisionCandidate[] | undefined;
   let cachedSpatialIndex: SpatialIndex | undefined;
-  const listeners = new Set<(state: DragState) => void>();
+  const listeners = new Set<(state: SessionState) => void>();
 
   const itemIds = (): readonly string[] => items.map((item) => item.id);
 
@@ -124,7 +124,7 @@ export function createDragSession<SensorState, Event>(
     return { candidates: cachedCandidates, spatialIndex: cachedSpatialIndex };
   }
 
-  function idle(): DragState {
+  function idle(): SessionState {
     return {
       phase: "idle",
       context: {
@@ -137,7 +137,7 @@ export function createDragSession<SensorState, Event>(
     };
   }
 
-  let state: DragState = idle();
+  let state: SessionState = idle();
 
   function overFor(activeId: string, delta: Point): string | undefined {
     const index = items.findIndex((item) => item.id === activeId);
@@ -298,7 +298,7 @@ export function createDragSession<SensorState, Event>(
     }
   }
 
-  function subscribe(listener: (state: DragState) => void): () => void {
+  function subscribe(listener: (state: SessionState) => void): () => void {
     listeners.add(listener);
     return () => {
       listeners.delete(listener);
@@ -306,7 +306,7 @@ export function createDragSession<SensorState, Event>(
   }
 
   return {
-    get state(): DragState {
+    get state(): SessionState {
       return state;
     },
     dispatch,
