@@ -148,10 +148,11 @@ export function Meter(props: MeterProps): ReactNode {
     ...(optimum === undefined ? {} : { optimum }),
     ...(label === undefined ? {} : { label }),
     ...(computedText === undefined ? {} : { valueText: computedText }),
-    ...(showLabel === undefined ? {} : { showLabel }),
+    // A host that composes the parts asked for a MeterLabel by writing one.
+    ...(showLabel === undefined ? (children === undefined ? {} : { showLabel: true }) : { showLabel }),
   });
   const state = handle.state as { label?: string; showLabel?: boolean; valueText?: string };
-  const text = computedText ?? state.valueText ?? `${Math.round(percent)}%`;
+  const text = computedText ?? (state.valueText || `${Math.round(percent)}%`);
   const partState: MeterPartState = {
     state: "closed",
     disabled: false,
