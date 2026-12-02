@@ -229,9 +229,10 @@ export function NumberInputIncrement({
   readonly children?: ReactNode | ((state: StepPartState) => ReactNode);
 }): ReactNode {
   const handle = useContext(NumberInputCompoundContext);
-  const st = (handle?.state ?? {}) as { value?: number; max?: number; disabled?: boolean };
+  const st = (handle?.state ?? {}) as { value?: number; disabled?: boolean };
+  const max = (handle?.instance.options() as { max?: number } | undefined)?.max;
   const stepState: StepPartState = {
-    atBound: st.max !== undefined && st.value !== undefined && st.value >= st.max,
+    atBound: max !== undefined && st.value !== undefined && st.value >= max,
     disabled: Boolean(st.disabled),
   };
   const body = typeof children === "function" ? children(stepState) : children;
@@ -253,9 +254,10 @@ export function NumberInputDecrement({
   readonly children?: ReactNode | ((state: StepPartState) => ReactNode);
 }): ReactNode {
   const handle = useContext(NumberInputCompoundContext);
-  const st = (handle?.state ?? {}) as { value?: number; min?: number; disabled?: boolean };
+  const st = (handle?.state ?? {}) as { value?: number; disabled?: boolean };
+  const min = (handle?.instance.options() as { min?: number } | undefined)?.min;
   const stepState: StepPartState = {
-    atBound: st.min !== undefined && st.value !== undefined && st.value <= st.min,
+    atBound: min !== undefined && st.value !== undefined && st.value <= min,
     disabled: Boolean(st.disabled),
   };
   const body = typeof children === "function" ? children(stepState) : children;
