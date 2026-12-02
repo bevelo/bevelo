@@ -78,7 +78,7 @@
       "signature": "addDaysKeepingWallClock(instant, days, timeZone)",
       "text": "The instant that is `days` later at the same wall clock in the same zone. The operation a repeating booking actually asks for: \"every day at 09:00\" means 09:00 on every local day, so the instant moves by the day's *wall clock* and the epoch moves by 23 or 25 hours across a transition. The alternative — adding `days * 86_400_000` — is right until the clocks change and then permanently an hour out for the rest of the series. The wall clock is kept to the millisecond, so a series started at 09:00:00.250 keeps its quarter second. A wall clock that does not exist on the target day (the skipped hour) follows the package's policy and shifts forward by the gap; one that occurs twice resolves to the earlier instant.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -222,7 +222,7 @@
       "signature": "asyncOptionsStep(state, event)",
       "text": "The state after one event, with the work it asks the host for. The order of the cases is the behaviour. A text is deduplicated against the text already being loaded, the text already answered and the text that just failed — the last one on purpose: retyping a failed query is not a retry, because a host calls this on every keystroke and a failed load would then fire once per character; the retry is the `retry` event, which exists for that reason. Every other text starts a load as soon as the debounce is due, whether or not it matches what is on screen.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -231,7 +231,7 @@
       "signature": "atEnd(distance, threshold?)",
       "text": "Whether a distance from the end is close enough to count as the end. A negative distance — the browser rubber-banding past the end — is at the bottom; a non-finite one is not, because a broken measurement must not yank a reader's scroll position. A non-finite threshold falls back to {@link STICK_THRESHOLD} instead of turning every distance into \"not at the end\".",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -319,7 +319,7 @@
       "name": "BADGE_VARIANTS",
       "layer": "kernel",
       "signature": "BADGE_VARIANTS",
-      "text": "The six looks the ported stylesheet selects.",
+      "text": "The six looks the stylesheet selects.",
       "type": false,
       "experimental": false,
       "members": []
@@ -438,7 +438,7 @@
       "signature": "bindFocusWithin(root, options)",
       "text": "Announces a region's name when focus enters it, and stays silent when focus moves between its own parts. The listeners are on the region and not on the document: an entry is a focus event whose target is inside this root, and `focusin` bubbles, so no capture listener is needed and a nested region can bind the same way. A focus `relatedTarget` is used when the browser reports one. When it is absent the leave is resolved on a microtask by asking the document where focus ended up: a synthetic event, and a browser that moved focus to the page, both report nothing, and a `leave` a microtask early would make the next entry inside the region announce its name a second time.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -852,7 +852,7 @@
       "signature": "canLoadMore(state)",
       "text": "Whether a \"Load more\" control has anything to do: another page exists and no load is running. Asked as one predicate because the two conditions are always asked together, and a button that forgets one of them either loads the same page twice or looks enabled while it does nothing.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1014,7 +1014,7 @@
       "signature": "clampDayKey(day, window)",
       "text": "`day` moved onto the nearest bound when it is outside them. A clamped copy of the bound is returned rather than the bound itself, so a caller that stores the result cannot mutate the host's date through it. With a reversed window (min after max) the min rule wins: it is the end a stepper starts from, and a reversed window is a caller's mistake the calendar should not compound by choosing the other end.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1104,7 +1104,7 @@
       "signature": "COLOR_SCHEME_VALUES",
       "text": "The values a colour scheme preference accepts, in the order a control shows them: following the system first, because it is the default and the least surprising choice.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1131,7 +1131,7 @@
       "signature": "colorSchemeDefinition(options?)",
       "text": "The colour scheme as a preference definition, ready for a store. The codec is the fixed list stored as itself, so a stored \"sepia\" is invalid rather than a value the app has to defend against, and a stored value from an older build that used JSON quotes is invalid too — the store removes it and the default comes back, which is the repair policy doing its job.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1194,7 +1194,7 @@
       "signature": "compareDays(a, b)",
       "text": "Orders two days: -1 earlier, 0 the same, 1 later. The package's comparator, named for this domain. Counting year, then month, then day by hand would be the same answer for valid dates and a second place for negative years to be got wrong.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1228,7 +1228,7 @@
       "name": "computePosition",
       "layer": "engines",
       "signature": "computePosition(input)",
-      "text": "The placement and viewport position of a floating element. The answer is `solvePosition`'s; this shape only restates it in the three fields the engine has always reported, because the package's public surface publishes that shape. The viewport is the boundary, so the origin is the origin.",
+      "text": "The placement and viewport position of a floating element. The answer is `solvePosition`'s; this shape only restates it in the three fields the package's public surface publishes. The viewport is the boundary, so the origin is the origin.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1293,14 +1293,14 @@
       "signature": "cookieBackend(jar, options?)",
       "text": "A backend over a cookie jar. The name and the value are URI-encoded, because a cookie header has three separators in it (a semicolon, an equals sign and the space after the semicolon) and a stored value may contain all three. Reading a cookie from a request header is the reason this backend exists: the server renders the stored value on the first paint, and the browser then reads the same cookie the request saw.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "coveredBottom",
       "layer": "kernel",
       "signature": "coveredBottom(metrics)",
-      "text": "How much of the layout viewport's bottom the user cannot see, in CSS pixels. The reference's `keyboardInset` is this number capped by a measured keyboard height. The cap is not here because the keyboard's height is not in the metrics: it is a difference between two measurements taken at different times (before and after focus), which is history, and a value cannot hold history honestly. A caller that measured a keyboard height caps this number itself.",
+      "text": "How much of the layout viewport's bottom the user cannot see, in CSS pixels. A keyboard inset is this number capped by a measured keyboard height. The cap is not here because the keyboard's height is not in the metrics: it is a difference between two measurements taken at different times (before and after focus), which is history, and a value cannot hold history honestly. A caller that measured a keyboard height caps this number itself.",
       "type": false,
       "experimental": true,
       "members": []
@@ -1365,7 +1365,7 @@
       "signature": "createAttributePreference(options)",
       "text": "A remembered value shown on a `data-*` attribute. The value lives in `createPreferences` under `key`; `values` is the closed set the attribute may carry, and `encode` says what each writes — the value itself by default, or nothing for a choice like \"system\" that means \"no attribute\". Pass the result to a framework's `Preferences`, which renders `preferencesScript` on the server so the first paint already shows the saved choice.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1471,7 +1471,7 @@
       "name": "createHistory",
       "layer": "kernel",
       "signature": "createHistory(options?)",
-      "text": "A journal of `act` calls. Unlike a snapshot registry, the record is the change list `act` already computed — undo re-issues the inverse gesture (a click toggles a checkable back, a host field gets its old value) and reports what it could not restore. Components that want semantic restore opt into `AgentContract` later; until then kit-component values are honestly `skipped`, not faked.",
+      "text": "A journal of `act` calls. Unlike a snapshot registry, the record is the change list `act` already computed — undo re-issues the inverse gesture (a click toggles a checkable back, a host field gets its old value) and reports what it could not restore. A component restores its value through its `AgentContract`; a component value with no contract is reported as `skipped`, not faked.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1581,7 +1581,7 @@
       "signature": "createPreference(options)",
       "text": "Value preference backed by an optional storage adapter and mirrored onto a `data-*` attribute.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1599,14 +1599,14 @@
       "signature": "createPreferenceStore(options)",
       "text": "A preference over a backend, with the domain's policies applied.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "createPreview",
       "layer": "kernel",
       "signature": "createPreview(options?)",
-      "text": "Creates the preview state. DOM-free — safe inside `setup()` during `describe()` (SSR) and inside `create()` before mount.",
+      "text": "Creates the preview state. DOM-free, so it is safe during server rendering and before an instance mounts.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1680,7 +1680,7 @@
       "signature": "createVersionedStore(options)",
       "text": "A store over one backend key. The default is copied once, at construction, so a caller holding the options object cannot mutate what every fallback read returns; the copy is the object the store hands out, which is why reads of the default have one identity too.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1770,7 +1770,7 @@
       "signature": "dayBoundsIn(day, timeZone)",
       "text": "The instants a day begins and ends in a zone. `lengthMs` is derived from the two instants rather than from a DST flag, so a zone that shifts by half an hour reports 23.5 hours and one that shifts by two reports 22; anything that hardcoded 23/24/25 would misreport those zones.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1779,7 +1779,7 @@
       "signature": "dayDifferenceIn(from, to, timeZone)",
       "text": "Whole calendar days from one instant to another, in a zone: positive when the second is on a later day. Counted on the days, not on the instants: 23:00 to 01:00 the next day is one day, and 00:30 to 23:30 of the same day is zero — a difference in milliseconds would call the first two hours and the second twenty-three, and a label built on it says \"3 days ago\" for a lunch that was three days ago at 23:00.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1788,7 +1788,7 @@
       "signature": "dayFromId(id)",
       "text": "The day an id names, or undefined when it names none. Two patterns, not a parser: four-digit years and expanded years, each with two digits for the month and the day. Anything else — a locale order, a trailing time, a two-digit year — is not an id this module wrote, and guessing which date \"05/03\" means is how a calendar silently shows the wrong month.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1797,7 +1797,7 @@
       "signature": "dayId(day)",
       "text": "The day's stable id: its ISO form, e.g. \"2024-03-05\". ISO rather than a stamp, a month index or a `Date` because it is the one spelling that is both the DOM's (`<input type=\"date\">`, `data-date`) and sortable as a string for the four-digit years a UI renders. Years outside 0..9999 use the expanded form the package already emits — which round-trips but does not sort as a string, and is the case {@link compareDays} exists for.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1806,7 +1806,7 @@
       "signature": "dayKeyIn(instant, timeZone)",
       "text": "The day it is in a zone at an instant. The question a calendar header, a \"Today\" button and a reminder schedule ask, and the one a UTC-only answer gets wrong for half the world for part of every day: at 23:30 in Los Angeles it is already tomorrow in Berlin.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1815,7 +1815,7 @@
       "signature": "dayOf(year, month, day)",
       "text": "A day from its three fields, or undefined when there is no such day. Total on purpose: `dayOf(2024, 2, 30)` is undefined rather than a thrown RangeError, because the caller is usually turning text a person typed into a date, and \"that is not a date\" is a renderable state. The package's `isValidDate` is the same rule, called rather than restated.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1824,7 +1824,7 @@
       "signature": "dayPolicy(options?)",
       "text": "A policy from its rules. The object rather than a bare function because the reason is half the answer: a cell needs `isDisabled` to decide its state and `reasonFor` to explain it, and a host that has only a boolean writes that explanation a second time (and gets it disagreeing with the first).",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1833,7 +1833,7 @@
       "signature": "decideColorScheme(preference, media?)",
       "text": "What a choice and a system preference resolve to. The \"system\" case is the one worth naming: it resolves to what the system says, keeps the system's own answer in the decision, and marks itself pending when the system has not answered. A caller that ignores the system field sees a resolved light or dark and a pending flag, which is enough to defer the paint rather than flash the wrong theme.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1860,7 +1860,7 @@
       "signature": "decidePointer(snapshot?)",
       "text": "The pointer decision for a snapshot. The primary pointer wins over any-pointer, because a hybrid device should keep its touch behaviour while the finger is what is being used. When only any-pointer is known the most precise pointer answers, which is the practical choice: a device that has a mouse available can be used like a mouse. With nothing known, fine and hovering is the desktop assumption. It is the wrong answer on a phone until the first read, but the other assumption is worse where it is wrong: coarse on a desktop spends every mouse user's space on touch-sized targets, while fine on a phone is wrong for one frame and then corrected by the media query the host is already listening to. A host that cannot wait — a server render with a request's client hints — passes that answer in as the snapshot.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2004,7 +2004,7 @@
       "signature": "DEFAULT_WEEKEND",
       "text": "Saturday and Sunday: the weekend for the regions CLDR lists most often, as a value to pass to {@link dayPolicy} rather than a rule it assumes. A host in a Friday/Saturday region passes `weekendFor(locale)` from ./locale instead.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2058,7 +2058,7 @@
       "signature": "definePreference(input)",
       "text": "A preference, defined once and attached to as many stores as a page needs. An empty key is refused at definition time: every namespaced store shares that one slot, so two preferences that each forgot a key would silently overwrite each other. The default value is not validated here — a codec is allowed to be stricter than its value's type, and the store reports the mismatch when a value is written, which is the only moment the codec's text exists. The type argument is the preference's type. A literal default widens to string, so a definition over a union passes the union explicitly — definePreference<\"system\" | \"light\" | \"dark\">({..., codec: enumCodec([...])}) — which is exactly what colorSchemeDefinition does; without the argument the definition is wide, and a codec over the narrow union is a type error rather than a silently widened preference.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2155,7 +2155,7 @@
       "name": "DISMISS_DISTANCE",
       "layer": "popups",
       "signature": "DISMISS_DISTANCE",
-      "text": "The travel, in px, that a release has to cover before it closes the sheet. It is the length of a thumb's deliberate push rather than a nudge: below it a sheet settles back, above it the sheet is on its way out.",
+      "text": "The travel, in px, that a release has to cover before it closes the sheet. It is the length of a thumb's deliberate push rather than a nudge: below it a sheet settles back, above it the sheet closes.",
       "type": false,
       "experimental": false,
       "members": []
@@ -2211,7 +2211,7 @@
       "signature": "durationParts(milliseconds, options?)",
       "text": "A duration broken into days, hours, minutes and seconds. Decomposed from whole seconds rather than from milliseconds so `parts.seconds` is the number a label prints; the sub-second remainder is what the rounding decision is about, and keeping it in the parts would make \"seconds\" mean two things depending on who read it. The sign belongs to the duration, not to each part: -90 seconds is {`minutes: 1, seconds: 30, sign: -1`}, which is the only shape a renderer can print without re-deriving the sign.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2220,7 +2220,7 @@
       "signature": "editingId(phase)",
       "text": "The id being edited, or null, for the markup that decides whether to render an input at all.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2238,7 +2238,7 @@
       "signature": "emptySelection",
       "text": "Nothing chosen. A constant because \"no selection\" is a value, not a state — a component's first render should be able to compare against one object.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2256,7 +2256,7 @@
       "signature": "enabledIds(rows)",
       "text": "The ids a list can navigate to, in list order.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2283,7 +2283,7 @@
       "signature": "encodeEnvelope(value, options)",
       "text": "One payload as text, or undefined for a value JSON cannot carry. The undefined answer is the honest one for a cycle or a BigInt: a store that wrote \"{}\" for a value it could not serialise would read back a different value and report success, which is the failure mode that takes longest to find.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2301,7 +2301,7 @@
       "signature": "englishRelative(step)",
       "text": "The step as English: \"today\", \"yesterday\", \"3 days ago\", \"in 2 weeks\". The default, not the contract. A host with a message catalogue formats the step itself (the count and the unit are numbers and enum members, which is what a catalogue wants), so the only words this file owns are the fallback ones. \"Yesterday\" and \"tomorrow\" are spelled out for a single day because that is how people say it; everything else is a count, with the plural decided by the count — one day, two days, and never \"1 days\".",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2310,7 +2310,7 @@
       "signature": "enumCodec(values)",
       "text": "One of a fixed list of strings, stored as itself. The raw string rather than a JSON quoted one, because the values are also what a data-* attribute shows: a stored \"dark\" is the same text a stylesheet sees, and a server that reads the area in an inline script does not have to parse JSON. The cost is that this codec accepts unquoted text and rejects a JSON-quoted \"\"dark\"\", which is why it is a codec and not the default.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2382,7 +2382,7 @@
       "signature": "extendSelection(selection, order, to)",
       "text": "The selection after a shift-press, or a shift-arrow: every id between the anchor and `to` in `order`. `order` is the ids the list is showing, in display order — the filtered, visible rows, not the whole data set — because the range a reader draws is bounded by what they can see. Disabled rows are the caller's to leave out of `order`; a row the list cannot reach must not be swept into a range. With no anchor yet, the range starts from the first chosen row in display order, or from `to` itself, which makes the first shift-press a plain selection. An endpoint that is not in `order` — the row was filtered out between the two presses — collapses to `to`, rather than extending to nowhere.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2409,7 +2409,7 @@
       "signature": "fieldKeepsKey(key, field)",
       "text": "Whether a text field inside a group keeps a key for its caret instead of letting the group move focus. Home and End always belong to the caret. Left and Right belong to it until it reaches the end it points at, and a field with a selection keeps them because the first press collapses the selection — the behaviour every text field has and every toolbar has to not break. A field with no caret (a checkbox inside a toolbar) keeps nothing, so the toolbar still works.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2463,7 +2463,7 @@
       "signature": "filterItems(items, query, textOf)",
       "text": "The rows a query leaves, in their original order: the filter a combobox and an autocomplete apply, where ranking would move a row under the reader's eyes while they are still typing. An empty query returns every row, as a copy — the caller may sort or store what it gets back.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2508,7 +2508,7 @@
       "signature": "findRows(rows, query)",
       "text": "The indexes of the rows a query matches, ascending. The query is folded like every other search here, so \"cafe\" finds \"Café\"; that is a superset of the browser's own case-insensitive find, and a finder that also reports accents is more useful than one that silently misses the row. An empty query matches nothing — find-in-page with an empty box highlights nothing either, and returning every row would make Enter jump to the top.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2526,7 +2526,7 @@
       "signature": "firstEnabledId(rows)",
       "text": "The id of the first row that can be reached, or null when no row can.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2569,7 +2569,7 @@
       "name": "FLICK_VELOCITY",
       "layer": "popups",
       "signature": "FLICK_VELOCITY",
-      "text": "The speed, in px/ms, that turns a release into a flick. 0.5 is the same number Base UI's drawer and the reference kit use, so a sheet ported from either keeps its feel. Above it, the finger's intent is read from the direction rather than the distance, which is why a 10px flick closes a sheet that a 39px crawl does not.",
+      "text": "The speed, in px/ms, that turns a release into a flick. 0.5 is a common drawer threshold, so a sheet feels like the drawers a user already knows. Above it, the finger's intent is read from the direction rather than the distance, which is why a 10px flick closes a sheet that a 39px crawl does not.",
       "type": false,
       "experimental": false,
       "members": []
@@ -2589,7 +2589,7 @@
       "signature": "FOCUS_OUTSIDE",
       "text": "The state before anything has been focused.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2598,7 +2598,7 @@
       "signature": "focusableKeys(candidates)",
       "text": "The keys that can take focus from script, in document order: every Tab stop plus the tabindex=\"-1\" parts, which is what a dialog's own root is. Kept apart from `tabbableKeys` because the two answer different questions. A trap that pulled focus back to a tabindex=\"-1\" root, or \"focused the first part\" by this list, would put focus on something Tab never visits and the next Tab would jump past the trap.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2625,7 +2625,7 @@
       "signature": "focusMemory(key, order)",
       "text": "What focus remembers, for a later `restoreTarget`. The order is remembered with the key because the fallback needs it: without the old order, \"the row after the deleted one\" is unanswerable, and the only remaining options are \"the first row\" — which loses the user's place in a thousand-row list — and \"nothing\".",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2643,7 +2643,7 @@
       "signature": "focusWithinMessage(label, role?)",
       "text": "The message to announce for a region on entry, or undefined for silence. `role, label` is the order a screen reader itself uses for a container, so a dialog called Details reads as \"dialog, Details\". A region with no name is silent even when it has a role: \"region\" on its own tells the user nothing they can act on, and every entry would repeat it.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2652,7 +2652,7 @@
       "signature": "foldSearchText(text)",
       "text": "Folds text the way a reader's eye folds it: lowercase, accents stripped, whitespace collapsed to single spaces. NFD then dropping the combining marks is what makes \"é\" and \"e\" the same letter; a hand-written table of accented characters would be wrong for every script outside Latin. Lowercasing is the runtime's `toLowerCase`, not a locale-aware one, because the same query has to fold to the same bytes on the server and in the browser (rejected alternative: `toLocaleLowerCase`, which makes the result depend on where the page runs). A runtime whose normalisation is missing still folds case and space rather than throwing inside a render.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2688,7 +2688,7 @@
       "signature": "formatDuration(milliseconds, options?)",
       "text": "A duration as a label: \"12m 20s\", \"1h 2m\", \"12 minutes 20 seconds\". The unit count is a maximum, not a promise: units after the last non-zero one are dropped ({\"1h\"} rather than \"1h 0m\"), because the zero adds a word and no information. A duration of nothing prints as \"0s\" / \"0 seconds\" rather than as an empty string, which a host would render as a missing label.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2751,7 +2751,7 @@
       "signature": "formatRelativeDay(from, to, format?)",
       "text": "The label for `to` relative to `from`, in English unless a formatter says otherwise. Both arguments, never the clock, so the same call in a test, on the server and in the browser produces the same string; a host that renders \"today\" from `Date.now()` renders it on the server and hydrates it as \"yesterday\" at midnight.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2931,7 +2931,7 @@
       "signature": "groupItems(items, groupOf, options?)",
       "text": "Items bucketed by their group, groups in display order, empty groups dropped. `order` is the display order the host asked for, like the section list a page was built from; groups it does not name follow in the order their first item appears. A named group with no items is simply absent — a heading with nothing under it is noise, which is exactly what a filter leaves behind. Rows with no group belong to no group, so a list that mixes grouped and ungrouped rows uses {@link sectionItems}, which can represent \"no heading\".",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3064,7 +3064,7 @@
       "name": "HOVER_CARD_OPEN_DELAY",
       "layer": "kernel",
       "signature": "HOVER_CARD_OPEN_DELAY",
-      "text": "The default delays, kept in step with ./components/hover-card.",
+      "text": "The default delays, in milliseconds.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3165,7 +3165,7 @@
       "signature": "IDLE_INLINE_EDIT",
       "text": "Nothing being edited: the initial phase, and the value a component compares against before it mounts an input.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3192,7 +3192,7 @@
       "signature": "idsInMarquee(marquee, items, options?)",
       "text": "The keys a marquee selects, in item order, with the base selection kept in front. The result is computed from the item list every time rather than accumulated from the previous move: a rectangle dragged back over an item must deselect it, and an accumulated list can only ever add.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3201,7 +3201,7 @@
       "signature": "idsInRange(items, range)",
       "text": "The ids whose days fall inside the range, in the order the caller gave them. The caller's order, not the dates': a list renders in its own order, and a selection that sorted itself by date would reorder the rows it highlights. A repeated id appears once (a table can hold the same booking twice), and a day outside the range is simply absent rather than represented.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3246,7 +3246,7 @@
       "signature": "indexAtOffset(input, offset)",
       "text": "The row under a pixel position, for a pointer or a scroll event that reports a position rather than an index. A position past the end answers the last row; one before the start answers the first.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3282,7 +3282,7 @@
       "signature": "initialAsyncOptions(init?)",
       "text": "The state before anything has been asked for. With `immediate`, the first load is already due at time 0: the machine still asks the host for a tick rather than dispatching on its own, so a debounce of zero and a debounce of 200 take the same path and a test can see the difference in `dueAt` alone.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3309,7 +3309,7 @@
       "signature": "inlineEditInputKeydown(stroke)",
       "text": "The action a key pressed inside the editor asks for: Enter and Tab save, Escape cancels. A textarea's Shift+Enter is the caller's to keep — it is a newline there, not a save.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3318,7 +3318,7 @@
       "signature": "inlineEditKeydown(stroke, id, value)",
       "text": "The action a key pressed on a row asks for: Enter or F2 starts editing with the text the row shows, a printable character starts with that character instead, and anything else is not this machine's key. A space is not a printable character here. A list's space chooses the row, and starting an edit on the row a reader just selected is the wrong surprise.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3327,7 +3327,7 @@
       "signature": "inlineEditStep(phase, action)",
       "text": "The machine. The second `start` while something is being edited is ignored: a row's own click after focus landed there, or a host re-rendering its handler, must not restart the edit and throw away what was typed. A save whose draft equals the initial text closes at once with no request, because writing the same value back is not a change the host should have to see. A cancel asks for a close, never a save, and keeps no draft: Escape means the reader changed their mind.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3426,7 +3426,7 @@
       "signature": "invertSelection(selected, order)",
       "text": "The selection inverted over the order: every key that was not selected is, and every key that was is not. Inversion is defined over the order, so a selected key the order does not name is not part of the universe and stays selected — dropping it would be data loss dressed as an operation, and a filter is not the user asking to forget.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3444,7 +3444,7 @@
       "signature": "isDayKey(value)",
       "text": "Narrows an unvalidated value to a day. The guard is the boundary: a value read from JSON, a URL or a date input is checked once here, and everything downstream may treat a DayKey as real.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3543,7 +3543,7 @@
       "signature": "isFocusable(candidate)",
       "text": "Whether a part can take focus at all, by pointer or from script.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3559,9 +3559,9 @@
       "name": "isFuture",
       "layer": "date",
       "signature": "isFuture(day, today)",
-      "text": "Whether a day is after the reference day.",
+      "text": "Whether a day is after the anchor day.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3570,7 +3570,7 @@
       "signature": "isHoliday(day, holidays)",
       "text": "Whether a day is named by the holiday list. A linear scan, for a handful of one-off checks; {@link dayPolicy} indexes the same list once and asks a Set, which is what a month of cells needs.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3633,7 +3633,7 @@
       "signature": "ISO_WEEK",
       "text": "ISO-8601: Monday first, week 1 is the week containing January 4.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3649,9 +3649,9 @@
       "name": "isPast",
       "layer": "date",
       "signature": "isPast(day, today)",
-      "text": "Whether a day is before the reference day. \"Today\" is neither past nor future, which is what makes both functions say false for it: a picker that treats today as past by a millisecond is a picker that cannot choose today in the afternoon.",
+      "text": "Whether a day is before the anchor day. \"Today\" is neither past nor future, which is what makes both functions say false for it: a picker that treats today as past by a millisecond is a picker that cannot choose today in the afternoon.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3687,7 +3687,7 @@
       "signature": "isTabbable(candidate)",
       "text": "Whether a Tab press stops on a part, from the part's own attributes. The radio rule needs the group's other radios, so it lives in `tabbableKeys`; this answers for one part that is not a radio, which is what a caller testing a single element wants.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3723,7 +3723,7 @@
       "signature": "isTypeaheadKey(stroke)",
       "text": "Whether a key stroke is one type-ahead should be given at all. Separate from {@link typeaheadStep} because a component decides it in its key handler, and a Space on a list with real focus chooses rather than types.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3750,7 +3750,7 @@
       "signature": "isWeekend(day, weekend?)",
       "text": "Whether a day falls on one of the weekend weekdays.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3804,7 +3804,7 @@
       "signature": "jsonCodec(schema?)",
       "text": "JSON, with an optional schema. Without a schema the stored JSON is trusted, which is the same trust createPreferences extends and is fine for a value the app wrote itself. With a schema, a payload from an older build that no longer has the right shape reads as undefined and the default wins; the cast in the no-schema branch is the whole of that trust, written down where it happens. JSON is the default because the value must survive a round trip through a string area, and a preference that is data is the only kind this domain can keep.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3858,7 +3858,7 @@
       "signature": "keyPrefix(namespace)",
       "text": "The prefix every key of a namespace starts with, for an enumeration or a sweep. A prefix test is safe precisely because the namespace is escaped: the prefix for \"a\" cannot match a key of namespace \"a:b\", whose namespace is stored as \"a%3Ab\".",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3867,7 +3867,7 @@
       "signature": "keyWithin(key, namespace)",
       "text": "The key inside a namespace, or undefined when the key belongs to another one. The local key may be empty, which is why the answer is undefined rather than null for \"not this namespace\": an empty key is a real key, and a caller testing for falsiness would drop it.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3921,7 +3921,7 @@
       "signature": "lastEnabledId(rows)",
       "text": "The id of the last row that can be reached, or null when no row can.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -3966,7 +3966,7 @@
       "signature": "lineRangeAt(spans, offset)",
       "text": "The span of the line the caret is on, or undefined for an empty token list. A hard break ends a line without being part of it, so selecting a line never drags the break into the copy — the same choice a browser makes when you triple-click a paragraph. Two breaks in a row are an empty line, whose span is zero-width at that point; the caret still lands on it, so it has to exist. One walk is enough, because a line's end is the next break's start: the caret is on the first line whose break it has not reached yet, and past every break it is on the last line.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4002,7 +4002,7 @@
       "signature": "listIntent(stroke, options?)",
       "text": "The intent behind a key stroke, or undefined for a key the list has no opinion about — Escape, Tab, a shortcut. The caller decides what opening, closing and dismissing mean; this function only says where the highlight goes. Alt with an arrow is deliberately not special-cased: a combobox uses it to open or close its panel, and it must see the key before asking for a step. Meta with an arrow jumps to the end, which is what the platform's own lists do.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4011,14 +4011,14 @@
       "signature": "listWindow(input)",
       "text": "The rows to render for a scroll position, with overscan. A window always holds at least one row when the list has one, even with a viewport of zero: the first frame happens before the element has a box, and rendering nothing there makes the first paint flash empty. A scroll past the end is clamped to the end rather than rendering nothing, which is the same first frame arriving after a filter shrank the data.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "LOADER_SIZES",
       "layer": "kernel",
       "signature": "LOADER_SIZES",
-      "text": "The user-visible sizes. Kept in step with ./components/loader.",
+      "text": "The user-visible sizes.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4063,7 +4063,7 @@
       "name": "lockScroll",
       "layer": "kernel",
       "signature": "lockScroll(doc?)",
-      "text": "Locks page scroll while preserving the scrollbar's width. The arithmetic is the platform foundation's `scrollLockEdits`, applied by its adapter: the scrollbar's width is compensated on the side the scrollbar is actually on (left in a right-to-left page), added to whatever padding body already had, and never invented when the document cannot report a client width. The old copy here always padded the right edge and rounded the gutter, which moved a right-to-left page the wrong way and made a fractional scrollbar leave a sub-pixel gap. Counted per document, so nested overlays share one lock and only the last release restores the styles.",
+      "text": "Locks page scroll while preserving the scrollbar's width. The arithmetic is the platform foundation's `scrollLockEdits`, applied by its adapter: the scrollbar's width is compensated on the side the scrollbar is actually on (left in a right-to-left page), added to whatever padding body already had, and never invented when the document cannot report a client width. The gutter is not rounded, so a fractional scrollbar leaves no sub-pixel gap. Counted per document, so nested overlays share one lock and only the last release restores the styles.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4092,7 +4092,7 @@
       "signature": "matchesQuery(text, query)",
       "text": "Whether text matches the query at all: a folded substring, with an empty query matching everything.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4101,7 +4101,7 @@
       "signature": "matchScore(text, query)",
       "text": "How well one piece of text matches: 0 for no match, then 1 for a substring, 2 for a word start, 3 for a prefix and 4 for the whole text. An empty query scores everything the same, so a caller that ranks with it gets the list back in its own order. A word start is what makes typing \"but\" find \"Save and continue button\" as a better match than \"contribute\", which contains the letters in the middle.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4164,7 +4164,7 @@
       "signature": "memoryBackend(options?)",
       "text": "A backend that lives for the session, for a test and for a host with no storage at all. The quota is characters rather than bytes because it stands in for the browser's limit, not for a measurement: the point is that a write can fail, and a test should be able to make one fail on purpose. A quota that is not a finite non-negative number is no quota, rather than a ceiling of NaN that refuses everything.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4299,7 +4299,7 @@
       "signature": "mergeDayRanges(ranges, options?)",
       "text": "The same merge applied to ranges a component already holds: overlapping or nearly-touching ranges become one. `maxGap` counts the days a merged run may skip, exactly as in {@link runsOfDays}, so \"the 1st to the 5th\" and \"the 7th to the 9th\" stay two ranges but merge when the caller allows one missing day. The input array and its dates are not mutated.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4344,7 +4344,7 @@
       "signature": "migrate(value, from, to, migrations)",
       "text": "A value migrated from one whole version to another. The steps are consulted by index, so the list must hold a step for every version below the current one and nothing else: migrations[0] is v1 to v2. A request that steps backwards, or from a version below 1, is unsatisfiable and answers \"missing\" — the alternative, running the chain in reverse, is a downgrade this domain explicitly refuses to guess at.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4389,7 +4389,7 @@
       "signature": "modalityAfter(previous, event)",
       "text": "The modality after an event. `programmatic` keeps the previous one: a dialog that focuses its first field after Escape must not pretend the pointer did it, and a menu that focuses a row after a click must not pretend a keyboard did. Script focus inherits the user's last real input, which is the behaviour browsers implement for `:focus-visible` and the reason a click-through still draws no ring.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4407,7 +4407,7 @@
       "signature": "monthGrid(options)",
       "text": "The grid for one month. The month's edges and slot counts come from the month itself rather than from the rows, so a caller gets the same `first`/`last` whether the rows are clipped or not, and `trailing` counts the slots a caller would otherwise have to subtract by hand.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4416,7 +4416,7 @@
       "signature": "monthlyOccurrence(range, month, options?)",
       "text": "What a monthly repeat means in one month, or undefined when it means nothing there. A repeat is a day-of-month span: the 15th to the 31st is 15th to 28th in February, and the 1st to the 3rd is itself every month. `onShortMonth` decides the case where the span's *first* day does not exist in the target month — `\"clamp\"` (the default) makes it the last day, `\"skip\"` cancels the occurrence, because a repeat that must start on the 30th has no occurrence in February at all. A range that spans months answers undefined: it is not a repeat, and shifting both ends by whole months would quietly change how long it lasts. `month` is any day of the target month; the day itself is ignored.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4452,7 +4452,7 @@
       "signature": "moveIndex(index, step, count, loop)",
       "text": "The index a step lands on, clamped or wrapped, over a list of `count`. An index outside the list is not an error, it is \"no part is current\": the step enters the group from the edge it points at, which is what the first arrow press on a container does. A fractional index is truncated, because a caller doing arithmetic on a pointer coordinate should not get a fractional array index back.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4461,7 +4461,7 @@
       "signature": "moveTarget(rows, from, step, options?)",
       "text": "The id one step away from `from`, skipping rows that cannot be reached. A list with no reachable row answers null: there is nowhere to go, and a highlight on a disabled row is worse than none. When `from` is not in the list — the row was filtered out under the reader — a forward step lands on the first reachable row and a backward step on the last, which is what reopening a list does. An end clamps rather than clearing the highlight when `wrap` is false, because a cleared highlight makes aria-activedescendant name nothing while the reader is still pressing the key.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4497,7 +4497,7 @@
       "signature": "namespacedKey(namespace, key)",
       "text": "The key a (namespace, key) pair is stored under. An empty namespace or an empty key is still a key: a namespace of \"\" is the store that chose to sit at the root, and the result has to be distinct from every named namespace, which escaping gives for free.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4506,7 +4506,7 @@
       "signature": "namespaceOf(key)",
       "text": "The namespace a stored key names, or undefined when it is not a namespaced key. Best-effort on purpose: a key containing a raw colon (written by something else) parses as the part before it, which is what a migration wants to know.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4542,7 +4542,7 @@
       "signature": "nextFocusWithin(state, event)",
       "text": "The next state and the message to announce for it. An `enter` while the state already says inside is the duplicate arrival, and it is silent: it is the second half of one focus move, not a new one. A `leave` only flips the state back, so the next real entry announces again — a dialog closed and reopened must still say its name.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4551,7 +4551,7 @@
       "signature": "nextMatch(matches, from, direction, options?)",
       "text": "The next match to reveal, going forward (1) or back (-1) from where the reader is now. `from` is the row currently shown, and the search starts past it — otherwise pressing Enter again would land on the same row and the find bar would look broken. `matches` is expected ascending, as `findRows` returns it. Wrapping is the default because a find bar that stops at the end of the page is a find bar nobody uses twice; `wrap: false` is for a caller that is stepping through a list to highlight a single row.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4560,7 +4560,7 @@
       "signature": "nextTabbable(candidates, from, options?)",
       "text": "The key Tab moves to from `from`, or undefined at the end when wrapping is turned off. A `from` that is no longer a stop — the part that opened a popup, the row a filter just hid — sends Tab to the first stop rather than nowhere, because \"focus is here and cannot move\" is never the answer a user can act on.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4578,7 +4578,7 @@
       "signature": "normalizeDayRange(range)",
       "text": "The range with its endpoints in order. A reversed range is a drag in progress, not a mistake, so this is the default rather than the caller's responsibility. Fresh copies come out: a range handed to a render must not expose the host's date objects to mutation.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4677,7 +4677,7 @@
       "signature": "offsetOfIndex(input, index)",
       "text": "The pixel position where a row starts, from the top of the whole list. Clamped to the data: an index past the end answers the list's height, which is where a \"scroll to the row that was just appended\" ends up.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4704,7 +4704,7 @@
       "signature": "openDayFrom(from, direction, policy, options?)",
       "text": "The nearest open day at or after `from` in `direction`, or undefined when there is none before the limit. `from` is included because every caller has already made the first step: a keyboard move lands somewhere and then asks whether the landing is usable, and asking about the day before it is how a skip lands on the day the reader is already on. The search is bounded twice — by `limit`, which is the grid the caller can show, and by `maxSteps`, because a policy that closes more than a year ahead is a policy bug and an unbounded loop is a frozen calendar.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4855,7 +4855,7 @@
       "name": "passwordStrengthOf",
       "layer": "kernel",
       "signature": "passwordStrengthOf(value)",
-      "text": "How strong the text is, from 0 (nothing typed) to 4. The four criteria are the reference example's own: length, more length, both cases, then a digit and a symbol together. It is a layout hint, not a security audit — a host with a real policy still decides whether to accept the password, and this number only says which of the four bars to fill.",
+      "text": "How strong the text is, from 0 (nothing typed) to 4. The four criteria are length, more length, both cases, then a digit and a symbol together. It is a layout hint, not a security check: a host with a real policy still decides whether to accept the password, and this number only says which of the four bars to fill.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4884,7 +4884,7 @@
       "signature": "persists(policy)",
       "text": "Whether the store writes anything at all. A session-only preference still holds its value in memory and still notifies; it just never reaches the area.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4902,7 +4902,7 @@
       "signature": "pickerIndex(input)",
       "text": "The tick nearest a fractional position, skipping the ones that cannot settle, or -1 when no tick exists or every tick is disabled. A position exactly half a tick from two ticks goes to the higher one. That is a decision about a tie, and it has to be one: a picker whose value depended on which direction the reader arrived from would move a value the reader did not ask to move. A fling is different, and `pickerSettle` is where the direction is allowed to matter.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4911,7 +4911,7 @@
       "signature": "pickerIndexAtOffset(geometry, offset)",
       "text": "The fractional tick at a pixel offset from the centre of tick 0: 2 at tick 2's centre, 2.5 halfway to tick 3, negative above (or left of) the first tick. The mapping is not clamped — `pickerIndex` and `pickerTicks` decide what a position outside the ring means — because a scroller briefly reports one while it is being dragged.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4920,16 +4920,16 @@
       "signature": "pickerOffsetOfIndex(geometry, index)",
       "text": "The pixel offset of a tick's centre from the centre of tick 0, for positioning a scroller at a value.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "pickerRest",
       "layer": "lists",
       "signature": "pickerRest(motion, at, options)",
-      "text": "Where the wheel settles, or `null` while the gesture is still going. The gesture is over when the caller's clock is `settle` milliseconds past the last sample; a clock that went backwards counts as still going, because a picker that settles on a fling that has not ended yet is worse than one that settles late. This is the reference's 120 ms rest timeout, minus the timer the reference needs to know the browser has stopped scrolling.",
+      "text": "Where the wheel settles, or `null` while the gesture is still going. The gesture is over when the caller's clock is `settle` milliseconds past the last sample; a clock that went backwards counts as still going, because a picker that settles on a fling that has not ended yet is worse than one that settles late. The caller's clock replaces a timer that waits for the browser to stop scrolling.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4938,25 +4938,25 @@
       "signature": "pickerSettle(input)",
       "text": "Where a wheel comes to rest after a gesture: the tick its coast lands nearest, stepping over ticks that cannot settle. \"Nearest\" is not the whole answer, for the reason the module header gives: a fling fast enough to be a fling moves at least one tick, even when the projected coast is only a third of a tick, because a flick that leaves the value where it was reads as a broken wheel. A gesture that owes nothing at all (velocity 0 and no distance) is not a fling, however it ended, so a picker that is already at rest stays where it is.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "pickerTicks",
       "layer": "lists",
       "signature": "pickerTicks(input)",
-      "text": "The ticks a renderer creates for a position, each with its distance from the centre in ticks — the number a stylesheet turns into a transform (`--picker-offset` in the reference's markup). A ring of fewer ticks than fit shows each tick once, at its nearest position: two elements for one value would be two DOM nodes claiming one identity. Rejected alternative: emitting the duplicates and letting the renderer de-duplicate, which every renderer then has to remember to do.",
+      "text": "The ticks a renderer creates for a position, each with its distance from the centre in ticks — the number a stylesheet turns into a transform (`--picker-offset`). A ring of fewer ticks than fit shows each tick once, at its nearest position: two elements for one value would be two DOM nodes claiming one identity. Rejected alternative: emitting the duplicates and letting the renderer de-duplicate, which every renderer then has to remember to do.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "pickerWheel",
       "layer": "lists",
       "signature": "pickerWheel(motion, input, options)",
-      "text": "The gesture after one wheel sample. The velocity is this sample's distance over the time since the last one, not a smoothed estimate over a window: the machine only needs it to answer \"was that a fling\", and a window would be state the host has to carry and a second source of truth for the direction. A sample in the same millisecond as the last one keeps the previous velocity instead of dividing by zero, and a zero delta resets it, because a wheel that stopped is not still flinging. Rejected alternative: a velocity tracker like the reference's, which exists to smooth a stream of samples the browser already smoothed. Without wrap, the position is clamped to the ends as the samples arrive. Letting it drift past the last tick and snapping back at rest is a visible jump; with wrap it keeps going and `pickerTicks` folds it onto the ring.",
+      "text": "The gesture after one wheel sample. The velocity is this sample's distance over the time since the last one, not a smoothed estimate over a window: the machine only needs it to answer \"was that a fling\", and a window would be state the host has to carry and a second source of truth for the direction. A sample in the same millisecond as the last one keeps the previous velocity instead of dividing by zero, and a zero delta resets it, because a wheel that stopped is not still flinging. Rejected alternative: a velocity tracker, which exists to smooth a stream of samples the browser already smoothed. Without wrap, the position is clamped to the ends as the samples arrive. Letting it drift past the last tick and snapping back at rest is a visible jump; with wrap it keeps going and `pickerTicks` folds it onto the ring.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5136,7 +5136,7 @@
       "signature": "preferencePolicy(definition, options?)",
       "text": "The policy for a preference: its own persistence, with a store's override and the repair default filled in. The definition keeps the persistence decision because \"a filter is session-only\" is a fact about the filter, not about the panel that renders it; the override exists because a host may, for one surface, want the same preference remembered for the tab only.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5145,7 +5145,7 @@
       "signature": "preferencesScript(preferences)",
       "text": "The inline script a `Preferences` element renders as its first child on the server. As the page loads, before any bundle, it reads each preference's stored value — plain JSON under its key, the format `createPreferences` writes — checks it against the value's attribute text, and sets (or removes) the attribute on `<html>` for a global preference and on the element around the script for the rest. A value outside `values`, or a storage the script cannot read, writes the default instead.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5161,7 +5161,7 @@
       "name": "PRESENCE_TIMEOUT",
       "layer": "kernel",
       "signature": "PRESENCE_TIMEOUT",
-      "text": "How long a close may be deferred when the environment cannot report its animations (jsdom) or an animation never finishes. 200 ms is the reference's fallback and the duration its toast sheet declares, so a leaking attribute cannot outlive a frame the user can see by more than a rounded-off close.",
+      "text": "How long a close may be deferred when the environment cannot report its animations (jsdom) or an animation never finishes. 200 ms is a short close, so a leaking attribute cannot outlive a frame the user can see by more than that.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5170,7 +5170,7 @@
       "name": "PRIMITIVE_ALERT_VARIANTS",
       "layer": "kernel",
       "signature": "PRIMITIVE_ALERT_VARIANTS",
-      "text": "The severities. Kept in step with ./components/alert's ALERT_VARIANTS by the primitive options type: the wrapper's public `AlertVariant` is the component's union, so a variant added there is a compile error here rather than silent drift.",
+      "text": "The severities. They match `ALERT_VARIANTS` in ./alert-logic, the union behind the public `AlertVariant`.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5262,7 +5262,7 @@
       "signature": "rangeHas(range, day)",
       "text": "Whether a day is inside the range, endpoints included.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5271,7 +5271,7 @@
       "signature": "rangeSelection(order, anchor, pivot, options?)",
       "text": "The selection a Shift range makes: the anchor's base unless the range replaces the selection, plus every key between the anchor and the pivot that can be selected. A key both lists name appears once, in its base position, so extending a range back over part of itself leaves the selection's order untouched and the component re-renders nothing.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5289,7 +5289,7 @@
       "signature": "rankItems(items, query, textOf)",
       "text": "The rows a query leaves, best first: the ranking a command palette applies, where the row the reader meant should be the first one Enter runs. Ties keep their original order, because a shuffled tie would make the palette's first row depend on the engine's sort. An empty query returns every row in its own order rather than ranking by nothing, which is the same list a reader expects before they type.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5361,7 +5361,7 @@
       "signature": "readEnvelope(text, options)",
       "text": "What a payload is read as: a version, a value and an optional expiry. A non-object JSON payload (a number, an array) is unreadable rather than version-missing: nothing can be said about a payload that was never an envelope. An expiry that is present but is not a finite number is unreadable too, not ignored, because ignoring it turns one corrupt write into a permanently saved value.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5379,7 +5379,7 @@
       "signature": "readFocusCandidates(root, options?)",
       "text": "The candidates inside a subtree, in document order, with the attributes that decide the focus order: tabindex, disabled, hidden, inert, and a radio's group. It returns candidates rather than tab stops because the two questions differ: a trap needs the tab stops, a restore needs the focusables, and a caller that has only one list ends up filtering a second time and getting it wrong. Two radios with the same name in two different forms are one group here and two in a browser. Give them distinct names, or pass your own candidates: the group is the caller's to scope, and guessing at `form` ownership would be a second rule about the document hidden inside a reader.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5415,7 +5415,7 @@
       "signature": "reconcileSelection(previous, keys, options?)",
       "text": "The selection after the list became `keys`. Keys the list names come back in list order, not in their previous order, because everything a selection drives downstream — Shift ranges, \"select the next one\", what a screen reader reads — is defined against the list. The previous order of the surviving keys is not information anyone can use. A list that names one id twice yields one id: two rows claiming one key is a caller bug this function cannot fix, and reporting the duplicate would make the selection's length disagree with the number of selected rows.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5424,7 +5424,7 @@
       "signature": "rectContains(outer, inner)",
       "text": "Whether one box encloses another, edges included. Edges count here, unlike `rectsTouch`: \"the marquee covers the item\" is true when they share an edge, and a user who dragged to the item's own boundary means to include it.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5433,7 +5433,7 @@
       "signature": "rectsTouch(a, b)",
       "text": "Whether two boxes overlap by a positive area. Edges that merely coincide do not count. The alternative — inclusive comparison — selects a whole column of cards when the marquee's edge lines up with the grid's gutter, which is a selection the user can see is wrong.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5512,9 +5512,9 @@
       "name": "relativeStep",
       "layer": "date",
       "signature": "relativeStep(from, to)",
-      "text": "How far `to` is from `from`, as a unit and a count. `from` is the reference (the host's today) and `to` is the day being labelled, which is the opposite argument order from the package's `formatRelative` because it reads in the caller's sentence: \"how far is this date from today\". A unit appears only once a whole one has passed, so every non-zero answer names at least one unit of its own.",
+      "text": "How far `to` is from `from`, as a unit and a count. `from` is the anchor day (the host's today) and `to` is the day being labelled, which is the opposite argument order from the package's `formatRelative` because it reads in the caller's sentence: \"how far is this date from today\". A unit appears only once a whole one has passed, so every non-zero answer names at least one unit of its own.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5541,7 +5541,7 @@
       "signature": "removesInvalid(policy, resolution)",
       "text": "Whether a resolved payload should be removed from storage. Both halves are needed: the resolution says the payload was there and was rejected, and the policy says this store removes such payloads. A payload that was simply absent is not repaired, because there is nothing to remove and a write on every first read of every preference is a write.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5685,7 +5685,7 @@
       "signature": "resolvePreference(definition, stored)",
       "text": "The value for one stored string, without a store, a backend or a clock. This is the decision a test can pin: absent text is the default, text the codec rejects is the default with repair set, and text the codec accepts is the value. A codec that throws is treated exactly like one that answered undefined, because a payload that breaks the decoder is a payload that does not validate.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5721,7 +5721,7 @@
       "signature": "restoreTarget(memory, now)",
       "text": "The part to focus instead of the one that is gone: the remembered part, else the next one after it in the order it was remembered in, else the one before it, else the container, else nothing. The direction is the point: the part after the hole is where the user's attention was heading (the next row, the next tab), and the part before it is where they came from. Both beat the first part, and a caller that has neither a neighbour nor a container gets \"nothing\" rather than a focus() call the browser will silently ignore. The decision is pure, so a second call decides the same thing; what must not happen twice is the `focus()` — the `already-focused` reason is what makes a second restore a no-op once the first one landed.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5802,7 +5802,7 @@
       "signature": "rovingStop(items, remembered?)",
       "text": "The key of the part holding the group's one tab stop: the part focused last when the group remembers it, else the first preferred enabled part, else the first enabled part, else the first part that can take focus. The four steps are in that order because each is a smaller claim than the one before. A toolbar that has been visited returns where the user left it; a tablist that has not been visited opens on the selected tab; a group with nothing selected opens on its first usable part; and a group whose parts are all disabled still has a stop, because a tab stop that goes nowhere is better than a group the keyboard cannot reach at all.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5811,7 +5811,7 @@
       "signature": "rovingTabIndex(key, stop)",
       "text": "The tabindex a part renders: `\"0\"` for the part with the stop, `\"-1\"` for every other part. No stop means no part in the tab order, which is the honest answer while the group cannot be entered at all. `rovingStop` computes a stop from the items themselves, so this is never the state of a group that has items: it needs no \"which part claims the stop before anyone looks\" rule, and therefore has no way to render two stops.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5820,7 +5820,7 @@
       "signature": "rovingTarget(items, from, step, options?)",
       "text": "The key a step takes focus to, or null when there is nowhere to go. The step runs over the parts that can take focus, disabled ones included: a group is not a list of enabled parts, and skipping a disabled one would make the arrow order differ from the order a screen reader reads.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5829,7 +5829,7 @@
       "signature": "rowIndex(rows, id)",
       "text": "Where a row sits in the data as given, or -1. Indexes count every row, disabled ones included, because they are what ARIA's set position describes; navigation counts only the reachable ones.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5838,7 +5838,7 @@
       "signature": "rowText(text)",
       "text": "The text find-in-page searches for a row: the pieces joined by a space. A space, not an empty string, because cells that are separate words must not be glued into a new one: two cells \"ab\" and \"cd\" should not be found by typing \"abcd\". The space is what the browser sees between two block elements anyway.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5856,7 +5856,7 @@
       "signature": "runsOfDays(days, options?)",
       "text": "The runs the chosen days form, as ranges. Consecutive days merge, and a `maxGap` lets a run span a hole of that many days — a summary chip that says \"Jan 1st to 5th\" may want to bridge the 3rd when the 3rd is the only day not chosen, but two runs with a week between them are two runs. The default of zero is the \"adjacent\" case: one range ending the day before the next begins is continuous, and showing two chips for it would be wrong. Order comes out ascending and duplicates collapse, because a set of selected days has no order of its own to keep.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5883,7 +5883,7 @@
       "signature": "sameDay(a, b)",
       "text": "Whether two days name the same calendar day. Structural equality would be true for what a caller happens to hold and false for a day rebuilt through arithmetic; an epoch comparison is the question.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5892,7 +5892,7 @@
       "signature": "sameKeys(a, b)",
       "text": "Whether two key lists hold the same keys in the same order. This is the check that stops an unchanged selection from firing a change event, so it compares order too: a selection that merely reordered is not a change the host asked to hear about, but it is a different value to store.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6009,7 +6009,7 @@
       "signature": "scrollToIndex(input, index, align?)",
       "text": "The scroll position that brings a row into view, in one of four ways: the top of the viewport, its bottom, its centre, or — for `auto` — only as far as it takes to show the row that is already partly visible. The result is clamped to the scrollable range, so \"scroll to the last row, at the bottom\" never asks for a position the scroller will silently correct. `auto` is the default because it is what a keyboard moving the highlight wants: the view should not jump when the next row is already on screen.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6027,7 +6027,7 @@
       "signature": "sectionItems(items, groupOf)",
       "text": "Consecutive runs of items by heading, keeping the data's own order. Ungrouped items are their own runs, so a list that mixes them with headings still renders in the order the host wrote. Grouping consecutive runs instead of bucketing is what keeps a listbox honest: the DOM order is the screen reader's order, and reordering rows into buckets would move them under the reader's focus.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6043,9 +6043,9 @@
       "name": "selectAllIn",
       "layer": "lists",
       "signature": "selectAllIn(selection, ids)",
-      "text": "\"Select all\" over the rows a filter left: every one of them joins the selection, or, when they are all already chosen, all of them leave. The toggle is the reference's behaviour and the one a reader expects from a checkbox heading a list: clicking it twice puts the list back. `ids` is what is visible — an empty list changes nothing, since \"all of nothing\" is not a selection and clearing the whole value from an empty query would lose a choice the reader made before they typed. Chosen ids outside `ids` are untouched, so a query never silently drops what the reader chose before typing.",
+      "text": "\"Select all\" over the rows a filter left: every one of them joins the selection, or, when they are all already chosen, all of them leave. The toggle is the behaviour a reader expects from a checkbox heading a list: clicking it twice puts the list back. `ids` is what is visible — an empty list changes nothing, since \"all of nothing\" is not a selection and clearing the whole value from an empty query would lose a choice the reader made before they typed. Chosen ids outside `ids` are untouched, so a query never silently drops what the reader chose before typing.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6063,7 +6063,7 @@
       "signature": "selectionDiff(previous, next)",
       "text": "What a selection gained and lost, in the order each side was listed. Kept apart from `reconcileSelection` because it is the other half of a change event: the reconciler says what the selection is now, this says what to tell the listener, and a host that only needs one of them should not compute the other.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6072,7 +6072,7 @@
       "signature": "selectionHas(selection, id)",
       "text": "Whether an id is chosen.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6081,7 +6081,7 @@
       "signature": "selectionOf(ids, anchor?)",
       "text": "A selection over the given ids, with an anchor. Duplicates are kept in the order given, not removed silently: an id twice is the host's data saying something, and only this module's own writers de-duplicate.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6090,7 +6090,7 @@
       "signature": "selectionRect(from, to)",
       "text": "The rectangle two drag points make, whichever corner the drag started from. A NaN coordinate — a pointer event without coordinates, a drag that started before layout — makes a rectangle that touches nothing, rather than one that matches everything: a selection that fails must fail closed.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6108,7 +6108,7 @@
       "signature": "selectRow(selection, id, mode?)",
       "text": "A press on a row: in a single-select list it replaces the selection, in a multi-select one it adds the row and moves the range anchor to it. A press on an already-chosen row still moves the anchor. That is what a reader expects from shift-pressing a chip they chose earlier: the range should start where they last clicked, not where they first did.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6169,7 +6169,7 @@
       "name": "SHEET_BAND",
       "layer": "popups",
       "signature": "SHEET_BAND",
-      "text": "UIKit's fitted band: 1.9 and 24px, from recorded iOS 26 sheets, where the band stops near 23pt. The other candidate is the container's height as the dimension, which is the shape UIScrollView uses for a scroll view. For a sheet it reads as a sheet that keeps moving for half the screen, so the reference kit fixes the dimension instead and this module does the same.",
+      "text": "UIKit's fitted band: 1.9 and 24px, from recorded iOS 26 sheets, where the band stops near 23pt. The other candidate is the container's height as the dimension, which is the shape UIScrollView uses for a scroll view. For a sheet it reads as a sheet that keeps moving for half the screen, so this module fixes the dimension instead.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6234,7 +6234,7 @@
       "signature": "shiftDays(day, days)",
       "text": "The day `days` later, or earlier when negative. The result is a calendar day, not an instant, so \"tomorrow\" is tomorrow at the same wall clock even on the day a timezone skips an hour: the epoch distance between two local midnights is 23 or 25 hours twice a year, and the day key never sees it. A count of zero returns a copy, so the result is never the caller's object.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6243,7 +6243,7 @@
       "signature": "shiftMonths(day, months)",
       "text": "The day `months` later, clamping the day of month to the target month's length: January 31 plus one month is February 28 (29 in a leap year), never March 2. Clamping is the package's documented rule, called rather than restated; a stepper that overflowed would move two months when the person asked for one.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6270,7 +6270,7 @@
       "signature": "showsFocusRing(modality, target?)",
       "text": "Whether the focused part shows a focus ring. Before any input, the modality is `none`: focus was set from script on mount or by a server-rendered autofocus, and no ring is drawn for a button — the user did not ask for one — while a text field still draws it, because the caret has to be somewhere visible.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6495,7 +6495,7 @@
       "signature": "stepForKey(key, orientation, rtl)",
       "text": "The step a key asks for, or undefined when the key is not this group's. Right-to-left swaps the horizontal pair and leaves the vertical one alone, because Up and Down are physical and Left and Right are the reading direction's. `both` follows the radio rule for the same reason: Down and the inline end go forward, Up and the inline start go back.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6549,7 +6549,7 @@
       "signature": "STICKING",
       "text": "A log that has just mounted and is following: the state a fresh transcript starts in.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6558,7 +6558,7 @@
       "signature": "stickToBottom(input)",
       "text": "The next state of a log. The order of the rules is the behaviour. Arriving at the end always wins: that is what makes a reader who scrolled up and then back down follow again, and it clears \"unseen\" in the same step so the dot never lingers after the reader has seen the message. A gesture upwards only ends following when it actually left the end — a wheel event that a short transcript cannot satisfy is not a disinterest in following. While following, a growth that outran the scroll keeps following: the next frame catches up, and the value can only be measured after the growth anyway.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6567,7 +6567,7 @@
       "signature": "storageBackend(area)",
       "text": "A backend over a localStorage-shaped object, which is also how a host passes its own storage in. Every call is guarded, because the object is the host's: a privacy mode that exposes localStorage and throws on the first read is a real configuration, and the domain promises that a storage failure is a value rather than an exception in the middle of a render.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6675,7 +6675,7 @@
       "signature": "systemColorScheme(media?)",
       "text": "What the system prefers, from what the host could read. A query that does not match answers the other scheme, which is what a two-valued media feature means: prefersDark false is a light system. Both false or both true is a snapshot that cannot be true, and it resolves to unknown rather than to whichever branch happened to be tested first.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6684,7 +6684,7 @@
       "signature": "tabbableKeys(candidates)",
       "text": "The keys a Tab press visits, in the order the browser visits them: positive tab stops first, ascending, then every 0 in document order. The positive pass is not a nicety. An author who writes `tabindex=\"1\"` has moved that part ahead of the page's own stops, and a trap that keeps document order then wraps at a part the browser does not consider the last one: the user tabs out of the dialog's beginning and focus escapes.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6799,7 +6799,7 @@
       "name": "toastStatusGlyph",
       "layer": "kernel",
       "signature": "toastStatusGlyph(status)",
-      "text": "The status glyph: a 16px stroke icon, decorative — the live region's text is the announcement, so the mark is hidden from the tree. The view-based component keeps the same drawing private; this is a copy until one of them can own it (the component file is shared with the unmigrated frameworks).",
+      "text": "The status glyph: a 16px stroke icon, decorative — the live region's text is the announcement, so the mark is hidden from the tree.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6828,7 +6828,7 @@
       "signature": "toggleAll(selected, order)",
       "text": "Every key in the order, or none of them once they all are — Ctrl+A pressed twice, which is the only way a keyboard user can clear a long selection. Keys that can be selected keep whatever state they had when it selects, and a selected key the order does not name (a filter hid it) is left alone rather than quietly dropped: a shortcut may not lose a selection it cannot see.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6837,7 +6837,7 @@
       "signature": "toggledSelection(selected, key)",
       "text": "The selection with a key added, or removed when it is already there.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6882,7 +6882,7 @@
       "signature": "toggleRow(selection, id)",
       "text": "A press with the toggle modifier, as a multi-select's Ctrl+click: chosen rows leave, unchosen ones join, and the anchor follows the press either way.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6891,7 +6891,7 @@
       "signature": "tokenAt(spans, offset)",
       "text": "The token the caret sits in, or undefined at the very end of the value. Spans are half-open, so a caret exactly on a boundary belongs to the token after it — which is where typing puts the character, and therefore where the user thinks the caret is.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6918,7 +6918,7 @@
       "signature": "tokensInSpan(spans, span)",
       "text": "The tokens a span covers, by any positive overlap. A zero-width token — an empty break, an empty chip — is never covered: it has no area to select, and a selection that reports an invisible token as selected makes the field's copy include text the user never saw.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6927,7 +6927,7 @@
       "signature": "tokenSpans(tokens)",
       "text": "Where every token sits in the field's value. Offsets accumulate over the tokens' own text, so a token list and the string a field holds agree by construction; a caller that renders separators between tokens includes them as space tokens, which is also what makes the caret land where the user sees it.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6961,7 +6961,7 @@
       "name": "TOOLTIP_DELAY_DURATION",
       "layer": "kernel",
       "signature": "TOOLTIP_DELAY_DURATION",
-      "text": "The default delays, kept in step with ./components/tooltip.",
+      "text": "The default delays.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6990,7 +6990,7 @@
       "signature": "trackInputModality(root?)",
       "text": "Tracks keyboard vs pointer input on `root` (a Document or Element; defaults to the global document). One tracker per root is the caller's job — listeners are cheap, trackers are not free.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7035,7 +7035,7 @@
       "signature": "trapTab(stops, active, direction)",
       "text": "What a Tab press should do, given the trap's stops in tab order, the key that has focus, and the direction the press is going. `hold` means the trap has no stops inside (a loading panel, a dialog whose content has not rendered): the caller keeps focus on the root for the press rather than letting it leave, which is the only way the user can still press Escape. `enter` covers both \"focus was on the root\" and \"focus escaped to the page\", because they are the same situation: this trap does not hold focus and the press is the moment to take it back.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7044,7 +7044,7 @@
       "signature": "treeChecked(collection, value, options?)",
       "text": "Every node's checkbox for a value, from one pass over the tree. The map has an entry for every node, `false` included. A map that only carried the checked and mixed nodes would be smaller and would make every binding write `get(id) ?? false`, which is the same number of characters as the entry and one forgetful call site away from a checkbox that reads mixed as unchecked.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7053,7 +7053,7 @@
       "signature": "treeCollapse(collection, expanded, id)",
       "text": "The expanded ids after closing one. Only the node leaves the set: its descendants stay flagged, so reopening it restores the branches the reader had opened inside it, and closing a branch that is already closed changes nothing.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7062,7 +7062,7 @@
       "signature": "treeCollection(items)",
       "text": "The structure of a nested data set, in one walk. A duplicate id is the data contradicting itself: the first node with that id is kept and the later one is dropped, in its parent's child list as well as in the maps. An id is identity for selection, checking and keyboard movement, so a second node under it would be a second answer everywhere; either answer is a bug the host has to fix, and dropping is the one that cannot link a row into two places.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7071,7 +7071,7 @@
       "signature": "treeExpand(collection, expanded, id)",
       "text": "The expanded ids after opening one. The node's ancestors are added with it, so the row is drawable immediately; ids already in the set keep their place and a set that needs nothing back is returned unchanged, by reference, so a renderer comparing props sees no change.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7107,7 +7107,7 @@
       "signature": "treeIntent(rows, from, key)",
       "text": "The intent behind a key, or `null` for a key the tree has no opinion about — Escape, Tab, a letter for type-ahead, a shortcut. `null` is what lets the caller leave the key un-handled instead of calling preventDefault on a browser shortcut. The key is a string, not an event, for the reason keyboard.ts gives: a decision that takes an event is a decision a test cannot make in node. Modifier chords are the caller's before this function sees them, exactly as `listIntent`'s Alt note says.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7116,7 +7116,7 @@
       "signature": "treeMove(rows, from, move)",
       "text": "The id a move lands on, or `null` when there is nowhere to go. Moves skip disabled rows, because a disabled row is announced but cannot take focus: landing the cursor on one would leave `aria-activedescendant` naming a row the reader cannot operate. \"next\" and \"previous\" clamp at the ends, so pressing Down on the last row keeps the cursor where it is rather than clearing it (rejected alternative: returning `null` at the end, which a caller reads as \"no focus\" and a screen reader reads as \"the tree lost its cursor\").",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7134,7 +7134,7 @@
       "signature": "treeRows(collection, expanded)",
       "text": "The rows drawn when the branches in `expanded` are open, parents before children. `expanded` is the whole set, and rows are a projection of it: a collapse removes a row and everything under it without touching the set, so reopening restores the inner branches the reader had opened before (rejected alternative: dropping the descendants' flags on collapse, which makes a trip through a sibling lose state).",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7143,7 +7143,7 @@
       "signature": "treeToggle(collection, expanded, id)",
       "text": "The expanded ids after pressing a row's twisty: open it (and its ancestors) if it is closed, close it if it is open. A row that cannot open changes nothing.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7152,7 +7152,7 @@
       "signature": "treeToggleChecked(collection, value, id, options?)",
       "text": "The value after a press on one node's checkbox: checking every checkable leaf under it, or — when they are all already checked — unchecking them. \"All already checked\" rather than \"the node reads checked\", so a mixed branch's press completes it instead of clearing it: the first press on a half-checked folder is the reader asking for the rest of it. A node with no checkable leaf under it changes nothing and comes back as the same array, by reference, so a host comparing a report to the value it passed sees no change. The result lists leaf ids in tree order, not in the order they were checked: two presses that reach the same set return the same array, which is what lets a host compare values and a server store one answer.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7161,7 +7161,7 @@
       "signature": "treeWindow(rows, input)",
       "text": "The slice of rows to render for a scroll position, with the window that produced it. The arithmetic is `listWindow`'s, deliberately: a tree and a table in the same viewport must agree on how many rows that viewport holds, and a second copy of the sum is how they stop agreeing. Rejected alternative: advancing rows by depth here.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7204,9 +7204,9 @@
       "name": "typeaheadStep",
       "layer": "lists",
       "signature": "typeaheadStep(rows, from, typed, text, options?)",
-      "text": "What typing `text` does to the search that has already been typed. `typed` is the buffer so far, `from` the row the highlight is on, and `text` the key that just arrived. When extending the buffer stops matching, the new character starts a fresh search — that is what lets \"ban\" follow \"ba\" and still let \"banana\" be reached after a pause without a clock deciding it. A clock is the alternative the reference kit does not use either: a timer would make the same two keystrokes behave differently on a slow machine, and this kit keeps wall time out of components.",
+      "text": "What typing `text` does to the search that has already been typed. `typed` is the buffer so far, `from` the row the highlight is on, and `text` the key that just arrived. When extending the buffer stops matching, the new character starts a fresh search — that is what lets \"ban\" follow \"ba\" and still let \"banana\" be reached after a pause without a clock deciding it. Rejected alternative: a clock. A timer would make the same two keystrokes behave differently on a slow machine, and this kit keeps wall time out of components.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7476,7 +7476,7 @@
       "signature": "weekendFor(locale)",
       "text": "The days a locale treats as its weekend, as weekday indexes. Read rather than assumed [Saturday, Sunday]: in much of the Middle East the weekend is Friday and Saturday, and a picker that blocks the wrong two days is closed on the days people book and open on the day they do not.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7485,7 +7485,7 @@
       "signature": "weekOf(day, policy)",
       "text": "The week `day` belongs to. The week-year comes from the day that decides it, and that day is `7 - minimalDays` after the week's start: the first day of the run of at least `minimalDays` days the week must have in its year. For ISO that is the Thursday, which is why December 31st can be week 1 of the next year and January 1st week 53 of the previous one. For a locale policy with one required day it is the week's last day, which is what puts the week of December 31st 2023 in week 1 of 2024 instead of week 53 of 2023 — the US convention, and the one a Sunday calendar's week column has to print. Counting the week's start's own year gives the ISO answer for ISO and the wrong one everywhere else.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7494,7 +7494,7 @@
       "signature": "weekOneStart(year, policy)",
       "text": "The first day of week 1 of `year`. Week 1 is the week containing day `minimalDays` of January, so this is the start of the week around January 4 for ISO and around January 1 for a locale policy. For a locale policy it can be a day of the previous December, which is what makes \"the week of December 30th is week 1\" true.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7503,7 +7503,7 @@
       "signature": "weekPolicy(options)",
       "text": "A policy from its parts, normalised. The one constructor, so a policy built by a host and a preset declared here are the same value shape; the presets are what a caller that has no locale picks from.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7512,7 +7512,7 @@
       "signature": "weekPolicyFor(locale)",
       "text": "The week policy a locale asks for: the first column from the tag's `-u-fw-` extension or the runtime's data, and the week-1 rule from the runtime, from CLDR's four-day regions, or the locale default of one. Defaults to ISO for a tag the runtime cannot read (a malformed tag, a runtime without `Intl.Locale`): Monday is the one answer that is wrong for fewer people than any other guess, and it is the numbering a calendar prints.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7521,7 +7521,7 @@
       "signature": "weeksInMonth(month, policy?)",
       "text": "How many rows a month needs at this policy, without building the grid. Exists because a layout asks this before it renders — a month whose row count is about to change can reserve the space first — and because it is the one number `monthGrid` derives that a test can check without reading every cell.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7530,7 +7530,7 @@
       "signature": "weeksInWeekYear(year, policy)",
       "text": "How many weeks the week-year has: 52 or 53 for ISO, and 52 or 53 for a locale policy too — a year has 53 weeks when its week 1 starts a day early enough. Counted from the two week-1 starts rather than from a rule about Thursdays, so it is the same formula for every policy.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7539,7 +7539,7 @@
       "signature": "weekStartOf(day, policy)",
       "text": "The first day of the week `day` falls in, under the policy. A real day, not a column index: the grid needs a date to walk from, and a caller comparing a week's start against a bound needs a day too.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7575,7 +7575,7 @@
       "signature": "withinWindow(day, window)",
       "text": "Whether a day is inside the window. An open end never excludes anything.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7593,7 +7593,7 @@
       "signature": "withoutRow(selection, id)",
       "text": "The selection without one row, for a chip's remove button. When that row was the anchor, the first remaining chosen row becomes the anchor, so the next shift-press still draws a range instead of collapsing to the pressed row.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7602,7 +7602,7 @@
       "signature": "wordRangeAt(spans, offset)",
       "text": "The span of the word the caret is in: adjacent word tokens merge into one word, a run of spaces is its own word (a double-click on whitespace selects the run, as browsers do), an atomic token is never split, and a break is a unit of its own. Undefined when the caret is past the last token: there is nothing there to select, and returning the last word instead would select text the user is not on.",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -8976,7 +8976,7 @@
       "signature": "type AsyncOptionsEvent<Item>",
       "text": "What the machine was told: a text, time passing, a page asked for, or what a load did. Every answer quotes the request id it answers, which is how the machine knows an answer is stale.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -8985,7 +8985,7 @@
       "signature": "type AsyncOptionsInit",
       "text": "How to start: the first text, how pages are asked for and where the first one starts.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "query?",
@@ -9020,7 +9020,7 @@
       "signature": "type AsyncOptionsPage<Item>",
       "text": "What a load answered. `cursor` is the token for the page after this one; leaving it out, or setting it to `null`, ends the list in cursor mode.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "items",
@@ -9045,7 +9045,7 @@
       "signature": "type AsyncOptionsPagination",
       "text": "How the next page is asked for: by number, or by the server's cursor.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -9054,7 +9054,7 @@
       "signature": "type AsyncOptionsRequest",
       "text": "What one load is: which text, which page of it, and whether the answer replaces the items or appends to them. This is the only thing the host's loader is called with, and its id is the generation an answer has to quote.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "id",
@@ -9089,7 +9089,7 @@
       "signature": "type AsyncOptionsState<Item>",
       "text": "Everything the options are: the text, the answer, the failure and the two clocks in play (the debounce that has not fired, and the generation that may still land).",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "query",
@@ -9169,7 +9169,7 @@
       "signature": "type AsyncOptionsStatus",
       "text": "Where the options stand. `idle` is \"nothing loading, nothing failed\" — the state after a cancel, and the state before the first load. `loaded` is \"the items answer `answered`\". `failed` is \"the last attempt rejected and its options are still on screen\".",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -9178,7 +9178,7 @@
       "signature": "type AsyncOptionsStep<Item>",
       "text": "What the host must do next: run `request` if there is one, abort `abort` if there is one, and schedule a wake-up for `state.dueAt` when it is set. Both are `null` on a step that changed nothing.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "state",
@@ -9331,7 +9331,7 @@
       "signature": "type AttributePreference<T>",
       "text": "A preference bound to a `data-*` attribute: readable and writable like the store it wraps, plus the attribute contract `Preferences` and `preferencesScript` consume.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "attribute",
@@ -9406,7 +9406,7 @@
       "signature": "type AttributePreferenceOptions<T>",
       "text": "What `createAttributePreference` is given.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -9451,7 +9451,7 @@
       "signature": "type AttributePreferenceScript",
       "text": "What the pre-paint script needs to know about one preference: which storage to read, under which key, and what each value writes on the attribute.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "storage",
@@ -9567,7 +9567,7 @@
       "name": "AutocompleteReason",
       "layer": "kernel",
       "signature": "type AutocompleteReason",
-      "text": "Why the popup opened or closed, reported in no callback today; kept named so a host's own analytics can mirror the component's vocabulary.",
+      "text": "Why the popup opened or closed. No callback reports it; it is named so a host's own analytics can mirror the component's vocabulary.",
       "type": true,
       "experimental": false,
       "members": []
@@ -9605,7 +9605,7 @@
       "signature": "type BackendWrite",
       "text": "What a write or a removal did. The refusal is a value so a caller can tell the user their settings are not saved without a try/catch around every set.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -10028,7 +10028,7 @@
       "signature": "type CaretField",
       "text": "A caret, as far as \"does this field keep the arrow key\" needs to know. `null` for an end means the part has no caret at all, like a checkbox.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "start",
@@ -10141,7 +10141,7 @@
       "name": "CarouselReason",
       "layer": "kernel",
       "signature": "type CarouselReason",
-      "text": "Why the index changed; reported to no callback today, kept for hosts that want to mirror the component's vocabulary in their own analytics.",
+      "text": "Why the index changed. No callback reports it; it is named for hosts that want to mirror the component's vocabulary in their own analytics.",
       "type": true,
       "experimental": false,
       "members": []
@@ -10493,7 +10493,7 @@
       "name": "ClipboardPort",
       "layer": "kernel",
       "signature": "type ClipboardPort",
-      "text": "The whole clipboard surface a component needs. Both methods answer rather than reject. A rejected promise would be caught at every call site and mapped to the same \"failed\" message, which is the bug this port replaces; an adapter that cannot implement a method answers `{ ok: false, reason: \"unsupported\" }` instead of leaving it out, so a caller never has to ask whether the feature exists.",
+      "text": "The whole clipboard surface a component needs. Both methods answer rather than reject. A rejected promise would be caught at every call site and mapped to the same \"failed\" message; an adapter that cannot implement a method answers `{ ok: false, reason: \"unsupported\" }` instead of leaving it out, so a caller never has to ask whether the feature exists.",
       "type": true,
       "experimental": true,
       "members": [
@@ -10628,7 +10628,7 @@
       "name": "ColorPickerStates",
       "layer": "kernel",
       "signature": "type ColorPickerStates",
-      "text": "A pipette, as an inline SVG so the core stays free of an icon dependency.",
+      "text": "",
       "type": true,
       "experimental": false,
       "members": []
@@ -10648,7 +10648,7 @@
       "signature": "type ColorSchemeDecision",
       "text": "The decision, with the \"system\" case still visible.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "preference",
@@ -10683,7 +10683,7 @@
       "signature": "type ColorSchemeDefinitionOptions",
       "text": "What colorSchemeDefinition may be told.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key?",
@@ -10703,7 +10703,7 @@
       "signature": "type ColorSchemeMedia",
       "text": "What the host read from the media feature. Either side may be left out; both may be given, and a contradictory pair is treated as unknown rather than guessed at.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "prefersDark?",
@@ -10723,7 +10723,7 @@
       "signature": "type ColorSchemePreference",
       "text": "What the app chose. \"system\" is a real choice and not the absence of one.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -11301,7 +11301,7 @@
       "signature": "type CookieBackendOptions",
       "text": "What a cookie backend is written with. The defaults are the ones a preference wants: site-wide, a year, and lax so a third-party frame cannot read it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "path?",
@@ -11341,7 +11341,7 @@
       "signature": "type CookieJar",
       "text": "The two cookie operations a browser exposes, as an object. document.cookie is a string property rather than a pair of methods, and the request's Cookie header is a string too, so a jar is the shape a host can implement for both sides: read the whole header, write one Set-Cookie line.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "header",
@@ -11510,7 +11510,7 @@
       "signature": "type DatedItem",
       "text": "A day with an id, the shape a list or a table already holds.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "id",
@@ -11630,7 +11630,7 @@
       "signature": "type DayBounds",
       "text": "The instants a day begins and ends in a zone, and how long it lasts.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "start",
@@ -11655,7 +11655,7 @@
       "signature": "type DayKey",
       "text": "A local calendar date: the day a calendar cell, a selection and a range are made of. No time, no zone, no instant, so \"the next day\" cannot be an 86,400 second addition and cannot land in the wrong month.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "year",
@@ -11680,7 +11680,7 @@
       "signature": "type DayPolicy",
       "text": "The composed rule: whether a day is closed, and why.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "isDisabled",
@@ -11700,7 +11700,7 @@
       "signature": "type DayPolicyOptions",
       "text": "What {@link dayPolicy} may be told.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "window?",
@@ -11710,7 +11710,7 @@
         {
           "name": "today?",
           "type": "CivilDate",
-          "text": "The reference day for `past` and `future`; usually the host's today."
+          "text": "The anchor day for `past` and `future`; usually the host's today."
         },
         {
           "name": "past?",
@@ -11745,7 +11745,7 @@
       "signature": "type DayRange",
       "text": "An inclusive range of days: both ends are in it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "start",
@@ -11765,7 +11765,7 @@
       "signature": "type DayWindow",
       "text": "A window of allowed days; either end may be open.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "min?",
@@ -11913,7 +11913,7 @@
       "name": "DialogDismissReason",
       "layer": "kernel",
       "signature": "type DialogDismissReason",
-      "text": "Why a dialog-family overlay closed. Two reasons come from platform, two are produced by the component family itself.",
+      "text": "Why a dialog-family overlay closed. Two reasons come from the layer, two are produced by the component family itself.",
       "type": true,
       "experimental": false,
       "members": []
@@ -11990,7 +11990,7 @@
       "signature": "type DisabledReason",
       "text": "Why a day cannot be chosen. The strings are the UI's, not a log's: a host can map them to a tooltip or an `aria-description` without parsing a message.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -12216,7 +12216,7 @@
         {
           "name": "current",
           "type": "ReadonlySignal<T | null>",
-          "text": "The live gesture value; `null` when no gesture is in flight. Read it in a view or an effect — writes stay inside the draft."
+          "text": "The live gesture value; `null` when no gesture is in flight. Read it in a render or an effect — writes stay inside the draft."
         },
         {
           "name": "begin",
@@ -12308,7 +12308,7 @@
       "signature": "type DurationOptions",
       "text": "What {@link formatDuration} may be told.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "rounding?",
@@ -12333,7 +12333,7 @@
       "signature": "type DurationParts",
       "text": "A duration broken into its parts.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "sign",
@@ -12368,7 +12368,7 @@
       "signature": "type DurationPartsOptions",
       "text": "What {@link durationParts} may be told.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "rounding?",
@@ -12383,7 +12383,7 @@
       "signature": "type DurationRounding",
       "text": "Which way a fractional second goes. `\"truncate\"` (the default) never overstates an elapsed time; `\"up\"` never reads zero while time remains.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -12392,7 +12392,7 @@
       "signature": "type DurationStyle",
       "text": "`\"short\"` is \"12m 20s\", the form a chip or a toast uses; `\"long\"` is \"12 minutes 20 seconds\", the form a sentence uses.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -12445,7 +12445,7 @@
       "signature": "type EnvelopeRead",
       "text": "What a payload turned out to be. A refusal carries the version when it knew one, because \"a payload from v3\" is a different message to a user than \"something unreadable\".",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -12454,7 +12454,7 @@
       "signature": "type EnvelopeReadOptions",
       "text": "What a read is judged against.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "version",
@@ -12474,7 +12474,7 @@
       "signature": "type EnvelopeRefusal",
       "text": "Why a payload was not read: the absence, the corruption, the version, or the clock.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -12483,7 +12483,7 @@
       "signature": "type EnvelopeWriteOptions",
       "text": "What a write is told: the version it is writing and, when it should expire, the instant.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "version",
@@ -13104,7 +13104,7 @@
       "signature": "type FindableRow",
       "text": "A row as the finder sees it: where it sits in the whole data set, and the text it shows (one string, or the pieces a table's cells join into).",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "index",
@@ -13174,7 +13174,7 @@
       "signature": "type FocusCandidate",
       "text": "A part the focus order can include, described by the attributes that decide it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -13318,7 +13318,7 @@
       "signature": "type FocusMemory",
       "text": "What focus remembers when it leaves a collection.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -13338,7 +13338,7 @@
       "signature": "type FocusOrientation",
       "text": "Which axes a group's arrows cover: `both` is for radios and ratings, where every arrow moves, not only the two on the layout's axis.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -13529,7 +13529,7 @@
       "signature": "type FocusRingPolicy",
       "text": "How a focus ring is drawn, when a host disagrees with the heuristic: `auto` follows the input, `always` is what a custom widget with no native ring needs, and `never` is for a control that draws its own state instead.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -13538,7 +13538,7 @@
       "signature": "type FocusRingTarget",
       "text": "What is being focused, as far as a ring cares.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "textEntry?",
@@ -13558,7 +13558,7 @@
       "signature": "type FocusStep",
       "text": "How far a key moves: a count of parts, as in a PageUp of ten, or an end of the group.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -13567,7 +13567,7 @@
       "signature": "type FocusWithinEvent",
       "text": "What happened to focus, as the region's binding reports it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -13576,7 +13576,7 @@
       "signature": "type FocusWithinOptions",
       "text": "How a region announces its name when focus enters it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "label",
@@ -13601,7 +13601,7 @@
       "signature": "type FocusWithinState",
       "text": "Whether focus is inside a region, and what happened last.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "inside",
@@ -15052,7 +15052,7 @@
       "signature": "type InlineEditAction",
       "text": "What happened to the machine.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -15136,7 +15136,7 @@
       "signature": "type InlineEditEndReason",
       "text": "Why editing ended.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -15145,7 +15145,7 @@
       "signature": "type InlineEditIntent",
       "text": "What the host has to do next. \"save\" asks it to persist the text and answer with {@link InlineEditAction} `settle`; \"close\" tells it to stop rendering the input and put focus back where editing started.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -15184,7 +15184,7 @@
       "signature": "type InlineEditPhase",
       "text": "Where the machine is: nothing being edited, or one row being edited.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -15218,7 +15218,7 @@
       "signature": "type InlineEditStartReason",
       "text": "Why editing started, reported to the host so it can tell a keyboard edit from a double-click without inspecting an event.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -15227,7 +15227,7 @@
       "signature": "type InlineEditStep",
       "text": "One transition: the phase to render and, when something is owed to the host, the intent to act on.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "phase",
@@ -15357,7 +15357,7 @@
         {
           "name": "limit?",
           "type": "number",
-          "text": "How many values to keep, newest kept, oldest dropped. 100 when absent. A cap is not optional in practice: a chat box that keeps every prompt ever sent holds a reference to every string it has ever seen. The reference kit reads the list from the host and caps nothing, which is the same leak with the decision pushed onto every caller."
+          "text": "How many values to keep, newest kept, oldest dropped. 100 when absent. A cap is not optional in practice: a chat box that keeps every prompt ever sent keeps every string it has ever seen alive. Reading the list from the host and capping nothing is the same leak with the decision pushed onto every caller."
         },
         {
           "name": "equal?",
@@ -15381,7 +15381,7 @@
       "signature": "type InputModality",
       "text": "The last input that says anything about the user's hands.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -15390,7 +15390,7 @@
       "signature": "type InputModalityTracker",
       "text": "A live tracker for the last real input, for agent `observe` metadata and any host that needs \"what did the user just do\" outside a focus decision. Only `isTrusted` events count: an agent's synthetic `dispatchEvent` must not stamp itself as keyboard or pointer input — that distinction is the whole reason the tracker exists. `programmatic` is not an event here at all: script focus inherits the last real modality, which is what `modalityAfter` already encodes.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "current",
@@ -15543,7 +15543,7 @@
       "signature": "type ItemGroup<T>",
       "text": "A named group of items, in the order the groups are shown.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -15563,7 +15563,7 @@
       "signature": "type ItemSection<T>",
       "text": "A run of consecutive items sharing a heading; `undefined` is a run of ungrouped items. Consecutive equal headings are one section, and a heading that reappears further down starts another.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "group",
@@ -15670,7 +15670,7 @@
       "signature": "type KeyStroke",
       "text": "The least a key stroke has to say. A `KeyboardEvent` fits as it is, modifiers included.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -15735,7 +15735,7 @@
         {
           "name": "slot?",
           "type": "string",
-          "text": "The reference slot name this label answers to. A standalone label is `label`; the same element inside a field is the field's caption, which the ported stylesheets select as `field-label`."
+          "text": "The data-slot name this label answers to. A standalone label is `label`; the same element inside a field is the field's caption, which the stylesheet selects as `field-label`."
         },
         {
           "name": "part?",
@@ -16128,7 +16128,7 @@
       "signature": "type ListAlign",
       "text": "Where a row is put in the viewport when it is scrolled to.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -16491,7 +16491,7 @@
       "signature": "type ListIntent",
       "text": "What a key asks a list to do: move the highlight, activate the highlighted row, or start typing at the list.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -16500,7 +16500,7 @@
       "signature": "type ListIntentOptions",
       "text": "How the keys are read.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "apple?",
@@ -16543,7 +16543,7 @@
       "signature": "type ListWindow",
       "text": "The slice a renderer creates, and the arithmetic the rest of the list is laid out with.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "start",
@@ -16573,7 +16573,7 @@
       "signature": "type ListWindowInput",
       "text": "Everything the window depends on.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "count",
@@ -16744,7 +16744,7 @@
       "signature": "type MarqueeItem",
       "text": "One item's box, in the same space as the marquee.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "id",
@@ -16764,7 +16764,7 @@
       "signature": "type MarqueeMode",
       "text": "Whether a marquee selects what it touches or only what it encloses.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -16773,7 +16773,7 @@
       "signature": "type MarqueeOptions",
       "text": "What `idsInMarquee` may be told about the selection it adds to.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "mode?",
@@ -16793,7 +16793,7 @@
       "signature": "type MarqueePoint",
       "text": "A point in the same space as the rectangles, usually the surface's own.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "x",
@@ -16961,7 +16961,7 @@
       "signature": "type MemoryBackendOptions",
       "text": "What a memory backend may be told.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "quota?",
@@ -17463,7 +17463,7 @@
       "signature": "type Migration",
       "text": "One version step: the value as stored, and the value as the next version holds it. A step may throw; the chain reports that as a failure rather than letting the throw reach a render.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -17472,7 +17472,7 @@
       "signature": "type MigrationRead",
       "text": "What a chain did. A failure names the step, so a bug report says which version boundary could not be crossed.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -17481,7 +17481,7 @@
       "signature": "type ModalityEvent",
       "text": "The modality an event leaves behind.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -17574,7 +17574,7 @@
       "signature": "type MonthCell",
       "text": "One slot of a month grid.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "day",
@@ -17594,7 +17594,7 @@
       "signature": "type MonthGrid",
       "text": "A month's grid: its rows, its edges and the slots around it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "month",
@@ -17639,7 +17639,7 @@
       "signature": "type MonthGridOptions",
       "text": "What {@link monthGrid} may be told.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "month",
@@ -17669,7 +17669,7 @@
       "signature": "type MonthWeek",
       "text": "One rendered week: seven slots, the day the row starts on, and its number.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "cells",
@@ -17819,7 +17819,7 @@
       "signature": "type NavigableRow",
       "text": "The least a row has to say to be navigated: an id, and whether it can be reached. A label is not needed for moving — type-ahead asks for it separately.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "id",
@@ -17924,7 +17924,7 @@
       "signature": "type NextTabbableOptions",
       "text": "What `nextTabbable` may be told about the end of the list.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "wrap?",
@@ -18106,7 +18106,7 @@
       "signature": "type OpenDayOptions",
       "text": "Where {@link openDayFrom} may look.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "limit?",
@@ -18257,7 +18257,7 @@
       "signature": "type OutsideSelection",
       "text": "What a change to the list does to selected ids it does not name.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -18609,7 +18609,7 @@
       "signature": "type PickerGeometry",
       "text": "The picker's size: how many ticks it has, and how far apart they are.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "count",
@@ -18629,7 +18629,7 @@
       "signature": "type PickerIndexInput",
       "text": "How a nearest tick is chosen.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "count",
@@ -18659,7 +18659,7 @@
       "signature": "type PickerMotion",
       "text": "A wheel gesture in progress: where it has the wheel, how fast it was moving and when it last moved.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "position",
@@ -18684,7 +18684,7 @@
       "signature": "type PickerRestOptions",
       "text": "What a rest has to be read against.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "count",
@@ -18724,7 +18724,7 @@
       "signature": "type PickerSettle",
       "text": "What a release settles on.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "index",
@@ -18744,7 +18744,7 @@
       "signature": "type PickerSettleInput",
       "text": "A release: where the wheel is, and what the gesture still owes it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "count",
@@ -18794,7 +18794,7 @@
       "signature": "type PickerTick",
       "text": "One tick to render.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "index",
@@ -18814,7 +18814,7 @@
       "signature": "type PickerTicks",
       "text": "The ticks to create, in the order they are painted.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "position",
@@ -18834,7 +18834,7 @@
       "signature": "type PickerTicksInput",
       "text": "How many ticks a renderer creates each side of the centre.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "count",
@@ -18874,7 +18874,7 @@
       "signature": "type PickerWheelInput",
       "text": "One wheel sample.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "delta",
@@ -18894,7 +18894,7 @@
       "signature": "type PickerWheelOptions",
       "text": "What a wheel sample has to be read against.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "count",
@@ -19022,7 +19022,7 @@
       "signature": "type PointerDecision",
       "text": "The answer, with the tier that produced it. The tiers are exposed because they are not equivalent: a primary coarse pointer with a fine any-pointer is a tablet with a trackpad, and a component that shows a trackpad affordance to a touch-first user wants to know it guessed from the secondary pointer rather than the primary one. \"fallback\" means the host could not ask at all, which is the server render and the browser before hydration.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "precision",
@@ -19090,7 +19090,7 @@
       "signature": "type PointerSnapshot",
       "text": "What a host read from the media features, with anything it could not ask about left out.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "pointer?",
@@ -19517,7 +19517,7 @@
       "signature": "type PreferenceCodec<T>",
       "text": "A preference's stored form: text to a value and back. decode answers undefined for anything it does not recognise, and may throw — the store reads a throw as the same answer. encode may throw for a value with no stored form; the store turns that into a refused write rather than a crash.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "encode",
@@ -19537,7 +19537,7 @@
       "signature": "type PreferenceDefinition<T>",
       "text": "A preference's immutable definition.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -19572,7 +19572,7 @@
       "signature": "type PreferenceDefinitionInput<T>",
       "text": "What definePreference is given.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -19647,7 +19647,7 @@
       "signature": "type PreferencePersistence",
       "text": "How long a preference is meant to live: \"persist\" outlives the tab, \"session\" does not. Spelled on the definition because it is a property of the preference, not of the panel that happens to render it; a store may still override it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -19656,7 +19656,7 @@
       "signature": "type PreferencePolicy",
       "text": "The policy a store applies to its definition.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "persistence",
@@ -19676,7 +19676,7 @@
       "signature": "type PreferencePolicyOptions",
       "text": "What a store may be told, overriding what the definition says.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "persistence?",
@@ -19696,7 +19696,7 @@
       "signature": "type PreferenceResolution<T>",
       "text": "What a preference resolves to, and why. repair is the answer to \"what happens to a stored value that no longer validates\": true means the text was there and was rejected, so the store may remove it. It is separate from stored === \"invalid\" so a policy can keep the distinction — a caller reading an old payload once may want to keep it for a migration tool, while a UI wants it gone.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "value",
@@ -19786,7 +19786,7 @@
       "signature": "type PreferenceStatus<T>",
       "text": "What the store currently holds and where it came from. \"memory\" is a value that is in effect but not in storage: the preference is session-only, or its write was refused.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "value",
@@ -19856,7 +19856,7 @@
       "signature": "type PreferenceStore<T>",
       "text": "One preference attached to one key.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -19896,7 +19896,7 @@
       "signature": "type PreferenceStoreOptions<T>",
       "text": "What a preference store is configured with.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "definition",
@@ -19926,7 +19926,7 @@
       "signature": "type PreferenceWrite",
       "text": "What a set did. \"session\" and \"unavailable\" both mean the value is in effect but not stored; the difference is that a session-only preference meant it. \"unserializable\" means the codec refused the value and nothing changed, which is why it is the one answer a caller must not ignore.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -20881,7 +20881,7 @@
         {
           "name": "idSeed?",
           "type": "string",
-          "text": "The adapter's stable id seed, used when `id` is absent (SSR parity)."
+          "text": "The adapter's stable id seed, used when `id` is absent, so SSR ids match."
         }
       ]
     },
@@ -20926,7 +20926,7 @@
         {
           "name": "focusRequest",
           "type": "number",
-          "text": "Bumped when a gesture would have focused the field. The adapter performs the focus; the kernel has no element (plan W1-11)."
+          "text": "Bumped when a gesture would have focused the field. The adapter performs the focus; the kernel has no element."
         }
       ]
     },
@@ -21287,7 +21287,7 @@
       "name": "PrimitiveButtonGroupState",
       "layer": "kernel",
       "signature": "type PrimitiveButtonGroupState",
-      "text": "The render-prop snapshot. A group has no machine, so the shared PrimitiveState fields are their empty values and the group's own facts sit beside them — exactly the shape the React wrapper published before the migration.",
+      "text": "The render-prop snapshot. A group has no machine, so the shared PrimitiveState fields are their empty values and the group's own facts sit beside them.",
       "type": true,
       "experimental": false,
       "members": [
@@ -21917,7 +21917,7 @@
         {
           "name": "checked",
           "type": "() => boolean",
-          "text": "The view-based component's names."
+          "text": "Aliases of `getChecked` and `getIndeterminate`."
         },
         {
           "name": "indeterminate",
@@ -22245,7 +22245,7 @@
         {
           "name": "isOpen",
           "type": "() => boolean",
-          "text": "The view-based component's name for the same read."
+          "text": "The same read as `open`, as a method."
         },
         {
           "name": "toggle",
@@ -22338,7 +22338,7 @@
       "name": "PrimitiveCollapsibleVariant",
       "layer": "kernel",
       "signature": "type PrimitiveCollapsibleVariant",
-      "text": "The presentation variants the reference authors.",
+      "text": "The presentation variants the stylesheet defines.",
       "type": true,
       "experimental": false,
       "members": []
@@ -22458,7 +22458,7 @@
         {
           "name": "parts?",
           "type": "boolean",
-          "text": "Composed mode: the host places the part components, so the primitive describes the reference's inline structure with no trigger and no panel. Left false, the trigger row and the portalled panel are the shape."
+          "text": "Composed mode: the host places the part components, so the primitive describes the inline structure with no trigger and no panel. Left false, the trigger row and the portalled panel are the shape."
         },
         {
           "name": "onChange?",
@@ -23085,7 +23085,7 @@
         {
           "name": "idSeed?",
           "type": "string",
-          "text": "The adapter's stable id seed, used when `id` is absent (SSR parity)."
+          "text": "The adapter's stable id seed, used when `id` is absent, so SSR ids match."
         }
       ]
     },
@@ -23125,7 +23125,7 @@
         {
           "name": "focusRequest",
           "type": "number",
-          "text": "Bumped when a gesture would have focused the field. The adapter performs the focus; the kernel has no element (plan W1-11)."
+          "text": "Bumped when a gesture would have focused the field. The adapter performs the focus; the kernel has no element."
         }
       ]
     },
@@ -24088,7 +24088,7 @@
         {
           "name": "panelId",
           "type": "string",
-          "text": "The panel's id, generated once so a reference survives every render."
+          "text": "The panel's id, generated once so an id reference survives every render."
         }
       ]
     },
@@ -25435,7 +25435,7 @@
         {
           "name": "valid?",
           "type": "boolean",
-          "text": "The value is known-good: the reference's data-valid state. Invalid wins when both are set."
+          "text": "The value is known-good: the `data-valid` state. Invalid wins when both are set."
         },
         {
           "name": "name?",
@@ -26789,7 +26789,7 @@
       "name": "PrimitiveMenuItem",
       "layer": "kernel",
       "signature": "type PrimitiveMenuItem",
-      "text": "One entry of a menu. The shape `components/menu.ts` ships.",
+      "text": "One entry of a menu.",
       "type": true,
       "experimental": false,
       "members": [
@@ -28729,7 +28729,7 @@
       "name": "PrimitiveRadioItem",
       "layer": "kernel",
       "signature": "type PrimitiveRadioItem",
-      "text": "One radio in the group: the legacy component's item, structurally.",
+      "text": "One radio in the group.",
       "type": true,
       "experimental": false,
       "members": [
@@ -31469,7 +31469,7 @@
       "name": "PrimitiveSpinnerSize",
       "layer": "kernel",
       "signature": "type PrimitiveSpinnerSize",
-      "text": "The three sizes the ported stylesheet has rules for.",
+      "text": "The three sizes the stylesheet has rules for.",
       "type": true,
       "experimental": false,
       "members": []
@@ -31599,7 +31599,7 @@
         {
           "name": "checked",
           "type": "() => boolean",
-          "text": "The view-based component's name for `getChecked`."
+          "text": "Same as `getChecked`."
         }
       ]
     },
@@ -31906,7 +31906,7 @@
       "name": "PrimitiveTabsDirection",
       "layer": "kernel",
       "signature": "type PrimitiveTabsDirection",
-      "text": "Which way the selected tab moved, the reference's activation direction.",
+      "text": "Which way the selected tab moved, the tablist's activation direction.",
       "type": true,
       "experimental": false,
       "members": []
@@ -31937,7 +31937,7 @@
         {
           "name": "icon?",
           "type": "readonly Child[]",
-          "text": "Decorative content before the label, in the reference's tab-icon slot."
+          "text": "Decorative content before the label, in the tab-icon slot."
         },
         {
           "name": "content?",
@@ -32007,7 +32007,7 @@
         {
           "name": "indicator?",
           "type": "boolean",
-          "text": "Publishes the `indicator` part: a decoration inside the tablist that the adapter measures and places over the selected tab. Off by default because a host opts into the reference's extra element."
+          "text": "Publishes the `indicator` part: a decoration inside the tablist that the adapter measures and places over the selected tab. Off by default because a the extra element is opt-in."
         },
         {
           "name": "directionForKey?",
@@ -32300,7 +32300,7 @@
         {
           "name": "value",
           "type": "() => TimeValue | undefined",
-          "text": "The time the fields currently spell, or undefined while either field is invalid. Reads the fields, not the last committed value — the view-based component's contract."
+          "text": "The time the fields currently spell, or undefined while either field is invalid. Reads the fields, not the last committed value."
         },
         {
           "name": "commit",
@@ -34481,7 +34481,7 @@
       "signature": "type RangeAnchor",
       "text": "Where a Shift range starts, and what it adds to.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -34501,7 +34501,7 @@
       "signature": "type RangeOptions",
       "text": "What `rangeSelection` may be told about the range it builds.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "additive?",
@@ -34530,7 +34530,7 @@
       "signature": "type ReadFocusOptions",
       "text": "What `readFocusCandidates` may be told about the subtree it reads.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "visible?",
@@ -34559,7 +34559,7 @@
       "signature": "type ReconciledSelection",
       "text": "The selection after a list change, and what the change did to it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "selected",
@@ -34589,7 +34589,7 @@
       "signature": "type ReconcileOptions",
       "text": "What `reconcileSelection` may be told about the change.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "outside?",
@@ -34646,9 +34646,9 @@
       "name": "RelativeDirection",
       "layer": "date",
       "signature": "type RelativeDirection",
-      "text": "Which side of the reference day a date falls on, as a sign.",
+      "text": "Which side of the anchor day a date falls on, as a sign.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -34657,7 +34657,7 @@
       "signature": "type RelativeFormatter",
       "text": "Turns a step into text: what a host's catalogue, or {@link englishRelative}, does.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -34666,12 +34666,12 @@
       "signature": "type RelativeStep",
       "text": "How far one day is from another, as a value a renderer can label.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "days",
           "type": "number",
-          "text": "Whole calendar days from the reference to the date; negative when earlier."
+          "text": "Whole calendar days from the anchor day to the date; negative when earlier."
         },
         {
           "name": "value",
@@ -34696,7 +34696,7 @@
       "signature": "type RelativeUnit",
       "text": "The units a relative label uses. Days cover the first week, then weeks, then months and years; a duration in minutes or seconds is a different question and a different module.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -34998,7 +34998,7 @@
       "signature": "type ResolvedColorScheme",
       "text": "What actually paints.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -35067,7 +35067,7 @@
       "signature": "type RestoreDecision",
       "text": "Where a restore should put focus.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -35076,7 +35076,7 @@
       "signature": "type RestoreInputs",
       "text": "What `restoreTarget` may be told about the page now.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "available",
@@ -35281,7 +35281,7 @@
       "signature": "type RovingItem",
       "text": "A part of a roving group, as the stop and the arrows see it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -35320,7 +35320,7 @@
       "signature": "type RovingTargetOptions",
       "text": "What `rovingTarget` may be told about the ends of the group.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "loop?",
@@ -36128,7 +36128,7 @@
       "signature": "type Selection",
       "text": "What a list holds as chosen, plus the row a range grows from. The anchor is not \"the first chosen row\": a shift-press after a toggle extends from the row the press landed on, which may not be chosen at all.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "ids",
@@ -36213,7 +36213,7 @@
       "signature": "type SelectionMode",
       "text": "Whether a press replaces the selection or adds to it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -36222,7 +36222,7 @@
       "signature": "type SelectionRect",
       "text": "A box, in the same coordinate space as every other box it is compared with.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "left",
@@ -36323,7 +36323,7 @@
       "name": "SheetDetent",
       "layer": "popups",
       "signature": "type SheetDetent",
-      "text": "A place a sheet can rest. A number up to 1 is a fraction of the space along the sheet's axis, a number above 1 is px, and `\"content\"` is the sheet's own measured size. Fractions are the unit that survives a rotation and a keyboard change; px is the unit a designer writes for a fixed panel; content is the unit a sheet that fits its list needs. The reference kit also accepts `\"…rem\"`, `\"…px\"` and `\"…%\"` strings; those are three spellings of numbers this resolver already takes, and a string parser is a second place for a typo to become a snap point.",
+      "text": "A place a sheet can rest. A number up to 1 is a fraction of the space along the sheet's axis, a number above 1 is px, and `\"content\"` is the sheet's own measured size. Fractions are the unit that survives a rotation and a keyboard change; px is the unit a designer writes for a fixed panel; content is the unit a sheet that fits its list needs. Strings such as `\"…rem\"`, `\"…px\"` and `\"…%\"` are not accepted: they are three spellings of numbers this resolver already takes, and a string parser is a second place for a typo to become a snap point.",
       "type": true,
       "experimental": false,
       "members": []
@@ -37222,7 +37222,7 @@
       "name": "SortableEngineApi",
       "layer": "kernel",
       "signature": "type SortableEngineApi",
-      "text": "The imperative surface an adapter exposes, mirroring the old component's.",
+      "text": "The imperative surface an adapter exposes.",
       "type": true,
       "experimental": false,
       "members": [
@@ -37539,7 +37539,7 @@
       "signature": "type StickInput",
       "text": "What the log does next.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "state",
@@ -37574,7 +37574,7 @@
       "signature": "type StickState",
       "text": "Where a log stands.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "following",
@@ -37649,7 +37649,7 @@
       "signature": "type StorageBackend",
       "text": "Where strings are kept. read answers null for a missing key and for a backend that refuses to be read: from above, a storage that cannot be read holds nothing, and a throw during a render is worse than a default.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "read",
@@ -37674,7 +37674,7 @@
       "signature": "type StoredEnvelope",
       "text": "What one key holds, as it is written.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "version",
@@ -37699,7 +37699,7 @@
       "signature": "type StoredState",
       "text": "What the stored text turned out to be: nothing, a value, or a payload this build cannot read.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -37708,7 +37708,7 @@
       "signature": "type StoreReadReason",
       "text": "Why a stored payload was not used. The envelope's reasons, plus the two the store adds: the chain could not cross a version boundary, and the schema refused what the chain produced.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -37717,7 +37717,7 @@
       "signature": "type StoreWrite",
       "text": "What a write did. \"unserializable\" is this domain's own refusal: the value is outside JSON (a cycle, a BigInt), so there is no payload to keep.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -37726,7 +37726,7 @@
       "signature": "type StringStorage",
       "text": "The part of Web Storage a backend needs. localStorage, sessionStorage and a Map wrapper in a test all fit it as they are.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "getItem",
@@ -38023,7 +38023,7 @@
       "signature": "type SystemColorScheme",
       "text": "What the system prefers, or \"unknown\" when the host could not ask — the server, the first render, a browser without prefers-color-scheme.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -38052,7 +38052,7 @@
         {
           "name": "icon?",
           "type": "readonly Child[]",
-          "text": "Decorative content before the label, in the reference's tab-icon slot."
+          "text": "Decorative content before the label, in the tab-icon slot."
         },
         {
           "name": "content?",
@@ -38315,7 +38315,7 @@
       "name": "TabsDirection",
       "layer": "kernel",
       "signature": "type TabsDirection",
-      "text": "Which way the selected tab moved, the reference's activation direction.",
+      "text": "Which way the selected tab moved.",
       "type": true,
       "experimental": false,
       "members": []
@@ -38649,7 +38649,7 @@
       "signature": "type TextOf<T>",
       "text": "The text a row is matched by: its label, or its label plus whatever else the host wants searched, like a keyword or a path. Several pieces are scored separately, so a \"starts with\" rank stays meaningful for each one.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -38667,7 +38667,7 @@
       "signature": "type TextSpan",
       "text": "A half-open span of the field's value.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "start",
@@ -38687,7 +38687,7 @@
       "signature": "type TextToken",
       "text": "One token and the text it holds.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "id",
@@ -38712,7 +38712,7 @@
       "signature": "type TextTokenKind",
       "text": "What a token is, as far as a word or line boundary cares.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -39088,7 +39088,7 @@
         {
           "name": "collapsible?",
           "type": "boolean",
-          "text": "In single mode, whether the open item may be closed again. A disclosure that can always be closed lets a keyboard user collapse the only panel and lose the state they came for, which is why the reference's accordion exposes it."
+          "text": "In single mode, whether the open item may be closed again. A disclosure that can always be closed lets a keyboard user collapse the only panel and lose the state they came for, which is why the option exists."
         }
       ]
     },
@@ -39186,7 +39186,7 @@
       "signature": "type TokenSpan",
       "text": "A token's half-open span `[start, end)` in the field's value.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "id",
@@ -39534,7 +39534,7 @@
       "signature": "type TrapDecision",
       "text": "What `trapTab` decides, including the case with no stops inside.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -39543,7 +39543,7 @@
       "signature": "type TrapTab",
       "text": "What a Tab press inside a trap should do.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -39707,7 +39707,7 @@
       "signature": "type TreeCheck",
       "text": "A node's checkbox. `\"mixed\"` is not a third value the host stores — it is what the tree computes when only some of a branch's checkable leaves are checked, and the value it stands for is \"partly\".",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -39810,7 +39810,7 @@
       "signature": "type TreeCheckOptions",
       "text": "How to decide which nodes can be checked. The default is the collection's inherited disabled flag.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "checkable?",
@@ -39825,7 +39825,7 @@
       "signature": "type TreeCollection<Node>",
       "text": "A tree's structure, from its top-level nodes. Every lookup is a map read; the nodes keep the order they were declared in, parents before children.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "nodes",
@@ -39875,7 +39875,7 @@
       "signature": "type TreeCollectionRow<Node>",
       "text": "A row of the tree as it is drawn: which node, at what depth, and the three facts a renderer and a keyboard need to decide about it. Named after the collection rather than `TreeRow` because tree.ts already publishes its `flattenTree` rows under that name from the package root, and one name cannot be two types; when the component moves onto `treeRows` the two are one type and the name goes back.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "node",
@@ -39925,7 +39925,7 @@
       "signature": "type TreeData",
       "text": "Tree data with nothing attached: the shape to use when identity is all a row needs.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "id",
@@ -39999,7 +39999,7 @@
       "signature": "type TreeIntent",
       "text": "What a key asks a tree to do: move the cursor, open or close the row it is on, or activate it. A tree's Left and Right are not a flat list's: Right opens a closed branch and then enters it, and Left closes an open one and then climbs out, so the two decisions have to be answered together rather than as one step.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -40052,7 +40052,7 @@
       "signature": "type TreeMove",
       "text": "The structural moves a tree owes: one row at a time, or straight to a relative. \"next\" and \"previous\" walk the drawn rows, which is how a tree crosses a sibling boundary without knowing about siblings at all.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -40124,7 +40124,7 @@
       "signature": "type TreeNode<Node>",
       "text": "One node of tree data. The caller's own node shape extends this one: its `children` are its own type, so a row hands back the object that was passed in rather than a copy that loses the host's fields.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "id",
@@ -40299,7 +40299,7 @@
       "signature": "type TreeWindowInput",
       "text": "What a tree window is computed from. The row size is a number or a per-row estimate, which is what `listWindow` takes: the size cache belongs to the virtual list that measured it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "scroll",
@@ -40379,7 +40379,7 @@
       "signature": "type TypeaheadRow",
       "text": "A row as type-ahead sees it: the id it navigates to, whether it can be reached, and the text a person types at.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "label?",
@@ -40404,7 +40404,7 @@
       "signature": "type TypeaheadStep",
       "text": "What one keystroke did to the buffer and the highlight. `claimed` is the decision a component needs: a printable key that moved nothing belongs to the widget around the list (a combobox's own typing), so the list must not consume it.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "buffer",
@@ -40523,7 +40523,7 @@
       "signature": "type VersionedRead<T>",
       "text": "What a read found. The source says where the value came from; the reason says why the stored payload was not it, when it was not.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "value",
@@ -40548,7 +40548,7 @@
       "signature": "type VersionedSetOptions",
       "text": "What one write may override.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "ttl?",
@@ -40563,7 +40563,7 @@
       "signature": "type VersionedStore<T>",
       "text": "A value kept under a namespaced key, with a version, a migration chain and an expiry.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -40603,7 +40603,7 @@
       "signature": "type VersionedStoreOptions<T>",
       "text": "What a versioned store is configured with.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "key",
@@ -41270,7 +41270,7 @@
       "signature": "type WeekNumber",
       "text": "A week number and the year it belongs to.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "year",
@@ -41290,7 +41290,7 @@
       "signature": "type WeekPolicy",
       "text": "How a week is laid out and numbered: which weekday is the first column, and how many of the year's days week 1 must contain.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "firstDay",
@@ -41310,7 +41310,7 @@
       "signature": "type WeekPolicyOptions",
       "text": "Input for {@link weekPolicy}: the first column, and optionally the week-1 rule.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": [
         {
           "name": "firstDay",
@@ -41360,7 +41360,7 @@
       "signature": "type WriteFailure",
       "text": "Why a write did not happen. \"quota\" is a storage that is full, or a cookie past the browser's per-cookie ceiling; \"unavailable\" is a storage that will not take writes at all — a read-only area, a sandboxed frame, a privacy mode.",
       "type": true,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {

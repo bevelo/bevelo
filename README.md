@@ -7,154 +7,150 @@
 </p>
 
 <p align="center">
-  <strong>A cross-framework headless UI kit and interaction engine suite built on one pure primitive kernel.</strong>
+  <strong>Headless UI components and interaction engines, defined once and rendered in five frameworks.</strong>
 </p>
 
 <p align="center">
-  React 19 · Vue 3 · SolidJS · Svelte 5 · Web Components · TypeScript · MIT License
+  React 19 · Vue 3 · SolidJS · Svelte 5 · Web Components · TypeScript
 </p>
 
 ---
 
-**Bevelo** (`@bevelo/*`) separates component state machines, accessibility contracts, and DOM interactions from rendering frameworks. You author or consume a component once via `definePrimitive` + `PropSchema` + `bindPart`, and ship thin, idiomatic wrappers across **React 19**, **Vue 3**, **SolidJS**, **Svelte 5**, and **Web Components**, backed by standalone engines for motion, drag-and-drop, virtualization, canvas editing, civil dates, and scoped shortcuts.
+Bevelo (`@bevelo/*`) keeps each component's state, keyboard behavior, ARIA and DOM wiring in a framework-free core, and renders it through thin adapters. The same 85 components ship for React, Vue, Solid, Svelte and as custom elements, unstyled, with optional tokens and a base stylesheet keyed off data attributes.
 
-## Why Bevelo
+Bevelo is based on [UI SDK](https://github.com/vercel-labs/ui) and builds on its ideas; see [Origin and license](#origin-and-license).
 
-- **One Headless Kernel, Five Frameworks**: Full 85-component export parity across `@bevelo/react`, `@bevelo/vue`, `@bevelo/solid`, `@bevelo/svelte`, and `@bevelo/web`, plus composable `-parts` surfaces and strict custom elements.
-- **Zero-Allocation Hot Paths & Document Isolation**: Unified `DocumentRuntime` (read/compute/write frame batching, cached rects, reduced-motion signals), per-document layer stacks/focus traps/inert management, Shadow DOM traversal, and tree-shakeable subpaths.
-- **Standalone Production Engines**:
-  - `@bevelo/motion`: Closed-form springs, FLIP layout scenes, WAAPI/View Transitions, presence, gesture recognition, and timelines.
-  - `@bevelo/dnd`: Pure collision geometry, multi-container sorting, auto-scroll, pointer/keyboard sensors, and `@dnd-kit` compatibility shims.
-  - `@bevelo/virtual`: Fenwick-tree variable height indexing, anchored scrolling, bidirectional lists, and 2D grids.
-  - `@bevelo/canvas`: Spatial-indexed scene graph (`memory` / `structure`), orthogonal/curved obstacle-avoiding connectors, CRDT ordering keys, dirty-rect rendering, and CJK text layout.
-- **Agent-Ready & Strictly Verified**: Built-in decoupled `snapshot` / `act` / `observe` hooks (`/agent` subpath), 367 SSR & WCAG accessibility checks, Chrome DevTools real-layout gates, Playwright E2E coverage, and gzipped subpath size budgets.
+> **Status:** 0.1.0, pre-release. Modules are tagged `@stable` or `@experimental` (see [Stability](#stability)); during 0.x a breaking change to a stable module ships in a minor release with a changelog entry.
 
 ## Packages
 
-All 19 library packages live under the `@bevelo/*` npm scope with strict unidirectional dependency tiers (`0 -> 5`) and explicit `@stable` / `@experimental` stability tags:
+| Package | What it is | Stability |
+| --- | --- | --- |
+| [`@bevelo/core`](./packages/core) | Kernel (`definePrimitive`, `PropSchema`, signals, `bindPart`) and the 85 component state machines | stable; agent surface experimental |
+| [`@bevelo/react`](./packages/react) | React 19 components with compound parts | stable; `/parts` experimental |
+| [`@bevelo/vue`](./packages/vue) | Vue 3 components with `v-model`, typed emits and slots | stable; `/parts` experimental |
+| [`@bevelo/solid`](./packages/solid) | SolidJS components | stable; `/parts` experimental |
+| [`@bevelo/svelte`](./packages/svelte) | Svelte 5 components with typed props and `bind:` | stable |
+| [`@bevelo/web`](./packages/web) | Custom elements (`<bevelo-*>`), form-associated controls, typed events | stable |
+| [`@bevelo/styles`](./packages/styles) | Design tokens and an optional base layer (`@layer bevelo`) | stable |
+| [`@bevelo/runtime`](./packages/runtime) | Frame scheduler, measurement cache, environment signals | stable |
+| [`@bevelo/dom`](./packages/dom) | The kit's DOM layer: layers, dismissal, focus, inert, portals | experimental |
+| [`@bevelo/virtual`](./packages/virtual) | Variable-size virtual lists and grids with scroll anchoring | stable |
+| [`@bevelo/dnd`](./packages/dnd) | Drag-and-drop geometry, sensors, collision and sorting | stable pure layer; live controller experimental |
+| [`@bevelo/motion`](./packages/motion) | Springs, keyframes, easing; layout animation and gestures | stable pure layer; live layer experimental |
+| [`@bevelo/canvas`](./packages/canvas) | Canvas editing engine: camera, culling, hit testing, connectors | experimental |
+| [`@bevelo/date`](./packages/date) | Integer civil dates, calendar grids, Intl formatting | stable |
+| [`@bevelo/date-fns`](./packages/date-fns) | `date-fns` token formatting and parsing for `@bevelo/date` | experimental |
+| [`@bevelo/shortcuts`](./packages/shortcuts) | Layer-aware keyboard shortcuts | experimental |
+| [`@bevelo/icons`](./packages/icons) | Icons as framework-free path data | stable |
+| [`@bevelo/testing`](./packages/testing) | `mount`, `checkAria`, `checkPattern`, `checkDirection`, `checkServer` | stable |
 
-| Package | Version | Tier | Description |
-| --- | --- | --- | --- |
-| [`@bevelo/core`](./packages/core) | `0.1.0` | 2 | Signals, `PropSchema` primitives, `bindPart` kernel, headless component machines |
-| [`@bevelo/runtime`](./packages/runtime) | `0.1.0` | 0 | Per-document frame scheduler, measurement cache, environment signals, pointer tracking |
-| [`@bevelo/dom`](./packages/dom) | `0.1.0` | 1 | Layer stack, dismissal arbitration, focus trap, inert manager, roving focus, live announcer |
-| [`@bevelo/react`](./packages/react) | `0.1.0` | 4 | React 19 adapter (headless, compound parts, `Stage` motion) |
-| [`@bevelo/vue`](./packages/vue) | `0.1.0` | 4 | Vue 3 adapter (components, `usePrimitive`, `Teleport` layers, SSR support) |
-| [`@bevelo/solid`](./packages/solid) | `0.1.0` | 4 | SolidJS adapter (fine-grained signal parts, controllers, SSR support) |
-| [`@bevelo/svelte`](./packages/svelte) | `0.1.0` | 4 | Svelte 5 runes adapter (`use:bindPartAction`, `use:portal`, SSR support) |
-| [`@bevelo/web`](./packages/web) | `0.1.0` | 3 | Web Components (`defineStrictElement`, attribute/property codecs, LIS DOM renderer) |
-| [`@bevelo/motion`](./packages/motion) | `0.1.0` | 1 | Clocked animation engine, springs, FLIP layout scenes, View Transitions, gestures |
-| [`@bevelo/dnd`](./packages/dnd) | `0.1.0` | 1 | Drag-and-drop geometry, sensors, modifiers, multi-container and sortable engines |
-| [`@bevelo/virtual`](./packages/virtual) | `0.1.0` | 1 | Virtualized 1D lists, sticky headers, and 2D grids with Fenwick size trees |
-| [`@bevelo/canvas`](./packages/canvas) | `0.1.0` | 3 | Interactive whiteboard/canvas engine, spatial hash, connectors, tools, text & export |
-| [`@bevelo/date`](./packages/date) | `0.1.0` | 0 | Integer civil dates, calendar grids, ranges, Intl formatting, timezone helpers |
-| [`@bevelo/date-fns`](./packages/date-fns) | `0.1.0` | 1 | `date-fns` token formatting/parsing bridge for `@bevelo/date` |
-| [`@bevelo/shortcuts`](./packages/shortcuts) | `0.1.0` | 3 | Layer-aware scoped keyboard shortcuts with platform chords and `aria-keyshortcuts` |
-| [`@bevelo/styles`](./packages/styles) | `0.1.0` | 0 | Design tokens (`light-dark()`) and attribute-keyed base CSS layer (`@layer ui-kit`) |
-| [`@bevelo/icons`](./packages/icons) | `0.1.0` | 0 | Framework-free geometric icon descriptions |
-| [`@bevelo/testing`](./packages/testing) | `0.1.0` | 3 | Contract test helpers (`mount`, `checkAria`, `checkPattern`, `checkDirection`, `checkServer`) |
+The engines (`virtual`, `dnd`, `motion`, `canvas`, `date`) have no dependency on the component kernel and can be used on their own.
 
-Workspace apps & examples:
-- [`@bevelo/examples`](./examples): Cross-framework example registry (367 examples)
-- [`apps/playground`](./apps/playground): Interactive fixture workbench
-- [`apps/docs`](./apps/docs): TanStack Start + Fumadocs documentation site
-
-## Installation
-
-Install `@bevelo/core`, your framework adapter, and optionally `@bevelo/styles`:
+## Install
 
 ```sh
-# React 19
-pnpm add @bevelo/core @bevelo/react @bevelo/styles
-
-# Vue 3
-pnpm add @bevelo/core @bevelo/vue @bevelo/styles
-
-# SolidJS
-pnpm add @bevelo/core @bevelo/solid @bevelo/styles
-
-# Svelte 5
-pnpm add @bevelo/core @bevelo/svelte @bevelo/styles
-
-# Web Components
-pnpm add @bevelo/core @bevelo/web @bevelo/styles
+pnpm add @bevelo/react @bevelo/styles   # or @bevelo/vue, @bevelo/solid, @bevelo/svelte, @bevelo/web
 ```
 
-## Quick Start
+Each adapter depends on `@bevelo/core`. `@bevelo/styles` is optional.
 
-Import tree-shakeable component subpaths (recommended) or from the package root:
+## Usage
+
+React:
 
 ```tsx
 import "@bevelo/styles/tokens.css";
 import "@bevelo/styles/base.css";
-import { Button } from "@bevelo/react/button";
-import { Dialog } from "@bevelo/react/dialog";
+import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@bevelo/react";
 
-export function Example() {
+export function Share() {
   return (
-    <Dialog label="Preferences">
-      <Button variant="primary" label="Save changes" />
+    <Dialog>
+      <DialogTrigger>Share</DialogTrigger>
+      <DialogBackdrop />
+      <DialogContent>
+        <DialogTitle>Share link</DialogTitle>
+        <DialogClose>Done</DialogClose>
+      </DialogContent>
     </Dialog>
   );
 }
 ```
 
-### Primitive Authoring (`@bevelo/core`)
+Vue:
 
-Primitives declare typed options with `PropSchema`, reactive `state`, optional `live` attributes for zero-rerender DOM updates, `selects` per slot for fine-grained adapter updates, and shared `slot.bind` hooks:
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { Switch } from "@bevelo/vue";
+const checked = ref(false);
+</script>
 
-```ts
-import { definePrimitive } from "@bevelo/core";
-
-export const badgePrimitive = definePrimitive({
-  name: "badge",
-  options: {
-    label: "string",
-    tone: "string",
-  },
-  defaults: {
-    label: "",
-    tone: "neutral",
-  },
-  state: (options) => ({ label: options.label ?? "", tone: options.tone ?? "neutral" }),
-  slots: (state) => ({
-    root: {
-      tag: "span",
-      attrs: () => ({ "data-tone": state.tone }),
-    },
-  }),
-});
+<template>
+  <Switch label="Send usage data" v-model="checked" />
+</template>
 ```
 
-## Origin & Acknowledgments
+Svelte:
 
-Bevelo evolved from and is inspired by **UI SDK (`ui-sdk`)** (`definePrimitive` kernel, description renderers, framework example architecture, and token/attribute design). Building on that foundation, Bevelo re-architected the runtime and engine stack for standalone open-source production use:
+```svelte
+<script lang="ts">
+  import { Switch } from "@bevelo/svelte";
+  let checked = $state(false);
+</script>
 
-- Renamed and scoped all 18 packages under `@bevelo/*` (`0.1.0`) with `publishConfig` ESM + `.d.ts` distributions so they publish cleanly to npm without colliding with upstream scopes.
-- Unified `@bevelo/runtime` (`DocumentRuntime`) and multi-document `@bevelo/dom` layer/focus/inert/announcer coordination with Shadow DOM traversal and reduced-motion fast paths.
-- Hardened `@bevelo/virtual`, `@bevelo/dnd`, `@bevelo/motion`, and `@bevelo/canvas` (spatial hash indexing, incremental connector routing, dirty-rect alignment, CJK text wrapping, and FLIP counter-scale/nested ancestor corrections).
-- Decoupled optional `/agent` introspection hooks from core component subpaths to minimize consumer bundle sizes.
-- Closed all component parity gaps across React, Vue, Solid, Svelte, and Web Components, including fixing `StrictElement` prototype property shadowing on native DOM elements.
+<Switch label="Send usage data" bind:checked />
+```
 
-## Development & Verification
+Web Components:
+
+```html
+<script type="module">
+  import "@bevelo/web/elements/switch";
+</script>
+<form>
+  <bevelo-switch name="usage" label="Send usage data"></bevelo-switch>
+</form>
+```
+
+## Styling
+
+Components render no classes. They emit `data-part` and state attributes (`data-state`, `data-disabled`, …), so a theme is a token override and a variant is one selector. `@bevelo/styles` provides tokens (using `light-dark()`) and a base stylesheet in `@layer bevelo`, which your own styles override without specificity fights.
+
+## Stability
+
+- `@stable`: covered by the changelog. During 0.x a breaking change ships in a minor release; from 1.0 it follows semver.
+- `@experimental`: may change in any release.
+
+The tag sits in each module's header and `pnpm check:stability` enforces it.
+
+## Development
 
 ```sh
-pnpm install                  # install workspace dependencies
-pnpm typecheck                # typecheck all 20 packages and apps
-pnpm build:packages           # build all 16 TS packages to dist/ (ESM + .d.ts) and validate publishConfig.exports
-pnpm test                     # run unit test suites (use --concurrency-limit 1 on loaded machines)
-pnpm coverage                 # enforce per-package V8 coverage + Chromium browser tests
-pnpm test:e2e                 # build apps and run Playwright E2E tests (docs, playground, docs-app)
-pnpm verify                   # run the full CI verification pipeline
+pnpm install
+pnpm typecheck        # every package and app
+pnpm test             # unit tests
+pnpm build:packages   # build every package to dist/
+pnpm docs             # docs site (apps/docs)
+pnpm playground       # fixture workbench (apps/playground)
+pnpm verify           # the full CI chain
 ```
 
-Further documentation:
-- [ARCHITECTURE.md](./ARCHITECTURE.md)
-- [COMPONENT-GUIDE.md](./COMPONENT-GUIDE.md)
-- [CONVENTIONS.md](./CONVENTIONS.md)
-- [docs/FOUNDATIONS.md](./docs/FOUNDATIONS.md)
-- [docs/MOTION-DND-ARCHITECTURE.md](./docs/MOTION-DND-ARCHITECTURE.md)
+See [CONTRIBUTING.md](./CONTRIBUTING.md), [CONVENTIONS.md](./CONVENTIONS.md) and [ARCHITECTURE.md](./ARCHITECTURE.md).
 
-## License
+## Origin and license
 
-[MIT](./LICENSE)
+Bevelo is based on **[UI SDK](https://github.com/vercel-labs/ui)** (Copyright 2026 Vercel, Inc., Apache License 2.0). It keeps UI SDK's core idea, a framework-free core that declares each component once and thin renderers per framework, and builds on it with:
+
+- an independent implementation of the kernel and all library packages, licensed MIT;
+- standalone engines for motion, drag and drop, virtualization, canvas editing, dates and shortcuts;
+- a per-document runtime for layers, focus, inert regions and measurement;
+- idiomatic adapters: compound components in React, `v-model` in Vue, `bind:` in Svelte, form-associated custom elements.
+
+Licensing:
+
+- `packages/` and everything outside the two directories below: [MIT](./LICENSE).
+- `apps/docs` and `examples`: these contain material adapted from UI SDK and are licensed under the Apache License 2.0 ([apps/docs/LICENSE](./apps/docs/LICENSE), [examples/LICENSE](./examples/LICENSE)). Each adapted file says so in its header.
+
+The full UI SDK license is in [LICENSES/UI-SDK-Apache-2.0.txt](./LICENSES/UI-SDK-Apache-2.0.txt), and [NOTICE](./NOTICE) describes what was taken and what changed. UI SDK and Vercel are names of their respective owners; their use here describes the origin of this work and does not imply endorsement.
