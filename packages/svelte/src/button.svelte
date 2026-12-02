@@ -40,6 +40,6 @@
 
 {#if root}
   <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
-    {#if content}<svelte:element this={content.tag} {...partProps(content)}>{#if snippet}{@render snippet()}{/if}</svelte:element>{/if}{#if description}{#each description as child}<Describe node={child} />{/each}{:else if label !== ""}{label}{/if}
+    {#if content}<svelte:element this={content.tag} {...partProps(content)}>{#if snippet}{@render snippet()}{/if}</svelte:element>{/if}{#if !content && snippet && !description}{@render snippet()}{:else if description}{#each description as child}<Describe node={child} />{/each}{:else if label !== ""}{label}{/if}
   </svelte:element>
 {/if}

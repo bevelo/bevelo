@@ -62,6 +62,11 @@ export const Button = defineComponent({
         : props.label === ""
           ? undefined
           : props.label;
+      // `contentSlot: false` is the single-element button: the slot nodes take
+      // the label's place directly inside it.
+      if (contentPart === null) {
+        return renderPart(handle, "root", host, description === undefined && hasSlot ? slotContent : text);
+      }
       return renderPart(handle, "root", host, [contentPart, text]);
     };
   },
