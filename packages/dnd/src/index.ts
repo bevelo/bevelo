@@ -1,13 +1,63 @@
 // Public surface of @bevelo/dnd. Everything a consumer may use is listed here;
-// anything not exported is private to the package. The pure modules (geometry,
-// collision, sensors, sortable, reorder, spatial, modifiers, autoscroll, session,
-// gestures) have no DOM in them; dom.ts and live/ are the parts that touch the
-// document.
+// anything not exported is private to the package. Modules under pure/ have no DOM
+// in them; live/ is the part that touches the document.
 //
 // Stability: the pure layer that decides where things go (geometry, collision,
 // spatial, sensors, modifiers, sortable, reorder, multi-container, transform) is
-// @stable and follows semver. The session, gestures, autoscroll, the DOM binding
-// and the live controller are @experimental and may change in any minor release.
+// @stable and follows semver. The drag state, tree projection, apply helpers,
+// announcements, session, gestures, autoscroll, the DOM helpers and the live
+// controller are @experimental and may change in any minor release.
+
+// dnd.state: the drag as data. One reducer advances it; shifts, the placeholder and
+// the drop result are derived from it. Placements name keys.
+export type {
+  DragConfig,
+  DragInput,
+  DragLayout,
+  DragSource,
+  DragState,
+  DropPolicy,
+  DropResult,
+  DropTarget,
+  GapTarget,
+  Hit,
+  InputKind,
+  ItemTarget,
+  ListZone,
+  Modifiers,
+  Operation,
+  Placeholder,
+  Placement,
+  Proposal,
+  StepDirection,
+  TreeRules,
+  TreeZone,
+  Zone,
+} from "./pure/state";
+export {
+  dragReducer,
+  hitTest,
+  idle,
+  isDragged,
+  noModifiers,
+  operationFor,
+  placeholderOf,
+  resultOf,
+  shiftOf,
+  zoneFlags,
+} from "./pure/state";
+
+// dnd.tree: the parent, next sibling and depth a gap and horizontal travel project to.
+export type { TreeProjection, TreeProjectionSource } from "./pure/tree";
+export { projectTree, subtreeEnd } from "./pure/tree";
+
+// dnd.apply: a drop result applied to app data by key.
+export type { ApplyOptions, TreeApplyOptions } from "./pure/apply";
+export { applyBoardDrop, applyListDrop, applyTreeDrop } from "./pure/apply";
+
+// dnd.a11y: live-region text from two states, and drag handle attributes.
+export type { DragMessages, MessageContext } from "./pure/a11y";
+export { announcement, defaultMessages, handleAttributes, keyboardInstructions } from "./pure/a11y";
 
 export type {
   Edge,
