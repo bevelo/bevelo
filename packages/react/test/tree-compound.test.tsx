@@ -304,7 +304,7 @@ describe("compound Tree", () => {
     const onChange = vi.fn();
     const onSelect = vi.fn();
     const view = render(
-      <Tree items={data} controller={controller} onChange={onChange} onSelect={onSelect}>
+      <Tree controller={controller} onChange={onChange} onSelect={onSelect}>
         <Items items={data} />
       </Tree>,
     );
