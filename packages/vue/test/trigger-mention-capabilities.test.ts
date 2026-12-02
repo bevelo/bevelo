@@ -3,6 +3,7 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { h, nextTick } from "vue";
+import type { VNode } from "vue";
 import type { PrimitiveMentionMenuApi } from "@bevelo/core";
 import {
   TriggerMenu,
@@ -32,7 +33,7 @@ async function type(text: string): Promise<void> {
   await nextTick();
 }
 
-function people(): { [name: string]: unknown } {
+function people(): { default: () => VNode[] } {
   return {
     default: () => [
       h(TriggerMenuInput, { "aria-label": "Message" }),
@@ -43,7 +44,7 @@ function people(): { [name: string]: unknown } {
         h(TriggerMenuEmpty, null, { default: (state: { query: string }) => `Nobody matches ${state.query}` }),
         h(TriggerMenuList, null, {
           default: ({ items }: { items: readonly TriggerMenuDataItem[] }) =>
-            items.map((item) => h(TriggerMenuItem, { key: item.value, value: item.value, label: item.label }, () => item.label)),
+            items.map((item) => h(TriggerMenuItem, { key: item.value, value: item.value, label: item.label ?? item.value }, () => item.label)),
         }),
       ]),
     ],

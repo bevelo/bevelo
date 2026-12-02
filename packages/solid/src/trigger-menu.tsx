@@ -190,7 +190,11 @@ function TriggerMenuButton(props: TriggerMenuProps): JSX.Element {
     // A command chosen from the trigger returns focus there when the panel
     // closes.
     api.markReturnFocus();
-    local.onSelect?.(selected, { arguments: {}, insert: () => {} });
+    // A one-argument handler gets the id alone; React reads the arity the same way.
+    const report = local.onSelect;
+    if (report === undefined) return;
+    if (report.length > 1) report(selected, { arguments: {}, insert: () => {} });
+    else (report as (id: string) => unknown)(selected);
   };
 
   const triggerApi: TriggerMenuInstance = {

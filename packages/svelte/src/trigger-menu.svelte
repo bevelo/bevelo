@@ -61,6 +61,9 @@
   const _uid = $props.id();
   const handle = usePrimitive(triggerMenuPrimitive, () => ({
     ...split.options,
+    // The primitive receives the host's own callback and content options too.
+    onSelect: onSelect === undefined ? undefined : reportSelect,
+    children,
     open: openBound.option(open),
     defaultOpen: open ?? split.options.defaultOpen,
     requestToggle: (request: string) => {
@@ -101,9 +104,16 @@
   );
   const anchor = $derived(split.options.anchor ?? (() => buttonElement ?? undefined));
 
+  // A one-argument handler gets the id alone; React reads the arity the same way.
+  function reportSelect(selected: string): void {
+    if (onSelect === undefined) return;
+    if (onSelect.length > 1) onSelect(selected, { arguments: {}, insert: () => {} });
+    else (onSelect as (id: string) => unknown)(selected);
+  }
+
   function menuSelect(selected: string): void {
     primitive.markReturnFocus();
-    onSelect?.(selected, { arguments: {}, insert: () => {} });
+    reportSelect(selected);
   }
 
   function menuOpenChange(next: boolean, details?: ChangeDetails<string>): void {

@@ -83,7 +83,7 @@
   );
 
   const split = $derived(
-    splitOptions(commandPrimitive, typeof filter === "function" ? { ...rest, filter } : rest),
+    splitOptions(commandPrimitive, { ...rest, filter: typeof filter === "function" ? filter : undefined }),
   );
 
   const openBound = bound(open);
