@@ -78,6 +78,10 @@ export {
   type NavigationMenuProps,
 } from "./navigation-menu.svelte";
 export { default as NumberInput, type NumberInputProps } from "./number-input.svelte";
+export {
+  default as NumberInputScrubArea,
+  type NumberInputScrubAreaProps,
+} from "./number-input-scrub-area.svelte";
 export { default as OtpInput, type OtpInputProps } from "./otp-input.svelte";
 export {
   default as Pagination,

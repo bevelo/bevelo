@@ -1,0 +1,40 @@
+{
+  "capabilities": {
+    "form": {
+      "react": [
+        "form"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": [
+        "controller",
+        "largeStep"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "scrub": {
+      "react": [
+        "NumberInputScrubArea",
+        "NumberInputScrubAreaCursor"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "locale": "shapes only a `format` given as Intl options; every adapter accepts `format` as a function, which an `Intl.NumberFormat` for any locale supplies",
+    "NumberInputGroup": "places the group in hand-built markup; every adapter renders the same group part, and the Vue and Solid parts layers export NumberInputGroupPart",
+    "NumberInputControl": "places the text field in hand-built markup; every adapter renders the same control part",
+    "NumberInputIncrement": "places the step-up button in hand-built markup; every adapter renders the same increment part with the same press and focus behavior",
+    "NumberInputDecrement": "places the step-down button in hand-built markup; every adapter renders the same decrement part with the same press and focus behavior"
+  }
+}

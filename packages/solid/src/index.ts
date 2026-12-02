@@ -68,7 +68,7 @@ export { Meter } from "./meter";
 export type { MeterProps } from "./meter";
 export { NavigationMenu } from "./navigation-menu";
 export type { NavigationMenuProps } from "./navigation-menu";
-export { NumberInput } from "./number-input";
+export { NumberInput, NumberInputScrubArea, createNumberInputController } from "./number-input";
 export type { NumberInputProps } from "./number-input";
 export { OtpInput } from "./otp-input";
 export type { OtpInputProps } from "./otp-input";
