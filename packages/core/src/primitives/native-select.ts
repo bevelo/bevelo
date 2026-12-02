@@ -24,8 +24,7 @@
 // counter instead. The caption's `for` points at whichever id the control got,
 // which is what keeps the two associated in every case.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { labelParts } from "./label-logic";
 import type { NativeSelectOption } from "./native-select-logic";

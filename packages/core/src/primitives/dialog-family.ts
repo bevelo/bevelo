@@ -27,8 +27,7 @@
 // and every request is reported once with its reason — a controlled host hears
 // the request without the primitive writing a value it does not own.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when the first component ships on it.
+// Internal module: not a public subpath.
 
 import type { PrimitiveApiContext, SlotDefinition } from "../primitive";
 import { bindDialogBackdrop } from "../bindings/dialog-behavior";

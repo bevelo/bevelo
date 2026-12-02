@@ -21,7 +21,7 @@
 // cannot report usefully. Rejected alternative: counting a refused leaf as unchecked,
 // which leaves the branch permanently mixed.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { TreeCollection, TreeNode } from "./tree-collection";
 
@@ -29,14 +29,12 @@ import type { TreeCollection, TreeNode } from "./tree-collection";
  * A node's checkbox. `"mixed"` is not a third value the host stores — it is what the
  * tree computes when only some of a branch's checkable leaves are checked, and the
  * value it stands for is "partly".
- * @experimental
  */
 export type TreeCheck = true | false | "mixed";
 
 /**
  * How to decide which nodes can be checked. The default is the collection's inherited
  * disabled flag.
- * @experimental
  */
 export interface TreeCheckOptions {
   /** Whether a leaf can be checked. Asked about leaves only; inherited disabling is in
@@ -111,7 +109,6 @@ function checkedLeaves<Node extends TreeNode<Node>>(
  * checked and mixed nodes would be smaller and would make every binding write
  * `get(id) ?? false`, which is the same number of characters as the entry and one
  * forgetful call site away from a checkbox that reads mixed as unchecked.
- * @experimental
  */
 export function treeChecked<Node extends TreeNode<Node>>(
   collection: TreeCollection<Node>,
@@ -160,7 +157,6 @@ export function treeChecked<Node extends TreeNode<Node>>(
  * The result lists leaf ids in tree order, not in the order they were checked: two
  * presses that reach the same set return the same array, which is what lets a host
  * compare values and a server store one answer.
- * @experimental
  */
 export function treeToggleChecked<Node extends TreeNode<Node>>(
   collection: TreeCollection<Node>,

@@ -13,10 +13,11 @@
 // `InputEvent.getTargetRanges()` answer for one browser's editing host, not for
 // a token list a component renders, and they cannot answer at all before the
 // tokens are in the document.
+//
+// Internal module: not a public subpath.
 
 /**
  * What a token is, as far as a word or line boundary cares.
- * @experimental
  */
 export type TextTokenKind =
   /** A run of text: adjacent word tokens form one word. */
@@ -30,7 +31,6 @@ export type TextTokenKind =
 
 /**
  * One token and the text it holds.
- * @experimental
  */
 export interface TextToken {
   /** The token's key. */
@@ -43,7 +43,6 @@ export interface TextToken {
 
 /**
  * A token's half-open span `[start, end)` in the field's value.
- * @experimental
  */
 export interface TokenSpan {
   /** The token's key. */
@@ -58,7 +57,6 @@ export interface TokenSpan {
 
 /**
  * A half-open span of the field's value.
- * @experimental
  */
 export interface TextSpan {
   /** First code unit of the span. */
@@ -74,7 +72,6 @@ export interface TextSpan {
  * field holds agree by construction; a caller that renders separators between
  * tokens includes them as space tokens, which is also what makes the caret land
  * where the user sees it.
- * @experimental
  */
 export function tokenSpans(tokens: readonly TextToken[]): TokenSpan[] {
   const spans: TokenSpan[] = [];
@@ -93,7 +90,6 @@ export function tokenSpans(tokens: readonly TextToken[]): TokenSpan[] {
  * Spans are half-open, so a caret exactly on a boundary belongs to the token
  * after it — which is where typing puts the character, and therefore where the
  * user thinks the caret is.
- * @experimental
  */
 export function tokenAt(spans: readonly TokenSpan[], offset: number): TokenSpan | undefined {
   if (!Number.isFinite(offset)) {
@@ -111,7 +107,6 @@ export function tokenAt(spans: readonly TokenSpan[], offset: number): TokenSpan 
  * Undefined when the caret is past the last token: there is nothing there to
  * select, and returning the last word instead would select text the user is not
  * on.
- * @experimental
  */
 export function wordRangeAt(spans: readonly TokenSpan[], offset: number): TextSpan | undefined {
   const at = tokenAt(spans, offset);
@@ -155,7 +150,6 @@ export function wordRangeAt(spans: readonly TokenSpan[], offset: number): TextSp
  * One walk is enough, because a line's end is the next break's start: the caret
  * is on the first line whose break it has not reached yet, and past every break
  * it is on the last line.
- * @experimental
  */
 export function lineRangeAt(spans: readonly TokenSpan[], offset: number): TextSpan | undefined {
   const last = spans[spans.length - 1];
@@ -182,7 +176,6 @@ export function lineRangeAt(spans: readonly TokenSpan[], offset: number): TextSp
  * A zero-width token — an empty break, an empty chip — is never covered: it has
  * no area to select, and a selection that reports an invisible token as selected
  * makes the field's copy include text the user never saw.
- * @experimental
  */
 export function tokensInSpan(spans: readonly TokenSpan[], span: TextSpan): string[] {
   const from = Math.min(span.start, span.end);

@@ -44,8 +44,7 @@
 // intent — `state.focusRequest` bumps when a gesture would have focused the
 // field — and the adapter performs it.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";

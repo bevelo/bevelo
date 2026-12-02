@@ -24,7 +24,7 @@
 // imports keeps publishing one image surface. Nothing in core imports them yet,
 // which is why they are still @experimental.
 //
-// @stable — follows semver.
+// @stable
 
 import type { Size } from "./image-geometry";
 import { round2 } from "./image-geometry";
@@ -133,9 +133,7 @@ export function dataUrlBytes(dataUrl: string): number {
 }
 
 // The completion: the covering maths, a pointer-anchored zoom, the crop in the
-// source's own pixels, srcset width selection and EXIF orientation. All
-// @experimental until a component ships on them; the adapter that writes the
-// orientation onto a canvas is the last export.
+// source's own pixels, srcset width selection and EXIF orientation.
 export { coverScale, coverSize, cropSourceRect, zoomAtPointer, zoomRange } from "./image-crop";
 export type { CropSourceInput, PointerZoom, ZoomRange } from "./image-crop";
 

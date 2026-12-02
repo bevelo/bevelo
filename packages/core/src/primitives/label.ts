@@ -10,8 +10,7 @@
 // the label is required. The text stays host content — the primitive never owns
 // words.
 //
-// @experimental — the primitive shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { labelParts } from "./label-logic";
 import { definePrimitive } from "../primitive";

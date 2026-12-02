@@ -32,8 +32,7 @@
 // same numbers (400/1600 viewport → 25% thumb, half the travel → 37.5% offset)
 // in the primitive's test and the legacy test.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { createScheduler } from "@bevelo/motion";
 import {

@@ -3,7 +3,7 @@
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 /** One panel of the group. Sizes are percentages of the group's length. */
 export interface ResizablePanel {

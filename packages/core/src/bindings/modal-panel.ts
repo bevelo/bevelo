@@ -9,7 +9,7 @@
 // the only moment an open or close is visible in the DOM, and `dispose` when the
 // panel goes away.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import { bindDismissals, bindLayerPresence, focusFirst, promoteTopLayer, pushLayer, rememberFocus, trackFocusHeld, trapFocus } from "@bevelo/dom";
 import type { DismissReason, Layer, LayerPhase, LayerPresence } from "@bevelo/dom";

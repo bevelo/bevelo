@@ -41,8 +41,7 @@
 // The primitive does not own focus: focusing an element is DOM and the kernel
 // has none. The adapter focuses the trigger when `api.setOpen` is called.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";

@@ -17,7 +17,7 @@
 // Input is read on the document in the bubbling phase, so a host handler on a
 // row runs first and can veto a press with `preventDefault()`.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import { announceDrag, measureLayoutRects, startAutoscroll } from "@bevelo/dnd";
 import { createDragGroupOverlay, createDragOverlay } from "@bevelo/dom";

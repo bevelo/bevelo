@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { Child } from "../description";
 
@@ -20,8 +22,6 @@ import type { Child } from "../description";
 // one thing that makes a toolbar a toolbar — the single tab stop and the arrows
 // that move it. Each entry is a discriminated union member so an entry that is
 // an input cannot also be a link, and the renderer switches on `kind`.
-//
-// @stable — follows semver.
 
 
 /** One action in the toolbar. */

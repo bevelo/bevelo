@@ -14,8 +14,7 @@
 // `getBoundingClientRect`-space boxes, so no scroll or offset math
 // leaks into the gesture.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";

@@ -15,10 +15,9 @@
 //
 // `action`/`footer` are options only so presence can be read; the values
 // themselves are the wrapper's nodes and never reach the state.
-
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
+
 import { definePrimitive } from "../primitive";
 import { generateId } from "../id";
 

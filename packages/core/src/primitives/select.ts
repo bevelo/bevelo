@@ -35,8 +35,7 @@
 //   trigger (or to the search field while the panel is open). That keeps the
 //   primitive DOM-free without losing the behaviour.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { inputKeyStroke, inputValue, preventInputDefault, stopInputPropagation } from "../kernel/input";
 import { definePrimitive } from "../primitive";

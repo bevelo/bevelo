@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { Child } from "../description";
 
@@ -11,8 +13,6 @@ import type { Child } from "../description";
 // datetime for machines, and a status is both a data attribute for the
 // stylesheet and a word in the item's content: colour alone would leave the
 // state invisible to anyone who cannot see it.
-//
-// @stable — follows semver.
 
 
 export type TimelineStatus = "complete" | "active" | "pending" | "error";

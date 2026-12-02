@@ -16,7 +16,7 @@
 // element, not a name source, and because two of the tags (form, section) need the
 // name to decide whether they have a role at all.
 //
-// @stable — follows semver.
+// @stable
 
 import {
   accessibleNameOf,

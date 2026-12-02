@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A password field with a reveal toggle.
 //
@@ -19,8 +21,6 @@
 // focus. So the selection and focus are captured before the switch and put back
 // after it — synchronously, in the handler, and again after the render that
 // follows, because the render also writes the type attribute.
-//
-// @stable — follows semver.
 
 
 /** Ids are only for wiring aria-describedby; a counter is enough and keeps the

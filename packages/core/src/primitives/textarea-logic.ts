@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A textarea: the input component's contract around a multi-line control. The
 // clear button's accessible name is a prop (`clearLabel`) rather than a fixed
@@ -13,8 +15,6 @@
 // rendered as a child — writing text into a live textarea would move the caret.
 // And its height can be a function of its content, which is a measurement, so it
 // happens in mount and after an input event, never inside `view`.
-//
-// @stable — follows semver.
 
 
 export const TEXTAREA_RESIZE = ["none", "vertical", "horizontal", "both"] as const;

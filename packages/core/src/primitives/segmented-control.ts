@@ -31,8 +31,7 @@
 // Parts are addressed by item index (`part("control-item", { index })`): the
 // items array already has an order, and the kernel keeps no child registry.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
 import { definePrimitive } from "../primitive";

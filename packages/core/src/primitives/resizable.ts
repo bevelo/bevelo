@@ -27,8 +27,7 @@
 // find the group through it. It is the attribute the legacy view already
 // wrote, so a host stylesheet keeps working.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindResizableRoot,

@@ -5,7 +5,7 @@
  * roving tabindex coordination, and post-commit DOM scans behind slot `bind()`
  * hooks while keeping Core primitives DOM-free and SSR-safe.
  *
- * @experimental
+ * Internal module: not a public subpath.
  */
 
 import {

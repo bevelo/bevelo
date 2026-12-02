@@ -33,8 +33,7 @@
 //    flick that projects 30px past the next place still moves the sheet one
 //    place, which is what makes a flick read as intent rather than a wobble.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { Axis, Point } from "./axis";
 import {

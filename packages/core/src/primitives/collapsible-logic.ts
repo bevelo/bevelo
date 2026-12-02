@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 
 // A collapsible: one trigger, one panel, and the smallest correct disclosure.
@@ -22,8 +24,6 @@
 // mounted: a reference that does not resolve is a broken relationship, and the
 // panel is unmounted while closed (a host that wants it kept asks for that by
 // rendering the content itself).
-//
-// @stable — follows semver.
 
 
 /** The states of the disclosure. */

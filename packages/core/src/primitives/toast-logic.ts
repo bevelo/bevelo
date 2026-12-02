@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 
 // Toasts: a host-owned list of transient messages, announced by their own live
@@ -34,8 +36,6 @@
 //
 // The region is portalled so an ancestor's `overflow: hidden` or stacking
 // context cannot clip it.
-//
-// @stable — follows semver.
 
 
 /** How a message is announced and styled. */

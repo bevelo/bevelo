@@ -18,8 +18,7 @@
 // from the thing the icon button is a variant of, so the variant is marked on the
 // wrapper (`data-icon-button`) instead.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";

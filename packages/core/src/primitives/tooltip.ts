@@ -35,8 +35,7 @@
 // consume one clock contract rather than each declaring their own. They are
 // frozen in shape — adding a member is fine, changing one is not.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import { generateId } from "../id";

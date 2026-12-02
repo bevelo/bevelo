@@ -15,32 +15,30 @@
 // The preference itself is a preference like any other, so colorSchemeDefinition
 // hands back the definition (key, default, fixed codec) a host can pass to
 // createPreferenceStore.
+//
+// Internal module: not a public subpath.
 
 import { definePreference, enumCodec, type PreferenceDefinition } from "./definition";
 
 /**
  * What the app chose. "system" is a real choice and not the absence of one.
- * @experimental
  */
 export type ColorSchemePreference = "light" | "dark" | "system";
 
 /**
  * What actually paints.
- * @experimental
  */
 export type ResolvedColorScheme = "light" | "dark";
 
 /**
  * What the system prefers, or "unknown" when the host could not ask — the server,
  * the first render, a browser without prefers-color-scheme.
- * @experimental
  */
 export type SystemColorScheme = ResolvedColorScheme | "unknown";
 
 /**
  * What the host read from the media feature. Either side may be left out; both may
  * be given, and a contradictory pair is treated as unknown rather than guessed at.
- * @experimental
  */
 export interface ColorSchemeMedia {
   /** (prefers-color-scheme: dark).matches. */
@@ -51,7 +49,6 @@ export interface ColorSchemeMedia {
 
 /**
  * The decision, with the "system" case still visible.
- * @experimental
  */
 export interface ColorSchemeDecision {
   /** What the app chose. */
@@ -71,7 +68,6 @@ export interface ColorSchemeDecision {
  * The values a colour scheme preference accepts, in the order a control shows
  * them: following the system first, because it is the default and the least
  * surprising choice.
- * @experimental
  */
 export const COLOR_SCHEME_VALUES: readonly ColorSchemePreference[] = ["system", "light", "dark"];
 
@@ -82,7 +78,6 @@ export const COLOR_SCHEME_VALUES: readonly ColorSchemePreference[] = ["system", 
  * two-valued media feature means: prefersDark false is a light system. Both false
  * or both true is a snapshot that cannot be true, and it resolves to unknown
  * rather than to whichever branch happened to be tested first.
- * @experimental
  */
 export function systemColorScheme(media: ColorSchemeMedia = {}): SystemColorScheme {
   const dark = media.prefersDark;
@@ -110,7 +105,6 @@ export function systemColorScheme(media: ColorSchemeMedia = {}): SystemColorSche
  * the system has not answered. A caller that ignores the system field sees a
  * resolved light or dark and a pending flag, which is enough to defer the paint
  * rather than flash the wrong theme.
- * @experimental
  */
 export function decideColorScheme(
   preference: ColorSchemePreference,
@@ -125,7 +119,6 @@ export function decideColorScheme(
 
 /**
  * What colorSchemeDefinition may be told.
- * @experimental
  */
 export interface ColorSchemeDefinitionOptions {
   /** The storage key; defaults to "color-scheme". */
@@ -141,7 +134,6 @@ export interface ColorSchemeDefinitionOptions {
  * rather than a value the app has to defend against, and a stored value from an
  * older build that used JSON quotes is invalid too — the store removes it and the
  * default comes back, which is the repair policy doing its job.
- * @experimental
  */
 export function colorSchemeDefinition(
   options: ColorSchemeDefinitionOptions = {},

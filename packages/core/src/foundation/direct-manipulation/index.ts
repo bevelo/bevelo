@@ -12,8 +12,7 @@
 // file in this folder. A second DOM layer here would be the second engine the
 // foundation plan forbids.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 export { centreOf, insetRect, isFinitePoint, isFiniteRect, snapTo } from "./geometry";
 export type { Point, Rect, Size } from "./geometry";

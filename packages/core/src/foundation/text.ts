@@ -7,8 +7,7 @@
 // The few functions that cannot use Intl are total, so a missing or odd value
 // renders something sensible rather than throwing inside a view.
 //
-// @stable — follows semver: components already ship on this module and a host
-// may import it directly.
+// @stable
 
 /**
  * The initials a name falls back to.

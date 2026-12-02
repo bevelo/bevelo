@@ -41,7 +41,7 @@
 // "offset" number for both, which cannot express a stable cursor and invites an
 // off-by-one between the two.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 /** Milliseconds typing must pause before a load starts, when the host does not pass one. */
 export const DEFAULT_DEBOUNCE = 200;
@@ -51,13 +51,11 @@ export const DEFAULT_DEBOUNCE = 200;
  * after a cancel, and the state before the first load. `loaded` is "the items answer
  * `answered`". `failed` is "the last attempt rejected and its options are still on
  * screen".
- * @experimental
  */
 export type AsyncOptionsStatus = "idle" | "loading" | "loaded" | "failed";
 
 /**
  * How the next page is asked for: by number, or by the server's cursor.
- * @experimental
  */
 export type AsyncOptionsPagination = "cursor" | "page";
 
@@ -65,7 +63,6 @@ export type AsyncOptionsPagination = "cursor" | "page";
  * What one load is: which text, which page of it, and whether the answer replaces the
  * items or appends to them. This is the only thing the host's loader is called with,
  * and its id is the generation an answer has to quote.
- * @experimental
  */
 export interface AsyncOptionsRequest {
   /** The generation this request belongs to. Quote it on the settled or failed event. */
@@ -83,7 +80,6 @@ export interface AsyncOptionsRequest {
 /**
  * What a load answered. `cursor` is the token for the page after this one; leaving it
  * out, or setting it to `null`, ends the list in cursor mode.
- * @experimental
  */
 export interface AsyncOptionsPage<Item> {
   /** The items that landed. */
@@ -97,7 +93,6 @@ export interface AsyncOptionsPage<Item> {
 /**
  * Everything the options are: the text, the answer, the failure and the two clocks in
  * play (the debounce that has not fired, and the generation that may still land).
- * @experimental
  */
 export interface AsyncOptionsState<Item> {
   /** The text the reader has typed, which is what the next load is for. */
@@ -134,7 +129,6 @@ export interface AsyncOptionsState<Item> {
 
 /**
  * How to start: the first text, how pages are asked for and where the first one starts.
- * @experimental
  */
 export interface AsyncOptionsInit {
   /** The text to load for first. Defaults to "". */
@@ -154,7 +148,6 @@ export interface AsyncOptionsInit {
  * What the machine was told: a text, time passing, a page asked for, or what a load
  * did. Every answer quotes the request id it answers, which is how the machine knows
  * an answer is stale.
- * @experimental
  */
 export type AsyncOptionsEvent<Item> =
   | { readonly kind: "query"; readonly query: string; readonly at: number }
@@ -170,7 +163,6 @@ export type AsyncOptionsEvent<Item> =
  * What the host must do next: run `request` if there is one, abort `abort` if there is
  * one, and schedule a wake-up for `state.dueAt` when it is set. Both are `null` on a
  * step that changed nothing.
- * @experimental
  */
 export interface AsyncOptionsStep<Item> {
   /** The state after the event. The same object as the one passed in when nothing changed. */
@@ -207,7 +199,6 @@ function unchanged<Item>(state: AsyncOptionsState<Item>): AsyncOptionsStep<Item>
  * already due at time 0: the machine still asks the host for a tick rather than
  * dispatching on its own, so a debounce of zero and a debounce of 200 take the same
  * path and a test can see the difference in `dueAt` alone.
- * @experimental
  */
 export function initialAsyncOptions<Item = never>(
   init: AsyncOptionsInit = {},
@@ -261,7 +252,6 @@ function requestFor<Item>(
  * this on every keystroke and a failed load would then fire once per character; the
  * retry is the `retry` event, which exists for that reason. Every other text starts a
  * load as soon as the debounce is due, whether or not it matches what is on screen.
- * @experimental
  */
 export function asyncOptionsStep<Item>(
   state: AsyncOptionsState<Item>,
@@ -422,7 +412,6 @@ export function asyncOptionsStep<Item>(
  * running. Asked as one predicate because the two conditions are always asked
  * together, and a button that forgets one of them either loads the same page twice or
  * looks enabled while it does nothing.
- * @experimental
  */
 export function canLoadMore<Item>(state: AsyncOptionsState<Item>): boolean {
   return state.hasMore && state.status === "loaded";

@@ -18,8 +18,7 @@
 // decorative and carry data-percent themselves, because an `attr()` stylesheet
 // reads the element the attribute is written on.
 //
-// @experimental — the primitive shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { gaugeClamp, gaugePercent, gaugeRegions, gaugeState } from "../foundation/gauge";
 import type { GaugeState } from "../foundation/gauge";

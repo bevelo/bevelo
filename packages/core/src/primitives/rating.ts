@@ -27,8 +27,7 @@
 // is "button"; a `readOnly` rating's adapter renders it as a span, because the
 // slider already announces the value and a read-only star is its picture.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindRatingRoot,

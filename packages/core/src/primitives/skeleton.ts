@@ -14,8 +14,7 @@
 // A multi-line text skeleton addresses one `line` part per line, by index; the
 // primitive does not own elements, so the host renders each one.
 //
-// @experimental — the primitive shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { safeLength, skeletonLines } from "./skeleton-logic";
 import { definePrimitive } from "../primitive";

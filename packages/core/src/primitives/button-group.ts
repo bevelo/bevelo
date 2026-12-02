@@ -14,8 +14,7 @@
 //
 // Markup: div[role=group][aria-label][aria-orientation][data-attached].
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";

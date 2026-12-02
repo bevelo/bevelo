@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { DismissReason } from "@bevelo/runtime";
 
@@ -52,8 +54,6 @@ import type { DismissReason } from "@bevelo/runtime";
 // view reads, the machine only tracks the uncontrolled fallback, and every
 // request is reported through `onOpenChange` so the host can update its own
 // state instead of fighting a second copy.
-//
-// @stable — follows semver.
 
 
 /** The two states every dialog-family overlay shares. */

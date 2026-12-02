@@ -39,8 +39,7 @@
 //
 // Parts are addressed by item index (`part("toggle", { index })`).
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
 import { inputKey, preventInputDefault } from "../kernel/input";

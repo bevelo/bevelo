@@ -9,7 +9,7 @@
 // variable would recalculate every child on every frame, and a render callback
 // would make the behavior own markup it knows nothing about.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { prefersReducedMotion } from "@bevelo/dom";
 import { animate, createScheduler, springFromDuration } from "@bevelo/motion";

@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A card: a titled surface with a body and a footer.
 //
@@ -17,8 +19,5 @@
 // A titled card is a named "group", so a screen reader can enter it by name. An
 // untitled card carries no role: a nameless group is an announcement with
 // nothing in it.
-//
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
 
 

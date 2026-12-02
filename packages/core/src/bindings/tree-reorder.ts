@@ -4,7 +4,7 @@
 // host's tree: a valid drop is reported as structural intent, and hosts can
 // apply it with moveTreeNode or reject it like any other controlled write.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { startAutoscroll } from "@bevelo/dnd";
 import { treeCollection, validateTreeMove } from "../foundation/lists";

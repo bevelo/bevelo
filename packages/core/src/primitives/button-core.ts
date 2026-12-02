@@ -25,9 +25,6 @@
 //
 // This module is internal to `primitives/`, not a package subpath. The public
 // factories live in ./button, ./icon-button, ./input-group and ./button-group.
-//
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { PressDetails } from "./button-logic";

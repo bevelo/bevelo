@@ -4,7 +4,7 @@
 // mutation that removed it, and the single focus() call. The walk stays in the
 // remembered order, so rows inserted after focus left do not steal recovery.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { focusMemory, restoreTarget } from "../foundation/focus/restoration";
 import type { FocusMemory } from "../foundation/focus/restoration";

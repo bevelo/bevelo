@@ -10,8 +10,7 @@
 // The icon is content, not behaviour: it has a slot so an adapter can place the
 // host's node in the right span, but the primitive never sees the node.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

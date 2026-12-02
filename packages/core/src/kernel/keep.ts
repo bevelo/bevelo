@@ -2,7 +2,7 @@
 // throwaway-safe) from browser keeping, release (e.g. React <Activity>), and
 // final destruction.
 //
-// @stable — follows semver.
+// @stable
 
 type Start = () => (() => void) | void;
 

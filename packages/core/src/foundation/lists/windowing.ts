@@ -14,6 +14,8 @@
 // The window is [start, end), the half-open shape the rest of the kit uses, so
 // `end - start` is how many rows a renderer creates and `offset` is the pixel
 // position of the first one.
+//
+// Internal module: not a public subpath.
 
 /** Extra rows above and below the viewport, so a fast scroll or a Tab press does
  * not show a gap. One by default: enough for a row that scrolls in mid-frame,
@@ -22,7 +24,6 @@ export const DEFAULT_OVERSCAN = 1;
 
 /**
  * Everything the window depends on.
- * @experimental
  */
 export interface ListWindowInput {
   /** Rows in the data set. A non-integer, negative or non-finite count is read as
@@ -46,7 +47,6 @@ export interface ListWindowInput {
 /**
  * The slice a renderer creates, and the arithmetic the rest of the list is laid
  * out with.
- * @experimental
  */
 export interface ListWindow {
   /** First row to render. */
@@ -62,7 +62,6 @@ export interface ListWindow {
 
 /**
  * Where a row is put in the viewport when it is scrolled to.
- * @experimental
  */
 export type ListAlign = "auto" | "start" | "center" | "end";
 
@@ -147,7 +146,6 @@ function scrollOf(input: ListWindowInput, total: number, viewport: number): numb
  * rendering nothing there makes the first paint flash empty. A scroll past the end
  * is clamped to the end rather than rendering nothing, which is the same first
  * frame arriving after a filter shrank the data.
- * @experimental
  */
 export function listWindow(input: ListWindowInput): ListWindow {
   const count = wholeRows(input.count);
@@ -180,7 +178,6 @@ export function listWindow(input: ListWindowInput): ListWindow {
  * The pixel position where a row starts, from the top of the whole list. Clamped
  * to the data: an index past the end answers the list's height, which is where a
  * "scroll to the row that was just appended" ends up.
- * @experimental
  */
 export function offsetOfIndex(input: ListWindowInput, index: number): number {
   const count = wholeRows(input.count);
@@ -196,7 +193,6 @@ export function offsetOfIndex(input: ListWindowInput, index: number): number {
  * The row under a pixel position, for a pointer or a scroll event that reports a
  * position rather than an index. A position past the end answers the last row;
  * one before the start answers the first.
- * @experimental
  */
 export function indexAtOffset(input: ListWindowInput, offset: number): number {
   const count = wholeRows(input.count);
@@ -218,7 +214,6 @@ export function indexAtOffset(input: ListWindowInput, offset: number): number {
  * the bottom" never asks for a position the scroller will silently correct.
  * `auto` is the default because it is what a keyboard moving the highlight wants:
  * the view should not jump when the next row is already on screen.
- * @experimental
  */
 export function scrollToIndex(
   input: ListWindowInput,

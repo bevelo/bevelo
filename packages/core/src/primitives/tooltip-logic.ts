@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A tooltip: a short text label attached to an anchor the host owns.
 //
@@ -30,8 +32,6 @@
 // The text is rendered even while closed, under `hidden`, so that
 // `aria-describedby` pointing at the id keeps describing the anchor: browsers
 // compute a description from a referenced element whether or not it is visible.
-//
-// @stable — follows semver.
 
 
 /** A scheduled callback that can still be called off. */

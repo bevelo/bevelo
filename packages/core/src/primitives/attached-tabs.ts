@@ -43,8 +43,7 @@
 // `attachedTabs` export remains the view-based behaviour: this module adds the
 // headless model, it does not replace one.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @experimental
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

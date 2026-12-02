@@ -22,8 +22,7 @@
 // from components/otp-input.ts, so the two halves cannot disagree about what a
 // cell is or which characters a numeric code accepts.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { formValueCarrier } from "../foundation/forms";
 import {

@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A file input: a hidden native input, a labelled picker button, a list of the
 // files chosen so far and an optional drop zone.
@@ -15,8 +17,6 @@
 // Nothing here throws at the host: callbacks are called inside a try/catch, and
 // a rejected file is reported through onReject with a reason code rather than an
 // exception.
-//
-// @stable — follows semver.
 
 
 export const FILE_REJECTION_REASONS = [

@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A breadcrumb: the trail from the root to where the user is.
 //
@@ -14,9 +16,6 @@
 // The current page is text with aria-current="page", never a link to itself: the
 // rejected alternative is the reference's link-shaped page with aria-disabled,
 // which is a link that cannot be followed.
-//
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
 
 
 export interface BreadcrumbItem {

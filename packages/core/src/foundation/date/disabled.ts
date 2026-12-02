@@ -23,8 +23,7 @@
 // date; those entries are skipped, because a typo in a holiday list should leave
 // that day open rather than make the calendar throw.
 //
-// @experimental — the shape may change in any minor release; it becomes stable
-// when a component ships on it (docs/FOUNDATION-PLAN.md).
+// Internal module: not a public subpath.
 
 import { dayOfWeek, toEpochDay } from "@bevelo/date";
 import type { Weekday } from "@bevelo/date";
@@ -34,7 +33,6 @@ import type { DayKey, DayWindow } from "./day";
 /**
  * Why a day cannot be chosen. The strings are the UI's, not a log's: a host can
  * map them to a tooltip or an `aria-description` without parsing a message.
- * @experimental
  */
 export type DisabledReason =
   | "before-min"
@@ -49,13 +47,11 @@ export type DisabledReason =
  * Saturday and Sunday: the weekend for the regions CLDR lists most often, as a
  * value to pass to {@link dayPolicy} rather than a rule it assumes. A host in a
  * Friday/Saturday region passes `weekendFor(locale)` from ./locale instead.
- * @experimental
  */
 export const DEFAULT_WEEKEND: readonly Weekday[] = [0, 6];
 
 /**
  * Whether a day falls on one of the weekend weekdays.
- * @experimental
  */
 export function isWeekend(day: DayKey, weekend: readonly Weekday[] = DEFAULT_WEEKEND): boolean {
   return weekend.includes(dayOfWeek(day));
@@ -66,7 +62,6 @@ export function isWeekend(day: DayKey, weekend: readonly Weekday[] = DEFAULT_WEE
  *
  * A linear scan, for a handful of one-off checks; {@link dayPolicy} indexes the
  * same list once and asks a Set, which is what a month of cells needs.
- * @experimental
  */
 export function isHoliday(day: DayKey, holidays: readonly DayKey[]): boolean {
   const epoch = toEpochDay(day);
@@ -75,7 +70,6 @@ export function isHoliday(day: DayKey, holidays: readonly DayKey[]): boolean {
 
 /**
  * Whether a day is inside the window. An open end never excludes anything.
- * @experimental
  */
 export function withinWindow(day: DayKey, window: DayWindow): boolean {
   const { min, max } = window;
@@ -94,7 +88,6 @@ export function withinWindow(day: DayKey, window: DayWindow): boolean {
  * "Today" is neither past nor future, which is what makes both functions say
  * false for it: a picker that treats today as past by a millisecond is a picker
  * that cannot choose today in the afternoon.
- * @experimental
  */
 export function isPast(day: DayKey, today: DayKey): boolean {
   return compareDays(day, today) < 0;
@@ -102,7 +95,6 @@ export function isPast(day: DayKey, today: DayKey): boolean {
 
 /**
  * Whether a day is after the reference day.
- * @experimental
  */
 export function isFuture(day: DayKey, today: DayKey): boolean {
   return compareDays(day, today) > 0;
@@ -110,7 +102,6 @@ export function isFuture(day: DayKey, today: DayKey): boolean {
 
 /**
  * What {@link dayPolicy} may be told.
- * @experimental
  */
 export interface DayPolicyOptions {
   /** The allowed window; either end may be open. */
@@ -134,7 +125,6 @@ export interface DayPolicyOptions {
 
 /**
  * The composed rule: whether a day is closed, and why.
- * @experimental
  */
 export interface DayPolicy {
   /** Whether the day cannot be chosen. */
@@ -150,7 +140,6 @@ export interface DayPolicy {
  * cell needs `isDisabled` to decide its state and `reasonFor` to explain it, and
  * a host that has only a boolean writes that explanation a second time (and gets
  * it disagreeing with the first).
- * @experimental
  */
 export function dayPolicy(options: DayPolicyOptions = {}): DayPolicy {
   const min = options.window?.min;
@@ -199,7 +188,6 @@ export function dayPolicy(options: DayPolicyOptions = {}): DayPolicy {
 
 /**
  * Where {@link openDayFrom} may look.
- * @experimental
  */
 export interface OpenDayOptions {
   /** The last day the search may consider, inclusive; usually the grid's edge. */
@@ -218,7 +206,6 @@ export interface OpenDayOptions {
  * already on. The search is bounded twice — by `limit`, which is the grid the
  * caller can show, and by `maxSteps`, because a policy that closes more than a
  * year ahead is a policy bug and an unbounded loop is a frozen calendar.
- * @experimental
  */
 export function openDayFrom(
   from: DayKey,

@@ -37,8 +37,7 @@
 // different place than the gesture started from. "drag" is the reason a gesture
 // adds to the family's vocabulary.
 //
-// @experimental — the popups foundation under it is experimental; the shape may
-// change in any minor release.
+// @stable
 
 import {
   DISMISS_DISTANCE,

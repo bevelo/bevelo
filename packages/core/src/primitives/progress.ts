@@ -12,8 +12,7 @@
 // stylesheet), value (optional, the human-readable readout). Track and bar are
 // decorative paint with no role of their own.
 //
-// @experimental — the primitive shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { gaugeClamp, gaugePercent } from "../foundation/gauge";
 import { definePrimitive } from "../primitive";

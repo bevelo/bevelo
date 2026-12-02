@@ -7,7 +7,7 @@
 // resolved against containers, not one flat order, and the committed value is
 // the item order of every container.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import type { Point, Rect, Size } from "@bevelo/dnd/geometry";
 import { createDragInputSensor } from "@bevelo/dnd/sensors";

@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import { gaugeClamp, gaugePercent } from "../foundation/gauge";
 
@@ -10,8 +12,6 @@ import { gaugeClamp, gaugePercent } from "../foundation/gauge";
 // "Indeterminate" is not a value: when no value is given there is nothing to
 // announce, so aria-valuenow and the styling hooks disappear rather than
 // defaulting to zero. Zero is a value and must render as one.
-//
-// @stable — follows semver.
 
 
 // The gauge maths lives in the foundation (../foundation/gauge), so a progress

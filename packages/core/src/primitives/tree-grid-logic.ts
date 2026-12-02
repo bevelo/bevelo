@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { Child } from "../description";
 import type { TreeItem } from "./tree-logic";
@@ -29,8 +31,6 @@ import type { TreeItem } from "./tree-logic";
 //   and internal otherwise, exactly like tree.ts. The api exists so a host that
 //   controls them can still ask what is on screen (visibleIds) or drive a row
 //   (toggle) without synthesising a click.
-//
-// @stable — follows semver.
 
 
 /** One column of the grid over the tree. The shape mirrors the table's column

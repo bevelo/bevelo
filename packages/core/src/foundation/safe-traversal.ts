@@ -3,7 +3,7 @@
 // the region it is travelling toward; the target rectangle itself, slightly
 // expanded, is always safe.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 /** A point in viewport pixels. */
 export interface SafeTraversalPoint {

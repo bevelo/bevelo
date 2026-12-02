@@ -4,6 +4,8 @@
 // and each test stays about one decision. This file is what the package re-exports;
 // nothing in core imports it, so a component that uses one behaviour does not pay
 // for the others.
+//
+// @stable
 
 export { filterItems, foldSearchText, matchesQuery, matchScore, rankItems } from "./filter";
 export type { TextOf } from "./filter";

@@ -4,7 +4,7 @@
 // trap before handing focus back, since the trap would otherwise pull focus
 // straight back into a panel that is closing.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import { bindDismissals, rememberFocus, trapFocus } from "@bevelo/dom";
 import type { DismissReason } from "@bevelo/dom";

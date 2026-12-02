@@ -10,10 +10,11 @@
 // works in the demo, because the demo never deletes the focused row. The case
 // that matters is the one it cannot answer: the element is gone, and the page
 // now has focus and no way back.
+//
+// Internal module: not a public subpath.
 
 /**
  * What focus remembers when it leaves a collection.
- * @experimental
  */
 export interface FocusMemory {
   /** The key of the part that had focus, or null when focus was on the page. */
@@ -29,7 +30,6 @@ export interface FocusMemory {
  * the old order, "the row after the deleted one" is unanswerable, and the only
  * remaining options are "the first row" — which loses the user's place in a
  * thousand-row list — and "nothing".
- * @experimental
  */
 export function focusMemory(key: string | null, order: readonly string[]): FocusMemory {
   return { key, order: [...order] };
@@ -37,7 +37,6 @@ export function focusMemory(key: string | null, order: readonly string[]): Focus
 
 /**
  * Where a restore should put focus.
- * @experimental
  */
 export type RestoreDecision =
   | { readonly kind: "focus"; readonly key: string }
@@ -49,7 +48,6 @@ export type RestoreDecision =
 
 /**
  * What `restoreTarget` may be told about the page now.
- * @experimental
  */
 export interface RestoreInputs {
   /** The parts still on the page and focusable, in current document order. */
@@ -84,7 +82,6 @@ export interface RestoreInputs {
  * The decision is pure, so a second call decides the same thing; what must not
  * happen twice is the `focus()` — the `already-focused` reason is what makes a
  * second restore a no-op once the first one landed.
- * @experimental
  */
 export function restoreTarget(memory: FocusMemory, now: RestoreInputs): RestoreDecision {
   const active = now.active ?? null;

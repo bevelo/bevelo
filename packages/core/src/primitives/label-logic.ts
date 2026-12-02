@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { Description } from "../description";
 
@@ -11,8 +13,6 @@ import type { Description } from "../description";
 //
 // The same element is rendered by `field`, so the association (`for`), the
 // required marker's aria-hidden and the disabled guard are written once, here.
-//
-// @stable — follows semver.
 
 
 /** Everything a `<label>` element needs, whether it is this component's root or

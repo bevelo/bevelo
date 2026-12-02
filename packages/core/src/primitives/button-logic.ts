@@ -1,8 +1,9 @@
 // The shared types of the button family, extracted ahead of the legacy
 // component layer's retirement: the press contract the primitives and every
 // adapter speak.
+//
+// Internal module: not a public subpath.
 
-// @stable — follows semver.
 
 /** How a press was made, and the event behind it. */
 export interface PressDetails {

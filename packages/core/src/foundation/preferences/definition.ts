@@ -16,14 +16,14 @@
 //    should be removed. "Invalid" is not the same as "absent": the first is a
 //    payload this build can no longer read, and a store that treats the two alike
 //    keeps re-reading a value it will never accept.
+//
+// Internal module: not a public subpath.
 
-// @experimental — new foundation block: the shape may change in any minor release.
 
 /**
  * How long a preference is meant to live: "persist" outlives the tab, "session"
  * does not. Spelled on the definition because it is a property of the preference,
  * not of the panel that happens to render it; a store may still override it.
- * @experimental
  */
 export type PreferencePersistence = "persist" | "session";
 
@@ -33,7 +33,6 @@ export type PreferencePersistence = "persist" | "session";
  * decode answers undefined for anything it does not recognise, and may throw — the
  * store reads a throw as the same answer. encode may throw for a value with no
  * stored form; the store turns that into a refused write rather than a crash.
- * @experimental
  */
 export interface PreferenceCodec<T> {
   readonly encode: (value: T) => string;
@@ -51,7 +50,6 @@ export interface PreferenceCodec<T> {
  *
  * JSON is the default because the value must survive a round trip through a string
  * area, and a preference that is data is the only kind this domain can keep.
- * @experimental
  */
 export function jsonCodec<T>(schema?: (value: unknown) => T | undefined): PreferenceCodec<T> {
   return {
@@ -93,7 +91,6 @@ export function jsonCodec<T>(schema?: (value: unknown) => T | undefined): Prefer
  * server that reads the area in an inline script does not have to parse JSON. The
  * cost is that this codec accepts unquoted text and rejects a JSON-quoted
  * ""dark"", which is why it is a codec and not the default.
- * @experimental
  */
 export function enumCodec<const V extends string>(values: readonly V[]): PreferenceCodec<V> {
   return {
@@ -111,7 +108,6 @@ export function enumCodec<const V extends string>(values: readonly V[]): Prefere
 
 /**
  * What definePreference is given.
- * @experimental
  */
 export interface PreferenceDefinitionInput<T> {
   /** The key inside the store's namespace; must not be empty. */
@@ -128,7 +124,6 @@ export interface PreferenceDefinitionInput<T> {
 
 /**
  * A preference's immutable definition.
- * @experimental
  */
 export interface PreferenceDefinition<T> {
   readonly key: string;
@@ -153,7 +148,6 @@ export interface PreferenceDefinition<T> {
  * which is exactly what colorSchemeDefinition does; without the argument the
  * definition is wide, and a codec over the narrow union is a type error rather than
  * a silently widened preference.
- * @experimental
  */
 export function definePreference<T>(input: PreferenceDefinitionInput<T>): PreferenceDefinition<T> {
   if (input.key === "") {
@@ -171,7 +165,6 @@ export function definePreference<T>(input: PreferenceDefinitionInput<T>): Prefer
 /**
  * What the stored text turned out to be: nothing, a value, or a payload this build
  * cannot read.
- * @experimental
  */
 export type StoredState = "absent" | "valid" | "invalid";
 
@@ -183,7 +176,6 @@ export type StoredState = "absent" | "valid" | "invalid";
  * remove it. It is separate from stored === "invalid" so a policy can keep the
  * distinction — a caller reading an old payload once may want to keep it for a
  * migration tool, while a UI wants it gone.
- * @experimental
  */
 export interface PreferenceResolution<T> {
   readonly value: T;
@@ -199,7 +191,6 @@ export interface PreferenceResolution<T> {
  * rejects is the default with repair set, and text the codec accepts is the value.
  * A codec that throws is treated exactly like one that answered undefined, because
  * a payload that breaks the decoder is a payload that does not validate.
- * @experimental
  */
 export function resolvePreference<T>(
   definition: PreferenceDefinition<T>,

@@ -27,8 +27,7 @@
 // part means that surface can be rebuilt without the host writing the
 // attributes.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

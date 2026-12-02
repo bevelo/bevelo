@@ -4,7 +4,7 @@
 // label/description/error wiring, aria-invalid, server-error replacement and
 // the FormFieldController surface bindForm already understands.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { validateList, valuesMatch } from "../foundation/forms";
 import type { FieldError, ListRule, MessageOverrides, ValidationResult } from "../foundation/forms";

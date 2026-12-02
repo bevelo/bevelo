@@ -31,8 +31,7 @@
 //    itself cannot tell, so the flag is the only way to decide to drop the arrow
 //    or park it in a corner.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { Alignment, Placement, Rect, Side, Size } from "../../engines/positioning";
 import {

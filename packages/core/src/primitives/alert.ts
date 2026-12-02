@@ -12,8 +12,7 @@
 // `api.dismiss()` is a no-op after the first call, so a second click cannot
 // report a second dismissal.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

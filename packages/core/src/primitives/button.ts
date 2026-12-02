@@ -16,8 +16,7 @@
 // The machine itself is not a mode: a promise, a synchronous throw and
 // a disabled press behave the same whichever render an adapter chooses.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";

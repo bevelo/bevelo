@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { VirtualizerAlign } from "@bevelo/virtual";
 import type {} from "../foundation/lists";
@@ -36,8 +38,6 @@ import type {} from "../foundation/lists";
 // The fixed height is what keeps the window honest: a row that grew with its
 // content would move every row below it and invalidate the range it was rendered
 // for.
-//
-// @stable — follows semver.
 
 
 /** Where {@link virtualList}'s scrollToIndex puts an item in the viewport. */

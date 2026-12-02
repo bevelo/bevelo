@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import {
   addDays,
@@ -32,8 +34,6 @@ import type { CivilDate, MonthGridCell, Weekday } from "@bevelo/date";
 // one, and a month in which every day is blocked has no tab stop at all. A focus
 // ring on a cell that cannot be chosen is a dead end a screen reader has no way
 // to explain.
-//
-// @stable — follows semver.
 
 
 /**

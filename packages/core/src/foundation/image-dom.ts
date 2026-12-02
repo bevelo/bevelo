@@ -11,8 +11,7 @@
 // It takes the canvas as an argument rather than reaching for a global, so the
 // adapter is a function of what it is given.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { Size } from "./image-geometry";
 import type { ExifOrientation, OrientationTransform } from "./image-orientation";

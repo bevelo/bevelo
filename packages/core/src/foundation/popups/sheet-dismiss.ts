@@ -23,8 +23,7 @@
 // same gesture everywhere; a host that wants the fraction passes it as
 // `distance`, which is one number rather than one per tallness.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /**
  * The travel, in px, that a release has to cover before it closes the sheet.

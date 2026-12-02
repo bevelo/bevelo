@@ -10,12 +10,13 @@
 // boundary, rather than in each caller's predicate. A query that matches nothing
 // answers with an empty list — not the unfiltered one, which would tell a reader
 // their search succeeded when it did not.
+//
+// Internal module: not a public subpath.
 
 /**
  * The text a row is matched by: its label, or its label plus whatever else the
  * host wants searched, like a keyword or a path. Several pieces are scored
  * separately, so a "starts with" rank stays meaningful for each one.
- * @experimental
  */
 export type TextOf<T> = (item: T) => string | readonly string[];
 
@@ -37,7 +38,6 @@ const PART = 1;
  * server and in the browser (rejected alternative: `toLocaleLowerCase`, which
  * makes the result depend on where the page runs). A runtime whose normalisation
  * is missing still folds case and space rather than throwing inside a render.
- * @experimental
  */
 export function foldSearchText(text: string): string {
   const lower = typeof text === "string" ? text.toLowerCase() : "";
@@ -54,7 +54,6 @@ export function foldSearchText(text: string): string {
 /**
  * Whether text matches the query at all: a folded substring, with an empty query
  * matching everything.
- * @experimental
  */
 export function matchesQuery(text: string, query: string): boolean {
   const needle = foldSearchText(query);
@@ -69,7 +68,6 @@ export function matchesQuery(text: string, query: string): boolean {
  *
  * A word start is what makes typing "but" find "Save and continue button" as a
  * better match than "contribute", which contains the letters in the middle.
- * @experimental
  */
 export function matchScore(text: string, query: string): number {
   const needle = foldSearchText(query);
@@ -109,7 +107,6 @@ function scorePieces(pieces: string | readonly string[], query: string): number 
  * autocomplete apply, where ranking would move a row under the reader's eyes
  * while they are still typing. An empty query returns every row, as a copy — the
  * caller may sort or store what it gets back.
- * @experimental
  */
 export function filterItems<T>(
   items: readonly T[],
@@ -130,7 +127,6 @@ export function filterItems<T>(
  *
  * An empty query returns every row in its own order rather than ranking by
  * nothing, which is the same list a reader expects before they type.
- * @experimental
  */
 export function rankItems<T>(
   items: readonly T[],

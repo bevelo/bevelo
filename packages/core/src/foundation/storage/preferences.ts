@@ -17,7 +17,7 @@
 // The versioned store, the migration chain and the namespacing rule live in the
 // sibling modules; every one of those is experimental, and this pair is not.
 //
-// @stable - shipped: a component relies on this module, so its names follow semver.
+// Internal module: not a public subpath.
 
 /** What a preferences store is configured with. */
 export interface PreferencesOptions<T> {

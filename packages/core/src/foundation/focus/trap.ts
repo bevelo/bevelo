@@ -8,10 +8,11 @@
 // focus leaves and `last.focus()` at the boundary, without a model of the stop
 // list: it cannot tell "Tab at the last stop" from "Tab on a part that just left
 // the list", so it either never wraps or wraps on the wrong press.
+//
+// Internal module: not a public subpath.
 
 /**
  * What a Tab press inside a trap should do.
- * @experimental
  */
 export type TrapTab =
   /** The browser's own move stays inside the trap; let it happen. */
@@ -23,7 +24,6 @@ export type TrapTab =
 
 /**
  * What `trapTab` decides, including the case with no stops inside.
- * @experimental
  */
 export type TrapDecision = TrapTab | { readonly kind: "hold" };
 
@@ -39,7 +39,6 @@ export type TrapDecision = TrapTab | { readonly kind: "hold" };
  * `enter` covers both "focus was on the root" and "focus escaped to the page",
  * because they are the same situation: this trap does not hold focus and the
  * press is the moment to take it back.
- * @experimental
  */
 export function trapTab(
   stops: readonly string[],

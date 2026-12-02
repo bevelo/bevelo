@@ -21,8 +21,7 @@
 // component knows whether it may transition. What this module decides is what
 // the next set is once a transition is allowed.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /** The two states every disclosure renders, as the value a stylesheet reads. */
 export type DisclosureState = "open" | "closed";

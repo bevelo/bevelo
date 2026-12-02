@@ -11,6 +11,8 @@
 // matches nothing is not claimed, so the key falls through to whatever contains
 // the list. Matching is prefix-only and folded like every other search here, so
 // "caf" reaches "Café" and a person never has to type the accent.
+//
+// Internal module: not a public subpath.
 
 import { foldSearchText } from "./filter";
 import type { KeyStroke, NavigableRow } from "./keyboard";
@@ -18,7 +20,6 @@ import type { KeyStroke, NavigableRow } from "./keyboard";
 /**
  * A row as type-ahead sees it: the id it navigates to, whether it can be reached,
  * and the text a person types at.
- * @experimental
  */
 export interface TypeaheadRow extends NavigableRow {
   /** The text typed at. A row without a label cannot be reached by typing: an id
@@ -31,7 +32,6 @@ export interface TypeaheadRow extends NavigableRow {
  * decision a component needs: a printable key that moved nothing belongs to the
  * widget around the list (a combobox's own typing), so the list must not consume
  * it.
- * @experimental
  */
 export interface TypeaheadStep {
   /** The buffer after this keystroke: extended, restarted, or empty when nothing
@@ -100,7 +100,6 @@ function searchFrom(
  * the alternative the reference kit does not use either: a timer would make the
  * same two keystrokes behave differently on a slow machine, and this kit keeps
  * wall time out of components.
- * @experimental
  */
 export function typeaheadStep(
   rows: readonly TypeaheadRow[],
@@ -130,7 +129,6 @@ export function typeaheadStep(
  * Whether a key stroke is one type-ahead should be given at all. Separate from
  * {@link typeaheadStep} because a component decides it in its key handler, and a
  * Space on a list with real focus chooses rather than types.
- * @experimental
  */
 export function isTypeaheadKey(stroke: KeyStroke): boolean {
   return (

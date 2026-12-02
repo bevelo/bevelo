@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // An alert: a message in a bordered surface, which can be dismissed.
 //
@@ -15,9 +17,6 @@
 // hidden and stays hidden, and the host decides when to mount a new one. The
 // alternative — a press that toggles the alert back — would mean a message that
 // reopens by pressing the close button twice.
-//
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
 
 
 export const ALERT_VARIANTS = ["info", "success", "warning", "destructive"] as const;

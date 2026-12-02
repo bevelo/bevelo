@@ -28,8 +28,7 @@
 // browser's own validation reports an empty field. `formValueCarrier` is the
 // same foundation helper the switch uses, so a form sees one shape from both.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindDatePickerInput,

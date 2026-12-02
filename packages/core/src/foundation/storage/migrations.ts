@@ -13,19 +13,19 @@
 // Migrators are pure functions of the value. A step that needs the clock, the
 // document or a network call is a step that cannot be replayed in a test, and the
 // one payload it would fail on is the one nobody wrote a test for.
+//
+// Internal module: not a public subpath.
 
 /**
  * One version step: the value as stored, and the value as the next version holds
  * it. A step may throw; the chain reports that as a failure rather than letting
  * the throw reach a render.
- * @experimental
  */
 export type Migration = (value: unknown) => unknown;
 
 /**
  * What a chain did. A failure names the step, so a bug report says which version
  * boundary could not be crossed.
- * @experimental
  */
 export type MigrationRead =
   | { readonly kind: "migrated"; readonly value: unknown; readonly from: number; readonly to: number }
@@ -40,7 +40,6 @@ export type MigrationRead =
  * that steps backwards, or from a version below 1, is unsatisfiable and answers
  * "missing" — the alternative, running the chain in reverse, is a downgrade this
  * domain explicitly refuses to guess at.
- * @experimental
  */
 export function migrate(
   value: unknown,

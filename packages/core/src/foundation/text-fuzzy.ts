@@ -17,8 +17,7 @@
 // initials match never outranks a literal one. Callers compare scores; a printed
 // "87% match" would promise a precision this model does not have.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { foldSearchText, type TextOf } from "./lists/filter";
 import { graphemes } from "./text";

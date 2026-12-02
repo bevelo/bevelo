@@ -36,8 +36,7 @@
 // a controlled query. The primitive publishes `state.focusRequest` when a
 // gesture would have focused the field, so the adapter performs the focus.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";

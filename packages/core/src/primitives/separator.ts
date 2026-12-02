@@ -8,8 +8,7 @@
 // them on the host's own element; that file stays for the Vue/Svelte/Web
 // adapters until they migrate.
 //
-// @experimental — the primitive shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

@@ -2,6 +2,8 @@
 // consumer reads one list and the domain can grow files without an import
 // changing; nothing inside the domain imports this file, so a bundle never pays
 // for the surface it does not use.
+//
+// @stable
 
 export { FOCUS_OUTSIDE, focusWithinMessage, nextFocusWithin } from "./announce";
 export type { FocusWithinEvent, FocusWithinState } from "./announce";

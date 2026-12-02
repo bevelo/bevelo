@@ -13,19 +13,19 @@
 // The key mapping is here too, because "Enter or F2 edits, a printable character
 // edits and replaces, Enter or Tab saves, Escape cancels" is behaviour the domain
 // owns; a component that re-derived it would drift on the first variant.
+//
+// Internal module: not a public subpath.
 
 import type { KeyStroke } from "./keyboard";
 
 /**
  * Why editing started, reported to the host so it can tell a keyboard edit from a
  * double-click without inspecting an event.
- * @experimental
  */
 export type InlineEditStartReason = "edit-key" | "type" | "double-click" | "imperative";
 
 /**
  * Why editing ended.
- * @experimental
  */
 export type InlineEditEndReason =
   | "enter-key"
@@ -36,7 +36,6 @@ export type InlineEditEndReason =
 
 /**
  * Where the machine is: nothing being edited, or one row being edited.
- * @experimental
  */
 export type InlineEditPhase =
   | { readonly kind: "idle" }
@@ -63,7 +62,6 @@ export type InlineEditPhase =
 
 /**
  * What happened to the machine.
- * @experimental
  */
 export type InlineEditAction =
   | {
@@ -84,7 +82,6 @@ export type InlineEditAction =
  * What the host has to do next. "save" asks it to persist the text and answer with
  * {@link InlineEditAction} `settle`; "close" tells it to stop rendering the input
  * and put focus back where editing started.
- * @experimental
  */
 export type InlineEditIntent =
   | {
@@ -98,7 +95,6 @@ export type InlineEditIntent =
 /**
  * One transition: the phase to render and, when something is owed to the host, the
  * intent to act on.
- * @experimental
  */
 export interface InlineEditStep {
   readonly phase: InlineEditPhase;
@@ -108,7 +104,6 @@ export interface InlineEditStep {
 /**
  * Nothing being edited: the initial phase, and the value a component compares
  * against before it mounts an input.
- * @experimental
  */
 export const IDLE_INLINE_EDIT: InlineEditPhase = { kind: "idle" };
 
@@ -134,7 +129,6 @@ function editing(
  * initial text closes at once with no request, because writing the same value back
  * is not a change the host should have to see. A cancel asks for a close, never a
  * save, and keeps no draft: Escape means the reader changed their mind.
- * @experimental
  */
 export function inlineEditStep(
   phase: InlineEditPhase,
@@ -212,7 +206,6 @@ export function inlineEditStep(
 /**
  * The id being edited, or null, for the markup that decides whether to render an
  * input at all.
- * @experimental
  */
 export function editingId(phase: InlineEditPhase): string | null {
   return phase.kind === "editing" ? phase.id : null;
@@ -225,7 +218,6 @@ export function editingId(phase: InlineEditPhase): string | null {
  *
  * A space is not a printable character here. A list's space chooses the row, and
  * starting an edit on the row a reader just selected is the wrong surprise.
- * @experimental
  */
 export function inlineEditKeydown(
   stroke: KeyStroke,
@@ -248,7 +240,6 @@ export function inlineEditKeydown(
  * The action a key pressed inside the editor asks for: Enter and Tab save, Escape
  * cancels. A textarea's Shift+Enter is the caller's to keep — it is a newline
  * there, not a save.
- * @experimental
  */
 export function inlineEditInputKeydown(stroke: KeyStroke): InlineEditAction | undefined {
   if (stroke.key === "Enter") {

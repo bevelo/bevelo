@@ -21,6 +21,8 @@
 // object until something writes, which is the identity a snapshot comparison
 // needs. The expiry is re-checked against the clock on every read, because a cache
 // hit must not keep serving a value past its instant.
+//
+// Internal module: not a public subpath.
 
 import type { BackendWrite, StorageBackend } from "./backend";
 import { encodeEnvelope, readEnvelope, type EnvelopeRefusal } from "./envelope";
@@ -31,14 +33,12 @@ import { migrate, type Migration } from "./migrations";
  * Why a stored payload was not used. The envelope's reasons, plus the two the
  * store adds: the chain could not cross a version boundary, and the schema refused
  * what the chain produced.
- * @experimental
  */
 export type StoreReadReason = EnvelopeRefusal | "migration-failed" | "invalid";
 
 /**
  * What a read found. The source says where the value came from; the reason says
  * why the stored payload was not it, when it was not.
- * @experimental
  */
 export interface VersionedRead<T> {
   readonly value: T;
@@ -55,7 +55,6 @@ export interface VersionedRead<T> {
 /**
  * What a write did. "unserializable" is this domain's own refusal: the value is
  * outside JSON (a cycle, a BigInt), so there is no payload to keep.
- * @experimental
  */
 export type StoreWrite =
   | { readonly kind: "written" }
@@ -64,7 +63,6 @@ export type StoreWrite =
 
 /**
  * What a versioned store is configured with.
- * @experimental
  */
 export interface VersionedStoreOptions<T> {
   /** The key inside the namespace, or the whole key when there is no namespace. */
@@ -94,7 +92,6 @@ export interface VersionedStoreOptions<T> {
 
 /**
  * What one write may override.
- * @experimental
  */
 export interface VersionedSetOptions {
   /** This write's lifetime, in milliseconds, over the store's own ttl. */
@@ -104,7 +101,6 @@ export interface VersionedSetOptions {
 /**
  * A value kept under a namespaced key, with a version, a migration chain and an
  * expiry.
- * @experimental
  */
 export interface VersionedStore<T> {
   /** The key the store reads and writes, namespace included. */
@@ -166,7 +162,6 @@ function assertTtl(ttl: number | undefined): void {
  * The default is copied once, at construction, so a caller holding the options
  * object cannot mutate what every fallback read returns; the copy is the object
  * the store hands out, which is why reads of the default have one identity too.
- * @experimental
  */
 export function createVersionedStore<T>(options: VersionedStoreOptions<T>): VersionedStore<T> {
   if (!Number.isInteger(options.version) || options.version < 1) {

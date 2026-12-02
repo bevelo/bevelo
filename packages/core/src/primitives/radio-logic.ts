@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { Child } from "../description";
 
@@ -22,8 +24,6 @@ import type { Child } from "../description";
 // `[data-slot="radio"]` to the 16px circle, so the words cannot live in that
 // element. The row keeps the click handler (a label's activation only reaches a
 // labelable descendant, and a span is not one) and mirrors the state for CSS.
-//
-// @stable — follows semver.
 
 
 /** One radio in the group. */

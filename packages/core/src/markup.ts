@@ -15,7 +15,7 @@
 //   layer root once the component mounts, which is a DOM decision the server
 //   cannot make.
 //
-// @stable — follows semver.
+// @stable
 
 import type { AttrValue, Child, Description } from "./description";
 

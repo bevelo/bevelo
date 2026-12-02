@@ -23,8 +23,7 @@
 // duplicated here. The `-u-fw-` extension still wins, because that is a fact on
 // the tag itself rather than one the runtime has to know.
 //
-// @experimental — the shape may change in any minor release; it becomes stable
-// when a component ships on it (docs/FOUNDATION-PLAN.md).
+// Internal module: not a public subpath.
 
 import type { Weekday } from "@bevelo/date";
 import { ISO_WEEK, weekPolicy } from "./week";
@@ -139,7 +138,6 @@ function minimalDaysOf(locale: Intl.Locale, info: RuntimeWeekInfo | undefined): 
  * Defaults to ISO for a tag the runtime cannot read (a malformed tag, a runtime
  * without `Intl.Locale`): Monday is the one answer that is wrong for fewer people
  * than any other guess, and it is the numbering a calendar prints.
- * @experimental
  */
 export function weekPolicyFor(locale: string): WeekPolicy {
   const cached = policyCache.get(locale);
@@ -177,7 +175,6 @@ function resolvePolicy(locale: string): WeekPolicy {
  * Read rather than assumed [Saturday, Sunday]: in much of the Middle East the
  * weekend is Friday and Saturday, and a picker that blocks the wrong two days is
  * closed on the days people book and open on the day they do not.
- * @experimental
  */
 export function weekendFor(locale: string): readonly Weekday[] {
   const cached = weekendCache.get(locale);

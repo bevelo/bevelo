@@ -17,8 +17,7 @@
 //   close** — an Escape, a chosen command — and not after an outside press,
 //   because there the pointer already went somewhere else.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import { bindTriggerMenuRoot } from "../bindings/list-popup-behavior";

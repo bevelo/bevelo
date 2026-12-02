@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { Child } from "../description";
 
@@ -41,8 +43,6 @@ import type { Child } from "../description";
 // - Measurement is one path only. Chromium's live value ranges would measure the
 //   caret without a mirror, but a fast path only one engine runs is code no test
 //   in this repository can execute; the mirror is what every environment gets.
-//
-// @stable — follows semver.
 
 
 /** One suggestion. */

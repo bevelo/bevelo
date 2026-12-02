@@ -20,10 +20,11 @@
 //     order wraps Tab at a part the browser does not consider the last;
 //   - one radio per group is a stop: the checked one, else the first that can
 //     take focus, so a group is one Tab press and not five.
+//
+// Internal module: not a public subpath.
 
 /**
  * A part the focus order can include, described by the attributes that decide it.
- * @experimental
  */
 export interface FocusCandidate {
   /** The key the caller names this part with; it should be the part's own key. */
@@ -83,7 +84,6 @@ function radioStops(stops: readonly FocusCandidate[]): FocusCandidate[] {
 
 /**
  * Whether a part can take focus at all, by pointer or from script.
- * @experimental
  */
 export function isFocusable(candidate: FocusCandidate): boolean {
   return candidate.disabled !== true && candidate.hidden !== true && candidate.inert !== true;
@@ -95,7 +95,6 @@ export function isFocusable(candidate: FocusCandidate): boolean {
  * The radio rule needs the group's other radios, so it lives in
  * `tabbableKeys`; this answers for one part that is not a radio, which is what
  * a caller testing a single element wants.
- * @experimental
  */
 export function isTabbable(candidate: FocusCandidate): boolean {
   return isFocusable(candidate) && tabIndexOf(candidate) >= 0;
@@ -109,7 +108,6 @@ export function isTabbable(candidate: FocusCandidate): boolean {
  * moved that part ahead of the page's own stops, and a trap that keeps document
  * order then wraps at a part the browser does not consider the last one: the
  * user tabs out of the dialog's beginning and focus escapes.
- * @experimental
  */
 export function tabbableKeys(candidates: readonly FocusCandidate[]): string[] {
   const stops = radioStops(candidates.filter(isTabbable));
@@ -132,7 +130,6 @@ export function tabbableKeys(candidates: readonly FocusCandidate[]): string[] {
  * trap that pulled focus back to a tabindex="-1" root, or "focused the first
  * part" by this list, would put focus on something Tab never visits and the
  * next Tab would jump past the trap.
- * @experimental
  */
 export function focusableKeys(candidates: readonly FocusCandidate[]): string[] {
   return candidates.filter(isFocusable).map((candidate) => candidate.key);
@@ -140,7 +137,6 @@ export function focusableKeys(candidates: readonly FocusCandidate[]): string[] {
 
 /**
  * What `nextTabbable` may be told about the end of the list.
- * @experimental
  */
 export interface NextTabbableOptions {
   /**
@@ -158,7 +154,6 @@ export interface NextTabbableOptions {
  * A `from` that is no longer a stop — the part that opened a popup, the row a
  * filter just hid — sends Tab to the first stop rather than nowhere, because
  * "focus is here and cannot move" is never the answer a user can act on.
- * @experimental
  */
 export function nextTabbable(
   candidates: readonly FocusCandidate[],

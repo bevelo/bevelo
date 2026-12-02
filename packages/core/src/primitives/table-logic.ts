@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { Child } from "../description";
 
@@ -44,8 +46,6 @@ import type { Child } from "../description";
 //
 // An empty table still renders the header band and a `role="status"` cell, so a
 // screen reader hears "No rows" instead of an unexplained absence of content.
-//
-// @stable — follows semver.
 
 
 /** What a column renders: plain text, or elements the host built. */

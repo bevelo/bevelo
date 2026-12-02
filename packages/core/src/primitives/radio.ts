@@ -30,8 +30,7 @@
 // one). The hidden form carriers are siblings of the rows, one per item, exactly
 // as `formValueCarrier` rendered them.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
 import { definePrimitive } from "../primitive";

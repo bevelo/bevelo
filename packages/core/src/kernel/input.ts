@@ -1,7 +1,7 @@
 // Normalized input facts shared by primitives. The kernel transports an input
 // as unknown; adapters own every DOM interpretation of it.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 /** The reading direction a keyboard movement follows. */
 export type ReadingDirection = "ltr" | "rtl";

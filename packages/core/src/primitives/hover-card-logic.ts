@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A hover card: a richer preview that appears next to an anchor after a hover.
 //
@@ -34,8 +36,6 @@
 // children are only rendered while open: unlike the tooltip's text, they are not
 // part of any accessible description, so there is nothing to keep for the closed
 // state.
-//
-// @stable — follows semver.
 
 
 export type HoverCardStates = "closed" | "open";

@@ -8,7 +8,7 @@
 // shares. Elements name themselves: an item carries `data-menu-key`, a submenu
 // panel carries `data-menu-panel`, so the binds need no part address.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 import { bindLayerPresence, whenSettled } from "@bevelo/dom";
 import type { LayerPresence } from "@bevelo/dom";

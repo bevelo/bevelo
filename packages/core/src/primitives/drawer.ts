@@ -38,8 +38,7 @@
 // initial/restored focus. The drawer's `handle` part is still a real button and
 // its click is the same request a short press makes.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when the component ships on it.
+// @stable
 
 import { createGestureRecognizer } from "@bevelo/dnd";
 import type { GestureRecognizer } from "@bevelo/dnd";

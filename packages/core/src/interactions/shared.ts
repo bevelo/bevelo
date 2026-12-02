@@ -3,8 +3,7 @@
 // because they are the DOM half of a behaviour — the decisions stay in
 // foundation/, which never touches a document.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { AttrSink } from "../attaching";
 

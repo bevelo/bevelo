@@ -4,8 +4,7 @@
 // component binds in mount(), `attach()` reaches through an attachable, and
 // a test drives directly.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// @stable
 
 export { createSwipeActions, bindSwipeActions, attachedSwipeRow } from "./swipe";
 export type {

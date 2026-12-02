@@ -4,7 +4,7 @@
 // aria-activedescendant, row state attributes, click delegation and the typeahead
 // buffer. Rows are the host's markup and rendering.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import {
   enabledIds,

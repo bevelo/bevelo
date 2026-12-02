@@ -24,7 +24,7 @@
 // imports keeps publishing one gauge surface. Nothing in core imports them yet,
 // which is why they are still @experimental.
 //
-// @stable — follows semver.
+// @stable
 
 import { percentOf } from "./number";
 
@@ -58,7 +58,6 @@ export function indeterminateValue(nowMs: number, durationMs: number): number {
 }
 
 // The completion: a radial gauge's angles and a scale's ticks, both
-// @experimental until a component ships on them.
 export {
   gaugeAngle,
   gaugeAngleRange,

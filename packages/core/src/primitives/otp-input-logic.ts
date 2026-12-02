@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A one-time-code input: N single-character fields that behave as one control.
 //
@@ -23,8 +25,6 @@
 // the same ids should pass `id` for a stable id in server-rendered output. Two
 // instances rendering the same id is a host error — ids must be unique in a
 // document.
-//
-// @stable — follows semver.
 
 
 export const OTP_TYPES = ["numeric", "alphanumeric"] as const;

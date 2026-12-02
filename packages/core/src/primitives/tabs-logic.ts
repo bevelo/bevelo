@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { Child } from "../description";
 
@@ -20,8 +22,6 @@ import type { Child } from "../description";
 // cannot be selected, manual mode selects on Enter/Space, and a horizontal
 // tablist follows the reading direction. Panels are unmounted unless the host
 // asks to mount them all, in which case the inactive ones are marked `hidden`.
-//
-// @stable — follows semver.
 
 
 /** One tab and the panel it controls. */

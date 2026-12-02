@@ -24,8 +24,7 @@
 // control points at), caps-lock (the status line), strength and strength-level
 // (four bars addressed by index).
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindPasswordControl, bindPasswordToggle } from "../bindings/text-field-behavior";
 import { definePrimitive } from "../primitive";

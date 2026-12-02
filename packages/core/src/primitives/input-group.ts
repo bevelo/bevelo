@@ -21,8 +21,7 @@
 //     span[data-slot=input-group-addon][data-part=addon-end][data-align=inline-end]       (when asked)
 //     span[data-slot=input-group-button][data-part=button]     (display: contents)
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";

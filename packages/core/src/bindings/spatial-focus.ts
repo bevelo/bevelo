@@ -4,7 +4,7 @@
 // key input, the one tab stop and focus tracking. Measurement happens at key
 // time because layout, not a cached model, is the truth.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { spatialNearest } from "../foundation/focus/spatial";
 

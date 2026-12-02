@@ -38,8 +38,7 @@
 // Parts are addressed by item index (`part("item", { index })`): the kernel has
 // no child registry, and an items array already has an order.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindRovingGroup } from "../bindings/roving-dom";
 import { inputKey, preventInputDefault } from "../kernel/input";

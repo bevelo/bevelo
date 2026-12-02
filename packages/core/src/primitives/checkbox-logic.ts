@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A checkbox, in either of its two host shapes.
 //
@@ -30,8 +32,6 @@
 //
 // The shape is a creation-time choice: the runtime replaces an element whose
 // root tag changes, so an instance keeps the shape it was built with.
-//
-// @stable — follows semver.
 
 
 /** What `data-state` reports, in the vocabulary a stylesheet needs. */

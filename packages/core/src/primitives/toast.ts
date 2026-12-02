@@ -34,8 +34,7 @@
 // footer, actions, action, the timer ring and its fill, progress and its fill,
 // and close. `part(name, { index })` addresses one message's set.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue, Description } from "../description";

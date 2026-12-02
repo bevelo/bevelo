@@ -5,7 +5,7 @@
 // the traps' DOM side: property writing, the activation guard a non-native
 // control needs, and the hidden carrier input a form submission reads.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 import { controlState, isEditable } from "../foundation/forms/control";
 import type { ControlFlags, ControlRole } from "../foundation/forms/control";

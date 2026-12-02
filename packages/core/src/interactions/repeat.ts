@@ -14,8 +14,7 @@
 // a held key already repeats through native `click` events, which the
 // component's click handler owns.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";

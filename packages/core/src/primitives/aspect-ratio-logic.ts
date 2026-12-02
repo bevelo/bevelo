@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // An aspect ratio box: a frame that keeps its shape while its width changes.
 //
@@ -15,9 +17,6 @@
 // technique: it makes the frame's height depend on its width's box in a way that
 // breaks as soon as the frame is a grid or flex item, and it needs a positioned
 // child to hold the content.
-//
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
 
 
 /** Whether a ratio describes a box: finite and strictly positive. */

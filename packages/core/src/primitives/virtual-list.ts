@@ -23,8 +23,7 @@
 // the empty slot. A spacer between the list and its listitems is what hides the
 // items from the accessibility tree, which is why the order is not negotiable.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

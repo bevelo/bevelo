@@ -17,8 +17,7 @@
 // is reported as a transition (a pan anchored at the finger's current position),
 // and the caller rebases there.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { IDENTITY_TRANSFORM, composeTransforms, transformAbout } from "./transform";
 import type { Transform } from "./transform";

@@ -2,7 +2,7 @@
 // state, the roving tab stop, APG arrow/Home/End/Space semantics and radio ARIA.
 // The host owns row markup, labels, descriptions, indicators and form carriers.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { generateId } from "../id";
 

@@ -24,8 +24,7 @@
 //    — and the question — to the host, which is the only place that knows what
 //    discarding means.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { escapeOwner, topLayer } from "./layers";
 import type { LayerEntry } from "./layers";

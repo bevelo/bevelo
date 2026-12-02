@@ -38,8 +38,7 @@
 // text parts, `icon` for the indicator), because core has no children in a slot
 // (W1-14) and the adapter must not re-derive the description's own markup.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindWaterfallChartRoot,

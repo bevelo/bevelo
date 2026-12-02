@@ -46,8 +46,7 @@
 //   (open, or closed with `keepMounted`), which is the rule the view-based
 //   component follows; a dangling reference is worse than none.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindRovingGroup } from "../bindings/roving-dom";
 import { inputKey, preventInputDefault } from "../kernel/input";

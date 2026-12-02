@@ -19,8 +19,7 @@
 // Rows are always seven cells: a calendar's columns are the week, and a short row
 // would move every later day into the wrong column.
 //
-// @experimental — the shape may change in any minor release; it becomes stable
-// when a component ships on it (docs/FOUNDATION-PLAN.md).
+// Internal module: not a public subpath.
 
 import { daysInMonth, endOfMonth, fromEpochDay, startOfMonth, toEpochDay } from "@bevelo/date";
 import type { DayKey } from "./day";
@@ -30,7 +29,6 @@ import { SUNDAY_WEEK } from "./week";
 
 /**
  * One slot of a month grid.
- * @experimental
  */
 export interface MonthCell {
   /** The slot's day, or null for a slot outside the month rendered blank. */
@@ -41,7 +39,6 @@ export interface MonthCell {
 
 /**
  * One rendered week: seven slots, the day the row starts on, and its number.
- * @experimental
  */
 export interface MonthWeek {
   /** Exactly seven slots, in reading order for the policy's first column. */
@@ -58,7 +55,6 @@ export interface MonthWeek {
 
 /**
  * A month's grid: its rows, its edges and the slots around it.
- * @experimental
  */
 export interface MonthGrid {
   /** The month the grid represents, as given. */
@@ -79,7 +75,6 @@ export interface MonthGrid {
 
 /**
  * What {@link monthGrid} may be told.
- * @experimental
  */
 export interface MonthGridOptions {
   /** Any day of the month to render; the day itself is ignored. */
@@ -108,7 +103,6 @@ export interface MonthGridOptions {
  * the rows, so a caller gets the same `first`/`last` whether the rows are
  * clipped or not, and `trailing` counts the slots a caller would otherwise have
  * to subtract by hand.
- * @experimental
  */
 export function monthGrid(options: MonthGridOptions): MonthGrid {
   const policy = options.policy ?? SUNDAY_WEEK;
@@ -161,7 +155,6 @@ export function monthGrid(options: MonthGridOptions): MonthGrid {
  * Exists because a layout asks this before it renders — a month whose row count
  * is about to change can reserve the space first — and because it is the one
  * number `monthGrid` derives that a test can check without reading every cell.
- * @experimental
  */
 export function weeksInMonth(month: DayKey, policy: WeekPolicy = SUNDAY_WEEK): number {
   const monthStart = startOfMonth(month);

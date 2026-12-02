@@ -20,8 +20,7 @@
 // adapters); the item type is imported from it so a host's `MenubarItem[]`
 // type-checks against both.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { ReadingDirectionProbe } from "../kernel/input";

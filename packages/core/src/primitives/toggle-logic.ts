@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A toggle: one button, two states, and the native activation path.
 //
@@ -19,8 +21,6 @@
 // toggle has no label to lean on, and its content becomes the name — unless the
 // host names it through `ariaLabel` or `labelledBy`, which add an accessible
 // name without inventing visible text. The label prop stays the visible text.
-//
-// @stable — follows semver.
 
 
 /** The states of the button. */

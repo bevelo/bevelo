@@ -18,8 +18,7 @@
 // position — so the adapter that renders the default chrome places them; the
 // composition surface lets the host do it.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { PrimitiveOptions, SlotDefinition } from "../primitive";

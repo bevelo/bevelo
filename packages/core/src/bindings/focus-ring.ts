@@ -3,7 +3,7 @@
 // focusout, modality subscription and the single data attribute. The attribute
 // is written only while focus is present, so stale rings cannot survive a blur.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { showsFocusRing, trackInputModality } from "../foundation/focus/focus-visible";
 import type { FocusRingPolicy, InputModalityTracker } from "../foundation/focus/focus-visible";

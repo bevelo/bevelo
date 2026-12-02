@@ -4,8 +4,6 @@
 // instance is awake, leaving SSR and primitive state computation DOM-free.
 //
 // @internal — shared across core primitive slots.
-//
-// @stable — follows semver.
 
 import { createRepeat } from "../interactions/repeat";
 import type { Repeat } from "../interactions/repeat";

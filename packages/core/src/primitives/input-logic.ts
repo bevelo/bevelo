@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A text input.
 //
@@ -21,8 +23,6 @@
 // different root. The wrapper is therefore always the root, and `clearable`
 // only decides whether the button is rendered inside it — which is what makes
 // the prop work at any time. The control is found with a query, never by tag.
-//
-// @stable — follows semver.
 
 
 export const INPUT_TYPES = ["text", "email", "password", "search", "tel", "url"] as const;

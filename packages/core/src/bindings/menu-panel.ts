@@ -5,7 +5,7 @@
 // element changes and torn down when it closes, because a closed panel is not a
 // layer.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import type { DismissReason } from "@bevelo/dom";
 import { layerRoot } from "@bevelo/dom";

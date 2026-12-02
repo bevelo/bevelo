@@ -22,8 +22,7 @@
 // numbers it produces stay the engine's numbers; redeclaring the same unions is
 // how two definitions of "bottom-start" end up disagreeing.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { Alignment, Placement, Rect, Side, Size } from "../../engines/positioning";
 

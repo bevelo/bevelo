@@ -41,8 +41,7 @@
 //
 // Parts are addressed by token/option index (`part("input-token", { index })`).
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindTokenInputChips,

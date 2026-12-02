@@ -9,7 +9,7 @@
 // network request; typing through `bindInput` is itself a client-side act and
 // schedules normally.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 import {
   asyncOptionsStep,

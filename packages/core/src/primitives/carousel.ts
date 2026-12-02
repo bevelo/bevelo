@@ -32,8 +32,7 @@
 // repeated parts are addressed with `{ index }`; the adapter renders one per
 // slide.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   carouselCaptureProbe,

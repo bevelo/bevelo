@@ -12,8 +12,7 @@
 // a word-wise delete that cut one in two would leave the field with a lone
 // surrogate.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { graphemes } from "./text";
 import type { TextSpan } from "./selection/text-range";

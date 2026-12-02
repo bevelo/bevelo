@@ -11,8 +11,7 @@
 // platform fact (Intl's week data) and it answers with a policy value, so the
 // maths never sees a locale.
 //
-// @experimental — the shape may change in any minor release; it becomes stable
-// when a component ships on it (docs/FOUNDATION-PLAN.md).
+// @experimental
 
 export {
   clampDayKey,

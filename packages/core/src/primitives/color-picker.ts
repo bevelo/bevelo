@@ -28,8 +28,7 @@
 // kernel yet, plan W1-11), so a document-level pointer session never outlives
 // its picker.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindColorPickerSurface,

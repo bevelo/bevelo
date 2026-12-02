@@ -9,10 +9,9 @@
 //
 // Parts are addressed by the item's position. `isISOTime` is the view-based
 // component's, imported so the accepted forms cannot drift.
-
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
+
 import { definePrimitive } from "../primitive";
 import type { PartAddress } from "../primitive";
 import type { AttrValue } from "../description";

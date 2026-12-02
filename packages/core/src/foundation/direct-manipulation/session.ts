@@ -18,8 +18,7 @@
 // pointer becomes a value, which is what lets the same session wrap a resize, a
 // rotate, a pinch or a drag the foundation does not know about.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { isFinitePoint } from "./geometry";
 import type { Point } from "./geometry";

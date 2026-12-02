@@ -16,8 +16,7 @@
 // turn. Snapping still works in orientation space, so a 7° grid means the same
 // thing at 370° as at 10°.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { isFinitePoint } from "./geometry";
 import type { Point } from "./geometry";

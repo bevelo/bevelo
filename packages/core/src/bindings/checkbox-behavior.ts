@@ -1,7 +1,7 @@
 // Shared DOM binding for `checkboxPrimitive`'s native `<input>` slot: syncs
 // the HTML `indeterminate` property (which has no content attribute).
 //
-// @experimental — internal DOM binding helper for checkboxPrimitive.
+// Internal module: not a public subpath.
 
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 

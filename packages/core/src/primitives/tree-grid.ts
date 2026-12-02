@@ -30,8 +30,7 @@
 // What it does not own: moving DOM focus. The api's `focus(id)` moves the cursor;
 // the adapter focuses the row whose `data-id` is the primitive's `focused`.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindTreeGridRoot,

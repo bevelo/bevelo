@@ -5,8 +5,6 @@
 // slot `bind()` hooks while leaving headless SSR and Node unit tests DOM-free.
 //
 // @internal — shared across core primitive slots.
-//
-// @stable — follows semver.
 
 import {
   createScrollAreaChannel,

@@ -30,8 +30,7 @@
 // keeping `layoutWaterfall` as the position source; the two do not conflict,
 // because both express position as absolute top/height.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindWaterfallRoot } from "../bindings/domain-behavior";
 import { createScheduler } from "@bevelo/motion";

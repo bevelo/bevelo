@@ -5,7 +5,7 @@
 // in the page, and the task timing of a native reset. It does not own values,
 // validation rules or what a valid submission means.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import type { ValidationResult } from "../foundation/forms";
 

@@ -15,6 +15,8 @@
 // The value is returned unchanged when nothing moved, so it can be a snapshot for
 // a renderer that compares by reference: a check on every frame must not re-render
 // a transcript of ten thousand messages because nothing happened.
+//
+// Internal module: not a public subpath.
 
 /** How close to the end, in pixels, still counts as being at the bottom. Two rows
  * of a chat or a line of code: far enough that a reader's own scrolling does not
@@ -23,7 +25,6 @@ export const STICK_THRESHOLD = 24;
 
 /**
  * Where a log stands.
- * @experimental
  */
 export interface StickState {
   /** Whether new content scrolls into view. */
@@ -37,7 +38,6 @@ export interface StickState {
 /**
  * A log that has just mounted and is following: the state a fresh transcript
  * starts in.
- * @experimental
  */
 export const STICKING: StickState = { following: true, atBottom: true, unseen: false };
 
@@ -47,7 +47,6 @@ export const STICKING: StickState = { following: true, atBottom: true, unseen: f
  * non-finite one is not, because a broken measurement must not yank a reader's
  * scroll position. A non-finite threshold falls back to {@link STICK_THRESHOLD}
  * instead of turning every distance into "not at the end".
- * @experimental
  */
 export function atEnd(distance: number, threshold: number = STICK_THRESHOLD): boolean {
   if (!Number.isFinite(distance)) {
@@ -58,7 +57,6 @@ export function atEnd(distance: number, threshold: number = STICK_THRESHOLD): bo
 
 /**
  * What the log does next.
- * @experimental
  */
 export interface StickInput {
   /** The state from the last check. */
@@ -87,7 +85,6 @@ export interface StickInput {
  * disinterest in following. While following, a growth that outran the scroll keeps
  * following: the next frame catches up, and the value can only be measured after
  * the growth anyway.
- * @experimental
  */
 export function stickToBottom(input: StickInput): StickState {
   const { state } = input;

@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import { clampNumber, roundNumber } from "../foundation/number";
 
@@ -26,8 +28,6 @@ import { clampNumber, roundNumber } from "../foundation/number";
 // not have. The top of the range is still reachable: End jumps to it and ArrowUp
 // steps onto it from 9. A rating with max >= 10 is a keyboard slide, not a
 // numeric field.
-//
-// @stable — follows semver.
 
 
 export type RatingStarState = "filled" | "empty" | "half";

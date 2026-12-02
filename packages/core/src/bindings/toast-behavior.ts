@@ -2,7 +2,7 @@
 // post-commit timer reconciliation, unmount cancellation, and per-toast enter /
 // exit transition lifecycle (`beginEnter` / `whenSettled`).
 //
-// @experimental — internal DOM binding helpers for toastPrimitive.
+// Internal module: not a public subpath.
 
 import { beginEnter, inputMovementStaysWithin, whenSettled } from "@bevelo/dom";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";

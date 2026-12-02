@@ -26,8 +26,7 @@
 // affected axis keeps its size without one, because clamping to a number that
 // makes the box worse than it was reads as a broken grip.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { isFinitePoint, isFiniteRect, snapTo } from "./geometry";
 import { handleEdges, isResizeHandle } from "./handles";

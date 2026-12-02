@@ -8,7 +8,7 @@
 // while `gauge.ts` re-exported that module would be an import cycle. The public
 // names are still published from `gauge.ts`, so nothing a host imports moved.
 //
-// @stable — shipped: a component relies on this module, so its names follow semver.
+// Internal module: not a public subpath.
 
 export type GaugeState = "optimal" | "suboptimal" | "critical";
 

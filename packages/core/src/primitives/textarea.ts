@@ -22,8 +22,7 @@
 // accessible name are the wrapper's to place; the primitive publishes the
 // element and the facts a render function reads.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindTextClear, bindTextControl } from "../bindings/text-field-behavior";
 import { definePrimitive } from "../primitive";

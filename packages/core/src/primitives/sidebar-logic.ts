@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A sidebar: a collapsible navigation shell.
 //
@@ -17,9 +19,6 @@
 // a nav that is still in the tab order behind the edge of the window is a keyboard
 // trap nobody can see. Collapsed-to-icons keeps the content mounted, because there
 // the links are still on screen; the stylesheet hides their labels.
-//
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
 
 
 export type SidebarStates = "expanded" | "collapsed";

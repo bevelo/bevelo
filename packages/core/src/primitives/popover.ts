@@ -31,8 +31,7 @@
 // intention the primitive keeps retrying. A controlled `open` is different — it
 // is the host's value, so it wins the moment the veto is gone.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

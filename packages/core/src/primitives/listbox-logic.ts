@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import {
   enabledIds,
@@ -45,8 +47,6 @@ import type { Child } from "../description";
 //   later is a second role=group with the same label.
 // - Disabled options are rendered and announced, but skipped by navigation,
 //   typeahead and selection, and carry no click handler at all.
-//
-// @stable — follows semver.
 
 
 /** One row of a listbox. */

@@ -23,8 +23,7 @@
 // are decorative paint: `aria-hidden` keeps a screen reader off them, since the
 // root's role and aria-value* already say everything there is to say.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

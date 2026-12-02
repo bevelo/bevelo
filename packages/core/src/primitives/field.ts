@@ -19,8 +19,7 @@
 // render and hydration; a primitive constructed without either falls back to a
 // creation counter, deterministic and enough for a single render.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { labelParts } from "./label-logic";
 import { definePrimitive } from "../primitive";

@@ -19,8 +19,7 @@
 // on its width and not its height: the strategy is the worse of the two axes, so
 // a host has one answer to branch on and the caps it needs for CSS.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { Size } from "../../engines/positioning";
 import { availableSpace } from "./axis";

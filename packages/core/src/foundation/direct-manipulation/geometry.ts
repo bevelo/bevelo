@@ -10,8 +10,7 @@
 // host's layout and CSS transform use; a caller that thinks in edges converts
 // once, at the boundary, instead of this module converting on every call.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /** A position in the space the caller manipulates, usually CSS pixels. */
 export interface Point {

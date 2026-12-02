@@ -30,8 +30,7 @@
 // primitive asks itself: a press on a control inside a cell belongs to that
 // control, not to the row.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindTableRoot, focusTableRow, tablePressProbe } from "../bindings/collection-behavior";
 import { createGridFocus } from "../engines/grid";

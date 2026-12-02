@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import { clampNumber, roundNumber } from "../foundation/number";
 import {
@@ -32,8 +34,6 @@ import type {} from "../description";
 // Keys are the engine's keyboard contract: arrows adjust by one, Shift by ten,
 // and the square maps Left/Right to saturation and Up/Down to brightness, which
 // is the APG's two-axis reading of a 2-D control.
-//
-// @stable — follows semver.
 
 
 // The names the picker already published stay importable from here, so a host

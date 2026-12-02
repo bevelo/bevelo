@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import { compare, formatISODate } from "@bevelo/date";
 import type { CivilDate } from "@bevelo/date";
@@ -22,8 +24,6 @@ import type { CivilDate } from "@bevelo/date";
 // Dates are never read from the clock and never parsed by hand: `parseDate`
 // from @bevelo/date does the locale-aware work and `formatISODate` is the form
 // a committed value takes.
-//
-// @stable — follows semver.
 
 
 /** The text a date field shows for a value; empty when there is none. */

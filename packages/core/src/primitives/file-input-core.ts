@@ -10,7 +10,7 @@
 // Nothing here touches a DOM global: a `File` is read through the properties it
 // has (name, size, type) and a list is read by index, so the module stays pure.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 /** Every reason a built-in check can give; `validate` may add its own. */
 export const FILE_REJECTION_REASONS = [

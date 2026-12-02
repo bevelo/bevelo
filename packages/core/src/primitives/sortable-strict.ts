@@ -9,7 +9,7 @@
 // without the legacy component's full glide animation and multi-container
 // machinery.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import { closestCenter, withHysteresis } from "@bevelo/dnd/collision";
 import type { Point, Rect, Size } from "@bevelo/dnd/geometry";

@@ -40,8 +40,7 @@
 // render, and report nothing back: every attribute above is a function of the
 // primitive's state.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";

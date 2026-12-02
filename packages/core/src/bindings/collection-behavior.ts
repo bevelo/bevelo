@@ -6,7 +6,7 @@
  * subscriptions out of the headless primitives and eliminates duplicated glue
  * across React, Solid, Vue, Svelte, and Web adapters while preserving SSR.
  *
- * @experimental
+ * Internal module: not a public subpath.
  */
 
 import { formatISODate } from "@bevelo/date";

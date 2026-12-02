@@ -39,8 +39,7 @@
 // visible order, so a filtering query keeps an option's id stable. The seed comes
 // from the adapter (`idSeed`) so a server render and hydration agree.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { inputCaretEnd, inputKey, inputValue, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";

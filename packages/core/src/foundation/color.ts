@@ -9,8 +9,7 @@
 // lets a text field reject a value without a throw, and lets a stylesheet fall
 // back to something visible instead of "none".
 //
-// @stable — follows semver: the picker ships on this module and a host may
-// import it directly.
+// @stable
 
 /**
  * How the picker writes a colour out.

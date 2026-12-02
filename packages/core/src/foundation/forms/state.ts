@@ -15,8 +15,7 @@
 // the form has learned about them. Copying the strings in would make a second
 // source of truth for the same value, and the two would drift.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { FieldError } from "./field";
 

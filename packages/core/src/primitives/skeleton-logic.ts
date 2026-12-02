@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A skeleton: the shape of content that has not arrived.
 //
@@ -16,9 +18,6 @@
 // declaration would otherwise write it into the style attribute. An invalid
 // length is dropped, not corrected, because a guessed width is a layout nobody
 // asked for.
-//
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
 
 
 /** A length a stylesheet may carry: digits, an optional fraction, and one of the

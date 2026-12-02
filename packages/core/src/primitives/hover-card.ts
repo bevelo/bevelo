@@ -28,8 +28,7 @@
 // itself would animate an empty box. `state.showing` is that answer (open or
 // exiting) for the adapter's children, and it is also what `hidden` reads.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

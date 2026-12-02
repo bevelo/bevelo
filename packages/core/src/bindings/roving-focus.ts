@@ -5,7 +5,7 @@
 // reports a new request after its commit. The first report never focuses:
 // a request is acted on only when it differs from the one before.
 //
-// @experimental — the shape may change in any minor release.
+// @experimental
 
 export interface RovingFocusRegistry {
   /** A stable callback ref for one item. */

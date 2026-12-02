@@ -15,8 +15,7 @@
 // button's contract (its label, its listener) and the adapter supplies the label
 // as content, which is the one thing the kernel cannot render.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

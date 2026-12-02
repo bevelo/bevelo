@@ -5,7 +5,7 @@
 // needs. The host still owns the visible list, previews, removal buttons and
 // every piece of copy.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { filesFrom, validateFiles } from "../primitives/file-input-core";
 import type { FileRejection as PrimitiveFileRejection, FileValidator } from "../primitives/file-input-core";

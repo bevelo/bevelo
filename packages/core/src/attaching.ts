@@ -22,7 +22,7 @@
 //    convenience for attributes a whole role shares; it remembers the
 //    previous value of each one so teardown is exact.
 //
-// @stable — follows semver.
+// @stable
 
 import type { AnnouncePriority } from "./platform";
 import { announce as announceOnPlatform } from "./platform";

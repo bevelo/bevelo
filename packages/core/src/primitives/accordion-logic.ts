@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { Child } from "../description";
 
@@ -25,8 +27,6 @@ import type { Child } from "../description";
 // Each trigger sits inside an `<hN>` (`headingLevel`, default 3) so the sections
 // appear in landmark navigation. The heading is a wrapper only: the button still
 // owns the open state and is what the panel's `aria-labelledby` points at.
-//
-// @stable — follows semver.
 
 
 /** One disclosure in the accordion. */

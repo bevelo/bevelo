@@ -5,7 +5,7 @@
 // Escape and Tab close. Opening, filtering, rendering and selection remain host
 // composition.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { listIntent } from "../foundation/lists";
 import { generateId } from "../id";

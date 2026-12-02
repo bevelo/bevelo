@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type {} from "../engines/roving";
 import type { Child } from "../description";
@@ -75,8 +77,6 @@ import type { Child } from "../description";
 //
 // It composes with menubar rather than replacing it: a menubar is a bar of
 // triggers (one tab stop, no popup), and this is the popup each trigger opens.
-//
-// @stable — follows semver.
 
 
 /** What an entry in the menu is. */

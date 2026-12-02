@@ -1,7 +1,7 @@
 // Per-part selection comparison: skips notifications for repetitions whose
 // selected slice did not change.
 //
-// @stable — follows semver.
+// @stable
 
 /** Compare two selector tuples element-by-element using `Object.is`. */
 export function sameSelects(

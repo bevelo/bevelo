@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A field is layout and description, not a control.
 //
@@ -10,8 +12,6 @@
 // renders `children` instead of a control of its own: the control needs its own
 // props (value, type, items), and a field that guessed them would be a second
 // input component. The host wires `aria-describedby` to `describedBy()`.
-//
-// @stable — follows semver.
 
 
 /** Ids a field hands to its control. */

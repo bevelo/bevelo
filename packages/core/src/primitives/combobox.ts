@@ -35,8 +35,7 @@
 // Selection is single-value here. Multi-value entry needs chips and a different
 // keyboard contract, and pretending this component has it would hide that.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";

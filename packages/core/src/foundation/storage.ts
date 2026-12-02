@@ -7,4 +7,6 @@
 //
 // The stable names are in storage/preferences.ts, tagged @stable there. Everything
 // else the folder exports is @experimental and lives beside it.
+//
+// Internal module: not a public subpath.
 export * from "./storage/index";

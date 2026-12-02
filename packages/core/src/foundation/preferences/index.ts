@@ -6,6 +6,8 @@
 //
 // Nothing in core imports this file, so a host that wants only the derivation
 // functions does not pay for the store.
+//
+// @stable
 
 export { definePreference, enumCodec, jsonCodec, resolvePreference } from "./definition";
 export type {

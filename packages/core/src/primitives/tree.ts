@@ -34,8 +34,7 @@
 // A row press does both in the view-based component, which is why the adapter's
 // click handler focuses after the primitive has decided.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindTreeRoot, focusTreeRow } from "../bindings/collection-behavior";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";

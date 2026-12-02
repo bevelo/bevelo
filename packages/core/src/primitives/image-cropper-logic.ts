@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type {
   CancelReason,
@@ -26,8 +28,6 @@ import type { CropRect, Size } from "../foundation/image";
 // with object-fit: cover), so the overflow at zoom Z is viewport * (Z - 1) and
 // the offsets can only move by half of it. That is the clamp: panning can never
 // reveal the empty page behind the photograph.
-//
-// @stable — follows semver.
 
 
 // ---------------------------------------------------------------------------

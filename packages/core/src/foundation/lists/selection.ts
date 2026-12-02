@@ -9,12 +9,13 @@
 // server. Chosen ids keep the order they were chosen in: that is the order a
 // multi-select submits them in and the order chips appear in, and re-sorting them
 // into data order would silently change both.
+//
+// Internal module: not a public subpath.
 
 /**
  * What a list holds as chosen, plus the row a range grows from. The anchor is not
  * "the first chosen row": a shift-press after a toggle extends from the row the
  * press landed on, which may not be chosen at all.
- * @experimental
  */
 export interface Selection {
   readonly ids: readonly string[];
@@ -23,14 +24,12 @@ export interface Selection {
 
 /**
  * Whether a press replaces the selection or adds to it.
- * @experimental
  */
 export type SelectionMode = "single" | "multiple";
 
 /**
  * Nothing chosen. A constant because "no selection" is a value, not a state — a
  * component's first render should be able to compare against one object.
- * @experimental
  */
 export const emptySelection: Selection = { ids: [], anchor: null };
 
@@ -38,7 +37,6 @@ export const emptySelection: Selection = { ids: [], anchor: null };
  * A selection over the given ids, with an anchor. Duplicates are kept in the
  * order given, not removed silently: an id twice is the host's data saying
  * something, and only this module's own writers de-duplicate.
- * @experimental
  */
 export function selectionOf(ids: readonly string[], anchor: string | null = null): Selection {
   return { ids: [...ids], anchor };
@@ -46,7 +44,6 @@ export function selectionOf(ids: readonly string[], anchor: string | null = null
 
 /**
  * Whether an id is chosen.
- * @experimental
  */
 export function selectionHas(selection: Selection, id: string): boolean {
   return selection.ids.includes(id);
@@ -59,7 +56,6 @@ export function selectionHas(selection: Selection, id: string): boolean {
  * A press on an already-chosen row still moves the anchor. That is what a reader
  * expects from shift-pressing a chip they chose earlier: the range should start
  * where they last clicked, not where they first did.
- * @experimental
  */
 export function selectRow(
   selection: Selection,
@@ -78,7 +74,6 @@ export function selectRow(
 /**
  * A press with the toggle modifier, as a multi-select's Ctrl+click: chosen rows
  * leave, unchosen ones join, and the anchor follows the press either way.
- * @experimental
  */
 export function toggleRow(selection: Selection, id: string): Selection {
   if (selection.ids.includes(id)) {
@@ -100,7 +95,6 @@ export function toggleRow(selection: Selection, id: string): Selection {
  * or from `to` itself, which makes the first shift-press a plain selection. An
  * endpoint that is not in `order` — the row was filtered out between the two
  * presses — collapses to `to`, rather than extending to nowhere.
- * @experimental
  */
 export function extendSelection(
   selection: Selection,
@@ -136,7 +130,6 @@ export function extendSelection(
  *
  * Chosen ids outside `ids` are untouched, so a query never silently drops what the
  * reader chose before typing.
- * @experimental
  */
 export function selectAllIn(selection: Selection, ids: readonly string[]): Selection {
   if (ids.length === 0) {
@@ -167,7 +160,6 @@ export function selectAllIn(selection: Selection, ids: readonly string[]): Selec
  * The selection without one row, for a chip's remove button. When that row was the
  * anchor, the first remaining chosen row becomes the anchor, so the next
  * shift-press still draws a range instead of collapsing to the pressed row.
- * @experimental
  */
 export function withoutRow(selection: Selection, id: string): Selection {
   if (!selection.ids.includes(id)) {

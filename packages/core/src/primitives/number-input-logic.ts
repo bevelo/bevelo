@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 
 // A number input: one text field with spinbutton semantics, plus two step
@@ -18,8 +20,6 @@
 // unbounded input simply never disables its buttons and omits
 // aria-valuemin/max, which is how the ARIA spec describes a spinbutton without
 // a known range.
-//
-// @stable — follows semver.
 
 
 // The number maths lives in the foundation (../foundation/number): rounding,

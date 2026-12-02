@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import { formatNumber, roundNumber } from "../foundation/number";
 
@@ -29,8 +31,6 @@ import { formatNumber, roundNumber } from "../foundation/number";
 //    and the axis are `aria-hidden`. One roving tab stop across the rows comes
 //    from `createRovingFocus`; the engine owns Up/Down/Home/End and the tabindex,
 //    this component owns Left/Right (collapse/expand) and Enter (select).
-//
-// @stable — follows semver.
 
 
 /** What a span's bar says about the span that its position cannot: a completed

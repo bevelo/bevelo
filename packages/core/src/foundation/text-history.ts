@@ -12,8 +12,7 @@
 // silently throwing the edit away — the reference's rule, and the one a terminal
 // history gets wrong.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /**
  * What `createInputHistory` takes.

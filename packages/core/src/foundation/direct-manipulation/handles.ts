@@ -13,8 +13,7 @@
 // markup already uses and the order a stylesheet's selectors read; a list in a
 // different order would make the tie-break below depend on which file you read.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { Point, Rect } from "./geometry";
 

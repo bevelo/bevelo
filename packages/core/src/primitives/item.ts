@@ -27,8 +27,7 @@
 // The presence flags are read from the option values but never forwarded: a
 // host's React node or description list is the wrapper's content to place.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

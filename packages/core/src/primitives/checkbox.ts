@@ -39,8 +39,7 @@
 // toggle clears the mixed state locally — the same bookkeeping the view-based
 // component does with its `seenIndeterminate`.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindCheckboxInput } from "../bindings/checkbox-behavior";
 import { inputKey, preventInputDefault } from "../kernel/input";

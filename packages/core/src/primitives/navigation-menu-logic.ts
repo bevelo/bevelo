@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { Child } from "../description";
 
@@ -52,8 +54,6 @@ import type { Child } from "../description";
 // - Orientation: horizontal bars open on Down and move on Left/Right; vertical
 //   ones move on Up/Down and open on Right. The open key follows the axis that
 //   points into the panel.
-//
-// @stable — follows semver.
 
 
 /** One section of the bar. */

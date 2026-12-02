@@ -9,10 +9,9 @@
 // The variant union is repeated here rather than imported from the view-based
 // component, so this module does not depend on a definition that is on its way
 // out; the two lists are pinned by the same public type and by tests.
-
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
+
 import { definePrimitive } from "../primitive";
 
 const BADGE_VARIANTS = [

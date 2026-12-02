@@ -28,8 +28,7 @@
 // ref yet): focusing the control after a clear, and restoring a controlled
 // field's DOM value in Solid, are wrapper work.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindTextClear, bindTextControl } from "../bindings/text-field-behavior";
 import { definePrimitive } from "../primitive";

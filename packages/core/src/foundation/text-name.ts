@@ -13,8 +13,7 @@
 // placeholder, two labelledby targets that must be joined with a space — be tested
 // without a document.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /**
  * An element as the name computation sees it: no DOM, no layout, no document.

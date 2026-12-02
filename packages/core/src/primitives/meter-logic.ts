@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import { gaugeClamp, gaugeRegions, gaugeState } from "../foundation/gauge";
 import type { GaugeOptions, GaugeRegions, GaugeState } from "../foundation/gauge";
@@ -23,8 +25,6 @@ import type { GaugeOptions, GaugeRegions, GaugeState } from "../foundation/gauge
 // The defaults the spec does not require are the ones a range needs: low = min,
 // high = max and optimum in the middle of them, which makes a plain meter
 // optimal everywhere until a host supplies thresholds.
-//
-// @stable — follows semver.
 
 
 // The gauge maths lives in the foundation (../foundation/gauge): the HTML meter

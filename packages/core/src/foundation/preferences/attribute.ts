@@ -10,13 +10,12 @@
 // value writes there — plus `preferencesScript`, the pre-paint half the
 // element renders on the server.
 //
-// @experimental
+// Internal module: not a public subpath.
 
 import { createPreferences } from "../storage/preferences";
 
 /**
  * What `createAttributePreference` is given.
- * @experimental
  */
 export interface AttributePreferenceOptions<T extends string> {
   /** The storage key; `createPreferences` adds no prefix, so the host names it. */
@@ -46,7 +45,6 @@ export interface AttributePreferenceOptions<T extends string> {
 /**
  * What the pre-paint script needs to know about one preference: which storage
  * to read, under which key, and what each value writes on the attribute.
- * @experimental
  */
 export interface AttributePreferenceScript {
   /** "local" or "session" for a Web Storage the script can read; null when the
@@ -65,7 +63,6 @@ export interface AttributePreferenceScript {
  * A preference bound to a `data-*` attribute: readable and writable like the
  * store it wraps, plus the attribute contract `Preferences` and
  * `preferencesScript` consume.
- * @experimental
  */
 export interface AttributePreference<T extends string = string> {
   readonly attribute: `data-${string}`;
@@ -121,7 +118,6 @@ function scriptStorage(area: Storage | undefined): "local" | "session" | null {
  * attribute". Pass the result to a framework's `Preferences`, which renders
  * `preferencesScript` on the server so the first paint already shows the
  * saved choice.
- * @experimental
  */
 export function createAttributePreference<T extends string>(
   options: AttributePreferenceOptions<T>,
@@ -187,7 +183,6 @@ export type AttributePreferenceLike = Pick<
  * the attribute on `<html>` for a global preference and on the element around
  * the script for the rest. A value outside `values`, or a storage the script
  * cannot read, writes the default instead.
- * @experimental
  */
 export function preferencesScript(preferences: readonly AttributePreferenceLike[]): string {
   const list = preferences.map((preference) => preference.script);
@@ -226,7 +221,6 @@ export interface Preference<Value extends string = string> {
 
 /**
  * Value preference backed by an optional storage adapter and mirrored onto a `data-*` attribute.
- * @experimental
  */
 export function createPreference<const Value extends string>(
   options: PreferenceOptions<Value>,

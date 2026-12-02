@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A menubar: a horizontal row of menu buttons, one tab stop, arrows move.
 //
@@ -15,8 +17,6 @@
 // ARIA follows the WAI-ARIA menubar pattern: role=menubar on the row,
 // role=menuitem with aria-haspopup=menu and aria-expanded on each button, and a
 // roving tabindex from the shared engine.
-//
-// @stable — follows semver.
 
 
 /** One menu in the bar. */

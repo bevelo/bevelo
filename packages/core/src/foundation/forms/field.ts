@@ -9,8 +9,7 @@
 // host's config, cannot be translated, and gives a view no way to tell "too
 // short" from "not allowed" for styling or for a screen reader's announcement.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { graphemes } from "../text";
 

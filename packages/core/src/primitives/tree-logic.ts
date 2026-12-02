@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A tree: a flat list of rows that describes a nested data set, with one roving
 // tab stop and the WAI-ARIA treeview keyboard contract.
@@ -17,8 +19,6 @@
 // would disagree with the host the first time the host cleared it. `expanded`
 // works the same way: when it is present the host is in charge, and the internal
 // copy only exists for uncontrolled use.
-//
-// @stable — follows semver.
 
 
 /** One node. The id is identity; the label is what the row shows. */

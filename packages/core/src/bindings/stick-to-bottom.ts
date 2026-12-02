@@ -6,7 +6,7 @@
 // following, and publishing the state as data attributes a "jump to latest"
 // button reads.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 import { STICKING, stickToBottom } from "../foundation/lists/stick-to-bottom";
 import type { StickState } from "../foundation/lists/stick-to-bottom";

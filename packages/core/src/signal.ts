@@ -16,7 +16,7 @@
 //    rather than host lifecycles, which is what lets one component run in
 //    React, in a custom element, or in a test with no DOM at all.
 //
-// @stable — follows semver.
+// @stable
 
 export type Cleanup = () => void;
 

@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import type { DismissReason } from "@bevelo/runtime";
 
@@ -38,8 +40,6 @@ import type { DismissReason } from "@bevelo/runtime";
 // - `disabled` is a veto, not a second trigger: it closes an open panel and
 //   refuses open()/toggle(), while close() always works so an open panel can
 //   never get stuck. It does not disable the host's trigger for it.
-//
-// @stable — follows semver.
 
 
 /** The two states of the panel. */

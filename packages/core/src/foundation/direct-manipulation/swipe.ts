@@ -14,8 +14,7 @@
 // only changes which *side* an offset reveals, because the start tray sits
 // on the reading-start edge (right in RTL, left in LTR).
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 /** Which edge of the row a tray sits on, in reading order. */
 export type SwipeSide = "start" | "end";

@@ -14,8 +14,7 @@
 // gestures compose this with `createMove`/`createArea`: the gesture
 // calls `move`, release calls `commit`.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import { atom } from "./signal";
 import type { ReadonlySignal } from "./signal";

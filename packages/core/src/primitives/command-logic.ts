@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import { matchesQuery, rankItems } from "../foundation/lists";
 import type { Child } from "../description";
@@ -43,8 +45,6 @@ import type { Child } from "../description";
 // would need a document-level key listener with modifier normalisation, focus
 // restoration and collision policy — that is a shortcuts layer's job, not a
 // component's. The host binds the shortcut and calls api.open()/api.toggle().
-//
-// @stable — follows semver.
 
 
 /** Why the palette opened or closed; reported to the host. */

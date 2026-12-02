@@ -24,7 +24,7 @@
 // instance's life (a changing `aria-describedby` target would silently break the
 // reference).
 //
-// @stable — follows semver.
+// @stable
 
 /** The prefix every generated id starts with. */
 export const ID_PREFIX = "bevelo";

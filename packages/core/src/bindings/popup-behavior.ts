@@ -3,7 +3,7 @@
 // Escape/outside-press dismissal, presence phases, focus-on-open for interactive
 // popovers, disabled veto reconciliation, and unmount cancellation.
 //
-// @experimental — internal DOM binding helpers for anchored overlays.
+// Internal module: not a public subpath.
 
 import { hoverCapability } from "@bevelo/dom";
 import { resolvePlacement } from "../engines/placement-props";

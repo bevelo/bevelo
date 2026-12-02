@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // Pagination: a labelled nav of page buttons, with ellipses, a roving tab stop
 // and a controlled page.
@@ -17,8 +19,6 @@
 // while Previous/Next stay ordinary tab stops at either end of the list — a
 // screen reader user can reach them by Tab, and arrowing between numbers does
 // not land on a button that leaves the page.
-//
-// @stable — follows semver.
 
 
 /** A page number in the rendered range. */

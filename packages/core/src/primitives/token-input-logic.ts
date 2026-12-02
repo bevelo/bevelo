@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A token field: chips the user has committed, plus one text input for the next
 // one, and an optional suggestion listbox.
@@ -24,8 +26,6 @@
 // - A duplicate label is ignored rather than re-added: the list is a set of
 //   labels as far as a person is concerned, and two identical chips are always a
 //   mistake.
-//
-// @stable — follows semver.
 
 
 /** One committed token. The id is the host's identity; the label is what shows. */

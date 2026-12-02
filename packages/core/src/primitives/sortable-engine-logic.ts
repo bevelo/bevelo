@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// @experimental
 
 
 // The sortable list, rebuilt on the engine. The three packages keep their jobs; this
@@ -45,8 +47,6 @@
 // hidden instructions element referenced from the list and every row (the APG pattern).
 // A keyboard move is announced through the platform's live region, or the host's
 // `announce`, because a transform is invisible to a screen reader.
-//
-// @stable — follows semver.
 
 
 /** The axis the list runs along; it decides the axis a gap opens on. */

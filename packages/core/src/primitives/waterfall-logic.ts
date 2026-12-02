@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A waterfall (masonry) grid: items drop into whichever column is currently
 // shortest, so a column of tall cards does not leave a hole under a short one.
@@ -40,8 +42,6 @@
 // report. Composing it with @bevelo/virtual later means replacing the item list
 // with the window's slice and keeping `layoutWaterfall` as the position source;
 // the two do not conflict, because both express position as absolute top/height.
-//
-// @stable — follows semver.
 
 
 /** One item's identity and measured height, in pixels. */

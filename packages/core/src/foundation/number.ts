@@ -8,8 +8,7 @@
 // parsing has a total answer: text that is not a number is undefined, never a
 // NaN that leaks into a component's state.
 //
-// @stable — follows semver: components already ship on this module and a host
-// may import it directly.
+// @stable
 
 /** The number of decimal places a number needs to be written exactly. */
 export function decimalsOf(value: number): number {

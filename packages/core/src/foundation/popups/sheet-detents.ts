@@ -27,8 +27,7 @@
 //    dropped rather than clamped, so a host cannot accidentally make "closed" a
 //    place a sheet can rest, where a snap-back would look like a dismissal.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /**
  * A place a sheet can rest.

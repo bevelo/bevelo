@@ -8,10 +8,11 @@
 // "what would this rectangle select" for a test or a preview, and it silently
 // includes whatever else happens to be under the pointer, like the scrollbar or
 // an overlay.
+//
+// Internal module: not a public subpath.
 
 /**
  * A point in the same space as the rectangles, usually the surface's own.
- * @experimental
  */
 export interface MarqueePoint {
   /** Horizontal position. */
@@ -22,7 +23,6 @@ export interface MarqueePoint {
 
 /**
  * A box, in the same coordinate space as every other box it is compared with.
- * @experimental
  */
 export interface SelectionRect {
   /** Left edge; must be no greater than `right`. */
@@ -37,7 +37,6 @@ export interface SelectionRect {
 
 /**
  * Whether a marquee selects what it touches or only what it encloses.
- * @experimental
  */
 export type MarqueeMode =
   /** Every item the rectangle overlaps, by any positive area. The desktop's behaviour. */
@@ -47,7 +46,6 @@ export type MarqueeMode =
 
 /**
  * What `idsInMarquee` may be told about the selection it adds to.
- * @experimental
  */
 export interface MarqueeOptions {
   /** How much of an item the rectangle must cover. Defaults to `touch`. */
@@ -62,7 +60,6 @@ export interface MarqueeOptions {
 
 /**
  * One item's box, in the same space as the marquee.
- * @experimental
  */
 export interface MarqueeItem {
   /** The item's key. */
@@ -77,7 +74,6 @@ export interface MarqueeItem {
  * A NaN coordinate — a pointer event without coordinates, a drag that started
  * before layout — makes a rectangle that touches nothing, rather than one that
  * matches everything: a selection that fails must fail closed.
- * @experimental
  */
 export function selectionRect(from: MarqueePoint, to: MarqueePoint): SelectionRect {
   return {
@@ -94,7 +90,6 @@ export function selectionRect(from: MarqueePoint, to: MarqueePoint): SelectionRe
  * Edges that merely coincide do not count. The alternative — inclusive
  * comparison — selects a whole column of cards when the marquee's edge lines up
  * with the grid's gutter, which is a selection the user can see is wrong.
- * @experimental
  */
 export function rectsTouch(a: SelectionRect, b: SelectionRect): boolean {
   const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
@@ -108,7 +103,6 @@ export function rectsTouch(a: SelectionRect, b: SelectionRect): boolean {
  * Edges count here, unlike `rectsTouch`: "the marquee covers the item" is true
  * when they share an edge, and a user who dragged to the item's own boundary
  * means to include it.
- * @experimental
  */
 export function rectContains(outer: SelectionRect, inner: SelectionRect): boolean {
   return (
@@ -126,7 +120,6 @@ export function rectContains(outer: SelectionRect, inner: SelectionRect): boolea
  * The result is computed from the item list every time rather than accumulated
  * from the previous move: a rectangle dragged back over an item must deselect
  * it, and an accumulated list can only ever add.
- * @experimental
  */
 export function idsInMarquee(
   marquee: SelectionRect,

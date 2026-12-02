@@ -42,7 +42,7 @@
 // the current shape, so the tab stop can never point at a cell that no longer
 // exists or has since been disabled.
 //
-// @stable — follows semver.
+// @stable
 
 /** A cell's position in the grid: zero-based row and column. */
 export interface GridCell {

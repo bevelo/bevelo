@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import {} from "@bevelo/dnd";
 import {} from "../foundation/number";
@@ -67,8 +69,6 @@ import type {} from "../description";
 //
 // Slides are host content, one Child per slide, taken positionally: rendering a
 // callback per slide would make the description tree depend on host data.
-//
-// @stable — follows semver.
 
 
 /** How long one slide takes to travel, in milliseconds. */

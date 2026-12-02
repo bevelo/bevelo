@@ -13,8 +13,7 @@
 // 1x file. Choosing it would make the picture soft, so the rule never does, and
 // that is the one thing a hand-written `widths[widths.length - 1]` gets wrong.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /** The widths a host can produce, and the box it will draw them in. */
 export interface SrcsetWidthsInput {

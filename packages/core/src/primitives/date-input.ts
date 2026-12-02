@@ -20,8 +20,7 @@
 // `clampDateToRange`), imported rather than copied so a date field and a picker
 // cannot disagree about what a committed value is.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { addDays, parseDate } from "@bevelo/date";
 import type { CivilDate } from "@bevelo/date";

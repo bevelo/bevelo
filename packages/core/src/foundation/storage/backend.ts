@@ -12,11 +12,12 @@
 // cookie is the one store a server can read from the request: a preference that
 // has to render on the first paint has to live where the request can see it, and
 // nothing above this file should have to know that.
+//
+// Internal module: not a public subpath.
 
 /**
  * The part of Web Storage a backend needs. localStorage, sessionStorage and a
  * Map wrapper in a test all fit it as they are.
- * @experimental
  */
 export interface StringStorage {
   getItem(key: string): string | null;
@@ -28,14 +29,12 @@ export interface StringStorage {
  * Why a write did not happen. "quota" is a storage that is full, or a cookie past
  * the browser's per-cookie ceiling; "unavailable" is a storage that will not take
  * writes at all — a read-only area, a sandboxed frame, a privacy mode.
- * @experimental
  */
 export type WriteFailure = "quota" | "unavailable";
 
 /**
  * What a write or a removal did. The refusal is a value so a caller can tell the
  * user their settings are not saved without a try/catch around every set.
- * @experimental
  */
 export type BackendWrite =
   | { readonly kind: "written" }
@@ -47,7 +46,6 @@ export type BackendWrite =
  * read answers null for a missing key and for a backend that refuses to be read:
  * from above, a storage that cannot be read holds nothing, and a throw during a
  * render is worse than a default.
- * @experimental
  */
 export interface StorageBackend {
   read(key: string): string | null;
@@ -77,7 +75,6 @@ function failureOf(error: unknown): WriteFailure {
 
 /**
  * What a memory backend may be told.
- * @experimental
  */
 export interface MemoryBackendOptions {
   /**
@@ -97,7 +94,6 @@ export interface MemoryBackendOptions {
  * should be able to make one fail on purpose. A quota that is not a finite
  * non-negative number is no quota, rather than a ceiling of NaN that refuses
  * everything.
- * @experimental
  */
 export function memoryBackend(options: MemoryBackendOptions = {}): StorageBackend {
   const data = new Map<string, string>();
@@ -144,7 +140,6 @@ export function memoryBackend(options: MemoryBackendOptions = {}): StorageBacken
  * exposes localStorage and throws on the first read is a real configuration, and
  * the domain promises that a storage failure is a value rather than an exception
  * in the middle of a render.
- * @experimental
  */
 export function storageBackend(area: StringStorage): StorageBackend {
   return {
@@ -183,7 +178,6 @@ export function storageBackend(area: StringStorage): StorageBackend {
  * document.cookie is a string property rather than a pair of methods, and the
  * request's Cookie header is a string too, so a jar is the shape a host can
  * implement for both sides: read the whole header, write one Set-Cookie line.
- * @experimental
  */
 export interface CookieJar {
   /** Everything already written, the way document.cookie reads it. */
@@ -195,7 +189,6 @@ export interface CookieJar {
 /**
  * What a cookie backend is written with. The defaults are the ones a preference
  * wants: site-wide, a year, and lax so a third-party frame cannot read it.
- * @experimental
  */
 export interface CookieBackendOptions {
   /** The path that sends the cookie; defaults to "/". */
@@ -244,7 +237,6 @@ function cookieValue(header: string, name: string): string | null {
  * and a stored value may contain all three. Reading a cookie from a request
  * header is the reason this backend exists: the server renders the stored value
  * on the first paint, and the browser then reads the same cookie the request saw.
- * @experimental
  */
 export function cookieBackend(jar: CookieJar, options: CookieBackendOptions = {}): StorageBackend {
   const path = options.path ?? "/";

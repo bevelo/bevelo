@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // Two spinbuttons for a wall-clock time, or one text field that spells it.
 //
@@ -13,8 +15,6 @@
 //
 // A time has no date, so there is no clock here either: nothing is initialised
 // from Date, and an absent value renders as two empty spinbuttons.
-//
-// @stable — follows semver.
 
 
 /** A wall-clock time of day. */

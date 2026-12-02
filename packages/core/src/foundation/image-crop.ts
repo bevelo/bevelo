@@ -22,8 +22,7 @@
 // a crop — the box can only reach outside the picture if the pan or the zoom was
 // set past what the clamp allows.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { CropRect, Offset, Size } from "./image-geometry";
 import { clampOffset, round2 } from "./image-geometry";

@@ -3,7 +3,7 @@
 // The host owns the markup, panel content, whether inactive panels stay mounted
 // and any visual indicator measurement.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { generateId } from "../id";
 

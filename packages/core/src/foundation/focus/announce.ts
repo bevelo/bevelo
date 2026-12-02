@@ -9,10 +9,11 @@
 // both deliver one focus move twice, and hearing a dialog's name twice is the
 // bug this file exists to prevent. The DOM binding that feeds it lives in
 // dom.ts; the text and the guard are values.
+//
+// Internal module: not a public subpath.
 
 /**
  * Whether focus is inside a region, and what happened last.
- * @experimental
  */
 export interface FocusWithinState {
   /** Whether focus is inside the region now. */
@@ -21,13 +22,11 @@ export interface FocusWithinState {
 
 /**
  * The state before anything has been focused.
- * @experimental
  */
 export const FOCUS_OUTSIDE: FocusWithinState = { inside: false };
 
 /**
  * What happened to focus, as the region's binding reports it.
- * @experimental
  */
 export type FocusWithinEvent =
   | {
@@ -47,7 +46,6 @@ export type FocusWithinEvent =
  * dialog called Details reads as "dialog, Details". A region with no name is
  * silent even when it has a role: "region" on its own tells the user nothing
  * they can act on, and every entry would repeat it.
- * @experimental
  */
 export function focusWithinMessage(label: string | undefined, role?: string): string | undefined {
   const name = label?.trim() ?? "";
@@ -65,7 +63,6 @@ export function focusWithinMessage(label: string | undefined, role?: string): st
  * it is silent: it is the second half of one focus move, not a new one. A
  * `leave` only flips the state back, so the next real entry announces again —
  * a dialog closed and reopened must still say its name.
- * @experimental
  */
 export function nextFocusWithin(
   state: FocusWithinState,

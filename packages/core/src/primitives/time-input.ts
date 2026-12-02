@@ -19,8 +19,7 @@
 // `TimeValue` are imported from it, so the two halves cannot disagree about the
 // clock; a behaviour test pins the derived field text against the component's.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   displayHour,

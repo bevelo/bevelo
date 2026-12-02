@@ -2,7 +2,7 @@
 // outside-press dismissal, focus restoration/search focus across `focusToken`
 // updates, and single-shot disabled open dismissal.
 //
-// @experimental — internal DOM binding helpers for selectPrimitive.
+// Internal module: not a public subpath.
 
 import { resolvePlacement } from "../engines/placement-props";
 import type { Placement } from "../engines/positioning";

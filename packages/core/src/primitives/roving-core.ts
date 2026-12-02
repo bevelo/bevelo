@@ -22,8 +22,7 @@
 // item list is data (`{ value, disabled }`), so a primitive's state and its
 // tests need no DOM at all.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { KeyInput } from "../kernel/input";
 

@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A scroll area: the browser still scrolls, but the scrollbars are ours.
 //
@@ -25,8 +27,6 @@
 //    scrollable region is focusable because a keyboard user needs to reach the
 //    scroll keys; a region whose content fits answers those keys with no-ops,
 //    so keeping tabindex=0 there adds a dead stop to the page's tab order.
-//
-// @stable — follows semver.
 
 
 /** Which axes scroll; it decides which bars exist. */

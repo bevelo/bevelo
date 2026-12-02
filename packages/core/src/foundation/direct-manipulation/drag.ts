@@ -16,8 +16,7 @@
 // position clamped first and snapped afterwards can land outside the box by half
 // a grid.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import { isFinitePoint, isFiniteRect, snapTo } from "./geometry";
 import type { Point, Rect } from "./geometry";

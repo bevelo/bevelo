@@ -43,8 +43,7 @@
 //   file-size          the size span inside an item (indexed).
 //   input-item-remove  one Remove button per file (indexed).
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import {
   bindFileInputHidden,

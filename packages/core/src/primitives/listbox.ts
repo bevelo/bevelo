@@ -33,8 +33,7 @@
 // visible order, so a combobox that filters keeps an option's id stable. The
 // seed comes from the adapter (`idSeed`) so a server render and hydration agree.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";

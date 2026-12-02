@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A slider: one thumb over a range. Everything numeric is a pure function and
 // everything interactional is a machine, so the component itself is small:
@@ -22,8 +24,6 @@
 // host is the only thing that can move the thumb. `label`/`labelledBy` name the
 // role=slider element, which cannot satisfy its accessible-name requirement
 // without one of them.
-//
-// @stable — follows semver.
 
 
 /** Rounds to the step, in the step's own decimal precision, so a 0.1 step

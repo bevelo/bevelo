@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 import { filterItems, matchesQuery } from "../foundation/lists";
 
@@ -39,8 +41,6 @@ import { filterItems, matchesQuery } from "../foundation/lists";
 // which key moves the highlight, how far, and when Home/End stop being the
 // caret's. This file decides what the field means — text vs value, and that the
 // text's own value is not a query.
-//
-// @stable — follows semver.
 
 
 /** Decides whether an option matches the typed text. */

@@ -9,7 +9,7 @@
 // controlled through `value` or uncontrolled through `defaultValue`; gestures
 // report the next set either way.
 //
-// @experimental — the shape may change in any minor release.
+// Internal module: not a public subpath.
 
 import { prefersReducedMotion, whenSettled } from "@bevelo/dom";
 import {

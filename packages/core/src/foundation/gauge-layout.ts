@@ -17,8 +17,7 @@
 // computes `count` from a data series can produce a number in the millions, and a
 // million objects is a worse answer than a dense scale.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { GaugeAngleOptions } from "./gauge-angle";
 import { gaugeAngleRange } from "./gauge-angle";

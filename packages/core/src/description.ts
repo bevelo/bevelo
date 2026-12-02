@@ -5,7 +5,7 @@
 // expose the same attribute contract without owning a DOM tree. The DOM patcher
 // in ./render consumes this shape; nothing about that direction may reverse.
 //
-// @stable — follows semver.
+// @stable
 
 export type AttrValue = string | number | boolean | null | undefined;
 

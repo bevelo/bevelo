@@ -4,6 +4,8 @@
 // A component imports only the behaviour it needs; nothing in core imports this
 // file, so a host that wants createPreferences does not pay for the migration
 // chain.
+//
+// @stable
 
 export { cookieBackend, memoryBackend, storageBackend } from "./backend";
 export type {

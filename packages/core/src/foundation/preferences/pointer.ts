@@ -17,6 +17,8 @@
 // have, because a UI branches on coarse or fine. A device with no pointer at all
 // gets the fine answer and its hover flag stays honest: a keyboard-only user is not
 // served by touch-sized hit targets.
+//
+// Internal module: not a public subpath.
 
 /**
  * How precise a pointer is: a mouse or trackpad is fine, a finger is coarse, and
@@ -26,7 +28,6 @@
  * declaration instead of writing a structural twin: two unions that agree today
  * drift apart the first time a fourth value appears, and a host passing one where
  * the other is expected would not be told.
- * @experimental
  */
 import type { PointerPrecision } from "@bevelo/dom";
 
@@ -37,7 +38,6 @@ export type { PointerPrecision };
 /**
  * What a host read from the media features, with anything it could not ask about
  * left out.
- * @experimental
  */
 export interface PointerSnapshot {
   /** (pointer: fine | coarse | none): the primary pointer. */
@@ -58,7 +58,6 @@ export interface PointerSnapshot {
  * trackpad affordance to a touch-first user wants to know it guessed from the
  * secondary pointer rather than the primary one. "fallback" means the host could
  * not ask at all, which is the server render and the browser before hydration.
- * @experimental
  */
 export interface PointerDecision {
   /** What the pointer features say, with the mouse assumption filled in. */
@@ -86,7 +85,6 @@ export interface PointerDecision {
  * targets, while fine on a phone is wrong for one frame and then corrected by the
  * media query the host is already listening to. A host that cannot wait — a server
  * render with a request's client hints — passes that answer in as the snapshot.
- * @experimental
  */
 export function decidePointer(snapshot: PointerSnapshot = {}): PointerDecision {
   const precision = snapshot.pointer ?? snapshot.anyPointer ?? "fine";

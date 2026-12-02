@@ -28,7 +28,7 @@
 // Rejected alternative: leaving the set alone and documenting "expand the path
 // first", which every caller then forgets.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 import { DEFAULT_OVERSCAN, listWindow } from "./windowing";
 import type { ListWindow } from "./windowing";
@@ -37,7 +37,6 @@ import type { ListWindow } from "./windowing";
  * One node of tree data. The caller's own node shape extends this one: its
  * `children` are its own type, so a row hands back the object that was passed in
  * rather than a copy that loses the host's fields.
- * @experimental
  */
 export interface TreeNode<Node extends TreeNode<Node>> {
   /** Identity. Unique in the tree; the first node with an id wins and later ones are dropped. */
@@ -50,14 +49,12 @@ export interface TreeNode<Node extends TreeNode<Node>> {
 
 /**
  * Tree data with nothing attached: the shape to use when identity is all a row needs.
- * @experimental
  */
 export type TreeData = TreeNode<TreeData>;
 
 /**
  * A tree's structure, from its top-level nodes. Every lookup is a map read; the
  * nodes keep the order they were declared in, parents before children.
- * @experimental
  */
 export interface TreeCollection<Node extends TreeNode<Node> = TreeData> {
   /** Every kept node, parents before their children, siblings in declared order. */
@@ -86,7 +83,6 @@ export interface TreeCollection<Node extends TreeNode<Node> = TreeData> {
  * maps. An id is identity for selection, checking and keyboard movement, so a second
  * node under it would be a second answer everywhere; either answer is a bug the host
  * has to fix, and dropping is the one that cannot link a row into two places.
- * @experimental
  */
 export function treeCollection<Node extends TreeNode<Node> = TreeData>(
   items: readonly Node[],
@@ -147,7 +143,6 @@ export function treeCollection<Node extends TreeNode<Node> = TreeData>(
  * its `flattenTree` rows under that name from the package root, and one name cannot
  * be two types; when the component moves onto `treeRows` the two are one type and the
  * name goes back.
- * @experimental
  */
 export interface TreeCollectionRow<Node extends TreeNode<Node> = TreeData> {
   /** The object from the host's data, not a copy. */
@@ -175,7 +170,6 @@ export interface TreeCollectionRow<Node extends TreeNode<Node> = TreeData> {
  * row and everything under it without touching the set, so reopening restores the
  * inner branches the reader had opened before (rejected alternative: dropping the
  * descendants' flags on collapse, which makes a trip through a sibling lose state).
- * @experimental
  */
 export function treeRows<Node extends TreeNode<Node> = TreeData>(
   collection: TreeCollection<Node>,
@@ -211,7 +205,6 @@ export function treeRows<Node extends TreeNode<Node> = TreeData>(
  * row is drawable immediately; ids already in the set keep their place and a set that
  * needs nothing back is returned unchanged, by reference, so a renderer comparing
  * props sees no change.
- * @experimental
  */
 export function treeExpand<Node extends TreeNode<Node>>(
   collection: TreeCollection<Node>,
@@ -243,7 +236,6 @@ export function treeExpand<Node extends TreeNode<Node>>(
  * The expanded ids after closing one. Only the node leaves the set: its descendants
  * stay flagged, so reopening it restores the branches the reader had opened inside it,
  * and closing a branch that is already closed changes nothing.
- * @experimental
  */
 export function treeCollapse<Node extends TreeNode<Node>>(
   collection: TreeCollection<Node>,
@@ -259,7 +251,6 @@ export function treeCollapse<Node extends TreeNode<Node>>(
 /**
  * The expanded ids after pressing a row's twisty: open it (and its ancestors) if it is
  * closed, close it if it is open. A row that cannot open changes nothing.
- * @experimental
  */
 export function treeToggle<Node extends TreeNode<Node>>(
   collection: TreeCollection<Node>,
@@ -278,7 +269,6 @@ export function treeToggle<Node extends TreeNode<Node>>(
  * What a tree window is computed from. The row size is a number or a per-row estimate,
  * which is what `listWindow` takes: the size cache belongs to the virtual list that
  * measured it.
- * @experimental
  */
 export interface TreeWindowInput {
   /** The scroller's position, in pixels. */
@@ -297,7 +287,6 @@ export interface TreeWindowInput {
  * The arithmetic is `listWindow`'s, deliberately: a tree and a table in the same
  * viewport must agree on how many rows that viewport holds, and a second copy of the
  * sum is how they stop agreeing. Rejected alternative: advancing rows by depth here.
- * @experimental
  */
 export function treeWindow<Node extends TreeNode<Node> = TreeData>(
   rows: readonly TreeCollectionRow<Node>[],
@@ -317,7 +306,6 @@ export function treeWindow<Node extends TreeNode<Node> = TreeData>(
  * The structural moves a tree owes: one row at a time, or straight to a relative.
  * "next" and "previous" walk the drawn rows, which is how a tree crosses a sibling
  * boundary without knowing about siblings at all.
- * @experimental
  */
 export type TreeMove =
   | "next"
@@ -364,7 +352,6 @@ function enabledFrom<Node extends TreeNode<Node>>(
  * the last row keeps the cursor where it is rather than clearing it (rejected
  * alternative: returning `null` at the end, which a caller reads as "no focus" and a
  * screen reader reads as "the tree lost its cursor").
- * @experimental
  */
 export function treeMove<Node extends TreeNode<Node>>(
   rows: readonly TreeCollectionRow<Node>[],
@@ -448,7 +435,6 @@ export function treeMove<Node extends TreeNode<Node>>(
  * activate it. A tree's Left and Right are not a flat list's: Right opens a closed
  * branch and then enters it, and Left closes an open one and then climbs out, so the
  * two decisions have to be answered together rather than as one step.
- * @experimental
  */
 export type TreeIntent =
   | { readonly kind: "focus"; readonly id: string }
@@ -464,7 +450,6 @@ export type TreeIntent =
  * The key is a string, not an event, for the reason keyboard.ts gives: a decision that
  * takes an event is a decision a test cannot make in node. Modifier chords are the
  * caller's before this function sees them, exactly as `listIntent`'s Alt note says.
- * @experimental
  */
 export function treeIntent<Node extends TreeNode<Node>>(
   rows: readonly TreeCollectionRow<Node>[],

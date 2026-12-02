@@ -9,17 +9,17 @@
 // that forgets rtl, or forgets that a text field inside a toolbar keeps its
 // arrows until the caret reaches the edge, and both bugs look like "the
 // component is broken" rather than "one of the copies is".
+//
+// Internal module: not a public subpath.
 
 /** Which axes a group's arrows cover: `both` is for radios and ratings, where
  * every arrow moves, not only the two on the layout's axis.
- * @experimental
  */
 export type FocusOrientation = "horizontal" | "vertical" | "both";
 
 /**
  * How far a key moves: a count of parts, as in a PageUp of ten, or an end of the
  * group.
- * @experimental
  */
 export type FocusStep = number | "first" | "last";
 
@@ -30,7 +30,6 @@ export type FocusStep = number | "first" | "last";
  * because Up and Down are physical and Left and Right are the reading
  * direction's. `both` follows the radio rule for the same reason: Down and the
  * inline end go forward, Up and the inline start go back.
- * @experimental
  */
 export function stepForKey(
   key: string,
@@ -75,7 +74,6 @@ export function stepForKey(
 /**
  * A caret, as far as "does this field keep the arrow key" needs to know.
  * `null` for an end means the part has no caret at all, like a checkbox.
- * @experimental
  */
 export interface CaretField {
   /** Where the selection starts, in the value's own units. */
@@ -99,7 +97,6 @@ export interface CaretField {
  * the first press collapses the selection — the behaviour every text field has
  * and every toolbar has to not break. A field with no caret (a checkbox inside a
  * toolbar) keeps nothing, so the toolbar still works.
- * @experimental
  */
 export function fieldKeepsKey(key: string, field: CaretField): boolean {
   if (key === "Home" || key === "End") {

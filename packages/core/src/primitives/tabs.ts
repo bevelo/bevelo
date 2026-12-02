@@ -47,8 +47,7 @@
 // Parts are addressed by item index (`part("tab", { index })`), which is what a
 // composition surface with one part per item needs.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { ReadingDirectionProbe } from "../kernel/input";

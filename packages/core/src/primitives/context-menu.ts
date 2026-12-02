@@ -14,8 +14,7 @@
 // panel in one call, exactly as the view-based component did by mounting a menu
 // instance into its host element.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

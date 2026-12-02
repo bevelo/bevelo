@@ -2,6 +2,8 @@
 // component layer's retirement: the primitives are the only consumers, and the
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
+//
+// Internal module: not a public subpath.
 
 // A select: a trigger button and a listbox in a positioned, portalled panel.
 //
@@ -46,8 +48,6 @@
 //   decisions. This file decides only what a select does with them: opening,
 //   closing, what a choice reports, and that a closed trigger keeps Home and End
 //   for itself.
-//
-// @stable — follows semver.
 
 
 /** A value report. `null` is a controlled single select's cleared state;

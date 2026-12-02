@@ -7,8 +7,7 @@
 // gain knob) belongs to the caller's map; how the pointer session runs
 // belongs to the binder.
 //
-// @experimental — the shape may change in any minor release; it becomes
-// @stable when a component ships on it.
+// Internal module: not a public subpath.
 
 /** A position inside a pad, each axis a fraction of the element's box. */
 export interface AreaPoint {

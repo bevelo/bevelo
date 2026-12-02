@@ -5,7 +5,7 @@
 // trigger, one resize observer on both, the dismissals, and the focus moves the
 // primitive asks for.
 //
-// @experimental — the shape may change in any minor release.
+// @stable
 
 import { focusFirst } from "@bevelo/dom";
 import type { PrimitiveNavigationMenuApi, PrimitiveNavigationMenuState } from "../primitives/navigation-menu";

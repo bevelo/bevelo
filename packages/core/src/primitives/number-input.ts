@@ -25,8 +25,7 @@
 // omits aria-valuemin/max, which is how the ARIA spec describes a spinbutton
 // without a known range.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { NUMBER_INPUT_BIG_STEPS } from "./number-input-logic";
 import { formValueCarrier } from "../foundation/forms";

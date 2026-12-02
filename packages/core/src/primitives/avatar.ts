@@ -19,10 +19,9 @@
 // The data model (`initials`, `AvatarStatus`, `AvatarSize`) lives in the
 // view-based component until that component is retired; importing it keeps one
 // definition of the initials rule and one union of statuses.
-
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
+
 import { initials } from "../foundation/text";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";

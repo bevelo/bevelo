@@ -38,7 +38,7 @@
 // direction. A positioning engine that guessed at direction would have to read
 // computed styles, which is the measurement this module exists to avoid.
 //
-// @stable — follows semver.
+// @stable
 
 import {
   DEFAULT_OFFSET as SOLVER_OFFSET,

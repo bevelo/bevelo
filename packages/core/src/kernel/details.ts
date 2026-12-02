@@ -7,7 +7,7 @@
 // emit path stays argument-shaped — the details object is just another
 // argument — so nothing about `definePrimitive` changes.
 //
-// @stable — follows semver.
+// @stable
 
 /** How the user caused a change. */
 export type ChangeSource =

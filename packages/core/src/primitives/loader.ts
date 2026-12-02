@@ -28,8 +28,7 @@
 // contents appear after the delay: a region added at the moment it is needed is
 // never announced.
 //
-// @experimental — new block; the shape may change in any minor release; it
-// becomes @stable when a component ships on it.
+// @stable
 
 import { bindLoaderRoot } from "../bindings/loader-behavior";
 import { definePrimitive } from "../primitive";

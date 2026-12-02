@@ -10,8 +10,7 @@
 // switch beside it uses the native `disabled` attribute, and one of them is
 // skipped by Tab and the other is not.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 /** The roles a form control can take. */
 export type ControlRole = "checkbox" | "switch" | "radio" | "textbox" | "spinbutton";

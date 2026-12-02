@@ -5,7 +5,7 @@
 // for. The host still owns the markup: it renders an input while `editing()` names
 // its row, and the binding fills, focuses and wires that input.
 //
-// @stable — follows semver.
+// Internal module: not a public subpath.
 
 import {
   IDLE_INLINE_EDIT,

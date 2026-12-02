@@ -7,8 +7,7 @@
 // wait. "decorative" exists for the composition case: a loader that draws a
 // spinner beside its own label must not announce the same wait twice.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 

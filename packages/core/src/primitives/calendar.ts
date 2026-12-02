@@ -32,8 +32,7 @@
 // (day, grid, heading, month, year) so the generated composition surface and the
 // stylesheet keep the hooks they had.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { bindCalendarRoot } from "../bindings/collection-behavior";
 import { createGridFocus } from "../engines/grid";

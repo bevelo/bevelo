@@ -41,8 +41,7 @@
 // gives one: the same seed on both sides of a server render produces the same
 // ids, and a host that passes `id` spends no generated value at all.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
 
 import { definePrimitive } from "../primitive";
 import type { PrimitiveApiContext, PropSchema, SlotDefinition } from "../primitive";

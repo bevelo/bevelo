@@ -22,8 +22,7 @@
 // already "closed" (that is what its exit animation styles), even though it is
 // still painted. A caller that needs "is it painted" asks `isPanelVisible`.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal module: not a public subpath.
 
 import type { DisclosureState } from "./open";
 

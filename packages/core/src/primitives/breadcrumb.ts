@@ -11,10 +11,9 @@
 // `ellipsis`, each addressed by the entry's position in the rendered trail.
 // The link's `data-index` stays the item's index in the host's list, which is
 // what a router handler reports.
-
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @stable
+
 import { definePrimitive } from "../primitive";
 import type { PartAddress } from "../primitive";
 import { breadcrumbTrail } from "./breadcrumb-logic";
