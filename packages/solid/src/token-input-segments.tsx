@@ -155,6 +155,7 @@ export function TokenInputSegments(props: TokenInputSegmentsProps): JSX.Element 
         data-slot="token-input"
         aria-label={local.label || undefined}
         aria-disabled={local.disabled ? "true" : undefined}
+        aria-readonly={local.readOnly ? "true" : undefined}
         data-disabled={local.disabled ? "" : undefined}
         data-readonly={local.readOnly ? "" : undefined}
       >

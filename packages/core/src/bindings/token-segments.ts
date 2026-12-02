@@ -4,10 +4,10 @@
 // `value()` and re-renders when a subscriber fires.
 //
 // Every edit goes through one commit: it refuses while disabled or read-only,
-// records the previous value for undo (token updates excepted), keeps an
-// uncontrolled value, and reports the next value with its reason and the
-// tokens it removed. A controlled host that refuses the change keeps its
-// value; the undo stack still has the step.
+// keeps an uncontrolled value and records the previous one for undo (token
+// updates excepted), and reports the next value with its reason and the tokens
+// it removed. A controlled value is the host's, history included, so undo
+// does nothing while one is set.
 //
 // The editor is read through `editor()`, structurally: an input element fits.
 // Inserting at the caret writes the text left after the caret back to it.
@@ -125,9 +125,11 @@ export function createTokenSegments(options: TokenSegmentsOptions): TokenSegment
   const commit = (next: TokenSegments, reason: TokenSegmentsChangeReason, record: boolean): void => {
     if (!editable()) return;
     const previous = value();
-    if (record) history = pushSegmentsHistory(history, previous);
     const props = options.read();
-    if (props.value === undefined) own = next;
+    if (props.value === undefined) {
+      if (record) history = pushSegmentsHistory(history, previous);
+      own = next;
+    }
     notify();
     props.onChange?.(next, { reason, removed: removedSegmentTokens(previous, next) });
   };

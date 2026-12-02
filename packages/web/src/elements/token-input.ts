@@ -299,6 +299,8 @@ export class UiTokenInputRootElement extends elementBase() {
     this.toggleAttribute("data-readonly", readOnly);
     if (disabled) this.setAttribute("aria-disabled", "true");
     else this.removeAttribute("aria-disabled");
+    if (readOnly) this.setAttribute("aria-readonly", "true");
+    else this.removeAttribute("aria-readonly");
     const editor = this.#editor();
     if (editor !== null) {
       editor.disabled = disabled;

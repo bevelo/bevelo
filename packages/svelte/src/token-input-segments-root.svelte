@@ -96,12 +96,14 @@
   }
 </script>
 
+<!-- svelte-ignore a11y_role_supports_aria_props -->
 <div
   {...rest}
   role="group"
   data-slot="token-input"
   aria-label={label || undefined}
   aria-disabled={disabled ? "true" : undefined}
+  aria-readonly={readOnly ? "true" : undefined}
   data-disabled={disabled ? "" : undefined}
   data-readonly={readOnly ? "" : undefined}
 >
