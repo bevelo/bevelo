@@ -44,6 +44,8 @@ export type OtpInputProps = {
   label?: string | undefined;
   /** Form field name; when present a hidden input submits the code. */
   name?: string | undefined;
+  /** The id of a form elsewhere in the page that the hidden carrier joins. */
+  form?: string | undefined;
   type?: OtpType | undefined;
   /** Called once each time the code becomes complete. */
   onComplete?: ((value: string) => void) | undefined;
@@ -71,6 +73,7 @@ const OPTION_KEYS = [
   "readOnly",
   "label",
   "name",
+  "form",
   "type",
   "onComplete",
   "onChange",
@@ -143,7 +146,7 @@ export function OtpInput(props: OtpInputProps): JSX.Element {
   };
 
   // Every part is read unconditionally; the carrier is `when`-gated on `name`.
-  const carrier = usePart(handle, "input", () => ({}));
+  const carrier = usePart(handle, "input", () => (local.form === undefined ? {} : { form: local.form }));
   const plainCells = (
     <For each={indices()}>{(index) => <OtpCell handle={handle as unknown as Handle} index={index} />}</For>
   );

@@ -1,0 +1,18 @@
+{
+  "capabilities": {
+    "parent": {
+      "react": [
+        "parent",
+        "CheckboxGroup"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "id": "an ordinary attribute: Vue attrs, Svelte and Solid rest props and the Web host element carry it",
+    "CheckboxIndicator": "places content in the mark; Vue's default slot, Svelte's children snippet, Solid's children and the Web element's child nodes fill the same indicator part"
+  }
+}

@@ -38,6 +38,14 @@ The cells are presentation: focus, typing, paste and Backspace are the group's. 
 <ComponentExample name="otp-input/disabled"
   caption={"A disabled group keeps the cells it was given but leaves the tab order entirely. A partly filled code is a normal state for a value that arrives from a host."} />
 
+## Forms
+
+With `name` set, a hidden input carries the code into form submission. `form` joins that input to a form elsewhere in the page, by the form's id.
+
+```vue
+<OtpInput name="code" form="verify" :length="6" />
+```
+
 ## Keyboard
 
 <ComponentTable component="otp-input" />

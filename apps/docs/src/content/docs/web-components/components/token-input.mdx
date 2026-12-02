@@ -18,6 +18,18 @@ TokenInput is a text field that turns entries into removable tokens — tags, re
 
 `tokens` and `inputValue` are separate: committed entries are tokens, the in-progress text is the input. Backspace on an empty input removes the last token; each token has a remove affordance. `suggestions` filters against the query — pick one with the arrows and Enter, or type a new value and commit it.
 
+## Read-only, Submit, Custom Chips and the Imperative API
+
+`read-only` shows the tokens but refuses every add and remove while the field stays focusable. Enter in an empty editor dispatches `bevelo-submit` with the tokens as `detail`. The `renderToken(token, index)` property returns a chip's content: nodes, text or a description list.
+
+The `api` getter carries the primitive's api (`tokens()`, `add(label)`, `remove(id)`, `open()`, ...) plus `getValue()` (each token as `{ id, type, value, label }`), `getLabel()`, `removeToken(id)` and `focus()`.
+
+```js
+const tags = document.querySelector("bevelo-token-input");
+tags.renderToken = (token) => `#${token.label}`;
+tags.addEventListener("bevelo-submit", (event) => send(event.detail));
+```
+
 ## Keyboard
 
 <ComponentTable component="token-input" />

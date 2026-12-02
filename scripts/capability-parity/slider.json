@@ -1,0 +1,39 @@
+{
+  "capabilities": {
+    "form": {
+      "react": [
+        "form"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": [
+        "controller"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "thumbContent": {
+      "react": [
+        "SliderThumb"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "id": "an ordinary attribute: Vue attrs, Svelte and Solid rest props and the Web host element carry it",
+    "SliderControl": "places the control in hand-built markup; every adapter renders the same root part, and Solid ships the same SliderControl",
+    "SliderTrack": "places the track in hand-built markup; every adapter renders the same track part, and Solid ships the same SliderTrack",
+    "SliderIndicator": "places the fill in hand-built markup; every adapter renders the same fill part, and Solid ships the same SliderIndicator",
+    "SliderFill": "places the fill in hand-built markup; every adapter renders the same fill part, and Solid ships the same SliderFill",
+    "SliderValue": "a text readout of the value; every adapter reports the value through its change channel (v-model, bind:value, onChange, bevelo-change) for the host to show, and Solid ships the same SliderValue"
+  }
+}

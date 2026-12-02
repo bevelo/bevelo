@@ -197,7 +197,7 @@ export { NativeSelect } from "./native-select";
 export type { NativeSelectProps } from "./native-select";
 export { NavigationMenu } from "./navigation-menu";
 export type { NavigationMenuItemState, NavigationMenuProps } from "./navigation-menu";
-export { NumberInput } from "./number-input";
+export { NumberInput, NumberInputScrubArea } from "./number-input";
 export type { NumberInputProps } from "./number-input";
 export { OtpInput } from "./otp-input";
 export type { OtpInputProps } from "./otp-input";

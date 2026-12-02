@@ -19,6 +19,8 @@ import type {
   PrimitiveRadioOptions,
   PrimitiveRadioState,
 } from "@bevelo/core/primitives/radio";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 
@@ -51,6 +53,12 @@ export type RadioProps = {
   items?: readonly PrimitiveRadioItem[];
   /** Form field name; when present each radio renders a hidden radio input. */
   name?: string;
+  /** The id of a form elsewhere in the page that the hidden radios join. */
+  form?: string;
+  /** A row's content inside its label-text part; the item's label when left out. */
+  item?: (item: PrimitiveRadioItem, index: number) => JSX.Element;
+  /** Receives the group's api (`select`, `setValue`, `value`, ...) while mounted. */
+  controller?: Controller<RadioGroupApi>;
   onChange?: ((value: string) => void) | undefined;
   /** Replace the group element. It receives the part's props and state. */
   render?: HeadlessPartRender<PrimitiveRadioState>;
@@ -71,6 +79,9 @@ type RadioHandle = HeadlessHandle<
 >;
 
 const OPTION_KEYS = [
+  "form",
+  "item",
+  "controller",
   "value",
   "defaultValue",
   "disabled",
@@ -87,11 +98,23 @@ const OPTION_KEYS = [
 ] as const;
 
 /** One radio: the row, its control, the mark and the two text slots. */
+/** The imperative surface a controller carries: the primitive's api plus `setValue`. */
+export type RadioGroupApi = PrimitiveRadioApi & {
+  /** Chooses a value the way a click does; null chooses nothing. */
+  setValue(value: string | null): void;
+};
+
+/** A controller for a `Radio` group: its api, once the group is mounted. */
+export function createRadioGroupController(): Controller<RadioGroupApi> {
+  return createController<RadioGroupApi>();
+}
+
 function RadioRow(props: {
   readonly handle: RadioHandle;
   readonly index: number;
   readonly item: PrimitiveRadioItem;
   readonly indicator: JSX.Element | undefined;
+  readonly content: ((item: PrimitiveRadioItem, index: number) => JSX.Element) | undefined;
 }): JSX.Element {
   // Accessors, not captured values: `For` keeps a row when the list reorders, so
   // its index and item can change under it.
@@ -125,7 +148,7 @@ function RadioRow(props: {
   const text = usePart(
     props.handle,
     "label-text",
-    () => ({ children: props.item.label }),
+    () => ({ children: props.content === undefined ? props.item.label : props.content(props.item, props.index) }),
     undefined,
     address,
   );
@@ -154,7 +177,11 @@ function RadioRow(props: {
 }
 
 /** One hidden form carrier, with `checked` bound as a live property. */
-function RadioInput(props: { readonly handle: RadioHandle; readonly index: number }): JSX.Element {
+function RadioInput(props: {
+  readonly handle: RadioHandle;
+  readonly index: number;
+  readonly form: string | undefined;
+}): JSX.Element {
   const address = {
     get index(): number {
       return props.index;
@@ -163,7 +190,7 @@ function RadioInput(props: { readonly handle: RadioHandle; readonly index: numbe
   return usePart<{ checked: boolean }>(
     props.handle,
     "input",
-    {},
+    () => (props.form === undefined ? {} : { form: props.form }),
     (partProps, partState) => (
       <input {...partProps} checked={partState.checked === true} />
     ),
@@ -192,6 +219,11 @@ export function Radio(props: RadioProps): JSX.Element {
   });
 
   const handle = usePrimitive(radioPrimitive, options);
+  const kernel = handle.api as PrimitiveRadioApi;
+  useControllerAttach(local.controller, {
+    ...kernel,
+    setValue: (next: string | null) => kernel.select(next ?? ""),
+  });
 
   const indicator = (): JSX.Element | undefined => {
     const given = local.indicator;
@@ -209,6 +241,7 @@ export function Radio(props: RadioProps): JSX.Element {
           index={index()}
           item={item}
           indicator={indicator()}
+          content={local.item}
         />
       )}
     </For>
@@ -216,7 +249,7 @@ export function Radio(props: RadioProps): JSX.Element {
 
   const inputs = (
     <For each={local.items ?? []}>
-      {(_item, index) => <RadioInput handle={handle} index={index()} />}
+      {(_item, index) => <RadioInput handle={handle} index={index()} form={local.form} />}
     </For>
   );
 

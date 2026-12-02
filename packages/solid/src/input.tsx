@@ -24,8 +24,11 @@
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { inputPrimitive } from "@bevelo/core";
-import type { InputPartState, InputType } from "@bevelo/core";
+import type { InputPartState, InputType, PrimitiveInputApi } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+import { fieldApi } from "./field-api";
 import type { HeadlessPartRender } from "./headless";
 
 export type InputProps = {
@@ -59,6 +62,8 @@ export type InputProps = {
   className?: string;
   style?: JSX.CSSProperties | string;
   /** Replace the root's element. It receives the part's props and state. */
+  /** Receives the field's api (`clear`, `focus`, `setValue`, ...) while mounted. */
+  controller?: Controller<InputApi>;
   render?: HeadlessPartRender<InputPartState>;
   /** The root element. */
   ref?: unknown;
@@ -89,9 +94,18 @@ const OWNED = [
   "onEnter",
   "onClear",
   "render",
+  "controller",
   "ref",
   "children",
 ] as const;
+
+/** The imperative surface a controller carries: the primitive's api plus `focus`. */
+export type InputApi = PrimitiveInputApi & { focus(): void };
+
+/** A controller for a `Input`: its api, once the field is mounted. */
+export function createInputController(): Controller<InputApi> {
+  return createController<InputApi>();
+}
 
 export function Input(props: InputProps): JSX.Element {
   const [local, element] = splitProps(props, OWNED);
@@ -124,7 +138,13 @@ export function Input(props: InputProps): JSX.Element {
   const clear = usePart(handle, "clear", () => ({
     children: icon,
   }));
-  const controlNode = usePart<InputPartState>(handle, "control", () => ({}));
+  let control: HTMLElement | undefined;
+  useControllerAttach(local.controller, fieldApi(handle.api as PrimitiveInputApi, () => control));
+  const controlNode = usePart<InputPartState>(handle, "control", () => ({
+    ref: (node: HTMLElement) => {
+      control = node;
+    },
+  }));
 
   return usePart<InputPartState>(
     handle,

@@ -21,6 +21,8 @@
   // Core bindings own the value machine, focus restoration, and keyboard
   // contract; Svelte owns the elements.
   import { inputPrimitive } from "@bevelo/core";
+  import type { PrimitiveInputApi } from "@bevelo/core";
+  import { fieldApi } from "./field-api.js";
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   let { value = $bindable(), clearIcon = "×", ...rest }: InputProps = $props();
@@ -39,6 +41,13 @@
     };
   }, _uid);
 
+  let controlElement = $state<HTMLElement | undefined>();
+
+  /** The primitive's api plus `focus`; `clear` puts focus back in the field. */
+  export function api(): PrimitiveInputApi & { focus(): void } {
+    return fieldApi(handle.api as PrimitiveInputApi, () => controlElement);
+  }
+
   const root = $derived(handle.part("root"));
   const control = $derived(handle.part("control"));
   const clear = $derived(handle.part("clear"));
@@ -50,5 +59,5 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if control}<svelte:element this={control.tag} use:bindPartAction={{ handle, name: "control", revision: handle.revision }} {...partProps(control)}></svelte:element>{/if}{#if clear}<svelte:element this={clear.tag} use:bindPartAction={{ handle, name: "clear", revision: handle.revision }} {...partProps(clear)}>{#if clearIconPart}<svelte:element this={clearIconPart.tag} {...partProps(clearIconPart)}>{@render clearMark()}</svelte:element>{:else}{@render clearMark()}{/if}</svelte:element>{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if control}<svelte:element this={control.tag} bind:this={controlElement} use:bindPartAction={{ handle, name: "control", revision: handle.revision }} {...partProps(control)}></svelte:element>{/if}{#if clear}<svelte:element this={clear.tag} use:bindPartAction={{ handle, name: "clear", revision: handle.revision }} {...partProps(clear)}>{#if clearIconPart}<svelte:element this={clearIconPart.tag} {...partProps(clearIconPart)}>{@render clearMark()}</svelte:element>{:else}{@render clearMark()}{/if}</svelte:element>{/if}</svelte:element>
 {/if}

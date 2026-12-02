@@ -58,3 +58,31 @@ export interface CheckboxGroupItem {
 /** Which arrow pair moves between boxes. */
 export type CheckboxGroupOrientation = "horizontal" | "vertical";
 
+/** How a group's select-all box looks for the boxes it governs. */
+export type CheckboxGroupParentState = "checked" | "indeterminate" | "unchecked";
+
+/**
+ * The select-all box's look: checked when every id in `all` is chosen,
+ * indeterminate when some are, unchecked when none are or `all` is empty.
+ */
+export function checkboxGroupParentState(chosen: readonly string[], all: readonly string[]): CheckboxGroupParentState {
+  if (all.length === 0) return "unchecked";
+  const count = all.filter((id) => chosen.includes(id)).length;
+  if (count === 0) return "unchecked";
+  return count === all.length ? "checked" : "indeterminate";
+}
+
+/** The chosen ids after one box toggles: removed when chosen, appended when not. */
+export function toggleCheckboxGroupId(chosen: readonly string[], id: string): string[] {
+  return chosen.includes(id) ? chosen.filter((item) => item !== id) : [...chosen, id];
+}
+
+/**
+ * The chosen ids after the select-all box toggles: none when every id in `all`
+ * was chosen, all of them otherwise. `undefined` when `all` is empty, because
+ * a select-all box with nothing to govern does nothing.
+ */
+export function toggleCheckboxGroupAll(chosen: readonly string[], all: readonly string[]): string[] | undefined {
+  if (all.length === 0) return undefined;
+  return all.every((id) => chosen.includes(id)) ? [] : [...all];
+}

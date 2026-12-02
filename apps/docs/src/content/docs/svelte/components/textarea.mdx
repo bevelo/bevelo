@@ -46,6 +46,19 @@ Uncontrolled unless `value` is passed; a controlled textarea whose host ignores 
 <ComponentExample name="textarea/states"
   caption={"The three states that stop the textarea behaving like an editor. invalid is only the host's verdict written as aria-invalid; required and describedBy wire the semantics without validating anything."} />
 
+## Imperative API
+
+The component exports `api()`: `value()`, `setValue(next)`, `enter()`, `clear()` and `focus()`. `clear()` puts focus back in the field, the way the clear button does.
+
+```svelte
+<script>
+  let field;
+</script>
+
+<Textarea bind:this={field} label="Note" clearable />
+<button onclick={() => field.api().clear()}>Reset</button>
+```
+
 ## Keyboard
 
 <ComponentTable component="textarea" />

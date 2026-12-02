@@ -5,7 +5,8 @@
 //
 // @stable — follows semver.
 
-import { defineComponent } from "vue";
+import { defineComponent, ref } from "vue";
+import type { PrimitiveRatingApi } from "@bevelo/core/primitives/rating";
 import { ratingPrimitive } from "@bevelo/core/primitives/rating";
 import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
@@ -32,7 +33,7 @@ export const Rating = defineComponent({
     name: { type: String, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  setup(props, { attrs, slots, expose }) {
     const handle = usePrimitive(ratingPrimitive, schema.bind(props, () => ({
       value: props.value ?? 0,
       max: props.max ?? 5,
@@ -42,6 +43,22 @@ export const Rating = defineComponent({
       label: props.label ?? "Rating",
       name: props.name ?? "",
     })));
+    const root = ref<HTMLElement | null>(null);
+    const kernel = handle.api as PrimitiveRatingApi;
+    expose({
+      api: {
+        get value() {
+          return kernel.value;
+        },
+        get previewed() {
+          return kernel.previewed;
+        },
+        setValue: (next: number | null) => kernel.setValue(next ?? 0),
+        preview: (index: number | null) => kernel.preview(index),
+        getValue: () => kernel.value,
+        focus: () => root.value?.focus(),
+      },
+    });
     return () => {
       const state = handle.state as { max?: number; readOnly?: boolean };
       const stars = [];
@@ -53,12 +70,17 @@ export const Rating = defineComponent({
             state.readOnly === true
               ? { key: "star:" + String(index), tag: "span" }
               : { key: "star:" + String(index) },
-            STAR,
+            slots.star?.(handle.part("star", { index })?.state ?? {}) ?? STAR,
             { index },
           ),
         );
       }
-      const host: Record<string, unknown> = { ...attrs };
+      const host: Record<string, unknown> = {
+        ...attrs,
+        ref: (node: unknown) => {
+          root.value = node as HTMLElement | null;
+        },
+      };
       return renderPart(handle, "root", host, [...stars, hiddenInputPart(handle, "input")]);
     };
   },

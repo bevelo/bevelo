@@ -11,6 +11,12 @@
       {
         /** Renders a row's content inside its label part; the item's label when left out. */
         item?: Snippet<[PrimitiveCheckboxGroupItem]> | undefined;
+        /** Checkboxes that join the group by their `value`, in place of `items`. */
+        children?: Snippet | undefined;
+        /** The ids a `parent` select-all checkbox among the children governs. */
+        allValues?: readonly string[] | undefined;
+        /** The field name each child checkbox submits under, unless it sets its own. */
+        name?: string | undefined;
       },
       HTMLDivElement
     > {}
@@ -20,12 +26,20 @@
   // The Svelte adapter for `CheckboxGroup` on the headless path: the primitive
   // owns the multi-select machine and the roving tab stop; Svelte owns the rows.
   // Focus follows the active id through the DOM probe.
-  import { checkboxGroupPrimitive } from "@bevelo/core";
+  import {
+    checkboxGroupParentState,
+    checkboxGroupPrimitive,
+    toggleCheckboxGroupAll,
+    toggleCheckboxGroupId,
+  } from "@bevelo/core";
+  import { setContext } from "svelte";
+  import { CHECKBOX_GROUP_SCOPE } from "./checkbox-group-scope.js";
+  import type { CheckboxGroupScope } from "./checkbox-group-scope.js";
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   const NO_ITEMS: readonly PrimitiveCheckboxGroupItem[] = [];
 
-  let { value = $bindable(), item, ...rest }: CheckboxGroupProps = $props();
+  let { value = $bindable(), item, children, allValues, name, ...rest }: CheckboxGroupProps = $props();
 
   const split = $derived(splitOptions(checkboxGroupPrimitive, rest));
   const _uid = $props.id();
@@ -41,12 +55,31 @@
     };
   }, _uid);
 
+  // The compound shape: checkboxes among the children join the group through
+  // this scope instead of the primitive's items.
+  const chosen = (): readonly string[] => value ?? split.options.defaultValue ?? [];
+  const commit = (next: string[] | undefined): void => {
+    if (next === undefined || split.options.disabled === true) return;
+    const report = split.options.onChange;
+    value = next;
+    report?.(next);
+  };
+  setContext<CheckboxGroupScope>(CHECKBOX_GROUP_SCOPE, {
+    isChecked: (id) => chosen().includes(id),
+    parentState: () => checkboxGroupParentState(chosen(), allValues ?? []),
+    toggle: (id) => commit(toggleCheckboxGroupId(chosen(), id)),
+    toggleAll: () => commit(toggleCheckboxGroupAll(chosen(), allValues ?? [])),
+    disabled: () => split.options.disabled === true,
+    name: () => name,
+  });
+
   const root = $derived(handle.part("root"));
   const rows = $derived(split.options.items ?? NO_ITEMS);
 </script>
 
 {#if root}
   <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+    {@render children?.()}
     {#each rows as row, index (row.id)}
       {@const address = { index }}
       {@const itemPart = handle.part("item", address)}

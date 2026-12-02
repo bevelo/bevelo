@@ -50,16 +50,20 @@ export const Textarea = defineComponent({
     const kernel = handle.api as {
       value(): string;
       setValue(next: string): void;
+      enter(): void;
       clear(): void;
     };
     expose({
-      value: () => kernel.value(),
-      setValue: (next: string) => kernel.setValue(next),
-      clear: () => {
-        kernel.clear();
-        control.value?.focus();
+      api: {
+        value: () => kernel.value(),
+        setValue: (next: string) => kernel.setValue(next),
+        enter: () => kernel.enter(),
+        clear: () => {
+          kernel.clear();
+          control.value?.focus();
+        },
+        focus: () => control.value?.focus(),
       },
-      focus: () => control.value?.focus(),
     });
 
     return () => {

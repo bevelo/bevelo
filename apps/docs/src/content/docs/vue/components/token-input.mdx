@@ -33,6 +33,18 @@ Web components do not ship a token-input element yet; the snippets cover React, 
 <ComponentExample name="token-input/basic"
   caption={"Two committed tokens and an uncontrolled input. Enter or comma commits what is typed; Backspace on an empty input removes the last token."} />
 
+## Read-only, Submit, Custom Chips and the Imperative API
+
+`readOnly` shows the tokens but refuses every add and remove while the field stays focusable. Enter in an empty editor emits `submit` with the tokens. The `token` scoped slot renders a chip's content from `{ token, index }`.
+
+A template ref reaches the api as `api`: the primitive's api (`tokens()`, `add(label)`, `remove(id)`, `open()`, ...) plus `getValue()` (each token as `{ id, type, value, label }`), `getLabel()`, `removeToken(id)` and `focus()`.
+
+```vue
+<TokenInput ref="tags" label="Tags" v-model="tokens" @submit="send">
+  <template #token="{ token }">#{{ token.label }}</template>
+</TokenInput>
+```
+
 ## Keyboard
 
 <ComponentTable component="token-input" />

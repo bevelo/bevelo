@@ -47,6 +47,19 @@ With `name` set, the switch renders a hidden `input[type=checkbox]` so it takes 
 
 `indicator` replaces the built-in thumb with custom content — an icon that swaps with the state, for instance.
 
+## Required and the Imperative API
+
+`<bevelo-switch>` is a form-associated element: a `required` switch reports `valueMissing` while it is off, so its form refuses to submit, and the native `form` attribute associates it with a form it is not inside.
+
+The element's `api` getter returns the primitive's api: `toggle()`, `checked()` and `setChecked(next)`. A call goes through the same rules as a click and dispatches `bevelo-change`.
+
+```html
+<bevelo-switch id="wifi" label="Wi-Fi" name="wifi" required></bevelo-switch>
+<script>
+  document.querySelector("#wifi").api.toggle();
+</script>
+```
+
 ## Keyboard
 
 <ComponentTable component="switch" />

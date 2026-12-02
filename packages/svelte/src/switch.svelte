@@ -13,6 +13,8 @@
         indicator?: Snippet | readonly Child[] | undefined;
         /** The mark, when `indicator` is not given. */
         children?: Snippet | undefined;
+        /** Makes the form carrier required, so an unchecked switch blocks submission. */
+        required?: boolean | undefined;
       },
       HTMLButtonElement
     > {}
@@ -23,11 +25,12 @@
   // the toggle machine; Svelte owns the elements. A labelled switch wraps the
   // control in the label part so the text activates it.
   import { switchPrimitive } from "@bevelo/core";
+  import type { PrimitiveSwitchApi } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
-  let { checked = $bindable(), indicator, children, ...rest }: SwitchProps = $props();
+  let { checked = $bindable(), indicator, children, required = false, ...rest }: SwitchProps = $props();
 
   const split = $derived(splitOptions(switchPrimitive, rest));
   const _uid = $props.id();
@@ -44,6 +47,12 @@
     };
   }, _uid);
 
+  /** The primitive's api: `toggle`, `checked`, `setChecked`. */
+  export function api(): PrimitiveSwitchApi {
+    return handle.api as PrimitiveSwitchApi;
+  }
+
+  const carrier = $derived(required ? { required: true } : undefined);
   const root = $derived(handle.part("root"));
   const labelPart = $derived(handle.part("label"));
   const labelText = $derived(handle.part("label-text"));
@@ -61,8 +70,8 @@
 {#if root}
   {@const control = root}
   {#if state.labelled === true && labelPart}
-    <svelte:element this={labelPart.tag} {...partProps(labelPart, split.attrs)}>{#if labelText}<svelte:element this={labelText.tag} {...partProps(labelText)}>{label}</svelte:element>{/if}<svelte:element this={control.tag} {...partProps(control)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{@render thumbContent()}</svelte:element>{/if}<HiddenInput part={input} {handle} /></svelte:element></svelte:element>
+    <svelte:element this={labelPart.tag} {...partProps(labelPart, split.attrs)}>{#if labelText}<svelte:element this={labelText.tag} {...partProps(labelText)}>{label}</svelte:element>{/if}<svelte:element this={control.tag} {...partProps(control)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{@render thumbContent()}</svelte:element>{/if}<HiddenInput part={input} {handle} extra={carrier} /></svelte:element></svelte:element>
   {:else}
-    <svelte:element this={control.tag} {...partProps(control, split.attrs)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{@render thumbContent()}</svelte:element>{/if}<HiddenInput part={input} {handle} /></svelte:element>
+    <svelte:element this={control.tag} {...partProps(control, split.attrs)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{@render thumbContent()}</svelte:element>{/if}<HiddenInput part={input} {handle} extra={carrier} /></svelte:element>
   {/if}
 {/if}

@@ -1,0 +1,13 @@
+{
+  "capabilities": {
+    "buttonClick": {
+      "react": [
+        "onButtonClick"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

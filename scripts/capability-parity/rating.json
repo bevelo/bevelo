@@ -1,0 +1,27 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": [
+        "controller"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "starContent": {
+      "react": [
+        "RatingItem"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "defaultValue": "the primitive's `value` is hybrid in every adapter: a host write takes over the next render and a click writes the primitive's own copy, so a value the host sets once is the starting value",
+    "step": "React's spelling of `allowHalf` (`step: 0.5`); every adapter accepts `allowHalf`, and no other step exists",
+    "id": "an ordinary attribute: Vue attrs, Svelte and Solid rest props and the Web host element carry it"
+  }
+}

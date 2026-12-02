@@ -35,6 +35,18 @@ Each checkbox toggles independently but the group reports the full selected-id a
 <ComponentExample name="checkbox-group/custom"
   caption={"An item's indicator is a description slot, so a host can draw something other than a tick. The mark is aria-hidden: the box keeps its label as its name."} />
 
+## Compound Group and Select All
+
+Instead of `items`, a group can hold `Checkbox` children that join it by their `value`: the group owns the chosen ids (`value`, `defaultValue`, the change report) and each child box reads its state from it. A child with `parent` is the select-all box for `allValues`: checked when every id is chosen, indeterminate when some are, and toggling it chooses all or none. `name` is the field name each child submits under unless it sets its own, and a disabled group disables its children.
+
+```svelte
+<CheckboxGroup label="Toppings" bind:value={toppings} allValues={["cheese", "olives"]} name="toppings">
+  <Checkbox parent label="All toppings" />
+  <Checkbox value="cheese" label="Cheese" />
+  <Checkbox value="olives" label="Olives" />
+</CheckboxGroup>
+```
+
 ## Keyboard
 
 <ComponentTable component="checkbox-group" />
