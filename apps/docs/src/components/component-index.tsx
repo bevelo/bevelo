@@ -1,7 +1,6 @@
 import { registryComponents } from "@/lib/registry";
 import type { DocsFramework } from "@/lib/example-data";
-// fumadocs' framework adapter's Link, not Next's: it renders TanStack Router's
-// Link, so a card navigates inside the router instead of reloading the document.
+// fumadocs' framework adapter's Link renders TanStack Router's Link, so a card navigates inside the router instead of reloading the document.
 import { Link } from "fumadocs-core/framework";
 
 /**

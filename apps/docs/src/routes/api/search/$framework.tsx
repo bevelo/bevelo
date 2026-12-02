@@ -3,7 +3,7 @@ import { searchPages } from "@/lib/search-index.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 /**
- * /api/search/<framework>: the reference docs' per-framework search index.
+ * /api/search/<framework>: the per-framework search index.
  * Each framework's dialog fetches its own, so a Vue reader's results name Vue
  * pages and shared pages, never React's.
  */

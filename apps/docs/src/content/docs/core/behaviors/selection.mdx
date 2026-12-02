@@ -69,10 +69,6 @@ The decisions worth knowing:
 - **No range/shift-click selection.** Tables select single rows by click and multiple rows by checkbox; there is no anchor-plus-shift-extends model.
 - **No clipboard or drag-between-collections selection.** `foundation/cells` can serialise a rectangle of text, but no component wires it to selection.
 
-## Where this differs from the reference
-
-The reference's selection behaves like a shared module that a primitive opts into (`createSelection` over a collection). Ours keeps selection with the widget whose pattern names the attribute, which is why a checkbox and a listbox cannot disagree about what "selected" means — but it also means there is no one function a new collection calls.
-
 ## Read next
 
 - [Focus](/docs/core/behaviors/focus) — how the active row is reached.

@@ -47,7 +47,7 @@ The virtual package also owns the *consequences* of measurement: a prefix-sum si
 
 ## What does not exist: a change feed
 
-The reference's `observe()` is a stream of component changes — value, previous, label, reason — for activity logs, previews and agent telemetry. We have no such registry:
+There is no stream of component changes (value, previous, label, reason) for activity logs, previews or agent telemetry:
 
 - components do not report changes to a central observer;
 - there is no change callback, no per-component reason, no subscription API;
@@ -58,10 +58,6 @@ The reference's `observe()` is a stream of component changes — value, previous
 - **Measurement: finished and shared** (`observeRects`/`measureRects`), with the virtual and positioning engines building their own observers where a general one does not fit.
 - **Change feed: absent by design so far.** The agent surface answers "what is on the page and what changed when I acted"; nothing answers "tell me whenever anything changes".
 - **No `MutationObserver` policy.** The React primitive layer watches mutations as a backstop for its part takeover; no component uses one to observe host DOM.
-
-## Where this differs from the reference
-
-The reference's Observe page is the change stream. Ours is measurement, because that is what the kit needed to make windows, overlays and drag work; the change stream is a named gap, not a hidden one.
 
 ## Read next
 

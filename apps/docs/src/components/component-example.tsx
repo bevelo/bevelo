@@ -49,7 +49,7 @@ export function ComponentExample({
   const requested: DocsFramework = pinned ? wanted : reader;
   const own = page?.data[requested + "/" + component]?.[name];
   // Shared pages carry every framework's payload; a framework without this
-  // example falls back to React's, like the reference's fallback="react".
+  // example falls back to React's.
   const payload = own ?? (pinned ? undefined : page?.data["react/" + component]?.[name]);
   const framework: DocsFramework = own !== undefined || pinned ? requested : "react";
   const modules = payload?.modules;

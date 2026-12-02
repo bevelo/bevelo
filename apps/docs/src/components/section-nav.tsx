@@ -1,7 +1,6 @@
 "use client";
 
-// Ported from the reference docs' lib/section-nav.tsx. The router's push is
-// gone: framework links are plain links whose href already names the target,
+// Framework links are plain links whose href already names the target,
 // and the shared-page case is a preventDefault plus a preference write.
 
 import { type Framework, isFramework } from "@/lib/framework-meta";

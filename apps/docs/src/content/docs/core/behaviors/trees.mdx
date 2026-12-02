@@ -50,10 +50,6 @@ Its decisions, stated in the source:
 - **No tree virtualisation.** `virtual-list` windows a flat row list and `@bevelo/virtual/headers` can pin a band, but no component composes the two into a virtual tree.
 - **No multi-select with shift ranges** in the tree; the tree-grid's selection is a set of ids, checked per row.
 
-## Where this differs from the reference
-
-The reference's trees behaviour nests rows as nested elements and derives depth from the DOM. Ours flattens in a pure function so depth, visibility and disabledness are testable with data, and the two tree-shaped components share that function instead of a DOM convention.
-
 ## Read next
 
 - [Lists](/docs/core/behaviors/lists) — the row and window model trees reuse.

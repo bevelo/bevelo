@@ -12,13 +12,13 @@ Four verbs cover the loop:
 - **Observe** — `observe(listener)` is the change feed: every committed change inside a scope, batched per gesture, with `meta.source` telling a person's input from the agent's own `act` calls.
 - **Undo** — `createHistory(...)` journals `act` calls and takes them back, gesture-symmetric where it can and honestly `skipped` where it cannot.
 
-Around those sit the tool surface (`agentTools`, `agentToolSurface()`, `registerAgentTools`) for hosts that expose tools to a model — including WebMCP where the browser offers `navigator.modelContext` — and `registerAgentComponent` / `AgentContract` for components that want semantic value restore. A consumer skill ships inside `@bevelo/core` at `skills/ui-kit/`, covering composition, behaviors, agent-ready interfaces and testing; [The ui-kit skill](/docs/agents/skills) says how to install and use it.
+Around those sit the tool surface (`agentTools`, `agentToolSurface()`, `registerAgentTools`) for hosts that expose tools to a model — including WebMCP where the browser offers `navigator.modelContext` — and `registerAgentComponent` / `AgentContract` for components that want semantic value restore. A consumer skill ships inside `@bevelo/core` at `skills/bevelo/`, covering composition, behaviors, agent-ready interfaces and testing; [The Bevelo skill](/docs/agents/skills) says how to install and use it.
 
 <Cards>
 <Card title="Build with an Agent" href="/docs/agents/build-with-an-agent">
 Give an agent the right context, build a small version, and check how it behaves.
 </Card>
-<Card title="The ui-kit skill" href="/docs/agents/skills">
+<Card title="The Bevelo skill" href="/docs/agents/skills">
 The consumer skill that ships in `@bevelo/core`.
 </Card>
 <Card title="Connect an Agent" href="/docs/agents/connect-an-agent">

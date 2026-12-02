@@ -1,4 +1,4 @@
-// Ported from the reference docs' lib/search.ts: the shape a search index
+// The shape a search index
 // endpoint answers with, and the ranking the dialog runs on it.
 
 type SearchPage = {

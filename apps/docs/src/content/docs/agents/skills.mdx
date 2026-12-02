@@ -1,9 +1,9 @@
 ---
-title: The ui-kit skill
+title: The Bevelo skill
 description: The consumer skill that ships inside @bevelo/core — what it covers and how an agent installs it.
 ---
 
-`@bevelo/core` ships a skill for the agents that build interfaces with the kit, at `packages/core/skills/ui-kit/` in the repository and `skills/ui-kit/` in the published package. It is written for the consumer side — the agent writing your app's components — not for people working on the kit itself.
+`@bevelo/core` ships a skill for the agents that build interfaces with the kit, at `packages/core/skills/bevelo/` in the repository and `skills/bevelo/` in the published package. It is written for the consumer side — the agent writing your app's components — not for people working on the kit itself.
 
 ## What it covers
 
@@ -16,6 +16,6 @@ The skill's `SKILL.md` routes by task:
 
 ## Installing
 
-The repository's `skills.sh.json` points the skills installer at `./packages/core/skills`, so installing skills from this repository picks the `ui-kit` folder up with the rest.
+The repository's `skills.sh.json` points the skills installer at `./packages/core/skills`, so installing skills from this repository picks the `bevelo` folder up with the rest.
 
-Inside an installed `@bevelo/core`, the same folder sits at `node_modules/@bevelo/core/skills/ui-kit/` — an agent that finds the package can read `SKILL.md` directly, which is the intended discovery path: the skill describes the version that is actually installed, not the latest docs online.
+Inside an installed `@bevelo/core`, the same folder sits at `node_modules/@bevelo/core/skills/bevelo/` — an agent that finds the package can read `SKILL.md` directly, which is the intended discovery path: the skill describes the version that is actually installed, not the latest docs online.

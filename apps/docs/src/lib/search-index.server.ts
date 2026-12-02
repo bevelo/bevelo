@@ -2,7 +2,7 @@ import { source } from "@/lib/source";
 import type { SearchPage } from "@/lib/search";
 
 // The search index one framework's dialog fetches: the pages under
-// /docs/<framework>/ plus every shared section's pages, in the reference's
+// /docs/<framework>/ plus every shared section's pages, in the
 // SearchPage shape. A ".server" module like search.server.ts, so the content
 // collection never reaches the browser through this path.
 async function searchPages(framework: string): Promise<SearchPage[]> {

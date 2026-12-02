@@ -17,7 +17,7 @@ import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
  * layout: the shell renders the sidebar around whatever this renders.
  *
  * A ".md" URL never reaches here - src/server.ts rewrites it to /md before the
- * router sees it, which is what app/md + next.config.mjs's rewrites did.
+ * router sees it.
  *
  * Every page's loader also resolves the example data its <ComponentExample>
  * markers name (lib/example-needs.ts scans the page's MDX source): the

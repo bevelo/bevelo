@@ -1,10 +1,9 @@
 import { pageMarkdown } from "./page-markdown.server";
 
 // The response the /md routes send. It lives beside pageMarkdown rather than in a
-// route file because two routes serve it - /md and /md/<slug> - and the Next app
-// had the same body once per handler.
+// route file because two routes serve it - /md and /md/<slug>.
 //
-// The headers are the ones the Next route set: Markdown's own type, and
+// The headers: Markdown's own type, and
 // "must-revalidate" so a crawler re-reads a page it already has rather than
 // trusting a copy of a document that changes when the registry does.
 

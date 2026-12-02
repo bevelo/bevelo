@@ -62,19 +62,15 @@ It is a runner, not a registry of named patterns: each test supplies its own seq
 - `pnpm check:a11y` runs `checkAria` over every registry example.
 - `pnpm check:ssr` runs the server check over every example (`examples/scripts/ssr.mjs`).
 - `pnpm test` is the workspace suites; `scripts/coverage.mjs` enforces a per-package threshold from `coverage.json`.
-- `scripts/audit-visuals.mjs` and `scripts/check-browser.mjs` drive headless Chrome against the built docs for the visual and browser-level checks.
+- `scripts/check-browser.mjs` drives headless Chrome against the built docs for the browser-level checks.
 - `e2e/` holds the Playwright specs for the built docs and playground.
 
 ## Honest gaps
 
-- **No screenshot-diff testing** in the Playwright specs; the visual audit compares computed values/selector coverage, not pixels.
+- **No screenshot-diff testing** in the Playwright specs; the browser checks compare computed values, not pixels.
 - **No mutation/fuzz testing.** A malformed prop value is tested where a component documents total behaviour (foundation modules), not suite-wide.
 - **Pattern coverage is per component.** There is no "every APG pattern in one command" gate, so a new component can exist without an APG sequence test.
 - **No test for the attaching layer's attribute restoration beyond its own suite**, and no test that a host's own markup is unchanged after `dispose()` beyond what `attaching.test.ts` asserts.
-
-## Where this differs from the reference
-
-The reference's toolkit has named pattern checks (`checkPattern(root, "tabs")`). Ours is a sequence runner plus the four invariants above, which is less convenient but does not need a registry per pattern — and the kit's gates run it over the examples rather than only over hand-written fixtures.
 
 ## Read next
 

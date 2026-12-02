@@ -3,17 +3,17 @@ title: Build with an Agent
 description: Give an agent the right context, build a small version, and check how it behaves.
 ---
 
-Tell the agent what you're building, which framework you use, and how the component should behave. It can compose ui-kit's components and reach for its interaction behaviors to put it together.
+Tell the agent what you're building, which framework you use, and how the component should behave. It can compose Bevelo's components and reach for its interaction behaviors to put it together.
 
 ## Give It the Docs
 
-`@bevelo/core` ships a skill for the agents that build with the kit, at `skills/ui-kit/` in the published package. It matches the version you installed, which the latest docs online cannot promise. Point the agent at it:
+`@bevelo/core` ships a skill for the agents that build with the kit, at `skills/bevelo/` in the published package. It matches the version you installed, which the latest docs online cannot promise. Point the agent at it:
 
 <FrameworkContent value="react">
 
 ```text
-This project uses React and ui-kit (@bevelo/react). Read
-node_modules/@bevelo/core/skills/ui-kit/SKILL.md and the references
+This project uses React and Bevelo (@bevelo/react). Read
+node_modules/@bevelo/core/skills/bevelo/SKILL.md and the references
 it names to see what's available.
 ```
 
@@ -21,8 +21,8 @@ it names to see what's available.
 <FrameworkContent value="vue">
 
 ```text
-This project uses Vue and ui-kit (@bevelo/vue). Read
-node_modules/@bevelo/core/skills/ui-kit/SKILL.md and the references
+This project uses Vue and Bevelo (@bevelo/vue). Read
+node_modules/@bevelo/core/skills/bevelo/SKILL.md and the references
 it names to see what's available.
 ```
 
@@ -30,8 +30,8 @@ it names to see what's available.
 <FrameworkContent value="svelte">
 
 ```text
-This project uses Svelte and ui-kit (@bevelo/svelte). Read
-node_modules/@bevelo/core/skills/ui-kit/SKILL.md and the references
+This project uses Svelte and Bevelo (@bevelo/svelte). Read
+node_modules/@bevelo/core/skills/bevelo/SKILL.md and the references
 it names to see what's available.
 ```
 
@@ -39,8 +39,8 @@ it names to see what's available.
 <FrameworkContent value="solid">
 
 ```text
-This project uses Solid and ui-kit (@bevelo/solid). Read
-node_modules/@bevelo/core/skills/ui-kit/SKILL.md and the references
+This project uses Solid and Bevelo (@bevelo/solid). Read
+node_modules/@bevelo/core/skills/bevelo/SKILL.md and the references
 it names to see what's available.
 ```
 
@@ -48,14 +48,14 @@ it names to see what's available.
 <FrameworkContent value="web-components">
 
 ```text
-This project uses Web Components and ui-kit (@bevelo/web). Read
-node_modules/@bevelo/core/skills/ui-kit/SKILL.md and the references
+This project uses Web Components and Bevelo (@bevelo/web). Read
+node_modules/@bevelo/core/skills/bevelo/SKILL.md and the references
 it names to see what's available.
 ```
 
 </FrameworkContent>
 
-The skill's `SKILL.md` routes by task: `references/compose.md` for shipped components, `references/behaviors.md` for the interaction factories on custom surfaces, `references/agent-ready.md` for making an interface legible to `snapshot`/`act`/`observe`, and `references/testing.md` for `@bevelo/testing`. The docs site's [llms.txt](/llms.txt) maps every guide when the agent wants the long form. [The ui-kit skill](./skills) says how the skill is installed and what it covers.
+The skill's `SKILL.md` routes by task: `references/compose.md` for shipped components, `references/behaviors.md` for the interaction factories on custom surfaces, `references/agent-ready.md` for making an interface legible to `snapshot`/`act`/`observe`, and `references/testing.md` for `@bevelo/testing`. The docs site's [llms.txt](/llms.txt) maps every guide when the agent wants the long form. [The Bevelo skill](./skills) says how the skill is installed and what it covers.
 
 ## Describe the Interaction
 
@@ -64,7 +64,7 @@ Give the agent a concrete example of what someone should be able to do. For an e
 <FrameworkContent value="react">
 
 ```text
-Build an emoji picker in React using ui-kit (@bevelo/react).
+Build an emoji picker in React using Bevelo (@bevelo/react).
 
 Add a search input and a grid of emoji. Down from the search input
 should move focus to the first result. Arrow keys move through the
@@ -77,7 +77,7 @@ Use our existing styles.
 <FrameworkContent value="vue">
 
 ```text
-Build an emoji picker in Vue using ui-kit (@bevelo/vue).
+Build an emoji picker in Vue using Bevelo (@bevelo/vue).
 
 Add a search input and a grid of emoji. Down from the search input
 should move focus to the first result. Arrow keys move through the
@@ -90,7 +90,7 @@ Use our existing styles.
 <FrameworkContent value="svelte">
 
 ```text
-Build an emoji picker in Svelte using ui-kit (@bevelo/svelte).
+Build an emoji picker in Svelte using Bevelo (@bevelo/svelte).
 
 Add a search input and a grid of emoji. Down from the search input
 should move focus to the first result. Arrow keys move through the
@@ -103,7 +103,7 @@ Use our existing styles.
 <FrameworkContent value="solid">
 
 ```text
-Build an emoji picker in Solid using ui-kit (@bevelo/solid).
+Build an emoji picker in Solid using Bevelo (@bevelo/solid).
 
 Add a search input and a grid of emoji. Down from the search input
 should move focus to the first result. Arrow keys move through the
@@ -116,7 +116,7 @@ Use our existing styles.
 <FrameworkContent value="web-components">
 
 ```text
-Build an emoji picker as a web component using ui-kit (@bevelo/web).
+Build an emoji picker as a web component using Bevelo (@bevelo/web).
 
 Add a search input and a grid of emoji. Down from the search input
 should move focus to the first result. Arrow keys move through the
@@ -135,7 +135,7 @@ Ask for one working example first:
 
 ```text
 Start with a small, fixed list of emoji and one example page.
-Reuse shipped ui-kit components and behaviors where they fit.
+Reuse shipped Bevelo components and behaviors where they fit.
 ```
 
 Try that version, then ask for a specific change:

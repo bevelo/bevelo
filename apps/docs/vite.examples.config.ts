@@ -7,8 +7,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type UserConfig } from "vite";
 import solid from "vite-plugin-solid";
 
-// Builds the docs' live examples, ported from the reference kit's
-// examples/vite.config.ts. Each framework's examples under
+// Builds the docs' live examples. Each framework's examples under
 // examples/components/<name>/<framework>/<variant>.<ext> compile to one ES
 // module per example in apps/docs/public/examples/<framework>/, with
 // a manifest.json the docs pages read to mount them lazily. Every framework but
@@ -88,40 +87,20 @@ function docsReact(): Plugin {
 
 const only = process.env.EXAMPLES_ONLY?.split(",");
 
-// The examples' style layer, ported from the reference kit's stylesheet map:
-// two shared sheets every example needs (tokens and the scoped base) plus the
+// The examples' style layer: two shared sheets every example needs (tokens and the scoped base) plus the
 // layout scaffolding, then one sheet per component family under
 // examples/styles/components/. An example's entry name is
 // "<component>/<variant>", so its sheet is the component's own; a component an
 // example embeds for its own sake (Calendar inside a date picker) is added by
-// name in EXTRA_STYLESHEETS below.
+// name in COMPONENT_EXTRA_STYLESHEETS below.
 const sharedStylesheets = ["styles/tokens.css", "styles/base.css", "src/styles.css"];
 
-/**
- * Example entries whose component's sheet is not their own name.
- *
- * The ported modules are the reference's examples written against the same component
- * under a distinct registry name (`color-picker-ported` documents `ColorPicker`), so the
- * sheet that paints them is `color-picker.css`. Without this the page loaded only the
- * shared sheets and every part rendered unstyled: measured a 320×0 area, 0×0 sliders and
- * `background: none` on all of them.
- */
-const EXTRA_STYLESHEETS: Record<string, string[]> = {
-  "color-picker-ported/basic": ["color-picker", "popover"],
-  "color-picker-ported/swatches": ["color-picker", "popover"],
-  "color-picker-ported/disabled": ["color-picker", "popover"],
-};
-
 const COMPONENT_EXTRA_STYLESHEETS: Record<string, string[]> = {
-  "avatar-ported": ["avatar"],
   "button-group": ["button"],
   "checkbox-group": ["checkbox"],
   "color-picker": ["popover"],
-  "color-picker-ported": ["color-picker", "popover"],
   "date-picker": ["calendar"],
   "mention-menu": ["trigger-menu", "menu"],
-  "slider-ported": ["slider"],
-  "tabs-ported": ["tabs"],
   "time-input": ["date-input"],
   "toggle-group": ["toggle"],
   "trigger-menu": ["menu"],
@@ -135,7 +114,7 @@ const stylesheets = new Map(
 );
 
 // Lists each example's stylesheets, so a docs page loads only those: the
-// shared ones, its component's, and any EXTRA_STYLESHEETS names the entry needs.
+// shared ones, its component's, and any extra sheets the component needs.
 const listStylesheets = (): Plugin => ({
   name: "list-stylesheets",
   generateBundle(_, bundle) {
@@ -148,7 +127,6 @@ const listStylesheets = (): Plugin => ({
       const names = [
         component,
         ...(COMPONENT_EXTRA_STYLESHEETS[component] ?? []),
-        ...(EXTRA_STYLESHEETS[entry.name] ?? []),
       ];
       styles[entry.name] = [
         ...sharedStylesheets,

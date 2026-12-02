@@ -4,14 +4,12 @@ import tokensData from "@/generated/reference/tokens.json";
  * The Tokens page's table: every --ui-* declaration in the token file, grouped by
  * family, with both halves of each light-dark() pair and a swatch for the colours.
  *
- * Ported from apps/docs/src/lib/tokens.ts + main.tsx's TokensPage (the Vite docs
- * app). The data is generated from packages/styles/src/tokens.css by
+ * The data is generated from packages/styles/src/tokens.css by
  * scripts/generate-reference.mjs, so the page shows the declarations a host would
  * edit rather than a second copy: a token added, renamed or re-valued in the
  * package appears on the next build with no edit here.
  *
- * This is a Server Component on purpose: the table is static, and shipping the
- * token list to the browser would be the same bytes again in the client bundle.
+ * The table is static: it renders from the generated JSON with no client state.
  */
 
 /** One declaration from the token file. */

@@ -54,10 +54,6 @@ import { closestCenter, createDragSession, createPointerSensor, systemClock } fr
 - **Auto-scroll is a function, not a policy component.** `computeAutoscroll` returns a delta; wiring it to a scroller is the binding's job, and `sortable` is the only shipping binding that does.
 - **Data transfer is the host's.** No `DataTransfer`, no file drop, no drag image beyond `draggedPreview`.
 
-## Where this differs from the reference
-
-The reference's dragging is closer to dnd-kit: sensors installed by a provider, decisions made through React context. Here every decision is a plain function over rects and every device is a reducer, so the same drag can be replayed in a test with fixed timestamps and the keyboard path is not a parallel implementation.
-
 ## Read next
 
 - [Direct manipulation](/docs/core/behaviors/direct-manipulation) — the same sensors for sliders and crops.

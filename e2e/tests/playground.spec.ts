@@ -53,9 +53,9 @@ test.describe("playground: the index", () => {
     page,
   }) => {
     await page.goto("/");
-    // slider-ported is a React-only component: its Vue, Solid and Svelte cells
+    // kbd is a React-only fixture: its Vue, Solid and Svelte cells
     // say so, and only its React cell is a link.
-    const row = page.locator('tbody tr[data-fixture="slider-ported"]');
+    const row = page.locator('tbody tr[data-fixture="kbd"]');
     await expect(row.locator("a")).toHaveCount(1);
     await expect(row.locator('a[data-framework="react"]')).toBeVisible();
     await expect(row.locator('td[data-framework="vue"][data-missing]')).toHaveText("—");

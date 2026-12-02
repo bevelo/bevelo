@@ -1,6 +1,6 @@
 ---
 title: Style a component
-description: Components emit attributes, not classes; tokens and the ported base stylesheet key off the same names, so a theme is a token override and a variant is one selector.
+description: Components emit attributes, not classes; tokens and the base stylesheet key off the same names, so a theme is a token override and a variant is one selector.
 ---
 
 A component writes its state, flags and structure as `aria-*`, `data-*` and `data-part` attributes. It never writes a class name, and there is no `className` prop to pass. The generated [Data attributes](/docs/data-attributes) page lists the contract — 184 attributes across 61 components at the time of writing, read from the component sources on every build.
@@ -16,7 +16,7 @@ That decision buys two things: a stylesheet selects on exactly the state the beh
 | Structure | `data-part="trigger"`, `data-slot="button"`, `role` | Name a sub-element without depending on the tag a component chose. |
 | Values | `data-value`, `data-percent`, `data-count` | Read the number an inline style or a `content: attr()` needs. |
 
-`data-part` is our contract (the React primitive layer resolves a part by it). `data-slot` is the reference-compatible alias the same elements also carry, so a ported stylesheet keys off the name it already knows. A component puts both on a structural element when it has one; `role` follows the APG, not the stylesheet.
+`data-part` is our contract (the React primitive layer resolves a part by it). `data-slot` is a second name the same elements also carry, so a stylesheet written against slot names keys off the name it already knows. A component puts both on a structural element when it has one; `role` follows the APG, not the stylesheet.
 
 ## The stylesheet keys off those names
 
@@ -81,10 +81,6 @@ Import the two files separately when a host wants the tokens without our look:
 import "@bevelo/styles/tokens.css";
 import "@bevelo/styles/base.css";
 ```
-
-## Where this differs from the reference
-
-The reference styles *parts* the primitive declares, and a part is whatever element an adapter chose for it. Ours styles the elements the component actually rendered, so there is no part-configuration step and no second place where a part's attributes are declared. The parts a ported stylesheet expects are real elements with `data-part`/`data-slot`; where the reference emits a state attribute we do not have, that is a structural gap to close in the component, not a stylesheet to fork.
 
 ## Read next
 

@@ -1,19 +1,14 @@
-// The sink's filter, ported from the reference's app/sink/bento/filter.tsx.
-//
-// The reference filtered tiles by the primitives each one uses (a generated
-// uses list) with an any/all mode. This kit's tiles carry a hand-written uses
-// list instead, so the same control filters on two axes at once:
+// The sink's filter. It filters on two axes at once:
 //
 //   - family: the seven chips, one per family, multiple at a time;
 //   - keyword: free text matched against the tile's id, title, blurb, family and
 //     uses names, with the any/all mode deciding between "some word" and "every
 //     word".
 //
-// Structure follows the reference: one bar with the chips, the search field, the
-// match mode, a live count and a clear button. The reference collapsed the chips
-// into a panel behind a trigger; the kit's Collapsible renders description
-// children rather than React content, so the chips stay visible and the panel is
-// gone. That is the one structural change.
+// One bar holds the chips, the search field, the match mode, a live count and a
+// clear button. The chips stay visible rather than behind a Collapsible, because
+// the kit's Collapsible renders description children rather than React
+// content.
 
 import { Button, Input, SegmentedControl, ToggleGroup } from "@bevelo/react";
 import type { Tile } from "./tiles";

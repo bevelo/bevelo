@@ -7,8 +7,7 @@ import { registryComponents } from "@/lib/registry";
  * The Web elements page: the custom-element contract of @bevelo/web, and every
  * component's tag, attributes and property-only props.
  *
- * Ported from apps/docs/src/pages/WebElements.tsx (the Vite docs app). The adapter
- * defines no elements of its own: it exports defineElement, and a host calls it
+ * The adapter defines no elements of its own: it exports defineElement, and a host calls it
  * with a component factory. So the page is generated from the two facts the
  * adapter itself derives its API from - the factory's prop schema and the
  * adapter's naming rules - rather than from recorded define calls, and every

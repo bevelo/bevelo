@@ -50,7 +50,7 @@ The thresholds are data, and the classification is on **net displacement** for t
 
 ## What is missing
 
-These are the reference's mobile page contents, and the honest state here:
+The honest state of mobile support:
 
 - **no viewport binding.** Nothing measures the visual viewport, `offsetTop`/`offsetLeft`, or the safe-area insets. A layout that must respect a notch or a home indicator has to do it in CSS today.
 - **no keyboard-inset helper.** The on-screen keyboard is not measured, so a bar pinned above it is the host's job.
@@ -58,10 +58,6 @@ These are the reference's mobile page contents, and the honest state here:
 - **pinch is recognised but unused.** The recogniser reports `pinch` with a scale; no component consumes it (the cropper's zoom is buttons and keyboard).
 
 The reason these are gaps rather than partial features: they all need `visualViewport` and `env(safe-area-inset-*)` measured in a real mobile browser to be verified, and this repository's browser checks run Chrome on a desktop. Shipping an unverified mobile measurement layer would be a guess with a test that proves nothing.
-
-## Where this differs from the reference
-
-The reference's Mobile page is a measurement layer (`bindViewport`, `bindAvoidKeyboard`, pointer kind). Ours starts from the gesture instead: the part of touch that is a pure decision — did this become a tap, a swipe, a long press — is finished and tested, and the part that needs a device is missing and stated.
 
 ## Read next
 

@@ -1,23 +1,9 @@
 // The sink: bento tiles that each exercise one family of the kit at once.
 //
-// Ported from the reference docs' sink (ui-sdk-repo/apps/docs/app/sink): the
-// tile shape is bento/types.ts, the frame (stage, error boundary, copy, uses
-// tags) is bento/tile.tsx, and every family list below adapts
-// tiles/forms.tsx, overlays.tsx, collections.tsx, motion.tsx, drag.tsx,
-// language.tsx and reference.tsx. The demos are rewritten against @bevelo/react
-// because the stack differs, not the ideas; each tile keeps the reference's id,
-// lead-in title and tone where the idea survived the port.
-//
-// Two deliberate differences from the reference: uses tags are written by hand
-// next to the demo instead of being read from a generated file
-// (bento/uses.generated.ts), because this kit has no tile-uses script; and the
-// registry is one module rather than a folder per family, because these demos
-// are small enough to read together.
-//
-// One more, and it is the visible one: the reference's tiles this kit cannot
-// build yet are kept in the grid as planned slots with an empty stage, rather
-// than dropped, so the taxonomy stays whole. See the planned block before the
-// registry.
+// Each tile is a small demo written against @bevelo/react, framed with a stage,
+// an error boundary, its copy and the names it uses. Uses tags are written by
+// hand next to the demo, and the registry is one module rather than a folder
+// per family, because these demos are small enough to read together.
 
 import { Component, useEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -177,20 +163,9 @@ export interface Tile {
   family: TileFamily;
   size?: TileSize;
   tone?: TileTone;
-  /**
-   * The names a reader can search for. On a built tile these are the kit's own
-   * names; on a planned tile they are the reference's, which is usually the
-   * primitive this kit still lacks.
-   */
+  /** The kit's names a reader can search for. */
   uses: readonly string[];
-  /**
-   * Marks a taxonomy slot the reference fills and this kit does not: the tile is
-   * named, framed and searchable, but there is no demo to run. Planned tiles show
-   * an empty stage and skip the error boundary, because nothing can fail.
-   */
-  planned?: true;
-  /** The demo. Absent on a planned tile, which has no stage content to run. */
-  Demo?: ComponentType;
+  Demo: ComponentType;
 }
 
 /** The families, in the order the filter lists them. */
@@ -202,18 +177,6 @@ export const families: readonly { id: TileFamily; label: string }[] = [
   { id: "drag", label: "Drag" },
   { id: "language", label: "Language" },
   { id: "reference", label: "Reference" },
-];
-
-/**
- * The planned chip's value. Planned is not a family, because it cuts across all
- * of them; it is one more chip, and the scope test decides what it means.
- */
-const PLANNED_CHIP = "planned";
-
-/** What the filter offers: the seven families, then the planned tiles. */
-const chips: readonly { id: string; label: string }[] = [
-  ...families,
-  { id: PLANNED_CHIP, label: "Planned" },
 ];
 
 const cabinOptions = [
@@ -300,7 +263,7 @@ const fruitOptions = [
 
 const planRows = [
   { id: "guide", label: "Draft the guide" },
-  { id: "tokens", label: "Audit the tokens" },
+  { id: "tokens", label: "Review the tokens" },
   { id: "motion", label: "Tune the motion" },
 ];
 
@@ -328,7 +291,7 @@ const stops = [
 
 const cities = ["Lisbon", "Lisboa", "Porto", "Madrid", "Seville", "Bilbao"];
 
-/** Case- and accent-insensitive matching, the reference's city search rule. */
+/** Case- and accent-insensitive matching for the city search. */
 const fold = (text: string): string =>
   text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -349,7 +312,7 @@ function TileField({ label, children }: { label: string; children: ReactNode }) 
 }
 
 /* ---------------------------------------------------------------------------
-   forms — adapted from the reference's tiles/forms.tsx
+   forms
    --------------------------------------------------------------------------- */
 
 function Checkout() {
@@ -532,7 +495,7 @@ function RequestNote() {
   );
 }
 
-/** Cabin fares, in the order the reference offered them. */
+/** Cabin fares, by cabin. */
 const cabinFares: Readonly<Record<string, number>> = {
   inside: 240,
   balcony: 310,
@@ -620,7 +583,7 @@ function Bags() {
 }
 
 /* ---------------------------------------------------------------------------
-   overlays — adapted from the reference's tiles/overlays.tsx
+   overlays
    --------------------------------------------------------------------------- */
 
 function Invite() {
@@ -841,7 +804,7 @@ const editorLines = [
   "  return json(project, cache('5m'))",
 ];
 
-/** The bar's menus, in the order the reference's editor listed them. */
+/** The bar's menus, in an editor's usual order. */
 const editorBar = [
   { value: "file", label: "File" },
   { value: "edit", label: "Edit" },
@@ -1297,7 +1260,7 @@ function FileTree() {
 }
 
 /* ---------------------------------------------------------------------------
-   collections — adapted from the reference's tiles/collections.tsx
+   collections
    --------------------------------------------------------------------------- */
 
 function BookContents() {
@@ -1513,7 +1476,7 @@ const lyricsVerses = [
     title: "Verse 3",
     lines: [
       { id: "l13", text: "By the quay the gulls were sleeping" },
-      { id: "l14", text: "and the ticket desk was closed" },
+      { id: "l14", text: "and the booking desk was closed" },
       { id: "l15", text: "we drank the coffee from the machine" },
       { id: "l16", text: "and watched the water come and go" },
     ],
@@ -1612,7 +1575,7 @@ function ChapterPrompt() {
 }
 
 /* ---------------------------------------------------------------------------
-   motion — adapted from the reference's tiles/motion.tsx
+   motion
    --------------------------------------------------------------------------- */
 
 function throwSlide(fare: string, unit: string): Child {
@@ -1889,8 +1852,8 @@ function StudioBookings() {
     [],
   );
 
-  // The pane is described by the split's own child list, so the reference is how
-  // motion reaches it: the description renderer hands back the node it patched.
+  // The pane is described by the split's own child list, so motion reaches it
+  // through the node the description renderer hands back after patching.
   useEffect(() => {
     const node = detailNode.current;
     if (node === null) {
@@ -2187,7 +2150,7 @@ function LayerOutline() {
 }
 
 /* ---------------------------------------------------------------------------
-   drag — adapted from the reference's tiles/drag.tsx
+   drag
    --------------------------------------------------------------------------- */
 
 function Sidebar() {
@@ -2589,7 +2552,7 @@ function Lasso() {
 }
 
 /* ---------------------------------------------------------------------------
-   language — adapted from the reference's tiles/language.tsx
+   language
    --------------------------------------------------------------------------- */
 
 function CitySearch() {
@@ -2929,7 +2892,7 @@ function SchemeScope() {
       {/* data-theme is the kit's own per-section override: every token is a
           light-dark() pair, so this element and its children resolve to the
           scheme it names while the page around them keeps its own. */}
-      <div className="sc-ticket" data-theme={scheme === "auto" ? undefined : scheme}>
+      <div className="sc-pass" data-theme={scheme === "auto" ? undefined : scheme}>
         <span className="sc-train">Nightjet 466</span>
         <span className="sc-route">Wien Hbf → Venezia</span>
         <span className="sc-meta">Couchette 4 · 21:27</span>
@@ -2942,7 +2905,7 @@ function SchemeScope() {
 }
 
 /* ---------------------------------------------------------------------------
-   reference — adapted from the reference's tiles/reference.tsx
+   reference
    --------------------------------------------------------------------------- */
 
 function Settings() {
@@ -3888,10 +3851,9 @@ function Mention() {
 }
 
 /* ---------------------------------------------------------------------------
-   The second overlays batch: four reference tiles rebuilt out of the compound
-   surfaces this kit has. Where the reference wrote its own popup and its own
-   positioning, these use Popover and Dialog, so the focus, layer and dismissal
-   behaviour stays the kit's.
+   More overlays: four tiles built out of the compound surfaces. They use
+   Popover and Dialog, so the focus, layer and dismissal behaviour stays the
+   kit's.
    --------------------------------------------------------------------------- */
 
 /** The regions a database can move to. The tile keeps only the id it picked. */
@@ -3905,7 +3867,7 @@ const moveRegions = [
 type MoveRegion = (typeof moveRegions)[number]["id"];
 
 /**
- * The reference's createDialogController demo, rebuilt on the compound Dialog:
+ * A dialog controller on the compound Dialog:
  * code opens the panel and awaits what the reader picks, and any other way of
  * closing it resolves null. The promise is the tile's own, held in a ref so a
  * re-render never loses the caller waiting on it.
@@ -4011,7 +3973,7 @@ function MoveRegion() {
   );
 }
 
-/** The four statuses the presence tile cycles through, in the reference's order. */
+/** The four statuses the presence tile cycles through. */
 const presenceStates = [
   { id: "available", label: "Available", until: "" },
   { id: "focus", label: "Focusing", until: "until 15:00" },
@@ -4100,8 +4062,7 @@ interface TextareaHandle {
 
 /**
  * One comment bubble per line, each its own Popover rooted at the line button.
- * The reference positioned a detached bubble with the positioning engine; the
- * compound Popover does the same job with the layer, dismissal and placement.
+ * The compound Popover handles the layer, dismissal and placement.
  */
 function LineComments() {
   const [notes, setNotes] = useState<Record<number, string>>({
@@ -4234,8 +4195,8 @@ const teammates = [
 
 /**
  * Popover plus a real search field: typing narrows the list, Enter takes the
- * first name left. The reference hosted a Command palette in the popover; this
- * kit's Command is a viewport palette, so the list is the field's own.
+ * first name left. The kit's Command is a viewport palette, so the list is the
+ * field's own.
  */
 function Assignee() {
   const [who, setWho] = useState<string | null>("kenji");
@@ -4686,7 +4647,7 @@ const creditPeople = [
   { name: "Ben Achebe", role: "Liner notes" },
 ];
 
-/** The initials a name is drawn with, the reference's fallback for a missing photo. */
+/** The initials a name is drawn with, the fallback for a missing photo. */
 function initialsOf(name: string): string {
   return name
     .split(" ")
@@ -5014,8 +4975,7 @@ function PlaylistGenres() {
 }
 
 /* ---------------------------------------------------------------------------
-   The second collections batch. The tiles whose reference primitives this kit
-   lacks are rebuilt from the ones it has: a host-rendered tri-state tree, a
+   More collections, composed from the kit's primitives: a host-rendered tri-state tree, a
    ScrollArea whose instance API follows the tail, inline fields, a findable
    passage, an async Autocomplete and a mention menu on the data popover.
    --------------------------------------------------------------------------- */
@@ -5078,7 +5038,7 @@ function toggleChecked(node: SyncNode, checked: readonly string[]): readonly str
 }
 
 /**
- * The reference's treeCheckedStates demo, with the host rendering the rows: this
+ * Tri-state tree checkboxes, with the host rendering the rows: this
  * kit's Tree has no checkbox column, so the rows are the tile's and each one is
  * a Checkbox whose mixed state is the branch's computed one.
  */
@@ -5279,7 +5239,7 @@ function SyncLog() {
   );
 }
 
-/** The four playlists the rename demo lists, in the reference's order. */
+/** The four playlists the rename demo lists. */
 const playlistRows = [
   { id: "morning", name: "Morning pages", count: 24, hue: "1" },
   { id: "commute", name: "Commute (long)", count: 61, hue: "2" },
@@ -5289,7 +5249,7 @@ const playlistRows = [
 
 /**
  * Inline rename, host-owned: the button becomes an Input, Enter commits, Escape
- * puts the old name back, and the note reports which of the two happened.
+ * puts the previous value back, and the note reports which of the two happened.
  */
 function RenamePlaylist() {
   const [names, setNames] = useState<Record<string, string>>(() =>
@@ -5315,7 +5275,7 @@ function RenamePlaylist() {
       if (event.key === "Escape") {
         event.preventDefault();
         setEditing(null);
-        setNote("kept the old name");
+        setNote("kept the original name");
       }
     };
     control.addEventListener("keydown", onKey);
@@ -5574,9 +5534,8 @@ const clubReaders = [
 
 /**
  * Typing @ opens a data Popover anchored to the field, and Enter or a click
- * replaces the half-typed name with the reader's. The reference used a
- * TriggerMenu on a text field; this kit's TriggerMenu is a button menu, so the
- * trigger is the tile's own check for the @.
+ * replaces the half-typed name with the reader's. The kit's TriggerMenu is a
+ * button menu, so the trigger is the tile's own check for the @.
  */
 function ClubNote() {
   const [text, setText] = useState("Finished the lighthouse chapter. ");
@@ -5920,7 +5879,7 @@ interface Sticky {
 }
 
 const stickySeed: readonly Sticky[] = [
-  { id: "ship", text: "Ship the audit", x: 12, y: 16 },
+  { id: "ship", text: "Ship the report", x: 12, y: 16 },
   { id: "copy", text: "Rewrite the intro", x: 124, y: 58 },
   { id: "call", text: "Call the printer", x: 232, y: 18 },
 ];
@@ -6128,7 +6087,7 @@ function Stickies() {
 
 /* ---------------------------------------------------------------------------
    motion-frame: a canvas frame with eight handles. The kit has no free-resize
-   primitive — the reference's createResize is not ours — so the geometry is the
+   primitive, so the geometry is the
    pointer sensor plus arithmetic, the same way DragWindows does one corner.
    --------------------------------------------------------------------------- */
 
@@ -6377,7 +6336,7 @@ interface BlockLayout {
 }
 
 /**
- * The stacking rule the reference's createSpans/stackSpans encode: each block
+ * The stacking rule: each block
  * takes the first lane free at its start, and every block sharing a cluster of
  * overlapping blocks gets the cluster's lane count as its width divisor.
  */
@@ -7977,9 +7936,8 @@ function Seats() {
   };
 
   useEffect(() => {
-    // One engine for both axes. Up and Down are no longer the tile's own handler,
-    // and neither are Home/End (the row's ends) or PageUp/PageDown (a page of
-    // rows): all of that is the engine's published movement policy.
+    // One engine for both axes: arrows, Home/End (the row's ends) and
+    // PageUp/PageDown (a page of rows) are the engine's published movement policy.
     const engine = createGridFocus({
       columns: () => seatLetters.length,
       rows: () => seatPrice.length,
@@ -8604,50 +8562,6 @@ const reference: readonly Tile[] = [
   },
 ];
 
-/* ---------------------------------------------------------------------------
-   The planned slots. The sink carries 115 tiles across these seven families;
-   this kit builds 114 of them and the remaining 1 stays in the grid empty and
-   badged, because the sink exists to show the taxonomy, and a taxonomy with its
-   unimplemented half deleted reads as a smaller kit than it is.
-   Reference titles, blurbs and primitive lists are copied from
-   ui-sdk-repo/apps/docs/app/sink/tiles/*.tsx and its bento/uses.generated.ts; the
-   ids are the reference's, so every empty slot can be traced back to its demo.
-
-   Three reference tiles are built under another name and so are not repeated:
-   forms-save-hotel is "reference-save", language-phrasebook is "language-rtl"
-   and motion-layers is "drag-rank". collections-now-playing, -music-folder and
-   -backlog are counted as built too: collections-tabs, -tree and -pages hold
-   their slots, though the demos differ.
-   --------------------------------------------------------------------------- */
-
-/**
- * The planned slots, one object per reference tile. They carry no tone and no
- * size: a tone is a ground for a demo to sit on and a size is room for it, and an
- * empty stage asked for neither — a half-screen void reads as a broken tile
- * rather than as a gap.
- */
-const planned: readonly Tile[] = [
-  // forms, 6 of the reference's 20.
-  // overlays, 10 of the reference's 19.
-  {
-    id: "overlays-branch",
-    title: "Menu, then dialog.",
-    blurb: "Rename opens a dialog from the menu.",
-    family: "overlays",
-    uses: ["Dialog", "Menu", "createDialogController"],
-    planned: true,
-  },
-  // collections, 12 of the reference's 19.
-  // motion, 13 of the reference's 19.
-  // drag, 4 of the reference's 8.
-  // language, 10 of the reference's 19.
-];
-
-/** The planned slots of one family, in the reference's order. */
-function plannedFor(family: TileFamily): readonly Tile[] {
-  return planned.filter((tile) => tile.family === family);
-}
-
 /** One tile from each family in turn, so neighbours come from different areas. */
 function interleave(lists: readonly (readonly Tile[])[]): readonly Tile[] {
   const out: Tile[] = [];
@@ -8663,11 +8577,10 @@ function interleave(lists: readonly (readonly Tile[])[]): readonly Tile[] {
   return out;
 }
 
-/** The built tiles, grouped by family, before any planned slot is appended. */
-const built: Readonly<Record<TileFamily, readonly Tile[]>> = {
-  // Two families are declared in this module and finished in sibling modules
-  // (the motion/language and forms/drag batches were written in parallel), so
-  // each family is the local list followed by that module's tiles for it.
+/** The tiles, grouped by family. */
+export const groups: Readonly<Record<TileFamily, readonly Tile[]>> = {
+  // Two families are declared in this module and finished in sibling modules,
+  // so each family is the local list followed by that module's tiles for it.
   forms: [...forms, ...formTiles.filter((tile) => tile.family === "forms")],
   overlays,
   collections,
@@ -8677,73 +8590,12 @@ const built: Readonly<Record<TileFamily, readonly Tile[]>> = {
   reference,
 };
 
-/** Each family's planned slots, in the reference's order. */
-const plannedByFamily: Readonly<Record<TileFamily, readonly Tile[]>> = {
-  forms: plannedFor("forms"),
-  overlays: plannedFor("overlays"),
-  collections: plannedFor("collections"),
-  motion: plannedFor("motion"),
-  drag: plannedFor("drag"),
-  language: plannedFor("language"),
-  reference: plannedFor("reference"),
-};
-
-/** Every tile, grouped by family: the built ones, then that family's planned slots. */
-export const groups: Readonly<Record<TileFamily, readonly Tile[]>> = {
-  forms: [...built.forms, ...plannedByFamily.forms],
-  overlays: [...built.overlays, ...plannedByFamily.overlays],
-  collections: [...built.collections, ...plannedByFamily.collections],
-  motion: [...built.motion, ...plannedByFamily.motion],
-  drag: [...built.drag, ...plannedByFamily.drag],
-  language: [...built.language, ...plannedByFamily.language],
-  reference: [...built.reference, ...plannedByFamily.reference],
-};
-
-/**
- * A family's tiles with its planned slots spread through them. The reference has
- * these tiles side by side in one grid, so the sink does too: an empty slot lands
- * between built tiles, where a reader looking for that primitive would expect it,
- * rather than collecting into a second grid of blanks at the bottom. Two pointers,
- * and the list that is furthest behind its share of the family goes next.
- */
-function spread(builtTiles: readonly Tile[], plannedTiles: readonly Tile[]): readonly Tile[] {
-  const out: Tile[] = [];
-  let builtIndex = 0;
-  let plannedIndex = 0;
-  while (builtIndex < builtTiles.length || plannedIndex < plannedTiles.length) {
-    const takeBuilt =
-      builtIndex < builtTiles.length &&
-      (plannedIndex >= plannedTiles.length ||
-        (builtIndex + 1) * plannedTiles.length <= (plannedIndex + 1) * builtTiles.length);
-    const tile = takeBuilt ? builtTiles[builtIndex] : plannedTiles[plannedIndex];
-    if (tile !== undefined) {
-      out.push(tile);
-    }
-    if (takeBuilt) {
-      builtIndex += 1;
-    } else {
-      plannedIndex += 1;
-    }
-  }
-  return out;
-}
-
-/**
- * The whole sink: each family's built and planned tiles spread together, then the
- * families interleaved like the reference's registry, so neighbours come from
- * different areas and a label never has three empties of its own family around it.
- */
-export const tiles: readonly Tile[] = interleave(
-  families.map((family) => spread(built[family.id], plannedByFamily[family.id])),
-);
-
-/** How many of the sink's tiles are planned slots with no demo behind them. */
-const plannedTotal = planned.length;
+/** The whole sink: the families interleaved, so neighbours come from different areas. */
+export const tiles: readonly Tile[] = interleave(families.map((family) => groups[family.id]));
 
 /* ---------------------------------------------------------------------------
-   The frame: one tile's stage, error boundary and copy. Ported from
-   bento/tile.tsx, minus the reference's primitive-press filter in the footer:
-   here a uses tag is a shortcut into the same keyword search.
+   The frame: one tile's stage, error boundary and copy. A uses tag is a
+   shortcut into the keyword search.
    --------------------------------------------------------------------------- */
 
 function TileBoundary({ id, children }: { id: string; children: ReactNode }) {
@@ -8751,9 +8603,9 @@ function TileBoundary({ id, children }: { id: string; children: ReactNode }) {
 }
 
 /**
- * A demo that throws must not take the page with it. The reference showed the
- * failing tile's message in place of its stage; this does the same, so one broken
- * family still leaves the other tiles readable.
+ * A demo that throws must not take the page with it. The failing tile's message
+ * shows in place of its stage, so one broken family still leaves the other tiles
+ * readable.
  */
 class TileBoundaryInner extends Component<
   { id: string; children: ReactNode },
@@ -8779,7 +8631,6 @@ class TileBoundaryInner extends Component<
 
 function TileView({ tile, onUse }: { tile: Tile; onUse: (name: string) => void }) {
   const { Demo } = tile;
-  const planned = tile.planned === true;
   return (
     <article
       className="tile"
@@ -8787,17 +8638,12 @@ function TileView({ tile, onUse }: { tile: Tile; onUse: (name: string) => void }
       data-size={tile.size ?? "s"}
       data-tone={tile.tone ?? "white"}
       data-family={tile.family}
-      data-planned={planned ? "true" : undefined}
     >
-      {planned ? (
-        <div className="tile-stage tile-stage-planned">
-          <span className="tile-planned-badge">Planned</span>
-        </div>
-      ) : (
-        <div className="tile-stage">
-          <TileBoundary id={tile.id}>{Demo === undefined ? null : <Demo />}</TileBoundary>
-        </div>
-      )}
+      <div className="tile-stage">
+        <TileBoundary id={tile.id}>
+          <Demo />
+        </TileBoundary>
+      </div>
       <footer className="tile-copy">
         <p className="tile-title">
           <strong>{tile.title}</strong> <span className="tile-blurb">{tile.blurb}</span>
@@ -8821,26 +8667,8 @@ function TileView({ tile, onUse }: { tile: Tile; onUse: (name: string) => void }
 }
 
 /* ---------------------------------------------------------------------------
-   The sink page itself: filter state plus the grid. Both apps render this, so
-   the playground and the docs cannot show different sets of tiles.
+   The sink page itself: filter state plus the grid.
    --------------------------------------------------------------------------- */
-
-/**
- * Does a tile survive the chips? A family chip shows that family's tiles, planned
- * or not; the planned chip shows planned tiles from every family; several chips
- * union their sets. The family half cannot go through filter.tsx's matches,
- * which asks a tile for exactly one family, and planned cuts across families, so
- * matches is asked for the keyword only, with no family list.
- */
-function inScope(tile: Tile, selected: readonly string[]): boolean {
-  if (selected.length === 0) {
-    return true;
-  }
-  if (selected.some((chip) => chip === tile.family)) {
-    return true;
-  }
-  return selected.includes(PLANNED_CHIP) && tile.planned === true;
-}
 
 export function Sink() {
   const [selected, setSelected] = useState<string[]>([]);
@@ -8850,7 +8678,7 @@ export function Sink() {
   const shown = useMemo(
     () =>
       tiles.filter(
-        (tile) => inScope(tile, selected) && matches(tile, { query, families: [], mode }),
+        (tile) => matches(tile, { query, families: selected, mode }),
       ),
     [query, selected, mode],
   );
@@ -8859,15 +8687,14 @@ export function Sink() {
     for (const tile of tiles) {
       map.set(tile.family, (map.get(tile.family) ?? 0) + 1);
     }
-    map.set(PLANNED_CHIP, plannedTotal);
     return map;
   }, []);
 
   return (
     <div className="sink">
-      <h1 className="sr-only">bevelo sink</h1>
+      <h1 className="sr-only">Bevelo sink</h1>
       <Filter
-        families={chips}
+        families={families}
         counts={counts}
         selected={selected}
         onSelectedChange={setSelected}
@@ -8878,11 +8705,6 @@ export function Sink() {
         shown={shown.length}
         total={tiles.length}
       />
-      <p className="sink-tally">
-        {plannedTotal + " of " + tiles.length + " tiles " +
-          (plannedTotal === 1 ? "is" : "are") +
-          " planned: named, framed, not built."}
-      </p>
       <div className="bento">
         {shown.map((tile) => (
           <TileView key={tile.id} tile={tile} onUse={(name) => setQuery(name)} />

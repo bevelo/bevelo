@@ -87,7 +87,7 @@ One declaration detail is worth calling out.
 
 ## api
 
-`api({ get, set, options, emit })` builds the verb surface once per instance. `get()` reads state, `set(partial)` writes it, `options()` reads the current options, and `emit("onChange", value)` calls the event option with its payload — alias-folded, so a host on the old name hears the same call. The toggle's two verbs show the shape:
+`api({ get, set, options, emit })` builds the verb surface once per instance. `get()` reads state, `set(partial)` writes it, `options()` reads the current options, and `emit("onChange", value)` calls the event option with its payload. The toggle's two verbs show the shape:
 
 ```ts
 api: ({ get, set, options, emit }) => ({
@@ -140,10 +140,6 @@ instance.dispose();
 ```
 
 The factory itself carries `name`, `defaults` and `optionNames`, which is how adapters derive their prop handling without a second schema. `instance.options()` reads the resolved options with aliases folded, `instance.version()` is the rendering clock an adapter subscribes to, and there is no `element` — making one is the adapter's job, once per framework, which is exactly why the same definition cannot drift.
-
-## Where this differs from the reference
-
-The reference defines a primitive whose `api` composes behaviour objects inside the definition and whose slots bind them imperatively. Here the composition point moved: the primitive owns only decisions (state, verbs, attributes), the **binding** owns the DOM facts (engines, listeners, measurements), and the adapter owns rendering. A component that must coordinate gestures beyond one element — positioning, roving focus, dismissal — composes those in its binding layer, not inside the definition. See [Compose behaviors](/docs/core/compose-behaviors).
 
 ## Read next
 

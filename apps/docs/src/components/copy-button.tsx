@@ -4,8 +4,8 @@ import { cn } from "cn";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import * as React from "react";
 
-// Ported from the reference docs' copy-button.tsx. The button finds the code
-// to copy from its own frame: the visible tab panel's <pre>, or the only one.
+// The button finds the code to copy from its own frame: the visible tab
+// panel's <pre>, or the only one.
 function CopyButton({
   label,
   className,

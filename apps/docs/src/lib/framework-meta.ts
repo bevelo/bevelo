@@ -1,5 +1,4 @@
-// Ported from the reference docs' lib/frameworks.ts: the docs' framework
-// names mapped to the labels and code facts the chrome and snippets show.
+// The docs' framework names mapped to the labels and code facts the chrome and snippets show.
 // (lib/frameworks.ts in this app is the server-side examples reader; this
 // module is the client-safe metadata half, named apart so the two never mix.)
 

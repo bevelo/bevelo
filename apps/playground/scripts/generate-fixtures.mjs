@@ -9,12 +9,13 @@
 // plus the two functions the harness calls - mount() and hydrate() - and the
 // metadata the index lists. That is why this is generated: 62 components x 4
 // frameworks is a mapping, and a hand-written mapping drifts the first time a
-// port is added.
+// framework's example is added.
 //
-// A fixture mounts one variant per framework, so a ported directory may carry
-// several (input and slider port every variant): the pick is "basic" when the
-// port has it, else the first variant — the same rule reactVariant applies to
-// React's own fallback. The React fixture takes the variant the ports picked.
+// A fixture mounts one variant per framework, so a framework directory may carry
+// several (input and slider have every variant): the pick is "basic" when the
+// directory has it, else the first variant — the same rule reactVariant applies to
+// React's own fallback. The React fixture takes the variant the other frameworks
+// picked.
 //
 // It is idempotent: a file is written only when its content differs, and files it
 // wrote for a component or framework that is gone are removed. --check reports
@@ -38,7 +39,7 @@ const EXTENSIONS = { react: [".tsx"], vue: [".vue"], solid: [".tsx"], svelte: ["
 /** A framework entry's module extension, as the harness globs it. */
 const MODULE = { react: "tsx", vue: "ts", solid: "tsx", svelte: "ts" };
 
-// The variant a fixture mounts when a port has no "basic": sortable names its
+// The variant a fixture mounts when a framework has no "basic": sortable names its
 // list by axis, and "vertical" is the plain draggable one - "disabled" sorting
 // first alphabetically would demo a list that cannot be dragged.
 const FIXTURE_VARIANT = { sortable: "vertical" };
@@ -65,7 +66,7 @@ function variantsOf(component, framework) {
 function components() {
   return readdirSync(componentsRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    // A component can ship framework ports the harness does not mount — sheet is
+    // A component can ship framework examples the harness does not mount — sheet is
     // web-components-only — and a fixture needs the React variant to anchor on.
     .filter((entry) => existsSync(join(componentsRoot, entry.name, "react")))
     .map((entry) => entry.name)
@@ -73,21 +74,21 @@ function components() {
 }
 
 /** The React variant one component's fixtures use, and why. */
-function reactVariant(component, ported) {
+function reactVariant(component, picked) {
   const variants = variantsOf(component, "react").map((entry) => entry.variant);
   if (variants.length === 0) {
     throw new Error(`examples/components/${component}/react has no variants.`);
   }
-  if (ported !== undefined) {
-    if (!variants.includes(ported)) {
+  if (picked !== undefined) {
+    if (!variants.includes(picked)) {
       throw new Error(
-        `examples/components/${component}/react has no "${ported}" variant, which is the variant the other frameworks port. Variants: ${variants.join(", ")}`,
+        `examples/components/${component}/react has no "${picked}" variant, which is the variant the other frameworks show. Variants: ${variants.join(", ")}`,
       );
     }
-    return { variant: ported, why: "the variant the other frameworks port" };
+    return { variant: picked, why: "the variant the other frameworks show" };
   }
   const basic = variants.includes("basic") ? "basic" : variants[0];
-  return { variant: basic, why: "no ported variant: the basic variant, or the first" };
+  return { variant: basic, why: "no other framework: the basic variant, or the first" };
 }
 
 /**
@@ -304,7 +305,7 @@ function prune(component, keep) {
 
 const names = components();
 for (const component of names) {
-  const ports = {};
+  const picks = {};
   for (const framework of ["vue", "solid", "svelte"]) {
     const variants = variantsOf(component, framework);
     if (variants.length === 0) {
@@ -312,18 +313,18 @@ for (const component of names) {
     }
     const basic = variants.find((entry) => entry.variant === "basic");
     const preferred = variants.find((entry) => entry.variant === FIXTURE_VARIANT[component]);
-    ports[framework] = (preferred ?? basic ?? variants[0]).variant;
+    picks[framework] = (preferred ?? basic ?? variants[0]).variant;
   }
 
   const keep = ["styles.css"];
   emit(join(fixturesRoot, component, "styles.css"), stylesFixture(component));
 
-  const react = reactVariant(component, ports.vue ?? ports.solid ?? ports.svelte);
+  const react = reactVariant(component, picks.vue ?? picks.solid ?? picks.svelte);
   emit(join(fixturesRoot, component, "react.tsx"), reactFixture(component, react.variant));
   keep.push("react.tsx");
 
   for (const framework of ["vue", "svelte", "solid"]) {
-    const variant = ports[framework];
+    const variant = picks[framework];
     if (variant === undefined) {
       continue;
     }

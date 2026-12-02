@@ -286,29 +286,6 @@
       ]
     },
     {
-      "name": "avatar-ported",
-      "title": "Avatar (reference port)",
-      "description": "The reference kit's avatar examples, composed out of a root, an image and a fallback. This page exists to prove the part API against the reference: the examples are the reference's markup, not a second tutorial.",
-      "notes": [
-        "Ported from the reference's examples/components/avatar/react: the markup, the part names and the copy are the reference's; only the import path changed.",
-        "The parts are the model: a composed avatar reads its src and alt off <AvatarImage>, so the host writes the person once instead of repeating them as props.",
-        "Both parts are always rendered on a composed avatar, with hidden on whichever the state is not showing: the host placed both, so neither may vanish from the tree.",
-        "The image's own load and error events move the state, exactly as in the whole component: a failed picture is what shows the fallback."
-      ],
-      "examples": [
-        {
-          "id": "avatar-ported-basic",
-          "title": "Basic",
-          "description": "The reference's basic example: a root with the image and a two-line fallback, the visible initials and a visually hidden name."
-        },
-        {
-          "id": "avatar-ported-rtl",
-          "title": "Right to left",
-          "description": "The reference's rtl example: three people, each with a picture and initials, in a right-to-left row with a count beside them."
-        }
-      ]
-    },
-    {
       "name": "badge",
       "title": "Badge",
       "description": "A short status word or count attached to another surface. Presentation only: a badge carries no role, because what a reader needs is the word or the number itself, not a container announced around three characters.",
@@ -900,52 +877,6 @@
           "id": "color-picker-composed",
           "title": "Composed",
           "description": "The parts are the picker: area, hue and alpha tracks, a screen eyedropper, the swatch, a format selector and the presets. Nothing is behind a trigger, so this is the form for a settings panel where the colour is always visible."
-        }
-      ]
-    },
-    {
-      "name": "color-picker-ported",
-      "title": "Colour picker (reference port)",
-      "description": "The reference kit's colour-picker examples, composed out of parts: a saturation/brightness area with its thumb, a hue track, a hex field, the colour swatch and a list of presets. This page exists to prove the part API against the reference, so it is the reference's markup rather than a second tutorial.",
-      "spec": "APG: Slider",
-      "keyboard": [
-        {
-          "keys": "Arrow keys on the area",
-          "does": "Left/Right changes saturation, Up/Down brightness; Shift makes the step ten times larger."
-        },
-        {
-          "keys": "Arrow keys on the hue track",
-          "does": "Moves the hue one degree, ten with Shift, and Home/End jump to the ends."
-        },
-        {
-          "keys": "Typing in the hex field",
-          "does": "Accepts any colour the kit parses - #rgb, #rrggbb, rgb() and hsl(); text that is not a colour is ignored."
-        }
-      ],
-      "notes": [
-        "Ported from the reference's examples/components/color-picker/react: the markup, the part names, the values and the copy are the reference's; only the import path changed in the parts.",
-        "Deviation: the reference's basic example places <ColorPickerEyeDropper>. The kit has no eye-dropper part, so the port leaves it out; the row keeps the swatch and the tracks it can render.",
-        "Deviation: the reference's basic example composes a hue track and an alpha track. The kit's colour model carries an alpha it never edits and has no alpha surface, so <ColorPickerSlider channel=\"alpha\"> is refused at the call site and the port writes the hue track only.",
-        "Deviation: the reference's format select switches hex / srgb / hsl / oklch and the input follows it. The kit's input is a hex field and its format prop writes the formatted value out (hex, rgb or hsl), so the port keeps the picker in hex and leaves the select out.",
-        "Deviation: a composed picker is a group of parts; the trigger and the portalled panel are the whole component's convenience form. The two forms never mix in one tree, which is why the port has no trigger to click.",
-        "The parts are the model: the colours the ColorPickerSwatchItem parts name are the picker's presets, so the composed form needs no presets prop.",
-        "Deviation: the reference's stylesheet grids the swatches list itself. The kit leaves the list box-less (display: contents) and lets the host lay it out, so the port wraps each list in the reference's own row slot; the parts inside it are unchanged."
-      ],
-      "examples": [
-        {
-          "id": "color-picker-ported-basic",
-          "title": "Basic",
-          "description": "The reference's basic example: the area with its thumb, a row with the hue track and the swatch, a row with the hex field, and the preset swatches."
-        },
-        {
-          "id": "color-picker-ported-swatches",
-          "title": "Swatches and channel inputs",
-          "description": "The reference's swatches example: the preset list, then one number input per rgb channel, each editing one channel of the current colour."
-        },
-        {
-          "id": "color-picker-ported-disabled",
-          "title": "Disabled",
-          "description": "The reference's disabled example: the parts keep their values and lose their tab stops, and neither a press nor a key changes the colour."
         }
       ]
     },
@@ -3190,49 +3121,6 @@
       ]
     },
     {
-      "name": "slider-ported",
-      "title": "Slider (reference port)",
-      "description": "The reference kit's slider examples, composed out of parts: the control, the track, the indicator, the thumb and the value, placed by the host. This page exists to prove the part API against the reference, so it is the reference's markup rather than a second tutorial.",
-      "spec": "APG: Slider",
-      "keyboard": [
-        {
-          "keys": "ArrowRight / ArrowLeft",
-          "does": "Moves one step up or down (the pair swaps in RTL)."
-        },
-        {
-          "keys": "PageUp / PageDown",
-          "does": "Moves ten steps."
-        },
-        {
-          "keys": "Home / End",
-          "does": "Jumps to min or max."
-        }
-      ],
-      "notes": [
-        "Ported from the reference's examples/components/slider/react: the markup, the part names and the order are the reference's; only the import path changed.",
-        "Deviation: the reference wraps the slider in <Field> and names it with <FieldLabel>. Our Field owns its content slot, so the port keeps a plain row and passes the name as the slider's label prop; the accessible name still lands on role=slider.",
-        "Deviation: the reference's step example passes format={{ useGrouping: false }} to SliderValue. Our slider has no format prop, so the port leaves the value in the kit's own rendering.",
-        "Composing a slider moves the role=slider element into the host's tree; the part layer points the instance's own measurements (size, direction, focus, pointer capture) at that element, which is what keeps a drag honest."
-      ],
-      "examples": [
-        {
-          "id": "slider-ported-basic",
-          "title": "Basic",
-          "description": "The reference's basic example: a row with the value, then a control whose track holds the indicator and the thumb."
-        },
-        {
-          "id": "slider-ported-step",
-          "title": "Step",
-          "description": "The reference's step example: two sliders with a step and a tick row under each, from 1990 to 2030 by 5 and from 0 to 1 by 0.05."
-        },
-        {
-          "id": "slider-ported-disabled",
-          "title": "Disabled",
-          "description": "The reference's disabled example: the control keeps its value and its parts, loses the tab stop and refuses both pointer and key input."
-        }
-      ]
-    },
-    {
       "name": "sortable",
       "title": "Sortable",
       "description": "A list whose rows reorder by pointer or keyboard, with the gap between rows animated closed. The order is controlled: a drag only shows a prospective order and onReorder tells the host what to render next.",
@@ -3550,48 +3438,6 @@
           "id": "tabs-missing-value",
           "title": "Controlled value that names no tab",
           "description": "A controlled value matching no enabled tab selects nothing: no tab is selected and no panel is shown. The tablist is still reachable, because the first enabled tab carries the tab stop."
-        }
-      ]
-    },
-    {
-      "name": "tabs-ported",
-      "title": "Tabs (reference port)",
-      "description": "The reference kit's tabs examples, composed out of a list, tabs and panels. This page exists to prove the part API against the reference: the examples are the reference's markup, not a second tutorial.",
-      "spec": "APG: Tabs",
-      "keyboard": [
-        {
-          "keys": "ArrowRight / ArrowLeft",
-          "does": "Moves focus (and selection) along a horizontal tablist."
-        },
-        {
-          "keys": "ArrowDown / ArrowUp",
-          "does": "The same on a vertical tablist."
-        },
-        {
-          "keys": "Home / End",
-          "does": "Moves to the first or last enabled tab."
-        },
-        {
-          "keys": "Enter Space",
-          "does": "Selects the focused tab in manual activation."
-        }
-      ],
-      "notes": [
-        "Ported from the reference's examples/components/tabs/react: the markup, the part names and the copy are the reference's; only the import path changed.",
-        "The tabs name themselves: the values the TabsTab parts carry are the component's items, so a composed tablist needs no items prop. Passing items still works and wins, for a tablist whose panel content is a description tree.",
-        "The reference's activation prop is activationMode here, so the manual-activation variant was not ported; the keyboard table says which keys the component implements.",
-        "A disabled tab is skipped by the arrows and refuses a press, because the part's disabled flag becomes the item's."
-      ],
-      "examples": [
-        {
-          "id": "tabs-ported-basic",
-          "title": "Basic",
-          "description": "The reference's basic example: two tabs over two panels, the account tab selected first."
-        },
-        {
-          "id": "tabs-ported-disabled",
-          "title": "Disabled tab",
-          "description": "The reference's disabled example: the third tab is disabled, so the arrows skip it and a press does nothing."
         }
       ]
     },

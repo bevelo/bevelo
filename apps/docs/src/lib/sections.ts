@@ -1,6 +1,6 @@
 import { frameworkIds, isFramework, type Framework } from "./framework-meta";
 
-// Ported from the reference docs' lib/sections.ts. The docs' sections: Core,
+// The docs' sections: Core,
 // Agents and Guides, which no framework changes, then one per framework.
 
 const sharedSections = {

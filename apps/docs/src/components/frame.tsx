@@ -1,8 +1,8 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 
-// Ported from the reference docs' frame.tsx: the one box examples, code
-// blocks, tables and callouts share - a hairline ring on the canvas.
+// The one box examples, code blocks, tables and callouts share: a hairline
+// ring on the canvas.
 function Frame({
   variant = "raised",
   className,

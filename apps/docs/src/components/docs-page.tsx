@@ -16,8 +16,7 @@ import type { TableOfContents } from "fumadocs-core/toc";
 import { flattenTree } from "fumadocs-core/page-tree";
 import { notFound } from "@tanstack/react-router";
 
-// What the Next app's app/docs/[[...slug]]/page.tsx did, as one component. One
-// page serves every docs page: the slug is the file path under src/content/docs,
+// One component serves every docs page: the slug is the file path under src/content/docs,
 // so the sidebar, the page tree and this page cannot disagree about what exists.
 //
 // The route files next to it (routes/docs/index.tsx and routes/docs/$.tsx) only
@@ -42,7 +41,7 @@ function urlOf(slug: string[]): string {
   return "/docs" + (slug.length === 0 ? "" : "/" + slug.join("/"));
 }
 
-/** The page's neighbours in its section's sidebar order, like the reference's prev/next. */
+/** The page's neighbours in its section's sidebar order, for prev/next. */
 function neighbours(url: string, slug: string[]) {
   const first = slug[0] ?? "";
   const section = isSection(first) ? (first as Section) : undefined;
@@ -104,10 +103,10 @@ export function DocsPageContent({
       next={next}
       header={
         target === undefined ? undefined : (
-          /* The reference's title block: one row with the h1, the package chip and the
-             prev/next pair, then the description under all of it. Building the row here
-             (rather than handing over one opaque header node) is what keeps the title column
-             at the article's full measure instead of losing 80px to the buttons. */
+          /* The title block: one row with the h1, the package chip and the prev/next
+             pair, then the description under all of it. Building the row here (rather
+             than handing over one opaque header node) keeps the title column at the
+             article's full measure. */
           <header data-component-header={target.component} className="not-prose mb-6">
             <div className="flex items-start justify-between gap-4">
               <ComponentTitle component={target.component} framework={target.framework} />

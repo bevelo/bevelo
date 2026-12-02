@@ -1,7 +1,7 @@
 "use client";
 
-// Ported from the reference docs' site-preferences.tsx, adapted to this app's
-// preference stores (lib/preferences.ts wraps @bevelo/core's createPreferences
+// The site's preference controls, over the preference stores in
+// lib/preferences.ts (it wraps @bevelo/core's createPreferences
 // and reflects each value onto a data-* attribute itself, so there is no kit
 // <Preferences> element to mount).
 

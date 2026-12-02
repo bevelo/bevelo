@@ -1,4 +1,4 @@
-/* Tiles filled from the reference sink's motion and language families.
+/* The motion and language tiles from tiles-motion.tsx.
    Everything here is scoped under .sink, like the rest of the sink's CSS, and
    every class carries the m7- prefix so it cannot collide with another tile's
    styles. Colours are the tile's own --tile-* variables, so each demo follows

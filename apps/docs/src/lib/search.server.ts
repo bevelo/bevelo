@@ -5,7 +5,6 @@ import { source } from "@/lib/source";
 import type { StructuredData, StructuredDataContent } from "fumadocs-core/mdx-plugins/remark-structure";
 import { createFromSource } from "fumadocs-core/search/server";
 
-// The Next app's api/search/route.ts, which was itself ported from the Vite app.
 // The index is built from the same source the pages render, so a page is
 // searchable as soon as it exists.
 //

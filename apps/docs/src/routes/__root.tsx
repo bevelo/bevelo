@@ -12,31 +12,25 @@ import { RootProvider } from "fumadocs-ui/provider/tanstack";
 // The kit's tokens and base layer first, then this app's chrome and Tailwind
 // on top. Geist comes before all of it because global.css resolves --font-sans
 // to the family these two files declare. Example styles are not here: each
-// <ComponentExample> figure links the sheets its own bundle needs, the same
-// lazy contract the reference docs site uses.
+// <ComponentExample> figure links the sheets its own bundle needs.
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "@/styles/global.css";
 
 /**
- * The document. What app/layout.tsx said in Next, said as a route.
+ * The document, as the root route.
  *
- * Two things moved:
+ * head() returns the title, description and openGraph fields as meta tags; a
+ * child page's title suffix comes from lib/site.ts's pageTitle() at each call
+ * site. The fonts are self-hosted by @fontsource-variable/geist and global.css
+ * names their families directly.
  *
- * - `export const metadata` became head(). TanStack Router's head() returns the
- *   same fields Next's Metadata did (title, description, openGraph), as the meta
- *   tags themselves; the template Next applied to a child page's title is gone
- *   with it, so lib/site.ts's pageTitle() spells the suffix at each call site.
- * - The Geist class Next's font loader put on <html> is gone: the fonts are
- *   self-hosted by @fontsource-variable/geist (next/font only works under Next)
- *   and global.css names their families directly.
- *
- * RootProvider is the TanStack adapter of the same provider: it hands fumadocs
+ * RootProvider is fumadocs' TanStack adapter: it hands fumadocs
  * TanStack Router's Link, usePathname, useRouter and useParams
  * (fumadocs-core/framework/tanstack), so links and the active state land in the
  * router rather than reloading the document.
  *
- * The chrome is the reference docs': the desktop header, the phone header and
+ * The chrome: the desktop header, the phone header and
  * its menu, the search dialog and the footer, with the preference attributes
  * (theme, framework, package manager, styling) set before first paint by the
  * inline script and kept in step by <Preferences>.

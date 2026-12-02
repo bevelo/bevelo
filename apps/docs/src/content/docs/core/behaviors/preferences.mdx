@@ -1,20 +1,20 @@
 ---
 title: Preferences
-description: There is no shared preference primitive yet — createPreferences stores and notifies, and the reference's attribute-wide preference is the named gap.
+description: There is no shared preference primitive yet — createPreferences stores and notifies, and an attribute-wide shared preference is the named gap.
 ---
 
 The module that exists is [Storage](/docs/core/storage): `createPreferences` gives one value, remembered across reloads, with a schema, a default and subscribers. The behaviour a settings UI wants — *one choice every component agrees on* — is not built on top of it yet.
 
-## What the reference has, and we do not
+## What a shared preference adds
 
-The reference's `createPreference` is a module-level value with:
+A shared preference is a module-level value with:
 
 - a closed list of allowed values and a default;
 - a `data-*` attribute written on an element, so CSS can select the choice;
 - a change interception hook, so a host can veto or persist a change;
 - one shared instance, so every component that reads it re-renders together.
 
-`createPreferences` has the storage half (persist, validate, subscribe, tolerate failure) but none of the shared-attribute half. A host that wants the reference behaviour writes a module-level store plus an effect that writes `document.documentElement.dataset.*`, and uses our storage policy underneath.
+`createPreferences` has the storage half (persist, validate, subscribe, tolerate failure) but none of the shared-attribute half. A host that wants a shared preference writes a module-level store plus an effect that writes `document.documentElement.dataset.*`, and uses our storage policy underneath.
 
 ## The live instance of the idea
 
@@ -23,10 +23,6 @@ This site's header has a theme toggle that survives reloads; it is the docs fram
 ## Why it is a gap rather than a partial feature
 
 A shared preference is mostly a policy question — which values are allowed, what the attribute is named, who may veto a change, whether it is synchronised across tabs — and none of those have a consumer in this repository yet. Building it before a settings surface needs it would mean guessing the policy; storing and notifying, which does have a clean contract, is what shipped.
-
-## Where this differs from the reference
-
-The reference documents preferences as a behaviour you create once and apply to the page. Ours is a storage primitive with no attribute and no shared registry, and this page names that as the missing half.
 
 ## Read next
 

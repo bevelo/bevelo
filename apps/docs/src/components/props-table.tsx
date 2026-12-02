@@ -1,7 +1,6 @@
 import { referenceRows } from "@/lib/props";
 
-// Ported from apps/docs/src/lib/reference.ts and the table in
-// apps/docs/src/main.tsx. The rows come from the component's runtime prop
+// The rows come from the component's runtime prop
 // schema, so this table cannot drift from the code.
 export function PropsTable({ component }: { component: string }) {
   const rows = referenceRows(component);

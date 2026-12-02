@@ -2,13 +2,11 @@
 // `node scripts/build-examples.mjs react styles`. Each framework but web is
 // also rendered to HTML in Node, which the docs show until an example mounts.
 //
-// Ported from the reference kit's examples/scripts/build.mjs: same modes, same
-// manifest/prerender/styles contract, output into this app's public/examples.
-// One deliberate difference: the reference's adapters render on the server, so
-// its prerender pass is each framework's own renderToString. This kit's Vue,
-// Svelte and Solid adapters fill their host onMounted — the server render is
-// an empty container by design — so their prerender mounts the real client
-// bundle into jsdom and serializes what mounted. React keeps renderToString:
+// Output lands in public/examples: a manifest, the prerendered HTML and the
+// stylesheet map. The Vue, Svelte and Solid adapters fill their host
+// onMounted, so their server render is an empty container by design; their
+// prerender mounts the real client bundle into jsdom and serializes what
+// mounted. React keeps renderToString:
 // its examples are plain React trees the server can see.
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";

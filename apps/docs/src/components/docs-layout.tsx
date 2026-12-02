@@ -1,10 +1,9 @@
 "use client";
 
-// Ported from the reference docs' docs-layout.tsx: the docs grid - a fixed
+// The docs grid: a fixed
 // sidebar column, the article column, and the right rail the article brings
 // itself. The tree comes from docsTree() (the family-grouped page tree this
-// app already builds); a section's subtree is picked out of it the way the
-// reference's sectionTree does.
+// app already builds); sectionTree picks a section's subtree out of it.
 
 import { Sidebar } from "@/components/sidebar";
 import { StylingNotePopover } from "@/components/styling-note";

@@ -280,8 +280,8 @@
       "path": "apps/docs",
       "description": null,
       "entryPoints": 0,
-      "modules": 125,
-      "lines": 19802,
+      "modules": 124,
+      "lines": 19705,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/examples",
@@ -297,8 +297,8 @@
       "path": "examples",
       "description": null,
       "entryPoints": 4,
-      "modules": 92,
-      "lines": 12508,
+      "modules": 88,
+      "lines": 12060,
       "dependsOn": [
         "@bevelo/canvas",
         "@bevelo/core",
@@ -323,8 +323,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 390,
-      "lines": 30653,
+      "modules": 382,
+      "lines": 30219,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

@@ -39,10 +39,6 @@ The one dependency-shaped choice: `@bevelo/date-fns` is an **optional** adapter 
 
 `toDate` is where a wall clock becomes an instant, and it is the only place that resolves a gap or an overlap. `instantFor` in the timezone module delegates to it rather than reimplementing the rule, so a picker, a formatter and a host that computes a deadline cannot disagree about what 02:30 on a spring-forward night means.
 
-## Where this differs from the reference
-
-The reference treats dates as utilities inside core (`foundation/date`); we made it a package so the calendar's arithmetic can be tested without a component, the React adapter can re-export it, and the optional date-fns breadth can depend on it without making it mandatory. There is no `@bevelo/date` equivalent of the reference's relative-time *component*; `formatRelative` is the function, and `timeline` is the only component that shows times.
-
 ## Read next
 
 - [Lists](/docs/core/behaviors/lists) — calendar and picker navigation use the grid engine, not roving focus.

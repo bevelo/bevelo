@@ -1,6 +1,6 @@
 ---
 title: Accessibility
-description: The APG patterns behind the components, what the tests assert, and what the audit documented.
+description: The APG patterns behind the components, what the tests assert, and the limits.
 ---
 
 Accessibility is asserted, not assumed. Each component follows a WAI-ARIA Authoring Practices pattern where one exists; the component page names the pattern and lists the keyboard interactions as a table, both taken from the registry entry that ships with the examples. A component cannot ship examples without stating how it is operated.
@@ -12,8 +12,6 @@ Accessibility is asserted, not assumed. Each component follows a WAI-ARIA Author
 - Focus ownership is tested: an overlay remembers the element that opened it, returns focus on close, and a modal makes the rest of the page inert and restores it exactly.
 - Live announcements go through the platform layer's polite and assertive regions; a component does not create its own.
 
-## What the audit found
-
-Writing an example for every component was the most effective audit the kit has had: `docs/COMPONENT-BUGS.md` records every finding, from a slider whose arrow keys ignored `dir` to a menubar whose `Escape` only worked while focus was in the bar, with what was fixed and what is now an explicit contract. Read it before assuming a behaviour is an accident.
+## Limits
 
 Two honest limits. There is no automated axe run in the suite: the assertions are the ARIA contract written by hand, component by component, which catches a wrong attribute but not a contrast ratio. And the kit cannot make a host's own markup accessible — if you write your own DOM, either mark it up for the attaching layer's contract or let the component own it.

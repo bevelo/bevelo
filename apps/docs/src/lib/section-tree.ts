@@ -153,7 +153,7 @@ export function docsTree(): Root {
   const tree = source.getPageTree();
   return { ...tree, children: tree.children.map(groupNode) };
 }
-// --- Section trees, ported from the reference docs' lib/section-tree.ts ---
+// Section trees.
 // docsTree() already carries the family grouping; these pick one section's
 // subtree out of it and flatten it for lists.
 

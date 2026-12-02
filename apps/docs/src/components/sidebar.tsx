@@ -1,6 +1,6 @@
 "use client";
 
-// Ported from the reference docs' sidebar.tsx. The tree and the current page
+// The tree and the current page
 // come from the docs layout; the active page's own TOC arrives through
 // CurrentTocContext (docs-page provides it), because only the active page's
 // headings ever render here and pulling every page's TOC into the layout
@@ -141,9 +141,6 @@ function Nodes({
               <Folder folder={node} current={current} />
             </li>
           );
-        }
-        if (node.url.endsWith("-ported")) {
-          return null;
         }
         return (
           <li key={node.url}>
