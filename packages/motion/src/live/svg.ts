@@ -312,7 +312,7 @@ export interface SvgWriterOptions {
  * property of the stage rather than a hope about its callers.
  *
  * The style half is literally createStyleWriter, not a copy: will-change, the dirty diffing and
- * the retire-on-quiet-frame rule are identical for an SVG element's CSS properties, and a second
+ * the clear-on-quiet-frame rule are identical for an SVG element's CSS properties, and a second
  * implementation of them would be the five-copies problem the runtime package deleted. What the
  * SVG writer adds is the routing in front of it.
  */
@@ -438,7 +438,7 @@ export function createSvgWriter(element: Element, options: SvgWriterOptions = {}
         }
       }
 
-      // Always, and it is what retires a will-change hint on the frame after the last write.
+      // Always, and it is what clears a will-change hint on the frame after the last write.
       style.flush();
     },
 
@@ -703,7 +703,7 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
   /**
    * Evaluates the tracks into the writer and flushes once. Returns whether the flush found
    * anything pending, which is the stage's signal that a frame still owes a successor: the frame
-   * after the last write is the quiet one that retires will-change.
+   * after the last write is the quiet one that clears will-change.
    */
   const flushNow = (): boolean => {
     if (disposed) return false;
@@ -767,7 +767,7 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
     beat: "write",
     name: label + ":write",
     run: (): void => {
-      // A frame that wrote something owes one more, so the next frame's empty flush retires the
+      // A frame that wrote something owes one more, so the next frame's empty flush clears the
       // hint: this is the only place that can tell an animation from a single write.
       if (flushNow()) frame.request();
     },
@@ -877,7 +877,7 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       }
       assertWritableChannel(name);
       for (const input of inputs) {
-        // Phase 1: a derived value reads tracks. Chaining derived values needs the compute pass to
+        // A derived value reads tracks only. Chaining derived values would need the compute pass to
         // be a sorted graph, and a wrong sort produces a frame of stale values (stage.ts).
         if (derivedByName.has(input)) {
           throw new Error(
@@ -886,7 +886,7 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
               name +
               '" reads derived "' +
               input +
-              '"; a derived value may only read tracks in phase 1',
+              '"; a derived value may only read tracks',
           );
         }
         if (!trackByName.has(input)) {

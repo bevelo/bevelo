@@ -15,9 +15,9 @@
 // 2. A projection in flight is a transform, not a second source of truth. The next commit
 //    measures the *painted* box of an element that is mid-projection (ignoreTransform:
 //    false) and the layout box of everything else, so the new motion starts where the last
-//    one had got to and lands on a box it can trust. Rejected alternative: upstream's
-//    projection node tree (~2,900 lines), which exists because the library cannot know
-//    which elements will move; a scene is declared, so its members are known.
+//    one had got to and lands on a box it can trust. Rejected alternative: a projection
+//    node tree, which a library needs when it cannot know which elements will move; a
+//    scene is declared, so its members are known.
 //
 // 3. Modes are declared per element, never inferred. "position" (the default) translates
 //    only, so text is never stretched; "size" translates and scales, and a position child
@@ -191,8 +191,8 @@ export interface Scene {
  *
  * A module-level WeakMap rather than a check inside one scene, because the bug it prevents
  * is two scenes writing one element's transform — visible as an element that teleports to
- * the top-left mid-gesture. Rejected alternative: documenting the rule, which is how
- * upstream's layout ids end up claimed by two providers.
+ * the top-left mid-gesture. Rejected alternative: documenting the rule, which still lets
+ * one element be claimed by two scenes.
  */
 const OWNERS = new WeakMap<Element, string>();
 
@@ -344,8 +344,8 @@ export function createScene(options: SceneOptions): Scene {
   const byElement = new Map<Element, Registration>();
   /** Projections in flight, keyed by the element they belong to. */
   const projections = new Map<Registration, Projection>();
-  /** Writers whose last write was their landing, so one quiet flush retires will-change. */
-  const retiring = new Set<StyleWriter>();
+  /** Writers whose last write was their landing, so one quiet flush clears will-change. */
+  const landedWriters = new Set<StyleWriter>();
   /** Resolvers for every commit (or settled()) promise that has not been answered yet. */
   let waiting: (() => void)[] = [];
   let committing = false;
@@ -428,7 +428,7 @@ export function createScene(options: SceneOptions): Scene {
     registration.velocities = NO_VELOCITIES;
     for (const name of channels) registration.writer.set(name, IDENTITY[name]);
     registration.writer.flush();
-    retiring.add(registration.writer);
+    landedWriters.add(registration.writer);
     frame.request();
   }
 
@@ -509,7 +509,7 @@ export function createScene(options: SceneOptions): Scene {
 
   /**
    * The write half: every projection's values into its own writer, one flush each, then the
-   * finished ones retire. A finished projection's last sampled values are already identity
+   * finished ones are dropped. A finished projection's last sampled values are already identity
    * (segments land on their target and counters land on 1), so landing needs no write.
    */
   const writeJob = frame.job({
@@ -517,9 +517,9 @@ export function createScene(options: SceneOptions): Scene {
     beat: "write",
     name: label + ":write",
     run: (): void => {
-      if (retiring.size > 0) {
-        for (const writer of retiring) writer.flush();
-        retiring.clear();
+      if (landedWriters.size > 0) {
+        for (const writer of landedWriters) writer.flush();
+        landedWriters.clear();
       }
       if (disposed || projections.size === 0) return;
       let wrote = false;
@@ -535,10 +535,10 @@ export function createScene(options: SceneOptions): Scene {
         registration.projection = null;
         registration.channels = [];
         clearOrigin(registration);
-        retiring.add(registration.writer);
+        landedWriters.add(registration.writer);
       }
-      // The landing frame wrote, so one more frame is owed: its empty flush is what retires
-      // the compositor hint. Rejected alternative: retiring it here, which leaves the hint
+      // The landing frame wrote, so one more frame is owed: its empty flush is what clears
+      // the compositor hint. Rejected alternative: clearing it here, which leaves the hint
       // of the frame that still moved.
       if (wrote || landed.length > 0) frame.request();
       if (projections.size === 0) finish();
@@ -553,7 +553,8 @@ export function createScene(options: SceneOptions): Scene {
    * The nearest ancestor registered as "size", when that ancestor is scaling.
    *
    * The nearest one is the whole answer: a second sized ancestor further up would need a
-   * composed correction, which is the nested-subtree limit §7 names. A sized ancestor that
+   * composed correction, which scenes do not compute: nested sized subtrees are a documented
+ * limit. A sized ancestor that
    * only moved has no scale to invert, so it disowns the child rather than passing the
    * question up the tree. The ancestor's own box comes back with it because the counter's
    * transform-origin is the child's offset from exactly that box.
@@ -660,7 +661,7 @@ export function createScene(options: SceneOptions): Scene {
       // somewhere else in the same render. This is the one place the scene writes on its way
       // out, and it writes identity, which is the element's layout position.
       land(registration);
-      retiring.delete(registration.writer);
+      landedWriters.delete(registration.writer);
       registration.writer.destroy();
       if (projections.size === 0) finish();
     },
@@ -910,7 +911,7 @@ export function createScene(options: SceneOptions): Scene {
         // hold costs no write and no frame — the scene goes quiet with the offset still
         // there. The velocity cancelProjection recorded is kept too: this is the same
         // interruption a commit makes, so the next projection resumes from it rather than
-        // braking at the seam. Rejected alternative: retiring will-change through a quiet
+        // braking at the seam. Rejected alternative: clearing will-change through a quiet
         // flush, which unpromotes the layer the host is deliberately holding.
         registration.frozen = true;
       }
@@ -929,7 +930,7 @@ export function createScene(options: SceneOptions): Scene {
         registration.writer.destroy();
       }
       projections.clear();
-      retiring.clear();
+      landedWriters.clear();
       registrations.clear();
       byElement.clear();
       sampleJob();

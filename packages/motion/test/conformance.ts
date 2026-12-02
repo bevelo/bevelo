@@ -1,7 +1,7 @@
 // Conformance suite for @bevelo/motion.
 //
-// docs/LIBRARY-PARITY.md §3.2: any implementation — this package, or an adapter over
-// framer-motion — is "swappable" when it passes these tests. Each test pins a
+// Any implementation of the motion API is swappable for this one when it passes these
+// tests. Each test pins a
 // documented contract line; where the behaviour is legitimately open (overshoot),
 // the test asserts what the package documents, quoted, and no internal number.
 import { describe, expect, it } from "vite-plus/test";

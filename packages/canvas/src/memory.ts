@@ -1,4 +1,4 @@
-// A canvas document in a Map. The reference implementation of the port.
+// A canvas document in a Map. The canonical implementation of the port.
 //
 // Two jobs. In tests it is what the engine suite runs against, so the suite never needs
 // a real document and cannot accidentally depend on one's semantics. In an app it is

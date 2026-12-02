@@ -13,7 +13,7 @@
 // place is what makes one shared string possible. The translate is leftmost, so it is
 // applied in the parent's axes: x=100 moves 100px right even on a rotated or scaled
 // element. Rejected alternative: compose in call order, which makes the matrix depend
-// on which component happened to write first — the bug this writer deletes.
+// on which component happened to write first.
 //
 // @experimental — may change in any minor release.
 
@@ -225,7 +225,7 @@ export function createStyleWriter(element: Element): StyleWriter {
     return transformCache;
   };
 
-  const retireHint = (): void => {
+  const clearHint = (): void => {
     if (hint === undefined) return;
     style.removeProperty("will-change");
     hint = undefined;
@@ -269,7 +269,7 @@ export function createStyleWriter(element: Element): StyleWriter {
         // compositor layer alive for the rest of the session. Rejected alternative: an
         // "animating" flag passed in by each component, which is the per-component
         // knowledge this writer exists to centralise.
-        retireHint();
+        clearHint();
         return;
       }
 
@@ -282,7 +282,7 @@ export function createStyleWriter(element: Element): StyleWriter {
       }
       const nextHint = [...hinted].join(", ");
       if (nextHint.length === 0) {
-        retireHint();
+        clearHint();
       } else if (nextHint !== hint) {
         style.setProperty("will-change", nextHint);
         hint = nextHint;
@@ -333,7 +333,7 @@ export function createStyleWriter(element: Element): StyleWriter {
     destroy(): void {
       if (disposed) return;
       disposed = true;
-      retireHint();
+      clearHint();
       // The element is left as it is: the host may keep it, unmount it, or reuse it in a
       // list, and a writer that reset the style would fight the host's own rendering.
       // Only the hint this writer added is removed, because nothing else would remove it.

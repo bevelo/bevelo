@@ -410,8 +410,7 @@ export function drawText(
 
   // Alignment is done one way, not two. Without a measurer the canvas aligns the run itself
   // (`textAlign`), because the caller cannot supply the width it would need. With one, the x is
-  // computed here and `textAlign` is reset to left — setting both centres the run twice, which
-  // is the bug this branch replaced.
+  // computed here and `textAlign` is reset to left, because setting both centres the run twice.
   let x = rect.x;
   if (measure !== undefined && align !== "left") {
     const width = measure(style.text, style.font);

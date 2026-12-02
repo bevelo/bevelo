@@ -3,8 +3,13 @@
 // Layering, top to bottom: clock (time as an input) -> easing/spring/keyframes
 // (pure motion maths) -> animate (the loop) -> orchestration (many motions in
 // time) -> presence (mount/unmount policy) -> layout (FLIP over a real element's
-// rect). Everything exported here is finished;
-// helpers that only these modules need stay unexported.
+// rect), then the engine below. Helpers and tuning constants that only these
+// modules need stay unexported.
+//
+// Stability: the pure curves (easing, spring, keyframes) are @stable and follow
+// semver. Everything else, the loop, orchestration, presence, layout, timeline,
+// the segment engine and the live layer (stages, scenes, SVG, drag motion), is
+// @experimental and may change in any minor release.
 
 export {
   createManualScheduler,
@@ -105,8 +110,6 @@ export {
 // node test; the live half is the only place that touches an element, and it is the only
 // thing in the package that assigns `style`.
 export {
-  DEFAULT_EASE,
-  DEFAULT_TWEEN_MS,
   inertiaSegment,
   instantSegment,
   keyframesSegment,
@@ -167,8 +170,8 @@ export type {
   PresenceMode,
 } from "./live/presence";
 // Gesture state: hover, press and focus as *state*, not as values. A host's intent function
-// reads `gestures.hovered ? raised : rest`, so the upstream `whileHover`/`whileTap` prop family
-// has nothing left to say here — it would be a second way to describe an intent that already
+// reads `gestures.hovered ? raised : rest`, so a `whileHover`/`whileTap` prop family has
+// nothing left to say here — it would be a second way to describe an intent that already
 // exists. Event -> state only: no frame, no clock, because a gesture that needed a frame to
 // notice the pointer moved would report the hover after the frame that reacted to it.
 export { createGestureState } from "./live/gesture";
@@ -180,7 +183,7 @@ export type { PinchGesture, PinchGestureOptions, PinchPoint, PinchSnapshot } fro
 // Layout, acceleration, scroll and SVG.
 export { createScene } from "./live/scene";
 export type { Scene, SceneCancelOptions, SceneMode, SceneOptions, SceneRegisterOptions } from "./live/scene";
-export { DEFAULT_STOPS, createWaapiDriver, segmentCssEasing } from "./live/waapi";
+export { createWaapiDriver, segmentCssEasing } from "./live/waapi";
 export type { WaapiAnimation, WaapiAnimate, WaapiDriver, WaapiDriverOptions, WaapiRun, WaapiRunOptions } from "./live/waapi";
 export { createInView, createScrollSource } from "./live/scroll";
 export type { InView, InViewOptions, ScrollAxis, ScrollSource, ScrollSourceOptions, ScrollState } from "./live/scroll";

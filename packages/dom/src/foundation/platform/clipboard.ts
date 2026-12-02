@@ -4,9 +4,8 @@
 // The clipboard is the least reliable thing in the browser: it is missing in an
 // insecure context, refused in an unfocused document, absent entirely in some
 // embeds, and the difference between "the user said no" and "this browser cannot"
-// is a different message on screen. Every component that copies something today
-// does its own try/catch and reports "copy failed", which tells the user nothing
-// they can act on.
+// is a different message on screen. A component that does its own try/catch and
+// reports "copy failed" tells the user nothing they can act on.
 //
 // So the port returns data: `{ ok: false, reason }` with the four reasons that
 // imply four different messages, and never rejects. The decision about which
@@ -51,8 +50,7 @@ export type ClipboardRead =
  * The whole clipboard surface a component needs.
  *
  * Both methods answer rather than reject. A rejected promise would be caught at
- * every call site and mapped to the same "failed" message, which is the bug this
- * port replaces; an adapter that cannot implement a method answers
+ * every call site and mapped to the same "failed" message; an adapter that cannot implement a method answers
  * `{ ok: false, reason: "unsupported" }` instead of leaving it out, so a caller
  * never has to ask whether the feature exists.
  * @experimental

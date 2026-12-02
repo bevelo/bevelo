@@ -1,8 +1,8 @@
 // One drag at a time.
 //
-// The controller is the object the old component code wrote by hand: it turns pointer
-// signals into a session, applies the modifiers once, measures through one cache,
-// resolves what the active node is over, and reports the order the list would take.
+// The controller turns pointer signals into a session, applies the modifiers once,
+// measures through one cache, resolves what the active node is over, and reports the
+// order the list would take.
 // Everything it decides is a pure function from the modules next door; what it owns is
 // the lifecycle.
 //
@@ -260,9 +260,9 @@ export function createDragController(options: DragControllerOptions): DragContro
    * the one whose reads fill the rects a drag collides against, and the only one
    * that installs scroll and resize listeners on its own — and the controller's
    * `cache` option, which a host may share with whatever else measures the same
-   * elements. Subscribing to only the option was the old bug: with no option
-   * passed, the controller's own cache is never read, so its observers were
-   * never installed and a scroll left every candidate rect stale.
+   * elements. Subscribing to only the option would miss staleness: with no option
+   * passed, the controller's own cache is never read, so its observers would
+   * never be installed and a scroll would leave every candidate rect stale.
    */
   const markStale = (): void => {
     if (disposed || session.state.phase !== "dragging") return;
@@ -432,7 +432,7 @@ export function createDragController(options: DragControllerOptions): DragContro
    * the session's own ordering runs over its item list and is reset by `setItems` whenever the
    * registry is measured, while the controller's is the one the host is told about (the `end`
    * event and the plan). Reading the session's would make an idle snapshot disagree with the drag
-   * that preceded it — which is exactly the bug this whole change is about, one layer down.
+   * that preceded it.
    */
   let resolvedOrder: readonly string[] = [];
   /**

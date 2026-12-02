@@ -1497,9 +1497,7 @@ export function setInertOuter(
  * adapter: the scrollbar's width is compensated on the side the scrollbar is
  * actually on (left in a right-to-left page), added to whatever padding body
  * already had, and never invented when the document cannot report a client width.
- * The old copy here always padded the right edge and rounded the gutter, which
- * moved a right-to-left page the wrong way and made a fractional scrollbar leave a
- * sub-pixel gap.
+ * The gutter is not rounded, so a fractional scrollbar leaves no sub-pixel gap.
  *
  * Counted per document, so nested overlays share one lock and only the last
  * release restores the styles.

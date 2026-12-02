@@ -142,7 +142,7 @@ describe("syncCanvasSizing", () => {
     expect(canvas.height).toBe(600);
   });
 
-  it("reports no write on a second pass", () => {
+  it("reports no write when nothing changed", () => {
     const canvas = document.createElement("canvas");
     stubSize(canvas, 400, 300);
     syncCanvasSizing(canvas, window);

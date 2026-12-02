@@ -258,7 +258,7 @@ describe("canvas: the selection handles", () => {
 
   it("the claim reaches over the handles, not just the outline", () => {
     // The reach is max(outline reach, half a handle side + half its border) / scale — both are
-    // 5 px today, so the number is unchanged; the max is what keeps the claim a rule when one
+    // 5 px, so the number is unchanged; the max is what keeps the claim a rule when one
     // of the constants moves. A handle on (30,30) paints to 35, and 5 + 30 is exactly 35.
     const view = { ...viewOf([element], ["a"]), camera: { scale: 1, offset: { x: 0, y: 0 } } };
     const composed = composeRenderer(host, () => view, () => undefined);

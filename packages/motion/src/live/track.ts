@@ -122,7 +122,7 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
     get settled(): boolean {
       // An armed launch is travel that has not started yet, so it is not settled: presence and
       // the stage's hint both read this, and calling a released throw "at rest" for one frame
-      // is how a will-change hint gets retired mid-flight.
+      // is how a will-change hint gets cleared mid-flight.
       return segment === undefined && armed === undefined;
     },
 

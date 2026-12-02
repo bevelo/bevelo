@@ -88,7 +88,7 @@ describe("canvas: orderBetween", () => {
     expect(orderBefore(undefined)).toBe(orderBetween(undefined, undefined));
   });
 
-  it("throws for bounds out of order, and for a legacy pair with nothing between", () => {
+  it("throws for bounds out of order, and for a pair with nothing between", () => {
     expect(() => orderBetween("b", "a")).toThrow(/does not sort before/);
     expect(() => orderBetween("z", "z0")).toThrow(/no key between/);
   });

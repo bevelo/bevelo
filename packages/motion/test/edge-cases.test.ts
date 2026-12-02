@@ -23,7 +23,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("motion production hardening", () => {
+describe("motion edge cases", () => {
   it("memoizes springFromDuration, rejects infinite epsilon, and catches stiff false settles", () => {
     const a = springFromDuration(400, 0.25);
     const b = springFromDuration(400, 0.25);
@@ -106,7 +106,7 @@ describe("motion production hardening", () => {
     expect(transformVt.value()).toBe("50%");
   });
 
-  it("retires will-change on stage.jump, filters non-composited hints, and wires svg request/derived guards", () => {
+  it("clears will-change on stage.jump, filters non-composited hints, and wires svg request/derived guards", () => {
     const el = document.createElement("div");
     const writer = createStyleWriter(el);
     writer.set("width", "100px");

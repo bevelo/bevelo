@@ -4,12 +4,10 @@
 // must move far enough to be a shape at all, and that test is screen-based (3 CSS pixels), so a
 // drag that is short in world units when zoomed out still counts as the same gesture a user made.
 //
-// The threshold differs by kind, and the difference is a decision the spec leaves to the product
-// owner and this file implements as written:
+// The threshold differs by kind:
 //
 // - rect and ellipse need the drag to move at least 3 px on **both** axes. A straight horizontal
-//   or vertical drag does not create a shape. That is a visible change from a plain
-//   two-point drag, and it is listed in the spec as needing product confirmation.
+//   or vertical drag does not create a shape, unlike a plain two-point drag.
 // - line needs the straight distance to reach 3 px. A horizontal or vertical drag does make a
 //   line, because a line's stroke gives its box positive area.
 //

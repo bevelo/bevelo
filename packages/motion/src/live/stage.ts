@@ -117,7 +117,7 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
   /**
    * Evaluates the tracks into the writer and flushes once. Returns whether anything was
    * written, which is the stage's only signal that a frame still owes a successor: the
-   * frame after the last write is the quiet one that retires will-change.
+   * frame after the last write is the quiet one that clears will-change.
    */
   const flushNow = (): boolean => {
     if (disposed) return false;
@@ -188,7 +188,7 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
     name: label + ":write",
     run: (): void => {
       // A frame that wrote something owes one more. The frame after the last write is the
-      // quiet one whose empty flush retires will-change — the writer has no other way to
+      // quiet one whose empty flush clears will-change — the writer has no other way to
       // learn that the element stopped changing — and this trigger is what covers a
       // gesture moving a track with jump(), where nothing animates but the element still
       // changes every frame. Rejected alternative: request only while a segment runs,
@@ -270,9 +270,9 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
         );
       }
       for (const input of inputs) {
-        // Phase 1: a derived value reads tracks. Chaining derived values needs the compute
+        // A derived value reads tracks only. Chaining derived values would need the compute
         // pass to be a sorted graph, and a wrong sort produces a frame of stale values
-        // that is hard to see; rejecting it now is a one-line error instead.
+        // that is hard to see; rejecting the chain is a one-line error instead.
         if (derivedByName.has(input)) {
           throw new Error(
             label +
@@ -280,7 +280,7 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
               name +
               '" reads derived "' +
               input +
-              '"; a derived value may only read tracks in phase 1',
+              '"; a derived value may only read tracks',
           );
         }
         if (!trackByName.has(input)) {

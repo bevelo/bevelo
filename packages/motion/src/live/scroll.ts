@@ -17,7 +17,7 @@
 //    layout read outside the pass the frame asserts reads belong to.
 //
 // 2. The source asks for a frame while the position is still moving, then stops.
-//    Registering a job is not standing demand (§18), so a settled page has to go quiet:
+//    Registering a job is not standing demand, so a settled page has to go quiet:
 //    the sample requests a successor only when the position changed since the previous
 //    sample, and the frame after the last change is the quiet one.
 //

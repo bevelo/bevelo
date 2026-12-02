@@ -377,7 +377,7 @@ describe("createDragController", () => {
 
     // The list scrolls up under the pointer, so c is now in the slot the drag is over
     // while the dragged row keeps the rect it began with. A controller that still trusts the
-    // rects it measured at activation keeps answering "a" — the old component's bug. The
+    // rects it measured at activation keeps answering "a". The
     // scroll has to carry c's middle above the dragged centre for the slot answer to flip.
     drag.space.place("a", { x: 0, y: -400, width: 100, height: 100 });
     drag.space.place("b", { x: 0, y: -300, width: 100, height: 100 });

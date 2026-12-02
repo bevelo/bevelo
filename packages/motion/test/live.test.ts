@@ -177,7 +177,7 @@ describe("createStyleWriter", () => {
     expect(element.style.transformOrigin).toBe("10% 50%");
   });
 
-  it("marks the animating properties with will-change and retires the hint when nothing changes", () => {
+  it("marks the animating properties with will-change and clears the hint when nothing changes", () => {
     const element = createElement();
     const writer = createStyleWriter(element);
     writer.set("x", 10);
@@ -518,7 +518,7 @@ describe("createStage", () => {
     x = 240;
     loop.advance(300);
     expect(stage.settled).toBe(true);
-    // The settle frame ran, so the compositor hint has been retired.
+    // The settle frame ran, so the compositor hint has been cleared.
     expect(element.style.willChange).toBe("");
 
     const frames = loop.stats.frames;
@@ -526,7 +526,7 @@ describe("createStage", () => {
     expect(loop.stats.frames).toBe(frames);
   });
 
-  it("retires will-change after a gesture moved a track without animating", () => {
+  it("clears will-change after a gesture moved a track without animating", () => {
     const element = createElement();
     const loop = createManualFrameLoop();
     let target = 0;
@@ -960,9 +960,9 @@ describe("the stage's presentation edges", () => {
     // Tracks and derived values share one namespace, because a frame evaluates both from one
     // registry: a duplicate would silently shadow a lane that is already being written.
     expect(() => stage.derived("progress", ["x"], () => 0)).toThrow(/already registered/);
-    // Chaining derived values needs a sorted graph; phase 1 refuses it at the line that made
-    // the mistake instead of producing a frame of stale values.
-    expect(() => stage.derived("opacity", ["progress"], () => 0)).toThrow(/phase 1/);
+    // Chaining derived values would need a sorted graph, so it is refused at the line that
+    // made the mistake instead of producing a frame of stale values.
+    expect(() => stage.derived("opacity", ["progress"], () => 0)).toThrow(/may only read tracks/);
     expect(() => stage.derived("scale", ["nope"], () => 1)).toThrow(/not a track registered before it/);
   });
 });

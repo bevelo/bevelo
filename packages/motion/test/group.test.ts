@@ -335,7 +335,7 @@ describe("createGroup", () => {
     expect(group.settled).toBe(true);
     await expect(done).resolves.toBeUndefined();
 
-    // A key added again is a new child, not the retired one.
+    // A key added again is a new child, not the removed one.
     expect(() => group.add("c", extraStage)).not.toThrow();
   });
 

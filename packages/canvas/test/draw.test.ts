@@ -441,8 +441,8 @@ describe("a zero width is no stroke, and a broken width is the default", () => {
   });
 
   it("a one-point stroke with a broken width still draws a dot", () => {
-    // The radius used to be computed from the raw width, so NaN made `ellipse` draw nothing and
-    // the first dot of a stroke vanished.
+    // A radius computed from the raw width would be NaN, and `ellipse` would draw nothing, so
+    // the first dot of a stroke would vanish.
     const box = recorder();
     drawStroke(box.ctx, [{ x: 0, y: 0 }], { stroke: "#000", strokeWidth: Number.NaN });
     expect(box.calls).toEqual(["beginPath", "ellipse", "fill"]);
@@ -510,9 +510,8 @@ describe("placedGeometry", () => {
   });
 
   it("scales the points when the bounds share their origin but not their size", () => {
-    // The regression this pins: the old fast path compared only the origin, so a resize that
-    // kept it (a "se" handle dragged) was short-circuited into a no-op and the stroke painted
-    // outside its own new bounds.
+    // A fast path that compared only the origin would short-circuit a resize that kept it (a
+    // "se" handle dragged) into a no-op, and the stroke would paint outside its own new bounds.
     const points: InkPoint[] = [{ x: 0, y: 0 }, { x: 10, y: 10 }];
     const natural = strokeBounds(points, width); // (-2,-2) 14×14, pad 2
     const grown = { x: natural.x, y: natural.y, width: natural.width * 2, height: natural.height * 2 };

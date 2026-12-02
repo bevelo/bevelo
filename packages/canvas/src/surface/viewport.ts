@@ -146,8 +146,7 @@ function usablePadding(padding: number | undefined): number {
  *
  * A box with no width or height is a line or a point — an empty board, a single
  * node — and is fitted as if it were one unit across rather than divided by
- * zero, which is the reference's rule and the one a "zoom to fit" button needs
- * to stay useful on an empty document.
+ * zero, which is what a "zoom to fit" button needs to stay useful on an empty document.
  *
  * Padding that leaves no room at all falls back to no padding: the padding is
  * an aesthetic, and the box that was asked to be shown outranks it.
