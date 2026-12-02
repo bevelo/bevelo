@@ -22,10 +22,10 @@ export type {
   Rect,
   Side,
 } from "@bevelo/core/engines/positioning";
-export { Popover, PopoverContent, PopoverTrigger } from "./compound/popover";
-export type { PopoverContentProps, PopoverProps, PopoverTriggerProps } from "./compound/popover";
-export { Tooltip, TooltipContent, TooltipTrigger } from "./compound/tooltip";
-export type { TooltipContentProps, TooltipProps, TooltipTriggerProps } from "./compound/tooltip";
+export { Popover, PopoverContent, PopoverTrigger } from "./popover";
+export type { PopoverContentProps, PopoverProps, PopoverTriggerProps } from "./popover";
+export { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
+export type { TooltipContentProps, TooltipProps, TooltipTriggerProps } from "./tooltip";
 export { HoverCard } from "./hover-card";
 export type { HoverCardProps } from "./hover-card";
 

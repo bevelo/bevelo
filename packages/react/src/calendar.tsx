@@ -120,10 +120,7 @@ export type CalendarProps = {
   header?: boolean;
   min?: CivilDate | string;
   max?: CivilDate | string;
-  timeZone?: string;
   onMonthChange?: (month: any, details?: any) => void;
-  onAnchorChange?: (anchor: string | undefined) => void;
-  onFocusedChange?: (focused: string | undefined) => void;
   label?: string;
   onSelect?: (date: CivilDate) => void;
   id?: string;
@@ -318,10 +315,7 @@ export function Calendar(props: CalendarProps): ReactElement {
     header: headerProp,
     min: minInput,
     max: maxInput,
-    timeZone: _timeZone,
     onMonthChange,
-    onAnchorChange: _onAnchorChange,
-    onFocusedChange: _onFocusedChange,
     label = "Calendar",
     onSelect,
     id,
@@ -1337,9 +1331,3 @@ export function CalendarDay({
   );
 }
 
-export {
-  CalendarRoot,
-  CalendarMonth,
-  CalendarYear,
-} from "./calendar-parts";
-export type { CalendarRootProps } from "./calendar-parts";

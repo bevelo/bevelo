@@ -5,14 +5,8 @@ import { act } from "react";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-import {
-  Progress,
-  ProgressBar,
-  ProgressLabel,
-  ProgressRoot,
-  ProgressTrack,
-  ProgressValue,
-} from "../src/progress";
+import { Progress, ProgressLabel, ProgressTrack, ProgressValue } from "../src/progress";
+import { ProgressBar, ProgressRoot } from "../src/progress-parts";
 
 let root: Root | undefined;
 

@@ -9,7 +9,6 @@ import {
   type TreeItemData,
 } from "@bevelo/react/tree"
 import { ChevronRightIcon } from "lucide-react"
-import * as React from "react"
 
 const pages: TreeItemData[] = [
   {
@@ -60,19 +59,16 @@ function Items({ items }: { items: TreeItemData[] }) {
 }
 
 function Example() {
-  const [current, setCurrent] = React.useState("tree")
   return (
     <Tree
       aria-label="Docs"
       items={pages}
       mode="none"
-      current={current}
       onAction={(value, { event }) => {
         if (!links.has(value)) {
           return
         }
         event?.preventDefault()
-        setCurrent(value)
       }}
     >
       <Items items={pages} />

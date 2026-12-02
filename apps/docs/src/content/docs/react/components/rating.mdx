@@ -91,24 +91,15 @@ Set `step={0.5}` to split each star in two. Each half is its own radio, named li
 
 While a pointer moves over the stars, they show the score under it: `--rating-fill` follows the pointer, and `data-highlighted` marks the stars up to it. Leaving the stars shows the score again. Touch has no preview, since a tap picks the score at once.
 
-## Deselectable
-
-Set `deselectable` to let people clear their score: a press on the checked star, or Space on it, sets the score back to `null`.
-
-<ComponentExample
-  name="rating/deselectable"
-  caption="Press the fourth star. The score clears."
-/>
-
 ## Read-Only
 
 Set `readOnly` to show a score that can't change, like an average. Any score shows, like 4.2, which fills a fifth of the last star. The rating becomes one image for screen readers, and its radios are hidden from them.
 
-Name a read-only rating with `getValueLabel`, so its name includes the score. An `aria-label` would replace it.
+Name a read-only rating with `aria-label`.
 
 <ComponentExample
   name="rating/read-only"
-  caption="An average of 4.2, named Rated 4.2 out of 5."
+  caption="An average of 4.2."
 />
 
 ## Disabled
@@ -133,23 +124,22 @@ See [State and Events](../state-and-events) for controlled state, cancellation a
 
 ## Form
 
-Each radio renders a hidden native radio, so the rating takes part in forms. Set `name` to submit the score; nothing submits without a name or a score. `required` blocks submission until there's a score, and a reset returns to `defaultValue`.
+Each radio renders a hidden native radio, so the rating takes part in forms. Set `name` to submit the score; nothing submits without a name or a score.
 
 <ComponentExample
   name="rating/form"
-  caption="Press Send Review without a score to see the browser's message. Choose a star and send it again."
+  caption="Choose a star and press Send Review. The console logs the submitted score."
 />
 
 ## Stars and Labels
 
-Set `max` for the number of stars, and `loop` to let the arrow keys wrap from the last star to the first. Each radio is named by `getValueLabel`, which gets the score and `max` and says "1 star" or "3 stars" by default.
+Set `max` for the number of stars, and `loop` to let the arrow keys wrap from the last star to the first.
 
 ```tsx
 <Rating
   aria-label="Difficulty"
   max={10}
   loop
-  getValueLabel={(value, max) => `${value} of ${max}`}
 >
   <RatingItem />
 </Rating>
@@ -157,7 +147,7 @@ Set `max` for the number of stars, and `loop` to let the arrow keys wrap from th
 
 ## Styling
 
-Parts are unstyled. Use `data-filled`, `data-partial`, `data-checked` and `data-highlighted` on each star, and `--rating-fill` for how full it is. `data-disabled`, `data-readonly` and `data-required` are on the rating and its stars.
+Parts are unstyled. Use `data-filled`, `data-partial`, `data-checked` and `data-highlighted` on each star, and `--rating-fill` for how full it is. `data-disabled` and `data-readonly` are on the rating and its stars.
 
 Each part has a `data-slot`, such as `rating-item`, and its state attributes are listed under [Data Attributes](#data-attributes).
 
@@ -184,7 +174,7 @@ Each part has a `data-slot`, such as `rating-item`, and its state attributes are
 
 ## Accessibility
 
-A rating is a radio group, so it follows the [WAI-ARIA radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) and behaves like native radios that share a name. Each star holds a button with the `radio` role per score it can pick, and a hidden native radio that takes part in forms. Icons inside the stars should be hidden from screen readers with `aria-hidden`, since each radio is already named. A read-only rating has the `img` role instead, named by `getValueLabel`.
+A rating is a radio group, so it follows the [WAI-ARIA radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) and behaves like native radios that share a name. Each star holds a button with the `radio` role per score it can pick, and a hidden native radio that takes part in forms. Icons inside the stars should be hidden from screen readers with `aria-hidden`, since each radio is already named. A read-only rating has the `img` role instead.
 
 ### Keyboard
 
@@ -192,5 +182,5 @@ A rating is a radio group, so it follows the [WAI-ARIA radio group pattern](http
 | ---------- | ------------------------------------------------------------------------------------------ |
 | Tab        | Moves into the rating, onto the checked star or the first one                              |
 | Arrow keys | Move to the next or previous score and check it, stopping at the ends unless `loop` is set |
-| Space      | Checks the focused star, or clears it when it's checked and `deselectable`                 |
+| Space      | Checks the focused star                 |
 | Enter      | Submits its form                                                                           |

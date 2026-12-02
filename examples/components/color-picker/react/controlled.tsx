@@ -10,10 +10,8 @@ import {
   createColorPickerController,
 } from "@bevelo/react/color-picker"
 import * as React from "react"
-import { useLog } from "../../../shared/react/log"
 
 function Example() {
-  const log = useLog()
   const [picker] = React.useState(() => createColorPickerController())
   const [value, setValue] = React.useState("#0ea5e9")
 
@@ -28,7 +26,6 @@ function Example() {
         aria-label="Theme color"
         value={value}
         onValueChange={(next) => setValue(next)}
-        onValueCommit={(next) => log(`committed: ${next}`)}
         controller={picker}
       >
         <ColorPickerArea>

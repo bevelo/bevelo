@@ -144,15 +144,6 @@ A panel becomes a tab stop only when it has no focusable content. A panel with a
   caption="Focus Preview, then press Right Arrow. Code receives focus; press Enter or Space to show its panel. Tab then moves into the Source field."
 />
 
-## Loop
-
-Arrow keys normally wrap around at either end. Set `loop={false}` to stop there instead.
-
-<ComponentExample
-  name="tabs/loop"
-  caption="Focus Year and press Right Arrow. Focus stays at the end because looping is off."
-/>
-
 ## Indicator
 
 `TabsIndicator` measures the selected tab. Position it inside a relative tab list and use its [CSS variables](#styling-tabsindicator) to make a marker that follows the selection. It measures again when a tab or the list changes size. It gets `data-visible` once it has a position. Until then, like on a page rendered on the server before its script runs, its variables are unset, so hide it while it's `:not([data-visible])`.
@@ -188,27 +179,16 @@ Give it `followHover` and it follows the tab under the pointer instead, then goe
 
 ## Keep Mounted
 
-Panels normally unmount when another tab is selected. Add `keepMounted` to a panel to keep its content hidden in the page, preserving local state such as a draft. When an agent selects another tab, the panel a person was on stays mounted and hidden as well, so a draft they typed there isn't lost. It unmounts once a person selects that tab and leaves it.
+Panels normally unmount when another tab is selected. Add `mountAllPanels` to the tabs to keep every panel in the page, with the inactive ones hidden. This preserves local state such as a draft.
 
 <ComponentExample
   name="tabs/keep-mounted"
   caption="Write a message, switch to Formatting, then return to Reply. Your draft is still there."
 />
 
-## Find in Page
-
-Add `hiddenUntilFound` to the tabs or a panel to keep closed content available to the browser’s Find command. A match selects its tab with the reason `find-in-page`. This also keeps the panel mounted.
-
-React renders `hidden` as a boolean on the server, so these panels become findable after hydration.
-
-<ComponentExample
-  name="tabs/find-in-page"
-  caption="Use your browser’s Find command to search for “restocking fee”. Returns opens to reveal the match."
-/>
-
 ## Animation
 
-Panels expose `data-starting-style` as they enter and `data-ending-style` as they leave. The previous panel stays mounted through its exit animation, then unmounts or hides if it is kept mounted.
+Panels expose `data-starting-style` as they enter and `data-ending-style` as they leave. The previous panel stays mounted through its exit animation, then unmounts, or hides when panels stay mounted.
 
 Use `data-activation-direction` to choose a slide direction. Put the panels in the same grid cell so they overlap during the transition, as this example does.
 

@@ -1,11 +1,7 @@
 "use client"
 
-import {
-  Toolbar,
-  ToolbarButton,
-  ToolbarLink,
-  ToolbarSeparator,
-} from "@bevelo/react/toolbar"
+import { Toolbar } from "@bevelo/react/toolbar";
+import { ToolbarButton, ToolbarLink, ToolbarSeparator } from "@bevelo/react/toolbar/parts";
 import { CheckIcon, MessageSquareIcon } from "lucide-react"
 import type * as React from "react"
 import { useLog } from "../../../shared/react/log"

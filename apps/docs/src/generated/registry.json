@@ -1270,14 +1270,14 @@
         }
       ],
       "notes": [
-        "Controlled or not: a present open prop is the truth the panel renders; without it the machine keeps its own state. onOpenChange reports every request as (open, reason) — a controlled host must write the prop back or the dialog will not move.",
+        "Controlled or not: a present open prop is the truth the panel renders; without it the machine keeps its own state. onOpenChange reports every request as (open, details), with the cause in details.reason — a controlled host must write the prop back or the dialog will not move.",
         "Dismissal reasons are \"escape-key\", \"outside-press\", \"close-press\" and \"imperative\" (an api request, not a dismissal).",
         "dismissible=false defers rather than blocks: Escape is left unprevented and an outside press is not swallowed, so a page shortcut or the page beneath still sees the gesture. Nothing closes and nothing is reported.",
         "initialFocus is \"first\" (the first tabbable inside, or the panel when there is none), \"panel\" (the panel itself) or \"none\" (focus stays where the host left it).",
         "The panel is portalled into the shared layer root, so the React container stays an empty div; a backdrop is rendered as a sibling for modal dialogs.",
-        "The panel renders a content slot, and the React adapter portals children into it — so JSX (including kit components) works in both the data-driven Dialog and the compound DialogContent. A description tree (Child[]) still works as the other channel.",
+        "The panel renders a content slot, and the React adapter portals DialogContent's children into it, so JSX (including kit components) mounts inside the panel with its own state and handlers.",
         "Dialog is the compound API: DialogTrigger clones the host's element and writes aria-haspopup/aria-expanded onto it, while DialogContent and its parts render inside the panel's slot as ordinary React content, so a kit Button can sit in the actions row. DialogTitle and DialogDescription get ids and the panel's aria-labelledby/aria-describedby point at them.",
-        "A DialogClose is a real React button in both positions and closes with reason close-press; DialogData keeps the data-driven anchor/api shape and the same reasons."
+        "DialogTrigger is optional: a host that owns the open value can open the dialog from any control and leave the trigger out. A DialogClose is a real React button and closes with reason close-press."
       ],
       "examples": [
         {
@@ -1288,7 +1288,7 @@
         {
           "id": "dialog-uncontrolled",
           "title": "Opened from outside the panel",
-          "description": "The host owns the open value, so buttons outside the panel can open and toggle it. Escape still asks to close through onOpenChange, and the host applies the request."
+          "description": "The host owns the open value, so buttons outside the dialog can open and toggle it without a DialogTrigger. Escape still asks to close through onOpenChange, and the host applies the request."
         },
         {
           "id": "dialog-deferred-dismissal",
@@ -1303,12 +1303,12 @@
         {
           "id": "dialog-compound",
           "title": "The compound parts",
-          "description": "DialogTrigger is the host's own button. DialogTitle, DialogDescription and DialogActions are read into the panel, and the panel's aria-labelledby and aria-describedby point at the title and description; either DialogClose closes it."
+          "description": "DialogTrigger is the host's own button. DialogTitle, DialogDescription and DialogActions render inside the panel, and the panel's aria-labelledby and aria-describedby point at the title and description; either DialogClose closes it."
         },
         {
           "id": "dialog-react-content",
           "title": "React content in the panel",
-          "description": "The panel renders a content slot, and the React adapter portals children into it — so a kit <Button> can live inside a dialog, keep its own behaviour, and be reached by the focus trap. Before slots existed, panel content had to be description children."
+          "description": "The panel renders a content slot, and the React adapter portals DialogContent's children into it, so a kit <Button> can live inside a dialog, keep its own behaviour, and be reached by the focus trap."
         }
       ]
     },
@@ -2053,7 +2053,7 @@
         "The trigger's aria-expanded and the panel read one boolean. open makes the panel controlled; defaultOpen seeds the uncontrolled state; onOpenChange reports the trigger's request and the panel's own closes (selection, Escape, outside press, Tab).",
         "closeOnSelect false keeps the panel open for checkbox and radio items. Without a checked prop the component keeps their state, and a radio item clears its siblings in the same panel or group.",
         "Submenus are separate layers, so Escape closes one level per press and an outside press closes the submenu and the panel together. Hover opens a submenu through the injected schedule prop after hoverDelay.",
-        "MenuData is the data-driven equivalent: the same behaviour with an items array and an anchor callback instead of JSX. Use it when the commands come from server output or host state rather than from markup."
+        "Commands that come from server output or host state are mapped to MenuItem elements; the root reads the mapped array like any other children."
       ],
       "examples": [
         {
@@ -2078,8 +2078,8 @@
         },
         {
           "id": "menu-data",
-          "title": "Data-driven equivalent",
-          "description": "MenuData takes the same menu as an items array with an anchor callback. The behaviour, keyboard contract and layering are identical; only the way the host describes the commands changes."
+          "title": "Commands from data",
+          "description": "When the commands already exist as data, the host maps them to MenuItem and MenuSeparator elements. The behaviour, keyboard contract and layering are the same as a menu written by hand."
         }
       ]
     },
@@ -2512,7 +2512,7 @@
     {
       "name": "popover",
       "title": "Popover",
-      "description": "A panel that appears next to an anchor element the host owns. The host keeps the trigger and asks for open, close or toggle; the component owns the panel — one portalled dialog, positioned against the anchor and dismissed by Escape or by a press outside it.",
+      "description": "A panel that appears next to an anchor element the host owns. The host writes the trigger; the component owns the panel — one portalled dialog, positioned against the anchor and dismissed by Escape or by a press outside it.",
       "keyboard": [
         {
           "keys": "Escape",
@@ -2528,20 +2528,19 @@
         }
       ],
       "notes": [
-        "Controlled with open, or uncontrolled after defaultOpen. onOpenChange reports every change, including the ones the panel makes itself through Escape or an outside press; close() through the imperative api always works.",
-        "The trigger belongs to the host: the component renders only the panel. A press on the anchor is deliberately left to the host's own handler instead of dismissing the panel, so one click cannot close and reopen it.",
+        "Controlled with open, or uncontrolled after defaultOpen. onOpenChange reports every change, including the ones the panel makes itself through Escape or an outside press.",
+        "PopoverTrigger clones the host's element, writes aria-haspopup, aria-expanded and aria-controls onto it, and toggles the panel before the host's own onClick runs. A press on the trigger is left to that toggle instead of dismissing the panel, so one click cannot close and reopen it.",
         "The panel is role=dialog even when it is not modal, because it holds interactive content a screen reader has to stop at; aria-modal is only claimed when modal is set.",
-        "Panel content is a description tree — an array of tag/attrs/children objects — not React children. A React component, including this kit's own Button, cannot be placed inside the panel.",
-        "disabled is a veto over opens, not a second trigger: it closes an open panel and refuses open and toggle, while close always works so a panel can never get stuck. It does not disable the host's trigger.",
+        "Panel content is React content: the panel renders a content slot and the adapter portals PopoverContent's children into it, so a kit component such as Button keeps its own state and handlers inside the panel.",
+        "PopoverContent takes an anchor when the panel should be positioned against an element other than the trigger; the host then owns the open value and opens the panel from its own control.",
         "A closed panel stays in the layer root as a hidden dialog with no children. It cannot be focused and holds nothing, but the element itself is still in the DOM.",
-        "Positioning belongs to the positioning engine, which writes transform and data-placement onto the panel and re-runs when the anchor or the props change; a stylesheet should set neither.",
-        "Popover is the compound API: PopoverTrigger clones the host's element, writes aria-haspopup, aria-expanded and aria-controls onto it, and toggles it before the host's own onClick runs. PopoverData is the equivalent with an anchor callback; its content is also a description tree, so JSX DOM elements convert but a React component cannot be mounted inside the panel either way."
+        "Positioning belongs to the positioning engine, which writes transform and data-placement onto the panel and re-runs when the anchor or the props change; a stylesheet should set neither."
       ],
       "examples": [
         {
           "id": "popover-basic",
           "title": "Basic",
-          "description": "A host trigger with a controlled panel. Escape or a press anywhere outside closes it, and the log reports which of the two happened."
+          "description": "A host trigger with a controlled panel. Escape or a press anywhere outside closes it, and the log reports the change."
         },
         {
           "id": "popover-modal",
@@ -2554,14 +2553,14 @@
           "description": "placement asks for a side and offset sets the gap to the anchor in pixels. The engine flips the panel to the opposite side when there is no room, so placement is a preference rather than a promise."
         },
         {
-          "id": "popover-disabled",
-          "title": "Disabled",
-          "description": "disabled refuses the open instead of toggling it: the trigger still runs its own handler, the panel stays hidden, and onOpenChange is never called."
+          "id": "popover-anchor",
+          "title": "Anchored to another element",
+          "description": "PopoverContent's anchor positions the panel against an element the host owns, here a status line, while a separate host button opens it through the controlled open value."
         },
         {
           "id": "popover-compound",
           "title": "The compound parts",
-          "description": "PopoverTrigger clones the host's button and writes its control state onto it; PopoverContent's JSX becomes the panel's content. The parts add no wrapper, so the trigger is the element the host wrote."
+          "description": "PopoverTrigger clones the host's button and writes its control state onto it; PopoverTitle, PopoverDescription and PopoverClose render inside the panel next to any React content, including a kit Button. The parts add no wrapper, so the trigger is the element the host wrote."
         }
       ]
     },
@@ -4059,7 +4058,7 @@
     {
       "name": "tooltip",
       "title": "Tooltip",
-      "description": "A short text label attached to an anchor the host owns. The host calls show() and hide() from pointer and focus handlers; the component owns the delay policy, the portalled panel, the placement and Escape. It never takes focus: a tooltip is a description, and moving focus into one would strand a keyboard user.",
+      "description": "A short text label attached to an anchor the host owns. TooltipTrigger wires hover and focus on the host's element; the component owns the delay policy, the portalled panel, the placement and Escape. It never takes focus: a tooltip is a description, and moving focus into one would strand a keyboard user.",
       "spec": "APG: Tooltip",
       "keyboard": [
         {
@@ -4068,20 +4067,19 @@
         }
       ],
       "notes": [
-        "The component does not listen to the anchor. The example anchors call show() and hide() from onPointerEnter, onPointerLeave, onFocus and onBlur; an anchor that forgets focus leaves keyboard users without the description.",
+        "TooltipTrigger clones the host's element and attaches pointerenter, pointerleave, focus and blur listeners to it, so keyboard users get the description on focus without the host writing any handlers.",
         "delayDuration (400ms) stops a tooltip flickering open while the pointer crosses a bar; closeDelay (100ms) gives the pointer time to travel from the anchor into the panel. Both run through the schedule prop, so a host or a test can replace setTimeout with its own clock.",
-        "Only Escape closes without the host asking. A press outside is declined on purpose, because the press belongs to whatever the user aimed at — which is why the example hides on pointer leave rather than relying on an outside press.",
+        "Only Escape closes without a pointer or focus change. A press outside is declined on purpose, because the press belongs to whatever the user aimed at.",
         "The panel is portalled to the layer root and position: fixed. placement is a preference: it flips when there is no room, and data-placement reports the side actually used.",
-        "The text is rendered even while closed, under hidden, so aria-describedby pointing at the panel's id keeps describing the anchor. Pass id when the anchor needs a stable aria-describedby; otherwise an id is generated per instance.",
+        "While the tooltip is open, the trigger's aria-describedby points at the bubble's generated id; it is removed again on close.",
         "A tooltip holds no interactive content and no tabindex: there is no focus trap and no initial focus. Use HoverCard or Popover when the panel must be reached with the keyboard.",
-        "open makes the tooltip controlled: the component reports every open change through onOpenChange and a host that ignores it will leave the panel in the host's state, not the component's.",
-        "Tooltip is the compound API: TooltipTrigger clones the host's element and wires pointerenter, pointerleave, focus and Escape itself, so the host writes no show()/hide() calls. TooltipData is the equivalent the host drives through a controller; both mount the same core tooltip."
+        "open makes the tooltip controlled: the component reports every open change through onOpenChange and a host that ignores it will leave the panel in the host's state, not the component's."
       ],
       "examples": [
         {
           "id": "tooltip-basic",
           "title": "Basic",
-          "description": "Hover or focus the button to open after 400ms; leaving or blurring closes after 100ms. The anchor points aria-describedby at the panel's id, so the text describes it even while the panel is hidden."
+          "description": "Hover or focus the button to open after 400ms; leaving or blurring closes after 100ms. While the bubble is open, the button's aria-describedby points at it."
         },
         {
           "id": "tooltip-instant",
@@ -4091,17 +4089,17 @@
         {
           "id": "tooltip-controlled",
           "title": "Controlled",
-          "description": "open puts the host in charge. The host button opens it without a pointer, and Escape reports a close through onOpenChange so the host can apply it."
+          "description": "open puts the host in charge. The host buttons open and close it without a pointer, and hover, focus and Escape report their changes through onOpenChange so the host can apply them."
         },
         {
           "id": "tooltip-open-at-mount",
           "title": "Open at mount",
-          "description": "defaultOpen opens the uncontrollable tooltip with no gesture, which is what a documentation page needs to show a state. The panel still waits for the anchor to exist before it takes a placement."
+          "description": "defaultOpen opens the uncontrolled tooltip with no gesture, which is what a documentation page needs to show a state. The panel still waits for the anchor to exist before it takes a placement."
         },
         {
           "id": "tooltip-compound",
-          "title": "The compound parts",
-          "description": "TooltipTrigger clones the host's button and wires hover, focus and Escape itself; TooltipContent's text becomes the bubble's label. The delay is the tooltip's, and the log reports the open change it produces."
+          "title": "Reporting open changes",
+          "description": "onOpenChange reports each open change the trigger's hover and focus produce, with no delay here so the log follows the pointer."
         }
       ]
     },

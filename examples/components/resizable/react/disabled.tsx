@@ -31,7 +31,7 @@ function Example() {
           <h3>Pinned</h3>
           <span data-slot="hint">2 notes</span>
         </ResizablePanel>
-        <ResizableHandle disabled aria-label="Resize pinned" />
+        <ResizableHandle aria-label="Resize pinned" />
         <ResizablePanel minSize={15}>
           <h3>Inbox</h3>
           <span data-slot="hint">3 unread</span>

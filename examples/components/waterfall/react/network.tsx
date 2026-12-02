@@ -36,9 +36,6 @@ function Example() {
     <Waterfall
       aria-label="Network requests"
       items={requests}
-      getBarLabel={(request, { start, duration }) =>
-        `${sizes[request.value]}, starts at ${start}, takes ${duration}`
-      }
     >
       <WaterfallHeaderRow>
         <WaterfallColumnHeader>Name</WaterfallColumnHeader>

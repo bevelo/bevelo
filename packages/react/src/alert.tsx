@@ -110,5 +110,3 @@ export function Alert(props: AlertProps): ReactNode {
   );
 }
 
-export { AlertRoot, AlertClose, AlertTitle, AlertDescription, AlertIcon } from "./alert-parts";
-export type { AlertRootProps } from "./alert-parts";

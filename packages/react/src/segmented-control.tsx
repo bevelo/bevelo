@@ -3,7 +3,7 @@
  */
 import { Fragment, createContext, createElement, isValidElement, useContext, useMemo, useRef, useState } from "react";
 import type { ComponentPropsWithRef, ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref, RefObject } from "react";
-import { nodeText } from "./compound/_helpers";
+import { nodeText } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
@@ -42,10 +42,6 @@ export type SegmentedControlProps = {
   orientation?: "horizontal" | "vertical" | undefined;
   /** Accessible name of the group. */
   label?: string | undefined;
-  /** Form field name, form id, and required flag. */
-  name?: string | undefined;
-  form?: string | undefined;
-  required?: boolean | undefined;
   /** The segments, in render order. */
   items?: readonly PrimitiveSegmentedControlItem[] | undefined;
   children?: ReactNode;
@@ -119,9 +115,6 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
     disabled = false,
     orientation = "horizontal",
     label = "",
-    name: _name,
-    form: _form,
-    required: _required,
     items: itemsProp,
     children,
     onChange,
@@ -347,5 +340,3 @@ export function createSegmentedControlController(): Controller<SegmentedControlA
   return createController<SegmentedControlApi>();
 }
 
-export { SegmentedControlRoot, SegmentedControlControlItem, SegmentedControlControl } from "./segmented-control-parts";
-export type { SegmentedControlRootProps } from "./segmented-control-parts";

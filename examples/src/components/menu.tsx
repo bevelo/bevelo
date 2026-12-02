@@ -1,11 +1,8 @@
-import { useRef, useState } from "react";
-// `Menu` is the compound React API: the parts below are markers the root reads
-// into the core menu's item model. `MenuData` is the same component with an
-// items array, kept for commands that already exist as data.
+import { Fragment, useState } from "react";
+// The parts below are markers the root reads into the core menu's item model.
 import {
   Menu,
   MenuContent,
-  MenuData,
   MenuGroup,
   MenuGroupLabel,
   MenuItem,
@@ -15,8 +12,22 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "@bevelo/react";
-import { createMenuController } from "@bevelo/react/menu";
 import type { ComponentDoc } from "../types";
+
+interface Command {
+  readonly id: string;
+  readonly label: string;
+  readonly kind?: "separator";
+  readonly shortcut?: string;
+  readonly disabled?: boolean;
+}
+
+const commands: readonly Command[] = [
+  { id: "rename", label: "Rename", shortcut: "F2" },
+  { id: "duplicate", label: "Duplicate", shortcut: "Ctrl+D" },
+  { id: "separator", label: "", kind: "separator" },
+  { id: "delete", label: "Delete", disabled: true },
+];
 
 export const doc: ComponentDoc = {
   name: "menu",
@@ -39,7 +50,7 @@ export const doc: ComponentDoc = {
     "The trigger's aria-expanded and the panel read one boolean. open makes the panel controlled; defaultOpen seeds the uncontrolled state; onOpenChange reports the trigger's request and the panel's own closes (selection, Escape, outside press, Tab).",
     "closeOnSelect false keeps the panel open for checkbox and radio items. Without a checked prop the component keeps their state, and a radio item clears its siblings in the same panel or group.",
     "Submenus are separate layers, so Escape closes one level per press and an outside press closes the submenu and the panel together. Hover opens a submenu through the injected schedule prop after hoverDelay.",
-    "MenuData is the data-driven equivalent: the same behaviour with an items array and an anchor callback instead of JSX. Use it when the commands come from server output or host state rather than from markup.",
+    "Commands that come from server output or host state are mapped to MenuItem elements; the root reads the mapped array like any other children.",
   ],
   examples: [
     {
@@ -194,39 +205,35 @@ export const doc: ComponentDoc = {
     },
     {
       id: "menu-data",
-      title: "Data-driven equivalent",
+      title: "Commands from data",
       description:
-        "MenuData takes the same menu as an items array with an anchor callback. The behaviour, keyboard contract and layering are identical; only the way the host describes the commands changes.",
+        "When the commands already exist as data, the host maps them to MenuItem and MenuSeparator elements. The behaviour, keyboard contract and layering are the same as a menu written by hand.",
       render() {
-        const trigger = useRef<HTMLButtonElement>(null);
-        const [menu] = useState(createMenuController);
-        const [open, setOpen] = useState(false);
         const [log, setLog] = useState("nothing chosen yet");
         return (
           <div className="stack">
             <div className="row">
-              <button
-                ref={trigger}
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={open}
-                onClick={() => menu.toggle()}
-              >
-                Actions
-              </button>
-              <MenuData
-                controller={menu}
-                label="Actions"
-                anchor={() => trigger.current ?? undefined}
-                items={[
-                  { id: "rename", label: "Rename", shortcut: "F2" },
-                  { id: "duplicate", label: "Duplicate", shortcut: "Ctrl+D" },
-                  { id: "separator", label: "", kind: "separator" },
-                  { id: "delete", label: "Delete", disabled: true },
-                ]}
-                onSelect={(id) => setLog("chose " + id)}
-                onOpenChange={setOpen}
-              />
+              <Menu label="Actions" onAction={(value) => setLog("chose " + value)}>
+                <MenuTrigger>Actions</MenuTrigger>
+                <MenuContent>
+                  {commands.map((command) =>
+                    command.kind === "separator" ? (
+                      <Fragment key={command.id}>
+                        <MenuSeparator />
+                      </Fragment>
+                    ) : (
+                      <MenuItem
+                        key={command.id}
+                        value={command.id}
+                        shortcut={command.shortcut}
+                        disabled={command.disabled}
+                      >
+                        {command.label}
+                      </MenuItem>
+                    ),
+                  )}
+                </MenuContent>
+              </Menu>
             </div>
             <p data-log className="muted">
               {log}

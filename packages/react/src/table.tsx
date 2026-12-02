@@ -351,5 +351,3 @@ export function Table(props: TableProps): ReactElement {
 
 Table.displayName = "table";
 
-export { TableRoot, TableCaption, TableHead, TableBody } from "./table-parts";
-export type { TableRootProps } from "./table-parts";

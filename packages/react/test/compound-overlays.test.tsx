@@ -22,9 +22,9 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from "../src/compound/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "../src/compound/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../src/compound/tooltip";
+} from "../src/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "../src/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -212,17 +212,14 @@ afterEach(() => {
 });
 
 describe("barrel", () => {
-  it("exposes the compound families idiomatically and the wrappers as Data", () => {
+  it("exposes the compound families", () => {
     expect(typeof barrel.Popover).toBe("function");
     expect(typeof barrel.PopoverTrigger).toBe("function");
     expect(typeof barrel.PopoverContent).toBe("function");
-    expect(typeof barrel.PopoverData).toBe("function");
     expect(typeof barrel.Dialog).toBe("function");
     expect(typeof barrel.DialogClose).toBe("function");
-    expect(typeof barrel.DialogData).toBe("function");
     expect(typeof barrel.Tooltip).toBe("function");
     expect(typeof barrel.TooltipContent).toBe("function");
-    expect(typeof barrel.TooltipData).toBe("function");
   });
 });
 

@@ -68,22 +68,8 @@ function Example() {
 }
 
 function Week({ week }: { week: (typeof weeks)[number] }) {
-  const item = React.useRef<HTMLDivElement>(null)
-  const pressed = React.useRef(false)
-
   return (
-    <AccordionItem
-      ref={item}
-      value={week.value}
-      onOpenChange={(open, details) => {
-        pressed.current = open && details.reason === "trigger-press"
-      }}
-      onOpenChangeComplete={(open) => {
-        if (open && pressed.current) {
-          item.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
-        }
-      }}
-    >
+    <AccordionItem value={week.value}>
       <AccordionHeader>
         <AccordionTrigger>
           {week.label}

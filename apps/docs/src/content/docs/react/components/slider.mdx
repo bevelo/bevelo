@@ -39,7 +39,7 @@ A control handles presses around the track. Put a thumb on that track for each v
 - **SliderTrack** is the rail the thumbs move along. Thumbs and the indicator are placed in percentages of it with inline styles, so give it a size. It's the positioned box.
 - **SliderIndicator** fills the track up to a single thumb, or between the first and last thumb of a range.
 - **SliderThumb** is what you drag. Give each one a size.
-- **SliderValue** shows the formatted value, and a range joined with an en dash. It's optional.
+- **SliderValue** shows the value, and a range joined with an en dash. It's optional.
 
 Each thumb renders a visually hidden `<input type="range">` inside itself. That input is what takes focus, so
 screen readers on phones adjust it with their own gestures. Style focus on the thumb with `:has(:focus-visible)`.
@@ -145,42 +145,6 @@ Pass `value` and `onValueChange` to control the slider. The value keeps its shap
   caption="Move Year in steps of five, and Opacity in steps of 0.05."
 />
 
-## Large Step
-
-Arrow keys move one step. Page Up, Page Down and Shift with an arrow key move by `largeStep`, which is ten steps unless you set it. Home and End go to the bounds.
-
-<ComponentExample
-  name="slider/large-step"
-  caption="Focus Zoom and press an arrow key to move 1%, then Page Up, Page Down or Shift with an arrow key to move 25%."
-/>
-
-## Distance Between Thumbs
-
-Set `minStepsBetweenThumbs` to keep neighbouring thumbs that many steps apart. A thumb stops at its neighbour, and Home and End move it only as far as its neighbour allows.
-
-<ComponentExample
-  name="slider/min-steps"
-  caption="Move either end of Opening hours. The thumbs stay at least four hours apart."
-/>
-
-## Format and Locale
-
-`format` takes `Intl.NumberFormat` options, like `{ style: "currency", currency: "USD" }` or `{ style: "percent" }`, or a function of the value. It sets what `SliderValue` shows and what screen readers announce for each thumb, while the value stays a plain number. `locale` sets separators, digits and symbol placement. Without it, the slider uses the page's `lang`, or the browser's language, once the page is interactive. Server markup uses English until then, so it never disagrees with the client.
-
-<ComponentExample
-  name="slider/format"
-  caption="Adjust Budget, Opacity, Weight, Duration and Preis to compare currency, a percentage, a unit, a custom function and German formatting."
-/>
-
-## Saving on Commit
-
-`onValueChange` runs on every step of a drag. `onValueCommit` runs once, when the interaction that changed the value ends: the pointer lifts, the key comes up, or a screen reader adjusts it. Use the commit callback to save once per interaction. A press that doesn't change the value commits nothing.
-
-<ComponentExample
-  name="slider/commit"
-  caption="Drag Brightness and release it, or press an arrow key. The console logs the value once, when you let go."
-/>
-
 ## Controller
 
 A controller, from `createSliderController()`, moves the slider from anywhere with `setValue()`, reads it with `getValue()` and focuses a thumb with `focus()`. Values set through it are clamped, snapped to the step and sorted, and reported with the `imperative` reason.
@@ -197,8 +161,6 @@ A hidden input beside the slider is what the form sees. It takes the slider's `n
 - **Submit:** a single thumb submits its number under `name`, like `40`. A range submits `"start/end"`, like `200/800`. Without a name, it submits nothing.
 - **Reset:** a form reset returns it to `defaultValue`, with the `reset` reason.
 - **Join a form from elsewhere:** set `form` to the id of a form.
-
-`required` adds `data-required`. A slider always has a value, so it never blocks a form.
 
 <ComponentExample
   name="slider/form"
@@ -295,5 +257,5 @@ Focus a thumb to use these keys. Tab moves through the thumbs in order.
 | ------------------------------------------ | --------------------------------------------------------------------- |
 | ArrowRight or ArrowUp                      | One `step` up. In right to left, ArrowRight moves down.               |
 | ArrowLeft or ArrowDown                     | One `step` down. In right to left, ArrowLeft moves up.                |
-| Page Up, Page Down, or Shift with an arrow | By `largeStep`, ten steps by default.                                 |
+| Page Up, Page Down, or Shift with an arrow | Ten steps.                                                            |
 | Home or End                                | To the minimum or maximum, or as far as a neighbouring thumb lets it. |

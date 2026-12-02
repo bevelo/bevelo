@@ -83,9 +83,6 @@ function Example() {
         aria-label="Photo"
         src={photo}
         aspectRatio={ratios.find((item) => item.value === ratio)?.ratio}
-        minWidth={64}
-        minHeight={64}
-        crop={crop}
         onCropChange={setCrop}
       >
         <ImageCropperViewport>

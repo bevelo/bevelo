@@ -28,12 +28,12 @@ import {
   MenuSubContent,
   MenuSubTrigger,
   MenuTrigger,
-} from "../src/compound/menu";
-import type { MenuProps, MenuSubTriggerProps } from "../src/compound/menu";
+} from "../src/menu";
+import type { MenuProps, MenuSubTriggerProps } from "../src/menu";
 import type { Schedule } from "@bevelo/core";
 import { ButtonGroup } from "../src/button-group";
-import { Popover, PopoverContent, PopoverTrigger } from "../src/compound/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../src/compound/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "../src/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip";
 import type { PartElementProps, PrimitiveState } from "../src/primitive";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

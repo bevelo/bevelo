@@ -65,7 +65,6 @@ import {
   Listbox,
   Menu,
   MenuContent,
-  MenuData,
   MenuGroup,
   MenuItem,
   MenuSeparator,
@@ -82,7 +81,6 @@ import {
   PasswordInput,
   Popover,
   PopoverContent,
-  PopoverData,
   PopoverTrigger,
   Progress,
   Rating,
@@ -90,6 +88,7 @@ import {
   ScrollArea,
   SegmentedControl,
   createInputController,
+  createMenuController,
   createScrollAreaController,
   createVirtualListController,
   Select,
@@ -110,7 +109,6 @@ import {
   VirtualList,
   toChildren,
 } from "@bevelo/react";
-import type { MenuDataProps } from "@bevelo/react";
 // This app declares its dependencies on the adapters, not on the primitive
 // packages, so the demos reach the primitives the way the kit does internally:
 // through their source modules, the same relative-import seam the docs site uses
@@ -850,37 +848,46 @@ const editorBar = [
   { value: "view", label: "View" },
 ];
 
-/** The items a menu holds: the data-driven menu and its own item shape. */
-type MenuItems = NonNullable<MenuDataProps["items"]>;
-
 /** What File and Edit hold; the View menu is built from the toggles instead. */
-function editorCommands(menu: string): MenuItems {
+function editorCommands(menu: string): ReactNode {
   if (menu === "edit") {
-    return [
-      { id: "undo", label: "Undo", shortcut: "mod+z" },
-      { id: "redo", label: "Redo", shortcut: "mod+shift+z" },
-      { id: "edit-sep", label: "", kind: "separator" },
-      { id: "find", label: "Find in project", shortcut: "mod+shift+f" },
-    ];
+    return (
+      <>
+        <MenuItem value="undo" shortcut="mod+z">
+          Undo
+        </MenuItem>
+        <MenuItem value="redo" shortcut="mod+shift+z">
+          Redo
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem value="find" shortcut="mod+shift+f">
+          Find in project
+        </MenuItem>
+      </>
+    );
   }
   if (menu === "file") {
-    return [
-      { id: "new-file", label: "New file", shortcut: "mod+n" },
-      {
-        id: "open",
-        label: "Open recent",
-        kind: "submenu",
-        children: [
-          { id: "recent-route", label: "api/projects.ts" },
-          { id: "recent-layout", label: "web/layout.tsx" },
-          { id: "recent-infra", label: "infra/main.tf" },
-        ],
-      },
-      { id: "file-sep", label: "", kind: "separator" },
-      { id: "save", label: "Save", shortcut: "mod+s" },
-    ];
+    return (
+      <>
+        <MenuItem value="new-file" shortcut="mod+n">
+          New file
+        </MenuItem>
+        <MenuSub>
+          <MenuSubTrigger value="open">Open recent</MenuSubTrigger>
+          <MenuSubContent>
+            <MenuItem value="recent-route">api/projects.ts</MenuItem>
+            <MenuItem value="recent-layout">web/layout.tsx</MenuItem>
+            <MenuItem value="recent-infra">infra/main.tf</MenuItem>
+          </MenuSubContent>
+        </MenuSub>
+        <MenuSeparator />
+        <MenuItem value="save" shortcut="mod+s">
+          Save
+        </MenuItem>
+      </>
+    );
   }
-  return [];
+  return null;
 }
 
 /** What each command reports when it runs. */
@@ -902,30 +909,33 @@ function Editor() {
   const [numbers, setNumbers] = useState(true);
   const [density, setDensity] = useState("comfortable");
   const [last, setLast] = useState("nothing run yet");
+  const [menu] = useState(() => createMenuController());
   const bar = useRef<HTMLDivElement | null>(null);
 
   // The View menu's checkboxes are controlled: the sheet behind the menu is the
   // state, so the menu cannot show a tick the page does not have.
-  const viewItems = (): MenuItems => [
-    { id: "minimap", label: "Minimap", kind: "checkbox", checked: minimap },
-    { id: "wrap", label: "Word wrap", kind: "checkbox", checked: wrap },
-    { id: "numbers", label: "Line numbers", kind: "checkbox", checked: numbers },
-    { id: "view-sep", label: "", kind: "separator" },
-    {
-      id: "density",
-      label: "Density",
-      kind: "group",
-      children: [
-        { id: "compact", label: "Compact", kind: "radio", checked: density === "compact" },
-        {
-          id: "comfortable",
-          label: "Comfortable",
-          kind: "radio",
-          checked: density === "comfortable",
-        },
-      ],
-    },
-  ];
+  const viewItems = (): ReactNode => (
+    <>
+      <MenuItem value="minimap" kind="checkbox" checked={minimap}>
+        Minimap
+      </MenuItem>
+      <MenuItem value="wrap" kind="checkbox" checked={wrap}>
+        Word wrap
+      </MenuItem>
+      <MenuItem value="numbers" kind="checkbox" checked={numbers}>
+        Line numbers
+      </MenuItem>
+      <MenuSeparator />
+      <MenuGroup label="Density">
+        <MenuItem value="compact" kind="radio" checked={density === "compact"}>
+          Compact
+        </MenuItem>
+        <MenuItem value="comfortable" kind="radio" checked={density === "comfortable"}>
+          Comfortable
+        </MenuItem>
+      </MenuGroup>
+    </>
+  );
 
   const run = (id: string): void => {
     if (id === "minimap") {
@@ -962,30 +972,34 @@ function Editor() {
           label="Editor"
           items={editorBar}
           expanded={openMenu}
-          onMenuOpen={(value) =>
-            setOpenMenu((current) => (current === value ? "" : value))
-          }
+          onMenuOpen={(value) => {
+            const next = openMenu === value ? "" : value;
+            setOpenMenu(next);
+            // The bar renders the triggers, so the panel opens anchored to the
+            // button the bar reported.
+            const anchor = bar.current?.querySelector<HTMLElement>(
+              '[role="menuitem"][data-value="' + next + '"]',
+            );
+            if (next !== "" && anchor) {
+              menu.open({ anchor });
+            }
+          }}
           onMenuClose={() => setOpenMenu("")}
         />
       </div>
-      <MenuData
+      <Menu
+        controller={menu}
         open={openMenu !== ""}
         label={menuLabel}
-        items={items}
-        // The bar renders the triggers, so the panel is anchored to the button
-        // the bar reported; read again on every open, as menu's contract says.
-        anchor={() =>
-          bar.current?.querySelector<HTMLElement>(
-            '[role="menuitem"][data-value="' + openMenu + '"]',
-          ) ?? undefined
-        }
-        onSelect={run}
+        onAction={run}
         onOpenChange={(open) => {
           if (!open) {
             setOpenMenu("");
           }
         }}
-      />
+      >
+        <MenuContent>{items}</MenuContent>
+      </Menu>
       <div
         className="ed-sheet"
         data-numbers={numbers ? "true" : "false"}
@@ -1110,29 +1124,26 @@ const fileSeed: readonly TreeItem[] = [
 ];
 
 /** The menu's commands, with the glyph that stands in for an icon. */
-const fileActions: MenuItems = [
-  {
-    id: "open",
-    label: "Open",
-    icon: [{ tag: "span", attrs: { class: "ft-icon", "aria-hidden": "true" }, children: ["\u2192"] }],
-  },
-  {
-    id: "copy",
-    label: "Copy path",
-    icon: [{ tag: "span", attrs: { class: "ft-icon", "aria-hidden": "true" }, children: ["\u29c9"] }],
-  },
-  {
-    id: "duplicate",
-    label: "Duplicate",
-    icon: [{ tag: "span", attrs: { class: "ft-icon", "aria-hidden": "true" }, children: ["\u29c9"] }],
-  },
-  { id: "file-sep", label: "", kind: "separator" },
-  {
-    id: "trash",
-    label: "Move to trash",
-    icon: [{ tag: "span", attrs: { class: "ft-icon", "aria-hidden": "true" }, children: ["\u00d7"] }],
-  },
-];
+const fileActions: ReactNode = (
+  <>
+    <MenuItem value="open" icon={<span className="ft-icon" aria-hidden="true">{"\u2192"}</span>}>
+      Open
+    </MenuItem>
+    <MenuItem value="copy" icon={<span className="ft-icon" aria-hidden="true">{"\u29c9"}</span>}>
+      Copy path
+    </MenuItem>
+    <MenuItem
+      value="duplicate"
+      icon={<span className="ft-icon" aria-hidden="true">{"\u29c9"}</span>}
+    >
+      Duplicate
+    </MenuItem>
+    <MenuSeparator />
+    <MenuItem value="trash" icon={<span className="ft-icon" aria-hidden="true">{"\u00d7"}</span>}>
+      Move to trash
+    </MenuItem>
+  </>
+);
 
 /** Rewrites the list that holds one id, leaving every other branch alone. */
 function editLeaves(
@@ -1180,7 +1191,7 @@ function FileTree() {
   const [selected, setSelected] = useState("dockerfile");
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [note, setNote] = useState("Right-click a file");
-  const anchor = useRef<HTMLElement | null>(null);
+  const [menu] = useState(() => createMenuController());
   const root = useRef<HTMLDivElement | null>(null);
 
   /** Opens the menu on the row under the pointer, or under focus for a key. */
@@ -1193,9 +1204,9 @@ function FileTree() {
     if (id === undefined) {
       return false;
     }
-    anchor.current = row;
     setSelected(id);
     setMenuFor(id);
+    menu.open({ anchor: row });
     return true;
   };
 
@@ -1263,12 +1274,11 @@ function FileTree() {
         selected={selected}
         onSelect={setSelected}
       />
-      <MenuData
+      <Menu
+        controller={menu}
         open={menuFor !== null}
         label={menuFor === null ? "File" : treeLabel(files, menuFor)}
-        items={fileActions}
-        anchor={() => anchor.current ?? undefined}
-        onSelect={(action) => {
+        onAction={(action) => {
           if (menuFor !== null) {
             act(action, menuFor);
           }
@@ -1278,7 +1288,9 @@ function FileTree() {
             setMenuFor(null);
           }
         }}
-      />
+      >
+        <MenuContent>{fileActions}</MenuContent>
+      </Menu>
       <output className="ft-note">{note}</output>
     </div>
   );
@@ -4399,7 +4411,7 @@ const overlays: readonly Tile[] = [
     blurb: "A context menu that knows the file.",
     family: "overlays",
     tone: "paper",
-    uses: ["Tree", "MenuData"],
+    uses: ["Tree", "Menu"],
     Demo: FileTree,
   },
   {
@@ -4409,7 +4421,7 @@ const overlays: readonly Tile[] = [
     family: "overlays",
     size: "wide",
     tone: "paper",
-    uses: ["Menubar", "MenuData"],
+    uses: ["Menubar", "Menu"],
     Demo: Editor,
   },
   {
@@ -5644,41 +5656,41 @@ function ClubNote() {
           }
         }}
       />
-      <PopoverData
+      <Popover
         open={open && candidates.length > 0}
-        anchor={() => area.current ?? undefined}
         placement="bottom-start"
         offset={6}
-        label="Mention a reader"
         onOpenChange={(next) => {
           if (!next) {
             setOpen(false);
           }
         }}
       >
-        <div className="clb-menu">
-          {candidates.map((reader, index) => (
-            <button
-              key={reader.id}
-              type="button"
-              className="clb-option"
-              data-reader={reader.id}
-              data-active={index === active ? "true" : undefined}
-              onMouseDown={(event) => {
-                event.preventDefault();
-              }}
-              onClick={() => {
-                pick(reader);
-              }}
-            >
-              <span className="clb-initials" data-hue={String(reader.hue)} aria-hidden="true">
-                {initialsOf(reader.name)}
-              </span>
-              {reader.name}
-            </button>
-          ))}
-        </div>
-      </PopoverData>
+        <PopoverContent label="Mention a reader" anchor={() => area.current}>
+          <div className="clb-menu">
+            {candidates.map((reader, index) => (
+              <button
+                key={reader.id}
+                type="button"
+                className="clb-option"
+                data-reader={reader.id}
+                data-active={index === active ? "true" : undefined}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                }}
+                onClick={() => {
+                  pick(reader);
+                }}
+              >
+                <span className="clb-initials" data-hue={String(reader.hue)} aria-hidden="true">
+                  {initialsOf(reader.name)}
+                </span>
+                {reader.name}
+              </button>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
       <p className="tile-note" data-log>
         {note}
       </p>
@@ -5889,7 +5901,7 @@ const collections: readonly Tile[] = [
     blurb: "Type @ to mention a reader.",
     family: "collections",
     tone: "paper",
-    uses: ["PopoverData", "Avatar"],
+    uses: ["Popover", "Avatar"],
     Demo: ClubNote,
   },
 ];

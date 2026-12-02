@@ -3,21 +3,22 @@
  */
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import type { SortableItem } from "@bevelo/core";
+import type { SortableItem as SortableItemData } from "@bevelo/core";
 import type { RenderProp } from "./primitive";
 import {
-  SortableStrictRoot,
-  SortableStrictInstructions,
-  SortableStrictAnnouncer,
-  SortableStrictItem,
-} from "./sortable-strict";
+  SortableRoot,
+  SortableInstructions,
+  SortableAnnouncer,
+  SortableItem,
+} from "./sortable-root";
 
-// `Sortable` is the production surface, a facade over the strict composition:
-// the flat props (`items` with labels, `onReorder`, the render escape hatch)
-// map onto `SortableStrictRoot` plus one `SortableStrictItem` per row. The
-// strict primitive owns the machine, the sensors, the measured keyboard step
-// and the ARIA wiring; the adapter binding owns every DOM effect; React owns
-// every element. The markup is unchanged:
+// The one sortable entry point. `Sortable` is the whole list in one component,
+// a facade over the composition parts this module also exports (`SortableRoot`,
+// `SortableItem`, ... and the multi-container `SortableBoard*` parts): the flat
+// props (`items` with labels, `onReorder`, the render escape hatch) map onto
+// `SortableRoot` plus one `SortableItem` per row. The primitive owns the
+// machine, the sensors, the measured keyboard step and the ARIA wiring; the
+// adapter binding owns every DOM effect; React owns every element. The markup:
 //
 //   div[role=list][aria-describedby] > div[data-part=instructions] + div[role=listitem][data-id]...
 //
@@ -25,17 +26,6 @@ import {
 // drag only shows a prospective order by transform, and `onReorder` tells the
 // host what to render next. A host that ignores it gets its rows back when the
 // patience budget expires.
-//
-// `scheduler` is accepted for source compatibility and no longer read: the gap
-// motion is a declarative CSS transition now, so there is no frame loop left to
-// drive.
-
-/** A frame source, structurally the motion package's `Scheduler`. */
-type SortableScheduler = {
-  now(): number;
-  request(callback: (now: number) => void): number;
-  cancel(handle: number): void;
-};
 
 /** The root part's state, as a render function sees it. */
 interface SortablePartState {
@@ -50,12 +40,12 @@ interface SortablePartState {
 /**
  * Props for `Sortable`.
  *
- * The strict root's options plus the host's own element props. `render` replaces
+ * The root's options plus the host's own element props. `render` replaces
  * the root element while the component keeps its behaviour.
  */
 export type SortableProps = {
   /** The rows, in the order to render them; the host owns this order. */
-  items?: readonly SortableItem[];
+  items?: readonly SortableItemData[];
   /** Called once per drag with the id order the drag settled on. */
   onReorder?: (ids: string[]) => void;
   /** The axis the list runs along. */
@@ -73,8 +63,6 @@ export type SortableProps = {
   animateGaps?: boolean;
   /** How long a gap closing takes, in milliseconds. 0 means instant. */
   gapDurationMs?: number;
-  /** Accepted for compatibility; the motion is declarative and no frame source is read. */
-  scheduler?: SortableScheduler;
   /** Overrides the platform's reduced-motion answer. */
   reducedMotion?: boolean;
   className?: string;
@@ -87,7 +75,7 @@ export type SortableProps = {
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
-/** The strict root's render prop is loosely typed; the facade keeps the legacy shape. */
+/** The root's render prop is loosely typed; the facade narrows it. */
 type PartElementPropsShim = Record<string, unknown> & {
   children?: ReactNode;
   ref?: Ref<HTMLElement>;
@@ -99,7 +87,7 @@ type PartElementPropsShim = Record<string, unknown> & {
  */
 export function Sortable(props: SortableProps): ReactNode {
   const { items, onReorder, orientation, activationDistance, disabled, label, id,
-    keyboardInstructions, animateGaps, gapDurationMs, scheduler: _scheduler, reducedMotion,
+    keyboardInstructions, animateGaps, gapDurationMs, reducedMotion,
     className, style, render, ref, ...element } = props;
 
   const rows = items ?? [];
@@ -108,15 +96,15 @@ export function Sortable(props: SortableProps): ReactNode {
   const content = createElement(
     Fragment,
     null,
-    createElement(SortableStrictInstructions, null),
-    createElement(SortableStrictAnnouncer, null),
+    createElement(SortableInstructions, null),
+    createElement(SortableAnnouncer, null),
     rows.map((item, index) =>
-      createElement(SortableStrictItem, { key: item.id, index }, item.label),
+      createElement(SortableItem, { key: item.id, index }, item.label),
     ),
   );
 
   return createElement(
-    SortableStrictRoot,
+    SortableRoot,
     {
       items: ids,
       ...(onReorder === undefined ? {} : { onSortChange: onReorder }),
@@ -132,7 +120,7 @@ export function Sortable(props: SortableProps): ReactNode {
       ...element,
       ...(className === undefined ? {} : { className }),
       ...(style === undefined ? {} : { style }),
-      // The facade's render contract is narrower than the strict root's loose
+      // The facade's render contract is narrower than the root's loose
       // one; the part props and state the host sees are unchanged.
       ...(render === undefined ? {} : { render: render as never }),
       ...(ref === undefined ? {} : { ref }),
@@ -143,5 +131,37 @@ export function Sortable(props: SortableProps): ReactNode {
 
 Sortable.displayName = "sortable";
 
-export { SortableRoot, SortableInstructions } from "./sortable-parts";
-export type { SortableRootProps } from "./sortable-parts";
+export {
+  SortableAnnouncer,
+  SortableHandle,
+  SortableInstructions,
+  SortableItem,
+  SortableRoot,
+  useSortableHandle,
+} from "./sortable-root";
+export type {
+  SortableAnnouncerProps,
+  SortableHandleProps,
+  SortableInstructionsProps,
+  SortableItemProps,
+  SortableRootProps,
+} from "./sortable-root";
+export {
+  SortableBoardAnnouncer,
+  SortableBoardContainer,
+  SortableBoardEmpty,
+  SortableBoardHandle,
+  SortableBoardInstructions,
+  SortableBoardItem,
+  SortableBoardRoot,
+} from "./sortable-board";
+export type {
+  SortableBoardAnnouncerProps,
+  SortableBoardContainerProps,
+  SortableBoardEmptyProps,
+  SortableBoardHandleProps,
+  SortableBoardInstructionsProps,
+  SortableBoardItemProps,
+  SortableBoardRootProps,
+} from "./sortable-board";
+

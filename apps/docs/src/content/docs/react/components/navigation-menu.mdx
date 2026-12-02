@@ -38,7 +38,7 @@ NavigationMenu
 
 Give the navigation an `aria-label`. Each item holds a trigger and its panel, or a plain link. This follows the [disclosure navigation pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/): buttons show groups of ordinary links. Use a [Menu](./menu) for actions instead.
 
-The viewport holds the open panel and follows its size and position. Size it with `--viewport-width` and `--viewport-height` and clip its overflow when you use one; [Contents in the Viewport](#contents-in-the-viewport) explains the geometry. You can also [leave the viewport out](#without-a-viewport) and position each panel separately.
+The viewport holds the open panel and follows its size and position. Size it with `--viewport-width` and `--viewport-height` and clip its overflow when you use one; [Contents in the Viewport](#contents-in-the-viewport) explains the geometry.
 
 ## Usage
 
@@ -122,15 +122,6 @@ Put a link's icon in a `NavigationMenuLinkIcon`, before its text, like the With 
   caption="Use Up and Down between the sidebar items, then open a panel beside its trigger."
 />
 
-## Click Only
-
-Resting the pointer on a trigger opens its panel. With `openOnHover` set to false, the menu opens on click only: pressing a trigger opens and closes its panel, and moving the pointer does nothing. Keyboard and touch work the same either way.
-
-<ComponentExample
-  name="navigation-menu/click-only"
-  caption="Click a trigger to open it. Moving the pointer between triggers does not open another panel."
-/>
-
 ## Nested
 
 A navigation menu inside another menu's content is a submenu. It renders a plain element instead of a second `<nav>` landmark, gets `data-nested`, and closes with its parent when the parent moves on to another item. Without a viewport of its own, its panels open beside its triggers. Pressing a link in it closes every menu.
@@ -143,8 +134,6 @@ A navigation menu inside another menu's content is a submenu. It renders a plain
 ## Animation
 
 The viewport and contents get `data-starting-style` for their first frame and `data-ending-style` while they animate out, and stay mounted until their animation finishes. Contents also get `data-motion` while another item takes over: `from-end` or `from-start` on the one coming in, and `to-start` or `to-end` on the one giving way. Order is logical, so in right-to-left layouts the end is on the left. The viewport can transition `width`, `height`, `left` and `top` as it follows the open item.
-
-`onOpenChangeComplete` runs once the menu has finished opening or closing, after any animation, with the new open state. Switching between items doesn't count.
 
 <ComponentExample
   name="navigation-menu/animation"
@@ -198,9 +187,7 @@ Give it `followHover` and it follows the top-level trigger or link under the poi
 
 ## Viewport Placement
 
-The viewport opens below the open trigger, lined up with its start, or beside it in a vertical menu. `side` and `align` change that, `sideOffset` is the gap (4 pixels by default), `alignOffset` shifts it along the trigger, and `collisionPadding` is the space kept from the window's edges. It flips and shifts to stay on screen.
-
-`anchor` positions it against something else: an element, a CSS selector, a point like `{ x, y }`, or anything with `getBoundingClientRect()`. Anchoring to the whole bar gives one dropdown that stays put while its contents change.
+The viewport opens below the open trigger, lined up with its start, or beside it in a vertical menu. `side` and `align` change that, `sideOffset` is the gap (8 pixels by default), `alignOffset` shifts it along the trigger, and `collisionPadding` is the space kept from the window's edges. It flips and shifts to stay on screen.
 
 ```tsx
 <NavigationMenuViewport
@@ -208,25 +195,7 @@ The viewport opens below the open trigger, lined up with its start, or beside it
   align="center"
   sideOffset={8}
   collisionPadding={16}
-  anchor="#site-header"
 />
-```
-
-## Without a Viewport
-
-Leave the viewport out and each content is its own popup, placed against its trigger. Contents then take the same placement props as the viewport: `side`, `align`, `sideOffset`, `alignOffset`, `collisionPadding` and `anchor`. Style each content as a popup rather than positioning it inside one.
-
-```tsx
-<NavigationMenu aria-label="Main">
-  <NavigationMenuList>
-    <NavigationMenuItem value="guides">
-      <NavigationMenuTrigger>Guides</NavigationMenuTrigger>
-      <NavigationMenuContent side="bottom" align="start" sideOffset={8}>
-        ...
-      </NavigationMenuContent>
-    </NavigationMenuItem>
-  </NavigationMenuList>
-</NavigationMenu>
 ```
 
 ## Controlled
@@ -254,16 +223,6 @@ const [menu] = React.useState(() => createNavigationMenuController())
 <NavigationMenu aria-label="Main" controller={menu}>
   ...
 </NavigationMenu>
-```
-
-## Keep Mounted
-
-Closed contents leave the page by default. `keepMounted` keeps them in it, hidden, so the server's HTML and crawlers have every link. `hiddenUntilFound` also lets find in page reach them: closed content gets `hidden="until-found"`, and a match opens its item with the `find-in-page` reason. It implies `keepMounted`.
-
-Closed content stays in its item, with its own classes, and moves into the viewport when it opens. Put padding on an element inside it rather than on the content, so the hidden box has no size where it sits.
-
-```tsx
-<NavigationMenuContent hiddenUntilFound>...</NavigationMenuContent>
 ```
 
 ## Close on Select

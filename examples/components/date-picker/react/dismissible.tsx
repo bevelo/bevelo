@@ -20,19 +20,12 @@ import * as React from "react"
 
 function Example() {
   const [value, setValue] = React.useState<DatePickerValue>(null)
-  const [asking, setAsking] = React.useState(false)
   return (
     <DatePicker
       mode="range"
-      defaultMonth="2026-10"
       value={value}
-      onValueChange={(next) => {
-        setValue(next)
-        setAsking(false)
-      }}
-      onOpenChange={(open) => open && setAsking(false)}
+      onValueChange={(next) => setValue(next)}
       dismissible={value !== null}
-      onDismissAttempt={() => setAsking(true)}
     >
       <div data-slot="row">
         <DatePickerInput aria-label="Check in" placeholder="Check in" />
@@ -60,11 +53,7 @@ function Example() {
             {(cell) => <CalendarDay value={cell.date} />}
           </CalendarWeeks>
         </CalendarGrid>
-        {asking && (
-          <p data-slot="hint" role="alert">
-            Pick a check-out date to finish your stay.
-          </p>
-        )}
+        <p data-slot="hint">Pick a check-out date to finish your stay.</p>
       </DatePickerContent>
     </DatePicker>
   )

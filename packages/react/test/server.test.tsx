@@ -26,7 +26,7 @@ describe("server rendering", () => {
   });
 
   it("server-renders a component whose root is portalled", { timeout: 20_000 }, async () => {
-    const { Dialog } = await import("../src/dialog");
+    const { Dialog } = await import("../src/dialog-surface");
     const markup = renderToString(
       createElement(Dialog, {
         id: "signin",

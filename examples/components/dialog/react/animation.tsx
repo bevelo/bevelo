@@ -14,14 +14,10 @@ import { useLog } from "../../../shared/react/log"
 function Example() {
   const log = useLog()
   return (
-    <Dialog
-      onOpenChangeComplete={(open) =>
-        log(open ? "Finished opening" : "Finished closing")
-      }
-    >
+    <Dialog onOpenChange={(open) => log(open ? "Opening" : "Closing")}>
       <DialogTrigger>Slide In</DialogTrigger>
       <DialogBackdrop />
-      <DialogContent keepMounted>
+      <DialogContent>
         <div data-slot="stack">
           <DialogTitle>Slide and fade</DialogTitle>
           <DialogDescription>

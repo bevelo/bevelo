@@ -51,8 +51,6 @@ export type ButtonProps = {
   variant?: "primary" | "secondary" | "tertiary" | "ghost" | "text";
   /** Text when the host passes no children. */
   label?: string;
-  /** Accessible announcement string spoken while an async press is pending. */
-  pendingAnnouncement?: string;
   children?: ReactNode | readonly Child[];
   onClick?: ButtonPressHandler;
   onPress?: ButtonPressHandler;
@@ -61,7 +59,7 @@ export type ButtonProps = {
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** The live element. A ref that names the instance no longer fits a host-owned node. */
-  ref?: Ref<HTMLButtonElement> | { current: unknown } | null;
+  ref?: Ref<HTMLButtonElement> | undefined;
 };
 
 /**
@@ -77,7 +75,6 @@ export type ButtonProps = {
 export function Button(props: ButtonProps): ReactElement {
   const {
     label = "",
-    pendingAnnouncement: _pendingAnnouncement,
     disabled = false,
     focusableWhenDisabled,
     type,
@@ -168,7 +165,6 @@ Button.displayName = "button";
 export function InlineButton(props: ButtonProps): ReactNode {
   const {
     label = "",
-    pendingAnnouncement: _pendingAnnouncement,
     disabled = false,
     focusableWhenDisabled,
     type,

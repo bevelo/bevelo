@@ -12,7 +12,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PRESENCE_TIMEOUT } from "@bevelo/core";
 import { AlertDialog } from "../src/alert-dialog";
-import { Dialog } from "../src/dialog";
+import { Dialog } from "../src/dialog-surface";
 import {
   DialogDescription as DialogRootDescription,
   DialogRoot,
@@ -555,7 +555,7 @@ describe("composition parts", () => {
 describe("compound dialog over the migrated wrapper", () => {
   it("opens from the host's trigger and reads its parts into the panel", async () => {
     const { Dialog: Compound, DialogContent, DialogTrigger } = await import(
-      "../src/compound/dialog"
+      "../src/dialog"
     );
     const view = render(
       <Compound>
@@ -587,7 +587,7 @@ describe("compound dialog over the migrated wrapper", () => {
       DialogDescription,
       DialogTitle,
       DialogTrigger,
-    } = await import("../src/compound/dialog");
+    } = await import("../src/dialog");
     const view = render(
       <Compound defaultOpen>
         <DialogTrigger>
@@ -612,7 +612,7 @@ describe("compound dialog over the migrated wrapper", () => {
 
   it("closes from a DialogClose with the close-press reason", async () => {
     const { Dialog: Compound, DialogClose, DialogContent, DialogTrigger } = await import(
-      "../src/compound/dialog"
+      "../src/dialog"
     );
     const onOpenChange = vi.fn();
     const view = render(

@@ -146,7 +146,7 @@ The open trigger reports `aria-disabled="true"` because pressing it leaves its p
 
 Use `value` and `onValueChange` to own the open items. [State and Events](../state-and-events) covers the shared pattern.
 
-An item can refuse a change: call `details.cancel()` in its `onOpenChange` callback. Item callbacks run before the accordion's `onValueChange`, including the item that would close when another opens. Canceling any one of them cancels the whole change. `onValueChange` also gets the [reason](#reasons) for the change.
+To refuse a change, leave your state as it is in `onValueChange`.
 
 <ComponentExample
   name="accordion/controlled"
@@ -162,14 +162,7 @@ A closed panel normally unmounts. Add `keepMounted` to one panel or the whole ac
   caption="Write a message, switch to Formatting, then return to Reply to this thread. Your draft is still there."
 />
 
-## Find in Page
-
-Add `hiddenUntilFound` to keep closed panels available to the browser's Find command. A match opens the item immediately, without an animation, with the [reason](#reasons) `find-in-page`.
-
-<ComponentExample
-  name="accordion/find-in-page"
-  caption="Use your browser’s Find command to search for “pineapple”. The closed “Which fruit do you stock?” panel opens to reveal the match."
-/>
+## Deep Links
 
 <span id="deep-links" />
 
@@ -180,7 +173,7 @@ A link to an element inside a closed panel can reveal it too. Give the target an
   caption="Press Jump to the refund timeline. The closed Refunds panel opens and the browser moves to the linked paragraph."
 />
 
-With `hiddenUntilFound`, React's server render writes `hidden=""`, so closed panels become findable after hydration. Vue and Svelte render `hidden="until-found"` from the start. For an initial URL hash, [open the item explicitly](#url-hash).
+For an initial URL hash, [open the item explicitly](#url-hash).
 
 ## Animation
 
@@ -206,7 +199,7 @@ Each part has a `data-slot`, such as `accordion-panel`. The panel exposes its me
 
 </StyleTabs>
 
-The panel stays mounted until its exit animation finishes. An item's `onOpenChangeComplete` runs afterward with the open state. A panel that starts open appears right away, with no animation and no completion callback.
+The panel stays mounted until its exit animation finishes. A panel that starts open appears right away, with no animation.
 
 <ComponentExample
   name="accordion/animation"
@@ -219,7 +212,7 @@ With `multiple`, a controller's `openAll()` opens every enabled item. `closeAll(
 
 <ComponentExample
   name="accordion/expand-all"
-  caption="Press Expand all or Collapse all. Open an individual week near the bottom to scroll it into view after its panel opens."
+  caption="Press Expand all or Collapse all to open or close every week at once."
 />
 
 ## Nested
@@ -274,12 +267,6 @@ function saveOpenItems(value: string[]) {
 ```
 
 Call this from `onValueChange` after updating your state. If your app already has a router, use its navigation API instead.
-
-## Scroll into View
-
-<span id="scroll-an-item-into-view" />
-
-Scroll after `onOpenChangeComplete`, when the panel has its full height. Scrolling in `onOpenChange` would measure it before it opens. The [Expand All example](#expand-all) shows the full setup and scrolls only when someone opens a single item.
 
 ## Custom Rendering
 

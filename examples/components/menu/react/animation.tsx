@@ -17,14 +17,9 @@ function Example() {
   const log = useLog()
 
   return (
-    <Menu
-      onOpenChange={(open) => log(open ? "Opening" : "Closing")}
-      onOpenChangeComplete={(open) =>
-        log(open ? "Finished opening" : "Finished closing")
-      }
-    >
+    <Menu onOpenChange={(open) => log(open ? "Opening" : "Closing")}>
       <MenuTrigger>Animated</MenuTrigger>
-      <MenuContent keepMounted>
+      <MenuContent>
         <MenuItem>Back</MenuItem>
         <MenuItem>Forward</MenuItem>
         <MenuItem>Reload</MenuItem>

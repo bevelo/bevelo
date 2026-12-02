@@ -48,13 +48,9 @@ export function Example() {
           setOpen(next)
           log(`${next ? "opened" : "closed"}`)
         }}
-        onOpenChangeComplete={(next) =>
-          log(`${next ? "opened" : "closed"} and settled`)
-        }
         onHighlight={(highlighted) =>
           highlighted && log(`highlighted ${highlighted}`)
         }
-        debug
       >
         <AutocompleteLabel>Fruit (12 characters at most)</AutocompleteLabel>
         <AutocompleteInput />

@@ -293,5 +293,3 @@ export function TreeGrid(props: TreeGridProps): ReactElement {
 
 TreeGrid.displayName = "tree-grid";
 
-export { TreeGridRoot, TreeGridCaption, TreeGridHead, TreeGridBody } from "./tree-grid-parts";
-export type { TreeGridRootProps } from "./tree-grid-parts";

@@ -8,7 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@bevelo/react/select"
-import { Toolbar, ToolbarButton } from "@bevelo/react/toolbar"
+import { Toolbar } from "@bevelo/react/toolbar";
+import { ToolbarButton } from "@bevelo/react/toolbar/parts";
 import {
   CheckIcon,
   ChevronsUpDownIcon,

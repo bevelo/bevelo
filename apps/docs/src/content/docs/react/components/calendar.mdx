@@ -224,15 +224,6 @@ A range cannot include an unavailable date unless `allowUnavailable` is set. Tha
   caption="In October 2026, choose October 15 then October 20. This example accepts 3–8 days and allows the range to span the unavailable weekend."
 />
 
-## Range in Progress
-
-The root's state has `anchor`, the start while an end is being picked, and `focused`, the date with the Tab stop. `onAnchorChange` and `onFocusedChange` report them before they change, to show the range being picked outside the calendar, and canceling either keeps things as they were. A day that takes focus because the months turned reports nothing.
-
-<ComponentExample
-  name="calendar/range-progress"
-  caption="Choose a start date, then move with the arrow keys. The console logs the start and each focused date until Enter picks the end."
-/>
-
 ## Controlled
 
 The selection and displayed month are separate. `value` uses the shape for the chosen mode; `month` names the first displayed month, such as `"2026-10"`.
@@ -247,13 +238,6 @@ Use `value` with `onValueChange` and `month` with `onMonthChange` to control the
 ## Today
 
 Today gets `aria-current="date"` and `data-today`. When there is no selection or starting month, the calendar opens on today’s month. It reads today on the client; set `today` to pin a date explicitly.
-
-`timeZone` determines which date is today. It does not convert the selected date into another time zone.
-
-<ComponentExample
-  name="calendar/time-zone"
-  caption="Find the marked date for today in Pacific/Kiritimati, which may differ from today in your time zone."
-/>
 
 ## Driving It from Anywhere
 

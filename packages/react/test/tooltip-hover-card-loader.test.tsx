@@ -11,7 +11,7 @@
 // - the content channels (`children` as JSX into the slot, `Child[]` after it),
 // - the loader's live region and minimum visible time.
 //
-// The tooltip's compound surface (./compound/tooltip) has its own suite
+// The tooltip's compound surface (./tooltip) has its own suite
 // (compound-overlays.test.tsx), which imports the package barrel and is run
 // separately from this file.
 //
@@ -26,12 +26,12 @@ import { PRESENCE_TIMEOUT } from "@bevelo/core";
 import type { Schedule } from "@bevelo/core";
 import { HoverCard, createHoverCardController } from "../src/hover-card";
 import { Loader } from "../src/loader";
-import { Tooltip, createTooltipController } from "../src/tooltip";
+import { Tooltip, createTooltipController } from "../src/tooltip-surface";
 import {
   Tooltip as CompoundTooltip,
   TooltipContent,
   TooltipTrigger,
-} from "../src/compound/tooltip";
+} from "../src/tooltip";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

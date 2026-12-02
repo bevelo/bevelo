@@ -22,7 +22,6 @@ function Example() {
         <RadioGroup
           name="shipping"
           form={`${id}-checkout`}
-          required
           defaultValue="standard"
         >
           {speeds.map((speed) => (

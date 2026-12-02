@@ -15,7 +15,6 @@ function Example() {
   return (
     <Listbox
       defaultValue="next"
-      activation="manual"
       aria-label="Framework docs"
     >
       {frameworks.map((framework) => (

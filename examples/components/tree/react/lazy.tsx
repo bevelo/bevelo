@@ -80,14 +80,6 @@ function Example() {
         const children = await fetchChildren(value, signal)
         setLoaded((loaded) => ({ ...loaded, [value]: children }))
       }}
-      announcement={({ type, label }) =>
-        ({
-          expanded: "Expanded",
-          collapsed: "Collapsed",
-          loading: `Loading ${label}`,
-          "load-failed": `${label} didn't load. Try again.`,
-        })[type]
-      }
     >
       <Items items={top} loaded={loaded} />
     </Tree>

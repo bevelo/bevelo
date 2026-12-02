@@ -115,11 +115,6 @@ export type DatePickerProps = PopupPlacementProps & {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void | boolean;
-  defaultMonth?: CivilDate | string;
-  presentation?: string;
-  onDismissAttempt?: () => void;
-  onOpenChangeComplete?: (open: boolean) => void;
-  onMonthChange?: (month: CivilDate | string) => void;
   placement?: Placement;
   offset?: number;
   arrowPadding?: number;
@@ -298,11 +293,6 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     open,
     defaultOpen = false,
     onOpenChange,
-    defaultMonth: _defaultMonth,
-    presentation: _presentation,
-    onDismissAttempt: _onDismissAttempt,
-    onOpenChangeComplete: _onOpenChangeComplete,
-    onMonthChange: _onMonthChange,
     placement: placementProp,
     offset: offsetProp,
     side,
@@ -1174,7 +1164,6 @@ export function DatePickerContent({
   collisionBoundary,
   arrow,
   arrowPadding,
-  keepMounted: _keepMounted,
   container,
   ...rest
 }: ComponentPropsWithoutRef<"div"> &
@@ -1182,7 +1171,6 @@ export function DatePickerContent({
     readonly anchor?: Element | null | (() => Element | undefined) | undefined;
     readonly arrow?: (() => HTMLElement | undefined) | undefined;
     readonly arrowPadding?: number | undefined;
-    readonly keepMounted?: boolean | undefined;
     readonly container?: HTMLElement | DocumentFragment | undefined;
   }): ReactNode {
   const scope = useContext(DatePickerCompoundContext);
@@ -1384,5 +1372,3 @@ export {
   CalendarDay,
 } from "./calendar";
 
-export { DatePickerRoot, DatePickerHeading } from "./date-picker-parts";
-export type { DatePickerRootProps } from "./date-picker-parts";

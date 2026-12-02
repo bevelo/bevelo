@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Child } from "@bevelo/core";
-import { Waterfall } from "../src/waterfall";
+import { Waterfall, WaterfallRow } from "../src/waterfall";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -181,6 +181,29 @@ describe("Waterfall", () => {
     // "a" is 0-100, "b" 0-50, "c" 58-88: all three intersect [0, 60).
     expect(onVisibleChange).toHaveBeenCalledTimes(1);
     expect(onVisibleChange).toHaveBeenLastCalledWith(["a", "b", "c"]);
+    view.unmount();
+  });
+
+  it("renders trace rows the host wrapped in its own component", () => {
+    function MyRow(props: { readonly value: string }) {
+      return <WaterfallRow value={props.value}>{props.value}</WaterfallRow>;
+    }
+    const onValueChange = vi.fn();
+    const view = render(
+      <Waterfall label="Trace" onValueChange={onValueChange}>
+        <MyRow value="a" />
+        <MyRow value="b" />
+      </Waterfall>,
+    );
+    const grid = view.container.querySelector('[role="treegrid"]');
+    expect(grid).not.toBeNull();
+    const rows = grid?.querySelectorAll('[role="row"]') ?? [];
+    expect(rows).toHaveLength(2);
+    act(() => {
+      (rows[1] as HTMLElement).click();
+    });
+    expect(onValueChange).toHaveBeenLastCalledWith("b");
+    expect(rows[1]?.getAttribute("aria-selected")).toBe("true");
     view.unmount();
   });
 });

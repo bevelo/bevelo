@@ -10,7 +10,7 @@ import type {
   PrimitiveToggleGroupOptions,
   PrimitiveToggleGroupState,
 } from "@bevelo/core/primitives/toggle-group";
-import { nodeText, ToggleGroupScopeContext } from "./compound/_helpers";
+import { nodeText, ToggleGroupScopeContext } from "./compound-helpers";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -38,8 +38,6 @@ export type ToggleGroupProps = {
   type?: "single" | "multiple" | undefined;
   /** Convenience boolean alias for `type="multiple"`. */
   multiple?: boolean | undefined;
-  /** Whether clicking the active item in single mode can deselect it. */
-  deselectable?: boolean | undefined;
   /** Axis of the group, which decides which arrow keys move. */
   orientation?: "horizontal" | "vertical" | undefined;
   /** Disables every button at once. */
@@ -142,7 +140,6 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
     defaultValue,
     type = "single",
     multiple = false,
-    deselectable: _deselectable,
     orientation = "horizontal",
     disabled = false,
     label = "",
@@ -220,5 +217,3 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
 
 ToggleGroup.displayName = "toggle-group";
 
-export { ToggleGroupRoot, ToggleGroupIcon, ToggleGroupToggle, ToggleGroupGroup } from "./toggle-group-parts";
-export type { ToggleGroupRootProps } from "./toggle-group-parts";

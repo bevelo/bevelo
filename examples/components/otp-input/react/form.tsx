@@ -26,7 +26,7 @@ function Example() {
       >
         <Field>
           <FieldLabel>Verification code</FieldLabel>
-          <OTPInput name="code" required>
+          <OTPInput name="code">
             <OTPInputGroup>
               {[0, 1, 2, 3, 4, 5].map((index) => (
                 <OTPInputSlot key={index} index={index} />
@@ -45,7 +45,7 @@ function Example() {
           name="recovery"
           form="verify-sign-in"
           maxLength={8}
-          pattern="alphanumeric"
+          type="alphanumeric"
         >
           <OTPInputGroup>
             {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (

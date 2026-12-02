@@ -93,7 +93,7 @@ Start with `defaultChecked="indeterminate"`, or pass `"indeterminate"` as the co
 
 ## Controlled
 
-Pass `checked` and `onCheckedChange` to own the value. A [controller](#checkbox-controller) from `createCheckboxController()` changes it from anywhere, like the Toggle button below.
+Pass `checked` and `onCheckedChange` to own the value. Any code that updates your state changes the checkbox, like the Toggle button below.
 
 <ComponentExample
   name="checkbox/controlled"
@@ -142,7 +142,7 @@ Disable the group to lock every checkbox, or disable one child to keep just that
 
 ## Controlled Group
 
-Pass `value` and `onValueChange` to own the selected values. A [controller](#checkboxgroup-controller) can replace that list, as Select Weekdays and Clear do below.
+Pass `value` and `onValueChange` to own the selected values. Replace your state to change the list, as Select Weekdays and Clear do below.
 
 <ComponentExample
   name="checkbox/group-controlled"
@@ -151,13 +151,13 @@ Pass `value` and `onValueChange` to own the selected values. A [controller](#che
 
 ## Group in a Form
 
-Set `name` on the group to submit every checked value under that name. `required` requires at least one selection, and Reset restores `defaultValue`. The same `disabled` and `form` options apply as on a single checkbox.
+Set `name` on the group to submit every checked value under that name. A checkbox's own `name` takes precedence.
 
-In a field, the field supplies the group's label and description, and `FieldError` shows the validation message inline until a selection makes the group valid. [Forms and Validation](../forms) covers the shared field behavior.
+In a field, the field supplies the group's label and description. [Forms and Validation](../forms) covers the shared field behavior.
 
 <ComponentExample
   name="checkbox/group-field"
-  caption="Save with nothing checked to see the inline error. Choose a notification method and save; the console logs the submitted values."
+  caption="Choose notification methods and save. The console logs the submitted values."
 />
 
 ## Table

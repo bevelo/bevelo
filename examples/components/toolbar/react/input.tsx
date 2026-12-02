@@ -7,7 +7,8 @@ import {
   NumberInputGroup,
   NumberInputIncrement,
 } from "@bevelo/react/number-input"
-import { Toolbar, ToolbarInput, ToolbarSeparator } from "@bevelo/react/toolbar"
+import { Toolbar } from "@bevelo/react/toolbar";
+import { ToolbarInput, ToolbarSeparator } from "@bevelo/react/toolbar/parts";
 import { MinusIcon, PlusIcon } from "lucide-react"
 
 function Example() {

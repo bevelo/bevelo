@@ -43,8 +43,6 @@ function Example() {
         aria-label="Photo"
         src={photo}
         aspectRatio={aspectRatio}
-        minWidth={64}
-        minHeight={64}
       >
         <ImageCropperViewport>
           <ImageCropperImage alt="Mountains at sunset" />
@@ -57,9 +55,6 @@ function Example() {
         </ImageCropperViewport>
         <div data-slot="row">
           <ImageCropperFlip>Flip</ImageCropperFlip>
-          <ImageCropperFlip direction="vertical">
-            Flip Vertically
-          </ImageCropperFlip>
         </div>
       </ImageCropper>
     </div>

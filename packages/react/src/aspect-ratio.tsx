@@ -49,5 +49,3 @@ export function AspectRatio(props: AspectRatioProps): ReactNode {
   );
 }
 
-export { AspectRatioFrame, AspectRatioRoot } from "./aspect-ratio-parts";
-export type { AspectRatioRootProps } from "./aspect-ratio-parts";

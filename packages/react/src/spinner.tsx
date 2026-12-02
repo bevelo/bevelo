@@ -62,5 +62,3 @@ export function Spinner(props: SpinnerProps): ReactNode {
   );
 }
 
-export { SpinnerRoot, SpinnerRing } from "./spinner-parts";
-export type { SpinnerRootProps } from "./spinner-parts";

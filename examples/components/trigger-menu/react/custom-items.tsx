@@ -64,7 +64,6 @@ function Example() {
           <TriggerMenuItem
             value="here"
             label="here"
-            keywords={["everyone", "channel"]}
             onSelect={(_value, details) => details.insert("@here ")}
           >
             <TriggerMenuItemIcon>

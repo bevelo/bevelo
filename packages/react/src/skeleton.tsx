@@ -99,5 +99,3 @@ export function Skeleton(props: SkeletonProps): ReactNode {
   );
 }
 
-export { SkeletonLine } from "./skeleton-parts";
-export type { SkeletonRootProps } from "./skeleton-parts";

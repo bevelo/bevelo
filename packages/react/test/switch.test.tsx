@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Child } from "@bevelo/core";
-import { Switch } from "../src/switch";
+import { Switch, SwitchThumb } from "../src/switch";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -213,6 +213,38 @@ describe("Switch", () => {
     const row = view.container.firstElementChild;
     expect(row?.tagName).toBe("LABEL");
     expect(controlOf(view.container).getAttribute("data-part")).toBe("switch");
+    view.unmount();
+  });
+
+  it("places a thumb the host wrapped in its own component", () => {
+    function MyThumb(props: { readonly className?: string }) {
+      return <SwitchThumb {...props} />;
+    }
+    const view = render(
+      <Switch ariaLabel="Wi-Fi">
+        <MyThumb className="mine" />
+      </Switch>,
+    );
+    const control = controlOf(view.container);
+    const thumbs = control.querySelectorAll('[data-part="thumb"]');
+    expect(thumbs).toHaveLength(1);
+    expect(thumbs[0]?.parentElement).toBe(control);
+    expect(thumbs[0]?.classList.contains("mine")).toBe(true);
+    press(control);
+    expect(control.getAttribute("aria-checked")).toBe("true");
+    view.unmount();
+  });
+
+  it("blocks form submission while a required switch is off", () => {
+    const view = render(
+      <form>
+        <Switch ariaLabel="Terms" name="terms" required />
+      </form>,
+    );
+    const form = view.container.querySelector("form") as HTMLFormElement;
+    expect(form.checkValidity()).toBe(false);
+    press(controlOf(view.container));
+    expect(form.checkValidity()).toBe(true);
     view.unmount();
   });
 });

@@ -12,7 +12,7 @@ import {
 function Example() {
   return (
     <div dir="rtl" data-slot="stack">
-      <Slider defaultValue={[20, 60]} locale="ar-EG" aria-label="نطاق السعر">
+      <Slider defaultValue={[20, 60]} aria-label="نطاق السعر">
         <div data-slot="row">
           <span data-slot="label">نطاق السعر</span>
           <SliderValue />

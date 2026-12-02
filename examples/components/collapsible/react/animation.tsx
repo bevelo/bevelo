@@ -6,7 +6,6 @@ import {
   CollapsibleTrigger,
 } from "@bevelo/react/collapsible"
 import { ChevronDownIcon } from "lucide-react"
-import { useLog } from "../../../shared/react/log"
 
 const notes = [
   "Search now matches file contents, not only names.",
@@ -15,14 +14,8 @@ const notes = [
 ]
 
 function Example() {
-  const log = useLog()
   return (
-    <Collapsible
-      data-variant="card"
-      onOpenChangeComplete={(open) =>
-        log(open ? "Finished opening" : "Finished closing")
-      }
-    >
+    <Collapsible data-variant="card">
       <CollapsibleTrigger>
         <span data-slot="stack">
           <span>Release notes</span>

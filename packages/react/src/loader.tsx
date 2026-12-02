@@ -97,8 +97,3 @@ export function Loader(props: LoaderProps): ReactNode {
 
 Loader.displayName = "Loader";
 
-export {
-  LoaderLabel,
-  LoaderStatus,
-} from "./loader-parts";
-export type { LoaderRootProps } from "./loader-parts";

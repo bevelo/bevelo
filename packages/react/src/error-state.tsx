@@ -103,5 +103,3 @@ export function ErrorState(props: ErrorStateProps): ReactNode {
   );
 }
 
-export { ErrorStateRoot, ErrorStateRetry, ErrorStateError } from "./error-state-parts";
-export type { ErrorStateRootProps } from "./error-state-parts";

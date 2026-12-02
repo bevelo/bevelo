@@ -705,5 +705,3 @@ export function createDateInputController(): Controller<DateInputApi> {
   return createController<DateInputApi>();
 }
 
-export { DateInputRoot, DateInputInput } from "./date-input-parts";
-export type { DateInputRootProps } from "./date-input-parts";

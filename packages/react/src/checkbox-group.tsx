@@ -45,9 +45,8 @@ export type CheckboxGroupProps = {
   items?: readonly CheckboxGroupItem[];
   /** Explicit member values for compound parent select-all checkboxes. */
   allValues?: readonly string[];
+  /** Form field name each checkbox inside the group submits under, unless it sets its own. */
   name?: string;
-  required?: boolean;
-  controller?: unknown;
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
   onChange?: (ids: string[]) => void;
@@ -111,9 +110,7 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
     label = "",
     items = [],
     allValues,
-    name: _name,
-    required: _required,
-    controller: _controller,
+    name,
     orientation = "vertical",
     disabled = false,
     onChange,
@@ -160,8 +157,9 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
         setGroupIds(allSelected ? [] : [...knownAll]);
       },
       disabled,
+      name,
     }),
-    [currentIds, knownAll, disabled],
+    [currentIds, knownAll, disabled, name],
   );
 
   const handle = usePrimitive(checkboxGroupPrimitive, {
@@ -200,5 +198,3 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
   return createElement(CheckboxGroupScopeContext.Provider, { value: scope }, root);
 }
 
-export { CheckboxGroupRoot, CheckboxGroupIndicator, CheckboxGroupCheckbox, CheckboxGroupGroup } from "./checkbox-group-parts";
-export type { CheckboxGroupRootProps } from "./checkbox-group-parts";

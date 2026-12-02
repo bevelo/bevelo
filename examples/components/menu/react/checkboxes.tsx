@@ -27,13 +27,13 @@ function Example() {
         <MenuGroup>
           <MenuGroupLabel>Appearance</MenuGroupLabel>
           <MenuCheckboxItem value="status-bar" defaultChecked>
-            <MenuItemIndicator keepMounted>
+            <MenuItemIndicator>
               <CheckIcon aria-hidden="true" />
             </MenuItemIndicator>
             Status bar
           </MenuCheckboxItem>
           <MenuCheckboxItem value="minimap">
-            <MenuItemIndicator keepMounted>
+            <MenuItemIndicator>
               <CheckIcon aria-hidden="true" />
             </MenuItemIndicator>
             Minimap
@@ -41,13 +41,13 @@ function Example() {
         </MenuGroup>
         <MenuSeparator />
         <MenuCheckboxItem value="line-numbers" defaultChecked>
-          <MenuItemIndicator keepMounted>
+          <MenuItemIndicator>
             <CheckIcon aria-hidden="true" />
           </MenuItemIndicator>
           Line numbers
         </MenuCheckboxItem>
         <MenuCheckboxItem value="word-wrap">
-          <MenuItemIndicator keepMounted>
+          <MenuItemIndicator>
             <CheckIcon aria-hidden="true" />
           </MenuItemIndicator>
           Word wrap

@@ -43,7 +43,7 @@ ImageCropper
 - **ImageCropperHandle** resizes the selection from one edge or corner, its `position`, like `"se"` for the bottom right. It goes beside the selection, not inside it, and sits on its edge or corner.
 - **ImageCropperZoom** is a range input from 1, the largest crop, to `maxZoom`.
 - **ImageCropperRotate** turns the image a quarter clockwise.
-- **ImageCropperFlip** mirrors the image left to right, or top to bottom with `direction="vertical"`.
+- **ImageCropperFlip** mirrors the image left to right.
 
 The viewport, image and selection are needed. The rest are optional.
 
@@ -92,16 +92,14 @@ Name the cropper with `aria-label`. Until the image loads, the root has `data-lo
 
 ## Aspect Ratio
 
-Set `aspectRatio` to keep the crop's width over its height, like `1` for a square or `16 / 9`. Changing it fits the crop to the new ratio about its middle. Without one, the crop is free, and holding Shift while dragging a handle keeps its current ratio. `minWidth` and `minHeight` stop it getting too small, in image pixels.
+Set `aspectRatio` to keep the crop's width over its height, like `1` for a square or `16 / 9`. Changing it fits the crop to the new ratio about its middle. Without one, the crop is free, and holding Shift while dragging a handle keeps its current ratio.
 
 <ComponentExample
   name="image-cropper/aspect-ratio"
   caption="Choose Square or Wide, then drag an edge. Flip mirrors the image and the crop with it."
 />
 
-## Frame Mode
-
-Set `mode="frame"` for an avatar editor. The selection stays still and as large as it fits, and you pan the image under it with a drag, and zoom with the wheel, a pinch or the zoom input. Handles don't show in a frame.
+## Avatars
 
 `shape="circle"` rounds the selection, but the crop is still its box, so pass `shape: "circle"` to `cropImage` too. Here, Save Avatar crops a 128 pixel round file:
 
@@ -126,7 +124,7 @@ Set `disabled`. The selection and handles can't be focused or dragged, and the z
 
 ## Controlled
 
-Pass `crop` and update it in `onCropChange`. Each change carries a [reason](#reasons), like `drag`, `step-key` or `zoom-input`. Call `details.cancel()` in the callback to keep the current crop.
+`onCropChange` reports the crop the component would produce. Each change carries a [reason](#reasons), like `drag`, `step-key` or `zoom-input`. Call `details.cancel()` in the callback to keep the current crop.
 
 `onCropChange` runs on every step of a drag and once the image loads. `onCropCommit` runs once, when the drag, key press or wheel ends, so use it to save. A controller from `createImageCropperController()` sets the crop from anywhere:
 

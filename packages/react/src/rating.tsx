@@ -53,12 +53,6 @@ export type RatingProps = {
   allowHalf?: boolean;
   /** Optional step size; 0.5 enables half-star rating. */
   step?: number;
-  /** Allows clicking the active value to clear it. */
-  deselectable?: boolean;
-  /** Form validation required state. */
-  required?: boolean;
-  /** Custom accessible value text formatter. */
-  getValueLabel?: (value: number, max: number) => string;
   /** Accessible name of the slider. */
   label?: string;
   /** Form field name; when present a hidden input submits the rating. */
@@ -151,9 +145,6 @@ export function Rating(props: RatingProps): ReactElement {
     disabled: _disabled,
     allowHalf: _allowHalf,
     step: _step,
-    deselectable: _deselectable,
-    required: _required,
-    getValueLabel: _getValueLabel,
     label: _label,
     name: _name,
     onChange: _onChange,
@@ -261,7 +252,3 @@ export function createRatingController(): Controller<RatingApi> {
   return createController<RatingApi>();
 }
 
-export {
-  RatingStar,
-} from "./rating-parts";
-export type { RatingRootProps } from "./rating-parts";

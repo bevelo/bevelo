@@ -1,0 +1,526 @@
+import {
+  createContext,
+  isValidElement,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
+import type { HeadlessHandle } from "./headless";
+
+/** Options passed when opening an imperative overlay controller. */
+export interface OverlayOpenOptions<TPayload = unknown> {
+  readonly payload?: TPayload | undefined;
+  readonly anchor?: Element | null | undefined;
+}
+
+/** Resolution returned by `controller.open(...)` when the overlay closes. */
+export interface OverlayResult<TReturn = unknown> {
+  readonly reason: string;
+  readonly returnValue?: TReturn | undefined;
+}
+
+/** Snapshot stored on an overlay controller for detached triggers and panels. */
+export interface OverlayControllerState<TPayload = unknown> {
+  readonly open: boolean;
+  readonly payload: TPayload | undefined;
+  readonly anchor: HTMLElement | null;
+}
+
+/** Controller handle for openable compound overlays. */
+export interface OverlayController<TPayload = unknown, TReturn = unknown> {
+  open(options?: OverlayOpenOptions<TPayload>): Promise<OverlayResult<TReturn>>;
+  close(returnValue?: TReturn, reason?: string): void;
+  toggle(options?: OverlayOpenOptions<TPayload>): void;
+  /** @internal */
+  _attach(handlers: {
+    open: (options?: OverlayOpenOptions<TPayload>) => void;
+    close: (returnValue?: TReturn, reason?: string) => void;
+    toggle: (options?: OverlayOpenOptions<TPayload>) => void;
+  }): () => void;
+  /** @internal */
+  _getState(): OverlayControllerState<TPayload>;
+  /** @internal */
+  _setState(next: OverlayControllerState<TPayload>): void;
+  /** @internal */
+  _subscribe(fn: () => void): () => void;
+  /** @internal */
+  _resolve(reason: string, returnValue?: TReturn): void;
+}
+
+/** Creates an imperative controller for a compound Dialog, Popover, Tooltip, Drawer, or AlertDialog. */
+export function createOverlayController<TPayload = unknown, TReturn = unknown>(): OverlayController<
+  TPayload,
+  TReturn
+> {
+  let api: {
+    open: (options?: OverlayOpenOptions<TPayload>) => void;
+    close: (returnValue?: TReturn, reason?: string) => void;
+    toggle: (options?: OverlayOpenOptions<TPayload>) => void;
+  } | null = null;
+  let pending: {
+    action: "open" | "close";
+    options?: OverlayOpenOptions<TPayload> | undefined;
+    returnValue?: TReturn | undefined;
+    reason?: string | undefined;
+  } | null = null;
+  let pendingResolve: ((result: OverlayResult<TReturn>) => void) | null = null;
+  let state: OverlayControllerState<TPayload> = {
+    open: false,
+    payload: undefined,
+    anchor: null,
+  };
+  const listeners = new Set<() => void>();
+
+  const notify = () => {
+    for (const fn of listeners) fn();
+  };
+
+  const resolvePending = (reason: string, returnValue?: TReturn) => {
+    const fn = pendingResolve;
+    if (!fn) return;
+    pendingResolve = null;
+    fn(returnValue === undefined ? { reason } : { reason, returnValue });
+  };
+
+  return {
+    open(options) {
+      resolvePending("replaced");
+      const nextAnchor = asHTMLElement(options?.anchor);
+      const anchor = nextAnchor ?? state.anchor;
+      state = {
+        open: true,
+        payload: options && "payload" in options ? options.payload : state.payload,
+        anchor,
+      };
+      notify();
+      const promise = new Promise<OverlayResult<TReturn>>((resolve) => {
+        pendingResolve = resolve;
+      });
+      if (api) api.open(options);
+      else pending = { action: "open", options };
+      return promise;
+    },
+    close(returnValue, reason = "imperative") {
+      if (api) api.close(returnValue, reason);
+      else {
+        pending = { action: "close", returnValue, reason };
+        resolvePending(reason, returnValue);
+      }
+    },
+    toggle(options) {
+      if (api) api.toggle(options);
+    },
+    _attach(next) {
+      api = next;
+      if (pending?.action === "open") next.open(pending.options);
+      else if (pending?.action === "close") next.close(pending.returnValue, pending.reason);
+      pending = null;
+      return () => {
+        if (api === next) api = null;
+      };
+    },
+    _getState() {
+      return state;
+    },
+    _setState(next) {
+      if (
+        state.open === next.open &&
+        Object.is(state.payload, next.payload) &&
+        state.anchor === next.anchor
+      ) {
+        return;
+      }
+      state = next;
+      notify();
+    },
+    _subscribe(fn) {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
+    _resolve(reason, returnValue) {
+      resolvePending(reason, returnValue);
+    },
+  };
+}
+
+/** SSR-safe narrowing of a DOM value to `HTMLElement | null`. */
+export function asHTMLElement(value: unknown): HTMLElement | null {
+  return typeof HTMLElement !== "undefined" && value instanceof HTMLElement ? value : null;
+}
+
+/** True when a single React child is an SVG or icon element rather than an interactive trigger element. */
+export function isIconOnlyChild(node: ReactElement<Record<string, unknown>>): boolean {
+  if (node.type === "svg") return true;
+  if (node.props["aria-hidden"] === true || node.props["aria-hidden"] === "true") return true;
+  const typeObj = node.type as
+    | {
+        displayName?: string;
+        name?: string;
+        render?: { displayName?: string; name?: string };
+        type?: { displayName?: string; name?: string };
+      }
+    | string;
+  if (typeof typeObj === "string") {
+    return typeObj !== "button" && typeObj !== "a";
+  }
+  const label =
+    typeObj?.displayName ??
+    typeObj?.name ??
+    typeObj?.render?.displayName ??
+    typeObj?.render?.name ??
+    typeObj?.type?.displayName ??
+    typeObj?.type?.name ??
+    "";
+  if (label.endsWith("Icon")) {
+    return true;
+  }
+  // Minified or forwardRef icon components (e.g. Lucide icons) carry no children or interactive props.
+  const p = node.props;
+  if (
+    p["children"] === undefined &&
+    p["label"] === undefined &&
+    p["onClick"] === undefined &&
+    p["href"] === undefined &&
+    p["role"] === undefined &&
+    p["tabIndex"] === undefined
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** Flattens a ReactNode tree to its plain text label. */
+export function nodeText(node: ReactNode): string {
+  if (node === null || node === undefined || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number" || typeof node === "bigint") {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map((child) => nodeText(child as ReactNode)).join("");
+  }
+  if (isValidElement(node)) {
+    return nodeText((node.props as Record<string, unknown>)["children"] as ReactNode);
+  }
+  return "";
+}
+
+/** Extracts data-* and aria-* attributes from a props bag. */
+export function pickDOMAttrs(props: Record<string, unknown> | undefined): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!props) return out;
+  for (const [key, value] of Object.entries(props)) {
+    if (value !== undefined && (key.startsWith("data-") || key.startsWith("aria-"))) {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+const PLACEMENT_KEYS = [
+  "placement",
+  "offset",
+  "side",
+  "align",
+  "sideOffset",
+  "alignOffset",
+  "collisionPadding",
+  "collisionBoundary",
+  "arrowPadding",
+] as const;
+
+/**
+ * The positioning props a popup surface takes, read from a root and then its
+ * content part: a value the content sets wins, and an unset one is left out.
+ */
+export function pickPlacement(...sources: readonly (object | undefined)[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const source of sources) {
+    if (source === undefined) continue;
+    for (const key of PLACEMENT_KEYS) {
+      const value = (source as Record<string, unknown>)[key];
+      if (value !== undefined) out[key] = value;
+    }
+  }
+  return out;
+}
+
+/** Combines optional CSS class names. */
+export function joinClassNames(...parts: ReadonlyArray<string | undefined | false | null>): string | undefined {
+  const kept = parts.filter((p): p is string => typeof p === "string" && p.length > 0);
+  return kept.length > 0 ? kept.join(" ") : undefined;
+}
+
+/** Item descriptor shared across `items` props and list data builders. */
+export type ListDataItem =
+  | string
+  | {
+      readonly value: string;
+      readonly label?: string | undefined;
+      readonly disabled?: boolean | undefined;
+      readonly group?: string | undefined;
+      readonly type?: string | undefined;
+      readonly [key: string]: unknown;
+    }
+  | { readonly type: "separator" }
+  | {
+      readonly type: "group";
+      readonly label?: string | undefined;
+      readonly items: readonly (
+        | string
+        | {
+            readonly value: string;
+            readonly label?: string | undefined;
+            readonly disabled?: boolean | undefined;
+            readonly group?: string | undefined;
+            readonly [key: string]: unknown;
+          }
+      )[];
+    };
+
+/** Flattens structured `ListDataItem[]` (strings, groups, separators) into flat options. */
+export function flattenListData(
+  items: readonly ListDataItem[] | undefined,
+): { value: string; label: string; disabled?: boolean; group?: string }[] {
+  if (!items) return [];
+  const out: { value: string; label: string; disabled?: boolean; group?: string }[] = [];
+  const pushItem = (
+    entry:
+      | string
+      | {
+          readonly value: string;
+          readonly label?: string | undefined;
+          readonly disabled?: boolean | undefined;
+          readonly group?: string | undefined;
+        },
+    fallbackGroup?: string,
+  ) => {
+    if (typeof entry === "string") {
+      out.push({
+        value: entry,
+        label: entry,
+        ...(fallbackGroup === undefined ? {} : { group: fallbackGroup }),
+      });
+      return;
+    }
+    const group = entry.group ?? fallbackGroup;
+    out.push({
+      value: entry.value,
+      label: typeof entry.label === "string" ? entry.label : entry.value,
+      ...(entry.disabled === true ? { disabled: true } : {}),
+      ...(group === undefined ? {} : { group }),
+    });
+  };
+  for (const entry of items) {
+    if (typeof entry !== "string" && entry.type === "separator") continue;
+    if (typeof entry !== "string" && entry.type === "group" && "items" in entry && Array.isArray(entry.items)) {
+      const group = typeof entry.label === "string" ? entry.label : undefined;
+      for (const child of entry.items) {
+        pushItem(child, group);
+      }
+      continue;
+    }
+    pushItem(entry as Exclude<ListDataItem, { readonly type: "separator" } | { readonly type: "group" }>);
+  }
+  return out;
+}
+
+/** Splits `text` into matched and unmatched segments for `query` highlighting. */
+export function buildMatchSegments(
+  text: string,
+  query: string,
+): readonly { readonly text: string; readonly match: boolean }[] {
+  const q = query.trim();
+  if (!q) return [{ text, match: false }];
+  const lower = text.toLowerCase();
+  const qLower = q.toLowerCase();
+  const idx = lower.indexOf(qLower);
+  if (idx === -1) return [{ text, match: false }];
+  const segments: { readonly text: string; readonly match: boolean }[] = [];
+  if (idx > 0) segments.push({ text: text.slice(0, idx), match: false });
+  segments.push({ text: text.slice(idx, idx + q.length), match: true });
+  if (idx + q.length < text.length) segments.push({ text: text.slice(idx + q.length), match: false });
+  return segments;
+}
+
+export interface ToggleGroupScope {
+  readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
+  readonly indexByValue: ReadonlyMap<string, number>;
+}
+
+export const ToggleGroupScopeContext = createContext<ToggleGroupScope | null>(null);
+
+/** The ids a panel's title and description parts render with. */
+export interface PanelLabelIds {
+  /**
+   * The title's id. `undefined` until the first commit, when the panel is
+   * assumed titled; `null` once mounted with no title.
+   */
+  readonly title: string | null | undefined;
+  readonly description: string | null | undefined;
+}
+
+/** What a panel publishes so its title and description parts can name it. */
+export interface PanelLabelling {
+  readonly ids: PanelLabelIds;
+  readonly register: (kind: "title" | "description", id: string) => () => void;
+}
+
+const UNSETTLED_LABELS: PanelLabelIds = { title: undefined, description: undefined };
+
+/**
+ * Tracks the title and description a panel renders, at any depth below it.
+ *
+ * The parts register from a layout effect, which runs before the owner's, so
+ * the owner's mount effect turns a missing part into `null` in the same commit.
+ * A server render and the first client render while hydrating see `undefined` for both.
+ */
+export function usePanelLabelling(): PanelLabelling {
+  const [ids, setIds] = useState<PanelLabelIds>(UNSETTLED_LABELS);
+  const register = useCallback((kind: "title" | "description", id: string) => {
+    setIds((prev) => (prev[kind] === id ? prev : { ...prev, [kind]: id }));
+    return () => setIds((prev) => (prev[kind] === id ? { ...prev, [kind]: null } : prev));
+  }, []);
+  useLayoutEffect(() => {
+    setIds((prev) =>
+      prev.title !== undefined && prev.description !== undefined
+        ? prev
+        : { title: prev.title ?? null, description: prev.description ?? null },
+    );
+  }, []);
+  return useMemo(() => ({ ids, register }), [ids, register]);
+}
+
+/** Registers a title or description id with the panel above it, if any. */
+export function usePanelLabel(
+  labelling: PanelLabelling | null | undefined,
+  kind: "title" | "description",
+  id: string | undefined,
+): void {
+  const register = labelling?.register;
+  useLayoutEffect(() => {
+    if (register === undefined || id === undefined) return undefined;
+    return register(kind, id);
+  }, [register, kind, id]);
+}
+
+/** The aria-labelledby / aria-describedby a panel carries for its registered parts. */
+export function panelLabelAttrs(ids: PanelLabelIds): Record<string, string> {
+  return {
+    ...(typeof ids.title === "string" ? { "aria-labelledby": ids.title } : {}),
+    ...(typeof ids.description === "string" ? { "aria-describedby": ids.description } : {}),
+  };
+}
+
+/** Whether a node holds a React element anywhere in its arrays. */
+function holdsElement(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(holdsElement);
+  return isValidElement(node);
+}
+
+/** What a root with both a parts shape and a whole-component shape decides. */
+export interface CompoundShape {
+  /** True when the children are parts; false when they are the panel's content. */
+  readonly compound: boolean;
+  /** Called by each part from a layout effect; returns its unregister. */
+  readonly register: () => () => void;
+}
+
+/**
+ * Decides whether a root's children are its parts or the whole component's content.
+ *
+ * Before the first commit the children's shape decides: a React element among
+ * them means parts. From then on the parts decide: each one registers from a
+ * layout effect, so a part wrapped in the host's own component counts, and
+ * element children that register nothing become the panel's content.
+ */
+export function useCompoundShape(children: unknown): CompoundShape {
+  const parts = useRef(0);
+  const [registered, setRegistered] = useState<boolean | undefined>(undefined);
+  const register = useCallback(() => {
+    parts.current += 1;
+    return () => {
+      parts.current -= 1;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const next = parts.current > 0;
+    setRegistered((prev) => (prev === next ? prev : next));
+  });
+  return { compound: registered ?? holdsElement(children), register };
+}
+
+/** Registers a part with its dual-shape root, if any. */
+export function useCompoundPart(register: (() => () => void) | undefined): void {
+  useLayoutEffect(() => register?.(), [register]);
+}
+
+/** The className, style and data-/aria- attributes a marker part hands its owner. */
+export interface SurfaceProps {
+  readonly className?: string | undefined;
+  readonly style?: CSSProperties | undefined;
+  readonly attrs: Record<string, unknown>;
+}
+
+function shallowEqual(a: object | undefined, b: object | undefined): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  return (
+    ka.length === kb.length &&
+    ka.every((k) => Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+  );
+}
+
+/** Reads a part's className, style and DOM attributes out of its props. */
+export function surfaceProps(props: object): SurfaceProps {
+  const p = props as Record<string, unknown>;
+  return {
+    ...(typeof p["className"] === "string" ? { className: p["className"] } : {}),
+    ...(p["style"] && typeof p["style"] === "object" ? { style: p["style"] as CSSProperties } : {}),
+    attrs: pickDOMAttrs(p),
+  };
+}
+
+function sameSurfaceProps(a: SurfaceProps | undefined, b: SurfaceProps | undefined): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  return a.className === b.className && shallowEqual(a.style, b.style) && shallowEqual(a.attrs, b.attrs);
+}
+
+/**
+ * Holds the surface props a marker part (a backdrop, say) registers with its owner.
+ *
+ * The part registers from a layout effect, so its className reaches the owner
+ * before the first paint of a client render, and with hydration after a server one.
+ */
+export function useRegisteredSurface(): readonly [
+  SurfaceProps | undefined,
+  (next: SurfaceProps | undefined) => void,
+] {
+  const [surface, setSurface] = useState<SurfaceProps | undefined>(undefined);
+  const update = useCallback((next: SurfaceProps | undefined) => {
+    setSurface((prev) => (sameSurfaceProps(prev, next) ? prev : next));
+  }, []);
+  return [surface, update] as const;
+}
+
+/** Registers a marker part's surface props with its owner while it is mounted. */
+export function useSurfaceRegistration(
+  update: ((next: SurfaceProps | undefined) => void) | undefined,
+  props: object,
+): void {
+  const next = surfaceProps(props);
+  useLayoutEffect(() => {
+    update?.(next);
+  });
+  useLayoutEffect(() => {
+    if (update === undefined) return undefined;
+    return () => update(undefined);
+  }, [update]);
+}

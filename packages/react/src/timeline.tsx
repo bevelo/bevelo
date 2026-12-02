@@ -38,8 +38,6 @@ export type TimelineProps = {
   feed?: boolean | undefined;
   /** Marks feed updates in progress. */
   busy?: boolean | undefined;
-  /** Wraps keyboard navigation across timeline items. */
-  loop?: boolean | undefined;
   /** Compound children (`<TimelineItem>`, etc.). */
   children?: ReactNode | undefined;
   controller?: Controller<TimelineController> | undefined;
@@ -134,7 +132,6 @@ export function Timeline(props: TimelineProps): ReactNode {
     orientation = "vertical",
     feed = false,
     busy,
-    loop: _loop,
     children,
     controller,
     label,
@@ -275,7 +272,3 @@ export function TimelineMarker(props: ComponentPropsWithoutRef<"div">): ReactNod
   return createElement("div", { "data-part": "icon", ...props });
 }
 
-export {
-  TimelineIcon,
-} from "./timeline-parts";
-export type { TimelineRootProps } from "./timeline-parts";

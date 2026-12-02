@@ -33,12 +33,22 @@ import type { Ease, Policy, PropertyRole, ResolvedPolicy, Stage, StageOptions, T
 import { getDocumentRuntime } from "@bevelo/runtime";
 import type { Environment, FrameLoop } from "@bevelo/runtime";
 import { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
-import type { MotionPath } from "./compat-motion-utils";
-
+/**
+ * The name of the hidden track that drives a `path` option from 0 to 1. A host
+ * times the path by keying a policy with it in `policies`.
+ */
 export const MOTION_PATH_PROGRESS = "__motion_path";
 
+/** A curve between two points, sampled by progress; rotate is the tangent angle in degrees. */
+export interface StagePath {
+  readonly getSample: (
+    from: { readonly x: number; readonly y: number },
+    to: { readonly x: number; readonly y: number },
+  ) => (progress: number) => { readonly x: number; readonly y: number; readonly rotate?: number };
+}
+
 export interface StagePathDefinition {
-  readonly path?: MotionPath;
+  readonly path?: StagePath;
   readonly to: { readonly x: number; readonly y: number };
 }
 
@@ -276,8 +286,7 @@ function bindValueTrack(name: string, initial: number | string, intent: () => St
  * The duration/easing a keyframes sequence inherits from the property's
  * resolved policy source. Tween and keyframes policies carry both; a spring
  * has neither (it is a curve, not a timetable), so a spring-animated
- * property falls back to the engine's default keyframes duration — the same
- * answer the reference gives a spring transition on a keyframe target.
+ * property falls back to the engine's default keyframes duration.
  */
 export function keyframeTiming(
   policy: Policy | ResolvedPolicy | undefined,
@@ -363,11 +372,11 @@ function bindKeyframesTrack(
 
 function registerMotionPath(stage: Stage, read: () => StagePathDefinition | undefined): void {
   let previous: { readonly x: number; readonly y: number } | undefined;
-  let sample: ReturnType<MotionPath["getSample"]> = () => ({ x: 0, y: 0 });
+  let sample: ReturnType<StagePath["getSample"]> = () => ({ x: 0, y: 0 });
   let startedAt = 0;
   let goal = 0;
 
-  const plan = (): ReturnType<MotionPath["getSample"]> => {
+  const plan = (): ReturnType<StagePath["getSample"]> => {
     const next = read();
     if (next === undefined) return sample;
     const interpolate = next.path?.getSample ?? ((from: { x: number; y: number }, to: { x: number; y: number }) => (progress: number) => ({

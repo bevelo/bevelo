@@ -105,8 +105,6 @@ export function Sidebar(props: SidebarProps): ReactNode {
   );
 }
 
-export { SidebarRoot, SidebarSurface, SidebarNav } from "./sidebar-parts";
-export type { SidebarRootProps } from "./sidebar-parts";
 
 /** A controller for a `Sidebar`: its api, once the shell is mounted. */
 export function createSidebarController(): Controller<PrimitiveSidebarApi> {

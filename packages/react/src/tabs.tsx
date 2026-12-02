@@ -49,9 +49,9 @@ export function createTabsController(): Controller<TabsApi> {
 //
 // Two surfaces, the same pair the component had:
 //
-// - `Tabs` without parts among its children is the whole component: the tablist
-//   and the panels are built from `items`.
-// - `Tabs` with parts is only the composition root — an instance published to
+// - `Tabs` without children is the whole component: the tablist and the panels
+//   are built from `items`.
+// - `Tabs` with children is only the composition root — an instance published to
 //   the parts below, rendering no element of its own — so the host decides where
 //   the tablist, the tabs and the panels are. The tabs the parts name are the
 //   primitive's items, which is what lets `<TabsTab value="billing">` resolve the
@@ -84,10 +84,6 @@ export type TabsProps = {
   activationMode?: "automatic" | "manual";
   /** Convenience alias for `activationMode`. */
   activation?: "automatic" | "manual" | string;
-  /** Whether arrow navigation wraps around the ends. */
-  loop?: boolean;
-  /** Allow browser find-in-page to reveal hidden panels. */
-  hiddenUntilFound?: boolean;
   /** Whether every panel stays mounted, with the inactive ones hidden. */
   mountAllPanels?: boolean;
   /** Disables the whole tablist. */
@@ -111,7 +107,7 @@ export type TabsProps = {
   /** Replace the root element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   /** The root element. */
-  ref?: Ref<HTMLElement> | { current: unknown } | null;
+  ref?: Ref<HTMLElement> | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
@@ -136,7 +132,6 @@ export type TabsPartProps = PartHostProps<PrimitiveState>;
 export interface TabsNamedPartProps extends TabsPartProps {
   /** The `items` value this part stands for. */
   readonly value?: string | undefined;
-  readonly keepMounted?: boolean | undefined;
 }
 
 /** The primitive options for a props object. */
@@ -223,8 +218,6 @@ function TabsWhole(props: ComposedTabsProps): ReactElement {
     orientation: _orientation,
     activationMode: _activationMode,
     activation: _activation,
-    loop: _loop,
-    hiddenUntilFound: _hiddenUntilFound,
     mountAllPanels: _mountAllPanels,
     disabled: _disabled,
     onChange: _onChange,
@@ -289,6 +282,13 @@ const TabsScopeContext = createContext<TabsScope | null>(null);
  * disabled. The label is the part's children, which the part renders itself, so
  * the item's label stays empty — the tab element is given the host's content and
  * that content wins. Panels need no entry beyond their tab.
+ *
+ * It stays a walk because the primitive needs every item on its first render
+ * (the ids, the selection fallback and the tab stop come from the list), a
+ * server render included. It reads through any element's children (a nested
+ * Tabs aside), so a host component that wraps the list still works; a TabsTab
+ * rendered by a host component is out of its sight, and such a tree passes
+ * `items` instead.
  */
 function itemsFromParts(node: ReactNode): PrimitiveTabsItem[] {
   const items: PrimitiveTabsItem[] = [];
@@ -302,7 +302,6 @@ function itemsFromParts(node: ReactNode): PrimitiveTabsItem[] {
     if (!isValidElement(child)) {
       return;
     }
-    // TabsTrigger is the same function, so one comparison covers both names.
     if (child.type === TabsTab) {
       const props = child.props as { value?: unknown; disabled?: unknown };
       if (typeof props.value === "string" && !items.some((item) => item.value === props.value)) {
@@ -310,51 +309,13 @@ function itemsFromParts(node: ReactNode): PrimitiveTabsItem[] {
       }
       return;
     }
-    // Tabs are the list's children; a fragment or HTML wrapper element is transparent. Nothing inside
-    // a panel is descended into once inside TabsPanel, so nested tabs aren't mistaken for this one's.
-    if (child.type === Fragment || child.type === TabsList || typeof child.type === "string") {
-      visit((child.props as { children?: ReactNode }).children);
+    if (child.type === Tabs) {
+      return;
     }
+    visit((child.props as { children?: ReactNode }).children);
   };
   visit(node);
   return items;
-}
-
-/** Whether a node tree holds one of this family's parts. */
-function hasTabsParts(node: ReactNode): boolean {
-  if (Array.isArray(node)) {
-    return node.some((child) => hasTabsParts(child as ReactNode));
-  }
-  if (!isValidElement(node)) {
-    return false;
-  }
-  if (node.type === Fragment || typeof node.type === "string") {
-    return hasTabsParts((node.props as { children?: ReactNode }).children);
-  }
-  return TABS_PARTS.has(node.type);
-}
-
-/**
- * The parts this family owns, compared by identity: a node tree holds one of
- * these and the root composes, or the whole component renders as it always did.
- * TabsTrigger is an alias of TabsTab, so one entry covers both import names.
- */
-const TABS_PARTS: ReadonlySet<unknown> = new Set<unknown>([TabsList, TabsTab, TabsPanel]);
-
-function hasPart(node: ReactNode, target: unknown): boolean {
-  if (Array.isArray(node)) {
-    return node.some((child) => hasPart(child as ReactNode, target));
-  }
-  if (!isValidElement(node)) {
-    return false;
-  }
-  if (node.type === Fragment) {
-    return hasPart((node.props as { children?: ReactNode }).children, target);
-  }
-  if (node.type === target) {
-    return true;
-  }
-  return hasPart((node.props as { children?: ReactNode }).children, target);
 }
 
 /** The composition root: an instance published to the parts, no element of its own. */
@@ -364,11 +325,9 @@ function TabsComposition(props: ComposedTabsProps): ReactElement {
     () => (given !== undefined && given.length > 0 ? given : itemsFromParts(children)),
     [given, children],
   );
-  const needsIndicator = useMemo(() => hasPart(children, TabsIndicator), [children]);
-  const handle = usePrimitive(
-    tabsPrimitive,
-    tabsOptions(needsIndicator ? { ...props, indicator: true } : props, items),
-  );
+  // The indicator part is published whenever parts are composed: it renders
+  // only where a TabsIndicator asks for it.
+  const handle = usePrimitive(tabsPrimitive, tabsOptions({ ...props, indicator: true }, items));
   useControllerAttach(props.controller, handle.api);
   return createElement(
     TabsScopeContext.Provider,
@@ -420,16 +379,16 @@ function itemIndex(
 /**
  * Tabs, composed out of the parts the host places.
  *
- * Without parts among the children this is the whole component, unchanged: the
- * tablist and the panels are built from `items`. With parts it is only the
- * composition root — an instance, published to the parts below, that renders no
- * element of its own — so the host decides where the tablist, the tabs and the
- * panels are. The tabs the parts name are the primitive's items, which is what
- * lets `<TabsTab value="billing">` resolve the element the primitive describes
- * for it.
+ * Without children this is the whole component: the tablist and the panels are
+ * built from `items`. With children it is only the composition root — an
+ * instance, published to the parts below, that renders no element of its own —
+ * so the host decides where the tablist, the tabs and the panels are. The tabs
+ * the parts name are the primitive's items, which is what lets
+ * `<TabsTab value="billing">` resolve the element the primitive describes for it.
  */
 export function Tabs(props: ComposedTabsProps): ReactElement {
-  if (!hasTabsParts(props.children) && !(props.children !== undefined && props.items !== undefined)) {
+  const { children } = props;
+  if (children === undefined || children === null || typeof children === "boolean") {
     return createElement(TabsWhole, props);
   }
   return createElement(TabsComposition, props);
@@ -500,7 +459,7 @@ export function TabsPanel({ value, children, ...props }: TabsNamedPartProps): Re
         "so the primitive publishes no panel for it.",
     );
   }
-  const { render, keepMounted: _keepMounted, ...rest } = props;
+  const { render, ...rest } = props;
   // The item's description content is the fallback when the part is empty; the
   // host's own children win.
   const item = items[index];

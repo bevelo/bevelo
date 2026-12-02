@@ -304,5 +304,3 @@ export function createMentionMenuController(): Controller<PrimitiveMentionMenuAp
   return createController<PrimitiveMentionMenuApi>();
 }
 
-export { MentionMenuRoot, MentionMenuItem, MentionMenuIcon, MentionMenuLabel, MentionMenuHint, MentionMenuSeparator, MentionMenuGroup, MentionMenuGroupLabel, MentionMenuEmpty, MentionMenuStatus, MentionMenuPanel, MentionMenuList, MentionMenuInput } from "./mention-menu-parts";
-export type { MentionMenuRootProps } from "./mention-menu-parts";

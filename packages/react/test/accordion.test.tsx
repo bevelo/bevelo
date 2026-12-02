@@ -7,14 +7,8 @@ import type { ReactElement } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import {
-  Accordion,
-  AccordionItem,
-  AccordionPanel,
-  AccordionRoot,
-  AccordionSurface,
-  AccordionTrigger,
-} from "../src/accordion";
+import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "../src/accordion";
+import { AccordionRoot, AccordionSurface } from "../src/accordion-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

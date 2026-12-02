@@ -79,9 +79,7 @@ function Example() {
                 </button>
               )}
             />
-            <NavigationMenuContent
-              render={<section aria-label={section.label} />}
-            >
+            <NavigationMenuContent>
               {(state) => (
                 <>
                   <p data-slot="hint">

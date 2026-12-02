@@ -14,12 +14,9 @@ function Example() {
   const log = useLog()
 
   return (
-    <Popover
-      onOpenChange={(open) => log(open ? "Opening" : "Closing")}
-      onOpenChangeComplete={(open) => log(open ? "Open" : "Closed")}
-    >
+    <Popover onOpenChange={(open) => log(open ? "Opening" : "Closing")}>
       <PopoverTrigger>What's New</PopoverTrigger>
-      <PopoverContent keepMounted>
+      <PopoverContent>
         <PopoverTitle>What's new</PopoverTitle>
         <PopoverDescription>
           Comments now support threads and reactions.

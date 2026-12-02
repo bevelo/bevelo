@@ -14,7 +14,6 @@ function Example() {
   return (
     <Listbox
       orientation="horizontal"
-      loop={false}
       defaultValue="m"
       aria-label="Size"
     >

@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { createContext, createElement, Fragment, useContext } from "react";
+import { createContext, createElement, Fragment, useContext, useState } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { avatarPrimitive } from "@bevelo/core";
 import type {
@@ -14,6 +14,7 @@ import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
+import { useIsomorphicLayoutEffect } from "./primitive";
 
 /** The props `Avatar` takes: the image lifecycle and the host's own channels. */
 export interface AvatarProps {
@@ -63,34 +64,29 @@ type AvatarHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
  *
  * A part has to reach the instance the composition root created, and the
  * headless adapter's handle is a value like any other, so it travels through a
- * context of this family's own. Comparing the parts by identity (below) is what
- * makes the context family-private.
+ * context of this family's own.
  */
 const AvatarContext = createContext<AvatarHandle | null>(null);
 
-/**
- * The parts this family owns, compared by identity so another family's part
- * cannot switch this component into composition.
- */
-const AVATAR_PARTS: ReadonlySet<unknown> = new Set<unknown>([AvatarImage, AvatarFallback]);
-
-/** Whether a node tree holds one of this family's parts. */
-function hasAvatarParts(node: ReactNode): boolean {
-  if (Array.isArray(node)) {
-    return node.some((child) => hasAvatarParts(child as ReactNode));
-  }
-  if (node === null || typeof node !== "object" || !("type" in node)) {
-    return false;
-  }
-  if (AVATAR_PARTS.has((node as { type: unknown }).type)) {
-    return true;
-  }
-  // A part counts wherever the host put it: a row or a wrapper around the
-  // picture is still the host composing this component.
-  return hasAvatarParts((node.props as { children?: ReactNode }).children);
+/** The picture a composed avatar shows, as an image part reports it. */
+interface AvatarImageSource {
+  readonly src?: string | undefined;
+  readonly alt?: string | undefined;
 }
 
-/** The image a composed tree names: its source and its text alternative. */
+/**
+ * Where an image part reports its `src` and `alt` once mounted, so the
+ * instance loads the picture wherever the host placed the part.
+ */
+const AvatarImageSourceContext = createContext<
+  ((source: AvatarImageSource) => () => void) | null
+>(null);
+
+/**
+ * The image a composed tree names: its source and its text alternative. It
+ * settles server markup and the first render; an image part inside a host
+ * component reports itself through `AvatarImageSourceContext` once mounted.
+ */
 function imageFromParts(node: ReactNode): { src?: string; alt?: string } {
   const found: { src?: string; alt?: string } = {};
   const visit = (child: ReactNode): void => {
@@ -127,12 +123,13 @@ function imageFromParts(node: ReactNode): { src?: string; alt?: string } {
  * Without children it is the whole component: the primitive's root with its
  * image and its initials, both rendered by this wrapper because a slot carries
  * attributes and not content. With children it is the composition root: the
- * instance is created, published to the parts below, and the primitive's own
- * image and fallback are not rendered - the host's elements are the ones on
- * screen, each carrying the part's attributes, state and listeners.
+ * instance is created, published to the parts below at any depth, and the
+ * primitive's own image and fallback are not rendered - the host's elements are
+ * the ones on screen, each carrying the part's attributes, state and listeners.
  */
 export function Avatar(props: ComposedAvatarProps): ReactElement {
-  if (!hasAvatarParts(props.children)) {
+  const { children } = props;
+  if (children === undefined || children === null || children === false) {
     return createElement(AvatarWhole, props);
   }
   return createElement(AvatarComposition, props);
@@ -176,10 +173,15 @@ function AvatarComposition(props: ComposedAvatarProps): ReactElement {
   const record = props as unknown as Record<string, unknown>;
   const { children, render: _render, ref: _ref, src, alt, ...options } = props;
   const image = imageFromParts(children);
+  const [reported, setReported] = useState<AvatarImageSource>({});
+  const [report] = useState(() => (source: AvatarImageSource) => {
+    setReported(source);
+    return () => setReported({});
+  });
   const handle = usePrimitive(avatarPrimitive, {
     ...options,
-    src: src ?? image.src ?? "",
-    alt: alt ?? image.alt ?? "",
+    src: src ?? image.src ?? reported.src ?? "",
+    alt: alt ?? image.alt ?? reported.alt ?? "",
     parts: true,
   } as never);
   const root = usePart(handle as never, "root", {
@@ -189,7 +191,11 @@ function AvatarComposition(props: ComposedAvatarProps): ReactElement {
   // The root is a part of its own: the host's parts are its children, and the
   // kit's root element is the box they sit in. The instance's own element - the
   // one the kit would have inserted - is not rendered by the composition root.
-  return createElement(AvatarContext.Provider, { value: handle as AvatarHandle }, root);
+  return createElement(
+    AvatarImageSourceContext.Provider,
+    { value: report },
+    createElement(AvatarContext.Provider, { value: handle as AvatarHandle }, root),
+  );
 }
 
 /** The handle a part reads, or a message that says how to give it one. */
@@ -214,6 +220,11 @@ function useAvatarHandle(part: string): AvatarHandle {
  */
 export function AvatarImage(props: AvatarPartProps): ReactNode {
   const { render, ...rest } = props;
+  const report = useContext(AvatarImageSourceContext);
+  const record = props as Record<string, unknown>;
+  const src = typeof record["src"] === "string" ? record["src"] : undefined;
+  const alt = typeof record["alt"] === "string" ? record["alt"] : undefined;
+  useIsomorphicLayoutEffect(() => report?.({ src, alt }), [report, src, alt]);
   return usePart(
     useAvatarHandle("AvatarImage"),
     "image",

@@ -1,8 +1,5 @@
-import {
-  CollapsiblePanel,
-  CollapsibleRoot,
-  CollapsibleTrigger,
-} from "@bevelo/react/collapsible";
+import { CollapsiblePanel, CollapsibleTrigger } from "@bevelo/react/collapsible";
+import { CollapsibleRoot } from "@bevelo/react/collapsible/parts";
 import { ChevronDownIcon } from "lucide-react";
 import { cn } from "cn";
 import type { ReactNode } from "react";
@@ -28,7 +25,6 @@ function Collapsible({
           />
         </CollapsibleTrigger>
         <CollapsiblePanel
-          hiddenUntilFound
           className="border-t border-border/60 px-4 [&>[data-code-frame]]:-mx-4 [&>[data-code-frame]]:my-0 [&>[data-code-frame]]:rounded-none [&>[data-code-frame]]:bg-transparent [&>[data-code-frame]]:shadow-none [&>[data-code-frame]]:ring-0"
         >
           {children}

@@ -3,7 +3,14 @@ title: Parts and composition
 description: Assemble a component's parts and choose what each one renders.
 ---
 
-Components with structure expose their pieces as named exports, in two flavors. `Menu`, `Dialog`, `Popover`, `Tabs` and `Tooltip` ship hand-written compound markers — `MenuTrigger`, `MenuContent`, `MenuItem` — that find their root through React context, so your own components and layout elements can sit between them. Most of the catalog ships generated parts instead: `AutocompleteRoot` plus `AutocompleteInput`, `AutocompleteOption` and one named export per `data-part` the component renders.
+Components with structure expose their pieces as named exports, in two flavors. `Menu`, `Dialog`, `Popover`, `Tabs` and `Tooltip` ship hand-written compound markers — `MenuTrigger`, `MenuContent`, `MenuItem` — that find their root through React context, so your own components and layout elements can sit between them. Most components also have a generated headless parts layer: `AutocompleteRoot` plus `AutocompleteInput`, `AutocompleteOption` and one named export per `data-part` the component renders.
+
+The two flavors live at different import paths. `@bevelo/react` and `@bevelo/react/<name>` export the component and its compound parts; `@bevelo/react/<name>/parts` exports the headless parts layer.
+
+```tsx
+import { Autocomplete } from "@bevelo/react/autocomplete";
+import { AutocompleteInput, AutocompleteRoot } from "@bevelo/react/autocomplete/parts";
+```
 
 ```tsx
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@bevelo/react";
@@ -21,7 +28,7 @@ function Example() {
 }
 ```
 
-`MenuItem`'s `value` is both its data-model id and what `onAction` reports. The compound surface is children-driven — the root flattens the JSX parts into the `items` list the core machine reads. When you do not need custom markup inside items, `MenuData` takes the same list as an `items` data prop instead.
+`MenuItem`'s `value` is both its data-model id and what `onAction` reports. The compound surface is children-driven — the root flattens the JSX parts into the `items` list the core machine reads. A command list held as data is mapped to `MenuItem` elements.
 
 ## Your element, their contract
 

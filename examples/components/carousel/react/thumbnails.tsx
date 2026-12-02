@@ -42,7 +42,6 @@ function Example() {
       <Carousel
         ref={strip}
         aria-label="Thumbnails"
-        dragFree
         slidesPerPage="auto"
       >
         <CarouselViewport>

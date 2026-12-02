@@ -7,13 +7,8 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
-import {
-  VirtualList,
-  VirtualListRoot,
-  VirtualListRows,
-  VirtualListSpacer,
-  createVirtualListController,
-} from "../src/virtual-list";
+import { VirtualList, createVirtualListController } from "../src/virtual-list";
+import { VirtualListRoot, VirtualListRows, VirtualListSpacer } from "../src/virtual-list-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

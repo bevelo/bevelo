@@ -41,7 +41,7 @@ import {
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import * as AutocompleteParts from "./autocomplete-parts";
-import type { AutocompleteFilter, Child, Description, PopupPlacementProps } from "@bevelo/core";
+import type { AutocompleteFilter, Child, Description } from "@bevelo/core";
 import { autocompletePrimitive } from "@bevelo/core/primitives/autocomplete";
 import type {
   PrimitiveAutocompleteApi,
@@ -53,7 +53,7 @@ import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, PartOptions } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { buildMatchSegments, nodeText } from "./compound/_helpers";
+import { buildMatchSegments, nodeText } from "./compound-helpers";
 import type { ListData } from "./listbox";
 
 /** The filter contract, re-exported so a host names its predicate the same way. */
@@ -110,30 +110,18 @@ export type AutocompleteProps = {
   status?: string | undefined;
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
-  autoHighlight?: boolean | undefined;
   loop?: boolean | undefined;
-  inlineComplete?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   submitOnSelect?: boolean | undefined;
   onSubmit?: ((value: string) => void) | undefined;
-  modal?: boolean | "pointer" | undefined;
-  container?:
-    | HTMLElement
-    | DocumentFragment
-    | null
-    | (() => HTMLElement | DocumentFragment | null)
-    | undefined;
-  presentation?: string | undefined;
   items?: ListData | undefined;
   emptyItems?: ListData | undefined;
-  onLoadMore?: (() => void) | undefined;
-  announcement?:
-    | ((change: { readonly type?: string; readonly count?: number; readonly [key: string]: unknown }) => string | null)
-    | undefined;
+  /** Form field name the input's text submits under. */
   name?: string | undefined;
+  /** Id of a form elsewhere on the page the input belongs to. */
   form?: string | undefined;
+  /** Marks the input required for native form validation. */
   required?: boolean | undefined;
-  debug?: boolean | undefined;
   /** Reports a committed value. */
   onChange?: ((value: string) => void) | undefined;
   /** Older name for `onChange`; folded by the kernel, one call per gesture. */
@@ -143,7 +131,6 @@ export type AutocompleteProps = {
   /** Older name for `onInput`; folded by the kernel, one call per gesture. */
   onQueryChange?: ((query: string) => void) | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
-  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
   /** Overrides the case-insensitive substring match. */
   filter?: AutocompleteFilterProp | undefined;
@@ -167,6 +154,19 @@ export type AutocompleteProps = {
 };
 
 const noop = (): void => {};
+
+/** The native form attributes the input carries, only those the host gave. */
+function fieldAttributes(
+  name: string | undefined,
+  form: string | undefined,
+  required: boolean | undefined,
+): { readonly name?: string; readonly form?: string; readonly required?: boolean } {
+  return {
+    ...(name === undefined ? {} : { name }),
+    ...(form === undefined ? {} : { form }),
+    ...(required === undefined ? {} : { required }),
+  };
+}
 
 /** Stable empty default: a fresh array on every render would look like a change. */
 const NO_OPTIONS: readonly string[] = [];
@@ -253,28 +253,11 @@ interface AutocompleteCompoundScope {
   readonly emptyItems: ListData;
   readonly matchingCount: number;
   readonly registerItem: (value: string, label: string, keywords?: readonly string[], disabled?: boolean) => () => void;
+  readonly field: { readonly name?: string; readonly form?: string; readonly required?: boolean };
 }
 
 const AutocompleteCompoundContext = createContext<AutocompleteCompoundScope | null>(null);
 const AutocompleteItemScopeContext = createContext<{ readonly label: string } | null>(null);
-
-function hasAutocompleteCompound(node: ReactNode): boolean {
-  if (Array.isArray(node)) return node.some((c) => hasAutocompleteCompound(c as ReactNode));
-  if (!isValidElement(node)) return false;
-  if (node.type === Fragment) return hasAutocompleteCompound((node.props as { children?: ReactNode }).children);
-  if (
-    node.type === AutocompleteInput ||
-    node.type === AutocompleteContent ||
-    node.type === AutocompleteList ||
-    node.type === AutocompleteItem ||
-    node.type === AutocompleteLabel ||
-    node.type === AutocompleteTrigger ||
-    node.type === AutocompleteClear
-  ) {
-    return true;
-  }
-  return hasAutocompleteCompound((node.props as { children?: ReactNode }).children);
-}
 
 function AutocompleteCompound(props: AutocompleteProps): ReactNode {
   const {
@@ -292,29 +275,20 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
     status: statusProp,
     open: openProp,
     defaultOpen = false,
-    autoHighlight: _ah,
     loop = true,
-    inlineComplete: _ic,
     openOnFocus = false,
     submitOnSelect = false,
     onSubmit,
-    modal: _m,
-    container: _ct,
-    presentation: _pr,
     items: itemsProp,
     emptyItems: emptyItemsProp,
-    onLoadMore: _olm,
-    announcement: _an,
-    name: _nm,
-    form: _fm,
-    required: _rq,
-    debug: _db,
+    name,
+    form,
+    required,
     onChange,
     onValueChange,
     onInput,
     onQueryChange,
     onOpenChange,
-    onOpenChangeComplete: _occ,
     onHighlight,
     filter: filterProp,
     className,
@@ -511,6 +485,7 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
         emptyItems: emptyItemsProp ?? [],
         matchingCount: visibleItems.length,
         registerItem,
+        field: fieldAttributes(name, form, required),
       },
     },
     createElement(
@@ -535,7 +510,8 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
 }
 
 export function Autocomplete(props: AutocompleteProps): ReactNode {
-  if (hasAutocompleteCompound(props.children) || props.items !== undefined) {
+  // Children are the compound parts; the data path renders its own from `options`.
+  if (props.children !== undefined || props.items !== undefined) {
     return createElement(AutocompleteCompound, props);
   }
 
@@ -554,29 +530,20 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
     status: _st,
     open: _op,
     defaultOpen: _do,
-    autoHighlight: _ah,
     loop: _lp,
-    inlineComplete: _ic,
     openOnFocus: _oof,
     submitOnSelect: _sos,
     onSubmit: _osub,
-    modal: _md,
-    container: _ct,
-    presentation: _pr,
     items: _its,
     emptyItems: _eits,
-    onLoadMore: _olm,
-    announcement: _an,
-    name: _nm,
-    form: _fm,
-    required: _rq,
-    debug: _db,
+    name,
+    form,
+    required,
     onChange,
     onValueChange,
     onInput,
     onQueryChange,
     onOpenChange: _ooc,
-    onOpenChangeComplete: _oocc,
     onHighlight: _ohl,
     filter,
     id = "",
@@ -624,6 +591,7 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
 
   const labelNode = usePart(handle as never, "label", { children: label });
   const input = usePart(handle as never, "input", {
+    ...fieldAttributes(name, form, required),
     // React needs a change handler beside a controlled `value`; the primitive's
     // own listener is the `onInput` one.
     onChange: noop,
@@ -672,22 +640,14 @@ export function createAutocompleteController(): Controller<AutocompleteApi> {
 
 export function AutocompleteContent({
   children,
-  side: _s,
-  align: _a,
-  sideOffset: _so,
-  alignOffset: _ao,
-  collisionPadding: _cp,
-  collisionBoundary: _cb,
-  anchor: _an,
-  keepMounted: _km,
+  keepMounted = false,
   ...rest
-}: ComponentPropsWithoutRef<"div"> &
-  PopupPlacementProps & {
-    readonly anchor?: Element | null | undefined;
-    readonly keepMounted?: boolean | undefined;
-  }): ReactNode {
+}: ComponentPropsWithoutRef<"div"> & {
+  /** Keeps the content in the page while the list is closed. */
+  readonly keepMounted?: boolean | undefined;
+}): ReactNode {
   const ctx = useContext(AutocompleteCompoundContext);
-  if (ctx !== null && !ctx.open && !_km) return null;
+  if (ctx !== null && !ctx.open && !keepMounted) return null;
   return createElement("div", { "data-part": "popup", ...rest }, children);
 }
 export function AutocompleteList({
@@ -724,6 +684,7 @@ export function AutocompleteInput(props: ComponentPropsWithoutRef<"input">): Rea
     "data-part": "input",
     disabled: ctx.disabled,
     readOnly: ctx.readOnly,
+    ...ctx.field,
     ...rest,
     value: ctx.query,
     onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
@@ -889,10 +850,18 @@ export function AutocompleteItemText({
   return createElement("span", { "data-part": "label", ...rest }, content);
 }
 export function AutocompleteItemIcon({
-  mirror: _mirror,
+  mirror,
   ...props
-}: ComponentPropsWithoutRef<"span"> & { readonly mirror?: boolean | undefined }): ReactNode {
-  return createElement("span", { "data-part": "icon", "aria-hidden": "true", ...props });
+}: ComponentPropsWithoutRef<"span"> & {
+  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
+  readonly mirror?: boolean | undefined;
+}): ReactNode {
+  return createElement("span", {
+    "data-part": "icon",
+    "aria-hidden": "true",
+    ...(mirror ? { "data-mirror": "" } : {}),
+    ...props,
+  });
 }
 export function AutocompleteItem({
   value,
@@ -973,11 +942,3 @@ export function AutocompleteItem({
   );
 }
 
-export {
-  AutocompleteRoot,
-  AutocompleteLoading,
-  AutocompleteOption,
-  AutocompleteIcon,
-  AutocompletePopup,
-} from "./autocomplete-parts";
-export type { AutocompleteRootProps } from "./autocomplete-parts";

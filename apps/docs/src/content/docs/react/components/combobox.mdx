@@ -151,15 +151,6 @@ A disabled combobox cannot be focused or changed and submits nothing. A read-onl
   caption="Choose a framework, then press the clear button. The selection and text clear, focus stays in the input, and the console logs each change."
 />
 
-## Auto Highlight
-
-Add `autoHighlight` to highlight the first match while typing, so Enter can choose it immediately. With `autoHighlight="always"`, opening the list also highlights the selected item, or the first, so the arrow keys move from there. `autoHighlight="selected"` highlights only the selected item when the list opens, and nothing when none is. A highlight it placed follows the list as items arrive, and one the user moved stays while its item is there.
-
-<ComponentExample
-  name="combobox/auto-highlight"
-  caption="Type “sw” and press Enter. The first matching country is already highlighted."
-/>
-
 ## Highlight Matches
 
 `ComboboxItemText` marks the matching text. Matching ignores case and accents using the current locale, while the label keeps its original spelling. Its state also exposes segments if you want to render the marks yourself.
@@ -193,7 +184,7 @@ Use `ComboboxGroup` and `ComboboxGroupLabel` to name groups. Filtering hides emp
 
 `ComboboxItemIcon` keeps decorative icons out of accessible names, filtering, and match marks. `ComboboxValueIcon` projects the selected item’s icon next to the input; it takes no children and is only for a single selection.
 
-Wrap the input and icon together, then use that wrapper as the popup’s `anchor`. Add `mirror` for directional icons. An icon-only option still needs an `aria-label`.
+Add `mirror` for directional icons. An icon-only option still needs an `aria-label`.
 
 <ComponentExample
   name="combobox/icons"
@@ -313,7 +304,7 @@ Use `allowCustomValue` when suggestions are optional, like a datalist. Unmatched
 
 ## Input in the Popup
 
-The input can live inside the popup, opened by a button showing the current value. The button then stays in the tab order. Anchor the content to it, clear the query when opening, and return focus to it after closing, as this example does.
+The input can live inside the popup, opened by a button showing the current value. The button then stays in the tab order. Clear the query when opening and return focus to it after closing, as this example does.
 
 <ComponentExample
   name="combobox/popup"
@@ -329,15 +320,6 @@ Use [useAsyncOptions](../hooks/async-options) to debounce a search and discard s
 <ComponentExample
   name="combobox/async"
   caption="Replace “the” with another movie title. The status shows the pending search, then the latest results."
-/>
-
-## Load More
-
-`onLoadMore` runs when scrolling or highlighting reaches the last option, once per page and not while a page loads. Connect it to the async loader’s `loadMore()`; return `{ items, hasMore }` from each page.
-
-<ComponentExample
-  name="combobox/infinite"
-  caption="Open the movies and scroll or arrow to the last result. Another page loads while the existing results stay available."
 />
 
 ## Virtualized
@@ -381,20 +363,9 @@ Pass a controller from `createComboboxController()`. It can read or set the valu
   caption="Use the buttons to drive the combobox from outside. Open and Wait logs how the list closed and what was chosen."
 />
 
-## Positioning
-
-`side` and `align` place the popup around the input or chips. `anchor` can use a different element, and `ComboboxArrow` follows the side chosen after collision handling. [Popups](../popups#place-the-content) covers offsets and available space.
-
-The page stays usable by default. `modal="pointer"` makes an outside press only dismiss the list; `modal` also locks scrolling and makes the rest of the page inert. The popup uses the top layer and renders in place; use `container` when its DOM belongs elsewhere, such as a shadow root.
-
-<ComponentExample
-  name="combobox/positioning"
-  caption="Pick a side and an alignment, then open the list. Check Anchor to the Box to place it against the box instead of the input."
-/>
-
 ## Animation
 
-The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the popup stays mounted until the exit finishes. `onOpenChangeComplete` runs after opening or closing finishes, and `keepMounted` on an item indicator keeps it in the page for a selection animation.
+The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the popup stays mounted until the exit finishes. `keepMounted` on an item indicator keeps it in the page for a selection animation.
 
 <StyleTabs>
 
@@ -419,20 +390,7 @@ The content has `data-starting-style` while it opens and `data-ending-style` whi
 
 <ComponentExample
   name="combobox/animation"
-  caption="Open and close the list. The console logs when each animation finishes."
-/>
-
-## Presentation
-
-Use `presentation="sheet"` for a sheet, or `"auto"` to choose a sheet on small touch screens each time the list opens. The input moves into the sheet’s header; there is still one input and one query.
-
-A touch opening leaves the keyboard closed. Tapping the header input opens the keyboard and grows the sheet; closing the keyboard keeps the query. Choosing an item closes the sheet unless `multiple` is set. Swiping down closes it with the reason `swipe`.
-
-Keep the options inside `ComboboxList` so the header stays outside the listbox. Give sheet content a height, style it with `data-presentation`, and leave its `translate` for the sheet behavior. `--sheet-backdrop` controls the backdrop. The sheet is modal unless you set `modal` to false; mouse and keyboard openings keep input focus as it moves.
-
-<ComponentExample
-  name="combobox/presentation"
-  caption="Open the field to see a sheet. On touch, tap the search field in its header to bring up the keyboard, or swipe down to close it."
+  caption="Open and close the list to watch it fade and slide."
 />
 
 ## Forms
@@ -461,7 +419,7 @@ Every part takes `render`. Pass an element and its props merge with the part's, 
 
 Each part has a `data-slot`, such as `combobox-content`, and shows its state through the attributes listed under [Data Attributes](#data-attributes).
 
-Use `data-highlighted` for the active option and `data-selected` for chosen values. Because the keyboard highlight usually moves without focus leaving the input, use the content's `data-modality="keyboard"` to style it. Real focus can move into the list for touch screen readers or into the sheet.
+Use `data-highlighted` for the active option and `data-selected` for chosen values. Because the keyboard highlight usually moves without focus leaving the input, use the content's `data-modality="keyboard"` to style it. Real focus can move into the list for touch screen readers.
 
 `--anchor-width` follows the input or chips. `--available-height` doesn't inherit: when a nested scroller needs it, copy it to a custom property on the content, such as `--list-height: var(--available-height)`, then use that property on the scroller.
 
@@ -551,7 +509,7 @@ Use `data-highlighted` for the active option and `data-selected` for chosen valu
 
 ## Accessibility
 
-The combobox follows the [WAI-ARIA combobox pattern with list autocomplete](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/). Focus usually stays in the input while `aria-activedescendant` identifies the highlighted option. A touch screen-reader trigger can move real focus into the list, and a sheet has its own [focus behavior](#presentation). Every line below is an automated test.
+The combobox follows the [WAI-ARIA combobox pattern with list autocomplete](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/). Focus usually stays in the input while `aria-activedescendant` identifies the highlighted option. A touch screen-reader trigger can move real focus into the list. Every line below is an automated test.
 
 ### Keyboard
 

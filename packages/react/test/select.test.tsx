@@ -8,7 +8,8 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Select, SelectButton, SelectContent, SelectListbox, SelectOption, SelectRoot, SelectValue } from "../src/select";
+import { Select, SelectButton, SelectContent, SelectValue } from "../src/select";
+import { SelectListbox, SelectOption, SelectRoot } from "../src/select-parts";
 import type { ListboxOption } from "@bevelo/core";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

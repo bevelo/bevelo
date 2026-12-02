@@ -18,7 +18,7 @@ const milestones = [
 
 function Example() {
   return (
-    <Timeline orientation="horizontal" loop={false} aria-label="Roadmap">
+    <Timeline orientation="horizontal" aria-label="Roadmap">
       {milestones.map((milestone) => (
         <TimelineItem key={milestone.title}>
           <TimelineMarker />

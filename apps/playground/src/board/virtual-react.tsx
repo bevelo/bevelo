@@ -5,13 +5,13 @@ import { useVirtualizer } from "@bevelo/react";
 import { createDragMotion } from "@bevelo/motion";
 import { demoFlags } from "./flags";
 import {
-  SortableBoardStrictAnnouncer,
-  SortableBoardStrictContainer,
-  SortableBoardStrictEmpty,
-  SortableBoardStrictInstructions,
-  SortableBoardStrictItem,
-  SortableBoardStrictRoot,
-} from "@bevelo/react/sortable-board-strict";
+  SortableBoardAnnouncer,
+  SortableBoardContainer,
+  SortableBoardEmpty,
+  SortableBoardInstructions,
+  SortableBoardItem,
+  SortableBoardRoot,
+} from "@bevelo/react/sortable";
 
 type Board = readonly { readonly id: string; readonly items: readonly string[] }[];
 
@@ -40,20 +40,20 @@ function VirtualColumn({ id, items }: { readonly id: string; readonly items: rea
     else virtualizer.scrollToIndex(index);
   });
   return (
-    <SortableBoardStrictContainer
+    <SortableBoardContainer
       containerId={id}
       ref={scroller}
       className="board-column board-virtual"
       aria-label={id}
       data-count={items.length}
     >
-      <SortableBoardStrictEmpty containerId={id} className="board-empty">Drop here</SortableBoardStrictEmpty>
+      <SortableBoardEmpty containerId={id} className="board-empty">Drop here</SortableBoardEmpty>
       <div style={{ height: virtualizer.getTotalSize() + ROW, position: "relative", flex: "none" }}>
         {virtualizer.getVirtualItems().map((row) => {
           const item = items[row.index];
           if (item === undefined) return null;
           return (
-            <SortableBoardStrictItem
+            <SortableBoardItem
               key={item}
               containerId={id}
               index={row.index}
@@ -61,11 +61,11 @@ function VirtualColumn({ id, items }: { readonly id: string; readonly items: rea
               style={{ position: "absolute", top: row.start, left: 0, right: 0, height: ROW - 8, boxSizing: "border-box" }}
             >
               {item}
-            </SortableBoardStrictItem>
+            </SortableBoardItem>
           );
         })}
       </div>
-    </SortableBoardStrictContainer>
+    </SortableBoardContainer>
   );
 }
 
@@ -77,7 +77,7 @@ function VirtualBoard() {
   const [log, setLog] = useState("");
   return (
     <div>
-      <SortableBoardStrictRoot
+      <SortableBoardRoot
         containers={board}
         label="Virtual board"
         {...(MOTION === undefined ? { settleDurationMs: 150 } : { motion: MOTION })}
@@ -93,9 +93,9 @@ function VirtualBoard() {
         {board.map((column) => (
           <VirtualColumn key={column.id} id={column.id} items={column.items} />
         ))}
-        <SortableBoardStrictInstructions />
-        <SortableBoardStrictAnnouncer data-announcer="virtual" />
-      </SortableBoardStrictRoot>
+        <SortableBoardInstructions />
+        <SortableBoardAnnouncer data-announcer="virtual" />
+      </SortableBoardRoot>
       <pre className="board-log" data-log="virtual">{log}</pre>
     </div>
   );

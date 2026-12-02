@@ -1,198 +1,686 @@
-/**
- * @stable
- */
-import type { CSSProperties, ReactNode, Ref } from "react";
-import type {
-  Child,
-  LayerPhase,
-  Placement,
-  PopupPlacementProps,
-} from "@bevelo/core";
-import { popoverPrimitive } from "@bevelo/core/primitives/popover";
-import { descriptionNodes } from "./describe";
-import { descriptionChannel } from "./slot-content";
-import { usePart, usePrimitive } from "./headless";
-import { PortalTargetProvider } from "./portal-context";
-import type { PartElementProps, RenderProp } from "./primitive";
+// A compound popover for React: the host owns the trigger, the kit owns the panel.
+//
+// The root owns the open value and publishes it through context; PopoverContent
+// mounts @bevelo/core's popover through the ordinary React adapter. Every part
+// reads the root's context, so a part works at any depth below <Popover>,
+// including inside the host's own components. Five decisions are worth naming:
+//
+// 1. PopoverTrigger clones the host's element instead of wrapping it. The root
+//    needs the anchor element for the positioning engine, and React only gives a
+//    ref to an element it renders itself, so the trigger uses cloneElement to add
+//    one. No wrapper element is introduced, and the host's element stays the one
+//    the host wrote.
+//
+// 2. The trigger's control attributes and gestures are written onto the resolved
+//    element, not passed as props. cloneElement can merge ARIA attributes into a
+//    DOM element, but not into a kit component: a kit wrapper renders its own
+//    container and consumes the props its schema declares, so aria-expanded,
+//    aria-controls and a pointer handler handed to <PopoverTrigger><Button/></>
+//    would be swallowed. The trigger therefore resolves the element from the ref
+//    value and writes the attributes and the click listener directly. The click
+//    listener is registered in the capture phase so it runs before the host's
+//    own onClick.
+//
+// 3. The panel's id is written onto the mounted panel element. @bevelo/core's
+//    popover schema has no id prop, so aria-controls would point at nothing. The
+//    root generates an id and PopoverContent assigns it to the panel through the
+//    surface's ref in a layout effect.
+//
+// 4. The open boolean is the root's, and the surface is always driven with it
+//    (never defaultOpen). The trigger's aria-expanded and the panel therefore
+//    cannot disagree. defaultOpen is only the root's initial state, and
+//    onOpenChange fires for the trigger's request and for the panel's own closes
+//    (Escape, outside press).
+//
+// 5. Content is React content. The core popover renders a content slot and the
+//    adapter portals React children into it, so a kit <Button> keeps its own
+//    state and handlers there.
+//
+// PopoverTrigger also accepts `render`, which replaces the host's child element.
+// The function receives the attributes the trigger would have written plus the
+// ref that registers the anchor, and must spread them. The click that toggles is
+// still the capture-phase listener, so a host that also writes its own handler
+// cannot double-toggle. The panel is core DOM, so PopoverContent has no `render`.
+//
+// @stable — follows semver.
 
-// The headless path for the data-driven popover.
-//
-// `popoverPrimitive` owns the open value, the disabled veto and the panel's
-// attributes; this file owns the element. The split is the same one ./hover-card
-// documents, and the reason is the same: the kernel is DOM-free (plan W1-11), so
-// the portal, the position binding, the presence observer, the dismissals and —
-// unlike the hover card — the modal focus trap, the inert page and the scroll
-// lock all live here.
-//
-// The contract the view-based component had, kept exactly:
-//
-// - A closed panel stays in the layer root as an empty, `hidden` element rather
-//   than being removed. Everything observable (role, label, aria-modal,
-//   placement, dismissal, focus) exists only while open.
-// - An outside press on the anchor is not a dismissal: the press is the host's
-//   trigger doing its job, and closing here would make it toggle the panel back
-//   open in the same gesture.
-// - A disabled veto closes an open panel and refuses open()/toggle(), while
-//   close() always works — the primitive is the only writer of `open`, and the
-//   adapter only ever asks it to close.
-// - `children` is React content: it is rendered into the panel's content slot,
-//   which exists even while the panel is closed, so the content keeps its React
-//   state across an open/close round trip. A `Child[]` description tree is still
-//   converted and rendered after that slot, and only while the panel is showing.
-//
-// The panel is a dialog even when it is not modal: it holds interactive content,
-// and a screen reader has to stop reading the page behind it. `aria-modal` is
-// only claimed when `modal` is set. A non-modal panel still takes focus (the
-// view-based component did, so a keyboard user lands inside the panel it just
-// opened); only a modal one hands focus back on close.
+import {
+  Fragment,
+  cloneElement,
+  createContext,
+  isValidElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { useSyncExternalStore } from "react";
+import type { Placement, PopupPlacementProps } from "@bevelo/core";
+import { Popover as PopoverSurface } from "./popover-surface";
+import { reactAttributes } from "./describe";
+import { renderElement } from "./primitive";
+import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
+import {
+  asHTMLElement,
+  createOverlayController,
+  isIconOnlyChild,
+  joinClassNames,
+  pickDOMAttrs,
+  pickPlacement,
+  type OverlayController,
+  type OverlayOpenOptions,
+} from "./compound-helpers";
 
-/** The panel's part state, as a render function sees it. */
-interface PopoverPartState {
-  readonly open: boolean;
-  readonly disabled: boolean;
-  readonly modal: boolean;
-  readonly phase: LayerPhase;
-  readonly showing: boolean;
-  readonly state: "open" | "closed";
+export type PopoverController<TPayload = unknown, TReturn = unknown> = OverlayController<
+  TPayload,
+  TReturn
+>;
+
+/** Creates an imperative controller for a compound `<Popover controller={...}>`. */
+export const createPopoverController = createOverlayController;
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+/** The root's props. */
+export interface PopoverProps<TPayload = unknown, TReturn = unknown> extends PopupPlacementProps {
+  /** The trigger, the content and any other parts. */
+  readonly children?: ReactNode;
+  /** The host's value. A present value makes the open state controlled. */
+  readonly open?: boolean | undefined;
+  /** What is open when the host does not control it. */
+  readonly defaultOpen?: boolean | undefined;
+  /** Preferred side for the panel; flips when there is no room. */
+  readonly placement?: Placement | undefined;
+  /** Gap between the anchor and the panel, in pixels. */
+  readonly offset?: number | undefined;
+  /** Whether the rest of the page is inert while the panel is open. */
+  readonly modal?: boolean | "trap-focus" | undefined;
+  /** Distance kept between the arrow and the panel corners. */
+  readonly arrowPadding?: number | undefined;
+  /** Container to portal into. */
+  readonly container?:
+    | HTMLElement
+    | DocumentFragment
+    | null
+    | (() => HTMLElement | DocumentFragment | null | undefined)
+    | undefined;
+  /** Imperative open/close/toggle controller. */
+  readonly controller?: PopoverController<TPayload, TReturn> | undefined;
+  /** Reported whenever the open value changes, whoever changed it. */
+  readonly onOpenChange?: ((open: boolean) => void) | undefined;
+  /** Reported whenever an imperative trigger or open() changes the active payload. */
+  readonly onPayloadChange?: ((payload: TPayload | undefined) => void) | undefined;
 }
 
-export type PopoverProps = PopupPlacementProps & {
-  /** The host's value. A present value makes the panel controlled. */
-  open?: boolean | undefined;
-  /** What is open when the host does not control it. */
-  defaultOpen?: boolean | undefined;
-  /** Refuses every open the component itself can perform. */
-  disabled?: boolean | undefined;
-  /** Whether the page behind is inert and focus is trapped while open. */
-  modal?: boolean | undefined;
-  /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
-  placement?: Placement | undefined;
-  /** Gap between the anchor and the panel, in pixels. `sideOffset` is the same number. */
-  offset?: number | undefined;
-  /** Accessible name for the panel. */
-  label?: string | undefined;
-  /** The anchor element; read again on every reposition. */
-  anchor?: (() => Element | undefined) | undefined;
-  /**
-   * Distance kept between the arrow and the panel's corners when the arrow
-   * would otherwise point outside the panel.
-   */
-  arrowPadding?: number | undefined;
-  /**
-   * The element the panel portals into. Defaults to the document body; supply
-   * one to render inside a shadow root, an iframe or a stacking context.
-   */
-  container?: HTMLElement | DocumentFragment | (() => HTMLElement | DocumentFragment | undefined) | undefined;
-  /** The arrow element, positioned along the panel's anchor-facing edge. */
-  arrow?: (() => HTMLElement | undefined) | undefined;
-  /**
-   * React content, rendered in the panel's content slot — which exists even
-   * while the panel is closed, so the content keeps its React state across an
-   * open/close round trip. A `Child[]` description tree converts too.
-   */
-  children?: ReactNode | readonly Child[] | undefined;
-  /** Reported whenever the open value changes. */
-  onOpenChange?: ((open: boolean) => void) | undefined;
-  className?: string | undefined;
-  style?: CSSProperties | undefined;
-  /** Replace the panel's element. It receives the part's props and state. */
-  render?: RenderProp<PartElementProps<PopoverPartState>, PopoverPartState> | undefined;
-  /** The portalled panel element. */
-  ref?: Ref<HTMLElement> | undefined;
+/** Props of the trigger: either one child element, `render`, or button props + children. */
+export interface PopoverTriggerProps<TPayload = unknown>
+  extends Omit<ComponentPropsWithoutRef<"button">, "type"> {
+  readonly children?: ReactNode;
+  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  readonly shortcut?: string | undefined;
+  readonly controller?: PopoverController<TPayload, any> | undefined;
+  readonly payload?: TPayload | undefined;
+}
+
+/** Props of the panel. Placement props set here win over the root's. */
+export interface PopoverContentProps<TPayload = unknown> extends PopupPlacementProps {
+  readonly children?: ReactNode | ((state: { payload: TPayload | undefined }) => ReactNode);
+  /** Accessible name of the panel. */
+  readonly label?: string | undefined;
+  readonly anchor?: Element | null | (() => Element | null | undefined) | undefined;
+  readonly className?: string | undefined;
+  readonly style?: CSSProperties | undefined;
+  readonly placement?: Placement | undefined;
+  readonly offset?: number | undefined;
+  readonly arrowPadding?: number | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
-  readonly [key: `aria-${string}`]: string | number | boolean | undefined;
+}
+
+/** Props of a popover arrow element. */
+export type PopoverArrowProps = ComponentPropsWithoutRef<"div">;
+/** Props of a popover title element. */
+export type PopoverTitleProps = ComponentPropsWithoutRef<"h2"> & {
+  readonly render?:
+    | RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>
+    | ReactElement
+    | undefined;
+};
+/** Props of a popover description element. */
+export type PopoverDescriptionProps = ComponentPropsWithoutRef<"p">;
+/** Props of a popover close button. */
+export type PopoverCloseProps = Omit<ComponentPropsWithoutRef<"button">, "type"> & {
+  readonly render?:
+    | RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>
+    | ReactElement
+    | undefined;
 };
 
-/** Where the panel sits before the engine writes a transform. */
-const BASE_STYLE: CSSProperties = { position: "fixed", left: "0", top: "0" };
-
-export function Popover(props: PopoverProps): ReactNode {
-  const {
-    open,
-    defaultOpen,
-    disabled = false,
-    modal = false,
-    placement: placementProp,
-    offset: offsetProp,
-    side,
-    align,
-    sideOffset,
-    alignOffset,
-    collisionPadding,
-    collisionBoundary,
-    label = "",
-    anchor,
-    arrow,
-    arrowPadding,
-    container,
-    children,
-    onOpenChange,
-    className,
-    style,
-    render,
-    ref,
-    ...element
-  } = props;
-
-  const description = descriptionChannel(children);
-
-  const handle = usePrimitive(popoverPrimitive, {
-    ...(open === undefined ? {} : { open }),
-    ...(defaultOpen === undefined ? {} : { defaultOpen }),
-    disabled,
-    modal,
-    ...(placementProp === undefined ? {} : { placement: placementProp }),
-    ...(side === undefined ? {} : { side }),
-    ...(align === undefined ? {} : { align }),
-    ...(offsetProp === undefined ? {} : { offset: offsetProp }),
-    ...(sideOffset === undefined ? {} : { sideOffset }),
-    ...(alignOffset === undefined ? {} : { alignOffset }),
-    ...(collisionPadding === undefined ? {} : { collisionPadding }),
-    ...(collisionBoundary === undefined ? {} : { collisionBoundary }),
-    ...(arrow === undefined ? {} : { arrow }),
-    ...(arrowPadding === undefined ? {} : { arrowPadding }),
-    label,
-    // The kernel has no children, and a wrapped array would be a new identity
-    // every render: the content is the adapter's.
-    ...(anchor === undefined ? {} : { anchor }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-  });
-
-  const state = handle.state as unknown as PopoverPartState;
-
-  const containerElement =
-    typeof container === "function" ? container() : container;
-
-  return (
-    <PortalTargetProvider container={containerElement}>
-      {usePart<PopoverPartState>(
-        handle as never,
-        "root",
-        {
-          ...element,
-          className,
-          style: { ...BASE_STYLE, ...(style ?? {}) },
-          ...(ref === undefined ? {} : { ref }),
-          children: [
-            // The content slot exists in both states, so React content keeps its
-            // state across a close/open round trip. The description channel renders
-            // after it, and only while the panel is showing.
-            <div key="content" data-slot="content">
-              {description === undefined ? (children as ReactNode) : null}
-            </div>,
-            state.showing && description !== undefined
-              ? descriptionNodes(description)
-              : null,
-            // The panel's closing slot: it renders in both states, exactly as the
-            // view-based component's did.
-            <div key="panel" data-slot="panel-content" />,
-          ],
-        },
-        render as never,
-        { portal: true, portalTarget: containerElement },
-      )}
-    </PortalTargetProvider>
-  );
+/** A ref is either a callback or a mutable box. */
+function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
+  if (ref === null || ref === undefined) {
+    return;
+  }
+  if (typeof ref === "function") {
+    ref(value);
+    return;
+  }
+  (ref as { current: T | null }).current = value;
 }
 
+/**
+ * The DOM element behind a ref value.
+ *
+ * An intrinsic child hands React the element itself, and a kit component's ref
+ * hands over the node it rendered (for Button, the button itself). Both are
+ * anchors the positioning engine can use.
+ */
+function resolveElement(value: unknown): HTMLElement | null {
+  return value instanceof HTMLElement ? value : null;
+}
+
+/** The trigger's one child element, or a message naming the mistake. */
+function singleElementChild(children: ReactNode): ReactElement<Record<string, unknown>> | undefined {
+  if (Array.isArray(children)) {
+    return children.length === 1 ? singleElementChild(children[0] as ReactNode) : undefined;
+  }
+  return isValidElement(children) && children.type !== Fragment
+    ? (children as ReactElement<Record<string, unknown>>)
+    : undefined;
+}
+
+// ---------------------------------------------------------------------------
+// The root's context: the one open value, the anchor and the panel's options.
+// ---------------------------------------------------------------------------
+
+interface PopoverRoot {
+  readonly open: boolean;
+  readonly panelId: string;
+  /** The element the panel is positioned against, once the trigger mounted. */
+  readonly anchor: HTMLElement | null;
+  readonly payload: unknown;
+  readonly modal: boolean;
+  /** The root's placement props; the content's own win over these. */
+  readonly placement: Record<string, unknown>;
+  readonly container: HTMLElement | DocumentFragment | null | undefined;
+  readonly arrow: () => HTMLElement | undefined;
+  readonly toggle: () => void;
+  readonly close: () => void;
+  readonly request: (next: boolean, reason?: string, returnValue?: unknown) => void;
+  readonly registerAnchor: (element: HTMLElement | null) => void;
+  readonly registerArrow: (element: HTMLElement | null) => void;
+}
+
+const PopoverContext = createContext<PopoverRoot | null>(null);
+const PopoverShortcutContext = createContext<string>("");
+
+function usePopoverRoot(part: string): PopoverRoot {
+  const root = useContext(PopoverContext);
+  if (root === null) {
+    throw new Error(`<${part}> must be rendered inside <Popover>.`);
+  }
+  return root;
+}
+
+// ---------------------------------------------------------------------------
+// The parts
+// ---------------------------------------------------------------------------
+
+
+/** The state a trigger's render function reads; a trigger has no machine. */
+function triggerState(open: boolean): PrimitiveState {
+  return {
+    state: open ? "open" : "closed",
+    disabled: false,
+    pending: false,
+    busy: false,
+    open,
+    pressed: false,
+    checked: false,
+    selected: false,
+    expanded: open,
+    value: undefined,
+  };
+}
+
+/**
+ * The trigger: the host's element, cloned, with the popover's control state.
+ *
+ * It renders no wrapper and no second button. The ref it adds is how the root
+ * learns the anchor; the attributes and the click listener are written onto the
+ * resolved element because a kit component would consume (and drop) them as
+ * props. The host's own onClick is untouched and runs after the toggle.
+ *
+ * With `render` the element is the host's render function's instead of a cloned
+ * child, and the same ref, attributes and listener still land on it - so the two
+ * paths differ only in who writes the tag. The render function also receives the
+ * attributes as props (translated by reactAttributes, like the generated
+ * wrappers' render path), which is what makes the state visible in a single
+ * pass rather than only after the layout effect writes it.
+ */
+const EMPTY_OVERLAY_STATE = { open: false, payload: undefined, anchor: null } as const;
+
+export function PopoverTrigger<TPayload = unknown>(
+  props: PopoverTriggerProps<TPayload>,
+): ReactElement {
+  const root = useContext(PopoverContext);
+  const {
+    render,
+    shortcut,
+    children,
+    controller,
+    payload,
+    className,
+    style,
+    onClick: hostOnClick,
+    ...rest
+  } = props;
+  if (root === null && controller === undefined) {
+    throw new Error("<PopoverTrigger> must be rendered inside <Popover> or passed a controller.");
+  }
+  if (render !== undefined && children !== undefined) {
+    throw new Error(
+      "<PopoverTrigger> takes either one child element or render, not both: both would be the anchor.",
+    );
+  }
+  const child = render === undefined ? singleElementChild(children) : undefined;
+  const cloneTarget = child && !isIconOnlyChild(child) ? child : undefined;
+  const hostRef = useRef<Ref<unknown> | undefined>(undefined);
+  hostRef.current =
+    cloneTarget === undefined ? undefined : (cloneTarget.props as { ref?: Ref<unknown> }).ref;
+
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const ctrlState = useSyncExternalStore(
+    (cb) => (controller ? controller._subscribe(cb) : () => {}),
+    () => (controller ? controller._getState() : EMPTY_OVERLAY_STATE),
+    () => EMPTY_OVERLAY_STATE,
+  );
+
+  const isTriggerOpen = controller
+    ? Boolean(ctrlState.open && (ctrlState.anchor === null || ctrlState.anchor === element))
+    : Boolean(root?.open);
+  const panelId = root?.panelId;
+
+  const latest = useRef({ root, controller, payload, element });
+  latest.current = { root, controller, payload, element };
+
+  const setRef = useCallback((value: unknown) => {
+    const resolved = resolveElement(value);
+    setElement((prev) => (prev === resolved ? prev : resolved));
+    if (!latest.current.controller) {
+      latest.current.root?.registerAnchor(resolved);
+    }
+    assignRef(hostRef.current, value);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!element) {
+      return;
+    }
+    element.setAttribute("aria-haspopup", "dialog");
+    element.setAttribute("aria-expanded", isTriggerOpen ? "true" : "false");
+    if (panelId) {
+      element.setAttribute("aria-controls", panelId);
+    }
+    element.setAttribute("data-state", isTriggerOpen ? "open" : "closed");
+    if (isTriggerOpen) {
+      element.setAttribute("data-open", "");
+    } else {
+      element.removeAttribute("data-open");
+    }
+    return () => {
+      element.removeAttribute("data-open");
+      element.removeAttribute("data-state");
+      element.removeAttribute("aria-expanded");
+      element.removeAttribute("aria-controls");
+      element.removeAttribute("aria-haspopup");
+    };
+  }, [element, isTriggerOpen, panelId]);
+
+  useLayoutEffect(() => {
+    if (!element) {
+      return;
+    }
+    const onClick = (): void => {
+      const cur = latest.current;
+      if (cur.controller) {
+        const opts: OverlayOpenOptions<TPayload> = { anchor: element };
+        cur.controller.toggle(
+          "payload" in props ? { ...opts, payload: cur.payload as TPayload } : opts,
+        );
+      } else {
+        cur.root?.toggle();
+      }
+    };
+    element.addEventListener("click", onClick, true);
+    return () => element.removeEventListener("click", onClick, true);
+  }, [element]);
+
+  if (render !== undefined) {
+    const part: PartElementProps<PrimitiveState> = {
+      ...reactAttributes("button", {
+        "aria-haspopup": "dialog",
+        "aria-expanded": isTriggerOpen ? "true" : "false",
+        ...(panelId ? { "aria-controls": panelId } : {}),
+        ...(isTriggerOpen ? { "data-open": "" } : {}),
+        "data-state": isTriggerOpen ? "open" : "closed",
+      }),
+      ref: setRef,
+    };
+    const rendered = renderElement(
+      "button",
+      part as never,
+      render as never,
+      triggerState(isTriggerOpen),
+    ) as ReactElement;
+    if (shortcut !== undefined) {
+      return (
+        <PopoverShortcutContext.Provider value={shortcut}>
+          {rendered}
+        </PopoverShortcutContext.Provider>
+      );
+    }
+    return rendered;
+  }
+  if (cloneTarget) {
+    return cloneElement(cloneTarget, {
+      ...rest,
+      ...(className
+        ? { className: joinClassNames(className, cloneTarget.props["className"] as string | undefined) }
+        : {}),
+      ...(style
+        ? { style: { ...(cloneTarget.props["style"] as CSSProperties | undefined), ...style } }
+        : {}),
+      ref: setRef,
+    });
+  }
+  return (
+    <button {...rest} type="button" className={className} style={style} ref={setRef} onClick={hostOnClick}>
+      {children}
+    </button>
+  );
+}
+PopoverTrigger.displayName = "PopoverTrigger";
+
+/** The panel: mounts the core popover against the root's anchor, with the host's content. */
+export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TPayload>): ReactNode {
+  const root = usePopoverRoot("PopoverContent");
+  const { children, label, anchor: customAnchor, className, style, ...rest } = props;
+  const surface = useRef<HTMLElement | null>(null);
+  const latest = useRef(root);
+  latest.current = root;
+  const { open, panelId } = root;
+
+  useEffect(() => {
+    const el = surface.current;
+    if (!el || !open) return;
+    const onSubmit = (event: SubmitEvent) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || form.getAttribute("method") !== "dialog") {
+        return;
+      }
+      event.preventDefault();
+      const submitter = event.submitter as HTMLButtonElement | null;
+      latest.current.request(
+        false,
+        submitter?.value === "cancel" ? "close-press" : "submit",
+        submitter?.value,
+      );
+    };
+    el.addEventListener("submit", onSubmit);
+    return () => el.removeEventListener("submit", onSubmit);
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const element = surface.current;
+    if (element) {
+      element.id = panelId;
+    }
+  });
+
+  const setSurfaceRef = useCallback((element: HTMLElement | null) => {
+    surface.current = element;
+  }, []);
+
+  const content =
+    (typeof children === "function"
+      ? children({ payload: root.payload as TPayload | undefined })
+      : children) ?? [];
+  const placement = pickPlacement({ placement: "bottom", offset: 8 }, root.placement, rest);
+  const container = root.container;
+
+  return (
+    <PopoverSurface
+      ref={setSurfaceRef}
+      anchor={() => {
+        const explicit = typeof customAnchor === "function" ? customAnchor() : customAnchor;
+        return explicit ?? latest.current.anchor ?? undefined;
+      }}
+      arrow={root.arrow}
+      open={open}
+      modal={root.modal}
+      {...placement}
+      {...(container !== undefined && container !== null ? { container } : {})}
+      className={className}
+      style={style}
+      {...pickDOMAttrs(rest)}
+      label={label ?? ""}
+      onOpenChange={(next) => latest.current.request(next)}
+      children={content}
+    />
+  );
+}
+PopoverContent.displayName = "PopoverContent";
+
+export function PopoverArrow(props: PopoverArrowProps): ReactElement {
+  const root = useContext(PopoverContext);
+  const { className, style, ...rest } = props;
+  return (
+    <div
+      data-slot="arrow"
+      className={className}
+      style={style}
+      {...rest}
+      ref={(el) => root?.registerArrow(el)}
+    />
+  );
+}
+PopoverArrow.displayName = "PopoverArrow";
+
+export function PopoverTitle({ children, render, ...props }: PopoverTitleProps): ReactElement {
+  return renderElement(
+    "h2",
+    {
+      ...props,
+      "data-part": "title",
+      ...(children !== undefined ? { children } : {}),
+    } as never,
+    render as never,
+  ) as ReactElement;
+}
+PopoverTitle.displayName = "PopoverTitle";
+
+export function PopoverDescription({ children, ...props }: PopoverDescriptionProps): ReactElement {
+  return (
+    <p data-part="description" {...props}>
+      {children}
+    </p>
+  );
+}
+PopoverDescription.displayName = "PopoverDescription";
+
+/** Inline keyboard shortcut hint rendered inside a popover trigger. */
+export function PopoverShortcut(
+  props: Omit<ComponentPropsWithoutRef<"kbd">, "children"> & {
+    readonly children?:
+      | ReactNode
+      | ((shortcut: { readonly text: string; readonly raw: string }) => ReactNode);
+  },
+): ReactElement {
+  const { children, ...rest } = props;
+  const ctxShortcut = useContext(PopoverShortcutContext);
+  const content =
+    typeof children === "function"
+      ? children({ text: ctxShortcut, raw: ctxShortcut })
+      : (children ?? ctxShortcut);
+  return (
+    <kbd aria-hidden="true" data-slot="popover-shortcut" {...rest}>
+      {content}
+    </kbd>
+  );
+}
+PopoverShortcut.displayName = "PopoverShortcut";
+
+export function PopoverClose({ children, render, onClick, ...props }: PopoverCloseProps): ReactElement {
+  const root = useContext(PopoverContext);
+  return renderElement(
+    "button",
+    {
+      ...props,
+      ...(render === undefined ? { type: "button" } : {}),
+      "data-part": "close",
+      onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+        root?.close();
+        onClick?.(e);
+      },
+      children: children ?? "Close",
+    } as never,
+    render as never,
+  ) as ReactElement;
+}
+PopoverClose.displayName = "PopoverClose";
+
+// ---------------------------------------------------------------------------
+// The root
+// ---------------------------------------------------------------------------
+
+export function Popover<TPayload = unknown, TReturn = unknown>(
+  props: PopoverProps<TPayload, TReturn>,
+): ReactElement {
+  const {
+    children,
+    open: controlledOpen,
+    defaultOpen = false,
+    container,
+    modal = false,
+    controller,
+    onOpenChange,
+    onPayloadChange,
+  } = props;
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [ctrlAnchor, setCtrlAnchor] = useState<HTMLElement | null>(() =>
+    asHTMLElement(controller?._getState().anchor),
+  );
+  const [payload, setPayload] = useState<TPayload | undefined>(() => controller?._getState().payload);
+  const arrowRef = useRef<HTMLElement | null>(null);
+  const panelId = "ui-popover-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
+
+  const effectiveAnchor = ctrlAnchor ?? anchor;
+
+  const updatePayload = (nextPayload: TPayload | undefined): void => {
+    setPayload(nextPayload);
+    onPayloadChange?.(nextPayload);
+  };
+
+  const request = (next: boolean, reason = "dismiss", returnValue?: TReturn): void => {
+    if (controlledOpen === undefined) {
+      setUncontrolledOpen(next);
+    }
+    onOpenChange?.(next);
+    controller?._setState({ open: next, payload, anchor: effectiveAnchor });
+    if (!next) {
+      controller?._resolve(reason, returnValue);
+    }
+  };
+  const registerAnchor = useCallback((element: HTMLElement | null) => {
+    setAnchor((previous) => (previous === element ? previous : element));
+  }, []);
+  const registerArrow = useCallback((element: HTMLElement | null) => {
+    arrowRef.current = element;
+  }, []);
+  const arrow = useCallback(() => arrowRef.current ?? undefined, []);
+
+  const latestRef = useRef({ open, payload, effectiveAnchor, request, updatePayload });
+  latestRef.current = { open, payload, effectiveAnchor, request, updatePayload };
+  useEffect(() => {
+    if (!controller) return;
+    return controller._attach({
+      open: (options) => {
+        const optionAnchor = asHTMLElement(options?.anchor);
+        if (optionAnchor) {
+          setCtrlAnchor(optionAnchor);
+        }
+        if (options && "payload" in options) {
+          latestRef.current.updatePayload(options.payload);
+        }
+        const nextAnchor = optionAnchor ?? latestRef.current.effectiveAnchor;
+        const nextPayload =
+          options && "payload" in options ? options.payload : latestRef.current.payload;
+        controller._setState({ open: true, payload: nextPayload, anchor: nextAnchor });
+        latestRef.current.request(true, "imperative");
+      },
+      close: (returnValue, reason = "imperative") => {
+        latestRef.current.request(false, reason, returnValue);
+      },
+      toggle: (options) => {
+        const optionAnchor = asHTMLElement(options?.anchor);
+        const nextAnchor = optionAnchor ?? latestRef.current.effectiveAnchor;
+        const switchingAnchor =
+          latestRef.current.open &&
+          optionAnchor !== null &&
+          optionAnchor !== latestRef.current.effectiveAnchor;
+        if (switchingAnchor) {
+          setCtrlAnchor(optionAnchor);
+          const nextPayload =
+            options && "payload" in options ? options.payload : latestRef.current.payload;
+          if (options && "payload" in options) {
+            latestRef.current.updatePayload(options.payload);
+          }
+          controller._setState({ open: true, payload: nextPayload, anchor: nextAnchor });
+          return;
+        }
+        if (optionAnchor) {
+          setCtrlAnchor(optionAnchor);
+        }
+        if (options && "payload" in options) {
+          latestRef.current.updatePayload(options.payload);
+        }
+        const willOpen = !latestRef.current.open;
+        const nextPayload =
+          options && "payload" in options ? options.payload : latestRef.current.payload;
+        controller._setState({ open: willOpen, payload: nextPayload, anchor: nextAnchor });
+        latestRef.current.request(willOpen, "imperative");
+      },
+    });
+  }, [controller]);
+
+  return (
+    <PopoverContext.Provider
+      value={{
+        open,
+        panelId,
+        anchor: effectiveAnchor,
+        payload,
+        modal: modal === true || modal === "trap-focus",
+        placement: pickPlacement(props),
+        container: typeof container === "function" ? container() : container,
+        arrow,
+        toggle: () => request(!open, "imperative"),
+        close: () => request(false, "close-press"),
+        request: request as (next: boolean, reason?: string, returnValue?: unknown) => void,
+        registerAnchor,
+        registerArrow,
+      }}
+    >
+      {children}
+    </PopoverContext.Provider>
+  );
+}
 Popover.displayName = "Popover";

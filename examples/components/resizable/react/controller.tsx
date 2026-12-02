@@ -49,7 +49,6 @@ function Example() {
           id="controller-sidebar"
           defaultSize={30}
           minSize={20}
-          collapsible
         >
           <h3>Files</h3>
           <ul>

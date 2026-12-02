@@ -20,6 +20,7 @@ import type { Controller } from "./controller";
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { createPartPresenceContext, useAnnouncePart, usePartPresence } from "./part-presence";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { SwitchThumb as SwitchPartsThumb } from "./switch-parts";
 
@@ -77,6 +78,7 @@ export type SwitchProps = {
   disabled?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
+  /** Makes the form carrier required, so an unchecked switch blocks submission. */
   required?: boolean;
   label?: string;
   ariaLabel?: string;
@@ -109,6 +111,7 @@ export type SwitchProps = {
 
 type SwitchHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 const SwitchCompoundContext = createContext<SwitchHandle | null>(null);
+const SwitchPartPresence = createPartPresenceContext();
 
 const noop = (): void => {};
 
@@ -137,6 +140,7 @@ type SwitchThumbProps = ComponentPropsWithoutRef<"span"> & {
 
 /** The switch thumb part, working inside both `Switch` and `SwitchRoot`. */
 export function SwitchThumb(props: SwitchThumbProps): ReactNode {
+  useAnnouncePart(SwitchPartPresence);
   const handle = useContext(SwitchCompoundContext);
   if (handle === null) {
     return createElement(SwitchPartsThumb, props as never);
@@ -169,7 +173,7 @@ export function Switch(props: SwitchProps): ReactNode {
     disabled = false,
     readOnly = false,
     invalid = false,
-    required: _required,
+    required = false,
     label = "",
     ariaLabel = "",
     labelledBy = "",
@@ -221,7 +225,10 @@ export function Switch(props: SwitchProps): ReactNode {
 
   const state = handle.state as unknown as SwitchPartState;
   const labelled = state.labelled === true;
-  const useCompound = hasCompoundThumb(children);
+  // The walk settles server markup and the first render; a thumb wrapped in a
+  // host component announces itself once mounted.
+  const [thumbMounted, announceThumb] = usePartPresence();
+  const useCompound = thumbMounted || hasCompoundThumb(children);
 
   // Every part is read unconditionally: the hooks inside usePart cannot be
   // called conditionally, and a part the shape excludes simply renders null.
@@ -243,6 +250,7 @@ export function Switch(props: SwitchProps): ReactNode {
     const { defaultChecked: _initial, ...rest } = partProps as Record<string, unknown>;
     return createElement("input", {
       ...rest,
+      ...(required ? { required: true } : {}),
       checked: partState.checked === true,
       onChange: noop,
     });
@@ -265,11 +273,13 @@ export function Switch(props: SwitchProps): ReactNode {
     children: createElement(Fragment, null, text, control),
   });
   return createElement(
-    SwitchCompoundContext.Provider,
-    { value: handle as unknown as SwitchHandle },
-    labelled ? row : control,
+    SwitchPartPresence.Provider,
+    { value: announceThumb },
+    createElement(
+      SwitchCompoundContext.Provider,
+      { value: handle as unknown as SwitchHandle },
+      labelled ? row : control,
+    ),
   );
 }
 
-export { SwitchRoot } from "./switch-parts";
-export type { SwitchRootProps } from "./switch-parts";

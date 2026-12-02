@@ -8,7 +8,6 @@ import {
 import {
   Field,
   FieldDescription,
-  FieldError,
   FieldLabel,
 } from "@bevelo/react/field"
 import { CheckIcon } from "lucide-react"
@@ -39,7 +38,7 @@ function Example() {
         <FieldDescription>
           Choose how we tell you about your orders.
         </FieldDescription>
-        <CheckboxGroup name="notifications" required>
+        <CheckboxGroup name="notifications">
           {channels.map((channel) => (
             <label data-slot="label" key={channel.value}>
               <Checkbox value={channel.value}>
@@ -51,9 +50,6 @@ function Example() {
             </label>
           ))}
         </CheckboxGroup>
-        <div>
-          <FieldError>Choose at least one way to be notified.</FieldError>
-        </div>
       </Field>
       <button type="submit">Save</button>
     </form>

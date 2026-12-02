@@ -16,6 +16,7 @@ import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { contentOf } from "./slot-content";
+import { createPartPresenceContext, useAnnouncePart, usePartPresence } from "./part-presence";
 import { mergeRefs, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
 
 export type ScrollAreaApi = Omit<PrimitiveScrollAreaApi, "scrollToEnd"> & {
@@ -39,6 +40,7 @@ const ScrollAreaCompoundContext = createContext<{
   readonly handle: ScrollAreaHandle;
   readonly viewportElRef: { current: HTMLElement | null };
 } | null>(null);
+const ScrollAreaPartPresence = createPartPresenceContext();
 const ScrollAreaScrollbarAxisContext = createContext<"x" | "y" | null>(null);
 
 export type ScrollAreaProps = {
@@ -50,8 +52,6 @@ export type ScrollAreaProps = {
   label?: string | undefined;
   /** Scrollbar visibility mode. */
   type?: ScrollAreaType | undefined;
-  /** Delay before hiding scrollbars after scroll stops. */
-  scrollHideDelay?: number | undefined;
   /** Text direction for RTL layout. */
   dir?: "ltr" | "rtl" | undefined;
   /** The content that scrolls: React nodes, description list, or render function. */
@@ -109,7 +109,6 @@ export function ScrollArea(props: ScrollAreaProps): ReactNode {
     id = "",
     onScroll,
     type,
-    scrollHideDelay: _scrollHideDelay,
     dir,
     children,
     render,
@@ -181,7 +180,11 @@ export function ScrollArea(props: ScrollAreaProps): ReactNode {
 
   const isFnChildren = typeof children === "function";
   const resolvedChildren = isFnChildren ? children(renderState) : children;
-  const isCompound = isFnChildren || hasScrollAreaCompound(resolvedChildren as ReactNode);
+  // The walk settles server markup and the first render; a part wrapped in a
+  // host component announces itself once mounted.
+  const [partsMounted, announcePart] = usePartPresence();
+  const isCompound =
+    isFnChildren || partsMounted || hasScrollAreaCompound(resolvedChildren as ReactNode);
 
   // Every part is read unconditionally: the hooks inside usePart cannot be
   // conditional, and a part the shape excludes renders null.
@@ -213,9 +216,13 @@ export function ScrollArea(props: ScrollAreaProps): ReactNode {
   ) as ReactNode;
 
   return createElement(
-    ScrollAreaCompoundContext.Provider,
-    { value: { handle: handle as unknown as ScrollAreaHandle, viewportElRef } },
-    root,
+    ScrollAreaPartPresence.Provider,
+    { value: announcePart },
+    createElement(
+      ScrollAreaCompoundContext.Provider,
+      { value: { handle: handle as unknown as ScrollAreaHandle, viewportElRef } },
+      root,
+    ),
   );
 }
 
@@ -225,6 +232,7 @@ type ScrollAreaPartProps = ComponentPropsWithoutRef<"div"> & {
 };
 
 export function ScrollAreaViewport({ render, children, ref, ...rest }: ScrollAreaPartProps): ReactNode {
+  useAnnouncePart(ScrollAreaPartPresence);
   const ctx = useContext(ScrollAreaCompoundContext);
   if (ctx === null) {
     return createElement("div", { "data-part": "viewport", ref, ...rest }, children);
@@ -239,6 +247,7 @@ export function ScrollAreaViewport({ render, children, ref, ...rest }: ScrollAre
 }
 
 export function ScrollAreaContent(props: ScrollAreaPartProps): ReactNode {
+  useAnnouncePart(ScrollAreaPartPresence);
   const ctx = useContext(ScrollAreaCompoundContext);
   if (ctx === null) {
     return ScrollAreaParts.ScrollAreaContent(props as never);
@@ -258,6 +267,7 @@ export function ScrollAreaScrollbar({
   children,
   ...rest
 }: ScrollAreaPartProps & { readonly orientation?: "vertical" | "horizontal" | undefined }): ReactNode {
+  useAnnouncePart(ScrollAreaPartPresence);
   const ctx = useContext(ScrollAreaCompoundContext);
   const axis: "x" | "y" = orientation === "horizontal" ? "x" : "y";
   if (ctx === null) {
@@ -293,6 +303,7 @@ export function ScrollAreaThumb({ render, children, ...rest }: ScrollAreaPartPro
 }
 
 export function ScrollAreaCorner(props: ScrollAreaPartProps): ReactNode {
+  useAnnouncePart(ScrollAreaPartPresence);
   const ctx = useContext(ScrollAreaCompoundContext);
   if (ctx === null) {
     return ScrollAreaParts.ScrollAreaCorner(props as never);
@@ -306,7 +317,6 @@ export function ScrollAreaCorner(props: ScrollAreaPartProps): ReactNode {
   );
 }
 
-export type { ScrollAreaRootProps } from "./scroll-area-parts";
 
 /** A controller for a `ScrollArea`: its api, once the region is mounted. */
 export function createScrollAreaController(): Controller<ScrollAreaApi> {

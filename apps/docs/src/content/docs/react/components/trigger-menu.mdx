@@ -122,7 +122,7 @@ A trigger's `items` can be a loader, called with the query and an `AbortSignal` 
 
 ## Custom Items
 
-Compose `TriggerMenuItem`s with any content, in groups. `label` is what's matched and inserted, `keywords` adds words to match, and `disabled` keeps an item in the list without letting it be chosen. A trigger's `spaces`, `pattern` and `maxLength` decide what its query may hold, `filter` how it narrows the items, and `insert` what replaces the trigger and query. An item's own `onSelect` runs first and can insert something else with `details.insert()`.
+Compose `TriggerMenuItem`s with any content, in groups. `label` is what's matched and inserted, and `disabled` keeps an item in the list without letting it be chosen. A trigger's `spaces`, `pattern` and `maxLength` decide what its query may hold, `filter` how it narrows the items, and `insert` what replaces the trigger and query. An item's own `onSelect` runs first and can insert something else with `details.insert()`.
 
 <ComponentExample
   name="trigger-menu/custom-items"
@@ -131,29 +131,20 @@ Compose `TriggerMenuItem`s with any content, in groups. `label` is what's matche
 
 ## Input
 
-Render the input part as an `<input>` for a single line. It's a combobox with `aria-expanded`. In a single line, Enter often submits a form, so this example sets `autoHighlight={false}`: Enter chooses only once an arrow key has highlighted a person, and `loop={false}` stops the arrows at either end of the list.
+Render the input part as an `<input>` for a single line. It's a combobox with `aria-expanded`.
 
 <ComponentExample
   name="trigger-menu/input"
-  caption="Type @ in the empty task. Nothing is highlighted until you press ArrowDown, then Enter assigns the person."
-/>
-
-## Positioning
-
-By default, the list opens below the trigger at the caret and flips to stay on screen. `side`, `align` and the offsets place it, and `anchor` positions it against another element. This example opens the list above the whole field, lines its items up with the label, and renders it inside the field with `container`.
-
-<ComponentExample
-  name="trigger-menu/positioning"
-  caption="Type @ in the comment. The list opens above the field, lined up with its label."
+  caption="Type @ in the empty task, then choose a person to assign them."
 />
 
 ## Controlled
 
-Pass `open` and update it in `onOpenChange` to own the popup state. The details say why it changed. `onQueryChange` reports the text after the trigger and the argument being typed, and `onOpenChangeComplete` runs once the menu has finished opening or closing. Escape dismisses a match, and `shortcut` reopens it, Control+Space by default.
+Pass `open` and update it in `onOpenChange` to own the popup state. The details say why it changed. `onQueryChange` reports the text after the trigger and the argument being typed Escape dismisses a match, and Control+Space reopens it.
 
 <ComponentExample
   name="trigger-menu/controlled"
-  caption="Type @ and a name, press Escape, then Control+J to reopen the list. The console logs each callback with its reason."
+  caption="Type @ and a name, press Escape, then Control+Space to reopen the list. The console logs each callback with its reason."
 />
 
 ## Controller
@@ -238,6 +229,6 @@ Focus stays in the field while the arrow keys move the highlight. A `<textarea>`
 | Enter                | Chooses the highlighted item. In a command's arguments, finishes once only optional ones are left |
 | Tab                  | Chooses the highlighted item, or accepts an argument and moves to the next                        |
 | Escape               | Closes the list and dismisses the match, so typing on doesn't reopen it                           |
-| Control+Space        | Reopens a dismissed match with the caret in it; `shortcut` changes the key                        |
+| Control+Space        | Reopens a dismissed match with the caret in it                                                    |
 | Backspace            | Past an argument's start, goes back to the previous argument                                      |
 | Command+Z, Control+Z | Undoes the insertion and brings back the query                                                    |

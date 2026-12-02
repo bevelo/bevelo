@@ -109,12 +109,3 @@ export function Card(props: CardProps): ReactNode {
   );
 }
 
-export {
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardRoot,
-  CardTitle,
-} from "./card-parts";
-export type { CardRootProps } from "./card-parts";

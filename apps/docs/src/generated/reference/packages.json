@@ -141,9 +141,9 @@
       "role": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
       "path": "packages/react",
       "description": null,
-      "entryPoints": 103,
-      "modules": 203,
-      "lines": 46228,
+      "entryPoints": 172,
+      "modules": 195,
+      "lines": 44742,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -279,7 +279,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 125,
-      "lines": 19891,
+      "lines": 19886,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/examples",
@@ -294,9 +294,9 @@
       "role": "The runnable registry the docs site and the playground render.",
       "path": "examples",
       "description": null,
-      "entryPoints": 6,
+      "entryPoints": 4,
       "modules": 100,
-      "lines": 12976,
+      "lines": 12841,
       "dependsOn": [
         "@bevelo/canvas",
         "@bevelo/core",
@@ -322,7 +322,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 390,
-      "lines": 30719,
+      "lines": 30653,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

@@ -5,19 +5,18 @@ import { act } from "react";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { Alert, AlertClose, AlertDescription, AlertIcon, AlertRoot, AlertTitle } from "../src/alert";
-import { AspectRatio, AspectRatioFrame, AspectRatioRoot } from "../src/aspect-ratio";
-import { Direction, DirectionRoot, DirectionSurface } from "../src/direction";
-import {
-  EmptyState,
-  EmptyStateAction,
-  EmptyStateDescription,
-  EmptyStateIcon,
-  EmptyStateRoot,
-  EmptyStateTitle,
-} from "../src/empty-state";
-import { ErrorState, ErrorStateError, ErrorStateRetry, ErrorStateRoot } from "../src/error-state";
-import { Image, ImageFallback, ImageFrame } from "../src/image";
+import { Alert } from "../src/alert";
+import { AlertClose, AlertDescription, AlertIcon, AlertRoot, AlertTitle } from "../src/alert-parts";
+import { AspectRatio } from "../src/aspect-ratio";
+import { AspectRatioFrame, AspectRatioRoot } from "../src/aspect-ratio-parts";
+import { Direction } from "../src/direction";
+import { DirectionRoot, DirectionSurface } from "../src/direction-parts";
+import { EmptyState } from "../src/empty-state";
+import { EmptyStateAction, EmptyStateDescription, EmptyStateIcon, EmptyStateRoot, EmptyStateTitle } from "../src/empty-state-parts";
+import { ErrorState } from "../src/error-state";
+import { ErrorStateError, ErrorStateRetry, ErrorStateRoot } from "../src/error-state-parts";
+import { Image } from "../src/image";
+import { ImageFallback, ImageFrame } from "../src/image-parts";
 import { ImageRoot, ImageSurface } from "../src/image-parts";
 
 let root: Root | undefined;

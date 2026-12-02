@@ -9,7 +9,8 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Child } from "@bevelo/core";
-import { Sidebar, SidebarNav, SidebarRoot, createSidebarController } from "../src/sidebar";
+import { Sidebar, createSidebarController } from "../src/sidebar";
+import { SidebarNav, SidebarRoot } from "../src/sidebar-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

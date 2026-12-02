@@ -59,7 +59,6 @@ function Example() {
       paths={paths}
       defaultExpanded={["src"]}
       defaultValue="src/index.ts"
-      activation="automatic"
       onAction={async (value) => {
         if (!files.has(value)) {
           return

@@ -2,13 +2,13 @@ import "./board.css";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  SortableBoardStrictAnnouncer,
-  SortableBoardStrictContainer,
-  SortableBoardStrictEmpty,
-  SortableBoardStrictInstructions,
-  SortableBoardStrictItem,
-  SortableBoardStrictRoot,
-} from "@bevelo/react/sortable-board-strict";
+  SortableBoardAnnouncer,
+  SortableBoardContainer,
+  SortableBoardEmpty,
+  SortableBoardInstructions,
+  SortableBoardItem,
+  SortableBoardRoot,
+} from "@bevelo/react/sortable";
 import { createDragMotion } from "@bevelo/motion";
 import { demoFlags } from "./flags";
 
@@ -24,14 +24,14 @@ function Columns({ board, generation }: { readonly board: Board; readonly genera
   return (
     <>
       {board.map((column) => (
-        <SortableBoardStrictContainer key={column.id + ":" + String(generation)} containerId={column.id} className="board-column" aria-label={column.id}>
-          <SortableBoardStrictEmpty containerId={column.id} className="board-empty">Drop here</SortableBoardStrictEmpty>
+        <SortableBoardContainer key={column.id + ":" + String(generation)} containerId={column.id} className="board-column" aria-label={column.id}>
+          <SortableBoardEmpty containerId={column.id} className="board-empty">Drop here</SortableBoardEmpty>
           {column.items.map((item, index) => (
-            <SortableBoardStrictItem key={item} containerId={column.id} index={index} className="board-card">
+            <SortableBoardItem key={item} containerId={column.id} index={index} className="board-card">
               {item}
-            </SortableBoardStrictItem>
+            </SortableBoardItem>
           ))}
-        </SortableBoardStrictContainer>
+        </SortableBoardContainer>
       ))}
     </>
   );
@@ -67,21 +67,21 @@ function Board() {
   return (
     <div>
       {flags.controlled ? (
-        <SortableBoardStrictRoot {...shared} containers={board}>
+        <SortableBoardRoot {...shared} containers={board}>
           <Columns board={board} generation={generation} />
-          <SortableBoardStrictInstructions />
-          <SortableBoardStrictAnnouncer data-announcer="react" />
-        </SortableBoardStrictRoot>
+          <SortableBoardInstructions />
+          <SortableBoardAnnouncer data-announcer="react" />
+        </SortableBoardRoot>
       ) : (
-        <SortableBoardStrictRoot {...shared} defaultContainers={INITIAL}>
+        <SortableBoardRoot {...shared} defaultContainers={INITIAL}>
           {(state: Record<string, unknown>) => (
             <>
               <Columns board={state["value"] as Board} generation={generation} />
-              <SortableBoardStrictInstructions />
-              <SortableBoardStrictAnnouncer data-announcer="react" />
+              <SortableBoardInstructions />
+              <SortableBoardAnnouncer data-announcer="react" />
             </>
           )}
-        </SortableBoardStrictRoot>
+        </SortableBoardRoot>
       )}
       <pre className="board-log" data-log="react">{log}</pre>
     </div>

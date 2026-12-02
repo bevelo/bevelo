@@ -53,19 +53,21 @@ Two channels, picked by whether the component renders a slot for host content:
 <ScrollArea><Button label="Delete" /></ScrollArea>
 ```
 
-## Compound parts, and the data-driven wrappers
+## Compound parts
 
-Menu, Popover, Dialog and Tooltip each have a compound surface: a root, a trigger and the panel's parts. The content parts are markers the root reads once, not a second DOM tree; the trigger is the host's own element (for Menu, the one button the kit renders). Each of the four also keeps its data-driven wrapper for the same behaviour described by props and data, which suits server output or a command list built from state.
+Menu, Popover, Dialog and Tooltip each have a compound surface: a root, a trigger and the panel's parts. The content parts are markers the root reads once, not a second DOM tree; the trigger is the host's own element (for Menu, the one button the kit renders). For server output or a command list built from state, map the data to parts.
 
 ```tsx
 <Menu onAction={run}>
   <MenuTrigger>File</MenuTrigger>
   <MenuContent>
-    <MenuItem value="save" shortcut="Ctrl+S">Save</MenuItem>
+    {commands.map((command) => (
+      <MenuItem key={command.value} value={command.value} shortcut={command.shortcut}>
+        {command.label}
+      </MenuItem>
+    ))}
   </MenuContent>
 </Menu>
-
-<MenuData items={commands} anchor={() => trigger.current} onSelect={run} />
 ```
 
 ## ButtonGroup or ToggleGroup?

@@ -55,9 +55,6 @@ function Example() {
     <Combobox
       items={countries}
       emptyItems={recentCountries}
-      announcement={(change) =>
-        change.type === "results" ? `${change.count} countries match` : null
-      }
     >
       <div data-slot="stack">
         <ComboboxLabel>Country</ComboboxLabel>

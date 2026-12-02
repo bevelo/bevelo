@@ -53,7 +53,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { defaultCommandFilter } from "./text-match";
-import { nodeText } from "./compound/_helpers";
+import { nodeText } from "./compound-helpers";
 import * as CommandParts from "./command-parts";
 
 /** A command entry inside `CommandData`. */
@@ -117,7 +117,6 @@ export type CommandProps = {
   items?: CommandData | undefined;
   /** Loading status for async command lists. */
   status?: string | undefined;
-  onLoadMore?: (() => void) | undefined;
   /** Controlled or uncontrolled inline query alias (`query` / `value`). */
   value?: string | null | undefined;
   defaultValue?: string | undefined;
@@ -349,23 +348,6 @@ function inlineTreeHasMatch(
   return inlineTreeHasMatch(el.props["children"] as ReactNode, query, filter);
 }
 
-function hasInlineCommandParts(node: ReactNode): boolean {
-  if (Array.isArray(node)) return node.some((c) => hasInlineCommandParts(c as ReactNode));
-  if (!isValidElement(node)) return false;
-  if (node.type === Fragment) return hasInlineCommandParts((node.props as { children?: ReactNode }).children);
-  if (
-    node.type === CommandInput ||
-    node.type === CommandList ||
-    node.type === CommandGroup ||
-    node.type === CommandItem ||
-    node.type === CommandPage ||
-    node.type === CommandStatus
-  ) {
-    return true;
-  }
-  return hasInlineCommandParts((node.props as { children?: ReactNode }).children);
-}
-
 function CommandInline(props: CommandProps): ReactNode {
   const {
     query: controlledQuery,
@@ -394,7 +376,6 @@ function CommandInline(props: CommandProps): ReactNode {
     defaultOpen: _do,
     groups: _g,
     onOpenChange: _oo,
-    onLoadMore: _olm,
     shortcuts: _sc,
     openShortcut: _os,
     id: _id,
@@ -681,7 +662,6 @@ export function Command(props: CommandProps): ReactNode {
     onPagesChange: _opgs,
     items: _its,
     status: _st,
-    onLoadMore: _olm,
     ...element
   } = props;
 
@@ -690,7 +670,7 @@ export function Command(props: CommandProps): ReactNode {
     open === undefined &&
     defaultOpen === undefined &&
     !props.openShortcut &&
-    (hasInlineCommandParts(children) || props.items !== undefined || props.pages !== undefined)
+    (children !== undefined || props.items !== undefined || props.pages !== undefined)
   ) {
     return createElement(CommandInline, props);
   }
@@ -886,12 +866,14 @@ export function CommandGroupLabel(props: ComponentPropsWithoutRef<"div">): React
 }
 
 export function CommandItemIcon({
-  mirror: _mirror,
-  ...props
+  mirror,
+  ...rest
 }: ComponentPropsWithoutRef<"span"> & {
+  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
   readonly mirror?: boolean | undefined;
 }): ReactNode {
   const ctx = useContext(CommandInlineContext);
+  const props = mirror ? { "data-mirror": "", ...rest } : rest;
   if (ctx === null) {
     return CommandParts.CommandItemIcon(props as never);
   }
@@ -1153,11 +1135,3 @@ export function CommandStatus({
   );
 }
 
-export {
-  CommandRoot,
-  CommandOption,
-  CommandOptionLabel,
-  CommandOptionShortcut,
-  CommandPanel,
-} from "./command-parts";
-export type { CommandRootProps } from "./command-parts";

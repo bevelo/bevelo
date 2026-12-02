@@ -75,9 +75,6 @@ function Example() {
     <NavigationMenu
       aria-label="Main"
       onValueChange={(value) => log(value ? `Showing ${value}` : "Closing")}
-      onOpenChangeComplete={(open) =>
-        log(open ? "Finished opening" : "Finished closing")
-      }
     >
       <NavigationMenuList>
         <NavigationMenuItem value="guides">

@@ -1,7 +1,8 @@
 "use client"
 
 import { Toggle, ToggleGroup, ToggleIcon } from "@bevelo/react/toggle"
-import { Toolbar, ToolbarSeparator } from "@bevelo/react/toolbar"
+import { Toolbar } from "@bevelo/react/toolbar";
+import { ToolbarSeparator } from "@bevelo/react/toolbar/parts";
 import {
   AlignCenterIcon,
   AlignLeftIcon,
@@ -28,7 +29,6 @@ function Example() {
     <Toolbar aria-label="Paragraph">
       <ToggleGroup
         defaultValue={["left"]}
-        deselectable={false}
         aria-label="Alignment"
         onValueChange={([value]) => log(`Align ${value}`)}
       >

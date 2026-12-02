@@ -100,5 +100,3 @@ export function EmptyState(props: EmptyStateProps): ReactNode {
   );
 }
 
-export { EmptyStateRoot, EmptyStateIcon, EmptyStateTitle, EmptyStateDescription, EmptyStateAction, EmptyStateEmpty } from "./empty-state-parts";
-export type { EmptyStateRootProps } from "./empty-state-parts";

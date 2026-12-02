@@ -90,15 +90,6 @@ The slides take turns at the ends of the content with CSS `order` while the caro
   caption="Keep moving forward or backward to wrap around the slides."
 />
 
-## Align
-
-`align` lines pages up at the viewport's `start` (the default), `center` or `end`. Centered slides narrower than the viewport let their neighbors peek in. The first and last pages stay at the ends of the content, so there's no empty space before the first slide.
-
-<ComponentExample
-  name="carousel/align"
-  caption="Choose Start, Center or End, then page through the slides. Centered slides let their neighbors peek in on both sides."
-/>
-
 ## Default Page
 
 `defaultPage` is the page it starts on, when uncontrolled. It's 1 by default.
@@ -133,7 +124,7 @@ the last page. With three slides in view, five slides make three pages at one sl
 
 ## Thumbnails
 
-A gallery and a strip of thumbnails share the selected page. The thumbnail carousel scrolls freely with `dragFree` and fits as many as show. Pressing a thumbnail selects its slide.
+A gallery and a strip of thumbnails share the selected page. The thumbnail carousel fits as many as show. Pressing a thumbnail selects its slide.
 
 <ComponentExample
   name="carousel/thumbnails"
@@ -160,7 +151,7 @@ As the carousel pattern asks, rotation stops when keyboard focus moves in and do
 
 Each slide gets its own `--carousel-item-progress`, 0 while its page rests. It rises toward 1 as the slide waits a page ahead and falls toward -1 as it moves a page behind, so slides can fade, scale or tilt as they come and go in CSS. Read it as `var(--carousel-item-progress, 0)` so the first paint has a value too.
 
-`onPageChangeComplete` runs once the slides come to rest on a page, after a spring, a drag or a scroll.
+`onPageChangeComplete` runs once the slides come to rest on a page after a slide animation.
 Start work there that would stutter the motion, like loading the next slides' images.
 
 <ComponentExample
@@ -197,8 +188,7 @@ as `controller` to the carousel, and to `CarouselPrevious`, `CarouselNext`, `Car
 
 Touch, trackpads and wheels scroll the viewport natively, with CSS scroll snap doing the paging. Native scrolling and snapping also work before JavaScript loads. A mouse or pen drags the slides too: they follow the pointer, stretch past the ends, and spring from the release velocity to the page a fling would reach. A drag that moved never clicks the link it started on, and fields inside slides keep their pointer. A press on a slide peeking in at the edge pages to it.
 
-Without `skipSnaps`, one swipe moves at most one page. `dragFree` lets swipes coast to wherever they stop,
-and the nearest page becomes the current one.
+Without `skipSnaps`, one swipe moves at most one page.
 
 Buttons, keys, indicators, rotation, and controllers animate the scroll position. A second press updates the destination while it is moving. Reduced motion makes those changes immediate.
 

@@ -13,7 +13,7 @@ function Example() {
   return (
     <Field>
       <FieldLabel>Recovery code</FieldLabel>
-      <OTPInput maxLength={8} pattern="alphanumeric">
+      <OTPInput maxLength={8} type="alphanumeric">
         <OTPInputGroup>
           {[0, 1, 2, 3].map((index) => (
             <OTPInputSlot key={index} index={index} />

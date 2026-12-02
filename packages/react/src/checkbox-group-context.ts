@@ -7,6 +7,7 @@ export interface CheckboxGroupScope {
   readonly toggleValue: (value: string) => void;
   readonly toggleAll: () => void;
   readonly disabled: boolean;
+  readonly name: string | undefined;
 }
 
 export const CheckboxGroupScopeContext = createContext<CheckboxGroupScope | null>(null);

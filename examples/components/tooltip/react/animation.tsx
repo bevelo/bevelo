@@ -8,10 +8,7 @@ function Example() {
   const log = useLog()
 
   return (
-    <Tooltip
-      onOpenChange={(open) => log(open ? "Opening" : "Closing")}
-      onOpenChangeComplete={(open) => log(open ? "Open" : "Closed")}
-    >
+    <Tooltip onOpenChange={(open) => log(open ? "Opening" : "Closing")}>
       <TooltipTrigger aria-label="Archive">
         <ArchiveIcon aria-hidden="true" />
       </TooltipTrigger>

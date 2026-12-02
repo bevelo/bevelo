@@ -30,7 +30,7 @@ function Example() {
           <NumberInput
             key={label}
             {...options}
-            onValueCommit={(value) => log(`${label} ${value ?? "empty"}`)}
+            onValueChange={(value) => log(`${label} ${value ?? "empty"}`)}
           >
             <NumberInputGroup>
               <NumberInputScrubArea pixelsPerStep={1}>

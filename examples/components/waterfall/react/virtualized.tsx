@@ -52,19 +52,6 @@ function Example() {
         range={range}
         expanded={expanded}
         onExpandedChange={setExpanded}
-        onHighlight={(_value, { index }) => {
-          const el = scroller.current
-          if (!el) {
-            return
-          }
-          const top = index * row
-          if (top < el.scrollTop) {
-            el.scrollTop = top
-          } else if (top + row > el.scrollTop + el.clientHeight) {
-            el.scrollTop = top + row - el.clientHeight
-          }
-          setScrollTop(el.scrollTop)
-        }}
         style={{ height: rows.length * row }}
       >
         {rows.slice(start, end).map(({ item, index }) => (

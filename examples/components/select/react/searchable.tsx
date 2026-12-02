@@ -1,20 +1,8 @@
 "use client"
 
 import { Field, FieldLabel } from "@bevelo/react/field"
-import {
-  Select,
-  SelectContent,
-  SelectEmpty,
-  SelectGroup,
-  SelectGroupLabel,
-  SelectInput,
-  SelectItem,
-  SelectItemIndicator,
-  SelectItemText,
-  SelectList,
-  SelectTrigger,
-  SelectValue,
-} from "@bevelo/react/select"
+import { Select, SelectContent, SelectEmpty, SelectItem, SelectItemIndicator, SelectItemText, SelectList, SelectTrigger, SelectValue } from "@bevelo/react/select";
+import { SelectInput } from "@bevelo/react/select/parts";
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 
 const countries = [
@@ -44,28 +32,13 @@ const countries = [
   { value: "ch", label: "Switzerland", code: "+41" },
 ]
 
-const popularCountries = [
-  {
-    type: "group" as const,
-    label: "Popular",
-    items: [countries[5], countries[11], countries[16]],
-  },
-]
-
 function Example() {
   return (
     <Field>
       <FieldLabel>Country</FieldLabel>
       <Select
         items={countries}
-        emptyItems={popularCountries}
         placeholder="Select a country"
-        filter="contains"
-        announcement={(change) =>
-          change.type === "results"
-            ? `${change.count} ${change.count === 1 ? "country" : "countries"} found`
-            : null
-        }
       >
         <SelectTrigger>
           <SelectValue />
@@ -79,24 +52,9 @@ function Example() {
           <SelectEmpty>No countries found.</SelectEmpty>
           <SelectList>
             {(state) =>
-              (
-                state.items as (
-                  (typeof countries)[number] | (typeof popularCountries)[number]
-                )[]
-              ).map((entry) =>
-                "items" in entry ? (
-                  <SelectGroup key={entry.label}>
-                    <SelectGroupLabel>{entry.label}</SelectGroupLabel>
-                    {entry.items.map((country) =>
-                      country ? (
-                        <CountryItem key={country.value} country={country} />
-                      ) : null
-                    )}
-                  </SelectGroup>
-                ) : (
-                  <CountryItem key={entry.value} country={entry} />
-                )
-              )
+              (state.items as (typeof countries)[number][]).map((country) => (
+                <CountryItem key={country.value} country={country} />
+              ))
             }
           </SelectList>
         </SelectContent>

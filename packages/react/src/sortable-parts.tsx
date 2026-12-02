@@ -1,20 +1,11 @@
-// The composition surface for `Sortable`: the strict composition is the surface
-// now, and these are the production names for it. `SortableRoot` publishes the
-// strict instance, `SortableInstructions` reads it from context. Rows are composed
-// with the strict item part (see `sortable-strict`).
+// The headless parts layer for `Sortable`. The composition parts in
+// ./sortable-root already are the headless layer, so this module re-exports
+// them: `SortableRoot` publishes the instance and `SortableInstructions` reads
+// it from context. Rows are composed with `SortableItem` from
+// `@bevelo/react/sortable`.
 //
 // @experimental — the composition surface follows the component; it becomes @stable
 // when the component does.
 
-import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
-import type { HeadlessRootPropsOf } from "./headless";
-import {
-  SortableStrictRoot,
-  SortableStrictInstructions,
-} from "./sortable-strict";
-
-/** Props for the composition root: the strict root's props, plus children. */
-export type SortableRootProps = HeadlessRootPropsOf<typeof sortableStrictPrimitive>;
-
-export const SortableRoot = SortableStrictRoot;
-export const SortableInstructions = SortableStrictInstructions;
+export { SortableInstructions, SortableRoot } from "./sortable-root";
+export type { SortableRootProps } from "./sortable-root";

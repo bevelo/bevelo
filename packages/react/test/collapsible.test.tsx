@@ -7,7 +7,8 @@ import type { ReactElement } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Collapsible, CollapsiblePanel, CollapsibleRoot, CollapsibleSurface, CollapsibleTrigger } from "../src/collapsible";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../src/collapsible";
+import { CollapsibleRoot, CollapsibleSurface } from "../src/collapsible-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -320,8 +321,8 @@ describe("Collapsible composition", () => {
           CollapsibleRoot,
           { label: "More" },
           createElement(CollapsibleSurface, { index: 0, key: "Surface" }),
-          createElement(CollapsibleTrigger, { index: 0, key: "Trigger" }),
-          createElement(CollapsiblePanel, { index: 0, key: "Panel" }),
+          createElement(CollapsibleTrigger, { key: "Trigger" }),
+          createElement(CollapsiblePanel, { key: "Panel" }),
         ),
       ),
     ).not.toThrow();

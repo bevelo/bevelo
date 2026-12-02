@@ -79,31 +79,26 @@ A submenu still uses Menu’s Sub, SubTrigger, and SubContent. The arrow toward 
   caption="Open File and enter Share with the arrow key. Go back to File, then move to Edit without leaving the menubar."
 />
 
-## Vertical
+## Menus from Data
 
-Set `orientation="vertical"` to move between triggers with Up and Down. The arrow toward the popup opens it; the arrow back closes it and returns to the trigger.
-
-<ComponentExample
-  name="menubar/vertical"
-  caption="Use Up and Down to choose Inbox, Drafts, or Archive. Right opens its menu in left-to-right text; Left returns to its trigger."
-/>
-
-## Menus as Data
-
-Each Menu can take `items` and register its shortcuts while closed. The [Menu data example](./menu#menus-as-data) explains the item shapes and callbacks.
+Map command data to `MenuItem` parts inside each Menu. [Menus from Data](./menu#menus-from-data) on the Menu page shows the pattern.
 
 ```tsx
-const file: MenuData = [
+const file = [
   { value: "new", label: "New File", shortcut: "mod+alt+n" },
   { value: "open", label: "Open…" },
-  { type: "separator" },
-  { type: "submenu", label: "Share", items: [{ value: "email", label: "Email link" }] },
 ]
 
 <Menubar>
-  <Menu items={file} onAction={(value) => run(value)}>
+  <Menu onAction={(value) => run(value)}>
     <MenuTrigger>File</MenuTrigger>
-    <MenuContent />
+    <MenuContent>
+      {file.map((command) => (
+        <MenuItem key={command.value} value={command.value} shortcut={command.shortcut}>
+          {command.label}
+        </MenuItem>
+      ))}
+    </MenuContent>
   </Menu>
 </Menubar>
 ```
@@ -157,7 +152,7 @@ useShortcut("alt+m", () => menubar.focus())
 
 ## Styling
 
-The bar gets `data-open` while any menu is open; a trigger gets it only for its own menu. Use `data-orientation` for row or column layout. Style the popups and their items through the same [Menu attributes and CSS variables](./menu#styling).
+The bar gets `data-open` while any menu is open; a trigger gets it only for its own menu. Style the popups and their items through the same [Menu attributes and CSS variables](./menu#styling).
 
 Each part has a `data-slot`, such as `menubar`, and its state attributes are listed under [Data Attributes](#data-attributes).
 
@@ -194,4 +189,4 @@ Tab first lands on the first trigger, then remembers the last one used. While a 
 | Escape          |: | Close and return to the trigger.                 |
 | Tab / Shift+Tab | Leave the bar.            | Close and leave the bar.                         |
 
-These directions describe a horizontal bar in left-to-right text. Right-to-left text reverses the horizontal keys and submenu side; vertical bars use Up and Down between triggers.
+These directions describe a horizontal bar in left-to-right text. Right-to-left text reverses the horizontal keys and submenu side.

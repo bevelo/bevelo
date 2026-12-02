@@ -42,13 +42,11 @@ function Example() {
         setOpen(next)
         log(`${next ? "Opening" : "Closing"}`)
       }}
-      onOpenChangeComplete={(next) => log(next ? "Open" : "Closed")}
       onQueryChange={(query, details) =>
         log(
           `Query “${query}”${details.argument ? ` for ${details.argument}` : ""}`
         )
       }
-      shortcut="ctrl+j"
     >
       <Field>
         <FieldLabel>Message</FieldLabel>

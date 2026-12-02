@@ -87,7 +87,7 @@ function Example() {
                       {group.label}
                       <ChevronRightIcon />
                     </NavigationMenuTrigger>
-                    <NavigationMenuContent sideOffset={9} alignOffset={-5}>
+                    <NavigationMenuContent>
                       <ul>
                         {group.links.map((link) => (
                           <li key={link.title}>

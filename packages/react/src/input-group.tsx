@@ -44,7 +44,7 @@ export type InputGroupProps = {
   className?: string;
   style?: CSSProperties;
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
-  ref?: Ref<HTMLDivElement> | { current: unknown } | null;
+  ref?: Ref<HTMLDivElement> | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 };
 

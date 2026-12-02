@@ -1,7 +1,8 @@
 "use client"
 
 import { Toggle, ToggleIcon } from "@bevelo/react/toggle"
-import { Toolbar, ToolbarButton, ToolbarSeparator } from "@bevelo/react/toolbar"
+import { Toolbar } from "@bevelo/react/toolbar";
+import { ToolbarButton, ToolbarSeparator } from "@bevelo/react/toolbar/parts";
 import { BoldIcon, ItalicIcon, LinkIcon } from "lucide-react"
 
 function Example() {

@@ -566,6 +566,28 @@ describe("composing an avatar out of parts", () => {
     expect(bySelector(view, "[data-part=initials]").textContent).toBe("AL");
     view.unmount();
   });
+
+  it("loads an image part the host wrapped in its own component", async () => {
+    function MyImage() {
+      return <AvatarImage src="https://example.test/ada.png" alt="Ada Lovelace" />;
+    }
+    const statuses: string[] = [];
+    const view = render(
+      <Avatar onStatusChange={(status) => statuses.push(status)}>
+        <MyImage />
+        <AvatarFallback>AL</AvatarFallback>
+      </Avatar>,
+    );
+    const root = bySelector<HTMLElement>(view, '[data-slot="avatar"]');
+    expect(root.getAttribute("data-state")).toBe("loading");
+    const image = bySelector<HTMLImageElement>(view, "[data-part=image]");
+    expect(image.hasAttribute("hidden")).toBe(false);
+    await act(async () => {
+      image.dispatchEvent(new Event("load"));
+    });
+    expect(statuses).toEqual(["loaded"]);
+    view.unmount();
+  });
 });
 
 describe("composing a field out of parts", () => {

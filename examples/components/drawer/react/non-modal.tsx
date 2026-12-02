@@ -38,31 +38,25 @@ function Example() {
           </li>
         ))}
       </ul>
-      <Drawer snapPoints={[0.2, 0.6]} modalAbove={0.2}>
+      <Drawer modal={false}>
         <DrawerTrigger>Get Directions</DrawerTrigger>
         <DrawerBackdrop />
         <DrawerContent>
-          {(state) => (
-            <>
-              <DrawerHandle aria-label="Resize" />
-              <div data-slot="row">
-                <div data-slot="stack">
-                  <DrawerTitle>To {destination}</DrawerTitle>
-                  <DrawerDescription>
-                    {state.interactive
-                      ? "12 min walk. Pick another place behind the sheet."
-                      : "12 min walk. Drag the sheet down to see the places."}
-                  </DrawerDescription>
-                </div>
-                <DrawerClose>Done</DrawerClose>
-              </div>
-              <ol data-slot="stack">
-                <li>Head north on Valencia St.</li>
-                <li>Turn left onto 18th St.</li>
-                <li>Arrive at {destination}.</li>
-              </ol>
-            </>
-          )}
+          <DrawerHandle aria-label="Resize" />
+          <div data-slot="row">
+            <div data-slot="stack">
+              <DrawerTitle>To {destination}</DrawerTitle>
+              <DrawerDescription>
+                12 min walk. Pick another place behind the sheet.
+              </DrawerDescription>
+            </div>
+            <DrawerClose>Done</DrawerClose>
+          </div>
+          <ol data-slot="stack">
+            <li>Head north on Valencia St.</li>
+            <li>Turn left onto 18th St.</li>
+            <li>Arrive at {destination}.</li>
+          </ol>
         </DrawerContent>
       </Drawer>
     </div>

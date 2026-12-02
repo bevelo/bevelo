@@ -75,15 +75,6 @@ An ordinary form can save a value and then close the popover. Focus starts on th
   caption="Open Edit Profile, change the name, and press Save. The popover closes and the console logs the saved name."
 />
 
-## Keep It Open While Editing
-
-Set `dismissible` to false while there is unsaved work. Escape and outside presses then keep the popover open and report `onDismissAttempt`, so you can ask whether to discard it. Focus leaving is refused quietly. The trigger, Close parts, and controller can still close it.
-
-<ComponentExample
-  name="popover/draft"
-  caption="Open Add Note, type something, then press Escape or click outside. Keep Editing returns to the field; Discard closes the popover and clears the note."
-/>
-
 ## Placement
 
 `side` chooses an edge of the trigger, `bottom` by default, and `align` lines the popover up with its start, center, or end. Start and end follow text direction. The popover flips or shifts when the requested position doesn't fit, and `data-side` and `data-align` report where it landed. The [popup guide](../popups#place-the-content) covers the shared positioning options.
@@ -135,24 +126,6 @@ Set `anchor` to position against something other than the trigger. It accepts an
   caption="Choose a mode, open Add Comment, and try Tab or clicking the page."
 />
 
-## Focus
-
-Use `initialFocus` to choose the first focused element, or `"none"` to leave focus where it is. `finalFocus` controls where focus returns. Opening on hover leaves focus alone; opening with touch focuses the panel itself so no on-screen keyboard appears, unless you set `initialFocus`. See [popup focus](../popups#focus) for the shared focus rules.
-
-<ComponentExample
-  name="popover/focus"
-  caption="Open each one: Rename focuses its field, Publish focuses its Publish button, and Status leaves focus on the trigger."
-/>
-
-## Open on Hover
-
-`openOnHover` adds pointer opening while keeping click, keyboard, and touch activation. `delay` and `closeDelay` control the pause before opening and closing. You can cross the gap into the content and interact with it. Another popover or hover card opening on hover closes it, unless that one is inside it, so a row of hover triggers shows one at a time.
-
-<ComponentExample
-  name="popover/hover"
-  caption="Hover @kofi, then move into the popover and press Follow. You can also open it by pressing the trigger."
-/>
-
 ## Controlled
 
 Pass `open` and update it in `onOpenChange`. Use `details.cancel()` to reject a proposed change. See [state and events](../state-and-events) for the common change contract.
@@ -184,22 +157,11 @@ Connect the triggers and popover to one `createPopoverController<Member>()`. Eac
 
 ## Animation
 
-The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the popover stays mounted until the exit finishes. `onOpenChangeComplete` runs after the transition, and `keepMounted` keeps the closed content in the page, hidden. See [styling and animation](../styling-and-animation) for the common lifecycle.
+The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the popover stays mounted until the exit finishes. See [styling and animation](../styling-and-animation) for the common lifecycle.
 
 <ComponentExample
   name="popover/animation"
-  caption="Open What's New, then press Got It. The console logs Opening, Open, Closing, and Closed."
-/>
-
-## Presentation
-
-`presentation="sheet"` shows the task as a sheet; `"auto"` chooses a sheet on small touch screens each time it opens. A sheet is modal by default and can be swiped down to dismiss. If dismissal is disabled, it springs back and reports the attempt.
-
-Style `data-presentation` for both layouts. The sheet manages its own position and movement, so leave its translation alone and avoid the floating panel's fixed width. `--sheet-backdrop` sets the dim behind it.
-
-<ComponentExample
-  name="popover/presentation"
-  caption="Open Add Reminder as a sheet. Dismiss it with Cancel, Save, Escape, the dimmed area, or a downward swipe on a touch screen."
+  caption="Open What's New, then press Got It. The console logs Opening and Closing."
 />
 
 ## Container
@@ -210,20 +172,11 @@ Popovers render in place by default and use the browser's top layer. `container`
 const [container, setContainer] = React.useState<HTMLDivElement | null>(null)
 
 <div ref={setContainer} />
-<Popover>
+<Popover container={container}>
   <PopoverTrigger>Details</PopoverTrigger>
-  <PopoverContent container={container}>...</PopoverContent>
+  <PopoverContent>...</PopoverContent>
 </Popover>
 ```
-
-## In Place
-
-A popover opens above the page. Set `inline` on the content to render it where it is, inside its parent's layout and stacking, like a panel that opens out of a corner widget. Your CSS places it, so `side`, `align` and the offsets don't apply.
-
-<ComponentExample
-  name="popover/inline"
-  caption="Open Feedback. The panel opens above the button, inside the corner box."
-/>
 
 ## Custom Rendering
 

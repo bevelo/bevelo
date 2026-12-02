@@ -84,11 +84,11 @@ Use `min` and `max` to set bounds. A step button disables at its bound. Typed va
 
 ## Step and Large Step
 
-`step` sets the usual increment, and defaults to 1. Steps are measured from `min`, or from zero when no minimum is set. When they don't land on `max`, End and the increment button stop at the highest step below it, so stepping keeps the value on the step grid, as [Slider](./slider#step-and-bounds) does. Shift, Page Up and Page Down use `largeStep`, ten steps by default, and Alt (Option) with an arrow key uses `smallStep`, a tenth of a step. [Keyboard](#keyboard) lists every key.
+`step` sets the usual increment, and defaults to 1. Steps are measured from `min`, or from zero when no minimum is set. When they don't land on `max`, End and the increment button stop at the highest step below it, so stepping keeps the value on the step grid, as [Slider](./slider#step-and-bounds) does. Shift, Page Up and Page Down use `largeStep`, ten steps by default. [Keyboard](#keyboard) lists every key.
 
 <ComponentExample
   name="number-input/step"
-  caption="Step Hours by 0.25. Hold Shift to move by 1, or hold Alt (Option) with an arrow key to move by 0.05. Home and End go to 0 and 24."
+  caption="Step Hours by 0.25. Hold Shift to move by 1. Home and End go to 0 and 24."
 />
 
 ## Format
@@ -109,22 +109,13 @@ Set `locale` to choose separators, currency symbols, and grouping. Without it, t
   caption="Edit Preis using a comma for decimals, or step Budget to see Indian digit grouping. The displayed and accepted formats follow each field's locale."
 />
 
-## Mouse Wheel
-
-Set `wheel` to step with the mouse wheel while the input is focused. It is off by default.
-
-<ComponentExample
-  name="number-input/wheel"
-  caption="Focus Font size and scroll over it to change the value. Move focus away and scroll again; the value stays unchanged."
-/>
-
 ## Scrub Area
 
-`NumberInputScrubArea` changes the value while you drag it. The handle can be any element inside the number input: the label, as in the first example, or a letter or icon inside the group, as in a design tool. Right and up increase the value. `orientation` chooses an axis, and `pixelsPerStep` controls how far the pointer moves per step. Shift and Alt (Option) use the large and small increments.
+`NumberInputScrubArea` changes the value while you drag it. The handle can be any element inside the number input: the label, as in the first example, or a letter or icon inside the group, as in a design tool. Right and up increase the value. `orientation` chooses an axis, and `pixelsPerStep` controls how far the pointer moves per step. Shift uses the large increment.
 
 <ComponentExample
   name="number-input/scrub"
-  caption="Drag the X, Y, W or H letter sideways to change that value. Hold Shift for larger steps or Alt (Option) for smaller ones. The console logs each value when the drag ends."
+  caption="Drag the X, Y, W or H letter sideways to change that value. Hold Shift for larger steps. The console logs each value as it changes."
 />
 
 Where pointer lock is available, the drag can continue past the edge of the screen. `NumberInputScrubAreaCursor` draws a replacement cursor while it is locked. The cursor is placed in the document body with an inline translation; center your icon with negative margins.
@@ -192,11 +183,11 @@ Use `required` to block an empty value. Field associates its error with the inpu
 
 ## Controlled
 
-Pass `value` and update it in `onValueChange`. `onValueChange` reports valid changes while an interaction is in progress. `onValueCommit` runs when typing is committed, a step key or button is released, or a scrub ends. Use the commit event for work that should happen after the interaction.
+Pass `value` and update it in `onValueChange`. `onValueChange` reports valid changes while an interaction is in progress.
 
 <ComponentExample
   name="number-input/controlled"
-  caption="Hold a Servings step button. The console logs each value as it changes, then one Committed line when you let go. Clear sets the value to null, and Reset to 4 restores it."
+  caption="Hold a Servings step button. The console logs each value as it changes. Clear sets the value to null, and Reset to 4 restores it."
 />
 
 See [State and Events](../state-and-events) for the shared state conventions and [Reasons](#reasons) for the events specific to Number Input.
@@ -288,7 +279,6 @@ Follows the keyboard model of the [WAI-ARIA spinbutton pattern](https://www.w3.o
 | --------------------------------------------------- | ------------------------------------------------- |
 | ArrowUp, ArrowDown, or a step button                | `step`, which defaults to 1.                      |
 | Shift with an arrow or button; Page Up or Page Down | `largeStep`, which defaults to ten steps.         |
-| Alt (Option) with an arrow key                      | `smallStep`, which defaults to a tenth of a step. |
 | Home or End                                         | The minimum or maximum, when set.                 |
 
 Enter commits typed text. The step buttons stay out of the Tab order, because the focused input gives the same steps through its arrow keys.

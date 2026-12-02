@@ -1,6 +1,5 @@
 "use client"
 
-import { Checkbox, CheckboxIndicator } from "@bevelo/react/checkbox"
 import {
   Select,
   SelectArrow,
@@ -40,8 +39,6 @@ type Align = "start" | "center" | "end"
 function Example() {
   const [side, setSide] = React.useState<Side>("bottom")
   const [align, setAlign] = React.useState<Align>("start")
-  const [box, setBox] = React.useState<HTMLDivElement | null>(null)
-  const [anchored, setAnchored] = React.useState(false)
 
   return (
     <div data-slot="stack">
@@ -88,32 +85,21 @@ function Example() {
             ))}
           </SelectContent>
         </Select>
-        <label data-slot="label">
-          <Checkbox
-            checked={anchored}
-            onCheckedChange={(next) => setAnchored(next === true)}
-          >
-            <CheckboxIndicator>
-              <CheckIcon />
-            </CheckboxIndicator>
-          </Checkbox>
-          Anchor to the box
-        </label>
       </div>
-      <div ref={setBox} data-slot="card">
-        <Select defaultValue="inter">
+      <div data-slot="card">
+        <Select
+          defaultValue="inter"
+          side={side}
+          align={align}
+          sideOffset={10}
+          alignOffset={0}
+          collisionPadding={16}
+        >
           <SelectTrigger aria-label="Font">
             <SelectValue />
             <ChevronDownIcon />
           </SelectTrigger>
-          <SelectContent
-            side={side}
-            align={align}
-            sideOffset={10}
-            alignOffset={0}
-            collisionPadding={16}
-            anchor={anchored ? box : null}
-          >
+          <SelectContent>
             <SelectArrow />
             {fonts.map((font) => (
               <SelectItem key={font.value} value={font.value}>

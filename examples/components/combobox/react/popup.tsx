@@ -47,8 +47,10 @@ function Example() {
       itemToLabel={countryLabel}
       query={query}
       onQueryChange={setQuery}
-      onOpenChange={(open) => open && setQuery("")}
-      onOpenChangeComplete={(open) => !open && button?.focus()}
+      onOpenChange={(open) => {
+        if (open) setQuery("")
+        else button?.focus()
+      }}
     >
       <ComboboxTrigger ref={setButton} aria-label="Country">
         <span>
@@ -58,7 +60,7 @@ function Example() {
         </span>
         <ChevronDownIcon aria-hidden="true" />
       </ComboboxTrigger>
-      <ComboboxContent anchor={button}>
+      <ComboboxContent>
         <div data-slot="row">
           <SearchIcon aria-hidden="true" />
           <ComboboxInput

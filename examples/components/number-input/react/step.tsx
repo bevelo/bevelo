@@ -20,7 +20,6 @@ function Example() {
         max={24}
         step={0.25}
         largeStep={1}
-        smallStep={0.05}
       >
         <NumberInputGroup>
           <NumberInputDecrement aria-label="Decrease">

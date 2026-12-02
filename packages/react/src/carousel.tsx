@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { Children, createContext, Fragment, createElement, isValidElement, useContext, useMemo, useRef } from "react";
+import { Children, createContext, Fragment, createElement, isValidElement, useContext, useEffect, useMemo, useRef } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import * as CarouselParts from "./carousel-parts";
 import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
@@ -58,8 +58,6 @@ export interface CarouselApi {
 export type CarouselProps = {
   /** Slides declared by the host; 0 means "as many children as were passed". */
   slideCount?: number;
-  /** Alignment of slides inside the viewport. */
-  align?: "start" | "center" | "end" | string;
   /** A present value makes the slide controlled (0-based). */
   index?: number;
   /** The slide to start on when uncontrolled (0-based). */
@@ -76,8 +74,6 @@ export type CarouselProps = {
   swipe?: boolean;
   /** Drag alias for `swipe`. */
   drag?: boolean;
-  /** Allows free-scrolling track positioning. */
-  dragFree?: boolean;
   /** Slides shown per page. */
   slidesPerPage?: number | "auto";
   /** The region's accessible name. */
@@ -98,9 +94,9 @@ export type CarouselProps = {
   onIndexChange?: (index: number) => void;
   /** Reports 1-based page changes. */
   onPageChange?: (page: number, details: { readonly reason: string }) => void;
-  /** Reports when a slide transition settles. */
+  /** Reports the 1-based page once a slide animation comes to rest on it. */
   onPageChangeComplete?: (page: number) => void;
-  /** Reports autoplay playing state changes. */
+  /** Reports autoplay starting or stopping, with the pause reason that changed (`manual`, `hover`, `focus`...). */
   onPlayingChange?: (playing: boolean, details: { readonly reason: string }) => void;
   /** Slide content, positionally or composed with CarouselViewport/CarouselContent. */
   children?: ReactNode | readonly Child[];
@@ -270,7 +266,6 @@ function CarouselDotAt(props: {
 export function Carousel(props: CarouselProps): ReactElement {
   const {
     slideCount = 0,
-    align: _align,
     index,
     defaultIndex,
     page,
@@ -279,7 +274,6 @@ export function Carousel(props: CarouselProps): ReactElement {
     orientation = "horizontal",
     swipe,
     drag,
-    dragFree: _dragFree,
     slidesPerPage,
     label,
     dir,
@@ -290,8 +284,8 @@ export function Carousel(props: CarouselProps): ReactElement {
     onChange,
     onIndexChange,
     onPageChange,
-    onPageChangeComplete: _onPageChangeComplete,
-    onPlayingChange: _onPlayingChange,
+    onPageChangeComplete,
+    onPlayingChange,
     children,
     schedule,
     scheduler,
@@ -385,6 +379,25 @@ export function Carousel(props: CarouselProps): ReactElement {
   // from the index, so an interrupted slide does not jump.
   const percentRef = useRef(state.percent);
   percentRef.current = state.percent;
+  const onPageChangeCompleteRef = useRef(onPageChangeComplete);
+  onPageChangeCompleteRef.current = onPageChangeComplete;
+
+  // Autoplay starts and stops as pause reasons come and go; the report names the
+  // reason whose arrival or departure flipped it.
+  const reasons = (handle.instance.get() as { readonly reasons?: readonly string[] }).reasons ?? [];
+  const onPlayingChangeRef = useRef(onPlayingChange);
+  onPlayingChangeRef.current = onPlayingChange;
+  const playingSeen = useRef({ playing: state.playing, reasons });
+  useEffect(() => {
+    const previous = playingSeen.current;
+    playingSeen.current = { playing: state.playing, reasons };
+    if (previous.playing === state.playing) return;
+    const reason =
+      reasons.find((entry) => !previous.reasons.includes(entry)) ??
+      previous.reasons.find((entry) => !reasons.includes(entry)) ??
+      "options";
+    onPlayingChangeRef.current?.(state.playing, { reason });
+  }, [state.playing, reasons]);
 
   useIsomorphicLayoutEffect(() => {
     // The pointer owns the track while a gesture is live; clearing the flag is
@@ -406,6 +419,7 @@ export function Carousel(props: CarouselProps): ReactElement {
       onComplete: () => {
         percentRef.current = target;
         api.setPercent(target);
+        onPageChangeCompleteRef.current?.(target / 100 + 1);
       },
     });
     return () => animation.stop();
@@ -755,13 +769,3 @@ export function createCarouselController(): Controller<CarouselApi> {
   return createController<CarouselApi>();
 }
 
-export {
-  CarouselAutoplay,
-  CarouselDot,
-  CarouselDots,
-  CarouselRegion,
-  CarouselSlide,
-  CarouselTile,
-  CarouselTrack,
-} from "./carousel-parts";
-export type { CarouselRootProps } from "./carousel-parts";

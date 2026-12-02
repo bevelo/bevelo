@@ -22,16 +22,13 @@ import {
   CircleIcon,
   XCircleIcon,
 } from "lucide-react"
-import * as React from "react"
 
 function Example() {
-  const [field, setField] = React.useState<HTMLDivElement | null>(null)
-
   return (
     <Combobox>
       <div data-slot="stack">
         <ComboboxLabel>Status</ComboboxLabel>
-        <div ref={setField} data-slot="row">
+        <div data-slot="row">
           <ComboboxValueIcon />
           <ComboboxInput placeholder="Select a status" />
           <ComboboxTrigger aria-label="Show statuses">
@@ -39,7 +36,7 @@ function Example() {
           </ComboboxTrigger>
         </div>
       </div>
-      <ComboboxContent anchor={field}>
+      <ComboboxContent>
         <ComboboxEmpty>No statuses found.</ComboboxEmpty>
         <ComboboxList>
           <ComboboxItem value="backlog" label="Backlog">

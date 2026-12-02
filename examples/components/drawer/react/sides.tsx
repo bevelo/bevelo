@@ -39,11 +39,7 @@ function Example() {
   return (
     <div data-slot="row">
       {sides.map(({ side, label, title, description }) => (
-        <Drawer
-          key={side}
-          side={side}
-          preventEdgeSwipe={side === "left" || side === "right"}
-        >
+        <Drawer key={side} side={side}>
           <DrawerTrigger>{label}</DrawerTrigger>
           <DrawerBackdrop />
           <DrawerContent>

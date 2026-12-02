@@ -66,7 +66,6 @@ function Example() {
           defaultValue={25}
           max={100}
           step={5}
-          format={{ style: "unit", unit: "kilometer" }}
         >
           <div data-slot="row">
             <FieldLabel>Distance</FieldLabel>

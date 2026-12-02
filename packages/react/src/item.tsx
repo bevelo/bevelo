@@ -203,16 +203,6 @@ export function Item(props: ItemProps): ReactNode {
   );
 }
 
-export {
-  ItemContent,
-  ItemDescription,
-  ItemLeading,
-  ItemMeta,
-  ItemRoot,
-  ItemTitle,
-  ItemTrailing,
-} from "./item-parts";
-export type { ItemRootProps } from "./item-parts";
 
 /** A controller for an `Item`: its swipe api, once the row is mounted. */
 export function createItemController(): Controller<SwipeActions["api"]> {

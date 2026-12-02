@@ -1,11 +1,8 @@
 "use client"
 
 import { useShortcut } from "@bevelo/react/shortcuts"
-import {
-  createToolbarController,
-  Toolbar,
-  ToolbarButton,
-} from "@bevelo/react/toolbar"
+import { createToolbarController, Toolbar } from "@bevelo/react/toolbar";
+import { ToolbarButton } from "@bevelo/react/toolbar/parts";
 import { BoldIcon, ItalicIcon, LinkIcon } from "lucide-react"
 import * as React from "react"
 import { useLog } from "../../../shared/react/log"

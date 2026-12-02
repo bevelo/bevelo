@@ -1,6 +1,6 @@
 "use client"
 
-import { registerShortcut } from "@bevelo/react/shortcuts"
+import { useShortcut, useShortcutHint } from "@bevelo/react/shortcuts"
 import {
   Tooltip,
   TooltipContent,
@@ -8,37 +8,40 @@ import {
   TooltipTrigger,
 } from "@bevelo/react"
 import { SaveIcon } from "lucide-react"
-import * as React from "react"
 import { useLog } from "../../../shared/react/log"
 
 function Example() {
   const log = useLog()
-
-  React.useEffect(() => {
-    const offSave = registerShortcut("mod+s", () => log("Saved"))
-    const offShare = registerShortcut("mod+shift+e", () => log("Shared"))
-    return () => {
-      offSave()
-      offShare()
-    }
-  }, [log])
+  const save = useShortcutHint("mod+s")
+  const share = useShortcutHint("mod+shift+e")
+  useShortcut("mod+s", () => log("Saved"))
+  useShortcut("mod+shift+e", () => log("Shared"))
 
   return (
     <div data-slot="row">
-      <Tooltip shortcut="mod+s">
-        <TooltipTrigger aria-label="Save" onClick={() => log("Saved")}>
+      <Tooltip>
+        <TooltipTrigger
+          aria-label="Save"
+          aria-keyshortcuts={save.ariaKeyshortcuts}
+          onClick={() => log("Saved")}
+        >
           <SaveIcon aria-hidden="true" />
         </TooltipTrigger>
         <TooltipContent>
           Save
-          <TooltipShortcut />
+          <TooltipShortcut>{save.text}</TooltipShortcut>
         </TooltipContent>
       </Tooltip>
-      <Tooltip shortcut="mod+shift+e">
-        <TooltipTrigger onClick={() => log("Shared")}>Share</TooltipTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          aria-keyshortcuts={share.ariaKeyshortcuts}
+          onClick={() => log("Shared")}
+        >
+          Share
+        </TooltipTrigger>
         <TooltipContent>
           Share with your team
-          <TooltipShortcut />
+          <TooltipShortcut>{share.text}</TooltipShortcut>
         </TooltipContent>
       </Tooltip>
     </div>

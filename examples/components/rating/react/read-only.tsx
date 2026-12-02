@@ -8,7 +8,7 @@ function Example() {
     <Rating
       value={4.2}
       readOnly
-      getValueLabel={(value, max) => `Rated ${value} out of ${max}`}
+      aria-label="Rated 4.2 out of 5"
     >
       <RatingItem>
         <StarIcon aria-hidden="true" />

@@ -20,11 +20,7 @@ const people = [
 
 function Example() {
   return (
-    <TriggerMenu
-      triggers={[{ char: "@", items: people }]}
-      autoHighlight={false}
-      loop={false}
-    >
+    <TriggerMenu triggers={[{ char: "@", items: people }]}>
       <Field>
         <FieldLabel>Task</FieldLabel>
         <FieldControl

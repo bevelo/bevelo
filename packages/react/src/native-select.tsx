@@ -159,5 +159,3 @@ export function NativeSelect(props: NativeSelectProps): ReactNode {
 
 NativeSelect.displayName = "native-select";
 
-export { NativeSelectRoot, NativeSelectIcon } from "./native-select-parts";
-export type { NativeSelectRootProps } from "./native-select-parts";

@@ -15,7 +15,6 @@
     "test": "vp test run",
     "typecheck:framework": "tsc -p tsconfig.frameworks.json",
     "split": "node scripts/split.mjs",
-    "check:motion": "node scripts/check-motion-behaviors.mjs",
     "frameworks": "node scripts/generate-framework-examples.mjs",
     "registry": "node scripts/registry.mjs"
   },

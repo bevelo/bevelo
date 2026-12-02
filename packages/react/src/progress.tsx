@@ -275,5 +275,3 @@ export function ProgressValue(
   return createElement("span", { "data-part": "value", ...rest }, content);
 }
 
-export { ProgressBar, ProgressRoot } from "./progress-parts";
-export type { ProgressRootProps } from "./progress-parts";

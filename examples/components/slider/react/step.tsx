@@ -29,7 +29,6 @@ function Example() {
           min={1990}
           max={2030}
           step={5}
-          format={{ useGrouping: false }}
         >
           <div data-slot="row">
             <FieldLabel>Year</FieldLabel>
