@@ -2,12 +2,18 @@
 // the scroll report, React owns the elements. These tests pin the markup, the
 // positional children mapping and the visible-set callback.
 
-import { act } from "react";
+import { act, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Child } from "@bevelo/core";
-import { Waterfall, WaterfallRow } from "../src/waterfall";
+import {
+  Waterfall,
+  WaterfallRow,
+  createWaterfallController,
+  visibleWaterfallRows,
+  type WaterfallData,
+} from "../src/waterfall";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -203,6 +209,117 @@ describe("Waterfall", () => {
     });
     expect(onChange).toHaveBeenLastCalledWith("b");
     expect(rows[1]?.getAttribute("aria-selected")).toBe("true");
+    view.unmount();
+  });
+});
+
+const TRACE: WaterfallData = [
+  {
+    value: "root",
+    label: "Root",
+    start: 0,
+    duration: 100,
+    children: [
+      {
+        value: "a",
+        label: "Alpha",
+        start: 0,
+        duration: 40,
+        children: [{ value: "a1", label: "Deep", start: 0, duration: 10 }],
+      },
+      { value: "b", label: "Beta", start: 40, duration: 60 },
+    ],
+  },
+];
+
+function Trace(props: {
+  readonly controller?: ReturnType<typeof createWaterfallController>;
+  readonly onChange?: (value: string) => void;
+  readonly defaultExpanded?: readonly string[];
+}) {
+  const [expanded, setExpanded] = useState<readonly string[]>(props.defaultExpanded ?? ["root"]);
+  return (
+    <Waterfall
+      label="Trace"
+      items={TRACE}
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+      {...(props.controller ? { controller: props.controller } : {})}
+      {...(props.onChange ? { onChange: props.onChange } : {})}
+    >
+      {visibleWaterfallRows(TRACE, expanded).map(({ item }) => (
+        <WaterfallRow key={item.value} value={item.value}>
+          {item.label}
+        </WaterfallRow>
+      ))}
+    </Waterfall>
+  );
+}
+
+describe("Waterfall trace keyboard and controller", () => {
+  const rowsOf = (host: HTMLElement): HTMLElement[] => [
+    ...host.querySelectorAll<HTMLElement>('[data-slot="waterfall-row"]'),
+  ];
+  const focused = (): string | undefined =>
+    (document.activeElement as HTMLElement | null)?.dataset["value"];
+  const key = (name: string): void => {
+    act(() => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }),
+      );
+    });
+  };
+
+  it("marks the rows as treegrid rows with one tab stop", () => {
+    const view = render(<Trace />);
+    const rows = rowsOf(view.container);
+    expect(rows.map((row) => row.getAttribute("aria-level"))).toEqual(["1", "2", "2"]);
+    expect(rows.map((row) => row.getAttribute("aria-posinset"))).toEqual(["1", "1", "2"]);
+    expect(rows.map((row) => row.getAttribute("aria-setsize"))).toEqual(["1", "2", "2"]);
+    expect(rows.map((row) => row.getAttribute("aria-expanded"))).toEqual(["true", "false", null]);
+    expect(rows.map((row) => row.getAttribute("tabindex"))).toEqual(["0", "-1", "-1"]);
+    view.unmount();
+  });
+
+  it("walks rows, expands, collapses and selects from the keyboard", () => {
+    const onChange = vi.fn();
+    const view = render(<Trace onChange={onChange} />);
+    act(() => rowsOf(view.container)[0]?.focus());
+    key("ArrowDown");
+    expect(focused()).toBe("a");
+    key("ArrowRight");
+    expect(rowsOf(view.container).map((row) => row.dataset["value"])).toEqual(["root", "a", "a1", "b"]);
+    key("ArrowRight");
+    expect(focused()).toBe("a1");
+    key("ArrowLeft");
+    expect(focused()).toBe("a");
+    key("ArrowLeft");
+    expect(rowsOf(view.container)).toHaveLength(3);
+    key("End");
+    expect(focused()).toBe("b");
+    key("Home");
+    expect(focused()).toBe("root");
+    key("b");
+    expect(focused()).toBe("b");
+    key("Enter");
+    expect(onChange).toHaveBeenLastCalledWith("b");
+    expect(rowsOf(view.container).map((row) => row.getAttribute("tabindex"))).toEqual(["-1", "-1", "0"]);
+    view.unmount();
+  });
+
+  it("reveals a nested span: opens its ancestors and focuses its row", () => {
+    const controller = createWaterfallController();
+    const view = render(<Trace controller={controller} defaultExpanded={[]} />);
+    expect(rowsOf(view.container)).toHaveLength(1);
+    act(() => controller.reveal("a1"));
+    expect(rowsOf(view.container).map((row) => row.dataset["value"])).toEqual(["root", "a", "a1", "b"]);
+    expect(focused()).toBe("a1");
+    act(() => controller.select("b"));
+    expect(rowsOf(view.container)[3]?.getAttribute("aria-selected")).toBe("true");
+    act(() => controller.collapse("a"));
+    expect(rowsOf(view.container)).toHaveLength(3);
+    act(() => controller.expand("a"));
+    expect(rowsOf(view.container)).toHaveLength(4);
     view.unmount();
   });
 });
