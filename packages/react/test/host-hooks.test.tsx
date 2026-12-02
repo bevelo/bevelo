@@ -185,7 +185,10 @@ describe("createHistory", () => {
 
 describe("shortcuts", () => {
   function Bound(props: { readonly keys: string | null; readonly onFire: () => void; readonly when?: () => boolean; readonly layer?: Element | null }) {
-    useShortcut(props.keys, props.onFire, { when: props.when, layer: props.layer });
+    useShortcut(props.keys, props.onFire, {
+      ...(props.when === undefined ? {} : { when: props.when }),
+      ...(props.layer === undefined ? {} : { layer: props.layer }),
+    });
     const hint = useShortcutHint("mod+shift+s");
     return <span data-keys={hint.ariaKeyshortcuts}>{hint.text}</span>;
   }

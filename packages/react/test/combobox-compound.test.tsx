@@ -83,7 +83,7 @@ function click(target: Element): void {
   });
 }
 
-function Items(props: { readonly disabledValue?: string }) {
+function Items(props: { readonly disabledValue?: string | undefined }) {
   return (
     <>
       {fruits.map((fruit) => (

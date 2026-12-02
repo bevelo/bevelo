@@ -16,6 +16,7 @@ import {
   fromText,
   toLabel,
   toText,
+  type Token,
 } from "../src/token-input";
 
 let unmount: (() => void) | undefined;
@@ -94,22 +95,14 @@ describe("TokenInput list shape", () => {
   });
 });
 
-interface Tok {
-  readonly id?: string;
-  readonly type: string;
-  readonly value: string;
-  readonly label: string;
-  readonly data?: { readonly state?: string };
-}
-
 function Prompt(props: Record<string, unknown>) {
   return (
     <TokenInput
       label="Prompt"
-      renderToken={(token: Tok) => (
+      renderToken={(token: Token) => (
         <TokenInputToken data-type={token.type}>
           {token.label}
-          {token.data?.state ? `:${token.data.state}` : ""}
+          {typeof token.data?.["state"] === "string" ? `:${token.data["state"]}` : ""}
           <TokenInputTokenRemove aria-label={`Remove ${token.label}`} />
         </TokenInputToken>
       )}

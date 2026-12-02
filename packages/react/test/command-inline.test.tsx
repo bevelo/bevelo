@@ -21,6 +21,7 @@ import {
   CommandShortcut,
   CommandStatus,
   createCommandController,
+  type CommandDataItem,
 } from "../src/command";
 
 let unmount: (() => void) | undefined;
@@ -320,13 +321,13 @@ describe("inline Command", () => {
 
   it("renders data items through a list render function with a controlled query", () => {
     const view = render(
-      <Command items={[{ id: "a", label: "Alpha" }]} query="" status="loading">
+      <Command items={[{ value: "a", label: "Alpha" }]} query="" status="loading">
         <CommandStatus>{(s) => s.status}</CommandStatus>
         <CommandEmpty>{(s) => (s.loading ? "Loading…" : null)}</CommandEmpty>
         <CommandList>
           {({ items }) =>
-            (items as { id: string; label: string }[]).map((item) => (
-              <CommandItem key={item.id} value={item.id}>
+            (items as readonly CommandDataItem[]).map((item) => (
+              <CommandItem key={item.value} value={item.value}>
                 {item.label}
               </CommandItem>
             ))
