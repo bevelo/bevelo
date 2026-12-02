@@ -745,7 +745,9 @@ export function defineStrictElement<
           this.portalContainer.setAttribute("data-portal", definition.tag);
           hostPortalContainers.set(this, this.portalContainer);
           portalContainerHosts.set(this.portalContainer, this);
-          layerRoot(this.ownerDocument).append(this.portalContainer);
+          // A host `container` property (an element) takes the panel instead of the layer root.
+          const container = (this as unknown as { container?: unknown }).container;
+          (container instanceof HTMLElement ? container : layerRoot(this.ownerDocument)).append(this.portalContainer);
         }
         patch(this.portalContainer, portalChildren, this.portalState, this.ownerDocument);
         if (portalChildren.length === 0 && this.portalContainer !== undefined) {
