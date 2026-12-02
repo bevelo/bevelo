@@ -3,14 +3,22 @@
 // layer owns dismissal and focus containment; Vue owns the rows, the count
 // text, and the global shortcut registration.
 //
+// With slot content (or `items` or `pages`) and none of the palette's props
+// (`groups`, `open`, `defaultOpen`, `openShortcut`), `Command` is the inline
+// list instead: see ./command-inline.
+//
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment } from "vue";
+import { defineComponent, h, Fragment, onBeforeUnmount } from "vue";
+import type { PropType } from "vue";
 import { commandPrimitive } from "@bevelo/core";
+import type { CommandData, CommandFilterMode, PrimitiveCommandApi } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import type { VNodeChild } from "vue";
 import { vueOptions } from "./options";
+import { setupInlineCommand } from "./command-inline";
+import type { CommandApi } from "./command-inline";
 
 const schema = vueOptions(commandPrimitive, {
   modelValue: ["open", "onOpenChange"],
@@ -37,23 +45,74 @@ export const Command = defineComponent({
     defaultOpen: { type: Boolean, required: false, default: undefined },
     query: { type: String, required: false },
     placeholder: { type: String, default: "Type a command…" },
-    label: { type: String, default: "Command palette" },
+    label: { type: String, required: false },
     groups: { type: Array, required: false },
-    filter: { type: Function, required: false },
+    filter: { type: [Function, Boolean, String] as PropType<CommandFilterMode>, required: false, default: undefined },
     shortcuts: { type: Object, required: false },
     openShortcut: { type: String, default: "" },
     id: { type: String, default: "" },
     idSeed: { type: String, required: false },
+    /** Structured command data the inline list's slot receives as `items`. */
+    items: { type: Array as PropType<CommandData>, required: false },
+    /** The inline list's loading status (`"loading"`, `"idle"`, ...). */
+    status: { type: String, required: false },
+    /** The inline list's page stack; `v-model:pages` keeps it in step. */
+    pages: { type: Array as PropType<readonly string[]>, required: false },
+    /** A one-page stack; `v-model:page` keeps it in step. */
+    page: { type: String, required: false },
+    /** Receives `api` while mounted. */
+    controller: { type: Object as PropType<{ api?: CommandApi }>, required: false },
   },
-  emits: schema.emits,
-  setup(props, { attrs, slots }) {
+  emits: {
+    ...schema.emits,
+    highlight: (_value: string | undefined, _details: { readonly index: number }) => true,
+    pagesChange: (_pages: string[]) => true,
+    "update:pages": (_pages: string[]) => true,
+    pageChange: (_page: string | undefined) => true,
+    "update:page": (_page: string | undefined) => true,
+  },
+  setup(props, { attrs, slots, emit, expose }) {
+    const inline =
+      props.groups === undefined &&
+      props.open === undefined &&
+      props.modelValue === undefined &&
+      props.defaultOpen === undefined &&
+      props.openShortcut === "" &&
+      (slots.default !== undefined || props.items !== undefined || props.pages !== undefined);
+    if (inline) {
+      return setupInlineCommand(props, {
+        attrs,
+        slots,
+        expose,
+        emit: emit as (event: string, ...args: unknown[]) => void,
+      });
+    }
+
     const handle = usePrimitive(commandPrimitive, schema.bind(props, () => ({
       groups: props.groups ?? NO_GROUPS,
+      label: props.label ?? "Command palette",
+      filter: typeof props.filter === "function" ? props.filter : undefined,
     })));
+    const primitiveApi = handle.api as unknown as PrimitiveCommandApi;
     const api = handle.api as unknown as {
       matches(): readonly { group: { id: string; label: string }; items: readonly CommandItemRow[] }[];
       count(): number;
     };
+    // Pages and a host-requested highlight belong to the inline list; here they
+    // are no-ops, so one controller shape fits both modes.
+    const controllerApi: CommandApi = {
+      ...primitiveApi,
+      run: (id?: string) => (id === undefined ? primitiveApi.activeId() !== undefined && (primitiveApi.runActive(), true) : primitiveApi.run(id)),
+      push: noop,
+      pop: noop,
+      setValue: noop,
+      focus: noop,
+    };
+    if (props.controller !== undefined) props.controller.api = controllerApi;
+    onBeforeUnmount(() => {
+      if (props.controller !== undefined) delete props.controller.api;
+    });
+    expose({ api: controllerApi });
 
     return () => {
       void handle.revision.value;
@@ -107,3 +166,20 @@ export const Command = defineComponent({
 
 /** Props for `Command`. */
 export type CommandProps = InstanceType<typeof Command>["$props"];
+
+export {
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandItemIcon,
+  CommandItemText,
+  CommandList,
+  CommandPage,
+  CommandSeparator,
+  CommandShortcut,
+  CommandStatus,
+} from "./command-inline";
+export type { CommandApi, CommandItemState, CommandListState } from "./command-inline";
+export type { CommandData, CommandDataItem, CommandFilterMode } from "@bevelo/core";

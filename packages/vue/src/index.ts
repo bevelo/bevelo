@@ -52,6 +52,28 @@ export { Combobox } from "./combobox";
 export type { ComboboxProps } from "./combobox";
 export { Command } from "./command";
 export type { CommandProps } from "./command";
+export {
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandItemIcon,
+  CommandItemText,
+  CommandList,
+  CommandPage,
+  CommandSeparator,
+  CommandShortcut,
+  CommandStatus,
+} from "./command";
+export type {
+  CommandApi,
+  CommandData,
+  CommandDataItem,
+  CommandFilterMode,
+  CommandItemState,
+  CommandListState,
+} from "./command";
 export { ContextMenu } from "./context-menu";
 export type { ContextMenuProps } from "./context-menu";
 export { DateInput } from "./date-input";
