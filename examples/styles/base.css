@@ -624,8 +624,7 @@
     :not(
       [data-slot="input-group"] *,
       [data-slot="password-input"] *,
-      [data-slot="number-input-group"] *,
-      [data-slot="combobox-chips"] *
+      [data-slot="number-input-group"] *
     )
   ),
   [data-slot="field-control"]:where(
@@ -634,56 +633,49 @@
       :not(
         [data-slot="input-group"] *,
         [data-slot="password-input"] *,
-        [data-slot="number-input-group"] *,
-        [data-slot="combobox-chips"] *
+        [data-slot="number-input-group"] *
       )
     ),
   [data-slot="textarea"]:where(
     :not(
       [data-slot="input-group"] *,
       [data-slot="password-input"] *,
-      [data-slot="number-input-group"] *,
-      [data-slot="combobox-chips"] *
+      [data-slot="number-input-group"] *
     )
   ),
   [data-slot="combobox-input"]:where(
     :not(
       [data-slot="input-group"] *,
       [data-slot="password-input"] *,
-      [data-slot="number-input-group"] *,
-      [data-slot="combobox-chips"] *
+      [data-slot="number-input-group"] *
     )
   ),
   [data-slot="autocomplete-input"]:where(
     :not(
       [data-slot="input-group"] *,
       [data-slot="password-input"] *,
-      [data-slot="number-input-group"] *,
-      [data-slot="combobox-chips"] *
+      [data-slot="number-input-group"] *
     )
   ),
   [data-slot="toolbar-input"]:where(
     :not(
       [data-slot="input-group"] *,
       [data-slot="password-input"] *,
-      [data-slot="number-input-group"] *,
-      [data-slot="combobox-chips"] *
+      [data-slot="number-input-group"] *
     )
   ),
   [data-slot="color-picker-input"]:where(
     :not(
       [data-slot="input-group"] *,
       [data-slot="password-input"] *,
-      [data-slot="number-input-group"] *,
-      [data-slot="combobox-chips"] *
+      [data-slot="number-input-group"] *
     )
   ),
   [data-slot="color-picker-channel-input"]:where(
     :not(
       [data-slot="input-group"] *,
       [data-slot="password-input"] *,
-      [data-slot="number-input-group"] *,
-      [data-slot="combobox-chips"] *
+      [data-slot="number-input-group"] *
     )
   ),
   :where(input):not(
@@ -697,23 +689,20 @@
       :not(
         [data-slot="input-group"] *,
         [data-slot="password-input"] *,
-        [data-slot="number-input-group"] *,
-        [data-slot="combobox-chips"] *
+        [data-slot="number-input-group"] *
       )
     ),
   :where(textarea, select):not([data-slot]):where(
       :not(
         [data-slot="input-group"] *,
         [data-slot="password-input"] *,
-        [data-slot="number-input-group"] *,
-        [data-slot="combobox-chips"] *
+        [data-slot="number-input-group"] *
       )
     ),
   :is(
     [data-slot="input-group"],
     [data-slot="password-input"],
     [data-slot="number-input-group"],
-    [data-slot="combobox-chips"],
     [data-slot="date-input"],
     [data-slot="time-input"]
   ) {
@@ -818,8 +807,7 @@
   :is(
     [data-slot="input-group"],
     [data-slot="password-input"],
-    [data-slot="number-input-group"],
-    [data-slot="combobox-chips"]
+    [data-slot="number-input-group"]
   ) {
     display: flex;
     align-items: center;
@@ -942,76 +930,12 @@
     [data-slot="pagination-link"],
     [data-slot="pagination-next"],
     [data-slot="pagination-previous"],
-    [data-slot="scroll-area-scroll-to-end"],
     [data-slot="toolbar-button"],
-    [data-slot="inbox-refresh"],
-    [data-slot="pixels-undo"],
-    [data-slot="pixels-redo"],
     [data-slot="share-trigger"],
-    [data-slot="timer-trigger"],
-    [data-slot="timer-done"],
-    [data-slot="product-rename"],
-    [data-slot="file-list-expand"],
-    [data-slot="canvas-action"],
-    [data-slot="city-map-arrow"],
-    [data-slot="notes-expand"],
     [data-slot="copy"],
-    [data-slot="color-reset"],
-    [data-slot="image-cropper-rotate"],
-    [data-slot="image-cropper-flip"],
-    [data-slot="book-bookmark"],
-    [data-slot="prices-copyAll"],
-    [data-slot="ledger-grid-shortcut"],
-    [data-slot="bay-action"],
-    [data-slot="tagger-tag"],
-    [data-slot="recipe-toggle"],
-    [data-slot="cart-trigger"],
-    [data-slot="cart-close"],
-    [data-slot="invite-trigger"],
-    [data-slot="icon-picker-trigger"],
-    [data-slot="invite-close"],
-    [data-slot="filters-trigger"],
-    [data-slot="filters-close"],
-    [data-slot="rename-trigger"],
-    [data-slot="rename-close"],
-    [data-slot="help-trigger"],
-    [data-slot="pins-close"],
-    [data-slot="callout-target"],
-    [data-slot="toasts-add"],
-    [data-slot="recipe-action"],
-    [data-slot="desktop-action"],
-    [data-slot="tag-list-tag"],
-    [data-slot="keypad-digit"],
-    [data-slot="ring-action"],
-    [data-slot="size-picker-item"],
-    [data-slot="room-action"],
-    [data-slot="thread-action"],
-    [data-slot="build-log-jump"],
-    [data-slot="mailbox-action"],
-    [data-slot="board-reset"],
-    [data-slot="map-reset"],
-    [data-slot="map-action"],
-    [data-slot="contacts-action"],
-    [data-slot="notebook-action"],
-    [data-slot="notes-undo"],
-    [data-slot="notes-redo"],
-    [data-slot="notes-fix"],
-    [data-slot="notes-clear"],
-    [data-slot="notice-close"],
-    [data-slot="bold-text-toggle"],
-    [data-slot="checkout-next"],
     [data-slot="confirm-button"],
     [data-slot="copy-button"],
-    [data-slot="month-next"],
-    [data-slot="month-previous"],
-    [data-slot="mute-button"],
-    [data-slot="save-bar-save"],
-    [data-slot="kanban-undo"],
-    [data-slot="kanban-redo"],
-    [data-slot="rewind-undo"],
-    [data-slot="suggestions-accept-all"],
-    [data-slot="week-calendar-undo"],
-    [data-slot="week-calendar-redo"]
+    [data-slot="mute-button"]
   ) {
     display: inline-flex;
     flex-shrink: 0;
@@ -1225,13 +1149,7 @@
   }
 
   :is(
-    [data-slot="popover-arrow"],
-    [data-slot="hover-card-arrow"],
-    [data-slot="menu-arrow"],
-    [data-slot="select-arrow"],
-    [data-slot="combobox-arrow"],
-    [data-slot="autocomplete-arrow"],
-    [data-slot="tooltip-arrow"]
+    [data-slot="menu-arrow"]
   ) {
     box-sizing: border-box;
     width: 10px;
@@ -1328,7 +1246,6 @@
     [data-slot="select-select-all"],
     [data-slot="combobox-item"],
     [data-slot="combobox-create"],
-    [data-slot="combobox-select-all"],
     [data-slot="autocomplete-item"],
     [data-slot="listbox-item"],
     [data-slot="command-item"],
@@ -1439,8 +1356,6 @@
     [data-slot="menu-group-label"],
     [data-slot="select-group-label"],
     [data-slot="combobox-group-label"],
-    [data-slot="autocomplete-group-label"],
-    [data-slot="listbox-group-label"],
     [data-slot="command-group-label"],
     [data-slot="trigger-menu-group-label"]
   ) {
@@ -1461,10 +1376,6 @@
 
   :is(
     [data-slot="menu-separator"],
-    [data-slot="select-separator"],
-    [data-slot="combobox-separator"],
-    [data-slot="autocomplete-separator"],
-    [data-slot="listbox-separator"],
     [data-slot="command-separator"],
     [data-slot="trigger-menu-separator"]
   ) {
@@ -1478,9 +1389,7 @@
     [data-slot="menu-shortcut"],
     [data-slot="command-shortcut"],
     [data-slot="popover-shortcut"],
-    [data-slot="tooltip-shortcut"],
-    [data-slot="dialog-shortcut"],
-    [data-slot="drawer-shortcut"]
+    [data-slot="dialog-shortcut"]
   ) {
     color: var(--line);
     font: inherit;
@@ -1502,7 +1411,6 @@
   }
 
   :is(
-    [data-slot="select-empty"],
     [data-slot="combobox-empty"],
     [data-slot="autocomplete-empty"],
     [data-slot="command-empty"],
@@ -1520,41 +1428,6 @@
 }
 
 /* A drag preview is copied into the body, outside the scope, so the tokens don't reach it. */
-[data-drag-preview]:is(
-  [data-slot="book-bookmark"],
-  [data-slot="kanban-card"],
-  [data-slot="outline-item"],
-  [data-slot="pages-row"],
-  [data-slot="queue-song"],
-  [data-slot="sortable-item"],
-  [data-slot="tagger-tag"]
-) {
-  box-shadow:
-    0 0 0 1px light-dark(rgb(23 23 23 / 0.12), rgb(222 220 215 / 0.14)),
-    0 9px 22px -6px light-dark(rgb(23 23 23 / 0.2), #000c);
-  cursor: grabbing;
-
-  &[data-over] {
-    background-color: light-dark(#f4f4f3, #262625);
-  }
-
-  &[data-drag-count]::after {
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    min-width: 20px;
-    height: 20px;
-    padding-inline: 4px;
-    border-radius: 999px;
-    background: light-dark(#171717, #dedcd7);
-    color: light-dark(#fff, #141413);
-    font: 600 11px/1 inherit;
-    content: attr(data-drag-count);
-  }
-}
 
 @keyframes example-spin {
   to {

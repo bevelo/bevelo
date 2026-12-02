@@ -157,13 +157,4 @@
   }
 
   /* The form's buttons sit under the list, at its end. */
-  :scope[data-example="listbox/form"] [data-slot="stack"] {
-    align-items: stretch;
-    width: 20rem;
-    max-width: 100%;
-
-    & > form {
-      justify-content: flex-end;
-    }
-  }
 }

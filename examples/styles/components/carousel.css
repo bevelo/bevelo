@@ -188,7 +188,4 @@
   }
 
   /* Align: slides narrower than the viewport, so start, center and end look different. */
-  :scope[data-example="carousel/align"] [data-slot="carousel-item"] {
-    flex-basis: 70%;
-  }
 }

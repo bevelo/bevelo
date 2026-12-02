@@ -37,10 +37,6 @@
     }
   }
 
-  [data-slot="tooltip-shortcut"] {
-    margin-inline-start: auto;
-  }
-
   a[data-slot="tooltip-trigger"][data-variant="link"] {
     display: inline-flex;
     align-items: center;

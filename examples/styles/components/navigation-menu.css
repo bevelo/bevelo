@@ -3,9 +3,7 @@
   :scope:is(
     [data-example="navigation-menu/basic"],
     [data-example="navigation-menu/link-component"],
-    [data-example="navigation-menu/rtl"],
     [data-example="navigation-menu/vertical"],
-    [data-example="navigation-menu/click-only"],
     [data-example="navigation-menu/nested"],
     [data-example="navigation-menu/animation"],
     [data-example="navigation-menu/custom-rendering"]

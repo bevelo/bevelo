@@ -132,11 +132,6 @@
     font-size: var(--text-sm);
   }
 
-  [data-slot="timeline-item"] > [data-slot="collapsible-root"] {
-    margin-top: var(--space-2);
-    width: auto;
-  }
-
   :scope:has([data-slot="timeline"][role="feed"]) {
     justify-content: flex-start;
   }

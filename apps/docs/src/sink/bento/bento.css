@@ -221,8 +221,7 @@
   .filter-name:focus-visible,
   .filter-clear:focus-visible,
   .tile-use:focus-visible,
-  .filter-mode button:focus-visible,
-  .b-btn:focus-visible {
+  .filter-mode button:focus-visible {
     outline: 2px solid var(--signal);
     outline-offset: 2px;
   }
@@ -464,59 +463,6 @@
   from them works on every ground. Restyle freely inside a demo's own class.
 */
 
-  .b-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 12px;
-    border: 1px solid var(--tile-rule, var(--rule));
-    border-radius: 10px;
-    background: var(--tile-surface, var(--raised));
-    color: var(--tile-ink, var(--ink));
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      background 120ms,
-      border-color 120ms,
-      transform 120ms var(--ease-out);
-  }
-
-  .b-btn:hover {
-    border-color: var(--tile-ink-3, var(--ink-3));
-  }
-
-  .b-btn:active {
-    transform: scale(0.97);
-  }
-
-  .b-btn[data-variant="primary"] {
-    background: var(--tile-accent);
-    border-color: var(--tile-accent);
-    color: var(--tile-accent-ink);
-  }
-
-  .b-btn[data-variant="primary"]:hover {
-    background: color-mix(in oklch, var(--tile-accent) 88%, var(--tile-ink));
-  }
-
-  .b-btn[data-variant="ghost"] {
-    background: transparent;
-    border-color: transparent;
-  }
-
-  .b-btn[data-variant="ghost"]:hover {
-    background: color-mix(in oklab, var(--tile-ink) 7%, transparent);
-  }
-
-  .b-btn:disabled,
-  .b-btn[data-disabled] {
-    opacity: 0.5;
-    cursor: default;
-  }
-
   .b-input {
     height: 36px;
     width: 100%;
@@ -548,29 +494,6 @@
   }
 
   /* A popup surface: menus, listboxes, popovers. Popups stay in the tile's DOM, so they keep its tone. */
-  .b-pop {
-    min-width: 180px;
-    margin: 0;
-    padding: 5px;
-    border: 1px solid var(--tile-rule);
-    border-radius: 14px;
-    background: var(--tile-surface);
-    color: var(--tile-ink);
-    box-shadow:
-      var(--tile-shadow),
-      0 18px 40px -16px oklch(0.2 0.02 60 / 0.28);
-    outline: none;
-    transform-origin: var(--transform-origin, top);
-    transition:
-      opacity 140ms var(--ease-out),
-      transform 140ms var(--ease-out);
-  }
-
-  .b-pop[data-starting-style],
-  .b-pop[data-ending-style] {
-    opacity: 0;
-    transform: scale(0.96);
-  }
 
   .b-item {
     display: flex;
@@ -590,12 +513,6 @@
 
   .b-item[data-disabled] {
     opacity: 0.45;
-  }
-
-  .b-label {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--tile-ink-2);
   }
 
   @media (prefers-reduced-motion: reduce) {

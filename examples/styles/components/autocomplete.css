@@ -205,9 +205,4 @@
       translate: 0 -6px;
     }
   }
-
-  :scope[data-example="autocomplete/positioning"] [data-slot="card"] {
-    width: 22rem;
-    max-width: 100%;
-  }
 }
