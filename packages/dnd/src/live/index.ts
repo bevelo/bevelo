@@ -5,5 +5,6 @@
 
 export { createDnd } from "./dnd";
 export type { Dnd, DndOptions, DndZone, SettleContext, SettleStrategy } from "./dnd";
-export type { PreviewMode } from "./preview";
+export { clonePreview, inPlacePreview, overlayPreview } from "./preview";
+export type { Preview, PreviewStrategy } from "./preview";
 export type { ZoneSpec } from "./zones";

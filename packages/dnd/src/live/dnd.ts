@@ -13,8 +13,8 @@ import { createInput, isLiftKey, keyboardIntent, modifiersOf } from "./input";
 import type { Input } from "./input";
 import { INSTRUCTIONS_ID, joinLiveRegion } from "./live-region";
 import type { LiveRegion } from "./live-region";
-import { openPreview } from "./preview";
-import type { Preview, PreviewMode } from "./preview";
+import { inPlacePreview } from "./preview";
+import type { Preview, PreviewStrategy } from "./preview";
 import { translate, createWriter } from "./writer";
 import { createRegistry, scrollersOf } from "./zones";
 import type { ZoneRecord, ZoneSpec } from "./zones";
@@ -51,8 +51,8 @@ export interface DndOptions<Op extends Operation> extends DragConfig<Op> {
   readonly label?: (key: string) => string;
   /** Live-region messages; false writes none. Default: English. */
   readonly messages?: DragMessages | false;
-  /** Default "clone". "overlay" moves the element registered with `overlay`. */
-  readonly preview?: PreviewMode;
+  /** What follows the pointer: `clonePreview`, `overlayPreview` or the default `inPlacePreview`. */
+  readonly preview?: PreviewStrategy;
   /** Animates the drop. Default: snap. */
   readonly settle?: SettleStrategy;
   /** How long to wait for the app's commit after `onDrop`, in ms. Default 250. */
@@ -75,7 +75,7 @@ export interface Dnd<Op extends Operation = Operation> {
   item(key: string, el: HTMLElement, options?: { readonly disabled?: boolean }): () => void;
   /** Makes `el` the only element that starts drags of `key`. Returns the unregister. */
   handle(key: string, el: HTMLElement): () => void;
-  /** The element "overlay" previews move. Returns the unregister. */
+  /** The element `overlayPreview` moves. Returns the unregister. */
   overlay(el: HTMLElement): () => void;
   update(options: DndOptions<Op>): void;
   /** Cancels a running drag; it settles back like Escape. */
@@ -246,7 +246,7 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     const rect = getTransformAgnosticClientRect(item.el);
     const pointer = at ?? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     const ids = opts.selection === undefined ? [key] : [...opts.selection()];
-    const preview = openPreview(opts.preview ?? "clone", item.el, overlayEl, rect);
+    const preview = (opts.preview ?? inPlacePreview)(item.el, overlayEl, rect);
     const s: Session = {
       preview,
       primary: key,

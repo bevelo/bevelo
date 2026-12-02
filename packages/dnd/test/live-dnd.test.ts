@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createManualFrameLoop, trackFromRects } from "@bevelo/runtime";
 import type { ManualFrameLoop, TrackSource } from "@bevelo/runtime";
 import { createDnd } from "../src/live/dnd";
+import { clonePreview } from "../src/live/preview";
 import type { Dnd, DndOptions, SettleContext } from "../src/live/dnd";
 import type { DropResult, Operation } from "../src/pure/state";
 import { outline } from "../src/pure/tree";
@@ -109,7 +110,7 @@ describe("createDnd pointer drags", () => {
   });
 
   it("shifts siblings, hides the source and shows a clone that goes after the drop", () => {
-    const { dnd } = setup({ operations: ["move"] });
+    const { dnd } = setup({ operations: ["move"], preview: clonePreview });
     const { el, rows, zone } = register(dnd, "list", ["a", "b", "c"]);
     drag(rows.get("a")!, 0, 45);
     expect(rows.get("a")!.style.visibility).toBe("hidden");

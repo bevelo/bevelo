@@ -1,12 +1,9 @@
-// What follows the pointer: a fixed clone of the primary item (the default, which no
-// clipping column can hide), the item itself ("in-place"), or a host-rendered overlay.
+// What follows the pointer: the item itself (the default), a fixed clone of the primary item,
+// or a host-rendered overlay. Each is a strategy a coordinator imports only when it uses it.
 // This module creates and reads the preview; the writer is the one that moves it.
 
 import { getTransformAgnosticClientRect } from "@bevelo/runtime";
 import type { Point, Rect } from "@bevelo/runtime";
-
-/** How a drag shows the item under the pointer. */
-export type PreviewMode = "clone" | "in-place" | "overlay";
 
 export interface Preview {
   readonly el: HTMLElement;
@@ -47,12 +44,17 @@ function clone(item: HTMLElement, rect: Rect): HTMLElement {
   return copy;
 }
 
-/** Opens the preview for a lift. "overlay" without a registered overlay falls back to a clone. */
-export function openPreview(mode: PreviewMode, item: HTMLElement, overlay: HTMLElement | null, rect: Rect): Preview {
-  if (mode === "clone" || (mode === "overlay" && overlay === null)) {
-    const el = clone(item, rect);
-    return { el, owned: true, base: () => rect };
-  }
-  const el = mode === "overlay" && overlay !== null ? overlay : item;
-  return { el, owned: false, base: () => getTransformAgnosticClientRect(el) };
-}
+/** Builds the preview at lift from the item, the registered overlay element and the item's layout rect. */
+export type PreviewStrategy = (item: HTMLElement, overlay: HTMLElement | null, rect: Rect) => Preview;
+
+const inPlace = (el: HTMLElement): Preview => ({ el, owned: false, base: () => getTransformAgnosticClientRect(el) });
+
+/** The item itself follows the pointer. The default. */
+export const inPlacePreview: PreviewStrategy = (item) => inPlace(item);
+
+/** A fixed clone of the item, which no clipping column can hide. */
+export const clonePreview: PreviewStrategy = (item, _overlay, rect) => ({ el: clone(item, rect), owned: true, base: () => rect });
+
+/** The element registered with `overlay`; a clone while none is registered. */
+export const overlayPreview: PreviewStrategy = (item, overlay, rect) =>
+  overlay === null ? clonePreview(item, overlay, rect) : inPlace(overlay);
