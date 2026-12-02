@@ -83,7 +83,7 @@ export { Progress } from "./progress";
 export type { ProgressProps } from "./progress";
 export { Radio } from "./radio";
 export type { RadioProps } from "./radio";
-export { Rating } from "./rating";
+export { Rating, createRatingController } from "./rating";
 export type { RatingProps } from "./rating";
 export { Resizable } from "./resizable";
 export type { ResizableProps } from "./resizable";

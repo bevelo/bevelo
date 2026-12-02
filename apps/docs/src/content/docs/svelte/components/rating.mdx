@@ -40,6 +40,18 @@ Each star is not a separate control: the row is one `slider`-role widget, so a s
 <ComponentExample name="rating/max"
   caption={"max sets the scale, not only the number of stars: End jumps to 10 and the value is snapped into 0..10. The 1 to 9 shortcuts can only reach the first nine, so the last star is reached with End or the arrows."} />
 
+## Custom Stars and the Imperative API
+
+The `star` snippet replaces each star's glyph. It receives the star's view: `index`, `value`, `state` (`"empty"`, `"half"` or `"filled"`) and `highlighted`.
+
+The component exports `api()`: the primitive's `value` and `previewed`, plus `setValue(next)` (sets the value the way a click does; `null` clears it), `preview(index)`, `getValue()` and `focus()`.
+
+```svelte
+<Rating bind:this={rating} max={5}>
+  {#snippet star(view)}{view.state === "filled" ? "●" : "○"}{/snippet}
+</Rating>
+```
+
 ## Keyboard
 
 <ComponentTable component="rating" />
