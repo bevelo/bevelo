@@ -2,7 +2,7 @@
 // track comes from its items' layout rects in content coordinates, so scrolling changes
 // only the zone's origin; a virtual zone reads track and origin from its TrackSource.
 
-import { getTransformAgnosticClientRect, intersection, observeSize, scrollerOf, scrollParents, trackFromRects } from "@bevelo/runtime";
+import { getTransformAgnosticClientRect, intersection, observeSize, scrollParents, trackFromRects } from "@bevelo/runtime";
 import type { Axis, ItemTrack, Point, Rect, Scroller, TrackSource } from "@bevelo/runtime";
 import type { DragLayout, Outline, TreeRules, Zone } from "../pure/state";
 
@@ -49,7 +49,6 @@ export interface ItemRecord {
   readonly disabled: boolean;
 }
 
-const SCROLLABLE = /(auto|scroll|overlay)/;
 let versions = 0;
 
 /** The viewport position of the zone's content offset 0. */
@@ -62,11 +61,7 @@ function contentOrigin(el: HTMLElement): Point {
 export function scrollersOf(record: ZoneRecord): readonly Scroller[] {
   const { el } = record;
   if (el === null) return [];
-  if (record.scrollers !== null) return record.scrollers;
-  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
-  const own = style !== undefined && SCROLLABLE.test(style.overflow + style.overflowX + style.overflowY);
-  record.scrollers = own ? [scrollerOf(el), ...scrollParents(el)] : scrollParents(el);
-  return record.scrollers;
+  return (record.scrollers ??= scrollParents(el, true));
 }
 
 function sameRect(a: Rect, b: Rect): boolean {

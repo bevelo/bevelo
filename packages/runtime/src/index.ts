@@ -20,7 +20,7 @@ export {
 export type { ReadableStore, Store } from "./pure/store";
 export { createStore } from "./pure/store";
 export type { Scroller, TrackSource } from "./scroll";
-export { observeSize, scrollerOf, scrollParents, startAutoscroll } from "./scroll";
+export { isScrolling, observeSize, onScroll, scrollerOf, scrollParents, startAutoscroll } from "./scroll";
 
 export { createFrameLoop, createManualFrameLoop } from "./frame";
 export {

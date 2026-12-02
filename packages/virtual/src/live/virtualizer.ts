@@ -7,7 +7,7 @@
 
 import { frameLoopOf, type FrameLoop } from "@bevelo/runtime";
 import type { Axis, ItemTrack, Point, Size } from "@bevelo/runtime/geometry";
-import { observeSize, scrollerOf, type Scroller, type TrackSource } from "@bevelo/runtime/scroll";
+import { isScrolling, observeSize, onScroll, scrollerOf, type Scroller, type TrackSource } from "@bevelo/runtime/scroll";
 import { createStore, type ReadableStore } from "@bevelo/runtime/store";
 import {
   alignedOffset,
@@ -381,7 +381,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       }
     }
     view.start = at - margin;
-    scrolling = scroller.scrolling();
+    scrolling = isScrolling(scroller.target);
   }
 
   function computePass(): void {
@@ -458,7 +458,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       loop.request();
     };
     // The document frame already runs on a scroll; another loop needs to hear about it.
-    unbind.push(scroller.onScroll(() => (own ? undefined : loop.request())));
+    unbind.push(onScroll(next, () => (own ? undefined : loop.request())));
     if (isWindow(next)) {
       next.addEventListener("resize", wake);
       unbind.push(() => next.removeEventListener("resize", wake));

@@ -1,6 +1,6 @@
-// Scroll containers behind one interface, the shared size observer, and the one
-// autoscroll loop. Scroller methods name the frame pass their caller runs them in;
-// a Scroller does not defer its own reads or writes.
+// Scroll containers behind one interface, scroll events per target, the shared size
+// observer, and the one autoscroll loop. Scroller methods name the frame pass their
+// caller runs them in; a Scroller does not defer its own reads or writes.
 //
 // @experimental — may change in any minor release.
 
@@ -9,7 +9,7 @@ import type { AutoscrollPolicy, Axis, ItemTrack } from "./pure/geometry";
 import { autoscrollVelocity, defaultAutoscroll } from "./pure/geometry";
 import type { FrameLoop, Point, Rect, Size } from "./types";
 
-/** One scroll container, element or window. Cached per target, so every engine shares one listener. */
+/** One scroll container, element or window. Cached per target, so every engine shares one. */
 export interface Scroller {
   readonly target: Element | Window;
   /** Read pass: the scroll offset. */
@@ -24,10 +24,6 @@ export interface Scroller {
   scrollTo(to: Partial<Point>, behavior?: ScrollBehavior): void;
   /** Write pass: scrolls by a delta at once; deltas in one frame add. */
   scrollBy(by: Point): void;
-  /** Calls `listener` with the new offset in the read pass of the frame after a scroll. */
-  onScroll(listener: (offset: Point) => void): () => void;
-  /** True from the first scroll event until scrollend, or until 150 ms pass with no scroll event. */
-  scrolling(): boolean;
 }
 
 /** Scrolling ends this long after the last scroll event when the browser sends no scrollend. */
@@ -46,155 +42,51 @@ function documentOf(target: Element | Window): Document {
   return isWindow(target) ? target.document : target.ownerDocument;
 }
 
-/** The metrics both kinds of scroller answer from. */
-interface ScrollMetrics {
-  offset(): Point;
-  extent(): Size;
-  client(): Size;
-  viewport(): Rect;
-  scrollTo(options: ScrollToOptions): void;
-  scrollBy(options: ScrollToOptions): void;
-}
-
-function windowMetrics(view: Window): ScrollMetrics {
-  const root = (): Element => view.document.scrollingElement ?? view.document.documentElement;
-  return {
-    offset: () => ({ x: view.scrollX, y: view.scrollY }),
-    extent: () => ({ width: root().scrollWidth, height: root().scrollHeight }),
-    // The scrollable capacity excludes scrollbars, which innerWidth/innerHeight include.
-    client: () => ({ width: root().clientWidth, height: root().clientHeight }),
-    viewport: () => ({ x: 0, y: 0, width: view.innerWidth, height: view.innerHeight }),
-    scrollTo: (options) => view.scrollTo(options),
-    scrollBy: (options) => view.scrollBy(options),
-  };
-}
-
-function elementMetrics(el: Element): ScrollMetrics {
-  return {
-    offset: () => ({ x: el.scrollLeft, y: el.scrollTop }),
-    extent: () => ({ width: el.scrollWidth, height: el.scrollHeight }),
-    client: () => ({ width: el.clientWidth, height: el.clientHeight }),
-    viewport() {
-      const box = el.getBoundingClientRect();
-      return { x: box.left + el.clientLeft, y: box.top + el.clientTop, width: el.clientWidth, height: el.clientHeight };
-    },
-    scrollTo(options) {
-      if (typeof el.scrollTo === "function") {
-        el.scrollTo(options);
-        return;
-      }
-      if (options.left !== undefined) el.scrollLeft = options.left;
-      if (options.top !== undefined) el.scrollTop = options.top;
-    },
-    scrollBy(options) {
-      if (typeof el.scrollBy === "function") {
-        el.scrollBy(options);
-        return;
-      }
-      el.scrollLeft += options.left ?? 0;
-      el.scrollTop += options.top ?? 0;
-    },
-  };
-}
-
 function createScroller(target: Element | Window): Scroller {
-  const doc = documentOf(target);
-  const view = doc.defaultView;
-  const metrics = isWindow(target) ? windowMetrics(target) : elementMetrics(target);
-  const listeners = new Set<{ readonly listener: (offset: Point) => void }>();
+  const view = isWindow(target) ? target : null;
+  const el = view === null ? (target as Element) : null;
+  // The window scrolls its document's scrolling element; its scrollable capacity excludes
+  // scrollbars, which innerWidth/innerHeight include.
+  const box = (): Element => el ?? view!.document.scrollingElement ?? view!.document.documentElement;
+  const offset = (): Point => (el === null ? { x: view!.scrollX, y: view!.scrollY } : { x: el.scrollLeft, y: el.scrollTop });
+  const extent = (): Size => ({ width: box().scrollWidth, height: box().scrollHeight });
 
-  let attached = false;
-  let dirty = false;
-  let active = false;
-  let idleTimer: ReturnType<typeof setTimeout> | undefined;
-  let stopJob: (() => void) | null = null;
-
-  function clearIdle(): void {
-    if (idleTimer === undefined) return;
-    (view ?? globalThis).clearTimeout(idleTimer);
-    idleTimer = undefined;
-  }
-
-  function onNativeScroll(): void {
-    active = true;
-    clearIdle();
-    idleTimer = (view ?? globalThis).setTimeout(() => {
-      idleTimer = undefined;
-      active = false;
-    }, SCROLL_IDLE_MS);
-    if (listeners.size === 0) return;
-    dirty = true;
-    frameLoopOf(doc).request();
-  }
-
-  function onNativeScrollEnd(): void {
-    clearIdle();
-    active = false;
-  }
-
-  // The native listeners live as long as the scroller once something asked for scroll
-  // state; the cache is weak, so they go with the target.
-  function attach(): void {
-    if (attached) return;
-    attached = true;
-    target.addEventListener("scroll", onNativeScroll, { passive: true });
-    target.addEventListener("scrollend", onNativeScrollEnd, { passive: true });
-  }
-
-  function deliver(): void {
-    if (!dirty) return;
-    dirty = false;
-    const offset = metrics.offset();
-    for (const record of [...listeners]) {
-      if (listeners.has(record)) record.listener(offset);
+  /** A native scroll call, or the scroll offsets written by hand where an element has no such method. */
+  const scroll = (method: "scrollTo" | "scrollBy", options: ScrollToOptions): void => {
+    if (el === null) view![method](options);
+    else if (typeof el[method] === "function") el[method](options);
+    else {
+      const by = method === "scrollBy";
+      if (options.left !== undefined) el.scrollLeft = (by ? el.scrollLeft : 0) + options.left;
+      if (options.top !== undefined) el.scrollTop = (by ? el.scrollTop : 0) + options.top;
     }
-  }
-
-  function canScroll(axis: Axis, direction: -1 | 1): boolean {
-    const offset = axis === "x" ? metrics.offset().x : metrics.offset().y;
-    if (direction < 0) return offset > EDGE_SLACK_PX;
-    const extent = metrics.extent();
-    const client = metrics.client();
-    const room = axis === "x" ? extent.width - client.width : extent.height - client.height;
-    return offset < room - EDGE_SLACK_PX;
-  }
+  };
 
   return {
     target,
-    offset: metrics.offset,
-    extent: metrics.extent,
-    viewport: metrics.viewport,
-    canScroll,
+    offset,
+    extent,
+    viewport() {
+      if (el === null) return { x: 0, y: 0, width: view!.innerWidth, height: view!.innerHeight };
+      const rect = el.getBoundingClientRect();
+      return { x: rect.left + el.clientLeft, y: rect.top + el.clientTop, width: el.clientWidth, height: el.clientHeight };
+    },
+    canScroll(axis, direction) {
+      const x = axis === "x";
+      const at = x ? offset().x : offset().y;
+      if (direction < 0) return at > EDGE_SLACK_PX;
+      const room = x ? extent().width - box().clientWidth : extent().height - box().clientHeight;
+      return at < room - EDGE_SLACK_PX;
+    },
     scrollTo(to, behavior) {
       const options: ScrollToOptions = {};
       if (to.x !== undefined) options.left = to.x;
       if (to.y !== undefined) options.top = to.y;
       if (behavior !== undefined) options.behavior = behavior;
-      metrics.scrollTo(options);
+      scroll("scrollTo", options);
     },
     scrollBy(by) {
-      if (by.x === 0 && by.y === 0) return;
-      metrics.scrollBy({ left: by.x, top: by.y, behavior: "instant" });
-    },
-    onScroll(listener) {
-      attach();
-      const record = { listener };
-      listeners.add(record);
-      if (stopJob === null) {
-        stopJob = frameLoopOf(doc).job({ kind: "read", beat: "measure", name: "scroller", run: deliver });
-      }
-      return () => {
-        if (!listeners.delete(record)) return;
-        if (listeners.size === 0 && stopJob !== null) {
-          stopJob();
-          stopJob = null;
-          dirty = false;
-        }
-      };
-    },
-    scrolling() {
-      attach();
-      return active;
+      if (by.x !== 0 || by.y !== 0) scroll("scrollBy", { left: by.x, top: by.y, behavior: "instant" });
     },
   };
 }
@@ -209,21 +101,107 @@ export function scrollerOf(target: Element | Window): Scroller {
   return scroller;
 }
 
+/** The scroll events of one target: one native listener pair, shared by every subscriber. */
+interface ScrollWatch {
+  readonly listeners: Set<(offset: Point) => void>;
+  active: boolean;
+  dirty: boolean;
+  idleTimer: ReturnType<typeof setTimeout> | undefined;
+  stopJob: (() => void) | null;
+}
+
+const watches = new WeakMap<Element | Window, ScrollWatch>();
+
+/**
+ * The target's watch, with its native listeners installed on first use. They live as long
+ * as the target; the cache is weak, so they go with it.
+ */
+function watchOf(target: Element | Window): ScrollWatch {
+  let watch = watches.get(target);
+  if (watch !== undefined) return watch;
+  const doc = documentOf(target);
+  const timers = doc.defaultView ?? globalThis;
+  const w: ScrollWatch = { listeners: new Set(), active: false, dirty: false, idleTimer: undefined, stopJob: null };
+  const idle = (): void => {
+    timers.clearTimeout(w.idleTimer);
+    w.idleTimer = undefined;
+    w.active = false;
+  };
+  target.addEventListener(
+    "scroll",
+    () => {
+      idle();
+      w.active = true;
+      w.idleTimer = timers.setTimeout(idle, SCROLL_IDLE_MS);
+      if (w.listeners.size === 0) return;
+      w.dirty = true;
+      frameLoopOf(doc).request();
+    },
+    { passive: true },
+  );
+  target.addEventListener("scrollend", idle, { passive: true });
+  watches.set(target, (watch = w));
+  return watch;
+}
+
+/**
+ * Calls `listener` with the target's new offset in the read pass of the frame after it
+ * scrolls. Returns the unsubscribe.
+ */
+export function onScroll(target: Element | Window, listener: (offset: Point) => void): () => void {
+  const watch = watchOf(target);
+  const doc = documentOf(target);
+  // A wrapper per subscription, so the same function subscribed twice is two subscriptions.
+  const record = (offset: Point): void => listener(offset);
+  watch.listeners.add(record);
+  watch.stopJob ??= frameLoopOf(doc).job({
+    kind: "read",
+    beat: "measure",
+    name: "scroller",
+    run() {
+      if (!watch.dirty) return;
+      watch.dirty = false;
+      const offset = scrollerOf(target).offset();
+      for (const next of [...watch.listeners]) if (watch.listeners.has(next)) next(offset);
+    },
+  });
+  return () => {
+    if (!watch.listeners.delete(record) || watch.listeners.size > 0) return;
+    watch.stopJob?.();
+    watch.stopJob = null;
+    watch.dirty = false;
+  };
+}
+
+/**
+ * True from the target's first scroll event until scrollend, or until 150 ms pass with no
+ * scroll event. The first call starts watching, so it answers false.
+ */
+export function isScrolling(target: Element | Window): boolean {
+  return watchOf(target).active;
+}
+
 const SCROLLABLE = /(auto|scroll|overlay)/;
 
-/** Scrollable ancestors, nearest first, ending with the window scroller. */
-export function scrollParents(el: Element): Scroller[] {
+/** Whether `el` scrolls its own content, by its computed overflow. */
+function scrolls(el: Element): boolean {
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  // The shorthand too: some environments compute it without expanding the longhands.
+  return style !== undefined && SCROLLABLE.test(style.overflow + " " + style.overflowX + " " + style.overflowY);
+}
+
+/**
+ * Scrollable ancestors, nearest first, ending with the window scroller. With `self`, the
+ * element's own scroller leads the list when it scrolls.
+ */
+export function scrollParents(el: Element, self = false): Scroller[] {
   const doc = el.ownerDocument;
   const view = doc.defaultView;
   const found: Scroller[] = [];
-  for (let node = el.parentElement; node !== null; node = node.parentElement) {
+  for (let node = self ? el : el.parentElement; node !== null; node = node.parentElement) {
     // The root and body scroll as the window, which closes the list.
     if (node === doc.documentElement || node === doc.body) break;
-    const style = view?.getComputedStyle(node);
-    // The shorthand too: some environments compute it without expanding the longhands.
-    if (style !== undefined && SCROLLABLE.test(style.overflow + " " + style.overflowX + " " + style.overflowY)) {
-      found.push(scrollerOf(node));
-    }
+    if (scrolls(node)) found.push(scrollerOf(node));
   }
   if (view !== null) found.push(scrollerOf(view));
   return found;
@@ -231,6 +209,7 @@ export function scrollParents(el: Element): Scroller[] {
 
 /** One subscription to an element's size. */
 interface SizeSubscriber {
+  readonly el: Element;
   readonly onSize: (size: Size) => void;
   readonly box: "border-box" | "content-box";
 }
@@ -242,18 +221,18 @@ interface SizeHub {
   /** The latest entry per element, so a late subscriber gets the current size. */
   readonly latest: Map<Element, ResizeObserverEntry>;
   /** Deliveries owed in the next read pass. */
-  readonly owed: Map<Element, Set<SizeSubscriber>>;
-  stopJob: (() => void) | null;
+  readonly owed: Set<SizeSubscriber>;
+  readonly stopJob: () => void;
 }
 
 const hubs = new WeakMap<Document, SizeHub>();
 
 function sizeOf(entry: ResizeObserverEntry, box: "border-box" | "content-box"): Size {
   // Inline size maps to width and block size to height: horizontal writing modes.
-  const boxes = box === "border-box" ? entry.borderBoxSize : entry.contentBoxSize;
-  const first = boxes?.[0];
-  if (first !== undefined) return { width: first.inlineSize, height: first.blockSize };
-  return { width: entry.contentRect.width, height: entry.contentRect.height };
+  const first = (box === "border-box" ? entry.borderBoxSize : entry.contentBoxSize)?.[0];
+  return first === undefined
+    ? { width: entry.contentRect.width, height: entry.contentRect.height }
+    : { width: first.inlineSize, height: first.blockSize };
 }
 
 function hubFor(doc: Document): SizeHub | null {
@@ -262,38 +241,36 @@ function hubFor(doc: Document): SizeHub | null {
   const Observer = (doc.defaultView as (Window & { ResizeObserver?: typeof ResizeObserver }) | null)?.ResizeObserver;
   if (Observer === undefined) return null;
   const frame = frameLoopOf(doc);
+  const subscribers = new Map<Element, Set<SizeSubscriber>>();
+  const latest = new Map<Element, ResizeObserverEntry>();
+  const owed = new Set<SizeSubscriber>();
   const hub: SizeHub = {
     observer: new Observer((entries) => {
       for (const entry of entries) {
-        hub.latest.set(entry.target, entry);
-        const subscribers = hub.subscribers.get(entry.target);
-        if (subscribers !== undefined) hub.owed.set(entry.target, new Set(subscribers));
+        latest.set(entry.target, entry);
+        for (const subscriber of subscribers.get(entry.target) ?? []) owed.add(subscriber);
       }
       frame.request();
     }),
-    subscribers: new Map(),
-    latest: new Map(),
-    owed: new Map(),
-    stopJob: null,
-  };
-  hub.stopJob = frame.job({
-    kind: "read",
-    beat: "measure",
-    name: "observe-size",
-    run() {
-      if (hub.owed.size === 0) return;
-      const owed = [...hub.owed];
-      hub.owed.clear();
-      for (const [el, targets] of owed) {
-        const entry = hub.latest.get(el);
-        const live = hub.subscribers.get(el);
-        if (entry === undefined || live === undefined) continue;
-        for (const subscriber of targets) {
-          if (live.has(subscriber)) subscriber.onSize(sizeOf(entry, subscriber.box));
+    subscribers,
+    latest,
+    owed,
+    stopJob: frame.job({
+      kind: "read",
+      beat: "measure",
+      name: "observe-size",
+      run() {
+        const due = [...owed];
+        owed.clear();
+        for (const subscriber of due) {
+          const entry = latest.get(subscriber.el);
+          if (entry !== undefined && subscribers.get(subscriber.el)?.has(subscriber)) {
+            subscriber.onSize(sizeOf(entry, subscriber.box));
+          }
         }
-      }
-    },
-  });
+      },
+    }),
+  };
   hubs.set(doc, hub);
   return hub;
 }
@@ -312,38 +289,32 @@ export function observeSize(
   const doc = el.ownerDocument;
   const hub = hubFor(doc);
   if (hub === null) return () => {};
-  const subscriber: SizeSubscriber = { onSize, box };
+  const subscriber: SizeSubscriber = { el, onSize, box };
   let subscribers = hub.subscribers.get(el);
   if (subscribers === undefined) {
-    subscribers = new Set();
-    hub.subscribers.set(el, subscribers);
+    hub.subscribers.set(el, (subscribers = new Set()));
     hub.observer.observe(el, { box: "border-box" });
   } else if (hub.latest.has(el)) {
-    const owed = hub.owed.get(el) ?? new Set();
-    owed.add(subscriber);
-    hub.owed.set(el, owed);
+    hub.owed.add(subscriber);
     frameLoopOf(doc).request();
   }
   subscribers.add(subscriber);
-  let live = true;
+  const own = subscribers;
   return () => {
-    if (!live) return;
-    live = false;
-    const current = hub.subscribers.get(el);
-    if (current === undefined) return;
-    current.delete(subscriber);
-    if (current.size > 0) return;
+    if (!own.delete(subscriber)) return;
+    hub.owed.delete(subscriber);
+    if (own.size > 0) return;
     hub.subscribers.delete(el);
     hub.latest.delete(el);
-    hub.owed.delete(el);
     hub.observer.unobserve(el);
     if (hub.subscribers.size === 0) {
       hub.observer.disconnect();
-      hub.stopJob?.();
+      hub.stopJob();
       hubs.delete(doc);
     }
   };
 }
+
 
 /** Frames longer than this pay out at most this much scroll, so a paused tab does not jump. */
 const MAX_TICK_MS = 100;

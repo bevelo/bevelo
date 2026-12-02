@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createManualFrameLoop } from "../src/frame";
 import type { Axis } from "../src/pure/geometry";
-import { observeSize, scrollerOf, scrollParents, startAutoscroll, type Scroller } from "../src/scroll";
+import { isScrolling, observeSize, onScroll, scrollerOf, scrollParents, startAutoscroll, type Scroller } from "../src/scroll";
 import type { Point, Rect } from "../src/types";
 
 /** Offsets a stubbed container holds; scroll calls move them like a browser would. */
@@ -124,9 +124,8 @@ describe("onScroll and scrolling", () => {
   it("batches scroll events into one read-pass call with the latest offset", async () => {
     const backing = { x: 0, y: 0 };
     const el = stubElement(backing);
-    const scroller = scrollerOf(el);
     const listener = vi.fn();
-    const off = scroller.onScroll(listener);
+    const off = onScroll(el, listener);
 
     backing.y = 10;
     el.dispatchEvent(new Event("scroll"));
@@ -146,25 +145,23 @@ describe("onScroll and scrolling", () => {
 
   it("is scrolling from the first scroll event until scrollend", () => {
     const el = stubElement({ x: 0, y: 0 });
-    const scroller = scrollerOf(el);
-    expect(scroller.scrolling()).toBe(false);
+    expect(isScrolling(el)).toBe(false);
     el.dispatchEvent(new Event("scroll"));
-    expect(scroller.scrolling()).toBe(true);
+    expect(isScrolling(el)).toBe(true);
     el.dispatchEvent(new Event("scrollend"));
-    expect(scroller.scrolling()).toBe(false);
+    expect(isScrolling(el)).toBe(false);
   });
 
   it("stops scrolling 150 ms after the last scroll event without scrollend", async () => {
     const el = stubElement({ x: 0, y: 0 });
-    const scroller = scrollerOf(el);
-    scroller.scrolling();
+    isScrolling(el);
     el.dispatchEvent(new Event("scroll"));
     await wait(100);
     el.dispatchEvent(new Event("scroll"));
     await wait(100);
-    expect(scroller.scrolling()).toBe(true);
+    expect(isScrolling(el)).toBe(true);
     await wait(100);
-    expect(scroller.scrolling()).toBe(false);
+    expect(isScrolling(el)).toBe(false);
   });
 });
 
@@ -277,8 +274,6 @@ describe("startAutoscroll", () => {
       scrollBy: (by) => {
         calls.push({ method: "scrollBy", pass: pass(), by });
       },
-      onScroll: () => () => {},
-      scrolling: () => false,
     };
     return { scroller, calls };
   }
