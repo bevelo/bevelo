@@ -2,11 +2,13 @@ import { useLayoutEffect, useRef, useState, type JSX } from "react";
 import { applyBoardDrop } from "@bevelo/dnd/apply";
 import { clonePreview, createDnd } from "@bevelo/dnd/dom";
 import type { Dnd, DndOptions, DndZone } from "@bevelo/dnd/dom";
+import { springSettle } from "@bevelo/dnd/flip";
 import type { Experiment } from "../types";
 
 // A two-column board on the createDnd coordinator, wired by hand: each column is a zone
 // whose `items` is the rendered order, each card is an item, and onDrop applies the
-// key-based result. Shifts, the clone, autoscroll and announcements come from the engine.
+// key-based result. Shifts, the clone, autoscroll, announcements and the spring that
+// settles every moved card come from the engine.
 
 type Op = "move" | "copy";
 type Columns = Record<"todo" | "done", string[]>;
@@ -16,6 +18,8 @@ const SEED: Columns = {
   done: ["Set up repo", "Name it"],
 };
 
+const SETTLE = springSettle({ stiffness: 420, damping: 38 });
+
 function Board(): JSX.Element {
   const [columns, setColumns] = useState(SEED);
   const options: DndOptions<Op> = {
@@ -23,6 +27,7 @@ function Board(): JSX.Element {
     label: (card) => card,
     // Columns clip their overflow, so the item itself cannot follow the pointer out of one.
     preview: clonePreview,
+    settle: SETTLE,
     onDrop: (result) =>
       setColumns((current) => applyBoardDrop(current, result, { key: (card) => card, copy: (card) => card + " copy" })),
   };
@@ -75,8 +80,8 @@ export const experiment: Experiment = {
   id: "dnd-board",
   group: "dnd",
   title: "Board on createDnd",
-  blurb: "Cards slide apart under a clone that no column clips; Alt turns the move into a copy.",
+  blurb: "Cards slide apart under a clone that no column clips, then spring into place; Alt turns the move into a copy.",
   tryThis: ["Drag a card to the other column", "Hold Alt while dragging", "Focus a card, press Space, the arrows, then Space"],
-  uses: ["createDnd", "applyBoardDrop"],
+  uses: ["createDnd", "applyBoardDrop", "springSettle"],
   Component: Board,
 };

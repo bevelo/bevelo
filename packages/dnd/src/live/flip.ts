@@ -18,7 +18,7 @@ import type { SettleStrategy } from "./settle";
  */
 export function springSettle(spring?: SpringConfig): SettleStrategy {
   return flipSettle(({ moves, reducedMotion, frame, signal }) => {
-    if (reducedMotion || signal.aborted) return Promise.resolve();
+    if (reducedMotion) return Promise.resolve();
     const run = flip(moves, { spring, frame });
     signal.addEventListener("abort", () => run.cancel(), { once: true });
     return run.finished;

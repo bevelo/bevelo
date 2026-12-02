@@ -67,6 +67,9 @@ export type {
 } from "./live/index";
 export { clonePreview, createDnd, expandAfter, flipSettle, inPlacePreview, overlayPreview } from "./live/index";
 
+// dnd.flip: the spring drop animation, the one module that loads @bevelo/motion.
+export { springSettle } from "./live/flip";
+
 export type {
   Edge,
   ClosestEdgeOptions,
