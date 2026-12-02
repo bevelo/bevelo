@@ -21,10 +21,6 @@ ColorPicker is a colour field with a popup picker — saturation/brightness area
 />
 ```
 
-<Callout>
-Web components do not ship a color-picker element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
 ## A Field, Not Just a Popup
 
 The component is a labelled field that opens a picker popup — the value lives in the field, the popup edits it. `format` controls what `onChange` reports; the field itself accepts typed input in the same format. `presets` render as swatch buttons that set the value directly.
@@ -35,7 +31,61 @@ The component is a labelled field that opens a picker popup — the value lives 
 ## Composition
 
 The parts are the picker. Place them yourself when the colour should always be
-visible - a settings panel, a theme editor - instead of behind a trigger:
+visible (a settings panel, a theme editor) instead of behind a trigger. Any
+children make `ColorPicker` the composition root:
+
+```text
+ColorPicker
+├── ColorPickerArea
+│   ├── ColorPickerAreaCanvas
+│   └── ColorPickerAreaThumb
+├── ColorPickerSlider            (channel "hue", the default)
+│   └── ColorPickerSliderThumb
+├── ColorPickerSlider            (channel "alpha")
+│   └── ColorPickerAlphaThumb
+├── ColorPickerSwatch
+├── ColorPickerInput
+├── ColorPickerChannelInput      (channel "red", "green" or "blue")
+├── ColorPickerEyeDropper
+└── ColorPickerSwatches
+    └── ColorPickerSwatchItem    (value: one of the picker's presets)
+```
+
+Every part is optional, and host markup can sit between them. The picker is a
+group named by `label`; there is no trigger and no popup. A
+`ColorPickerSwatchItem` names a colour from the picker's `presets`, and one
+whose value is not in that list throws an error that lists them.
+
+```tsx
+<ColorPicker label="Brand colour" value={color()} presets={presets} onChange={setColor}>
+  <ColorPickerArea><ColorPickerAreaThumb /></ColorPickerArea>
+  <ColorPickerSlider channel="hue"><ColorPickerSliderThumb /></ColorPickerSlider>
+  <ColorPickerSlider channel="alpha"><ColorPickerAlphaThumb /></ColorPickerSlider>
+  <ColorPickerInput aria-label="Color" />
+  <ColorPickerSwatches aria-label="Presets">
+    <For each={presets}>{(preset) => <ColorPickerSwatchItem value={preset} />}</For>
+  </ColorPickerSwatches>
+</ColorPicker>
+```
+
+<ComponentExample name="color-picker/composed"
+  caption={"The parts are the picker: area, hue and alpha tracks, an eyedropper, the swatch, a format selector and the presets."} />
+
+## Controller
+
+`createColorPickerController()` makes a controller to pass as `controller`.
+While the picker is mounted it carries the primitive's methods (`open`, `close`,
+`toggle`, `isOpen`, `value`, `commit`, `setChannel`) plus `setValue(text)`,
+which commits any colour `parseColor` reads and ignores one it cannot, and
+`focus()`, which focuses the trigger, or the first focusable part when composed.
+A call while nothing is mounted throws.
+
+```tsx
+const controller = createColorPickerController();
+
+<ColorPicker label="Accent" controller={controller} />
+<button onClick={() => controller.setValue("#7c3aed")}>Use purple</button>
+```
 
 ## Keyboard
 
