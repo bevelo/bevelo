@@ -6,20 +6,19 @@
 import { describe, expect, it } from "vite-plus/test";
 import type {
   Anchor,
-  AnchorPoint,
   GridWindow,
   GridWindowOptions,
   Range,
   RangeInput,
   SizeIndex,
   SizeIndexOptions,
-} from "../src/index";
+} from "../src/live/index";
 // Structural: the members this suite uses, so an adapter can satisfy it as-is.
 interface VirtualApi {
   readonly computeRange: (input: RangeInput) => Range;
   readonly createSizeIndex: (options: SizeIndexOptions) => SizeIndex;
-  readonly anchorFor: (point: AnchorPoint) => Anchor;
-  readonly reconcileAnchor: (anchor: Anchor, index: SizeIndex, scrollAfter: number) => number;
+  readonly captureAnchor: (index: SizeIndex, keyAt: (i: number) => string, view: { start: number; size: number }) => Anchor | null;
+  readonly restoreAnchor: (anchor: Anchor, index: SizeIndex, indexOf: (key: string) => number) => number | null;
   readonly withStickyIndices: (sticky: readonly number[]) => (context: { range: Range; count: number }) => readonly number[];
   readonly normalizeIndices: (indices: readonly number[], count: number) => readonly number[];
   readonly gridWindow: (options: GridWindowOptions) => GridWindow;
@@ -142,20 +141,18 @@ export function runVirtualConformance(api: VirtualApi): void {
     // "Scroll anchoring that survives late measurement" — same item on the top edge.
     it("keeps the same item under the viewport top when a size above changes", () => {
       const index = api.createSizeIndex({ count: 10, estimate: () => 50 });
-      const anchor = api.anchorFor({ index: 4, offsetWithinItem: 12 });
-      const before = index.offsetOf(4) + 12;
-      expect(api.reconcileAnchor(anchor, index, 0)).toBe(before);
+      const keyAt = (i: number): string => "k" + i;
+      const indexOf = (key: string): number => Number(key.slice(1));
+      const anchor = api.captureAnchor(index, keyAt, { start: 212, size: 100 });
+      expect(anchor).toEqual({ key: "k4", within: 12 });
       index.set(1, 120);
-      const after = api.reconcileAnchor(anchor, index, 0);
-      expect(after).toBe(before + 70);
+      const after = api.restoreAnchor(anchor!, index, indexOf)!;
+      expect(after).toBe(212 + 70);
       expect(index.indexAt(after)).toBe(4);
-      expect(after - index.offsetOf(4)).toBe(12);
-      // A missing item or an empty list falls back to the caller's scroll: the only
-      // honest answer when there is no layout to anchor into.
+      // A missing key or an empty list has no layout to anchor into.
       const empty = api.createSizeIndex({ count: 0, estimate: () => 10 });
-      expect(api.reconcileAnchor(api.anchorFor({ index: 0, offsetWithinItem: 0 }), empty, 33)).toBe(33);
-      expect(api.reconcileAnchor(api.anchorFor({ index: 10, offsetWithinItem: 0 }), index, 17)).toBe(17);
-      expect(api.anchorFor({ index: -1, offsetWithinItem: -5 })).toEqual({ index: 0, offsetWithinItem: 0 });
+      expect(api.captureAnchor(empty, keyAt, { start: 0, size: 100 })).toBeNull();
+      expect(api.restoreAnchor({ key: "gone", within: 0 }, index, () => -1)).toBeNull();
     });
   });
 

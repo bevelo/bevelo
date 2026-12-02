@@ -5,7 +5,7 @@
 //
 // @experimental — may change in any minor release.
 
-import type { Scheduler } from "./dom";
+import type { Scheduler } from "@bevelo/runtime";
 
 /** Plain measurements read from a scroller along both axes. */
 export interface ViewportFacts {

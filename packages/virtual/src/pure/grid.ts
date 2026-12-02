@@ -137,11 +137,11 @@ export function gridWindow(options: GridWindowOptions): GridWindow {
  * never pays for the rest. The offsets come from the caller's size source rather than from
  * the window, because a window reports the band's edges and not every cell's position.
  */
-export function* gridCells(window: GridWindow, rows: SizeSource, columns: SizeSource): Generator<GridCell> {
-  for (let row = window.rows.start; row < window.rows.end; row += 1) {
+export function* gridCells(grid: GridWindow, rows: SizeSource, columns: SizeSource): Generator<GridCell> {
+  for (let row = grid.rows.start; row < grid.rows.end; row += 1) {
     const y = rows.offsetOf(row);
     const height = rows.sizeOf(row);
-    for (let column = window.columns.start; column < window.columns.end; column += 1) {
+    for (let column = grid.columns.start; column < grid.columns.end; column += 1) {
       yield { row, column, y, x: columns.offsetOf(column), height, width: columns.sizeOf(column) };
     }
   }

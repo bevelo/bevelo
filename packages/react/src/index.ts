@@ -677,11 +677,9 @@ export type {
   TriggerMenuSelectHandler,
 } from "./trigger-menu";
 export { VirtualList } from "./virtual-list";
-export { useVirtualizer, useWindowVirtualizer } from "./virtual";
 export { useInputHistory } from "./use-input-history";
 export type { InputHistoryHandle, UseInputHistoryOptions } from "./use-input-history";
 export type { VirtualListApi, VirtualListProps } from "./virtual-list";
-export type { ReactVirtualizer, UseVirtualizerOptions, VirtualItem } from "./virtual";
 export {
   createWaterfallController,
   visibleWaterfallRows,
