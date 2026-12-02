@@ -65,6 +65,8 @@ export interface Outline {
   end(track: ItemTrack, depthOf: (key: string) => number, index: number): number;
   /** Where the row at `index` sits by key, skipping carried keys. */
   placement(zone: TreeZone, index: number, carried: ReadonlySet<string>): Placement;
+  /** 1-based position of track index `at` among non-carried siblings at `depth`, and their count. */
+  siblings(zone: TreeZone, at: number, depth: number, carried: ReadonlySet<string>): { position: number; total: number };
   project(input: {
     readonly track: ItemTrack;
     readonly rules: TreeRules;

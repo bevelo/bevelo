@@ -102,8 +102,34 @@ function treePlacement(zone: TreeZone, index: number, carried: ReadonlySet<strin
   return { parentId, before: null };
 }
 
+function treeSiblings(
+  zone: TreeZone,
+  at: number,
+  depth: number,
+  carried: ReadonlySet<string>,
+): { position: number; total: number } {
+  const { track, depthOf } = zone;
+  let before = 0;
+  for (let row = at - 1; row >= 0; row -= 1) {
+    const key = track.keyAt(row);
+    if (carried.has(key)) continue;
+    const d = depthOf(key);
+    if (d < depth) break;
+    if (d === depth) before += 1;
+  }
+  let after = 0;
+  for (let row = at; row < track.count; row += 1) {
+    const key = track.keyAt(row);
+    if (carried.has(key)) continue;
+    const d = depthOf(key);
+    if (d < depth) break;
+    if (d === depth) after += 1;
+  }
+  return { position: before + 1, total: before + after };
+}
+
 /**
  * The tree maths a tree zone carries. A zone spec or a `TreeZone` names it, so the drag
  * reducer reaches tree projection only through a zone that is a tree.
  */
-export const outline: Outline = { end: subtreeEnd, placement: treePlacement, project: projectTree };
+export const outline: Outline = { end: subtreeEnd, placement: treePlacement, siblings: treeSiblings, project: projectTree };
