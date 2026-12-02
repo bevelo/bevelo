@@ -74,7 +74,7 @@ export { OtpInput } from "./otp-input";
 export type { OtpInputProps } from "./otp-input";
 export { Pagination, createPaginationController } from "./pagination";
 export type { PaginationProps } from "./pagination";
-export { PasswordInput } from "./password-input";
+export { PasswordInput, createPasswordInputController } from "./password-input";
 export type { PasswordInputProps } from "./password-input";
 export { Preferences, usePreference } from "./preferences";
 export { Popover } from "./popover";

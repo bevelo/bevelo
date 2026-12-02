@@ -5,7 +5,8 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, ref } from "vue";
+import { defineComponent, onBeforeUnmount, ref } from "vue";
+import type { PrimitivePasswordInputApi } from "@bevelo/core";
 import { passwordInputPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
@@ -27,32 +28,59 @@ export const PasswordInput = defineComponent({
     visible: { type: Boolean, default: false },
     id: { type: String, default: "" },
     showStrength: { type: Boolean, default: true },
+    /** Refuses edits while staying focusable; lands on the native input. */
+    readOnly: { type: Boolean, default: false },
+    /** Blocks form submission while empty; lands on the native input. */
+    required: { type: Boolean, default: false },
+    /** Marks the native input `aria-invalid`. */
+    invalid: { type: Boolean, default: false },
+    /** The native input's form field name. */
+    name: { type: String, required: false },
+    /** The id of a form elsewhere in the page that the native input joins. */
+    form: { type: String, required: false },
+    /** The native input's `autocomplete` hint, such as `current-password`. */
+    autocomplete: { type: String, required: false },
   },
-  emits: schema.emits,
-  setup(props, { attrs, expose }) {
+  emits: {
+    ...schema.emits,
+    /** The characters became readable (`true`) or masked again (`false`). */
+    visibleChange: (_visible: boolean) => true,
+  },
+  setup(props, { attrs, slots, expose, emit }) {
     const handle = usePrimitive(passwordInputPrimitive, schema.bind(props));
 
     const control = ref<HTMLInputElement | null>(null);
-    const kernel = handle.api as {
-      value(): string;
-      setValue(next: string): void;
-      reveal(): void;
-      hide(): void;
-      toggleReveal(): void;
-      strength(): number;
-    };
+    const kernel = handle.api as PrimitivePasswordInputApi;
+    const read = (): { shown?: boolean; capsLock?: boolean } =>
+      handle.instance.get() as { shown?: boolean; capsLock?: boolean };
+    const shown = (): boolean => read().shown === true;
     expose({
-      value: () => kernel.value(),
-      setValue: (next: string) => kernel.setValue(next),
-      reveal: () => kernel.reveal(),
-      hide: () => kernel.hide(),
-      toggleReveal: () => kernel.toggleReveal(),
-      strength: () => kernel.strength(),
-      focus: () => control.value?.focus(),
+      api: {
+        ...kernel,
+        getValue: () => kernel.value(),
+        clear: () => kernel.setValue(""),
+        isVisible: shown,
+        revealed: shown,
+        setVisible: (next: boolean) => (next ? kernel.reveal() : kernel.hide()),
+        toggleVisible: () => kernel.toggleReveal(),
+        capsLock: () => read().capsLock === true,
+        focus: () => control.value?.focus(),
+      },
     });
 
+    // The primitive keeps the visibility as state and reports no change, so
+    // the wrapper watches it.
+    let lastShown = shown();
+    const unsubscribe = handle.instance.subscribe(() => {
+      const next = shown();
+      if (next === lastShown) return;
+      lastShown = next;
+      emit("visibleChange", next);
+    });
+    onBeforeUnmount(unsubscribe);
+
     return () => {
-      const state = handle.state as { shown?: boolean };
+      const state = handle.state as { shown?: boolean; capsLock?: boolean };
       const hintState = handle.part("hint")?.state as { readonly text?: string } | undefined;
       const bars = [0, 1, 2, 3].map((index) =>
         renderPart(handle, "strength-level", { key: "bar:" + String(index) }, undefined, { index }),
@@ -66,13 +94,20 @@ export const PasswordInput = defineComponent({
         {
           key: "toggle",
         },
-        state.shown === true ? "Hide" : "Show",
+        slots.toggle?.({ visible: state.shown === true, capsLock: state.capsLock === true }) ??
+          (state.shown === true ? "Hide" : "Show"),
       );
       const controlNode = renderPart(
         handle,
         "control",
         {
           key: "control",
+          ...(props.name === undefined ? {} : { name: props.name }),
+          ...(props.form === undefined ? {} : { form: props.form }),
+          ...(props.autocomplete === undefined ? {} : { autocomplete: props.autocomplete }),
+          ...(props.required ? { required: true } : {}),
+          ...(props.readOnly ? { readonly: true } : {}),
+          ...(props.invalid ? { "aria-invalid": "true" } : {}),
           ref: (node: unknown) => {
             control.value = node as HTMLInputElement | null;
           },

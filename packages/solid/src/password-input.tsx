@@ -16,10 +16,12 @@
 //
 // @stable — follows semver.
 
-import { splitProps } from "solid-js";
+import { onCleanup, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { passwordInputPrimitive } from "@bevelo/core";
-import type { PasswordInputPartState } from "@bevelo/core";
+import type { PasswordInputPartState, PrimitivePasswordInputApi } from "@bevelo/core";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 
@@ -40,6 +42,24 @@ export type PasswordInputProps = {
   showStrength?: boolean;
   /** Overrides the adapter's generated id seed (stable server output). */
   idSeed?: string;
+  /** Refuses edits while staying focusable; lands on the native input. */
+  readOnly?: boolean;
+  /** Blocks form submission while empty; lands on the native input. */
+  required?: boolean;
+  /** Marks the native input `aria-invalid`. */
+  invalid?: boolean;
+  /** The native input's form field name. */
+  name?: string;
+  /** The id of a form elsewhere in the page that the native input joins. */
+  form?: string;
+  /** The native input's `autocomplete` hint, such as `current-password`. */
+  autocomplete?: string;
+  /** The characters became readable (`true`) or masked again (`false`). */
+  onVisibleChange?: (visible: boolean) => void;
+  /** The toggle's content, from the visibility and Caps Lock state. */
+  toggle?: (state: { readonly visible: boolean; readonly capsLock: boolean }) => JSX.Element;
+  /** Receives the field's api (`reveal`, `setVisible`, `focus`, ...) while mounted. */
+  controller?: Controller<PasswordInputApi>;
   /** Solid's class spelling. */
   class?: string;
   /** The React spelling, accepted for hosts porting a wrapper. */
@@ -64,10 +84,38 @@ const OWNED = [
   "id",
   "showStrength",
   "idSeed",
+  "readOnly",
+  "required",
+  "invalid",
+  "name",
+  "form",
+  "autocomplete",
+  "onVisibleChange",
+  "toggle",
+  "controller",
   "render",
   "ref",
   "children",
 ] as const;
+
+/** The imperative surface a controller carries. */
+export type PasswordInputApi = PrimitivePasswordInputApi & {
+  getValue(): string;
+  clear(): void;
+  isVisible(): boolean;
+  /** Whether the characters are readable right now. */
+  revealed(): boolean;
+  setVisible(visible: boolean): void;
+  toggleVisible(): void;
+  /** Whether the last key event reported Caps Lock on. */
+  capsLock(): boolean;
+  focus(): void;
+};
+
+/** A controller for a `PasswordInput`: its api, once the field is mounted. */
+export function createPasswordInputController(): Controller<PasswordInputApi> {
+  return createController<PasswordInputApi>();
+}
 
 export function PasswordInput(props: PasswordInputProps): JSX.Element {
   const [local, element] = splitProps(props, OWNED);
@@ -86,6 +134,33 @@ export function PasswordInput(props: PasswordInputProps): JSX.Element {
 
   const state = (): PasswordInputPartState =>
     handle.state() as unknown as PasswordInputPartState;
+  const read = (): { shown?: boolean; capsLock?: boolean } =>
+    handle.instance.get() as { shown?: boolean; capsLock?: boolean };
+  const shown = (): boolean => read().shown === true;
+  let control: HTMLElement | undefined;
+  const kernel = handle.api as PrimitivePasswordInputApi;
+  useControllerAttach(local.controller, {
+    ...kernel,
+    getValue: () => kernel.value(),
+    clear: () => kernel.setValue(""),
+    isVisible: shown,
+    revealed: shown,
+    setVisible: (next: boolean) => (next ? kernel.reveal() : kernel.hide()),
+    toggleVisible: () => kernel.toggleReveal(),
+    capsLock: () => read().capsLock === true,
+    focus: () => control?.focus(),
+  });
+  // The primitive keeps the visibility as state and reports no change, so the
+  // wrapper watches it.
+  let lastShown = shown();
+  onCleanup(
+    handle.instance.subscribe(() => {
+      const next = shown();
+      if (next === lastShown) return;
+      lastShown = next;
+      local.onVisibleChange?.(next);
+    }),
+  );
   const hintText = (): string => {
     const hint = handle.part("hint")?.state as { readonly text?: string } | undefined;
     return hint?.text ?? "";
@@ -102,9 +177,21 @@ export function PasswordInput(props: PasswordInputProps): JSX.Element {
   }));
   const hint = usePart(handle, "hint", () => ({ children: hintText() }));
   const toggle = usePart(handle, "toggle", () => ({
-    children: state().shown ? "Hide" : "Show",
+    children:
+      local.toggle?.({ visible: state().shown === true, capsLock: state().capsLock === true }) ??
+      (state().shown ? "Hide" : "Show"),
   }));
-  const controlNode = usePart<PasswordInputPartState>(handle, "control", () => ({}));
+  const controlNode = usePart<PasswordInputPartState>(handle, "control", () => ({
+    ...(local.name === undefined ? {} : { name: local.name }),
+    ...(local.form === undefined ? {} : { form: local.form }),
+    ...(local.autocomplete === undefined ? {} : { autocomplete: local.autocomplete }),
+    ...(local.required === true ? { required: true } : {}),
+    ...(local.readOnly === true ? { readOnly: true } : {}),
+    ...(local.invalid === true ? { "aria-invalid": "true" } : {}),
+    ref: (node: HTMLElement) => {
+      control = node;
+    },
+  }));
 
   return usePart<PasswordInputPartState>(
     handle,
