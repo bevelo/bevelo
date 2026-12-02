@@ -133,6 +133,7 @@ const HAND_WRITTEN_ALLOW = new Map([
   // the handle is a per-item part the item composition owns, and the announcer
   // is the strict root's own live region rather than a placeable part.
   ["react:sortable", new Map([
+    ["instructions", "re-exported from the composition parts in sortable-root, which the surface re-exports whole"],
     ["handle", "per-item part composed through the strict item API, not the static surface"],
     ["announcer", "the strict root's own live region, not a placeable part"],
   ])],

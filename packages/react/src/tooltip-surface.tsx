@@ -33,7 +33,7 @@ import type { PartElementProps, RenderProp } from "./primitive";
 //   moves once the client render runs — the adapter's own rule.
 //
 // - **Positioning, presence and dismissal are DOM work**, so they live here: the
-//   kernel has no element (plan W1-11). `positionElement` writes the transform
+//   kernel has no element. `positionElement` writes the transform
 //   and `data-placement`; `bindLayerPresence` observes the close and reports the
 //   phase back through `api.setPhase`, which is what renders
 //   `data-starting-style`/`data-ending-style`/`inert` and defers `hidden`; and

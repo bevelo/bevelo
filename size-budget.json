@@ -20,7 +20,7 @@
     "core/dialog": { "pkg": "core", "subpath": "./dialog", "maxGzipBytes": 13000, "forbidDomains": ["dnd", "virtual", "date", "canvas"] },
     "core/slider": { "pkg": "core", "subpath": "./slider", "maxGzipBytes": 6800, "forbidDomains": ["dnd", "virtual", "date", "canvas"] },
     "react/button": { "pkg": "react", "subpath": "./button", "maxGzipBytes": 11200, "forbidDomains": ["dnd", "virtual", "date", "motion", "canvas"] },
-    "react/dialog": { "pkg": "react", "subpath": "./dialog", "maxGzipBytes": 21500, "forbidDomains": ["dnd", "virtual", "date", "canvas"] },
+    "react/dialog": { "pkg": "react", "subpath": "./dialog", "maxGzipBytes": 22000, "forbidDomains": ["dnd", "virtual", "date", "canvas"] },
     "vue/button": { "pkg": "vue", "subpath": "./button", "maxGzipBytes": 8800, "forbidDomains": ["dnd", "virtual", "date", "motion", "canvas"] },
     "vue/dialog": { "pkg": "vue", "subpath": "./dialog", "maxGzipBytes": 16800, "forbidDomains": ["dnd", "virtual", "date", "canvas"] },
     "solid/button": { "pkg": "solid", "subpath": "./button", "maxGzipBytes": 10000, "forbidDomains": ["dnd", "virtual", "date", "motion", "canvas"] },

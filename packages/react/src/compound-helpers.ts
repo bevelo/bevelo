@@ -377,7 +377,7 @@ const UNSETTLED_LABELS: PanelLabelIds = { title: undefined, description: undefin
  *
  * The parts register from a layout effect, which runs before the owner's, so
  * the owner's mount effect turns a missing part into `null` in the same commit.
- * A server render and hydration's first pass see `undefined` for both.
+ * A server render and the first client render while hydrating see `undefined` for both.
  */
 export function usePanelLabelling(): PanelLabelling {
   const [ids, setIds] = useState<PanelLabelIds>(UNSETTLED_LABELS);

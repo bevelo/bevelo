@@ -1,6 +1,6 @@
 // A compound menu for React: JSX parts in, the kit's `menu` items out.
 //
-// The reference kit's React menu is compound. This file is that surface and
+// The React menu is compound. This file is that surface and
 // only that surface: the panel, its roving focus, submenu hovers, checkable
 // items and dismissal all belong to @bevelo/core's `menu`, which the root
 // mounts through the ordinary React adapter. What is new is the *shape* of the
@@ -743,7 +743,7 @@ export function MenuGroupLabel(_props: MenuGroupLabelProps): ReactNode {
 }
 MenuGroupLabel.displayName = "MenuGroupLabel";
 
-/** The group under the reference kit's other name for it. */
+/** Another name for `MenuGroup`. */
 export const MenuItemGroup = MenuGroup;
 
 /**

@@ -21,8 +21,9 @@
 // 3. DialogTitle and DialogDescription render their own h2 and p, with ids from
 //    the root, and register those ids from a layout effect. The panel carries
 //    aria-labelledby/aria-describedby for whatever registered. Until the first
-//    commit (a server render, hydration's first pass) the panel is assumed
-//    titled: it has no aria-label, and the reference arrives with the commit.
+//    commit (a server render, and the first client render while hydrating) the
+//    panel is assumed titled: it has no aria-label, and aria-labelledby
+//    arrives with the commit.
 //    Mounted with no title and no `label`, the panel is named "Dialog".
 //
 // 4. DialogBackdrop renders nothing; it registers its className, style and
