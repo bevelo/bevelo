@@ -203,6 +203,7 @@ import { Example as ToggleGroupControlled } from "../../../examples/components/t
 import { Example as ToggleGroupDisabled } from "../../../examples/components/toggle-group/solid/disabled";
 import { Example as ToggleGroupMultiple } from "../../../examples/components/toggle-group/solid/multiple";
 import { Example as TokenInputBasic } from "../../../examples/components/token-input/solid/basic";
+import { Example as TokenInputSegments } from "../../../examples/components/token-input/solid/segments";
 import { Example as ToolbarBasic } from "../../../examples/components/toolbar/solid/basic";
 import { Example as ToolbarController } from "../../../examples/components/toolbar/solid/controller";
 import { Example as ToolbarIcons } from "../../../examples/components/toolbar/solid/icons";
@@ -423,6 +424,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["toggle-group/disabled", ToggleGroupDisabled],
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
+  ["token-input/segments", TokenInputSegments],
   ["toolbar/basic", ToolbarBasic],
   ["toolbar/controller", ToolbarController],
   ["toolbar/icons", ToolbarIcons],

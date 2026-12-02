@@ -264,8 +264,25 @@ export { ToggleGroup } from "./toggle-group";
 export type { ToggleGroupProps } from "./toggle-group";
 export { Toggle } from "./toggle";
 export type { ToggleProps } from "./toggle";
-export { TokenInput, createTokenInputController } from "./token-input";
-export type { TokenInputProps } from "./token-input";
+export {
+  createTokenInputController,
+  createTokenInputSegmentsController,
+  fromText,
+  toLabel,
+  toText,
+  TokenInput,
+  TokenInputEditor,
+  TokenInputToken,
+  TokenInputTokenRemove,
+} from "./token-input";
+export type {
+  TokenCodec,
+  TokenInputChangeDetails,
+  TokenInputProps,
+  TokenInputSegment,
+  TokenInputSegmentsApi,
+  TokenInputValue,
+} from "./token-input";
 export { Toolbar, createToolbarController } from "./toolbar";
 export type { ToolbarApi, ToolbarProps } from "./toolbar";
 export { Tooltip, createTooltipController } from "./tooltip";

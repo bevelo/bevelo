@@ -27,11 +27,19 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
+import { TokenInputSegments } from "./token-input-segments";
+import type { TokenInputSegmentsProps } from "./token-input-segments";
 
-/** The props a token field takes. */
-export type TokenInputProps = {
+/** The props a token field takes: a token list, or with children mixed text and token segments. */
+export type TokenInputProps = TokenInputListProps | TokenInputSegmentsProps;
+
+/** The props of the token-list form. */
+export type TokenInputListProps = {
   /** The committed tokens; the host owns this list. */
   tokens?: readonly PrimitiveToken[];
+  value?: undefined;
+  defaultValue?: undefined;
+  children?: undefined;
   /** Controlled input text. Left out, the field keeps its own copy. */
   inputValue?: string | undefined;
   /** Disables typing, adding and removing. */
@@ -193,7 +201,14 @@ function OptionRow(props: { readonly handle: TokenHandle; readonly index: number
 }
 
 /** A token field: committed chips, one text input, and an optional suggestion list. */
+export function TokenInput(props: TokenInputListProps): JSX.Element;
+export function TokenInput(props: TokenInputSegmentsProps): JSX.Element;
 export function TokenInput(props: TokenInputProps): JSX.Element {
+  if ("children" in props) return TokenInputSegments(props as TokenInputSegmentsProps);
+  return TokenInputList(props);
+}
+
+function TokenInputList(props: TokenInputListProps): JSX.Element {
   const [local, element] = splitProps(props, OPTION_KEYS);
 
   // A function, not an object: each prop read here is tracked by the update effect.
@@ -271,3 +286,22 @@ export function TokenInput(props: TokenInputProps): JSX.Element {
     local.render,
   );
 }
+
+export {
+  createTokenInputSegmentsController,
+  fromText,
+  toLabel,
+  toText,
+  TokenInputEditor,
+  TokenInputToken,
+  TokenInputTokenRemove,
+} from "./token-input-segments";
+export type {
+  Token,
+  TokenCodec,
+  TokenInputChangeDetails,
+  TokenInputSegment,
+  TokenInputSegmentsApi,
+  TokenInputSegmentsProps,
+  TokenInputValue,
+} from "./token-input-segments";
