@@ -34,7 +34,7 @@ export { default as Card, type CardProps } from "./card.svelte";
 export { default as Carousel, type CarouselProps } from "./carousel.svelte";
 export { default as CheckboxGroup, type CheckboxGroupProps } from "./checkbox-group.svelte";
 export { default as Checkbox, type CheckboxProps } from "./checkbox.svelte";
-export { default as Collapsible, type CollapsibleProps } from "./collapsible.svelte";
+export { default as Collapsible, type CollapsibleApi, type CollapsibleProps } from "./collapsible.svelte";
 export { default as ColorPicker, type ColorPickerProps } from "./color-picker.svelte";
 export {
   default as Combobox,

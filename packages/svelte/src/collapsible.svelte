@@ -16,6 +16,14 @@
       },
       HTMLDivElement
     > {}
+
+  /** The imperative half of a `Collapsible`, returned by the instance's `api()`. */
+  export interface CollapsibleApi {
+    open(): void;
+    close(): void;
+    toggle(): void;
+    setOpen(open: boolean): void;
+  }
 </script>
 
 <script lang="ts">
@@ -41,6 +49,16 @@
       },
     };
   }, _uid);
+
+  /** The host's channel to the open state: it writes the uncontrolled value and reports nothing. */
+  export function api(): CollapsibleApi {
+    return {
+      open: () => handle.api.setOpen(true),
+      close: () => handle.api.setOpen(false),
+      toggle: () => handle.api.setOpen(!handle.api.isOpen()),
+      setOpen: (next: boolean) => handle.api.setOpen(next),
+    };
+  }
 
   const root = $derived(handle.part("root"));
   const trigger = $derived(handle.part("trigger"));
