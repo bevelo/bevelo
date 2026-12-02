@@ -143,7 +143,13 @@ export {
   type TreeGridCellState,
   type TreeGridProps,
 } from "./tree-grid.svelte";
-export { default as Tree, type TreeRowState, type TreeProps } from "./tree.svelte";
+export {
+  default as Tree,
+  type TreeActionDetails,
+  type TreeApi,
+  type TreeRowState,
+  type TreeProps,
+} from "./tree.svelte";
 export { default as TriggerMenu, type TriggerMenuProps } from "./trigger-menu.svelte";
 export {
   default as VirtualList,
