@@ -5,7 +5,7 @@
 // contract line; none reads an internal helper or tuning constant.
 import { describe, expect, it } from "vite-plus/test";
 import type {
-  Clock, Collision, CollisionInput, DragItem, DragPhase, DragSession, DragSessionOptions, Edge,
+  Clock, Collision, CollisionInput, DragItem, SessionPhase, DragSession, DragSessionOptions, Edge,
   PointerSensorEvent, PointerSensorState, Point, Rect, SensorReducer,
 } from "../src/index";
 type StrategyFn = (input: CollisionInput) => Collision | undefined;
@@ -115,7 +115,7 @@ export function runDndConformance(api: DragApi): void {
     // A drag exists only after the activation distance; a release below it is a click.
     it("reaches dragging only after the activation distance", () => {
       const drag = session(api, 6);
-      const phases: DragPhase[] = [];
+      const phases: SessionPhase[] = [];
       drag.subscribe((state) => phases.push(state.phase));
       drag.dispatch({ type: "pointerdown", id: "a", pointerId: 1, at: { x: 0, y: 0 } });
       expect(drag.state.phase).toBe("pending");
@@ -136,7 +136,7 @@ export function runDndConformance(api: DragApi): void {
     // A press released below the threshold returns to idle with no dragging phase.
     it("a press released below the threshold never becomes a drag", () => {
       const drag = session(api, 6);
-      const phases: DragPhase[] = [];
+      const phases: SessionPhase[] = [];
       drag.subscribe((state) => phases.push(state.phase));
       drag.dispatch({ type: "pointerdown", id: "a", pointerId: 1, at: { x: 0, y: 0 } });
       drag.dispatch({ type: "pointermove", pointerId: 1, at: { x: 3, y: 2 } });

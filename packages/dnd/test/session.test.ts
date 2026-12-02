@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
-import { createDragSession } from "../src/session";
-import type { DragState } from "../src/session";
-import { createKeyboardSensor, createPointerSensor } from "../src/sensors";
-import type { DragEvent } from "../src/sensors";
-import type { DragItem } from "../src/sortable";
-import { closestCenter } from "../src/collision";
+import { createDragSession } from "../src/pure/session";
+import type { SessionState } from "../src/pure/session";
+import { createKeyboardSensor, createPointerSensor } from "../src/pure/sensors";
+import type { DragEvent } from "../src/pure/sensors";
+import type { DragItem } from "../src/pure/sortable";
+import { closestCenter } from "../src/pure/collision";
 
 const items: readonly DragItem[] = [
   { id: "a", rect: { x: 0, y: 0, width: 100, height: 100 } },
@@ -20,7 +20,7 @@ function pointerSession(options: { sortable?: boolean } = {}) {
     items,
     sortable: options.sortable ?? true,
   });
-  const seen: DragState[] = [];
+  const seen: SessionState[] = [];
   session.subscribe((state) => seen.push(state));
   return {
     session,
@@ -38,7 +38,7 @@ function keyboardSession(options: { sortable?: boolean } = {}) {
     items,
     sortable: options.sortable ?? true,
   });
-  const seen: DragState[] = [];
+  const seen: SessionState[] = [];
   session.subscribe((state) => seen.push(state));
   return { session, seen };
 }
@@ -55,7 +55,7 @@ function scriptedSession() {
     collision: closestCenter,
     items,
   });
-  const seen: DragState[] = [];
+  const seen: SessionState[] = [];
   session.subscribe((state) => seen.push(state));
   return { session, seen };
 }

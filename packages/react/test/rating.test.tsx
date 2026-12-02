@@ -4,7 +4,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Rating } from "../src/rating";
+import { Rating, createRatingController } from "../src/rating";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -206,6 +206,27 @@ describe("Rating", () => {
     expect(input?.value).toBe("3");
     click(starsOf(view.container)[4] as Element);
     expect(view.container.querySelector<HTMLInputElement>("input")?.value).toBe("5");
+    view.unmount();
+  });
+
+  it("reads value and previewed through the controller as values", () => {
+    const controller = createRatingController();
+    const view = render(<Rating label="Quality" defaultValue={3} controller={controller} />);
+    expect(controller.value).toBe(3);
+    expect(controller.previewed).toBeNull();
+    act(() => controller.preview(4));
+    expect(controller.previewed).toBe(4);
+    act(() => controller.setValue(2));
+    expect(controller.value).toBe(2);
+    expect(controller.getValue()).toBe(2);
+    view.unmount();
+  });
+
+  it("moves focus to the slider through the controller", () => {
+    const controller = createRatingController();
+    const view = render(<Rating label="Quality" controller={controller} />);
+    act(() => controller.focus());
+    expect(document.activeElement).toBe(rootOf(view.container));
     view.unmount();
   });
 });

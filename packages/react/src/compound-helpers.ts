@@ -14,6 +14,8 @@ import {
 } from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import type { HeadlessHandle } from "./headless";
+import type { RegisterEntry } from "./compound-registry";
+import type { ToggleGroupItem } from "@bevelo/core";
 
 /** Options passed when opening an imperative overlay controller. */
 export interface OverlayOpenOptions<TPayload = unknown> {
@@ -307,6 +309,18 @@ export function buildMatchSegments(
 export interface ToggleGroupScope {
   readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
   readonly indexByValue: ReadonlyMap<string, number>;
+  readonly register: RegisterEntry<ToggleGroupItem>;
+}
+
+/** A grouped toggle's item, read from its props the same way by the group's walk and by the toggle. */
+export function toggleGroupEntry(props: Readonly<Record<string, unknown>>, value: string): ToggleGroupItem {
+  const label =
+    typeof props["aria-label"] === "string"
+      ? props["aria-label"]
+      : typeof props["label"] === "string"
+        ? props["label"]
+        : nodeText(props["children"] as ReactNode) || value;
+  return { value, label, ...(props["disabled"] === true ? { disabled: true } : {}) };
 }
 
 export const ToggleGroupScopeContext = createContext<ToggleGroupScope | null>(null);

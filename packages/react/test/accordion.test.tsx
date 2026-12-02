@@ -7,7 +7,13 @@ import type { ReactElement } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "../src/accordion";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+  createAccordionController,
+} from "../src/accordion";
 import { AccordionRootPart, AccordionSurfacePart } from "../src/accordion-parts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -382,5 +388,27 @@ describe("Accordion composition", () => {
         ),
       ),
     ).not.toThrow();
+  });
+
+  it("opens and closes items through the controller", () => {
+    const controller = createAccordionController();
+    const onChange = vi.fn();
+    const host = render(
+      <Accordion type="multiple" items={items} controller={controller} onChange={onChange} />,
+    );
+    const expanded = () =>
+      triggers(host)
+        .filter((element) => element.getAttribute("aria-expanded") === "true")
+        .map((element) => element.dataset["value"]);
+    act(() => controller.open("two"));
+    expect(expanded()).toEqual(["two"]);
+    act(() => controller.open("two"));
+    expect(expanded()).toEqual(["two"]);
+    act(() => controller.openAll());
+    expect(expanded()).toEqual(["one", "two", "three"]);
+    act(() => controller.close("one"));
+    expect(expanded()).toEqual(["two", "three"]);
+    act(() => controller.closeAll());
+    expect(expanded()).toEqual([]);
   });
 });

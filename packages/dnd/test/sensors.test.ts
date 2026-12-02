@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { createDragInputSensor, createKeyboardSensor, createPointerSensor } from "../src/sensors";
+import { createDragInputSensor, createKeyboardSensor, createPointerSensor } from "../src/pure/sensors";
 import type {
   DragEvent,
   KeyboardSensorEvent,
@@ -7,7 +7,7 @@ import type {
   PointerSensorEvent,
   PointerSensorOptions,
   PointerSensorState,
-} from "../src/sensors";
+} from "../src/pure/sensors";
 
 /**
  * The sensors take a clock, so the harness owns "now" and the tests decide what

@@ -45,7 +45,7 @@ export const doc: ComponentDoc = {
     { keys: "Escape", does: "Close the topmost open panel only, through the layer stack. A submenu returns focus to its trigger item; the root panel leaves focus where it was, because the trigger belongs to the host." },
   ],
   notes: [
-    "The compound parts are markers, not DOM. MenuTrigger is the one part that renders an element — a real button — and the panel is the core menu's own portal; MenuContent, MenuGroup, MenuItem and the rest are read once into the item model and render nothing. Fragments and arrays are read through, and a wrapper the host invents around items is ignored.",
+    "The compound parts are markers, not DOM. MenuTrigger is the one part that renders an element — a real button — and the panel is the core menu's own portal; MenuContent, MenuGroup, MenuItem and the rest are read once into the item model and render nothing. Fragments, arrays and the host's own components are read through: a part a host component renders joins the model once it mounts, and the wrapper's own markup is not rendered.",
     "Labels are text: the core model's label is also the accessible name and the typeahead haystack, so JSX inside a label is flattened to its text. The icon slot is where markup goes, because the model accepts it as description children.",
     "The trigger's aria-expanded and the panel read one boolean. open makes the panel controlled; defaultOpen seeds the uncontrolled state; onOpenChange reports the trigger's request and the panel's own closes (selection, Escape, outside press, Tab).",
     "closeOnSelect false keeps the panel open for checkbox and radio items. Without a checked prop the component keeps their state, and a radio item clears its siblings in the same panel or group.",

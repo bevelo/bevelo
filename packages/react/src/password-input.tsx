@@ -19,7 +19,7 @@
 //
 // @stable — follows semver.
 
-import { createContext, createElement, Fragment, useContext, useMemo, useRef, useState } from "react";
+import { createContext, createElement, Fragment, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, Ref } from "react";
 import { passwordInputPrimitive } from "@bevelo/core";
 import type {
@@ -302,6 +302,17 @@ export function PasswordInput(props: PasswordInputProps): ReactNode {
   useControllerAttach(controller, controllerApi);
 
   const state = handle.state as unknown as PasswordInputPartState;
+  // The kernel owns the reveal and emits nothing for it; the report is read off
+  // the state change, so the toggle, the keyboard and the controller all reach it.
+  const reportedShown = useRef(state.shown);
+  const onVisibleChangeRef = useRef(onVisibleChange);
+  onVisibleChangeRef.current = onVisibleChange;
+  useEffect(() => {
+    if (reportedShown.current !== state.shown) {
+      reportedShown.current = state.shown;
+      onVisibleChangeRef.current?.(state.shown);
+    }
+  }, [state.shown]);
   const hintState = handle.part("hint")?.state as
     | { readonly text?: string }
     | undefined;

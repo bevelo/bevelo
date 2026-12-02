@@ -37,7 +37,8 @@ import { PortalTargetProvider } from "./portal-context";
 import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { nodeText } from "./compound-helpers";
-import { useEntryRegistry, useRegisterEntry } from "./compound-registry";
+import { useCollection, useCollectionItem } from "./compound-registry";
+import type { RegisterEntry } from "./compound-registry";
 import type { ListData } from "./listbox";
 export type { ListData } from "./listbox";
 import * as SelectParts from "./select-parts";
@@ -222,9 +223,7 @@ function SelectSection(props: SectionProps): ReactNode {
 }
 
 interface SelectCompoundScope {
-  /** Values the root found in its own children. */
-  readonly walked: ReadonlySet<string>;
-  readonly register: (option: ListboxOption) => () => void;
+  readonly register: RegisterEntry<ListboxOption>;
   readonly setContentPlacement: (placement: PopupPlacementProps | undefined) => void;
   readonly handle: Handle;
   readonly state: SelectPartState;
@@ -239,6 +238,33 @@ interface SelectCompoundScope {
 const SelectCompoundContext = createContext<SelectCompoundScope | null>(null);
 const SelectItemStateContext = createContext<{ selected: boolean } | null>(null);
 const SelectExternalTriggerContext = createContext<boolean>(false);
+/** The label of the group an item sits in, as the walk reads it. */
+const SelectGroupLabelContext = createContext<string | undefined>(undefined);
+
+function selectGroupLabel(label: unknown, children: ReactNode): string | undefined {
+  if (typeof label === "string") return label;
+  const arr = Array.isArray(children) ? children : [children];
+  const lbl = arr.find((k) => isValidElement(k) && k.type === SelectGroupLabel);
+  return isValidElement(lbl) ? nodeText((lbl.props as { children?: ReactNode }).children) : undefined;
+}
+
+function selectEntry(props: Record<string, unknown>, group: string | undefined): ListboxOption {
+  const explicitLabel = typeof props["label"] === "string" ? props["label"] : undefined;
+  const text =
+    explicitLabel ??
+    (typeof props["textValue"] === "string"
+      ? props["textValue"]
+      : typeof props["children"] === "function"
+        ? ""
+        : nodeText(props["children"] as ReactNode));
+  const value = typeof props["value"] === "string" ? props["value"] : text;
+  return {
+    value,
+    label: text || value,
+    ...(props["disabled"] === true ? { disabled: true } : {}),
+    ...(group ? { group } : {}),
+  };
+}
 
 function extractSelectOptions(children: ReactNode): ListboxOption[] {
   const options: ListboxOption[] = [];
@@ -258,33 +284,11 @@ function extractSelectOptions(children: ReactNode): ListboxOption[] {
       return;
     }
     if (el.type === SelectGroup) {
-      const gLabel =
-        typeof el.props["label"] === "string"
-          ? el.props["label"]
-          : (() => {
-              const kids = el.props["children"] as ReactNode;
-              const arr = Array.isArray(kids) ? kids : [kids];
-              const lbl = arr.find((k) => isValidElement(k) && k.type === SelectGroupLabel);
-              return isValidElement(lbl) ? nodeText((lbl.props as { children?: ReactNode }).children) : undefined;
-            })();
-      walk(el.props["children"] as ReactNode, gLabel);
+      walk(el.props["children"] as ReactNode, selectGroupLabel(el.props["label"], el.props["children"] as ReactNode));
       return;
     }
     if (el.type === SelectItem) {
-      const rawVal = el.props["value"];
-      const explicitLabel = typeof el.props["label"] === "string" ? el.props["label"] : undefined;
-      const textVal =
-        explicitLabel ??
-        (typeof el.props["textValue"] === "string"
-          ? el.props["textValue"]
-          : nodeText(el.props["children"] as ReactNode));
-      const val = typeof rawVal === "string" ? rawVal : textVal;
-      options.push({
-        value: val,
-        label: textVal || val,
-        ...(el.props["disabled"] === true ? { disabled: true } : {}),
-        ...(groupLabel ? { group: groupLabel } : {}),
-      });
+      options.push(selectEntry(el.props, groupLabel));
       return;
     }
     if (el.props["children"] !== undefined) {
@@ -364,17 +368,8 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     ...element
   } = props;
 
-  // Items the walk cannot see (inside another component) register once mounted.
-  const registry = useEntryRegistry<ListboxOption>();
-  const { withRegistered } = registry;
-  const walked = useMemo(
-    () => new Set(extractedOptions.map((option) => option.value)),
-    [extractedOptions],
-  );
-  const resolvedOptions = useMemo(() => {
-    const collected = withRegistered(extractedOptions);
-    return collected;
-  }, [withRegistered, extractedOptions]);
+  const collection = useCollection(extractedOptions);
+  const resolvedOptions = collection.items;
   const resolvedDefaultValue = defaultValue === null ? undefined : defaultValue;
 
   // `SelectContent`'s placement props win over the root's, prop by prop.
@@ -483,8 +478,7 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
           labelByValue,
           triggerRef,
           containerElement,
-          walked,
-          register: registry.register,
+          register: collection.register,
           setContentPlacement,
         },
       },
@@ -937,17 +931,15 @@ export function SelectItem({
       }) => ReactNode);
 }): ReactNode {
   const scope = useContext(SelectCompoundContext);
-  const text = label ?? textValue ?? (typeof children === "function" ? "" : nodeText(children));
-  useRegisterEntry<ListboxOption>(
-    scope?.register,
-    { value, label: text || value, ...(disabled === true ? { disabled: true } : {}) },
-    scope === null || scope.walked.has(value),
-  );
+  const group = useContext(SelectGroupLabelContext);
+  const itemRef = useCollectionItem(scope?.register, selectEntry({ value, label, textValue, disabled, children }, group));
   if (scope === null) {
     return null;
   }
   const index = indexProp ?? scope.indexByValue.get(value);
-  if (index === undefined) return null;
+  // Until the root has this item's registration it has no index; a hidden
+  // marker holds its place in document order.
+  if (index === undefined) return createElement("div", { ref: itemRef, hidden: true });
   const selected = scope.state.values.includes(value);
   const active = scope.state.activeValue === value;
   const content =
@@ -957,7 +949,7 @@ export function SelectItem({
   return createElement(
     SelectItemStateContext.Provider,
     { value: { selected } },
-    createElement(OptionPart, { handle: scope.handle, index, host: { ...rest, children: content }, render }),
+    createElement(OptionPart, { handle: scope.handle, index, host: { ...rest, ref: itemRef, children: content }, render }),
   );
 }
 
@@ -1114,7 +1106,7 @@ export function SelectLabel({ children, ...rest }: ComponentPropsWithoutRef<"lab
 }
 
 export function SelectGroup({
-  label: _label,
+  label,
   children,
   ...rest
 }: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {
@@ -1122,7 +1114,11 @@ export function SelectGroup({
   if (scope === null) {
     return SelectParts.SelectGroupPart({ children, ...rest } as never);
   }
-  return createElement("div", { role: "group", "data-part": "group", ...rest }, children);
+  return createElement(
+    SelectGroupLabelContext.Provider,
+    { value: selectGroupLabel(label, children) },
+    createElement("div", { role: "group", "data-part": "group", ...rest }, children),
+  );
 }
 
 export function SelectGroupLabel({ children, ...rest }: ComponentPropsWithoutRef<"div">): ReactNode {

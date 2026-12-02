@@ -9,7 +9,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -32,7 +31,8 @@ import { renderElement } from "./primitive";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 import * as RadioParts from "./radio-parts";
 import { nodeText } from "./compound-helpers";
-import { useAnnounce, usePresence } from "./compound-registry";
+import { useAnnounce, useCollection, useCollectionItem, usePresence } from "./compound-registry";
+import type { RegisterEntry } from "./compound-registry";
 
 // The headless path for a radio group.
 //
@@ -98,9 +98,6 @@ export type RadioProps = {
 };
 
 type RadioHandle = HeadlessHandle<PrimitiveRadioOptions, PrimitiveRadioState, PrimitiveRadioApi>;
-
-const useIsomorphicLayoutEffect =
-  typeof document === "undefined" ? useEffect : useLayoutEffect;
 
 const noop = (): void => {};
 
@@ -204,7 +201,7 @@ interface RadioGroupScope {
   readonly handle: RadioHandle;
   readonly indexByValue: Map<string, number>;
   readonly itemCount: number;
-  readonly registerItem: (item: PrimitiveRadioItem) => () => void;
+  readonly registerItem: RegisterEntry<PrimitiveRadioItem>;
   readonly selectValue: (value: string) => void;
 }
 const RadioGroupContext = createContext<RadioGroupScope | null>(null);
@@ -216,22 +213,12 @@ interface RadioItemIndicatorScope {
 }
 const RadioItemIndicatorContext = createContext<RadioItemIndicatorScope | null>(null);
 
-function itemsEqual(a: readonly PrimitiveRadioItem[], b: readonly PrimitiveRadioItem[]): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i += 1) {
-    const left = a[i];
-    const right = b[i];
-    if (
-      left === undefined ||
-      right === undefined ||
-      left.value !== right.value ||
-      left.label !== right.label ||
-      left.disabled !== right.disabled
-    ) {
-      return false;
-    }
-  }
-  return true;
+function radioEntry(value: string, children: ReactNode, disabled: unknown): PrimitiveRadioItem {
+  return {
+    value,
+    label: nodeText(children) || value,
+    ...(disabled === true ? { disabled: true } : {}),
+  };
 }
 
 function collectRadioItems(node: ReactNode, out: PrimitiveRadioItem[] = []): PrimitiveRadioItem[] {
@@ -247,11 +234,7 @@ function collectRadioItems(node: ReactNode, out: PrimitiveRadioItem[] = []): Pri
   }
   if (el.type === Radio) {
     const val = typeof el.props["value"] === "string" ? el.props["value"] : String(out.length);
-    out.push({
-      value: val,
-      label: nodeText(el.props["children"] as ReactNode) || val,
-      ...(el.props["disabled"] === true ? { disabled: true } : {}),
-    });
+    out.push(radioEntry(val, el.props["children"] as ReactNode, el.props["disabled"]));
     return out;
   }
   if (el.props["children"] !== undefined) {
@@ -290,34 +273,9 @@ export function RadioGroup(props: RadioProps): ReactElement {
     () => (itemsProp !== undefined ? itemsProp : collectRadioItems(children)),
     [itemsProp, children],
   );
-  const registryRef = useRef<Map<string, PrimitiveRadioItem>>(new Map());
-  const [registered, setRegistered] = useState<readonly PrimitiveRadioItem[]>(EMPTY_ITEMS);
-
-  const registerItem = useCallback((item: PrimitiveRadioItem) => {
-    const prev = registryRef.current.get(item.value);
-    if (
-      prev === undefined ||
-      prev.label !== item.label ||
-      prev.disabled !== item.disabled
-    ) {
-      registryRef.current.set(item.value, item);
-      const next = [...registryRef.current.values()];
-      setRegistered((cur) => (itemsEqual(cur, next) ? cur : next));
-    }
-    return () => {
-      if (registryRef.current.delete(item.value)) {
-        const next = [...registryRef.current.values()];
-        setRegistered((cur) => (itemsEqual(cur, next) ? cur : next));
-      }
-    };
-  }, []);
-
-  const items = useMemo(() => {
-    if (itemsProp !== undefined) return itemsProp;
-    if (registered.length === 0) return collected;
-    if (collected.length >= registered.length) return collected;
-    return registered;
-  }, [itemsProp, collected, registered]);
+  const collection = useCollection(collected);
+  const registerItem = collection.register;
+  const items = itemsProp ?? collection.items;
 
   const indexByValue = useMemo(() => {
     const map = new Map<string, number>();
@@ -325,17 +283,40 @@ export function RadioGroup(props: RadioProps): ReactElement {
     return map;
   }, [items]);
 
+  // The kernel cannot unset a choice, so the group holds the uncontrolled value
+  // itself and always hands the kernel a controlled one; that is what lets the
+  // controller clear it.
+  const [ownValue, setOwnValue] = useState(props.defaultValue ?? "");
+  const isControlled = props.value !== undefined;
+  const reportChange = (next: string): void => {
+    if (!isControlled) {
+      setOwnValue(next);
+    }
+    props.onChange?.(next);
+  };
+  const reportChangeRef = useRef(reportChange);
+  reportChangeRef.current = reportChange;
   const handle = usePrimitive(
     radioPrimitive,
-    radioOptions({ ...props, items }, isCompound || indicator.length > 0),
+    radioOptions(
+      { ...props, items, value: isControlled ? props.value : ownValue, onChange: reportChange },
+      isCompound || indicator.length > 0,
+    ),
   );
   const kernel = handle.api as PrimitiveRadioApi;
+  const blocked = disabled || props.readOnly === true;
   const controllerApi = useMemo<RadioGroupApi>(
     () => ({
       ...kernel,
-      setValue: (next) => kernel.select(next ?? ""),
+      setValue: (next) => {
+        if (next !== null && next !== "") {
+          kernel.select(next);
+        } else if (!blocked && kernel.value() !== "") {
+          reportChangeRef.current("");
+        }
+      },
     }),
-    [kernel],
+    [kernel, blocked],
   );
   useControllerAttach(controller as Controller<RadioGroupApi> | undefined, controllerApi);
   const typedHandle = handle as unknown as RadioHandle;
@@ -404,19 +385,7 @@ function RadioItemInGroup(props: {
   readonly [key: string]: unknown;
 }): ReactElement {
   const { scope, value, disabled = false, children, render, onClick, ref: hostRef, ...rest } = props;
-  const textLabel = nodeText(children) || value;
-
-  useIsomorphicLayoutEffect(
-    () =>
-      scope.registerItem({
-        value,
-        label: textLabel,
-        ...(disabled ? { disabled: true } : {}),
-      }),
-    [scope.registerItem, value, textLabel, disabled],
-  );
-
-  const nodeRef = useRef<HTMLElement | null>(null);
+  const nodeRef = useCollectionItem(scope.registerItem, radioEntry(value, children, disabled));
   const assignRef = useCallback(
     (node: HTMLElement | null) => {
       nodeRef.current = node;
@@ -426,7 +395,7 @@ function RadioItemInGroup(props: {
         (hostRef as { current: HTMLElement | null }).current = node;
       }
     },
-    [hostRef],
+    [hostRef, nodeRef],
   );
 
   useEffect(() => {

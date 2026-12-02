@@ -14,9 +14,8 @@
 // this without wiring the clock itself.
 //
 // Rejected alternatives:
-// - A CSS transition plus transitionend: this package's presence module rejects
-//   waiting on that event for good reasons (cancelled transitions, hidden
-//   elements and background tabs never fire it), and an Easing here is a
+// - A CSS transition plus transitionend: cancelled transitions, hidden elements
+//   and background tabs never fire that event, and an Easing here is a
 //   function, not a CSS timing string. Driving the transform per frame on the
 //   injected clock keeps the flip deterministic and cancellable.
 // - Deferring the invert to the next frame so the new layout paints first: that
@@ -28,7 +27,7 @@
 //
 // @experimental — may change in any minor release.
 
-import { getDocumentRuntime } from "@bevelo/runtime";
+import { environmentOf } from "@bevelo/runtime";
 import { animate, type Animation, type Driver } from "./animate";
 import { createScheduler } from "./clock";
 import { easeOutCubic, type Easing } from "./easing";
@@ -96,7 +95,7 @@ export interface LayoutOptions {
 
 /** What the browser reports as the reduced-motion preference, where it exists. */
 function prefersReducedMotion(): boolean {
-  return getDocumentRuntime().env.reducedMotion();
+  return environmentOf().reducedMotion();
 }
 
 /** The driver used when the caller did not inject one. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { createSizeIndex } from "../src/index";
+import { createSizeIndex } from "../src/live/index";
 
 /** Deterministic LCG: the comparison below must fail the same way on every run. */
 function createRandom(seed: number): () => number {

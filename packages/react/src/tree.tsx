@@ -1,10 +1,21 @@
 /**
  * @stable
  */
-import { createContext, createElement, Fragment, isValidElement, useCallback, useContext, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  createElement,
+  Fragment,
+  isValidElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import type { TreeItem as TreeItemCore } from "@bevelo/core";
-import { treePrimitive } from "@bevelo/core/primitives/tree";
+import { initialTreeExpanded, treePrimitive } from "@bevelo/core/primitives/tree";
 import type {
   PrimitiveTreeApi,
   PrimitiveTreeOptions,
@@ -17,6 +28,8 @@ import type { HeadlessHandle } from "./headless";
 import { mergeRefs, renderElement, useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { nodeText } from "./compound-helpers";
+import { useCollection, useCollectionItem } from "./compound-registry";
+import type { RegisterEntry } from "./compound-registry";
 
 export interface TreeItemData {
   readonly id?: string | undefined;
@@ -156,6 +169,8 @@ export type TreeProps = {
   loadChildren?: (value: string, details: { readonly signal: AbortSignal }) => Promise<void> | void;
   /** Invoked when an item action runs. */
   onAction?: (value: string, details: { readonly event?: Event | undefined }) => void;
+  /** Renders a checkbox in every row of the data path (`items` or `paths`). */
+  checkboxes?: boolean;
   /** Checked ids when checkboxes are used. */
   checked?: readonly string[];
   defaultChecked?: readonly string[];
@@ -187,6 +202,7 @@ const INDICATOR = "\u25B8";
 // changed option to the kernel's `update` and renotify without end.
 const EMPTY_ITEMS: readonly TreeItemCore[] = [];
 const EMPTY_IDS: readonly string[] = [];
+const NO_WALK: ReturnType<typeof extractTreeItems> = { tree: [], entries: [] };
 
 interface TreeCompoundScope {
   readonly handle: Handle;
@@ -203,6 +219,16 @@ interface TreeCompoundScope {
   readonly focusedId: string | undefined;
   readonly setFocusedId: (id: string) => void;
   readonly treeDisabled: boolean;
+  readonly register?: RegisterEntry<TreeEntry>;
+}
+
+/** A row as the collection registry sees it: flat, with its parent's id. */
+interface TreeEntry {
+  readonly value: string;
+  readonly label: string;
+  readonly parent?: string;
+  readonly branch?: true;
+  readonly disabled?: true;
 }
 
 const TreeCompoundContext = createContext<TreeCompoundScope | null>(null);
@@ -220,20 +246,75 @@ function hasTreeGroupChild(node: ReactNode): boolean {
   return false;
 }
 
+/** The host's item shape, as the primitive takes it. */
+function toCoreItems(list: readonly TreeItemData[]): TreeItemCore[] {
+  return list.map((it) => ({
+    ...(it as unknown as Record<string, unknown>),
+    id: it.id ?? it.value ?? it.label,
+    label: it.label,
+    ...(it.disabled ? { disabled: true } : {}),
+    ...(it.expanded !== undefined ? { expanded: it.expanded } : {}),
+    ...(it.children ? { children: toCoreItems(it.children) } : {}),
+  })) as TreeItemCore[];
+}
+
+/** The data path's items, or undefined when the tree is composed from parts. */
+function dataSource(
+  items: TreeProps["items"],
+  paths: TreeProps["paths"],
+): readonly TreeItemData[] | undefined {
+  if (items !== undefined) return items as readonly TreeItemData[];
+  return paths === undefined ? undefined : treeFromPaths(paths);
+}
+
+/** What a data-path row shows beyond the primitive's own row state. */
+interface TreeRowExtras {
+  readonly selected: boolean;
+  readonly checkbox: boolean;
+  readonly checked: boolean;
+  readonly loading: boolean;
+  readonly failed: boolean;
+  readonly toggleChecked: (id: string) => void;
+}
+
 /** One visible row: the twisty (a branch only) and the label span. */
 function TreeRowView(props: {
   readonly handle: Handle;
   readonly index: number;
   readonly id: string;
+  readonly extras: TreeRowExtras;
 }): ReactNode {
+  const { extras } = props;
   const address = { index: props.index };
+  const disabled =
+    (props.handle.part("row", address)?.state as { readonly disabled?: boolean } | undefined)?.disabled ===
+    true;
   const indicator = usePart(
     props.handle as never,
     "indicator",
-    { children: INDICATOR },
+    {
+      children: INDICATOR,
+      "data-loading": extras.loading ? "" : undefined,
+      "data-failed": extras.failed ? "" : undefined,
+    },
     undefined,
     address,
   );
+  const checkbox = extras.checkbox
+    ? createElement("input", {
+        type: "checkbox",
+        "data-slot": "tree-checkbox",
+        "data-part": "checkbox",
+        ...(extras.checked ? { "data-checked": "" } : {}),
+        ...(disabled ? { "data-disabled": "", disabled: true } : {}),
+        checked: extras.checked,
+        style: { appearance: "none", margin: 0 },
+        onClick: (e: React.MouseEvent<HTMLInputElement>) => e.stopPropagation(),
+        onChange: () => {
+          if (!disabled) extras.toggleChecked(props.id);
+        },
+      })
+    : null;
   const label = usePart<{ label: string }>(
     props.handle as never,
     "label",
@@ -244,23 +325,54 @@ function TreeRowView(props: {
   return usePart(
     props.handle as never,
     "row",
-    { children: createElement(Fragment, null, indicator, label) },
+    {
+      "aria-selected": extras.selected ? "true" : "false",
+      "data-selected": extras.selected ? "" : undefined,
+      "aria-busy": extras.loading ? "true" : undefined,
+      children: createElement(Fragment, null, indicator, checkbox, label),
+    },
     undefined,
     address,
   );
 }
 
-function extractTreeItems(node: ReactNode): TreeItemCore[] {
-  const out: TreeItemCore[] = [];
-  const walk = (n: ReactNode): void => {
+/** A row's label: its TreeItemLabel's text, else all of its text. */
+function treeLabel(children: ReactNode): string {
+  const labelEl = Array.isArray(children)
+    ? children.find((c) => isValidElement(c) && c.type === TreeItemLabel)
+    : undefined;
+  return isValidElement(labelEl)
+    ? nodeText((labelEl.props as { children?: ReactNode }).children)
+    : nodeText(children);
+}
+
+function treeEntry(
+  id: string,
+  props: { readonly children?: ReactNode; readonly branch?: unknown; readonly disabled?: unknown },
+  parent: string | undefined,
+): TreeEntry {
+  const branch = typeof props.branch === "boolean" ? props.branch : hasTreeGroupChild(props.children);
+  return {
+    value: id,
+    label: treeLabel(props.children) || id,
+    ...(parent === undefined ? {} : { parent }),
+    ...(branch ? { branch: true } : {}),
+    ...(props.disabled === true ? { disabled: true } : {}),
+  };
+}
+
+/** The rows a tree's own children name, nested, with each row's entry in document order. */
+function extractTreeItems(node: ReactNode): { readonly tree: TreeItemCore[]; readonly entries: TreeEntry[] } {
+  const entries: TreeEntry[] = [];
+  const walkLevel = (n: ReactNode, parent: string | undefined, out: TreeItemCore[]): void => {
     if (Array.isArray(n)) {
-      for (const c of n) walk(c as ReactNode);
+      for (const c of n) walkLevel(c as ReactNode, parent, out);
       return;
     }
     if (!isValidElement(n)) return;
     const el = n as ReactElement<Record<string, unknown>>;
     if (el.type === Fragment) {
-      walk(el.props["children"] as ReactNode);
+      walkLevel(el.props["children"] as ReactNode, parent, out);
       return;
     }
     if (el.type === TreeItem) {
@@ -269,30 +381,106 @@ function extractTreeItems(node: ReactNode): TreeItemCore[] {
           ? el.props["id"]
           : typeof el.props["value"] === "string"
             ? el.props["value"]
-            : `node-${out.length}`;
-      const labelEl = Array.isArray(el.props["children"])
-        ? el.props["children"].find((c) => isValidElement(c) && c.type === TreeItemLabel)
-        : undefined;
+            : `node-${entries.length}`;
+      const entry = treeEntry(id, el.props, parent);
+      entries.push(entry);
       const groupEl = Array.isArray(el.props["children"])
         ? el.props["children"].find((c) => isValidElement(c) && c.type === TreeGroup)
         : undefined;
-      const label = isValidElement(labelEl)
-        ? nodeText((labelEl.props as { children?: ReactNode }).children)
-        : nodeText(el.props["children"] as ReactNode);
-      const nested = isValidElement(groupEl)
-        ? extractTreeItems((groupEl.props as { children?: ReactNode }).children)
-        : [];
+      const nested: TreeItemCore[] = [];
+      if (isValidElement(groupEl)) {
+        walkLevel((groupEl.props as { children?: ReactNode }).children, id, nested);
+      }
       out.push({
         id,
-        label: label || id,
-        ...(el.props["disabled"] === true ? { disabled: true } : {}),
+        label: entry.label,
+        ...(entry.disabled ? { disabled: true } : {}),
         ...(nested.length > 0 ? { children: nested } : {}),
       });
     }
   };
-  walk(node);
+  const tree: TreeItemCore[] = [];
+  walkLevel(node, undefined, tree);
+  return { tree, entries };
+}
+
+/** The walked rows that are mounted: a row under a collapsed branch is not. */
+function visibleEntries(entries: readonly TreeEntry[], expanded: ReadonlySet<string>): TreeEntry[] {
+  const shown = new Set<string>();
+  const out: TreeEntry[] = [];
+  for (const entry of entries) {
+    if (entry.parent !== undefined && !(shown.has(entry.parent) && expanded.has(entry.parent))) continue;
+    shown.add(entry.value);
+    out.push(entry);
+  }
   return out;
 }
+
+/**
+ * The rows the tree knows: the mounted rows' registrations, nested by parent,
+ * with the walk's rows grafted under a registered branch whose rows are not
+ * mounted (a collapsed branch).
+ */
+function knownTree(registered: readonly TreeEntry[], walked: readonly TreeItemCore[]): TreeItemCore[] {
+  const walkedById = new Map<string, TreeItemCore>();
+  const index = (list: readonly TreeItemCore[]): void => {
+    for (const item of list) {
+      walkedById.set(item.id, item);
+      if (item.children) index(item.children);
+    }
+  };
+  index(walked);
+  const byParent = new Map<string | undefined, TreeEntry[]>();
+  for (const entry of registered) {
+    const siblings = byParent.get(entry.parent) ?? [];
+    siblings.push(entry);
+    byParent.set(entry.parent, siblings);
+  }
+  const build = (parent: string | undefined): TreeItemCore[] =>
+    (byParent.get(parent) ?? []).map((entry) => {
+      const nested = byParent.has(entry.value) ? build(entry.value) : (walkedById.get(entry.value)?.children ?? []);
+      return {
+        id: entry.value,
+        label: entry.label,
+        ...(entry.disabled ? { disabled: true } : {}),
+        ...(nested.length > 0 ? { children: nested } : {}),
+      };
+    });
+  return build(undefined);
+}
+
+function branchIds(list: readonly TreeItemCore[], registered: readonly TreeEntry[], out: string[] = []): string[] {
+  const flagged = new Set(registered.filter((entry) => entry.branch).map((entry) => entry.value));
+  const visit = (items: readonly TreeItemCore[]): void => {
+    for (const item of items) {
+      if ((item.children && item.children.length > 0) || flagged.has(item.id)) out.push(item.id);
+      if (item.children) visit(item.children);
+    }
+  };
+  visit(list);
+  return out;
+}
+
+function ancestorsOf(list: readonly TreeItemCore[], target: string, trail: string[] = []): string[] | null {
+  for (const item of list) {
+    if (item.id === target) return trail;
+    if (item.children) {
+      const found = ancestorsOf(item.children, target, [...trail, item.id]);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/**
+ * A controller request that may need rows the tree has not mounted yet. While
+ * it runs, every known branch is opened internally (never reported) so rows
+ * inside host components mount and register; it ends once no new branch shows
+ * up, or, for `reveal`, once the target is known.
+ */
+type Probe =
+  | { readonly kind: "expandAll" }
+  | { readonly kind: "reveal"; readonly target: string; readonly base: readonly string[] };
 
 export function Tree(props: TreeProps): ReactElement {
   const {
@@ -306,6 +494,7 @@ export function Tree(props: TreeProps): ReactElement {
     mode = "single",
     loadChildren,
     onAction,
+    checkboxes = false,
     checked: checkedProp,
     defaultChecked = EMPTY_IDS,
     onCheckedChange,
@@ -322,7 +511,10 @@ export function Tree(props: TreeProps): ReactElement {
     ...element
   } = props;
 
-  const [uncontrolledExpanded, setUncontrolledExpanded] = useState<readonly string[]>(defaultExpanded);
+  const [uncontrolledExpanded, setUncontrolledExpanded] = useState<readonly string[]>(() => {
+    const source = dataSource(itemsProp, paths);
+    return source === undefined ? defaultExpanded : initialTreeExpanded(toCoreItems(source), defaultExpanded);
+  });
   const [uncontrolledSelected, setUncontrolledSelected] = useState<string | readonly string[] | undefined>(defaultValue);
   const [uncontrolledChecked, setUncontrolledChecked] = useState<readonly string[]>(defaultChecked);
   const [loadingIds, setLoadingIds] = useState<readonly string[]>(EMPTY_IDS);
@@ -330,6 +522,13 @@ export function Tree(props: TreeProps): ReactElement {
 
   const currentExpanded = expanded ?? uncontrolledExpanded;
   const expandedSet = useMemo(() => new Set(currentExpanded), [currentExpanded]);
+  // Branches a running probe opens on top of the expansion; never reported.
+  const [probeOpen, setProbeOpen] = useState<readonly string[] | null>(null);
+  const probe = useRef<Probe | null>(null);
+  const shownSet = useMemo(
+    () => (probeOpen === null ? expandedSet : new Set([...currentExpanded, ...probeOpen])),
+    [probeOpen, expandedSet, currentExpanded],
+  );
   const currentSelected = selected ?? uncontrolledSelected;
   const selectedSet = useMemo(
     () =>
@@ -354,30 +553,45 @@ export function Tree(props: TreeProps): ReactElement {
     onCheckedChange?.(next);
   };
 
+  // A branch's children load each time it opens; unmounting aborts what runs.
+  const loads = useRef(new Set<AbortController>());
+  useEffect(() => {
+    const running = loads.current;
+    return () => {
+      for (const ac of running) ac.abort();
+    };
+  }, []);
+  const loadBranch = useCallback(
+    (id: string): void => {
+      if (!loadChildren) return;
+      setLoadingIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      setFailedIds((prev) => prev.filter((x) => x !== id));
+      const ac = new AbortController();
+      loads.current.add(ac);
+      const settle = (ok: boolean): void => {
+        loads.current.delete(ac);
+        setLoadingIds((prev) => prev.filter((x) => x !== id));
+        if (!ok) setFailedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      };
+      new Promise<void>((resolve) => resolve(loadChildren(id, { signal: ac.signal }))).then(
+        () => settle(true),
+        () => settle(false),
+      );
+    },
+    [loadChildren],
+  );
+
   const toggleExpanded = useCallback(
     (id: string): void => {
       if (disabled) return;
-      const opening = !expandedSet.has(id);
-      if (opening && loadChildren) {
-        setLoadingIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-        setFailedIds((prev) => prev.filter((x) => x !== id));
-        const ac = new AbortController();
-        void Promise.resolve(loadChildren(id, { signal: ac.signal }))
-          .then(() => {
-            setLoadingIds((prev) => prev.filter((x) => x !== id));
-          })
-          .catch(() => {
-            setLoadingIds((prev) => prev.filter((x) => x !== id));
-            setFailedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-          });
-      }
+      if (!expandedSet.has(id)) loadBranch(id);
       const next = expandedSet.has(id)
         ? currentExpanded.filter((entry) => entry !== id)
         : [...currentExpanded, id];
       if (expanded === undefined) setUncontrolledExpanded(next);
       onChange?.(next);
     },
-    [disabled, expandedSet, currentExpanded, expanded, loadChildren, onChange],
+    [disabled, expandedSet, currentExpanded, expanded, loadBranch, onChange],
   );
 
   const setBranchExpanded = useCallback(
@@ -438,74 +652,146 @@ export function Tree(props: TreeProps): ReactElement {
     }
   }, [children, disabled, currentExpanded, firstSelected, focusedId]);
 
-  const items = useMemo((): TreeItemCore[] => {
-    const src =
-      itemsProp !== undefined
-        ? (itemsProp as readonly TreeItemData[])
-        : paths !== undefined
-          ? treeFromPaths(paths)
-          : undefined;
-    if (src !== undefined) {
-      const convert = (list: readonly TreeItemData[]): TreeItemCore[] =>
-        list.map((it) => ({
-          ...(it as unknown as Record<string, unknown>),
-          id: it.id ?? it.value ?? it.label,
-          label: it.label,
-          ...(it.disabled ? { disabled: true } : {}),
-          ...(it.expanded !== undefined ? { expanded: it.expanded } : {}),
-          ...(it.children ? { children: convert(it.children) } : {}),
-        })) as TreeItemCore[];
-      return convert(src);
-    }
-    return children !== undefined ? extractTreeItems(children) : (EMPTY_ITEMS as TreeItemCore[]);
-  }, [itemsProp, paths, children]);
+  const dataItems = useMemo((): TreeItemCore[] | undefined => {
+    const src = dataSource(itemsProp, paths);
+    return src === undefined ? undefined : toCoreItems(src);
+  }, [itemsProp, paths]);
+  const walk = useMemo(
+    () => (dataItems === undefined && children !== undefined ? extractTreeItems(children) : NO_WALK),
+    [dataItems, children],
+  );
+  const shownWalk = useMemo(() => visibleEntries(walk.entries, shownSet), [walk, shownSet]);
+  const collection = useCollection(shownWalk);
+  const registered = collection.items;
+  const compoundItems = useMemo(
+    () => (registered === shownWalk ? walk.tree : knownTree(registered, walk.tree)),
+    [registered, shownWalk, walk],
+  );
+  const items = dataItems ?? (children !== undefined ? compoundItems : (EMPTY_ITEMS as TreeItemCore[]));
+  const known = (): { readonly tree: readonly TreeItemCore[]; readonly entries: readonly TreeEntry[] } => {
+    if (dataItems !== undefined) return { tree: dataItems, entries: [] };
+    const entries = collection.current();
+    return { tree: knownTree(entries, walk.tree), entries };
+  };
+  const knownRef = useRef(known);
+  knownRef.current = known;
 
   const controlledSelected = Array.isArray(selected)
     ? selected[0]
     : (selected as string | undefined);
-  const handle = usePrimitive(treePrimitive, {
-    items,
-    ...(expanded === undefined ? {} : { expanded }),
-    defaultExpanded,
-    ...(controlledSelected === undefined ? {} : { selected: controlledSelected }),
-    disabled,
-    label,
-    indent,
-    ...(onChange === undefined ? {} : { onChange }),
-    ...(onSelect === undefined ? {} : { onSelect }),
+  // On the data path the adapter owns expansion and selection the host leaves
+  // uncontrolled, so the primitive always gets a list: that is what lets the
+  // controller rewrite expansion, a branch load when it opens, and the
+  // selection modes apply to a press.
+  const dataLatest = useRef({ currentExpanded, expanded, onChange, loadBranch, selectItem });
+  dataLatest.current = { currentExpanded, expanded, onChange, loadBranch, selectItem };
+  const onDataChange = useCallback((next: string[]): void => {
+    const { currentExpanded: previous, expanded: controlled, onChange: report, loadBranch: load } =
+      dataLatest.current;
+    if (controlled === undefined) setUncontrolledExpanded(next);
+    report?.(next);
+    for (const id of next) if (!previous.includes(id)) load(id);
+  }, []);
+  const onDataSelect = useCallback((id: string): void => {
+    dataLatest.current.selectItem(id);
+  }, []);
+  const handle = usePrimitive(
+    treePrimitive,
+    dataItems !== undefined
+      ? {
+          items,
+          expanded: currentExpanded,
+          ...(firstSelected === undefined ? {} : { selected: firstSelected }),
+          disabled,
+          label,
+          indent,
+          onChange: onDataChange,
+          onSelect: onDataSelect,
+        }
+      : {
+          items,
+          ...(expanded === undefined ? {} : { expanded }),
+          defaultExpanded,
+          ...(controlledSelected === undefined ? {} : { selected: controlledSelected }),
+          disabled,
+          label,
+          indent,
+          ...(onChange === undefined ? {} : { onChange }),
+          ...(onSelect === undefined ? {} : { onSelect }),
+        },
+  );
+  // A revealed row may only mount on the render its ancestors open in.
+  const pendingFocus = useRef<string | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    const id = pendingFocus.current;
+    if (id === null || dataItems === undefined) return;
+    const rowEl = [...(treeRef.current?.querySelectorAll<HTMLElement>("[data-id]") ?? [])].find(
+      (element) => element.dataset["id"] === id,
+    );
+    if (rowEl) {
+      pendingFocus.current = null;
+      rowEl.focus();
+    }
+  });
+
+  const commitExpanded = useCallback(
+    (next: readonly string[]): void => {
+      if (expanded === undefined) setUncontrolledExpanded(next);
+      onChange?.([...next]);
+    },
+    [expanded, onChange],
+  );
+  const commitRef = useRef(commitExpanded);
+  commitRef.current = commitExpanded;
+
+  // Runs after the collection's flush (declared after it), so `known()` holds
+  // every row this commit mounted.
+  useIsomorphicLayoutEffect(() => {
+    const running = probe.current;
+    if (running === null) return;
+    const { tree, entries } = knownRef.current();
+    if (running.kind === "reveal") {
+      const ancestors = ancestorsOf(tree, running.target);
+      if (ancestors !== null) {
+        probe.current = null;
+        setProbeOpen(null);
+        if (ancestors.length > 0) commitRef.current(Array.from(new Set([...running.base, ...ancestors])));
+        setFocusedId(running.target);
+        return;
+      }
+    }
+    const branches = branchIds(tree, entries);
+    const opened = new Set(probeOpen ?? []);
+    if (branches.some((id) => !opened.has(id))) {
+      setProbeOpen(branches);
+      return;
+    }
+    probe.current = null;
+    setProbeOpen(null);
+    if (running.kind === "expandAll") commitRef.current(branches);
   });
 
   const treeControllerApi = useMemo<TreeApi>(() => {
-    const collectBranches = (list: readonly TreeItemCore[], out: string[] = []): string[] => {
-      for (const item of list) {
-        if (item.children && item.children.length > 0) {
-          out.push(item.id);
-          collectBranches(item.children, out);
-        }
-      }
-      return out;
-    };
-    const findAncestors = (list: readonly TreeItemCore[], target: string, trail: string[] = []): string[] | null => {
-      for (const item of list) {
-        if (item.id === target) return trail;
-        if (item.children) {
-          const found = findAncestors(item.children, target, [...trail, item.id]);
-          if (found) return found;
-        }
-      }
-      return null;
+    // A request the known rows answer settles now; otherwise a probe opens
+    // branches until the rows it needs have mounted.
+    const startProbe = (next: Probe): void => {
+      probe.current = next;
+      setProbeOpen((current) => current ?? []);
     };
     return {
       ...handle.api,
       expandAll: () => {
-        const all = collectBranches(items);
-        if (expanded === undefined) setUncontrolledExpanded(all);
-        onChange?.(all);
+        const { tree, entries } = knownRef.current();
+        if (dataItems !== undefined) {
+          commitRef.current(branchIds(tree, entries));
+          return;
+        }
+        startProbe({ kind: "expandAll" });
       },
       collapseAll: () => {
-        const next: string[] = [];
-        if (expanded === undefined) setUncontrolledExpanded(next);
-        onChange?.(next);
+        probe.current = null;
+        setProbeOpen(null);
+        commitRef.current([]);
       },
       setValue: (next) => {
         if (selected === undefined) {
@@ -514,16 +800,22 @@ export function Tree(props: TreeProps): ReactElement {
         if (typeof next === "string") onSelect?.(next);
       },
       reveal: (targetId: string) => {
-        const ancestors = findAncestors(items, targetId) ?? [];
-        if (ancestors.length > 0) {
-          const next = Array.from(new Set([...currentExpanded, ...ancestors]));
-          if (expanded === undefined) setUncontrolledExpanded(next);
-          onChange?.(next);
+        const ancestors = ancestorsOf(knownRef.current().tree, targetId);
+        if (ancestors !== null || dataItems !== undefined) {
+          if (ancestors !== null && ancestors.length > 0) {
+            commitRef.current(Array.from(new Set([...currentExpanded, ...ancestors])));
+          }
+          setFocusedId(targetId);
+          if (dataItems !== undefined) {
+            handle.api.focus(targetId);
+            pendingFocus.current = targetId;
+          }
+          return;
         }
-        setFocusedId(targetId);
+        startProbe({ kind: "reveal", target: targetId, base: currentExpanded });
       },
     };
-  }, [handle.api, items, expanded, selected, currentExpanded, onChange, onSelect]);
+  }, [handle.api, dataItems, selected, currentExpanded, onSelect]);
 
   useControllerAttach(controller, treeControllerApi);
 
@@ -618,7 +910,7 @@ export function Tree(props: TreeProps): ReactElement {
       handle: handle as unknown as Handle,
       checked: new Set(currentChecked),
       toggleChecked,
-      expandedSet,
+      expandedSet: shownSet,
       loadingSet: new Set(loadingIds),
       failedSet: new Set(failedIds),
       toggleExpanded,
@@ -629,6 +921,7 @@ export function Tree(props: TreeProps): ReactElement {
       focusedId: focusedId ?? firstSelected,
       setFocusedId,
       treeDisabled: disabled,
+      register: collection.register,
     };
     return createElement(
       TreeCompoundContext.Provider,
@@ -653,12 +946,21 @@ export function Tree(props: TreeProps): ReactElement {
   }
 
   const rowIds = handle.api.visibleIds();
+  const checkedSet = new Set(currentChecked);
   const rows = rowIds.map((id, index) =>
     createElement(TreeRowView, {
       key: id,
       handle: handle as unknown as Handle,
       index,
       id,
+      extras: {
+        selected: selectedSet.has(id),
+        checkbox: checkboxes,
+        checked: checkedSet.has(id),
+        loading: loadingIds.includes(id),
+        failed: failedIds.includes(id),
+        toggleChecked,
+      },
     }),
   );
 
@@ -685,7 +987,7 @@ export function Tree(props: TreeProps): ReactElement {
         ...element,
         className,
         style,
-        ref: hostRef,
+        ref: mergedTreeRef,
         children: rows,
       },
       render as never,
@@ -740,8 +1042,14 @@ export function TreeItem({
 }): ReactNode {
   const ctx = useContext(TreeCompoundContext);
   const level = useContext(TreeLevelContext);
+  const parentRow = useContext(TreeRowItemContext);
   const itemId = id ?? value ?? "";
   const hasChildren = branch ?? hasTreeGroupChild(children);
+  // A row without an id is known to the walk only.
+  const rowRef = useCollectionItem<TreeEntry, HTMLLIElement>(
+    itemId === "" ? undefined : ctx?.register,
+    treeEntry(itemId, { children, branch, disabled: itemDisabled }, parentRow?.id),
+  );
   const isExpanded = hasChildren && Boolean(itemId && ctx?.expandedSet.has(itemId));
   const isSelected = Boolean(itemId && (ctx?.selectedSet ? ctx.selectedSet.has(itemId) : ctx?.selectedId === itemId));
   const isDisabled = Boolean(ctx?.treeDisabled || itemDisabled);
@@ -778,6 +1086,7 @@ export function TreeItem({
         ...(isCurrent ? { "data-current": "" } : {}),
         tabIndex: isDisabled ? undefined : isTabStop ? 0 : -1,
         ...rest,
+        ref: rowRef,
         style: {
           "--tree-level": level,
           ...style,

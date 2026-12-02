@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { Children, cloneElement, createContext, Fragment, createElement, isValidElement, useContext, useMemo } from "react";
+import { Children, cloneElement, createContext, Fragment, createElement, isValidElement, useContext, useId, useMemo, useRef } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { ratingPrimitive } from "@bevelo/core/primitives/rating";
 import type { PrimitiveRatingApi, PrimitiveRatingOptions } from "@bevelo/core/primitives/rating";
@@ -9,7 +9,12 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { mergeRefs } from "./primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
+import { useCollection, useCollectionItem } from "./compound-registry";
+import type { CollectionEntry, RegisterEntry } from "./compound-registry";
+
+const NO_ENTRIES: readonly CollectionEntry[] = [];
 
 // The headless path for a rating.
 //
@@ -99,23 +104,31 @@ function RatingStarNode(props: {
   );
 }
 
-const RatingCompoundContext = createContext<{ readonly handle: RatingHandle; readonly readOnly: boolean } | null>(null);
+const RatingCompoundContext = createContext<{
+  readonly handle: RatingHandle;
+  readonly readOnly: boolean;
+  /** Stars without a value that the root could not number: their index, by document order. */
+  readonly unnumbered: ReadonlyMap<string, number>;
+  readonly register: RegisterEntry<CollectionEntry>;
+} | null>(null);
 
-function normalizeRatingChildren(children: ReactNode, max: number): ReactNode {
+/** The stars the root numbers itself, and how many. */
+function normalizeRatingChildren(children: ReactNode, max: number): { readonly nodes: ReactNode; readonly count: number } {
   const items = Children.toArray(children);
   if (items.length === 1 && isValidElement(items[0]) && items[0].type === RatingItem) {
     const itemProps = items[0].props as { readonly value?: number };
     if (itemProps.value === undefined) {
-      return Array.from({ length: max }, (_, index) =>
+      const nodes = Array.from({ length: max }, (_, index) =>
         cloneElement(items[0] as ReactElement<{ value?: number }>, {
           key: `star:${index}`,
           value: index + 1,
         }),
       );
+      return { nodes, count: max };
     }
   }
   let autoIndex = 0;
-  return Children.map(children, (child) => {
+  const nodes = Children.map(children, (child) => {
     if (!isValidElement(child) || child.type !== RatingItem) {
       return child;
     }
@@ -126,6 +139,7 @@ function normalizeRatingChildren(children: ReactNode, max: number): ReactNode {
       ? cloneElement(child as ReactElement<{ value?: number }>, { value: nextValue })
       : child;
   });
+  return { nodes, count: autoIndex };
 }
 
 export function Rating(props: RatingProps): ReactElement {
@@ -149,6 +163,8 @@ export function Rating(props: RatingProps): ReactElement {
 
   const handle = usePrimitive(ratingPrimitive, ratingOptions(props));
   const kernel = handle.api as PrimitiveRatingApi;
+  const rootRef = useRef<HTMLElement | null>(null);
+  const ref = useMemo(() => mergeRefs(hostRef, rootRef), [hostRef]);
   const controllerApi = useMemo<RatingApi>(
     () => ({
       get value() {
@@ -160,7 +176,7 @@ export function Rating(props: RatingProps): ReactElement {
       setValue: (next) => kernel.setValue(next ?? 0),
       preview: (index) => kernel.preview(index),
       getValue: () => kernel.value,
-      focus: () => {},
+      focus: () => rootRef.current?.focus(),
     }),
     [kernel],
   );
@@ -170,18 +186,37 @@ export function Rating(props: RatingProps): ReactElement {
     readonly readOnly: boolean;
   };
   const input = usePart(handle, "input");
+  const normalized = useMemo(
+    () => (children === undefined ? undefined : normalizeRatingChildren(children, state.max)),
+    [children, state.max],
+  );
+  // A star inside a host component is out of the numbering above; it registers
+  // and takes the next index in document order.
+  const unnumberedStars = useCollection(NO_ENTRIES);
+  const numbered = normalized?.count ?? 0;
+  const unnumbered = useMemo(
+    () => new Map(unnumberedStars.items.map((entry, position) => [entry.value, numbered + position])),
+    [unnumberedStars.items, numbered],
+  );
 
-  if (children !== undefined) {
-    const resolvedChildren = normalizeRatingChildren(children, state.max);
+  if (normalized !== undefined) {
+    const resolvedChildren = normalized.nodes;
     return createElement(
       RatingCompoundContext.Provider,
-      { value: { handle: handle as unknown as RatingHandle, readOnly: state.readOnly === true } },
+      {
+        value: {
+          handle: handle as unknown as RatingHandle,
+          readOnly: state.readOnly === true,
+          unnumbered,
+          register: unnumberedStars.register,
+        },
+      },
       usePart(
         handle,
         "root",
         {
           ...element,
-          ref: hostRef,
+          ref,
           children: createElement(Fragment, null, resolvedChildren, input),
         },
         render as never,
@@ -206,7 +241,7 @@ export function Rating(props: RatingProps): ReactElement {
     "root",
     {
       ...element,
-      ref: hostRef,
+      ref,
       children: createElement(Fragment, null, ...stars, input),
     },
     render as never,
@@ -225,17 +260,32 @@ export function RatingItem({
   readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>;
 }): ReactNode {
   const ctx = useContext(RatingCompoundContext);
-  const index = value === undefined ? 0 : Math.max(0, value - 1);
+  const id = useId();
+  const starRef = useCollectionItem(value === undefined ? ctx?.register : undefined, { value: id });
+  const position = ctx?.unnumbered.get(id);
+  if (ctx !== null && value === undefined && position === undefined) {
+    return createElement("span", { ref: starRef, hidden: true });
+  }
+  const index = value === undefined ? (position ?? 0) : Math.max(0, value - 1);
   if (ctx === null) {
     return createElement("button", { type: "button", "data-part": "star", ...rest }, children ?? STAR);
   }
-  return usePart(
-    ctx.handle,
-    "star",
-    { ...rest, children: children ?? STAR },
-    render as never,
-    ctx.readOnly ? { index, tag: "span" } : { index },
-  );
+  return createElement(StarPart, {
+    handle: ctx.handle,
+    host: { ...rest, ref: starRef, children: children ?? STAR },
+    render,
+    address: ctx.readOnly ? { index, tag: "span" } : { index },
+  });
+}
+
+/** A star part as its own component, so a star with no index yet calls no part hooks. */
+function StarPart(props: {
+  readonly handle: RatingHandle;
+  readonly host: Record<string, unknown>;
+  readonly render: unknown;
+  readonly address: { readonly index: number; readonly tag?: string };
+}): ReactNode {
+  return usePart(props.handle, "star", props.host, props.render as never, props.address);
 }
 
 /** Creates an imperative controller for a `Rating`. */

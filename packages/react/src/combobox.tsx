@@ -10,6 +10,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -284,9 +285,13 @@ interface ComboboxCompoundScope {
   readonly query: string;
   readonly setQuery: (q: string) => void;
   readonly open: boolean;
-  readonly setOpen: (o: boolean) => void;
+  readonly setOpen: (o: boolean, reason?: string) => void;
   readonly activeValue: string | undefined;
   readonly setActiveValue: (v: string | undefined, idx?: number) => void;
+  /** The listbox element's id, the input's `aria-controls` target. */
+  readonly listboxId: string;
+  /** A stable, document-unique id for the option carrying `value`. */
+  readonly optionId: (value: string) => string;
   readonly toggleValue: (v: string) => void;
   readonly removeValue: (v: string) => void;
   readonly selectAllValues: () => void;
@@ -430,11 +435,27 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
 
   const setOpen = useCallback(
     (next: boolean, reason = "imperative") => {
-      if (disabled || (readOnly && next)) return;
+      if (disabled || (readOnly && next) || next === isOpen) return;
       if (openProp === undefined) setUncontrolledOpen(next);
       onOpenChange?.(next, makeDetails(reason));
     },
-    [disabled, readOnly, openProp, onOpenChange, makeDetails],
+    [disabled, readOnly, isOpen, openProp, onOpenChange, makeDetails],
+  );
+
+  const idBase = useId().replace(/[^A-Za-z0-9_-]/gu, "");
+  const listboxId = idBase + "-listbox";
+  const optionIndexRef = useRef<Map<string, number>>(new Map());
+  const optionId = useCallback(
+    (v: string) => {
+      const known = optionIndexRef.current;
+      let index = known.get(v);
+      if (index === undefined) {
+        index = known.size;
+        known.set(v, index);
+      }
+      return idBase + "-option-" + String(index);
+    },
+    [idBase],
   );
 
   const setQuery = useCallback(
@@ -592,6 +613,12 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
         setOpen(false, "escape");
         return;
       }
+      // Closed content renders no items, so none are registered yet: open first.
+      if (e.key === "ArrowDown" && !isOpen && visibleItems.length === 0) {
+        e.preventDefault();
+        setOpen(true, "keyboard");
+        return;
+      }
       if (e.key === "ArrowDown" && visibleItems.length > 0) {
         e.preventDefault();
         if (!isOpen) setOpen(true, "keyboard");
@@ -632,9 +659,11 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
         query: currentQuery,
         setQuery,
         open: isOpen,
-        setOpen: (o) => setOpen(o),
+        setOpen,
         activeValue,
         setActiveValue,
+        listboxId,
+        optionId,
         toggleValue,
         removeValue,
         selectAllValues,
@@ -936,6 +965,10 @@ export function ComboboxInput({
     type: "text",
     role: "combobox",
     "aria-expanded": scope?.open ? "true" : "false",
+    "aria-autocomplete": "list",
+    "aria-controls": scope?.open ? scope.listboxId : undefined,
+    "aria-activedescendant":
+      scope?.open && scope.activeValue !== undefined ? scope.optionId(scope.activeValue) : undefined,
     disabled: scope?.disabled,
     readOnly: scope?.readOnly,
     ...rest,
@@ -948,7 +981,7 @@ export function ComboboxInput({
           },
           onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
             scope.setQuery(e.target.value);
-            scope.setOpen(true);
+            scope.setOpen(true, "input-change");
             onChange?.(e);
           },
         }),
@@ -1161,7 +1194,11 @@ export function ComboboxList({
           highlightedValue: scope?.activeValue,
         })
       : children;
-  return createElement("div", { role: "listbox", "data-part": "list", ...rest }, content);
+  return createElement(
+    "div",
+    { role: "listbox", "data-part": "list", id: scope?.listboxId, ...rest },
+    content,
+  );
 }
 
 export function ComboboxEmpty({
@@ -1335,6 +1372,7 @@ export function ComboboxItem({
   const elementProps: Record<string, unknown> = {
     role: "option",
     "data-part": "option",
+    id: scope?.optionId(value),
     "data-value": value,
     "aria-selected": selected ? "true" : "false",
     "data-selected": selected ? "" : undefined,

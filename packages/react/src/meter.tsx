@@ -7,11 +7,11 @@
  * it, with no container around it (a meter sits beside the number it
  * qualifies).
  */
-import { createContext, createElement, Fragment, useContext } from "react";
+import { createContext, createElement, Fragment, useContext, useId, useState } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { meterPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
-import { renderElement, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
+import { renderElement, useIsomorphicLayoutEffect, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
 
 export type MeterFormatOptions = Intl.NumberFormatOptions & {
   readonly style?: string | undefined;
@@ -72,6 +72,9 @@ export interface MeterPartState extends Omit<PrimitiveState, "value"> {
 interface MeterCompoundScope {
   readonly handle: unknown;
   readonly state: MeterPartState;
+  /** The id a mounted MeterLabel takes, so the root can be named by it. */
+  readonly labelId: string;
+  readonly setLabelled: (labelled: boolean) => void;
 }
 const MeterCompoundContext = createContext<MeterCompoundScope | null>(null);
 
@@ -148,10 +151,11 @@ export function Meter(props: MeterProps): ReactNode {
     ...(optimum === undefined ? {} : { optimum }),
     ...(label === undefined ? {} : { label }),
     ...(computedText === undefined ? {} : { valueText: computedText }),
-    ...(showLabel === undefined ? {} : { showLabel }),
+    // A host that composes the parts asked for a MeterLabel by writing one.
+    ...(showLabel === undefined ? (children === undefined ? {} : { showLabel: true }) : { showLabel }),
   });
   const state = handle.state as { label?: string; showLabel?: boolean; valueText?: string };
-  const text = computedText ?? state.valueText ?? `${Math.round(percent)}%`;
+  const text = computedText ?? (state.valueText || `${Math.round(percent)}%`);
   const partState: MeterPartState = {
     state: "closed",
     disabled: false,
@@ -169,15 +173,20 @@ export function Meter(props: MeterProps): ReactNode {
     text,
   };
 
+  // In compound mode the visible MeterLabel names the meter: while one is mounted
+  // the root points aria-labelledby at it, which takes precedence over aria-label.
+  const labelId = useId();
+  const [labelled, setLabelled] = useState(false);
   if (children !== undefined) {
     return createElement(
       MeterCompoundContext.Provider,
-      { value: { handle, state: partState } },
+      { value: { handle, state: partState, labelId, setLabelled } },
       usePart<PrimitiveState>(
         handle as never,
         "root",
         {
           ...hostProps(rest as Record<string, unknown>),
+          ...(labelled ? { "aria-labelledby": labelId } : {}),
           children,
         },
         render,
@@ -206,8 +215,17 @@ export function Meter(props: MeterProps): ReactNode {
 
 export function MeterLabel(props: ComponentPropsWithoutRef<"span">): ReactNode {
   const ctx = useContext(MeterCompoundContext);
+  const part = ctx === null ? null : usePart(ctx.handle as never, "label", { id: ctx.labelId, ...props });
+  // Name the meter only while the label part actually renders: a hidden label
+  // (showLabel={false}) must not leave aria-labelledby pointing at nothing.
+  const rendered = part !== null && part !== undefined;
+  useIsomorphicLayoutEffect(() => {
+    if (ctx === null || !rendered) return undefined;
+    ctx.setLabelled(true);
+    return () => ctx.setLabelled(false);
+  }, [ctx?.setLabelled, rendered]);
   if (ctx !== null) {
-    return usePart(ctx.handle as never, "label", props);
+    return part;
   }
   return createElement("span", { "data-part": "label", ...props });
 }

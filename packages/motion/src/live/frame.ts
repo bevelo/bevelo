@@ -15,15 +15,15 @@
 //
 // @experimental — may change in any minor release.
 
-import { getDocumentRuntime } from "@bevelo/runtime";
+import { disposeDocumentRuntime, frameLoopOf } from "@bevelo/runtime";
 import type { FrameLoop } from "@bevelo/runtime";
 
 /** The loop a stage, a scroll source or a presence list uses when the host passes none. */
 export function processFrameLoop(): FrameLoop {
-  return getDocumentRuntime().frame;
+  return frameLoopOf();
 }
 
 /** Test seam: drops the default loop so a suite starts from a clean one. */
 export function resetProcessFrameLoop(): void {
-  getDocumentRuntime().dispose();
+  disposeDocumentRuntime();
 }

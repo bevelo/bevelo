@@ -68,6 +68,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -92,7 +93,8 @@ import { Menu as MenuSurface } from "./menu-surface";
 import { MenuCustomIconProvider } from "./menu-custom-icons";
 import { toChildren } from "./children";
 import { reactAttributes } from "./describe";
-import { renderElement } from "./primitive";
+import { renderElement, useIsClient, useIsomorphicLayoutEffect } from "./primitive";
+import { createPortal } from "react-dom";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 import {
   asHTMLElement,
@@ -690,26 +692,188 @@ function readItems(
 }
 
 // ---------------------------------------------------------------------------
+// Parts inside host components
+// ---------------------------------------------------------------------------
+//
+// The walk above reads the parts MenuContent can see in its own children. A
+// part a host component renders is out of its sight, so MenuContent also
+// renders its children (the parts render nothing) and each part registers its
+// type and props, under the group or submenu it sits in. They render on the
+// client only, into a detached element, so a wrapper's own markup stays out of
+// the page and the server markup is the walk's. When the registered
+// parts describe a different model than the walk, MenuContent reads its model
+// from an element tree rebuilt out of the registrations, in mount order.
+
+interface MenuPartRegistration {
+  readonly type: unknown;
+  props: Record<string, unknown>;
+  readonly parent: object | null;
+}
+
+interface MenuPartRegistry {
+  readonly register: (token: object, registration: MenuPartRegistration) => () => void;
+  readonly changed: () => void;
+}
+
+const MenuPartRegistryContext = createContext<MenuPartRegistry | null>(null);
+const MenuPartParentContext = createContext<object | null>(null);
+
+/** The types whose children are parts, rebuilt from their registered descendants. */
+function isContainerPart(type: unknown): boolean {
+  return type === MenuGroup || type === MenuRadioGroup || type === MenuSub || type === MenuSubContent;
+}
+
+function useMenuPart(type: unknown, props: Record<string, unknown>): object {
+  const registry = useContext(MenuPartRegistryContext);
+  const parent = useContext(MenuPartParentContext);
+  const [token] = useState(() => ({}));
+  const registration = useRef<MenuPartRegistration | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    if (registry === null) return;
+    const entry: MenuPartRegistration = { type, props, parent };
+    registration.current = entry;
+    return registry.register(token, entry);
+  }, [registry, parent, type, token]);
+  // A host component re-rendering a part changes its props without MenuContent
+  // rendering; the registry is told so it can read them again.
+  useIsomorphicLayoutEffect(() => {
+    const entry = registration.current;
+    if (entry === null || entry.props === props) return;
+    const before = entry.props;
+    entry.props = props;
+    const keys = new Set([...Object.keys(before), ...Object.keys(props)]);
+    for (const key of keys) {
+      if (key !== "children" && !Object.is(before[key], props[key])) {
+        registry?.changed();
+        return;
+      }
+    }
+    if (!isContainerPart(type) && textOf(before["children"] as ReactNode) !== textOf(props["children"] as ReactNode)) {
+      registry?.changed();
+    }
+  });
+  return token;
+}
+
+function useMenuContainer(type: unknown, props: Record<string, unknown>): ReactNode {
+  const token = useMenuPart(type, props);
+  const registry = useContext(MenuPartRegistryContext);
+  if (registry === null) return null;
+  return createElement(MenuPartParentContext.Provider, { value: token }, props["children"] as ReactNode);
+}
+
+/** The element tree the registered parts describe. */
+function rebuildParts(registrations: ReadonlyMap<object, MenuPartRegistration>): ReactNode {
+  const byParent = new Map<object | null, Array<[object, MenuPartRegistration]>>();
+  for (const [token, registration] of registrations) {
+    const siblings = byParent.get(registration.parent) ?? [];
+    siblings.push([token, registration]);
+    byParent.set(registration.parent, siblings);
+  }
+  let key = 0;
+  const build = (parent: object | null): ReactNode[] =>
+    (byParent.get(parent) ?? []).map(([token, registration]) =>
+      createElement(registration.type as never, {
+        ...registration.props,
+        key: (key += 1),
+        ...(isContainerPart(registration.type) ? { children: build(token) } : {}),
+      }),
+    );
+  return build(null);
+}
+
+function sameModel(a: readonly MenuItemData[], b: readonly MenuItemData[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((item, index) => {
+      const other = b[index];
+      return (
+        other !== undefined &&
+        item.id === other.id &&
+        item.label === other.label &&
+        item.kind === other.kind &&
+        item.disabled === other.disabled &&
+        item.checked === other.checked &&
+        item.shortcut === other.shortcut &&
+        JSON.stringify(item.icon) === JSON.stringify(other.icon) &&
+        sameModel(item.children ?? [], other.children ?? [])
+      );
+    })
+  );
+}
+
+/**
+ * The parts MenuContent reads its model from: its own children, or, once the
+ * registered parts describe a different model, the tree rebuilt from them.
+ */
+function useMenuParts(
+  parts: ReactNode,
+  read: (node: ReactNode) => readonly MenuItemData[],
+): { readonly source: ReactNode; readonly registry: MenuPartRegistry } {
+  const registrations = useRef(new Map<object, MenuPartRegistration>());
+  const sync = useRef({ mounted: false, dirty: false });
+  const [useRegistered, setUseRegistered] = useState(false);
+  const [, bump] = useState(0);
+  const registry = useMemo<MenuPartRegistry>(() => {
+    const changed = (): void => {
+      sync.current.dirty = true;
+      if (sync.current.mounted) bump((count) => count + 1);
+    };
+    return {
+      register: (token, registration) => {
+        registrations.current.set(token, registration);
+        changed();
+        return () => {
+          registrations.current.delete(token);
+          changed();
+        };
+      },
+      changed,
+    };
+  }, []);
+  const readRef = useRef(read);
+  readRef.current = read;
+  useIsomorphicLayoutEffect(() => {
+    sync.current.mounted = true;
+    if (!sync.current.dirty) return;
+    sync.current.dirty = false;
+    const rebuilt = registrations.current.size === 0 ? undefined : rebuildParts(registrations.current);
+    setUseRegistered(rebuilt !== undefined && !sameModel(readRef.current(parts), readRef.current(rebuilt)));
+  });
+  useIsomorphicLayoutEffect(
+    () => () => {
+      sync.current.mounted = false;
+    },
+    [],
+  );
+  const source = useRegistered && registrations.current.size > 0 ? rebuildParts(registrations.current) : parts;
+  return { source, registry };
+}
+
+// ---------------------------------------------------------------------------
 // The parts
 // ---------------------------------------------------------------------------
 
 /** A command. Renders nothing; the root reads it into the model. */
-export function MenuItem(_props: MenuItemProps): ReactNode {
+export function MenuItem(props: MenuItemProps): ReactNode {
+  useMenuPart(MenuItem, props as unknown as Record<string, unknown>);
   return null;
 }
 MenuItem.displayName = "MenuItem";
 
-export function MenuCheckboxItem(_props: MenuCheckboxItemProps): ReactNode {
+export function MenuCheckboxItem(props: MenuCheckboxItemProps): ReactNode {
+  useMenuPart(MenuCheckboxItem, props as unknown as Record<string, unknown>);
   return null;
 }
 MenuCheckboxItem.displayName = "MenuCheckboxItem";
 
-export function MenuRadioGroup(_props: MenuRadioGroupProps): ReactNode {
-  return null;
+export function MenuRadioGroup(props: MenuRadioGroupProps): ReactNode {
+  return useMenuContainer(MenuRadioGroup, props as unknown as Record<string, unknown>);
 }
 MenuRadioGroup.displayName = "MenuRadioGroup";
 
-export function MenuRadioItem(_props: MenuRadioItemProps): ReactNode {
+export function MenuRadioItem(props: MenuRadioItemProps): ReactNode {
+  useMenuPart(MenuRadioItem, props as unknown as Record<string, unknown>);
   return null;
 }
 MenuRadioItem.displayName = "MenuRadioItem";
@@ -725,19 +889,21 @@ export function MenuItemIndicator(_props: MenuItemSlotProps): ReactNode {
 MenuItemIndicator.displayName = "MenuItemIndicator";
 
 /** A separator. Renders nothing; the root reads it into the model. */
-export function MenuSeparator(_props: MenuSeparatorProps): ReactNode {
+export function MenuSeparator(props: MenuSeparatorProps): ReactNode {
+  useMenuPart(MenuSeparator, props as unknown as Record<string, unknown>);
   return null;
 }
 MenuSeparator.displayName = "MenuSeparator";
 
 /** A group of commands. Renders nothing; the root reads it into the model. */
-export function MenuGroup(_props: MenuGroupProps): ReactNode {
-  return null;
+export function MenuGroup(props: MenuGroupProps): ReactNode {
+  return useMenuContainer(MenuGroup, props as unknown as Record<string, unknown>);
 }
 MenuGroup.displayName = "MenuGroup";
 
 /** A group's JSX label. Renders nothing; MenuGroup reads its text. */
-export function MenuGroupLabel(_props: MenuGroupLabelProps): ReactNode {
+export function MenuGroupLabel(props: MenuGroupLabelProps): ReactNode {
+  useMenuPart(MenuGroupLabel, props as unknown as Record<string, unknown>);
   return null;
 }
 MenuGroupLabel.displayName = "MenuGroupLabel";
@@ -756,15 +922,26 @@ export function MenuContent<TPayload = unknown>(props: MenuContentProps<TPayload
     typeof children === "function"
       ? children({ payload: root.payload as TPayload | undefined })
       : children;
-  const { items, selectMap, iconMap } = readItems(parts, {
+  const readOptions = {
     checkboxState: root.checkboxState,
     radioState: root.radioState,
     onMenuCheckedChange: root.onCheckedChange,
     onMenuRadioChange: root.onChange,
-  });
+  };
+  const { source, registry } = useMenuParts(parts, (node) => readItems(node, readOptions).items);
+  const isClient = useIsClient();
+  const [detached] = useState(() => (typeof document === "undefined" ? null : document.createElement("div")));
+  const partsHost = isClient ? detached : null;
+  const { items, selectMap, iconMap } = readItems(source, readOptions);
   const contextTrigger = root.contextTrigger;
   return (
     <MenuCustomIconProvider icons={iconMap}>
+      {partsHost === null
+        ? null
+        : createPortal(
+            <MenuPartRegistryContext.Provider value={registry}>{parts}</MenuPartRegistryContext.Provider>,
+            partsHost,
+          )}
       <MenuSurface
         anchor={root.anchor}
         {...(contextTrigger ? { contextTrigger: () => contextTrigger } : {})}
@@ -791,20 +968,21 @@ export function MenuContent<TPayload = unknown>(props: MenuContentProps<TPayload
 MenuContent.displayName = "MenuContent";
 
 /** A submenu. Renders nothing; the root reads its trigger and content. */
-export function MenuSub(_props: MenuSubProps): ReactNode {
-  return null;
+export function MenuSub(props: MenuSubProps): ReactNode {
+  return useMenuContainer(MenuSub, props as unknown as Record<string, unknown>);
 }
 MenuSub.displayName = "MenuSub";
 
 /** The command that opens a submenu. Renders nothing; MenuSub reads it. */
-export function MenuSubTrigger(_props: MenuSubTriggerProps): ReactNode {
+export function MenuSubTrigger(props: MenuSubTriggerProps): ReactNode {
+  useMenuPart(MenuSubTrigger, props as unknown as Record<string, unknown>);
   return null;
 }
 MenuSubTrigger.displayName = "MenuSubTrigger";
 
 /** A submenu's content marker. Renders nothing; MenuSub reads through it. */
-export function MenuSubContent(_props: MenuSubContentProps): ReactNode {
-  return null;
+export function MenuSubContent(props: MenuSubContentProps): ReactNode {
+  return useMenuContainer(MenuSubContent, props as unknown as Record<string, unknown>);
 }
 MenuSubContent.displayName = "MenuSubContent";
 

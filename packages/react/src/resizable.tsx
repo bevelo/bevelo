@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { Children, createContext, createElement, isValidElement, useContext, useMemo } from "react";
+import { Children, createContext, createElement, isValidElement, useContext, useId, useMemo } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import type { PrimitiveResizableOptions } from "@bevelo/core/primitives/resizable";
@@ -10,7 +10,9 @@ import type { Child, Description, PrimitiveOptions, ResizablePanel as ResizableP
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { renderElement, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
+import { mergeRefs, renderElement, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
+import { useCollection, useCollectionItem } from "./compound-registry";
+import type { RegisterEntry } from "./compound-registry";
 import * as ResizableParts from "./resizable-parts";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
@@ -77,7 +79,72 @@ type ResizableHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
  * read as a change on every render and re-notify forever.
  */
 const EMPTY_PANELS: readonly ResizablePanelData[] = [];
-const ResizableCompoundContext = createContext<{ readonly handle: ResizableHandle; readonly panelIndex: Map<unknown, number> } | null>(null);
+/**
+ * A panel or separator as the registry sees it. `value` is the part's own
+ * token, so every part is told its index by position in the document.
+ */
+interface ResizableEntry {
+  readonly value: string;
+  readonly kind: "panel" | "handle";
+  readonly id?: string;
+  readonly size?: number;
+  readonly min?: number;
+  readonly max?: number;
+}
+
+const NO_ENTRIES: readonly ResizableEntry[] = [];
+
+const ResizableCompoundContext = createContext<{
+  readonly handle: ResizableHandle;
+  readonly register: RegisterEntry<ResizableEntry>;
+  /** Each registered part's index among the panels or among the separators. */
+  readonly indexOf: ReadonlyMap<string, number>;
+  readonly sizes: readonly number[];
+  readonly panels: readonly ResizablePanelData[];
+} | null>(null);
+
+function panelEntry(token: string, props: Readonly<Record<string, unknown>>): ResizableEntry {
+  const size = toNumericSize(props["defaultSize"]);
+  const min = toNumericSize(props["minSize"]);
+  const max = toNumericSize(props["maxSize"]);
+  return {
+    value: token,
+    kind: "panel",
+    ...(typeof props["id"] === "string" ? { id: props["id"] } : {}),
+    ...(size !== undefined ? { size } : {}),
+    ...(min !== undefined ? { min } : {}),
+    ...(max !== undefined ? { max } : {}),
+  };
+}
+
+/** Panel data from panel entries in order: a panel with no size shares what the sized ones leave. */
+function panelData(entries: readonly ResizableEntry[]): ResizablePanelData[] {
+  const explicitSum = entries.reduce((sum, entry) => sum + (entry.size ?? 0), 0);
+  const unspecifiedCount = entries.filter((entry) => entry.size === undefined).length;
+  const fallbackSize = unspecifiedCount > 0 ? Math.max(10, (100 - explicitSum) / unspecifiedCount) : 50;
+  return entries.map((entry, i) => ({
+    id: entry.id ?? `panel-${i}`,
+    defaultSize: entry.size ?? fallbackSize,
+    ...(entry.min !== undefined ? { min: entry.min } : {}),
+    ...(entry.max !== undefined ? { max: entry.max } : {}),
+  }));
+}
+
+function samePanels(a: readonly ResizablePanelData[], b: readonly ResizablePanelData[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((panel, i) => {
+      const other = b[i];
+      return (
+        other !== undefined &&
+        panel.id === other.id &&
+        panel.defaultSize === other.defaultSize &&
+        panel.min === other.min &&
+        panel.max === other.max
+      );
+    })
+  );
+}
 
 /** Whether this value is the description list the components have always taken. */
 /** The host's children as one node per panel, description trees converted. */
@@ -118,6 +185,69 @@ function ResizableHandleAt(props: {
   return usePart(props.handle, "handle", props.hostProps ?? {}, undefined, { index: props.index });
 }
 
+type PanelProps = Omit<ComponentPropsWithoutRef<"div">, "children"> & {
+  readonly defaultSize?: number | string | undefined;
+  readonly minSize?: number | string | undefined;
+  readonly maxSize?: number | string | undefined;
+  readonly ref?: Ref<HTMLDivElement> | undefined;
+  readonly children?:
+    | ReactNode
+    | ((state: { readonly size: number; readonly collapsed: boolean }) => ReactNode);
+};
+
+type HandleProps = Omit<ComponentPropsWithoutRef<"div">, "children"> & {
+  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | ReactElement | undefined;
+  readonly ref?: Ref<HTMLDivElement> | undefined;
+  readonly children?:
+    | ReactNode
+    | ((state: { readonly dragging: boolean; readonly focused: boolean }) => ReactNode);
+};
+
+/**
+ * A composed panel: its index is its position among the registered panels,
+ * or, before registrations land, its position among the root's direct children.
+ */
+function ComposedPanel(props: PanelProps & { readonly walkIndex?: number | undefined }): ReactNode {
+  const ctx = useContext(ResizableCompoundContext);
+  const token = useId();
+  const partRef = useCollectionItem(ctx?.register, panelEntry(token, props));
+  const { defaultSize: _ds, minSize: _mn, maxSize: _mx, id: _id, children, walkIndex, ref, ...rest } = props;
+  if (ctx === null) return null;
+  const index = ctx.indexOf.get(token) ?? walkIndex;
+  // A panel inside a host component has no index until its registration lands.
+  if (index === undefined) return createElement("div", { ref: partRef, hidden: true });
+  const size = ctx.sizes[index] ?? ctx.panels[index]?.defaultSize ?? 50;
+  const body = typeof children === "function" ? children({ size, collapsed: size <= 1 }) : children;
+  return createElement(ResizablePanelAt, {
+    handle: ctx.handle,
+    index,
+    content: body,
+    hostProps: { ...rest, ref: ref === undefined ? partRef : mergeRefs(partRef, ref) },
+  });
+}
+
+/** A composed separator: indexed like a composed panel, among the separators. */
+function ComposedHandle(props: HandleProps & { readonly walkIndex?: number | undefined }): ReactNode {
+  const ctx = useContext(ResizableCompoundContext);
+  const token = useId();
+  const partRef = useCollectionItem(ctx?.register, { value: token, kind: "handle" });
+  const { render: _render, children, walkIndex, ref, ...rest } = props;
+  if (ctx === null) return null;
+  const index = ctx.indexOf.get(token) ?? walkIndex;
+  if (index === undefined) return createElement("div", { ref: partRef, hidden: true });
+  const content = typeof children === "function" ? children({ dragging: false, focused: false }) : children;
+  return createElement(ResizableHandleAt, {
+    handle: ctx.handle,
+    index,
+    hostProps: {
+      ...rest,
+      ref: ref === undefined ? partRef : mergeRefs(partRef, ref),
+      ...(content !== undefined ? { children: content } : {}),
+    },
+  });
+}
+
+
 function toNumericSize(val: unknown): number | undefined {
   if (typeof val === "number") return val;
   if (typeof val === "string") {
@@ -148,36 +278,33 @@ export function Resizable(props: ResizableProps): ReactNode {
   // Without `panels` the children are the parts. The panel list the instance
   // needs at its first render is read off the direct `ResizablePanel` children.
   const isCompound = panelsProp === undefined && children !== undefined && !isDescriptionList(children);
-  const panels = useMemo<readonly ResizablePanelData[]>(() => {
+  const walkedPanels = useMemo<readonly ResizablePanelData[]>(() => {
     if (panelsProp !== undefined) return panelsProp;
     if (!isCompound) return EMPTY_PANELS;
     const panelChildren = Children.toArray(children as ReactNode).filter(
       (child): child is ReactElement<Record<string, unknown>> =>
         isValidElement(child) && child.type === ResizablePanel,
     );
-    const explicitSum = panelChildren.reduce(
-      (sum, child) => sum + (toNumericSize(child.props["defaultSize"]) ?? 0),
-      0,
-    );
-    const unspecifiedCount = panelChildren.filter(
-      (c) => toNumericSize(c.props["defaultSize"]) === undefined,
-    ).length;
-    const fallbackSize =
-      unspecifiedCount > 0 ? Math.max(10, (100 - explicitSum) / unspecifiedCount) : 50;
-    const out: ResizablePanelData[] = panelChildren.map((child, i) => {
-      const p = child.props;
-      const ds = toNumericSize(p["defaultSize"]);
-      const mins = toNumericSize(p["minSize"]);
-      const maxs = toNumericSize(p["maxSize"]);
-      return {
-        id: typeof p["id"] === "string" ? p["id"] : `panel-${i}`,
-        defaultSize: ds ?? fallbackSize,
-        ...(mins !== undefined ? { min: mins } : {}),
-        ...(maxs !== undefined ? { max: maxs } : {}),
-      };
-    });
-    return out;
+    return panelData(panelChildren.map((child) => panelEntry("", child.props)));
   }, [panelsProp, isCompound, children]);
+  // The direct children are the first render's panels (the server's too); every
+  // part also registers, so parts inside host components count once mounted.
+  const registry = useCollection(NO_ENTRIES);
+  const registered = registry.items;
+  const panels = useMemo(() => {
+    if (panelsProp !== undefined || registered.length === 0) return walkedPanels;
+    const derived = panelData(registered.filter((entry) => entry.kind === "panel"));
+    return samePanels(derived, walkedPanels) ? walkedPanels : derived;
+  }, [panelsProp, registered, walkedPanels]);
+  const indexOf = useMemo(() => {
+    const map = new Map<string, number>();
+    let panel = 0;
+    let separator = 0;
+    for (const entry of registered) {
+      map.set(entry.value, entry.kind === "panel" ? panel++ : separator++);
+    }
+    return map;
+  }, [registered]);
 
   const emitResize =
     onResize || _onLayoutChange || _onLayoutCommit
@@ -203,7 +330,26 @@ export function Resizable(props: ResizableProps): ReactNode {
     ...(emitResize === undefined ? {} : { onResize: emitResize }),
   } as Partial<PrimitiveResizableOptions>);
 
-  const rawApi = handle.api as unknown as { sizes(): readonly number[]; resize(sizes: readonly number[]): void };
+  const kernelApi = handle.api as unknown as {
+    sizes(): readonly number[];
+    adjust(index: number, move: number): void;
+  };
+  const rawApi = useMemo(
+    () => ({
+      sizes: () => kernelApi.sizes(),
+      // The kernel moves one separator at a time; walking them left to right
+      // settles each panel in turn, within the panels' limits.
+      resize: (target: readonly number[]) => {
+        for (let index = 0; index < target.length - 1; index += 1) {
+          const want = target[index];
+          const have = kernelApi.sizes()[index];
+          if (want === undefined || have === undefined || want === have) continue;
+          kernelApi.adjust(index, want - have);
+        }
+      },
+    }),
+    [kernelApi],
+  );
   const controllerApi = useMemo<ResizableController>(
     () => ({
       sizes: () => rawApi.sizes(),
@@ -261,66 +407,28 @@ export function Resizable(props: ResizableProps): ReactNode {
   if (isCompound) {
     let pIdx = 0;
     let hIdx = 0;
-    const nodes = Children.toArray(children as ReactNode).map((child, i) => {
+    const nodes = Children.toArray(children as ReactNode).map((child) => {
       if (!isValidElement(child)) return child;
-      const el = child as ReactElement<Record<string, unknown>>;
-      if (el.type === ResizablePanel) {
-        const index = pIdx++;
-        const {
-          defaultSize: _ds,
-          minSize: _mns,
-          maxSize: _mxs,
-          id: _pid,
-          children: panelContentNodes,
-          ...panelRest
-        } = el.props as Record<string, unknown>;
-        const sizeVal = currentSizes[index] ?? panels[index]?.defaultSize ?? 50;
-        const resolvedBody =
-          typeof panelContentNodes === "function"
-            ? (panelContentNodes as (s: { readonly size: number; readonly collapsed: boolean }) => ReactNode)({
-                size: sizeVal,
-                collapsed: sizeVal <= 1,
-              })
-            : (panelContentNodes as ReactNode);
-        return createElement(ResizablePanelAt, {
-          key: el.key ?? `p-${i}`,
-          handle: handle as unknown as ResizableHandle,
-          index,
-          content: resolvedBody,
-          hostProps: panelRest,
-        });
+      if (child.type === ResizablePanel) {
+        return createElement(ComposedPanel, { ...(child.props as object), key: child.key, walkIndex: pIdx++ });
       }
-      if (el.type === ResizableHandle) {
-        const index = hIdx++;
-        const {
-          render: _hRender,
-          children: hChildren,
-          ...hRest
-        } = el.props as Record<string, unknown>;
-        const resolvedHChildren =
-          typeof hChildren === "function"
-            ? (hChildren as (s: { readonly dragging: boolean; readonly focused: boolean }) => ReactNode)({
-                dragging: false,
-                focused: false,
-              })
-            : (hChildren as ReactNode);
-        return createElement(ResizableHandleAt, {
-          key: el.key ?? `h-${i}`,
-          handle: handle as unknown as ResizableHandle,
-          index,
-          hostProps: {
-            ...hRest,
-            ...(resolvedHChildren !== undefined ? { children: resolvedHChildren } : {}),
-          },
-        });
+      if (child.type === ResizableHandle) {
+        return createElement(ComposedHandle, { ...(child.props as object), key: child.key, walkIndex: hIdx++ });
       }
       return child;
     });
-    return usePart(
-      handle,
-      "root",
-      { ...element, className, style, ref, children: nodes },
-      render as never,
+    return createElement(
+      ResizableCompoundContext.Provider,
+      {
+        value: {
+          handle: handle as unknown as ResizableHandle,
+          register: registry.register,
+          indexOf,
+          sizes: currentSizes,
+          panels,
+        },
+      },
+      usePart(handle, "root", { ...element, className, style, ref, children: nodes }, render as never),
     );
   }
 
@@ -354,54 +462,25 @@ export function Resizable(props: ResizableProps): ReactNode {
   );
 }
 
-export function ResizablePanel(
-  props: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-    readonly defaultSize?: number | string | undefined;
-    readonly minSize?: number | string | undefined;
-    readonly maxSize?: number | string | undefined;
-    readonly children?:
-      | ReactNode
-      | ((state: { readonly size: number; readonly collapsed: boolean }) => ReactNode);
-  },
-): ReactNode {
-  const { defaultSize: _d, minSize: _mn, maxSize: _mx, children, ...rest } = props;
+export function ResizablePanel(props: PanelProps): ReactNode {
   const ctx = useContext(ResizableCompoundContext);
-  if (ctx === null) {
-    return ResizableParts.ResizablePanelPart({
-      ...rest,
-      children: typeof children === "function" ? children({ size: 50, collapsed: false }) : children,
-    } as never);
-  }
-  return createElement(
-    "div",
-    { "data-part": "panel", ...rest },
-    typeof children === "function" ? children({ size: 50, collapsed: false }) : children,
-  );
+  if (ctx !== null) return createElement(ComposedPanel, props);
+  const { defaultSize: _d, minSize: _mn, maxSize: _mx, children, ...rest } = props;
+  return ResizableParts.ResizablePanelPart({
+    ...rest,
+    children: typeof children === "function" ? children({ size: 50, collapsed: false }) : children,
+  } as never);
 }
 
-export function ResizableHandle(
-  props: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-    readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | ReactElement | undefined;
-    readonly children?:
-      | ReactNode
-      | ((state: { readonly dragging: boolean; readonly focused: boolean }) => ReactNode);
-  },
-): ReactNode {
-  const { render, children, ...rest } = props;
+export function ResizableHandle(props: HandleProps): ReactNode {
   const ctx = useContext(ResizableCompoundContext);
+  if (ctx !== null) return createElement(ComposedHandle, props);
+  const { render, children, ...rest } = props;
   const content =
     typeof children === "function" ? children({ dragging: false, focused: false }) : children;
-  if (ctx === null) {
-    return renderElement(
-      "div",
-      { "data-part": "handle", ...rest, ...(content !== undefined ? { children: content } : {}) } as never,
-      render as never,
-    );
-  }
   return renderElement(
     "div",
     { "data-part": "handle", ...rest, ...(content !== undefined ? { children: content } : {}) } as never,
     render as never,
   );
 }
-

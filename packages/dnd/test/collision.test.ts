@@ -9,9 +9,9 @@ import {
   pointerWithin,
   rectIntersection,
   withHysteresis,
-} from "../src/collision";
-import type { CollisionInput, CollisionCandidate } from "../src/collision";
-import type { Rect } from "../src/geometry";
+} from "../src/pure/collision";
+import type { CollisionInput, CollisionCandidate } from "../src/pure/collision";
+import type { Rect } from "../src/pure/geometry";
 
 const rect = (x: number, y: number, width: number, height: number): Rect => ({
   x,

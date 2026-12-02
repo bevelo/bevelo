@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { createGestureRecognizer, recognize } from "../src/gestures";
-import type { GestureEvent, GestureOptions, GestureResult } from "../src/gestures";
+import { createGestureRecognizer, recognize } from "../src/pure/gestures";
+import type { GestureEvent, GestureOptions, GestureResult } from "../src/pure/gestures";
 
 /**
  * The recogniser never reads a clock: every event carries its own time, so the

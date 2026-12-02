@@ -22,11 +22,28 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const packagesDir = join(root, "packages");
 
-/** Packages with a pure/live split, and the module each half may not reach for. */
+/**
+ * Packages with a pure/live split. `pureMay` lists the exact package specifiers pure
+ * code may import; `liveMay` lists packages live code may import, each with any of its
+ * subpaths.
+ */
 const SPLITS = [
-  { pkg: "motion", pure: "src/pure", live: "src/live", liveMay: ["@bevelo/runtime"] },
-  { pkg: "dnd", pure: "src/pure", live: "src/live", liveMay: ["@bevelo/runtime", "@bevelo/motion"] },
+  { pkg: "runtime", pure: "src/pure", live: "src", pureMay: [], liveMay: [] },
+  { pkg: "motion", pure: "src/pure", live: "src/live", pureMay: ["@bevelo/runtime/geometry"], liveMay: ["@bevelo/runtime"] },
+  {
+    pkg: "dnd",
+    pure: "src/pure",
+    live: "src/live",
+    pureMay: ["@bevelo/runtime/geometry"],
+    liveMay: ["@bevelo/runtime", "@bevelo/motion"],
+  },
+  { pkg: "virtual", pure: "src/pure", live: "src/live", pureMay: ["@bevelo/runtime/geometry"], liveMay: ["@bevelo/runtime"] },
 ];
+
+/** Whether `specifier` is one of `packages` or a subpath of one. */
+function withinPackages(specifier, packages) {
+  return packages.some((name) => specifier === name || specifier.startsWith(name + "/"));
+}
 
 /** Packages that must import no other package at all. */
 const FOUNDATIONS = ["runtime", "date", "icons", "styles"];
@@ -40,6 +57,7 @@ const DOM_FREE_PRIMITIVES = [
   {
     file: join(packagesDir, "core/src/primitives/virtual-list.ts"),
     bannedImports: ["@bevelo/motion", "@bevelo/virtual"],
+    allowedImports: ["@bevelo/virtual/core"],
   },
   {
     file: join(packagesDir, "core/src/primitives/slider.ts"),
@@ -58,7 +76,13 @@ const DOM_FREE_PRIMITIVES = [
   {
     file: join(packagesDir, "core/src/primitives/sortable-board-layout.ts"),
     bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
-    allowedImports: ["@bevelo/dnd/geometry", "@bevelo/dnd/multi-container"],
+    allowedImports: [
+      "@bevelo/dnd/geometry",
+      "@bevelo/dnd/multi-container",
+      "@bevelo/dnd/state",
+      "@bevelo/dnd/tree",
+      "@bevelo/runtime/geometry",
+    ],
   },
   {
     file: join(packagesDir, "core/src/primitives/sortable-board-strict.ts"),
@@ -70,6 +94,9 @@ const DOM_FREE_PRIMITIVES = [
       "@bevelo/dnd/sensors",
       "@bevelo/dnd/session",
       "@bevelo/dnd/sortable",
+      "@bevelo/dnd/state",
+      "@bevelo/dnd/tree",
+      "@bevelo/runtime/geometry",
     ],
   },
   {
@@ -84,6 +111,9 @@ const DOM_FREE_PRIMITIVES = [
       "@bevelo/dnd/sensors",
       "@bevelo/dnd/session",
       "@bevelo/dnd/sortable",
+      "@bevelo/dnd/state",
+      "@bevelo/dnd/tree",
+      "@bevelo/runtime/geometry",
     ],
   },
 ];
@@ -140,7 +170,7 @@ function importsOf(source) {
 
 const problems = [];
 
-for (const { pkg, pure, live, liveMay } of SPLITS) {
+for (const { pkg, pure, live, pureMay, liveMay } of SPLITS) {
   const pureFiles = filesIn(join(packagesDir, pkg, pure));
   const liveFiles = filesIn(join(packagesDir, pkg, live));
   const hasSplit = pureFiles.length + liveFiles.length > 0;
@@ -160,7 +190,7 @@ for (const { pkg, pure, live, liveMay } of SPLITS) {
       if (/\/live(\/|$)/.test(specifier)) {
         problems.push(relative(root, file) + ": pure code imports live code (" + specifier + ")");
       }
-      if (specifier.startsWith("@bevelo/")) {
+      if (!specifier.startsWith(".") && !pureMay.includes(specifier)) {
         problems.push(relative(root, file) + ": pure code imports a package (" + specifier + ")");
       }
     }
@@ -168,7 +198,7 @@ for (const { pkg, pure, live, liveMay } of SPLITS) {
 
   for (const file of liveFiles) {
     for (const specifier of importsOf(readFileSync(file, "utf8"))) {
-      if (!specifier.startsWith(".") && !liveMay.includes(specifier)) {
+      if (!specifier.startsWith(".") && !withinPackages(specifier, liveMay)) {
         problems.push(
           relative(root, file) +
             ": live code imports " +

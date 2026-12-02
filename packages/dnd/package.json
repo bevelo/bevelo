@@ -2,18 +2,23 @@
   "name": "@bevelo/dnd",
   "version": "0.1.0",
   "type": "module",
-  "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
+  "description": "Drag and drop: pure drag reducer, tree projection, drop operations and apply helpers, sensors, collision, sorting.",
   "exports": {
     ".": "./src/index.ts",
-    "./reorder": "./src/reorder.ts",
-    "./spatial": "./src/spatial.ts",
-    "./collision": "./src/collision.ts",
-    "./geometry": "./src/geometry.ts",
-    "./modifiers": "./src/modifiers.ts",
-    "./multi-container": "./src/multi-container.ts",
-    "./sensors": "./src/sensors.ts",
-    "./session": "./src/session.ts",
-    "./sortable": "./src/sortable.ts"
+    "./state": "./src/pure/state.ts",
+    "./tree": "./src/pure/tree.ts",
+    "./apply": "./src/pure/apply.ts",
+    "./a11y": "./src/pure/a11y.ts",
+    "./dom": "./src/live/index.ts",
+    "./reorder": "./src/pure/reorder.ts",
+    "./spatial": "./src/pure/spatial.ts",
+    "./collision": "./src/pure/collision.ts",
+    "./geometry": "./src/pure/geometry.ts",
+    "./modifiers": "./src/pure/modifiers.ts",
+    "./multi-container": "./src/pure/multi-container.ts",
+    "./sensors": "./src/pure/sensors.ts",
+    "./session": "./src/pure/session.ts",
+    "./sortable": "./src/pure/sortable.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -43,41 +48,61 @@
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
       },
+      "./state": {
+        "types": "./dist/pure/state.d.ts",
+        "import": "./dist/pure/state.js"
+      },
+      "./tree": {
+        "types": "./dist/pure/tree.d.ts",
+        "import": "./dist/pure/tree.js"
+      },
+      "./apply": {
+        "types": "./dist/pure/apply.d.ts",
+        "import": "./dist/pure/apply.js"
+      },
+      "./a11y": {
+        "types": "./dist/pure/a11y.d.ts",
+        "import": "./dist/pure/a11y.js"
+      },
+      "./dom": {
+        "types": "./dist/live/index.d.ts",
+        "import": "./dist/live/index.js"
+      },
       "./reorder": {
-        "types": "./dist/reorder.d.ts",
-        "import": "./dist/reorder.js"
+        "types": "./dist/pure/reorder.d.ts",
+        "import": "./dist/pure/reorder.js"
       },
       "./spatial": {
-        "types": "./dist/spatial.d.ts",
-        "import": "./dist/spatial.js"
+        "types": "./dist/pure/spatial.d.ts",
+        "import": "./dist/pure/spatial.js"
       },
       "./collision": {
-        "types": "./dist/collision.d.ts",
-        "import": "./dist/collision.js"
+        "types": "./dist/pure/collision.d.ts",
+        "import": "./dist/pure/collision.js"
       },
       "./geometry": {
-        "types": "./dist/geometry.d.ts",
-        "import": "./dist/geometry.js"
+        "types": "./dist/pure/geometry.d.ts",
+        "import": "./dist/pure/geometry.js"
       },
       "./modifiers": {
-        "types": "./dist/modifiers.d.ts",
-        "import": "./dist/modifiers.js"
+        "types": "./dist/pure/modifiers.d.ts",
+        "import": "./dist/pure/modifiers.js"
       },
       "./multi-container": {
-        "types": "./dist/multi-container.d.ts",
-        "import": "./dist/multi-container.js"
+        "types": "./dist/pure/multi-container.d.ts",
+        "import": "./dist/pure/multi-container.js"
       },
       "./sensors": {
-        "types": "./dist/sensors.d.ts",
-        "import": "./dist/sensors.js"
+        "types": "./dist/pure/sensors.d.ts",
+        "import": "./dist/pure/sensors.js"
       },
       "./session": {
-        "types": "./dist/session.d.ts",
-        "import": "./dist/session.js"
+        "types": "./dist/pure/session.d.ts",
+        "import": "./dist/pure/session.js"
       },
       "./sortable": {
-        "types": "./dist/sortable.d.ts",
-        "import": "./dist/sortable.js"
+        "types": "./dist/pure/sortable.d.ts",
+        "import": "./dist/pure/sortable.js"
       }
     }
   }

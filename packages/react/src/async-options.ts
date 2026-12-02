@@ -58,6 +58,8 @@ export function useAsyncOptions<Item>(
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seqRef = useRef(0);
+  // The last page that landed for the current query; a fresh load starts over.
+  const pageRef = useRef(0);
 
   const runLoad = useCallback(async (q: string, append = false, page = 0) => {
     abortRef.current?.abort();
@@ -70,6 +72,7 @@ export function useAsyncOptions<Item>(
       if (ctrl.signal.aborted || seq !== seqRef.current) return;
       const items = Array.isArray(res) ? res : res.items;
       const hasMore = Array.isArray(res) ? false : Boolean(res.hasMore);
+      pageRef.current = page;
       setState((prev) => ({
         items: append ? [...prev.items, ...items] : items,
         status: "ready",
@@ -100,7 +103,7 @@ export function useAsyncOptions<Item>(
   }, [query, runLoad]);
 
   const loadMore = useCallback(() => {
-    void runLoad(query, true, 1);
+    void runLoad(query, true, pageRef.current + 1);
   }, [query, runLoad]);
 
   useEffect(() => {

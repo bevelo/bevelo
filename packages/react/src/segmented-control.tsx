@@ -4,6 +4,8 @@
 import { Fragment, createContext, createElement, isValidElement, useContext, useMemo, useRef, useState } from "react";
 import type { ComponentPropsWithRef, ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref, RefObject } from "react";
 import { nodeText } from "./compound-helpers";
+import { useCollection, useCollectionItem } from "./compound-registry";
+import type { RegisterEntry } from "./compound-registry";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
@@ -77,7 +79,18 @@ const SegmentedCompoundContext = createContext<{
   readonly rootRef: RefObject<HTMLElement | null>;
   readonly activeValue: string;
   readonly orientation: "horizontal" | "vertical";
+  readonly register: RegisterEntry<PrimitiveSegmentedControlItem>;
 } | null>(null);
+
+function segmentEntry(value: string, children: ReactNode, disabled: unknown): PrimitiveSegmentedControlItem {
+  return {
+    value,
+    label: nodeText(children) || value,
+    ...(disabled === true ? { disabled: true } : {}),
+  };
+}
+
+const NO_SEGMENTS: readonly PrimitiveSegmentedControlItem[] = [];
 
 function extractSegmentedItems(node: ReactNode, out: PrimitiveSegmentedControlItem[] = []): PrimitiveSegmentedControlItem[] {
   if (Array.isArray(node)) {
@@ -92,11 +105,7 @@ function extractSegmentedItems(node: ReactNode, out: PrimitiveSegmentedControlIt
   }
   if (el.type === SegmentedControlItem) {
     const val = typeof el.props["value"] === "string" ? el.props["value"] : String(out.length);
-    out.push({
-      value: val,
-      label: nodeText(el.props["children"] as ReactNode) || val,
-      ...(el.props["disabled"] === true ? { disabled: true } : {}),
-    });
+    out.push(segmentEntry(val, el.props["children"] as ReactNode, el.props["disabled"]));
     return out;
   }
   if (el.props["children"] !== undefined) extractSegmentedItems(el.props["children"] as ReactNode, out);
@@ -122,10 +131,12 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
   } = props;
 
   const isCompound = itemsProp === undefined && children !== undefined;
-  const items = useMemo(
-    () => (itemsProp !== undefined ? itemsProp : extractSegmentedItems(children)),
+  const walked = useMemo(
+    () => (itemsProp !== undefined ? NO_SEGMENTS : extractSegmentedItems(children)),
     [itemsProp, children],
   );
+  const collection = useCollection(walked);
+  const items = itemsProp ?? collection.items;
   const indexByValue = useMemo(() => {
     const m = new Map<string, number>();
     items.forEach((it, i) => m.set(it.value, i));
@@ -168,6 +179,7 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
           rootRef,
           activeValue,
           orientation,
+          register: collection.register,
         },
       },
       usePart(
@@ -316,16 +328,29 @@ export function SegmentedControlIndicator({
 
 export function SegmentedControlItem({
   value,
-  disabled: _disabled,
+  disabled,
   children,
   ...rest
 }: ComponentPropsWithoutRef<"button"> & { readonly value: string; readonly disabled?: boolean | undefined }): ReactNode {
   const ctx = useContext(SegmentedCompoundContext);
+  const itemRef = useCollectionItem(ctx?.register, segmentEntry(value, children, disabled));
   if (ctx === null) {
     return createElement("button", { type: "button", "data-part": "control-item", ...rest }, children);
   }
-  const index = ctx.indexByValue.get(value) ?? 0;
-  return usePart(ctx.handle as never, "control-item", { ...rest, children }, undefined, { index });
+  const index = ctx.indexByValue.get(value);
+  // An item inside a host component has no index until its registration
+  // lands; a hidden marker holds its place in document order meanwhile.
+  if (index === undefined) return createElement("span", { ref: itemRef, hidden: true });
+  return createElement(SegmentPart, { handle: ctx.handle, index, host: { ...rest, ref: itemRef, children } });
+}
+
+/** An item part as its own component, so an item with no index yet calls no part hooks. */
+function SegmentPart(props: {
+  readonly handle: SegmentedHandle;
+  readonly index: number;
+  readonly host: Record<string, unknown>;
+}): ReactNode {
+  return usePart(props.handle as never, "control-item", props.host, undefined, { index: props.index });
 }
 
 /** Creates an imperative controller for a `SegmentedControl`. */

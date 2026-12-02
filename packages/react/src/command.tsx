@@ -327,7 +327,16 @@ function inlineTreeHasMatch(
   const el = node as ReactElement<Record<string, unknown>>;
   if (el.type === CommandItem) {
     if (!query) return true;
-    const textLabel = nodeText(el.props["children"] as ReactNode);
+    const labelProp = el.props["label"];
+    const itemChildren = el.props["children"];
+    const textLabel =
+      typeof labelProp === "string"
+        ? labelProp
+        : typeof itemChildren === "function"
+          ? typeof el.props["value"] === "string"
+            ? el.props["value"]
+            : ""
+          : nodeText(itemChildren as ReactNode);
     const id = typeof el.props["value"] === "string" ? el.props["value"] : textLabel;
     const keywords = el.props["keywords"] as readonly string[] | undefined;
     return filter(

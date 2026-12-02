@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState, type JSX } from "react";
-import { createFrameLoop } from "@bevelo/runtime";
-import type { FrameLoop } from "@bevelo/runtime";
-import { createPresenceList, createStage } from "@bevelo/motion";
-import type { Policy, PresenceEntry, PresenceEntryPhase, PresenceList, Stage } from "@bevelo/motion";
+import { useEffect, useState, useSyncExternalStore, type JSX } from "react";
+import { createPresenceGroup, springRunner } from "@bevelo/motion";
+import type { PresenceGroup } from "@bevelo/motion";
 import type { Experiment } from "../types";
 
 // Presence over a keyed list: the chips the host wants are the host's state, and the
-// machine answers one question the host cannot — "may I unmount this key yet?" — by
-// asking the key's stage whether it has settled. Nothing here uses a timeout, because a
-// timeout would cut a slow exit short and stretch a fast one.
+// group answers the question the host cannot, "may I unmount this key yet?", by waiting
+// for the key's exit run to settle. A spring plays both phases, so a chip clicked again
+// mid-exit reverses from where it is, at the speed it had.
 
 interface ChipDefinition {
   readonly id: string;
@@ -26,140 +24,50 @@ const CHIPS: readonly ChipDefinition[] = [
   { id: "coral", label: "Coral" },
 ];
 
-/** The whole motion of a chip is three tracks on its own stage. */
-const SPRING: Policy = { type: "spring", stiffness: 420, damping: 30 };
-const FADE: Policy = { type: "tween", durationMs: 220, ease: "easeOut" };
+const runner = springRunner({
+  spring: { stiffness: 420, damping: 30 },
+  write(el, progress) {
+    const style = (el as HTMLElement).style;
+    style.opacity = String(Math.min(1, Math.max(0, progress)));
+    style.transform = `translateY(${(1 - progress) * 14}px) scale(${0.82 + 0.18 * progress})`;
+  },
+});
 
-/**
- * One chip: an element, a stage on the shared loop, and the machine it reports its
- * settle to. The chip owns its own lifetime because keyed children mount and unmount on
- * their own schedule; the host only says which keys it wants.
- */
-function Chip(props: {
-  readonly id: string;
-  readonly label: string;
-  readonly phase: PresenceEntryPhase;
-  readonly loop: FrameLoop;
-  readonly presence: PresenceList<string>;
-  readonly onRemove: (id: string) => void;
-  readonly onRevive: (id: string) => void;
-}): JSX.Element {
-  const { id, label, phase, loop, presence, onRemove, onRevive } = props;
-  const elementRef = useRef<HTMLButtonElement | null>(null);
-  const stageRef = useRef<Stage | null>(null);
-  // The intent is a function of host state, so the state it reads has to survive a
-  // render without re-registering the track. Two refs, updated by effects, are that seam.
-  const phaseRef = useRef(phase);
-  const enteredRef = useRef(false);
-  /**
-   * Mounting is not an animation: a stage starts a track at the intent it was born with.
-   * An entrance is therefore a *second* intent — the chip is born hidden, and the frame
-   * after mount it is shown. Rejected alternative: a CSS keyframe, which would be a
-   * second animation system beside the one the reader is here to see.
-   */
-  const [entered, setEntered] = useState(false);
-
-  useEffect(() => {
-    phaseRef.current = phase;
-    stageRef.current?.request();
-  }, [phase]);
-
-  useEffect(() => {
-    enteredRef.current = entered;
-    stageRef.current?.request();
-  }, [entered]);
-
-  useEffect(() => {
-    const element = elementRef.current;
-    if (element === null) return;
-    const stage = createStage(element, { frame: loop, name: "chip:" + id });
-    const hidden = (): boolean => phaseRef.current === "exiting" || !enteredRef.current;
-    stage.track({
-      name: "opacity",
-      role: "opacity",
-      policy: FADE,
-      intent: () => (hidden() ? 0 : 1),
-    });
-    stage.track({
-      name: "y",
-      role: "transform",
-      policy: SPRING,
-      intent: () => (hidden() ? 14 : 0),
-    });
-    stage.track({
-      name: "scale",
-      role: "scale",
-      policy: SPRING,
-      intent: () => (hidden() ? 0.82 : 1),
-    });
-    stageRef.current = stage;
-    // Attach before the first frame: the machine asks this stage whether the exit is over.
-    presence.attach(id, stage);
-    const cancel = loop.scheduler.request(() => setEntered(true));
-    return () => {
-      loop.scheduler.cancel(cancel);
-      stageRef.current = null;
-      stage.dispose();
-    };
-  }, [id, loop, presence]);
-
-  return (
-    <button
-      ref={elementRef}
-      type="button"
-      data-slot="m-chip"
-      data-phase={phase}
-      onClick={() => (phase === "exiting" ? onRevive(id) : onRemove(id))}
-    >
-      <span data-slot="m-chip-dot" aria-hidden="true" />
-      {label}
-    </button>
-  );
-}
+const labelOf = (id: string): string => CHIPS.find((chip) => chip.id === id)?.label ?? id;
 
 function Demo(): JSX.Element {
   const [keys, setKeys] = useState<readonly string[]>(() => CHIPS.map((chip) => chip.id));
-  const [entries, setEntries] = useState<readonly PresenceEntry<string>[]>([]);
-  const [engine, setEngine] = useState<{ readonly loop: FrameLoop; readonly presence: PresenceList<string> } | null>(
-    null,
-  );
+  const [group] = useState<PresenceGroup<string>>(() => createPresenceGroup<string>({ runner, initial: false }));
+  const entries = useSyncExternalStore(group.subscribe, group.get, group.get);
+  // One ref callback per key, so a re-render does not detach and re-attach a chip mid-run.
+  const [refs] = useState(() => new Map<string, (el: HTMLLIElement | null) => void>());
+  const refFor = (key: string): ((el: HTMLLIElement | null) => void) => {
+    let ref = refs.get(key);
+    if (ref === undefined) {
+      let detach: (() => void) | null = null;
+      ref = (el) => {
+        detach?.();
+        detach = el === null ? null : group.attach(key, el);
+      };
+      refs.set(key, ref);
+    }
+    return ref;
+  };
   const [note, setNote] = useState("Click a chip to send it out.");
 
+  useEffect(() => () => group.dispose(), [group]);
   useEffect(() => {
-    const loop = createFrameLoop();
-    const presence = createPresenceList<string>({ frame: loop, name: "chips" });
-    // The unmount trigger, and the only thing that removes a key: the machine fires this
-    // after the leaving stage has settled, never on a timer.
-    const stop = presence.onSettled((key) => {
-      setKeys((current) => current.filter((entry) => entry !== key));
-    });
-    setEngine({ loop, presence });
-    return () => {
-      stop();
-      presence.dispose();
-      loop.dispose();
-    };
-  }, []);
-
-  // The machine is not a store, so the host mirrors its order into state once per sync:
-  // that copy is what makes a just-removed chip render with phase "exiting" instead of
-  // disappearing before it can move.
-  useEffect(() => {
-    if (engine === null) return;
-    engine.presence.sync(keys);
-    setEntries(engine.presence.entries.slice());
-  }, [engine, keys]);
-
-  const labelOf = (id: string): string => CHIPS.find((chip) => chip.id === id)?.label ?? id;
+    group.sync(keys, (key) => key);
+  }, [group, keys]);
 
   const remove = (id: string): void => {
     setKeys((current) => current.filter((key) => key !== id));
-    setNote('Removing "' + labelOf(id) + '": click it again before it lands and the same stage reverses.');
+    setNote('Removing "' + labelOf(id) + '": click it again before it lands and the same spring reverses.');
   };
 
   const revive = (id: string): void => {
     setKeys((current) => (current.includes(id) ? current : [...current, id]));
-    setNote('"' + labelOf(id) + '" came back mid-exit: the machine revives the entry, it does not remount it.');
+    setNote('"' + labelOf(id) + '" came back mid-exit: the entry reverses, it does not remount.');
   };
 
   const missing = CHIPS.filter((chip) => !keys.includes(chip.id));
@@ -172,11 +80,10 @@ function Demo(): JSX.Element {
 
   const reset = (): void => {
     setKeys(CHIPS.map((chip) => chip.id));
-    setNote("Every key the host wants is listed again; keys already leaving are revived.");
+    setNote("Every key the host wants is listed again; keys already leaving reverse.");
   };
 
-  const shown = entries.filter((entry) => entry.phase !== "exiting").length;
-  const leaving = entries.length - shown;
+  const leaving = entries.filter((entry) => entry.state === "exiting").length;
 
   return (
     <div data-example="motion-presence">
@@ -188,26 +95,24 @@ function Demo(): JSX.Element {
           Reset
         </button>
         <output data-slot="m-counter">
-          {shown} present · {leaving} leaving
+          {entries.length - leaving} present · {leaving} leaving
         </output>
       </div>
-      {engine === null ? null : (
-        <ul data-slot="m-chips">
-          {entries.map((entry) => (
-            <li key={entry.key} data-slot="m-cell">
-              <Chip
-                id={entry.key}
-                label={labelOf(entry.key)}
-                phase={entry.phase}
-                loop={engine.loop}
-                presence={engine.presence}
-                onRemove={remove}
-                onRevive={revive}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul data-slot="m-chips">
+        {entries.map((entry) => (
+          <li key={entry.key} data-slot="m-cell" ref={refFor(entry.key)}>
+            <button
+              type="button"
+              data-slot="m-chip"
+              data-phase={entry.state}
+              onClick={() => (entry.state === "exiting" ? revive(entry.key) : remove(entry.key))}
+            >
+              <span data-slot="m-chip-dot" aria-hidden="true" />
+              {labelOf(entry.value)}
+            </button>
+          </li>
+        ))}
+      </ul>
       <p data-slot="m-note" aria-live="polite">
         {note}
       </p>
@@ -219,12 +124,12 @@ export const experiment: Experiment = {
   id: "motion-presence",
   group: "motion",
   title: "Enter and exit",
-  blurb: "A chip leaves only when its own stage has settled, and comes back if you click it mid-flight.",
+  blurb: "A chip unmounts only when its exit spring has settled, and comes back if you click it mid-flight.",
   tryThis: [
     "Click a chip, then click the fading chip to bring it back",
     "Remove three quickly and watch each exit finish on its own",
     "Reset while things are leaving",
   ],
-  uses: ["createPresenceList", "createStage"],
+  uses: ["createPresenceGroup", "springRunner"],
   Component: Demo,
 };

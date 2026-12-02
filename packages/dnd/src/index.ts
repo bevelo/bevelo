@@ -1,13 +1,68 @@
 // Public surface of @bevelo/dnd. Everything a consumer may use is listed here;
-// anything not exported is private to the package. The pure modules (geometry,
-// collision, sensors, sortable, reorder, spatial, modifiers, autoscroll, session,
-// gestures) have no DOM in them; dom.ts and live/ are the parts that touch the
-// document.
+// anything not exported is private to the package. Modules under pure/ have no DOM
+// in them; live/ is the part that touches the document.
 //
 // Stability: the pure layer that decides where things go (geometry, collision,
 // spatial, sensors, modifiers, sortable, reorder, multi-container, transform) is
-// @stable and follows semver. The session, gestures, autoscroll, the DOM binding
-// and the live controller are @experimental and may change in any minor release.
+// @stable and follows semver. The drag state, tree projection, apply helpers,
+// announcements, session, gestures, autoscroll, the DOM helpers and the live
+// coordinator are @experimental and may change in any minor release.
+
+// dnd.state: the drag as data. One reducer advances it; shifts, the placeholder and
+// the drop result are derived from it. Placements name keys.
+export type {
+  DragConfig,
+  DragInput,
+  DragLayout,
+  DragSource,
+  DragState,
+  DropPolicy,
+  DropResult,
+  DropTarget,
+  GapTarget,
+  Hit,
+  InputKind,
+  ItemTarget,
+  ListZone,
+  Modifiers,
+  Operation,
+  Placeholder,
+  Placement,
+  Proposal,
+  StepDirection,
+  TreeRules,
+  TreeZone,
+  Zone,
+} from "./pure/state";
+export {
+  dragReducer,
+  hitTest,
+  idle,
+  isDragged,
+  noModifiers,
+  operationFor,
+  placeholderOf,
+  resultOf,
+  shiftOf,
+  zoneFlags,
+} from "./pure/state";
+
+// dnd.tree: the parent, next sibling and depth a gap and horizontal travel project to.
+export type { TreeProjection, TreeProjectionSource } from "./pure/tree";
+export { projectTree, subtreeEnd } from "./pure/tree";
+
+// dnd.apply: a drop result applied to app data by key.
+export type { ApplyOptions, TreeApplyOptions } from "./pure/apply";
+export { applyBoardDrop, applyListDrop, applyTreeDrop } from "./pure/apply";
+
+// dnd.a11y: live-region text from two states, and drag handle attributes.
+export type { DragMessages, MessageContext } from "./pure/a11y";
+export { announcement, defaultMessages, handleAttributes, keyboardInstructions } from "./pure/a11y";
+
+// dnd.dom: the coordinator. Zones and items in; drags through the reducer; shifts, the
+// preview, autoscroll and announcements out.
+export type { Dnd, DndOptions, DndZone, PreviewMode, SettleContext, SettleStrategy, ZoneSpec } from "./live/index";
+export { createDnd } from "./live/index";
 
 export type {
   Edge,
@@ -17,7 +72,7 @@ export type {
   CollisionInput,
   SpatialIndex,
   Strategy,
-} from "./collision";
+} from "./pure/collision";
 export {
   closestCenter,
   closestCorners,
@@ -28,12 +83,12 @@ export {
   pointerWithin,
   rectIntersection,
   withHysteresis,
-} from "./collision";
+} from "./pure/collision";
 
-export type { Clock } from "./clock";
-export { systemClock } from "./clock";
+export type { Clock } from "./pure/clock";
+export { systemClock } from "./pure/clock";
 
-export type { Point, Rect, Size } from "./geometry";
+export type { Point, Rect, Size } from "./pure/geometry";
 export {
   center,
   clampPoint,
@@ -43,10 +98,10 @@ export {
   intersectionArea,
   rectContains,
   translateRect,
-} from "./geometry";
+} from "./pure/geometry";
 
-export type { AutoscrollInput } from "./autoscroll";
-export { computeAutoscroll } from "./autoscroll";
+export type { AutoscrollInput } from "./pure/autoscroll";
+export { computeAutoscroll } from "./pure/autoscroll";
 
 export type {
   ActiveKeyboardState,
@@ -69,17 +124,17 @@ export type {
   PressedPointerState,
   SensorReducer,
   SensorResult,
-} from "./sensors";
-export { createDragInputSensor, createKeyboardSensor, createPointerSensor } from "./sensors";
+} from "./pure/sensors";
+export { createDragInputSensor, createKeyboardSensor, createPointerSensor } from "./pure/sensors";
 
 export type {
   DragContext,
-  DragPhase,
+  SessionPhase,
   DragSession,
   DragSessionOptions,
-  DragState,
-} from "./session";
-export { createDragSession } from "./session";
+  SessionState,
+} from "./pure/session";
+export { createDragSession } from "./pure/session";
 
 export type {
   DragItem,
@@ -87,7 +142,7 @@ export type {
   SortingInput,
   SortingStrategy,
   SortingTransform,
-} from "./sortable";
+} from "./pure/sortable";
 export {
   applyMultiSort,
   applySort,
@@ -95,9 +150,9 @@ export {
   rectSortingStrategy,
   sortingStrategy,
   verticalSortingStrategy,
-} from "./sortable";
+} from "./pure/sortable";
 
-export type { AutoscrollBindingOptions, DraggedPreview, DraggedPreviewOptions, MeasuredSource } from "./dom";
+export type { AutoscrollBindingOptions, DraggedPreview, DraggedPreviewOptions, MeasuredSource } from "./live/dom-helpers";
 export {
   announceDrag,
   startAutoscroll,
@@ -106,11 +161,11 @@ export {
   measureRects,
   observeLayoutRects,
   observeRects,
-} from "./dom";
+} from "./live/dom-helpers";
 
 // dnd.modifiers: a pure rect transform applied to the proposed position before the
 // session resolves a target, so collision, sortable order and preview all agree.
-export type { Modifier, ModifierFrame, ModifierSensorSet, ModifierState } from "./modifiers";
+export type { Modifier, ModifierFrame, ModifierSensorSet, ModifierState } from "./pure/modifiers";
 export {
   applyModifiers,
   axisLock,
@@ -118,7 +173,7 @@ export {
   restrictToWindow,
   snapToGrid,
   withModifiers,
-} from "./modifiers";
+} from "./pure/modifiers";
 
 // dnd.multi-container: which container a point is in, where the item would land in
 // it, and the board state that results. The session stays container-agnostic.
@@ -133,7 +188,7 @@ export type {
   Container,
   Insertion,
   ItemRect,
-} from "./multi-container";
+} from "./pure/multi-container";
 export {
   applyBoardMove,
   axisOf,
@@ -141,7 +196,7 @@ export {
   createBoardTransferMachine,
   insertionFor,
   moveAcrossContainers,
-} from "./multi-container";
+} from "./pure/multi-container";
 
 
 // dnd.gestures: what a pointer did — tap, long-press, swipe, drag or pinch — from
@@ -153,14 +208,14 @@ export type {
   GestureRecognizer,
   GestureResult,
   SwipeDirection,
-} from "./gestures";
-export { createGestureRecognizer, recognize } from "./gestures";
+} from "./pure/gestures";
+export { createGestureRecognizer, recognize } from "./pure/gestures";
 
 // dnd.reorder: the permutation a one-item move produces, the centre-to-centre
 // offsets that animate it, and the midpoint slot a point drops into. Pure
 // rectangles and indices, so a list can render a move without a drag session.
-export type { ReorderMove, ReorderOffset } from "./reorder";
-export { dropIndexAt, moveWithin, reorder } from "./reorder";
+export type { ReorderMove, ReorderOffset } from "./pure/reorder";
+export { dropIndexAt, moveWithin, reorder } from "./pure/reorder";
 
 // dnd.spatial: arrow keys as "the candidate in that direction", for boards and
 // maps where document order is not the visual order. Directions are physical;
@@ -170,36 +225,12 @@ export type {
   NearestInDirectionOptions,
   SpatialCandidate,
   SpatialMoveOptions,
-} from "./spatial";
-export { nearestInDirection, spatialMove } from "./spatial";
+} from "./pure/spatial";
+export { nearestInDirection, spatialMove } from "./pure/spatial";
 
-
-// dnd.live: the DOM half. A registry of the nodes that exist, one controller per drag
-// (pointer in, modifiers once, collision, order and plan out), and the plan that says how
-// every item moves. The decisions stay in the pure modules above; this is the lifecycle.
-export type {
-  DragController,
-  DragControllerOptions,
-  DragLifecycleEvent,
-  DragSnapshot,
-  DragSpace,
-  DraggableNode,
-  DroppableNode,
-  Plan,
-  PlanEntry,
-  SortableOrientation,
-} from "./live/types";
-export { createDragSpace } from "./live/space";
-export { createDragController } from "./live/controller";
-export { sortablePlan, singlePlan } from "./live/plan";
-export type { SortablePlanInput } from "./live/plan";
-
-// Multi-select: one drag carrying a frozen selection, over the same controller.
-export { createDragSelection } from "./live/multi";
-export type { DragSelection, DragSelectionDrop, DragSelectionOptions } from "./live/multi";
 
 // Two helpers a commit handler and a row's inline style reach for: the array move and
 // the transform string.
-export { arrayMove } from "./reorder";
-export { transformCss } from "./transform";
-export type { CssTransform } from "./transform";
+export { arrayMove } from "./pure/reorder";
+export { transformCss } from "./pure/transform";
+export type { CssTransform } from "./pure/transform";

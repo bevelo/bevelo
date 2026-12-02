@@ -1,0 +1,361 @@
+import { describe, expect, it } from "vite-plus/test";
+import {
+  dragReducer,
+  hitTest,
+  idle,
+  isDragged,
+  noModifiers,
+  operationFor,
+  placeholderOf,
+  resultOf,
+  shiftOf,
+  zoneFlags,
+} from "../src/pure/state";
+import type { DragConfig, DragInput, DragLayout, DragState, Operation } from "../src/pure/state";
+import { ROW, layoutOf, listZone, rowCentre, treeZone } from "./drag-fixtures";
+
+const list = layoutOf(listZone("list", ["A", "B", "C", "D"]));
+const board = layoutOf(listZone("todo", ["A", "B", "C", "D"]), listZone("done", ["X", "Y"], 200));
+const alt = { ...noModifiers, alt: true };
+
+function startOn(
+  layout: DragLayout,
+  primary: string,
+  at: { x: number; y: number },
+  extra: Partial<Extract<DragInput, { type: "start" }>> = {},
+): DragInput {
+  return { type: "start", ids: [primary], primary, input: "pointer", pointer: at, layout, modifiers: noModifiers, ...extra };
+}
+
+const move = (x: number, y: number): DragInput => ({ type: "move", pointer: { x, y } });
+
+function dragging<Op extends Operation>(state: DragState<Op>) {
+  if (state.phase !== "dragging") throw new Error("expected dragging, got " + state.phase);
+  return state;
+}
+
+describe("dragReducer phases", () => {
+  const config: DragConfig<"move"> = { operations: ["move"] };
+  const reduce = dragReducer(config);
+
+  it("lifts onto the source's own placement, which drops as nothing", () => {
+    const state = dragging(reduce(idle, startOn(list, "B", rowCentre(1))));
+    expect(state.source.ids).toEqual(["B"]);
+    expect(state.source.from).toEqual([{ parentId: "list", before: "C" }]);
+    expect(state.target).toMatchObject({ kind: "gap", index: 1, placement: { parentId: "list", before: "C" } });
+    expect(resultOf(state)).toBeNull();
+  });
+
+  it("ignores a start whose primary is in no zone", () => {
+    expect(reduce(idle, startOn(list, "nope", rowCentre(1)))).toBe(idle);
+  });
+
+  it("returns the same reference for every non-start input while idle", () => {
+    const inputs: DragInput[] = [
+      move(1, 1),
+      { type: "layout", layout: list },
+      { type: "modifiers", modifiers: alt },
+      { type: "step", direction: "next" },
+      { type: "drop" },
+      { type: "cancel" },
+      { type: "settled" },
+    ];
+    for (const input of inputs) expect(reduce(idle, input)).toBe(idle);
+  });
+
+  it("drops once: a second drop in dropping is ignored, settled returns to idle", () => {
+    const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
+    const over = reduce(lifted, move(50, 3 * ROW + 15));
+    const dropped = reduce(over, { type: "drop" });
+    expect(dropped).toMatchObject({
+      phase: "dropping",
+      result: { operation: "move", zone: "list", ids: ["B"], to: { parentId: "list", before: null } },
+    });
+    expect(reduce(dropped, { type: "drop" })).toBe(dropped);
+    expect(reduce(dropped, move(0, 0))).toBe(dropped);
+    expect(reduce(dropped, { type: "cancel" })).toBe(dropped);
+    expect(reduce(dropped, { type: "settled" })).toBe(idle);
+  });
+
+  it("cancels (escape) to a null result", () => {
+    const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
+    const over = reduce(lifted, move(50, 3 * ROW + 15));
+    expect(resultOf(over)).not.toBeNull();
+    expect(reduce(over, { type: "cancel" })).toMatchObject({ phase: "dropping", result: null });
+  });
+
+  it("starts again during dropping and ignores start while dragging", () => {
+    const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
+    expect(reduce(lifted, startOn(list, "C", rowCentre(2)))).toBe(lifted);
+    const dropping = reduce(lifted, { type: "cancel" });
+    const again = dragging(reduce(dropping, startOn(list, "C", rowCentre(2))));
+    expect(again.source.primary).toBe("C");
+  });
+
+  it("cancels when a layout no longer holds the primary", () => {
+    const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
+    const gone = reduce(lifted, { type: "layout", layout: layoutOf(listZone("list", ["A", "C", "D"])) });
+    expect(gone).toMatchObject({ phase: "dropping", result: null });
+  });
+
+  it("returns the same reference when a move changes nothing", () => {
+    const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
+    expect(reduce(lifted, move(rowCentre(1).x, rowCentre(1).y))).toBe(lifted);
+    expect(reduce(lifted, { type: "modifiers", modifiers: noModifiers })).toBe(lifted);
+    expect(reduce(lifted, { type: "step", direction: "next" })).toBe(lifted);
+  });
+});
+
+describe("pointer hits", () => {
+  const config: DragConfig<"move"> = { operations: ["move"] };
+  const reduce = dragReducer(config);
+  const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
+
+  it("needs the hysteresis distance past a midpoint before the gap changes", () => {
+    // C spans 40..60 with its midpoint at 50; the default hysteresis is 8 px.
+    const near = dragging(reduce(lifted, move(50, 55)));
+    expect(near.hit?.gap).toBe(1);
+    const past = dragging(reduce(near, move(50, 59)));
+    expect(past.hit?.gap).toBe(2);
+    expect(resultOf(past)).toMatchObject({ to: { parentId: "list", before: "D" }, from: [{ before: "C" }] });
+  });
+
+  it("keeps the previous zone until the preview penetrates the next one", () => {
+    // Columns 4 px apart: todo spans x 0..100, done 104..204.
+    const adjacent = layoutOf(listZone("todo", ["A", "B", "C", "D"]), listZone("done", ["X", "Y"], 104));
+    const lifted = reduce(idle, startOn(adjacent, "B", rowCentre(1)));
+    const edge = dragging(reduce(lifted, move(106, 30)));
+    expect(edge.hit?.zoneId).toBe("todo");
+    const inside = dragging(reduce(edge, move(120, 30)));
+    expect(inside.hit?.zoneId).toBe("done");
+    expect(resultOf(inside)).toMatchObject({ zone: "done", from: [{ parentId: "todo" }] });
+  });
+
+  it("hits nothing outside every zone, so the drop cancels", () => {
+    const away = dragging(reduce(lifted, move(800, 800)));
+    expect(away.hit).toBeNull();
+    expect(away.target).toBeNull();
+    expect(reduce(away, { type: "drop" })).toMatchObject({ result: null });
+  });
+
+  it("hitTest skips carried rows when counting gaps", () => {
+    const hit = hitTest(list, { x: 50, y: 75 }, null, 8, new Set(["B"]));
+    expect(hit).toEqual({ zoneId: "list", gap: 3, item: { key: "D", index: 3, part: "after" } });
+  });
+});
+
+describe("operations and policy", () => {
+  it("operationFor maps platform modifiers to an allowed operation", () => {
+    const ops: Operation[] = ["move", "copy", "link"];
+    expect(operationFor(noModifiers, ops)).toBe("move");
+    expect(operationFor(alt, ops)).toBe("copy");
+    expect(operationFor({ ...noModifiers, alt: true, meta: true }, ops)).toBe("link");
+    expect(operationFor(alt, ["move"])).toBe("move");
+    expect(operationFor(noModifiers, [])).toBeNull();
+  });
+
+  it("Alt toggles copy without moving the pointer", () => {
+    const reduce = dragReducer<"move" | "copy">({ operations: ["move", "copy"] });
+    const over = reduce(reduce(idle, startOn(list, "B", rowCentre(1))), move(50, 3 * ROW + 15));
+    const copying = dragging(reduce(over, { type: "modifiers", modifiers: alt }));
+    expect(copying.operation).toBe("copy");
+    expect(copying.pointer).toBe(dragging(over).pointer);
+    expect(copying.hit).toBe(dragging(over).hit);
+    expect(resultOf(copying)).toMatchObject({ operation: "copy", ids: ["B"], to: { before: null } });
+    const back = dragging(reduce(copying, { type: "modifiers", modifiers: noModifiers }));
+    expect(back.operation).toBe("move");
+  });
+
+  it("a copy onto the source's own placement still drops", () => {
+    const reduce = dragReducer<"move" | "copy">({ operations: ["move", "copy"] });
+    const lifted = reduce(idle, startOn(list, "B", rowCentre(1), { modifiers: alt }));
+    expect(resultOf(lifted)).toMatchObject({ operation: "copy", to: { before: "C" } });
+  });
+
+  it("a policy that returns null rejects the drop", () => {
+    const reduce = dragReducer<"move">({
+      operations: ["move"],
+      policy: ({ gap }) => (gap?.zoneId === "done" ? null : "move"),
+    });
+    const lifted = reduce(idle, startOn(board, "B", rowCentre(1)));
+    const over = dragging(reduce(lifted, move(250, 30)));
+    expect(zoneFlags(over, "done")).toEqual({ over: true, source: false, operation: null });
+    expect(over.target).toBeNull();
+    expect(reduce(over, { type: "drop" })).toMatchObject({ phase: "dropping", result: null });
+  });
+
+  it("drops an operation the config does not allow", () => {
+    const reduce = dragReducer<"move">({ operations: ["move"], policy: () => "copy" as "move" });
+    const state = dragging(reduce(idle, startOn(list, "B", rowCentre(1))));
+    expect(state.operation).toBeNull();
+  });
+
+  it("swap with two ids is null; with one id it targets the item", () => {
+    const config: DragConfig<"move" | "swap"> = { operations: ["move", "swap"], policy: () => "swap" };
+    const reduce = dragReducer(config);
+    const two = dragging(reduce(idle, startOn(list, "A", rowCentre(0), { ids: ["A", "C"] })));
+    expect(two.operation).toBeNull();
+    const one = dragging(reduce(reduce(idle, startOn(list, "A", rowCentre(0))), move(50, 50)));
+    expect(one.target).toMatchObject({ kind: "item", key: "C" });
+    expect(resultOf(one)).toEqual({
+      operation: "swap",
+      zone: "list",
+      ids: ["A"],
+      from: [{ parentId: "list", before: "B" }],
+      with: "C",
+      withFrom: { parentId: "list", before: "D" },
+    });
+    expect(shiftOf(one, "C")).toEqual({ x: 0, y: -2 * ROW });
+    expect(shiftOf(one, "B")).toEqual({ x: 0, y: 0 });
+    expect(placeholderOf(one)).toBeNull();
+  });
+
+  it("link targets the item and shifts nothing", () => {
+    const reduce = dragReducer<"link">({ operations: ["link"] });
+    const over = dragging(reduce(reduce(idle, startOn(list, "A", rowCentre(0))), move(50, 50)));
+    expect(resultOf(over)).toEqual({ operation: "link", zone: "list", ids: ["A"], from: [{ parentId: "list", before: "B" }], onto: "C" });
+    expect(shiftOf(over, "D")).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe("derived preview", () => {
+  const reduce = dragReducer<"move" | "copy">({ operations: ["move", "copy"] });
+  const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
+  const beforeD = dragging(reduce(lifted, move(50, 59)));
+
+  it("a move closes the origin and opens the gap", () => {
+    expect(shiftOf(beforeD, "A")).toEqual({ x: 0, y: 0 });
+    expect(shiftOf(beforeD, "C")).toEqual({ x: 0, y: -ROW });
+    expect(shiftOf(beforeD, "D")).toEqual({ x: 0, y: 0 });
+    expect(shiftOf(beforeD, "B")).toEqual({ x: 0, y: 0 });
+    expect(placeholderOf(beforeD)).toEqual({ zoneId: "list", index: 2, depth: 0, start: 2 * ROW, size: ROW });
+  });
+
+  it("a copy keeps the origin and only opens the gap", () => {
+    const copying = dragging(reduce(beforeD, { type: "modifiers", modifiers: alt }));
+    expect(shiftOf(copying, "C")).toEqual({ x: 0, y: 0 });
+    expect(shiftOf(copying, "D")).toEqual({ x: 0, y: ROW });
+    expect(placeholderOf(copying)?.start).toBe(3 * ROW);
+  });
+
+  it("flags the dragged keys and zones", () => {
+    expect(isDragged(beforeD, "B")).toBe(true);
+    expect(isDragged(beforeD, "C")).toBe(false);
+    expect(zoneFlags(beforeD, "list")).toEqual({ over: true, source: true, operation: "move" });
+    expect(isDragged(idle, "B")).toBe(false);
+    expect(shiftOf(idle, "C")).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe("keyboard", () => {
+  const reduce = dragReducer<"move">({ operations: ["move"] });
+  const lift = (layout: DragLayout, key: string, index: number, left = 0) =>
+    reduce(idle, startOn(layout, key, rowCentre(index, left), { input: "keyboard" }));
+  const step = (direction: Extract<DragInput, { type: "step" }>["direction"]): DragInput => ({ type: "step", direction });
+
+  it("steps over slots and puts the pointer on the target slot", () => {
+    const next = dragging(reduce(lift(list, "B", 1), step("next")));
+    expect(next.target).toMatchObject({ kind: "gap", index: 2, placement: { before: "D" } });
+    expect(next.pointer).toEqual(rowCentre(2));
+    const top = dragging([step("prev"), step("prev"), step("prev")].reduce(reduce, next as DragState<"move">));
+    expect(top.target).toMatchObject({ index: 0, placement: { before: "A" } });
+    expect(reduce(top, step("prev"))).toBe(top);
+    expect(resultOf(top)).toMatchObject({ to: { parentId: "list", before: "A" } });
+  });
+
+  it("ignores pointer moves and steps between zones", () => {
+    const lifted = lift(board, "B", 1);
+    expect(reduce(lifted, move(250, 30))).toBe(lifted);
+    const other = dragging(reduce(lifted, step("zone-next")));
+    expect(other.target).toMatchObject({ zoneId: "done", index: 1, placement: { parentId: "done", before: "Y" } });
+    expect(other.pointer).toEqual(rowCentre(1, 200));
+    expect(reduce(other, step("zone-next"))).toBe(other);
+  });
+
+  it("ignores indent in a list", () => {
+    const lifted = lift(list, "B", 1);
+    expect(reduce(lifted, step("indent"))).toBe(lifted);
+  });
+
+  it("indents and outdents through the tree projection", () => {
+    const tree = layoutOf(treeZone("doc", [["a", 0], ["b", 0], ["c", 0]], { maxDepth: 1 }));
+    const lifted = dragging(lift(tree, "c", 2, 0));
+    expect(lifted.target).toMatchObject({ depth: 0, placement: { parentId: null, before: null } });
+    const indented = dragging(reduce(lifted, step("indent")));
+    expect(indented.target).toMatchObject({ depth: 1, placement: { parentId: "b", before: null } });
+    expect(indented.pointer.x).toBe(lifted.pointer.x + 24);
+    expect(reduce(indented, step("indent"))).toBe(indented);
+    const outdented = dragging(reduce(indented, step("outdent")));
+    expect(outdented.target).toMatchObject({ depth: 0, placement: { parentId: null } });
+  });
+});
+
+describe("selection and subtree carry", () => {
+  const reduce = dragReducer<"move">({ operations: ["move"] });
+
+  it("carries the selection in track order when the primary is in it", () => {
+    const state = dragging(reduce(idle, startOn(list, "B", rowCentre(1), { ids: ["D", "B"] })));
+    expect(state.source.ids).toEqual(["B", "D"]);
+    expect(state.source.from).toEqual([
+      { parentId: "list", before: "C" },
+      { parentId: "list", before: null },
+    ]);
+    const over = dragging(reduce(state, move(50, -5)));
+    expect(resultOf(over)).toMatchObject({ ids: ["B", "D"], to: { before: "A" } });
+    expect(shiftOf(over, "C")).toEqual({ x: 0, y: 0 });
+  });
+
+  it("carries only the primary when it is outside the selection", () => {
+    const state = dragging(reduce(idle, startOn(list, "B", rowCentre(1), { ids: ["C", "D"] })));
+    expect(state.source.ids).toEqual(["B"]);
+  });
+
+  it("a contiguous selection dropped where it is changes nothing", () => {
+    const state = dragging(reduce(idle, startOn(list, "B", rowCentre(1), { ids: ["B", "C"] })));
+    expect(state.source.from).toEqual([
+      { parentId: "list", before: "D" },
+      { parentId: "list", before: "D" },
+    ]);
+    expect(resultOf(state)).toBeNull();
+  });
+
+  it("carries visible descendants and names only selection roots", () => {
+    const outline = treeZone("doc", [
+      ["a", 0],
+      ["b", 1],
+      ["c", 2],
+      ["d", 1],
+      ["e", 0],
+    ]);
+    const state = dragging(reduce(idle, startOn(layoutOf(outline), "b", rowCentre(1, 0, 300), { ids: ["b", "c"] })));
+    expect(state.source.ids).toEqual(["b"]);
+    expect(state.source.carried).toEqual(["b", "c"]);
+    expect(state.source.height).toBe(1);
+    expect(state.source.from).toEqual([{ parentId: "a", before: "d" }]);
+    expect(isDragged(state, "c")).toBe(true);
+    // Rows without the carried subtree: a d e. Past e's midpoint (90 + hysteresis).
+    const nested = dragging(reduce(state, move(150, 99)));
+    expect(nested.hit?.gap).toBe(3);
+    expect(resultOf(nested)).toMatchObject({ to: { parentId: "e", before: null }, depth: 1 });
+    // One indent to the left reaches the root.
+    const over = dragging(reduce(nested, move(150 - 24, 99)));
+    expect(shiftOf(over, "d")).toEqual({ x: 0, y: -2 * ROW });
+    expect(resultOf(over)).toMatchObject({ ids: ["b"], to: { parentId: null, before: null }, depth: 0 });
+  });
+
+  it("projects depth from horizontal travel, mirrored in RTL", () => {
+    const rows = [
+      ["a", 0],
+      ["b", 0],
+      ["c", 0],
+    ] as const;
+    const layout = layoutOf(treeZone("doc", rows));
+    const ltr = dragReducer<"move">({ operations: ["move"] });
+    const lifted = ltr(idle, startOn(layout, "c", rowCentre(2, 0, 300)));
+    expect(dragging(ltr(lifted, move(150 + 30, rowCentre(2).y))).target).toMatchObject({ depth: 1, placement: { parentId: "b" } });
+    const rtl = dragReducer<"move">({ operations: ["move"], rtl: true });
+    const rtlLifted = rtl(idle, startOn(layout, "c", rowCentre(2, 0, 300)));
+    expect(dragging(rtl(rtlLifted, move(150 - 30, rowCentre(2).y))).target).toMatchObject({ depth: 1 });
+    expect(dragging(rtl(rtlLifted, move(150 + 30, rowCentre(2).y))).target).toMatchObject({ depth: 0 });
+  });
+});

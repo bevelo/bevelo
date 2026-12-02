@@ -87,3 +87,20 @@ describe("Progress parts", () => {
     }).not.toThrow();
   });
 });
+
+describe("compound Progress naming", () => {
+  it("is named by its composed label", () => {
+    const host = mount(
+      createElement(
+        Progress,
+        { value: 40 },
+        createElement(ProgressLabel, null, "Uploading"),
+        createElement(ProgressTrack, null),
+      ),
+    );
+    const bar = host.querySelector('[role="progressbar"]') as HTMLElement;
+    const labelId = bar.getAttribute("aria-labelledby");
+    expect(labelId).toBeTruthy();
+    expect(document.getElementById(labelId as string)?.textContent).toBe("Uploading");
+  });
+});
