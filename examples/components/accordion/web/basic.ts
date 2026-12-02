@@ -23,7 +23,7 @@ export function mount(root: HTMLElement) {
       content: ["Messages are answered within one working day."],
     },
   ];
-  accordion.addEventListener("ui-change", (event) => {
+  accordion.addEventListener("bevelo-change", (event) => {
     log(root, "open: " + JSON.stringify((event as CustomEvent).detail));
   });
   root.append(accordion);

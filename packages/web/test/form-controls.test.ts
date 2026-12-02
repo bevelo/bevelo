@@ -1,5 +1,5 @@
 // Interaction tests for the Web Components missing from the matrix ledger:
-// `<ui-input>`, `<ui-textarea>`, and `<ui-separator>`.
+// `<bevelo-input>`, `<bevelo-textarea>`, and `<bevelo-separator>`.
 
 import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -25,11 +25,11 @@ describe("web form and separator controls", () => {
     element.setAttribute("label", "Search");
     element.setAttribute("default-value", "alpha");
     element.setAttribute("clearable", "");
-    element.addEventListener("ui-change", (event) => {
+    element.addEventListener("bevelo-change", (event) => {
       const detail = (event as CustomEvent).detail;
       if (typeof detail === "string") changes.push(detail);
     });
-    element.addEventListener("ui-clear", cleared);
+    element.addEventListener("bevelo-clear", cleared);
     mount(element);
 
     const control = element.querySelector<HTMLInputElement>("input");

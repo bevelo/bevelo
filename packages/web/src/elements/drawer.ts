@@ -1,7 +1,7 @@
-// <ui-drawer> — strict custom element: the dialog family's modal panel sliding
+// <bevelo-drawer> — strict custom element: the dialog family's modal panel sliding
 // from a side, with swipe-to-dismiss. The backdrop and panel portal into the
 // layer root; light-DOM children are the panel content. Open it with
-// `<ui-drawer-trigger>` or the `open` attribute.
+// `<bevelo-drawer-trigger>` or the `open` attribute.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -10,9 +10,9 @@ import { defineStrictElement, portalled } from "../strict/element";
 import { defineOverlayCloseElement, defineOverlayTriggerElement } from "../strict/overlay-parts";
 
 export const UiDrawerElement = defineStrictElement(drawerPrimitive, {
-  tag: "ui-drawer",
+  tag: "bevelo-drawer",
   events: {
-    onOpenChange: "ui-open-change",
+    onOpenChange: "bevelo-open-change",
   },
   compose: ({ part, slot, options }) => {
     const label = typeof options.label === "string" ? options.label : "";
@@ -30,19 +30,19 @@ export const UiDrawerElement = defineStrictElement(drawerPrimitive, {
 });
 
 export const UiDrawerTriggerElement = defineOverlayTriggerElement({
-  tag: "ui-drawer-trigger",
-  targetSelector: "ui-drawer",
+  tag: "bevelo-drawer-trigger",
+  targetSelector: "bevelo-drawer",
 });
 
 export const UiDrawerCloseElement = defineOverlayCloseElement({
-  tag: "ui-drawer-close",
-  targetSelector: "ui-drawer",
+  tag: "bevelo-drawer-close",
+  targetSelector: "bevelo-drawer",
 });
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-drawer": InstanceType<typeof UiDrawerElement>;
-    "ui-drawer-trigger": InstanceType<typeof UiDrawerTriggerElement>;
-    "ui-drawer-close": InstanceType<typeof UiDrawerCloseElement>;
+    "bevelo-drawer": InstanceType<typeof UiDrawerElement>;
+    "bevelo-drawer-trigger": InstanceType<typeof UiDrawerTriggerElement>;
+    "bevelo-drawer-close": InstanceType<typeof UiDrawerCloseElement>;
   }
 }

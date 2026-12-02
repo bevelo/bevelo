@@ -1,4 +1,4 @@
-// <ui-listbox> — strict custom element: an always-visible list of options with
+// <bevelo-listbox> — strict custom element: an always-visible list of options with
 // typeahead, single or multiple selection, and groups. Form-associated: the
 // selected value (or each selected value) is submitted under the host's `name`.
 //
@@ -10,11 +10,11 @@ import { asChildren, defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiListboxElement = defineStrictElement(listboxPrimitive, {
-  tag: "ui-listbox",
+  tag: "bevelo-listbox",
   form: formField("value"),
   bindings: { value: "text", defaultValue: "text" },
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, instance }) => {
     const row = (entry: IndexedOption): Child =>
@@ -35,6 +35,6 @@ export const UiListboxElement = defineStrictElement(listboxPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-listbox": InstanceType<typeof UiListboxElement>;
+    "bevelo-listbox": InstanceType<typeof UiListboxElement>;
   }
 }

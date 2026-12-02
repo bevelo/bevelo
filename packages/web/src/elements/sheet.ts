@@ -1,4 +1,4 @@
-// <ui-sheet> — strict custom element: the dialog family's modal surface plus
+// <bevelo-sheet> — strict custom element: the dialog family's modal surface plus
 // the sheet's own detent gesture. The panel ports into the layer root; the
 // host's authored children land in the body scroll region, inside the content
 // slot, so a pull over them scrolls before the sheet moves.
@@ -17,7 +17,7 @@ function portalled(child: Child): Child {
 }
 
 export const UiSheetElement = defineStrictElement(sheetPrimitive, {
-  tag: "ui-sheet",
+  tag: "bevelo-sheet",
   bindings: {
     open: "boolean",
     defaultOpen: "boolean",
@@ -37,9 +37,9 @@ export const UiSheetElement = defineStrictElement(sheetPrimitive, {
     reducedMotion: "boolean",
   },
   events: {
-    onOpenChange: "ui-open-change",
-    onDetentChange: "ui-detent-change",
-    onDismiss: "ui-dismiss",
+    onOpenChange: "bevelo-open-change",
+    onDetentChange: "bevelo-detent-change",
+    onDismiss: "bevelo-dismiss",
   },
   mapReport: (callback, args) => {
     if (callback !== "onOpenChange") return args;
@@ -72,6 +72,6 @@ export const UiSheetElement = defineStrictElement(sheetPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-sheet": InstanceType<typeof UiSheetElement>;
+    "bevelo-sheet": InstanceType<typeof UiSheetElement>;
   }
 }

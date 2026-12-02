@@ -1,4 +1,4 @@
-// <ui-badge> — strict custom element: the primitive owns the variant and the
+// <bevelo-badge> — strict custom element: the primitive owns the variant and the
 // dot; light-DOM children replace the label text.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -7,7 +7,7 @@ import { badgePrimitive } from "@bevelo/core/primitives/badge";
 import { defineStrictElement } from "../strict/element";
 
 export const UiBadgeElement = defineStrictElement(badgePrimitive, {
-  tag: "ui-badge",
+  tag: "bevelo-badge",
   events: {},
   compose: ({ part, slot, options }) => {
     const label = typeof options.label === "string" ? options.label : "";
@@ -17,6 +17,6 @@ export const UiBadgeElement = defineStrictElement(badgePrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-badge": InstanceType<typeof UiBadgeElement>;
+    "bevelo-badge": InstanceType<typeof UiBadgeElement>;
   }
 }

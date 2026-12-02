@@ -20,7 +20,7 @@ slider.min = 0;
 slider.max = 100;
 slider.step = 5;
 slider.defaultValue = 40;
-slider.addEventListener("ui-change", (event) => {
+slider.addEventListener("bevelo-change", (event) => {
   console.log((event as CustomEvent).detail);
 });
 root.append(slider);

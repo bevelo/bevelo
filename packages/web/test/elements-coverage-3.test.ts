@@ -29,7 +29,7 @@ describe("menu item variants", () => {
     flush();
     (element as unknown as { api: { open(): void } }).api.open();
     flush();
-    const panel = document.querySelector('[data-portal="ui-menu"]');
+    const panel = document.querySelector('[data-portal="bevelo-menu"]');
     expect(panel?.textContent).toContain("Checked");
     expect(panel?.textContent).toContain("Radio");
     expect(panel?.querySelectorAll('[data-part="indicator"]').length).toBeGreaterThan(0);
@@ -47,7 +47,7 @@ describe("menu item variants", () => {
     flush();
     (element as unknown as { api: { open(): void } }).api.open();
     flush();
-    const panel = document.querySelector('[data-portal="ui-menu"]');
+    const panel = document.querySelector('[data-portal="bevelo-menu"]');
     expect(panel?.textContent).toContain("Group name");
     expect(panel?.textContent).toContain("Inside");
     expect(panel?.querySelector("[data-menu-separator]")).not.toBeNull();
@@ -61,7 +61,7 @@ describe("menu item variants", () => {
     flush();
     (element as unknown as { api: { open(): void } }).api.open();
     flush();
-    const panel = document.querySelector('[data-portal="ui-menu"]');
+    const panel = document.querySelector('[data-portal="bevelo-menu"]');
     expect(panel?.textContent).toContain("⌘C");
     expect(panel?.textContent).toContain("ic");
   });
@@ -93,10 +93,10 @@ describe("menu item variants", () => {
     ];
     flush();
     const reports: unknown[] = [];
-    element.addEventListener("ui-open-change", (event) => reports.push((event as CustomEvent).detail));
+    element.addEventListener("bevelo-open-change", (event) => reports.push((event as CustomEvent).detail));
     (element as unknown as { api: { open(): void } }).api.open();
     flush();
-    expect(document.querySelector('[data-portal="ui-menu"]')).not.toBeNull();
+    expect(document.querySelector('[data-portal="bevelo-menu"]')).not.toBeNull();
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     flush();
     expect(reports.length).toBeGreaterThan(0);

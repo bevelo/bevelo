@@ -1,6 +1,6 @@
-// <ui-menubar> — strict custom element: a horizontal bar of menu triggers with
-// roving focus. `ui-menu-open` and `ui-menu-close` report which trigger's menu
-// the host should show; pair each with a <ui-menu> anchored to it.
+// <bevelo-menubar> — strict custom element: a horizontal bar of menu triggers with
+// roving focus. `bevelo-menu-open` and `bevelo-menu-close` report which trigger's menu
+// the host should show; pair each with a <bevelo-menu> anchored to it.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -13,10 +13,10 @@ interface MenubarItem {
 }
 
 export const UiMenubarElement = defineStrictElement(menubarPrimitive, {
-  tag: "ui-menubar",
+  tag: "bevelo-menubar",
   events: {
-    onMenuOpen: "ui-menu-open",
-    onMenuClose: "ui-menu-close",
+    onMenuOpen: "bevelo-menu-open",
+    onMenuClose: "bevelo-menu-close",
   },
   compose: ({ part, options }) => {
     const items = (options.items ?? []) as readonly MenubarItem[];
@@ -26,6 +26,6 @@ export const UiMenubarElement = defineStrictElement(menubarPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-menubar": InstanceType<typeof UiMenubarElement>;
+    "bevelo-menubar": InstanceType<typeof UiMenubarElement>;
   }
 }

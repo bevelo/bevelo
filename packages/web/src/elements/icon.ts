@@ -1,4 +1,4 @@
-// <ui-icon> — custom element for one icon from @bevelo/icons. With `label` it
+// <bevelo-icon> — custom element for one icon from @bevelo/icons. With `label` it
 // is an image with that name; without one it is decorative. Icons are static
 // markup, so the element renders on connect and on every attribute change.
 //
@@ -9,7 +9,7 @@ import type { IconName } from "@bevelo/icons";
 import { toMarkup } from "@bevelo/core";
 import { elementBase, hasElementRegistry, registerElement } from "../runtime/index";
 
-const TAG = "ui-icon";
+const TAG = "bevelo-icon";
 const ATTRIBUTES = ["name", "size", "stroke-width", "label"] as const;
 
 function markupFor(attributes: { name?: string | null; size?: string | null; strokeWidth?: string | null; label?: string | null }): string {
@@ -97,6 +97,6 @@ if (hasElementRegistry()) {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-icon": IconElement;
+    "bevelo-icon": IconElement;
   }
 }

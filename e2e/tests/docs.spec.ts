@@ -136,14 +136,14 @@ test.describe("docs: the reference pages", () => {
     // One row per component: its tag, the props an attribute can express (named
     // in kebab case) and the ones that are property-only. The rows come from the
     // same prop schema a component page's API table uses.
-    const button = page.locator("tr", { hasText: "<ui-button>" }).first();
-    await expect(button).toContainText("ui-button");
-    const dialog = page.locator("tr", { hasText: "<ui-dialog>" }).first();
-    await expect(dialog).toContainText("ui-dialog");
+    const button = page.locator("tr", { hasText: "<bevelo-button>" }).first();
+    await expect(button).toContainText("bevelo-button");
+    const dialog = page.locator("tr", { hasText: "<bevelo-dialog>" }).first();
+    await expect(dialog).toContainText("bevelo-dialog");
     await expect(dialog).toContainText("onOpenChange");
 
     // The markup sample is the adapter's usage, from the page's own source.
-    await expect(page.locator("pre")).toContainText('defineElement(button, { tag: "ui-button" })');
+    await expect(page.locator("pre")).toContainText('defineElement(button, { tag: "bevelo-button" })');
   });
 
   test("changelog: CHANGELOG.md rendered as a page, not a second copy", async ({ page }) => {

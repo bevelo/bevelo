@@ -1,4 +1,4 @@
-// <ui-alert> — strict custom element: the primitive picks the live-region role
+// <bevelo-alert> — strict custom element: the primitive picks the live-region role
 // from the variant and owns dismissal. Light-DOM children are the body; a
 // `slot="leading"` child (or the `leading` property) is the icon.
 //
@@ -9,9 +9,9 @@ import type { Child } from "@bevelo/core";
 import { asChildren, defineStrictElement, hasContent } from "../strict/element";
 
 export const UiAlertElement = defineStrictElement(alertPrimitive, {
-  tag: "ui-alert",
+  tag: "bevelo-alert",
   events: {
-    onDismiss: "ui-dismiss",
+    onDismiss: "bevelo-dismiss",
   },
   slots: { leading: "leading" },
   compose: ({ part, slot, options }) => {
@@ -31,6 +31,6 @@ export const UiAlertElement = defineStrictElement(alertPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-alert": InstanceType<typeof UiAlertElement>;
+    "bevelo-alert": InstanceType<typeof UiAlertElement>;
   }
 }

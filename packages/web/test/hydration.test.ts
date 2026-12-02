@@ -92,28 +92,28 @@ describe("renderElementMarkup", () => {
   it("writes the string-form props as host attributes and the component's markup inside", () => {
     const markup = renderElementMarkup(
       factory,
-      { tag: "ui-fake", bindings: { label: "text", count: "number", on: "boolean" } },
+      { tag: "bevelo-fake", bindings: { label: "text", count: "number", on: "boolean" } },
       { label: 'a "quoted" label', count: 4, on: true },
     );
     // Attributes come out in binding order, and the values are escaped by the
     // core serializer (there is no second escaper here to disagree with it).
     expect(markup).toBe(
-      '<ui-fake label="a &quot;quoted&quot; label" count="4" on><div data-label="a &quot;quoted&quot; label">a "quoted" label</div></ui-fake>',
+      '<bevelo-fake label="a &quot;quoted&quot; label" count="4" on><div data-label="a &quot;quoted&quot; label">a "quoted" label</div></bevelo-fake>',
     );
   });
 
   it("leaves out an absent prop and marks hydration when asked", () => {
-    const markup = renderElementMarkup(factory, { tag: "ui-fake", bindings: { label: "text" } }, {});
+    const markup = renderElementMarkup(factory, { tag: "bevelo-fake", bindings: { label: "text" } }, {});
     // An empty attribute value is written as the bare name, as the DOM renderer
     // does: `data-label` and `data-label=""` are the same attribute.
-    expect(markup).toBe("<ui-fake><div data-label></div></ui-fake>");
+    expect(markup).toBe("<bevelo-fake><div data-label></div></bevelo-fake>");
 
     const hydrating = renderElementMarkup(
       factory,
-      { tag: "ui-fake", bindings: { label: "text" }, hydrate: true },
+      { tag: "bevelo-fake", bindings: { label: "text" }, hydrate: true },
       { label: "x" },
     );
-    expect(hydrating.startsWith('<ui-fake label="x" hydrate>')).toBe(true);
+    expect(hydrating.startsWith('<bevelo-fake label="x" hydrate>')).toBe(true);
   });
 
   it("refuses a factory that cannot describe itself", () => {

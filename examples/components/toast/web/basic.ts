@@ -2,7 +2,7 @@ import "@bevelo/web/elements/toast";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
-  const toast = document.createElement("ui-toast");
+  const toast = document.createElement("bevelo-toast");
   toast.messages = [
     {
       id: "saved",
@@ -22,7 +22,7 @@ export function mount(root: HTMLElement) {
     ];
     next += 1;
   });
-  toast.addEventListener("ui-dismiss", (event) => {
+  toast.addEventListener("bevelo-dismiss", (event) => {
     const id = event.detail;
     toast.messages = (toast.messages ?? []).filter((message) => message.id !== id);
     log(root, "dismissed " + id);

@@ -1,4 +1,4 @@
-// <ui-scroll-area> — strict custom element: a scrolling viewport with custom
+// <bevelo-scroll-area> — strict custom element: a scrolling viewport with custom
 // horizontal and vertical scrollbars. Light-DOM children are the content.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -7,9 +7,9 @@ import { scrollAreaPrimitive } from "@bevelo/core/primitives/scroll-area";
 import { defineStrictElement } from "../strict/element";
 
 export const UiScrollAreaElement = defineStrictElement(scrollAreaPrimitive, {
-  tag: "ui-scroll-area",
+  tag: "bevelo-scroll-area",
   events: {
-    onScroll: "ui-scroll",
+    onScroll: "bevelo-scroll",
   },
   compose: ({ part, slot }) => [
     part("root", [
@@ -23,6 +23,6 @@ export const UiScrollAreaElement = defineStrictElement(scrollAreaPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-scroll-area": InstanceType<typeof UiScrollAreaElement>;
+    "bevelo-scroll-area": InstanceType<typeof UiScrollAreaElement>;
   }
 }

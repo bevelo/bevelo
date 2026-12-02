@@ -60,44 +60,44 @@ describe("form association", () => {
       .sort();
     expect(associated).toEqual(
       expect.arrayContaining([
-        "ui-checkbox",
-        "ui-checkbox-group",
-        "ui-color-picker",
-        "ui-date-input",
-        "ui-file-input",
-        "ui-input",
-        "ui-native-select",
-        "ui-number-input",
-        "ui-otp-input",
-        "ui-password-input",
-        "ui-radio",
-        "ui-select",
-        "ui-slider",
-        "ui-switch",
-        "ui-textarea",
-        "ui-time-input",
-        "ui-token-input",
+        "bevelo-checkbox",
+        "bevelo-checkbox-group",
+        "bevelo-color-picker",
+        "bevelo-date-input",
+        "bevelo-file-input",
+        "bevelo-input",
+        "bevelo-native-select",
+        "bevelo-number-input",
+        "bevelo-otp-input",
+        "bevelo-password-input",
+        "bevelo-radio",
+        "bevelo-select",
+        "bevelo-slider",
+        "bevelo-switch",
+        "bevelo-textarea",
+        "bevelo-time-input",
+        "bevelo-token-input",
       ]),
     );
   });
 
   it("submits the value under the host name and keeps the name off inner controls", () => {
-    const input = mount('<ui-input name="email" default-value="a@example.com"></ui-input>');
+    const input = mount('<bevelo-input name="email" default-value="a@example.com"></bevelo-input>');
     expect(submitted(input)).toBe("a@example.com");
     expect(input.querySelector("input")?.hasAttribute("name")).toBe(false);
   });
 
   it("submits a checked checkbox's value and nothing when unchecked", () => {
-    const checkbox = mount('<ui-checkbox name="terms" value="yes" default-checked></ui-checkbox>');
+    const checkbox = mount('<bevelo-checkbox name="terms" value="yes" default-checked></bevelo-checkbox>');
     expect(submitted(checkbox)).toBe("yes");
     checkbox.setAttribute("checked", "");
     checkbox.removeAttribute("checked");
-    const unchecked = mount('<ui-checkbox name="news"></ui-checkbox>');
+    const unchecked = mount('<bevelo-checkbox name="news"></bevelo-checkbox>');
     expect(submitted(unchecked)).toBeNull();
   });
 
   it("submits one entry per item for list values", () => {
-    const group = document.createElement("ui-checkbox-group");
+    const group = document.createElement("bevelo-checkbox-group");
     group.setAttribute("name", "fruit");
     group.items = [
       { id: "apple", label: "Apple" },
@@ -110,11 +110,11 @@ describe("form association", () => {
   });
 
   it("submits dates, times and numbers in their form encodings", () => {
-    const date = document.createElement("ui-date-input");
+    const date = document.createElement("bevelo-date-input");
     date.defaultValue = { year: 2026, month: 3, day: 4 };
-    const time = document.createElement("ui-time-input");
+    const time = document.createElement("bevelo-time-input");
     time.defaultValue = { hour: 9, minute: 5 };
-    const number = mount('<ui-number-input name="qty" default-value="3"></ui-number-input>');
+    const number = mount('<bevelo-number-input name="qty" default-value="3"></bevelo-number-input>');
     document.body.append(date, time);
     flush();
     expect(submitted(date)).toBe("2026-03-04");
@@ -123,7 +123,7 @@ describe("form association", () => {
   });
 
   it("restores the defaults on form reset", () => {
-    const input = mount('<ui-input name="q" default-value="start"></ui-input>');
+    const input = mount('<bevelo-input name="q" default-value="start"></bevelo-input>');
     const control = input.querySelector("input") as HTMLInputElement;
     control.value = "typed";
     control.dispatchEvent(new Event("input", { bubbles: true }));
@@ -136,7 +136,7 @@ describe("form association", () => {
   });
 
   it("disables the control when a fieldset disables the form control", () => {
-    const input = mount('<ui-input name="q"></ui-input>');
+    const input = mount('<bevelo-input name="q"></bevelo-input>');
     (input as unknown as { formDisabledCallback(disabled: boolean): void }).formDisabledCallback(true);
     flush();
     expect(input.querySelector("input")?.disabled).toBe(true);
@@ -146,14 +146,14 @@ describe("form association", () => {
   });
 
   it("reports valueMissing for a required empty value and customError for invalid", () => {
-    const group = document.createElement("ui-select");
+    const group = document.createElement("bevelo-select");
     group.setAttribute("required", "");
     group.options = [{ value: "a", label: "A" }];
     document.body.append(group);
     flush();
     expect(validityOf(group)?.validity).toEqual({ valueMissing: true });
 
-    const invalid = mount('<ui-switch name="x" invalid></ui-switch>');
+    const invalid = mount('<bevelo-switch name="x" invalid></bevelo-switch>');
     expect(validityOf(invalid)?.validity).toEqual({ customError: true });
   });
 });

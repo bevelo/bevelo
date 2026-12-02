@@ -1,4 +1,4 @@
-// <ui-loader> — strict custom element: the primitive owns the show delay and
+// <bevelo-loader> — strict custom element: the primitive owns the show delay and
 // the minimum visible duration; the element renders the spinner and the label
 // inside the status region.
 //
@@ -8,9 +8,9 @@ import { loaderPrimitive } from "@bevelo/core/primitives/loader";
 import { defineStrictElement } from "../strict/element";
 
 export const UiLoaderElement = defineStrictElement(loaderPrimitive, {
-  tag: "ui-loader",
+  tag: "bevelo-loader",
   events: {
-    onVisibleChange: "ui-visible-change",
+    onVisibleChange: "bevelo-visible-change",
   },
   compose: ({ part, options }) => {
     const label = typeof options.label === "string" ? options.label : "";
@@ -20,6 +20,6 @@ export const UiLoaderElement = defineStrictElement(loaderPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-loader": InstanceType<typeof UiLoaderElement>;
+    "bevelo-loader": InstanceType<typeof UiLoaderElement>;
   }
 }

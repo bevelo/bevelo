@@ -1,7 +1,7 @@
-// <ui-sortable> — strict custom element: a reorderable list driven by pointer
+// <bevelo-sortable> — strict custom element: a reorderable list driven by pointer
 // and keyboard, with screen-reader instructions and announcements. `items` is
 // the id order; each light-DOM child element is the content of the item at its
-// position (an item without one shows its id). `ui-sort-change` reports the
+// position (an item without one shows its id). `bevelo-sort-change` reports the
 // new order.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -10,10 +10,10 @@ import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict
 import { defineStrictElement } from "../strict/element";
 
 export const UiSortableElement = defineStrictElement(sortableStrictPrimitive, {
-  tag: "ui-sortable",
+  tag: "bevelo-sortable",
   events: {
-    onSortChange: "ui-sort-change",
-    onSelectionChange: "ui-selection-change",
+    onSortChange: "bevelo-sort-change",
+    onSelectionChange: "bevelo-selection-change",
   },
   compose: ({ part, slot, options }) => {
     const ids = (options.items ?? []) as readonly string[];
@@ -28,6 +28,6 @@ export const UiSortableElement = defineStrictElement(sortableStrictPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-sortable": InstanceType<typeof UiSortableElement>;
+    "bevelo-sortable": InstanceType<typeof UiSortableElement>;
   }
 }

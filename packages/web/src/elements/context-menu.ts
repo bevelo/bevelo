@@ -1,8 +1,8 @@
-// <ui-context-menu> — strict custom element: a right click (or the
+// <bevelo-context-menu> — strict custom element: a right click (or the
 // context-menu key) on the light-DOM children opens a menu at the pointer,
 // where the primitive places a zero-size anchor. The menu itself is a
-// nested <ui-menu> the element drives with `items`, and its `ui-select` and
-// `ui-open-change` are reported from this element.
+// nested <bevelo-menu> the element drives with `items`, and its `bevelo-select` and
+// `bevelo-open-change` are reported from this element.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -18,17 +18,17 @@ interface MenuHost extends HTMLElement {
 const detachers = new WeakMap<HTMLElement, () => void>();
 
 export const UiContextMenuElement = defineStrictElement(contextMenuPrimitive, {
-  tag: "ui-context-menu",
+  tag: "bevelo-context-menu",
   events: {
-    onOpenChange: "ui-open-change",
-    onSelect: "ui-select",
+    onOpenChange: "bevelo-open-change",
+    onSelect: "bevelo-select",
   },
   compose: ({ part, slot }) => [
-    part("root", [...slot, part("anchor"), part("host"), { tag: "ui-menu", key: "menu", attrs: {}, children: [] }]),
+    part("root", [...slot, part("anchor"), part("host"), { tag: "bevelo-menu", key: "menu", attrs: {}, children: [] }]),
   ],
   afterRender: (host, instance) => {
     const api = instance.api as PrimitiveContextMenuApi;
-    const menu = host.querySelector<MenuHost>("ui-menu");
+    const menu = host.querySelector<MenuHost>("bevelo-menu");
     if (menu === null) return;
     if (!detachers.has(host)) {
       detachers.set(
@@ -75,6 +75,6 @@ export const UiContextMenuElement = defineStrictElement(contextMenuPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-context-menu": InstanceType<typeof UiContextMenuElement>;
+    "bevelo-context-menu": InstanceType<typeof UiContextMenuElement>;
   }
 }

@@ -1,4 +1,4 @@
-// `<ui-preferences>`: attributes follow the preference list on the element or
+// `<bevelo-preferences>`: attributes follow the preference list on the element or
 // the document, and disconnecting stops the subscription.
 
 import { afterEach, describe, expect, it } from "vite-plus/test";
@@ -25,7 +25,7 @@ describe("UiPreferencesElement", () => {
   it("writes local and global preference attributes and follows updates", () => {
     const local = preference();
     const global = preference(true);
-    const element = document.createElement("ui-preferences") as HTMLElement & {
+    const element = document.createElement("bevelo-preferences") as HTMLElement & {
       preferences: readonly unknown[];
     };
     element.preferences = [local, global];
@@ -49,7 +49,7 @@ describe("UiPreferencesElement", () => {
       encode: (value) => value === "system" ? null : value,
       area: memoryStorage(),
     });
-    const element = document.createElement("ui-preferences") as HTMLElement & {
+    const element = document.createElement("bevelo-preferences") as HTMLElement & {
       preferences: readonly typeof local[];
     };
     document.body.append(element);
@@ -65,7 +65,7 @@ describe("UiPreferencesElement", () => {
 
   it("stops writing after disconnect and starts again with current values on reconnect", () => {
     const local = preference();
-    const element = document.createElement("ui-preferences") as HTMLElement & {
+    const element = document.createElement("bevelo-preferences") as HTMLElement & {
       preferences: readonly unknown[];
     };
     element.preferences = [local];

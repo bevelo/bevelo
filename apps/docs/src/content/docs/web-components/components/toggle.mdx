@@ -12,11 +12,11 @@ Toggle is a button that stays pressed, for a formatting or view mode that applie
 `label` is the visible text and accessible name; `icon` adds decorative content before it. `defaultPressed` seeds an uncontrolled toggle, `pressed` makes it controlled, and `onPressedChange` reports each press. `ariaLabel` or `labelledBy` names an icon-only toggle.
 
 ```html
-<ui-toggle label="Bold" default-pressed></ui-toggle>
+<bevelo-toggle label="Bold" default-pressed></bevelo-toggle>
 ```
 
 ```ts
-toggle.addEventListener("ui-change", (event) => {
+toggle.addEventListener("bevelo-change", (event) => {
   console.log((event as CustomEvent).detail);
 });
 ```

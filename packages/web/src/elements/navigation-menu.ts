@@ -1,4 +1,4 @@
-// <ui-navigation-menu> — strict custom element: a list of triggers, a moving
+// <bevelo-navigation-menu> — strict custom element: a list of triggers, a moving
 // indicator, and a viewport that shows the open item's content. Each item's
 // `content` is a description list; hover intent and keyboard opening are the
 // primitive's.
@@ -10,9 +10,9 @@ import type { NavigationMenuItem } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
 
 export const UiNavigationMenuElement = defineStrictElement(navigationMenuPrimitive, {
-  tag: "ui-navigation-menu",
+  tag: "bevelo-navigation-menu",
   events: {
-    onOpenChange: "ui-open-change",
+    onOpenChange: "bevelo-open-change",
   },
   compose: ({ part, instance, options }) => {
     const items = (options.items ?? []) as readonly NavigationMenuItem[];
@@ -29,6 +29,6 @@ export const UiNavigationMenuElement = defineStrictElement(navigationMenuPrimiti
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-navigation-menu": InstanceType<typeof UiNavigationMenuElement>;
+    "bevelo-navigation-menu": InstanceType<typeof UiNavigationMenuElement>;
   }
 }

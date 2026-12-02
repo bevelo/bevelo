@@ -2,7 +2,7 @@ import "@bevelo/web/elements/steps";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
-  const steps = document.createElement("ui-steps");
+  const steps = document.createElement("bevelo-steps");
   steps.setAttribute("interactive", "");
   steps.label = "Checkout";
   steps.items = [
@@ -11,7 +11,7 @@ export function mount(root: HTMLElement) {
     { id: "payment", label: "Payment" },
   ];
   steps.current = "shipping";
-  steps.addEventListener("ui-select", (event) => {
+  steps.addEventListener("bevelo-select", (event) => {
     steps.current = event.detail;
     log(root, "step " + event.detail);
   });

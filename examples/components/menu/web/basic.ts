@@ -24,7 +24,7 @@ export function mount(root: HTMLElement) {
     { id: "delete", label: "Delete", disabled: true },
   ];
   trigger.addEventListener("click", () => menu.api.toggle());
-  menu.addEventListener("ui-select", (event) => {
+  menu.addEventListener("bevelo-select", (event) => {
     log(root, "chose " + ((event as CustomEvent).detail as string));
   });
   root.append(trigger, menu);

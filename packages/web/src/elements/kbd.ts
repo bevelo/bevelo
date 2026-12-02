@@ -1,4 +1,4 @@
-// <ui-kbd> — strict custom element: a key or a chord. Light-DOM children
+// <bevelo-kbd> — strict custom element: a key or a chord. Light-DOM children
 // replace the generated keys; otherwise `keys` renders one key part per entry
 // joined by the separator, or the label when there are none.
 //
@@ -9,7 +9,7 @@ import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 export const UiKbdElement = defineStrictElement(kbdPrimitive, {
-  tag: "ui-kbd",
+  tag: "bevelo-kbd",
   events: {},
   compose: ({ part, slot, instance }) => {
     if (slot.length > 0) return [part("root", slot)];
@@ -27,6 +27,6 @@ export const UiKbdElement = defineStrictElement(kbdPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-kbd": InstanceType<typeof UiKbdElement>;
+    "bevelo-kbd": InstanceType<typeof UiKbdElement>;
   }
 }

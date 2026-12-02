@@ -2,7 +2,7 @@ import "@bevelo/web/elements/checkbox-group";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
-  const group = document.createElement("ui-checkbox-group");
+  const group = document.createElement("bevelo-checkbox-group");
   group.label = "Notifications";
   group.setAttribute("name", "notify");
   group.items = [
@@ -11,6 +11,6 @@ export function mount(root: HTMLElement) {
     { id: "push", label: "Push" },
   ];
   group.defaultValue = ["email"];
-  group.addEventListener("ui-change", (event) => log(root, "checked: " + event.detail.join(", ")));
+  group.addEventListener("bevelo-change", (event) => log(root, "checked: " + event.detail.join(", ")));
   root.append(group);
 }

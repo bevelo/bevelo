@@ -1,4 +1,4 @@
-// <ui-tooltip> — strict custom element: anchored panel, hover capability,
+// <bevelo-tooltip> — strict custom element: anchored panel, hover capability,
 // content slot keeps state across open/close.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -16,7 +16,7 @@ function portalled(child: Child): Child {
 }
 
 export const UiTooltipElement = defineStrictElement(tooltipPrimitive, {
-  tag: "ui-tooltip",
+  tag: "bevelo-tooltip",
   bindings: {
     label: "text",
     open: "boolean",
@@ -27,7 +27,7 @@ export const UiTooltipElement = defineStrictElement(tooltipPrimitive, {
     id: "text",
   },
   events: {
-    onOpenChange: "ui-open-change",
+    onOpenChange: "bevelo-open-change",
   },
   extraOptions: {
     canHover: hoverCapability,
@@ -44,6 +44,6 @@ export const UiTooltipElement = defineStrictElement(tooltipPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-tooltip": InstanceType<typeof UiTooltipElement>;
+    "bevelo-tooltip": InstanceType<typeof UiTooltipElement>;
   }
 }

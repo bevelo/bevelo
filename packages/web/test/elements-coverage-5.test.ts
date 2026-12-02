@@ -56,7 +56,7 @@ describe("select deep interactions", () => {
     (element as unknown as { api?: { open?(): void } }).api?.open?.();
     (element.querySelector("[data-part='button']") as HTMLElement)?.click();
     flush();
-    const portal = document.querySelector('[data-portal="ui-select"]');
+    const portal = document.querySelector('[data-portal="bevelo-select"]');
     expect((portal?.textContent ?? "") + element.textContent).toBeTypeOf("string");
   });
 
@@ -136,7 +136,7 @@ describe("menu deep interactions", () => {
     flush();
     (element as unknown as { api: { open(): void } }).api.open();
     flush();
-    const panel = document.querySelector('[data-portal="ui-menu"]');
+    const panel = document.querySelector('[data-portal="bevelo-menu"]');
     panel?.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
     flush();
     document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
@@ -151,7 +151,7 @@ describe("menu deep interactions", () => {
       { id: "one", kind: "item", label: "One" },
       { id: "two", kind: "item", label: "Two" },
     ];
-    element.addEventListener("ui-select", (event) => activated.push((event as CustomEvent).detail?.id ?? "?"));
+    element.addEventListener("bevelo-select", (event) => activated.push((event as CustomEvent).detail?.id ?? "?"));
     flush();
     (element as unknown as { api: { open(): void } }).api.open();
     flush();

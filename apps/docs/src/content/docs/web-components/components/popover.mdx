@@ -20,7 +20,7 @@ popover.label = "Delivery details";
 popover.anchor = () => trigger;
 popover.innerHTML = "<p>Dispatched on Tuesday.</p>";
 trigger.addEventListener("click", () => popover.api.toggle());
-popover.addEventListener("ui-open-change", (event) => {
+popover.addEventListener("bevelo-open-change", (event) => {
   console.log((event as CustomEvent).detail);
 });
 ```

@@ -19,7 +19,7 @@ accordion.items = [
   { value: "shipping", label: "Shipping", content: ["Orders leave within two working days."] },
   { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
 ];
-accordion.addEventListener("ui-change", (event) => {
+accordion.addEventListener("bevelo-change", (event) => {
   console.log((event as CustomEvent).detail);
 });
 root.append(accordion);
@@ -48,7 +48,7 @@ The accordion generates its own ids from a counter, or uses `id` as a prefix —
 
 ```ts
 accordion.value = ["shipping"];
-accordion.addEventListener("ui-change", (event) => {
+accordion.addEventListener("bevelo-change", (event) => {
   accordion.value = (event as CustomEvent).detail as string[];
 });
 ```

@@ -18,7 +18,7 @@ const dialog = new UiDialogElement();
 dialog.label = "Settings";
 dialog.description = "These changes apply to this document only.";
 dialog.innerHTML = "<p>Theme, notifications and storage live here.</p>";
-dialog.addEventListener("ui-open-change", (event) => {
+dialog.addEventListener("bevelo-open-change", (event) => {
   const [next, reason] = (event as CustomEvent).detail as [boolean, string];
   console.log(next, reason);
 });

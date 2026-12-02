@@ -336,7 +336,7 @@ export type StrictElementOf<Factory, Events extends Record<string, string>, Owne
     ? StrictElementInstance<Api, StrictEventMap<Options, Events>> & StrictElementProps<Options, Owned>
     : StrictElementInstance;
 
-/** The typed event map of an element class: `StrictElementEvents<typeof UiSelectElement>["ui-change"]`. */
+/** The typed event map of an element class: `StrictElementEvents<typeof UiSelectElement>["bevelo-change"]`. */
 export type StrictElementEvents<Constructor> = Constructor extends { new (): infer Instance }
   ? Instance extends StrictElementInstance<unknown, infer EventMap> ? EventMap : never
   : never;

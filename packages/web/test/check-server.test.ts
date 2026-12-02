@@ -14,14 +14,14 @@ afterEach(() => {
 });
 
 describe("checkServer on strict elements", () => {
-  it("ui-button server-renders its parts and hydrates", () => {
+  it("bevelo-button server-renders its parts and hydrates", () => {
     const report = checkServer(UiButtonElement, { label: "Save" });
     expect(report.markup).toContain("Save");
     expect(report.parts.length).toBeGreaterThan(0);
     expect(report.adopted).toBe(true);
   });
 
-  it("ui-switch hydrates with state-carrying attributes", () => {
+  it("bevelo-switch hydrates with state-carrying attributes", () => {
     const report = checkServer(UiSwitchElement, { checked: true, label: "Airplane" }, {
       verify: (host) => {
         expect(host.querySelector("[role='switch'], button")).not.toBeNull();
@@ -30,7 +30,7 @@ describe("checkServer on strict elements", () => {
     expect(report.markup).toContain("checked");
   });
 
-  it("ui-accordion server-renders data-driven items", () => {
+  it("bevelo-accordion server-renders data-driven items", () => {
     const report = checkServer(UiAccordionElement, {
       items: [
         { value: "a", label: "Section A", content: ["Content A"] },

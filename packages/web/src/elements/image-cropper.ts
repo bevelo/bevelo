@@ -1,6 +1,6 @@
-// <ui-image-cropper> — strict custom element: the image in a viewport with a
+// <bevelo-image-cropper> — strict custom element: the image in a viewport with a
 // crop box (grid and resize handles), zoom controls and an optional preview.
-// The primitive owns pan, zoom and the crop rectangle; `ui-change` reports it.
+// The primitive owns pan, zoom and the crop rectangle; `bevelo-change` reports it.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -8,9 +8,9 @@ import { IMAGE_CROPPER_HANDLE_COUNT, imageCropperPrimitive } from "@bevelo/core/
 import { defineStrictElement } from "../strict/element";
 
 export const UiImageCropperElement = defineStrictElement(imageCropperPrimitive, {
-  tag: "ui-image-cropper",
+  tag: "bevelo-image-cropper",
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part }) => {
     const handles = Array.from({ length: IMAGE_CROPPER_HANDLE_COUNT }, (_, index) => part("handle", [], { key: `grip:${index}` }, { index }));
@@ -26,6 +26,6 @@ export const UiImageCropperElement = defineStrictElement(imageCropperPrimitive, 
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-image-cropper": InstanceType<typeof UiImageCropperElement>;
+    "bevelo-image-cropper": InstanceType<typeof UiImageCropperElement>;
   }
 }

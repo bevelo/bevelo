@@ -89,7 +89,7 @@ test.describe("docs-app: the other frameworks' pages", () => {
     { section: "vue", label: "Vue", marker: "data-v-app" },
     { section: "svelte", label: "Svelte" },
     { section: "solid", label: "Solid" },
-    { section: "web-components", label: "Web Components", marker: "ui-button" },
+    { section: "web-components", label: "Web Components", marker: "bevelo-button" },
   ] as const;
 
   for (const { section, label, marker } of frameworks) {
@@ -105,15 +105,15 @@ test.describe("docs-app: the other frameworks' pages", () => {
       if (marker !== undefined && marker.startsWith("data-")) {
         await expect(host).toHaveAttribute(marker, /.*/);
       }
-      if (marker === "ui-button") {
-        await expect(host.locator("ui-button").first()).toBeVisible();
+      if (marker === "bevelo-button") {
+        await expect(host.locator("bevelo-button").first()).toBeVisible();
       }
 
       // The example is live, not a snapshot: the press reaches the example's
       // own log line.
       const log = figure.locator("[data-log]");
       await expect(log).toHaveText("nothing pressed yet");
-      await host.locator("button, ui-button").first().click();
+      await host.locator("button, bevelo-button").first().click();
       await expect(log).toHaveText("pressed via mouse", { timeout: 10_000 });
     });
   }

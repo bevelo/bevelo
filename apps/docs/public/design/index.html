@@ -39,7 +39,7 @@
         </a>
       </div>
       <div class="ds-controls">
-        <ui-toggle id="ds-scheme"><button>Dark</button></ui-toggle>
+        <bevelo-toggle id="ds-scheme"><button>Dark</button></bevelo-toggle>
         <script>
           if (matchMedia("(prefers-color-scheme: dark)").matches) {
             document.getElementById("ds-scheme").setAttribute("default-pressed", "")
@@ -472,34 +472,34 @@
           <div class="ds-example" data-caption="Input, number input, select, toggle and button on one row.">
             <template>
               <div class="ds-row">
-                <ui-input><input placeholder="Search…" aria-label="Search" style="width: 10rem" /></ui-input>
-                <ui-number-input default-value="2" min="1" aria-label="Count">
-                  <ui-number-input-group>
-                    <ui-number-input-decrement
+                <bevelo-input><input placeholder="Search…" aria-label="Search" style="width: 10rem" /></bevelo-input>
+                <bevelo-number-input default-value="2" min="1" aria-label="Count">
+                  <bevelo-number-input-group>
+                    <bevelo-number-input-decrement
                       ><button aria-label="Decrease"></button
-                    ></ui-number-input-decrement>
-                    <ui-number-input-control><input aria-label="Count" /></ui-number-input-control>
-                    <ui-number-input-increment
+                    ></bevelo-number-input-decrement>
+                    <bevelo-number-input-control><input aria-label="Count" /></bevelo-number-input-control>
+                    <bevelo-number-input-increment
                       ><button aria-label="Increase"></button
-                    ></ui-number-input-increment>
-                  </ui-number-input-group>
-                </ui-number-input>
-                <ui-select default-value="week" aria-label="Range">
-                  <ui-select-trigger
+                    ></bevelo-number-input-increment>
+                  </bevelo-number-input-group>
+                </bevelo-number-input>
+                <bevelo-select default-value="week" aria-label="Range">
+                  <bevelo-select-trigger
                     ><button aria-label="Range" style="min-width: 7rem">
-                      <ui-select-value></ui-select-value></button
-                  ></ui-select-trigger>
-                  <ui-select-content>
-                    <ui-select-item value="day"
-                      >Day<ui-select-item-indicator></ui-select-item-indicator
-                    ></ui-select-item>
-                    <ui-select-item value="week"
-                      >Week<ui-select-item-indicator></ui-select-item-indicator
-                    ></ui-select-item>
-                  </ui-select-content>
-                </ui-select>
-                <ui-toggle><button>Live</button></ui-toggle>
-                <ui-button><button data-variant="solid">Apply</button></ui-button>
+                      <bevelo-select-value></bevelo-select-value></button
+                  ></bevelo-select-trigger>
+                  <bevelo-select-content>
+                    <bevelo-select-item value="day"
+                      >Day<bevelo-select-item-indicator></bevelo-select-item-indicator
+                    ></bevelo-select-item>
+                    <bevelo-select-item value="week"
+                      >Week<bevelo-select-item-indicator></bevelo-select-item-indicator
+                    ></bevelo-select-item>
+                  </bevelo-select-content>
+                </bevelo-select>
+                <bevelo-toggle><button>Live</button></bevelo-toggle>
+                <bevelo-button><button data-variant="solid">Apply</button></bevelo-button>
               </div>
             </template>
           </div>
@@ -631,37 +631,37 @@
           <p>Stacked sections that open one at a time, divided by lines. The chevron flips when open.</p>
           <div class="ds-example">
             <template>
-              <ui-accordion default-value="shipping" style="width: 28rem; max-width: 100%">
-                <ui-accordion-item value="shipping">
-                  <ui-accordion-header
+              <bevelo-accordion default-value="shipping" style="width: 28rem; max-width: 100%">
+                <bevelo-accordion-item value="shipping">
+                  <bevelo-accordion-header
                     ><h3>
-                      <ui-accordion-trigger><button type="button">Shipping</button></ui-accordion-trigger>
-                    </h3></ui-accordion-header
+                      <bevelo-accordion-trigger><button type="button">Shipping</button></bevelo-accordion-trigger>
+                    </h3></bevelo-accordion-header
                   >
-                  <ui-accordion-panel
+                  <bevelo-accordion-panel
                     >Orders ship within two business days. You get a tracking link by
-                    email.</ui-accordion-panel
+                    email.</bevelo-accordion-panel
                   >
-                </ui-accordion-item>
-                <ui-accordion-item value="returns">
-                  <ui-accordion-header
+                </bevelo-accordion-item>
+                <bevelo-accordion-item value="returns">
+                  <bevelo-accordion-header
                     ><h3>
-                      <ui-accordion-trigger><button type="button">Returns</button></ui-accordion-trigger>
-                    </h3></ui-accordion-header
+                      <bevelo-accordion-trigger><button type="button">Returns</button></bevelo-accordion-trigger>
+                    </h3></bevelo-accordion-header
                   >
-                  <ui-accordion-panel hidden
-                    >Return anything within 30 days for a full refund.</ui-accordion-panel
+                  <bevelo-accordion-panel hidden
+                    >Return anything within 30 days for a full refund.</bevelo-accordion-panel
                   >
-                </ui-accordion-item>
-                <ui-accordion-item value="warranty">
-                  <ui-accordion-header
+                </bevelo-accordion-item>
+                <bevelo-accordion-item value="warranty">
+                  <bevelo-accordion-header
                     ><h3>
-                      <ui-accordion-trigger><button type="button">Warranty</button></ui-accordion-trigger>
-                    </h3></ui-accordion-header
+                      <bevelo-accordion-trigger><button type="button">Warranty</button></bevelo-accordion-trigger>
+                    </h3></bevelo-accordion-header
                   >
-                  <ui-accordion-panel hidden>Every product has a two year warranty.</ui-accordion-panel>
-                </ui-accordion-item>
-              </ui-accordion>
+                  <bevelo-accordion-panel hidden>Every product has a two year warranty.</bevelo-accordion-panel>
+                </bevelo-accordion-item>
+              </bevelo-accordion>
             </template>
           </div>
           <ul class="ds-parts">
@@ -680,25 +680,25 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-alert-dialog>
-                <ui-alert-dialog-trigger
-                  ><button data-variant="destructive">Delete project</button></ui-alert-dialog-trigger
+              <bevelo-alert-dialog>
+                <bevelo-alert-dialog-trigger
+                  ><button data-variant="destructive">Delete project</button></bevelo-alert-dialog-trigger
                 >
-                <ui-alert-dialog-backdrop hidden></ui-alert-dialog-backdrop>
-                <ui-alert-dialog-content hidden>
-                  <ui-alert-dialog-title>Delete this project?</ui-alert-dialog-title>
-                  <ui-alert-dialog-description
+                <bevelo-alert-dialog-backdrop hidden></bevelo-alert-dialog-backdrop>
+                <bevelo-alert-dialog-content hidden>
+                  <bevelo-alert-dialog-title>Delete this project?</bevelo-alert-dialog-title>
+                  <bevelo-alert-dialog-description
                     >This permanently deletes the project and its deployment
-                    history.</ui-alert-dialog-description
+                    history.</bevelo-alert-dialog-description
                   >
                   <div class="ds-row" style="justify-content: flex-end">
-                    <ui-alert-dialog-close><button>Cancel</button></ui-alert-dialog-close>
-                    <ui-alert-dialog-close value="confirm"
-                      ><button data-variant="destructive">Delete</button></ui-alert-dialog-close
+                    <bevelo-alert-dialog-close><button>Cancel</button></bevelo-alert-dialog-close>
+                    <bevelo-alert-dialog-close value="confirm"
+                      ><button data-variant="destructive">Delete</button></bevelo-alert-dialog-close
                     >
                   </div>
-                </ui-alert-dialog-content>
-              </ui-alert-dialog>
+                </bevelo-alert-dialog-content>
+              </bevelo-alert-dialog>
             </template>
           </div>
           <ul class="ds-parts">
@@ -714,21 +714,21 @@
           <p>An input that suggests values but accepts anything.</p>
           <div class="ds-example">
             <template>
-              <ui-autocomplete>
+              <bevelo-autocomplete>
                 <div class="ds-stack ds-w" style="gap: 6px">
-                  <ui-autocomplete-label>Favorite fruit</ui-autocomplete-label>
-                  <ui-autocomplete-input><input placeholder="e.g. Mango" /></ui-autocomplete-input>
+                  <bevelo-autocomplete-label>Favorite fruit</bevelo-autocomplete-label>
+                  <bevelo-autocomplete-input><input placeholder="e.g. Mango" /></bevelo-autocomplete-input>
                 </div>
-                <ui-autocomplete-content hidden>
-                  <ui-autocomplete-empty>No fruits found.</ui-autocomplete-empty>
-                  <ui-autocomplete-list>
-                    <ui-autocomplete-item value="Apple">Apple</ui-autocomplete-item>
-                    <ui-autocomplete-item value="Banana">Banana</ui-autocomplete-item>
-                    <ui-autocomplete-item value="Mango">Mango</ui-autocomplete-item>
-                    <ui-autocomplete-item value="Peach">Peach</ui-autocomplete-item>
-                  </ui-autocomplete-list>
-                </ui-autocomplete-content>
-              </ui-autocomplete>
+                <bevelo-autocomplete-content hidden>
+                  <bevelo-autocomplete-empty>No fruits found.</bevelo-autocomplete-empty>
+                  <bevelo-autocomplete-list>
+                    <bevelo-autocomplete-item value="Apple">Apple</bevelo-autocomplete-item>
+                    <bevelo-autocomplete-item value="Banana">Banana</bevelo-autocomplete-item>
+                    <bevelo-autocomplete-item value="Mango">Mango</bevelo-autocomplete-item>
+                    <bevelo-autocomplete-item value="Peach">Peach</bevelo-autocomplete-item>
+                  </bevelo-autocomplete-list>
+                </bevelo-autocomplete-content>
+              </bevelo-autocomplete>
             </template>
           </div>
           <ul class="ds-parts">
@@ -743,12 +743,12 @@
           <p>A picture with initials to fall back on while it loads or when it fails.</p>
           <div class="ds-example">
             <template>
-              <ui-avatar
-                ><img src="/apple-touch-icon.png" alt="UI SDK" /><ui-avatar-fallback
-                  >UI</ui-avatar-fallback
-                ></ui-avatar
+              <bevelo-avatar
+                ><img src="/apple-touch-icon.png" alt="UI SDK" /><bevelo-avatar-fallback
+                  >UI</bevelo-avatar-fallback
+                ></bevelo-avatar
               >
-              <ui-avatar><ui-avatar-fallback>HG</ui-avatar-fallback></ui-avatar>
+              <bevelo-avatar><bevelo-avatar-fallback>HG</bevelo-avatar-fallback></bevelo-avatar>
             </template>
           </div>
           <ul class="ds-parts">
@@ -767,16 +767,16 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-button><button data-variant="solid">Save changes</button></ui-button>
-              <ui-button><button>Cancel</button></ui-button>
-              <ui-button><button data-variant="destructive">Delete</button></ui-button>
-              <ui-button disabled><button>Disabled</button></ui-button>
-              <ui-button
+              <bevelo-button><button data-variant="solid">Save changes</button></bevelo-button>
+              <bevelo-button><button>Cancel</button></bevelo-button>
+              <bevelo-button><button data-variant="destructive">Delete</button></bevelo-button>
+              <bevelo-button disabled><button>Disabled</button></bevelo-button>
+              <bevelo-button
                 ><button aria-label="Add">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M5 12h14M12 5v14" />
                   </svg></button
-              ></ui-button>
+              ></bevelo-button>
             </template>
           </div>
           <ul class="ds-parts">
@@ -794,32 +794,32 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-calendar default-value="2026-10-16">
-                <ui-calendar-previous><button aria-label="Previous month"></button></ui-calendar-previous>
-                <ui-calendar-heading></ui-calendar-heading>
-                <ui-calendar-next><button aria-label="Next month"></button></ui-calendar-next>
-                <ui-calendar-grid>
-                  <ui-calendar-weekdays
-                    ><template><ui-calendar-weekday></ui-calendar-weekday></template
-                  ></ui-calendar-weekdays>
-                  <ui-calendar-weeks
-                    ><template><ui-calendar-day></ui-calendar-day></template
-                  ></ui-calendar-weeks>
-                </ui-calendar-grid>
-              </ui-calendar>
-              <ui-calendar mode="range" default-value="2026-10-12,2026-10-16">
-                <ui-calendar-previous><button aria-label="Previous month"></button></ui-calendar-previous>
-                <ui-calendar-heading></ui-calendar-heading>
-                <ui-calendar-next><button aria-label="Next month"></button></ui-calendar-next>
-                <ui-calendar-grid>
-                  <ui-calendar-weekdays
-                    ><template><ui-calendar-weekday></ui-calendar-weekday></template
-                  ></ui-calendar-weekdays>
-                  <ui-calendar-weeks
-                    ><template><ui-calendar-day></ui-calendar-day></template
-                  ></ui-calendar-weeks>
-                </ui-calendar-grid>
-              </ui-calendar>
+              <bevelo-calendar default-value="2026-10-16">
+                <bevelo-calendar-previous><button aria-label="Previous month"></button></bevelo-calendar-previous>
+                <bevelo-calendar-heading></bevelo-calendar-heading>
+                <bevelo-calendar-next><button aria-label="Next month"></button></bevelo-calendar-next>
+                <bevelo-calendar-grid>
+                  <bevelo-calendar-weekdays
+                    ><template><bevelo-calendar-weekday></bevelo-calendar-weekday></template
+                  ></bevelo-calendar-weekdays>
+                  <bevelo-calendar-weeks
+                    ><template><bevelo-calendar-day></bevelo-calendar-day></template
+                  ></bevelo-calendar-weeks>
+                </bevelo-calendar-grid>
+              </bevelo-calendar>
+              <bevelo-calendar mode="range" default-value="2026-10-12,2026-10-16">
+                <bevelo-calendar-previous><button aria-label="Previous month"></button></bevelo-calendar-previous>
+                <bevelo-calendar-heading></bevelo-calendar-heading>
+                <bevelo-calendar-next><button aria-label="Next month"></button></bevelo-calendar-next>
+                <bevelo-calendar-grid>
+                  <bevelo-calendar-weekdays
+                    ><template><bevelo-calendar-weekday></bevelo-calendar-weekday></template
+                  ></bevelo-calendar-weekdays>
+                  <bevelo-calendar-weeks
+                    ><template><bevelo-calendar-day></bevelo-calendar-day></template
+                  ></bevelo-calendar-weeks>
+                </bevelo-calendar-grid>
+              </bevelo-calendar>
             </template>
           </div>
           <ul class="ds-parts">
@@ -843,24 +843,24 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-carousel aria-label="Featured" class="ds-w" style="width: 26rem">
-                <ui-carousel-viewport>
-                  <ui-carousel-content>
-                    <ui-carousel-item><div class="ds-tile">Spring</div></ui-carousel-item>
-                    <ui-carousel-item><div class="ds-tile">Summer</div></ui-carousel-item>
-                    <ui-carousel-item><div class="ds-tile">Autumn</div></ui-carousel-item>
-                    <ui-carousel-item><div class="ds-tile">Winter</div></ui-carousel-item>
-                  </ui-carousel-content>
-                </ui-carousel-viewport>
-                <ui-carousel-previous><button aria-label="Previous slide"></button></ui-carousel-previous>
-                <ui-carousel-next><button aria-label="Next slide"></button></ui-carousel-next>
-                <ui-carousel-indicator-group aria-label="Choose a season">
-                  <ui-carousel-indicator><button aria-label="Spring"></button></ui-carousel-indicator>
-                  <ui-carousel-indicator><button aria-label="Summer"></button></ui-carousel-indicator>
-                  <ui-carousel-indicator><button aria-label="Autumn"></button></ui-carousel-indicator>
-                  <ui-carousel-indicator><button aria-label="Winter"></button></ui-carousel-indicator>
-                </ui-carousel-indicator-group>
-              </ui-carousel>
+              <bevelo-carousel aria-label="Featured" class="ds-w" style="width: 26rem">
+                <bevelo-carousel-viewport>
+                  <bevelo-carousel-content>
+                    <bevelo-carousel-item><div class="ds-tile">Spring</div></bevelo-carousel-item>
+                    <bevelo-carousel-item><div class="ds-tile">Summer</div></bevelo-carousel-item>
+                    <bevelo-carousel-item><div class="ds-tile">Autumn</div></bevelo-carousel-item>
+                    <bevelo-carousel-item><div class="ds-tile">Winter</div></bevelo-carousel-item>
+                  </bevelo-carousel-content>
+                </bevelo-carousel-viewport>
+                <bevelo-carousel-previous><button aria-label="Previous slide"></button></bevelo-carousel-previous>
+                <bevelo-carousel-next><button aria-label="Next slide"></button></bevelo-carousel-next>
+                <bevelo-carousel-indicator-group aria-label="Choose a season">
+                  <bevelo-carousel-indicator><button aria-label="Spring"></button></bevelo-carousel-indicator>
+                  <bevelo-carousel-indicator><button aria-label="Summer"></button></bevelo-carousel-indicator>
+                  <bevelo-carousel-indicator><button aria-label="Autumn"></button></bevelo-carousel-indicator>
+                  <bevelo-carousel-indicator><button aria-label="Winter"></button></bevelo-carousel-indicator>
+                </bevelo-carousel-indicator-group>
+              </bevelo-carousel>
             </template>
           </div>
           <ul class="ds-parts">
@@ -882,25 +882,25 @@
           <div class="ds-example" data-layout="column">
             <template>
               <label
-                ><ui-checkbox default-checked><ui-checkbox-indicator></ui-checkbox-indicator></ui-checkbox>
+                ><bevelo-checkbox default-checked><bevelo-checkbox-indicator></bevelo-checkbox-indicator></bevelo-checkbox>
                 Accept terms</label
               >
               <label
-                ><ui-checkbox><ui-checkbox-indicator></ui-checkbox-indicator></ui-checkbox> Send me product
+                ><bevelo-checkbox><bevelo-checkbox-indicator></bevelo-checkbox-indicator></bevelo-checkbox> Send me product
                 updates</label
               >
               <label
-                ><ui-checkbox default-checked="indeterminate"
-                  ><ui-checkbox-indicator></ui-checkbox-indicator
-                ></ui-checkbox>
+                ><bevelo-checkbox default-checked="indeterminate"
+                  ><bevelo-checkbox-indicator></bevelo-checkbox-indicator
+                ></bevelo-checkbox>
                 Some selected</label
               >
               <label
-                ><ui-checkbox disabled><ui-checkbox-indicator></ui-checkbox-indicator></ui-checkbox>
+                ><bevelo-checkbox disabled><bevelo-checkbox-indicator></bevelo-checkbox-indicator></bevelo-checkbox>
                 Disabled</label
               >
               <label class="ds-w"
-                ><ui-checkbox><ui-checkbox-indicator></ui-checkbox-indicator></ui-checkbox>
+                ><bevelo-checkbox><bevelo-checkbox-indicator></bevelo-checkbox-indicator></bevelo-checkbox>
                 <span
                   >A longer label that wraps onto a second line, with a <a href="#checkbox">link</a> inside
                   it.</span
@@ -923,10 +923,10 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-collapsible>
-                <ui-collapsible-trigger><button type="button">Order #4189</button></ui-collapsible-trigger>
-                <ui-collapsible-panel hidden>3 items, $84.00. Shipped yesterday.</ui-collapsible-panel>
-              </ui-collapsible>
+              <bevelo-collapsible>
+                <bevelo-collapsible-trigger><button type="button">Order #4189</button></bevelo-collapsible-trigger>
+                <bevelo-collapsible-panel hidden>3 items, $84.00. Shipped yesterday.</bevelo-collapsible-panel>
+              </bevelo-collapsible>
             </template>
           </div>
           <ul class="ds-parts">
@@ -943,36 +943,36 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-color-picker aria-label="Brand color" format="hex" default-value="#2563eb">
-                <ui-color-picker-area
-                  ><ui-color-picker-area-thumb></ui-color-picker-area-thumb
-                ></ui-color-picker-area>
+              <bevelo-color-picker aria-label="Brand color" format="hex" default-value="#2563eb">
+                <bevelo-color-picker-area
+                  ><bevelo-color-picker-area-thumb></bevelo-color-picker-area-thumb
+                ></bevelo-color-picker-area>
                 <div>
-                  <ui-color-picker-eye-dropper
+                  <bevelo-color-picker-eye-dropper
                     ><button aria-label="Pick from screen"></button
-                  ></ui-color-picker-eye-dropper>
+                  ></bevelo-color-picker-eye-dropper>
                   <div>
-                    <ui-color-picker-slider channel="hue"
-                      ><ui-color-picker-slider-thumb></ui-color-picker-slider-thumb
-                    ></ui-color-picker-slider>
-                    <ui-color-picker-slider channel="alpha"
-                      ><ui-color-picker-slider-thumb></ui-color-picker-slider-thumb
-                    ></ui-color-picker-slider>
+                    <bevelo-color-picker-slider channel="hue"
+                      ><bevelo-color-picker-slider-thumb></bevelo-color-picker-slider-thumb
+                    ></bevelo-color-picker-slider>
+                    <bevelo-color-picker-slider channel="alpha"
+                      ><bevelo-color-picker-slider-thumb></bevelo-color-picker-slider-thumb
+                    ></bevelo-color-picker-slider>
                   </div>
-                  <ui-color-picker-swatch></ui-color-picker-swatch>
+                  <bevelo-color-picker-swatch></bevelo-color-picker-swatch>
                 </div>
-                <ui-color-picker-input><input aria-label="Hex color" /></ui-color-picker-input>
-                <ui-color-picker-swatches aria-label="Presets">
-                  <ui-color-picker-swatch-item value="#dc2626"></ui-color-picker-swatch-item>
-                  <ui-color-picker-swatch-item value="#ea580c"></ui-color-picker-swatch-item>
-                  <ui-color-picker-swatch-item value="#ca8a04"></ui-color-picker-swatch-item>
-                  <ui-color-picker-swatch-item value="#16a34a"></ui-color-picker-swatch-item>
-                  <ui-color-picker-swatch-item value="#0891b2"></ui-color-picker-swatch-item>
-                  <ui-color-picker-swatch-item value="#2563eb"></ui-color-picker-swatch-item>
-                  <ui-color-picker-swatch-item value="#7c3aed"></ui-color-picker-swatch-item>
-                  <ui-color-picker-swatch-item value="#171717"></ui-color-picker-swatch-item>
-                </ui-color-picker-swatches>
-              </ui-color-picker>
+                <bevelo-color-picker-input><input aria-label="Hex color" /></bevelo-color-picker-input>
+                <bevelo-color-picker-swatches aria-label="Presets">
+                  <bevelo-color-picker-swatch-item value="#dc2626"></bevelo-color-picker-swatch-item>
+                  <bevelo-color-picker-swatch-item value="#ea580c"></bevelo-color-picker-swatch-item>
+                  <bevelo-color-picker-swatch-item value="#ca8a04"></bevelo-color-picker-swatch-item>
+                  <bevelo-color-picker-swatch-item value="#16a34a"></bevelo-color-picker-swatch-item>
+                  <bevelo-color-picker-swatch-item value="#0891b2"></bevelo-color-picker-swatch-item>
+                  <bevelo-color-picker-swatch-item value="#2563eb"></bevelo-color-picker-swatch-item>
+                  <bevelo-color-picker-swatch-item value="#7c3aed"></bevelo-color-picker-swatch-item>
+                  <bevelo-color-picker-swatch-item value="#171717"></bevelo-color-picker-swatch-item>
+                </bevelo-color-picker-swatches>
+              </bevelo-color-picker>
             </template>
           </div>
           <ul class="ds-parts">
@@ -994,32 +994,32 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-combobox>
+              <bevelo-combobox>
                 <div class="ds-stack ds-w" style="gap: 6px">
-                  <ui-combobox-label>Framework</ui-combobox-label>
+                  <bevelo-combobox-label>Framework</bevelo-combobox-label>
                   <div>
-                    <ui-combobox-input><input placeholder="Select a framework" /></ui-combobox-input>
-                    <ui-combobox-trigger><button aria-label="Show frameworks"></button></ui-combobox-trigger>
+                    <bevelo-combobox-input><input placeholder="Select a framework" /></bevelo-combobox-input>
+                    <bevelo-combobox-trigger><button aria-label="Show frameworks"></button></bevelo-combobox-trigger>
                   </div>
                 </div>
-                <ui-combobox-content hidden>
-                  <ui-combobox-empty>No frameworks found.</ui-combobox-empty>
-                  <ui-combobox-list>
-                    <ui-combobox-item value="next" label="Next.js"
-                      >Next.js<ui-combobox-item-indicator></ui-combobox-item-indicator
-                    ></ui-combobox-item>
-                    <ui-combobox-item value="nuxt" label="Nuxt"
-                      >Nuxt<ui-combobox-item-indicator></ui-combobox-item-indicator
-                    ></ui-combobox-item>
-                    <ui-combobox-item value="sveltekit" label="SvelteKit"
-                      >SvelteKit<ui-combobox-item-indicator></ui-combobox-item-indicator
-                    ></ui-combobox-item>
-                    <ui-combobox-item value="astro" label="Astro"
-                      >Astro<ui-combobox-item-indicator></ui-combobox-item-indicator
-                    ></ui-combobox-item>
-                  </ui-combobox-list>
-                </ui-combobox-content>
-              </ui-combobox>
+                <bevelo-combobox-content hidden>
+                  <bevelo-combobox-empty>No frameworks found.</bevelo-combobox-empty>
+                  <bevelo-combobox-list>
+                    <bevelo-combobox-item value="next" label="Next.js"
+                      >Next.js<bevelo-combobox-item-indicator></bevelo-combobox-item-indicator
+                    ></bevelo-combobox-item>
+                    <bevelo-combobox-item value="nuxt" label="Nuxt"
+                      >Nuxt<bevelo-combobox-item-indicator></bevelo-combobox-item-indicator
+                    ></bevelo-combobox-item>
+                    <bevelo-combobox-item value="sveltekit" label="SvelteKit"
+                      >SvelteKit<bevelo-combobox-item-indicator></bevelo-combobox-item-indicator
+                    ></bevelo-combobox-item>
+                    <bevelo-combobox-item value="astro" label="Astro"
+                      >Astro<bevelo-combobox-item-indicator></bevelo-combobox-item-indicator
+                    ></bevelo-combobox-item>
+                  </bevelo-combobox-list>
+                </bevelo-combobox-content>
+              </bevelo-combobox>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1037,30 +1037,30 @@
           <p>A searchable list of actions in a bordered panel, with groups and shortcuts.</p>
           <div class="ds-example">
             <template>
-              <ui-command>
-                <ui-command-input
+              <bevelo-command>
+                <bevelo-command-input
                   ><input aria-label="Search commands" placeholder="Type a command or search…"
-                /></ui-command-input>
-                <ui-command-empty>No results found.</ui-command-empty>
-                <ui-command-list>
-                  <ui-command-group>
-                    <ui-command-group-label>Suggestions</ui-command-group-label>
-                    <ui-command-item value="calendar"><span>Calendar</span></ui-command-item>
-                    <ui-command-item value="emoji"><span>Search emoji</span></ui-command-item>
-                    <ui-command-item value="calculator" disabled><span>Calculator</span></ui-command-item>
-                  </ui-command-group>
-                  <ui-command-separator></ui-command-separator>
-                  <ui-command-group>
-                    <ui-command-group-label>Settings</ui-command-group-label>
-                    <ui-command-item value="profile" shortcut="mod+p"
-                      ><span>Profile</span><ui-command-shortcut></ui-command-shortcut
-                    ></ui-command-item>
-                    <ui-command-item value="settings" shortcut="mod+s"
-                      ><span>Settings</span><ui-command-shortcut></ui-command-shortcut
-                    ></ui-command-item>
-                  </ui-command-group>
-                </ui-command-list>
-              </ui-command>
+                /></bevelo-command-input>
+                <bevelo-command-empty>No results found.</bevelo-command-empty>
+                <bevelo-command-list>
+                  <bevelo-command-group>
+                    <bevelo-command-group-label>Suggestions</bevelo-command-group-label>
+                    <bevelo-command-item value="calendar"><span>Calendar</span></bevelo-command-item>
+                    <bevelo-command-item value="emoji"><span>Search emoji</span></bevelo-command-item>
+                    <bevelo-command-item value="calculator" disabled><span>Calculator</span></bevelo-command-item>
+                  </bevelo-command-group>
+                  <bevelo-command-separator></bevelo-command-separator>
+                  <bevelo-command-group>
+                    <bevelo-command-group-label>Settings</bevelo-command-group-label>
+                    <bevelo-command-item value="profile" shortcut="mod+p"
+                      ><span>Profile</span><bevelo-command-shortcut></bevelo-command-shortcut
+                    ></bevelo-command-item>
+                    <bevelo-command-item value="settings" shortcut="mod+s"
+                      ><span>Settings</span><bevelo-command-shortcut></bevelo-command-shortcut
+                    ></bevelo-command-item>
+                  </bevelo-command-group>
+                </bevelo-command-list>
+              </bevelo-command>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1078,14 +1078,14 @@
           <p>Looks like an input. Each part of the date is its own segment, and the focused one is filled.</p>
           <div class="ds-example">
             <template>
-              <ui-field>
-                <ui-field-label>Start date</ui-field-label>
-                <ui-date-input default-value="2026-10-16"></ui-date-input>
-              </ui-field>
-              <ui-field>
-                <ui-field-label>End date</ui-field-label>
-                <ui-date-input></ui-date-input>
-              </ui-field>
+              <bevelo-field>
+                <bevelo-field-label>Start date</bevelo-field-label>
+                <bevelo-date-input default-value="2026-10-16"></bevelo-date-input>
+              </bevelo-field>
+              <bevelo-field>
+                <bevelo-field-label>End date</bevelo-field-label>
+                <bevelo-date-input></bevelo-date-input>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1102,30 +1102,30 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-field class="ds-w" style="width: 14rem">
-                <ui-field-label>Due date</ui-field-label>
-                <ui-date-picker default-value="2026-10-16">
+              <bevelo-field class="ds-w" style="width: 14rem">
+                <bevelo-field-label>Due date</bevelo-field-label>
+                <bevelo-date-picker default-value="2026-10-16">
                   <div>
-                    <ui-date-picker-input><input /></ui-date-picker-input>
-                    <ui-date-picker-trigger
+                    <bevelo-date-picker-input><input /></bevelo-date-picker-input>
+                    <bevelo-date-picker-trigger
                       ><button aria-label="Choose date"></button
-                    ></ui-date-picker-trigger>
+                    ></bevelo-date-picker-trigger>
                   </div>
-                  <ui-date-picker-content hidden>
-                    <ui-calendar-previous><button aria-label="Previous month"></button></ui-calendar-previous>
-                    <ui-calendar-heading></ui-calendar-heading>
-                    <ui-calendar-next><button aria-label="Next month"></button></ui-calendar-next>
-                    <ui-calendar-grid>
-                      <ui-calendar-weekdays
-                        ><template><ui-calendar-weekday></ui-calendar-weekday></template
-                      ></ui-calendar-weekdays>
-                      <ui-calendar-weeks
-                        ><template><ui-calendar-day></ui-calendar-day></template
-                      ></ui-calendar-weeks>
-                    </ui-calendar-grid>
-                  </ui-date-picker-content>
-                </ui-date-picker>
-              </ui-field>
+                  <bevelo-date-picker-content hidden>
+                    <bevelo-calendar-previous><button aria-label="Previous month"></button></bevelo-calendar-previous>
+                    <bevelo-calendar-heading></bevelo-calendar-heading>
+                    <bevelo-calendar-next><button aria-label="Next month"></button></bevelo-calendar-next>
+                    <bevelo-calendar-grid>
+                      <bevelo-calendar-weekdays
+                        ><template><bevelo-calendar-weekday></bevelo-calendar-weekday></template
+                      ></bevelo-calendar-weekdays>
+                      <bevelo-calendar-weeks
+                        ><template><bevelo-calendar-day></bevelo-calendar-day></template
+                      ></bevelo-calendar-weeks>
+                    </bevelo-calendar-grid>
+                  </bevelo-date-picker-content>
+                </bevelo-date-picker>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1141,21 +1141,21 @@
           <p>A focused task over a dimmed page. Title, description, content and actions.</p>
           <div class="ds-example">
             <template>
-              <ui-dialog>
-                <ui-dialog-trigger><button>Edit profile</button></ui-dialog-trigger>
-                <ui-dialog-backdrop hidden></ui-dialog-backdrop>
-                <ui-dialog-content hidden>
-                  <ui-dialog-title>Edit profile</ui-dialog-title>
-                  <ui-dialog-description>Changes show on your public page.</ui-dialog-description>
-                  <ui-field
-                    ><ui-field-label>Name</ui-field-label><ui-input><input value="Hollis Grant" /></ui-input
-                  ></ui-field>
+              <bevelo-dialog>
+                <bevelo-dialog-trigger><button>Edit profile</button></bevelo-dialog-trigger>
+                <bevelo-dialog-backdrop hidden></bevelo-dialog-backdrop>
+                <bevelo-dialog-content hidden>
+                  <bevelo-dialog-title>Edit profile</bevelo-dialog-title>
+                  <bevelo-dialog-description>Changes show on your public page.</bevelo-dialog-description>
+                  <bevelo-field
+                    ><bevelo-field-label>Name</bevelo-field-label><bevelo-input><input value="Hollis Grant" /></bevelo-input
+                  ></bevelo-field>
                   <div class="ds-row" style="justify-content: flex-end">
-                    <ui-dialog-close><button>Cancel</button></ui-dialog-close>
-                    <ui-dialog-close><button data-variant="solid">Save</button></ui-dialog-close>
+                    <bevelo-dialog-close><button>Cancel</button></bevelo-dialog-close>
+                    <bevelo-dialog-close><button data-variant="solid">Save</button></bevelo-dialog-close>
                   </div>
-                </ui-dialog-content>
-              </ui-dialog>
+                </bevelo-dialog-content>
+              </bevelo-dialog>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1175,20 +1175,20 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-drawer>
-                <ui-drawer-trigger><button>Open drawer</button></ui-drawer-trigger>
-                <ui-drawer-backdrop hidden></ui-drawer-backdrop>
-                <ui-drawer-content hidden>
-                  <ui-drawer-title>Move goal</ui-drawer-title>
-                  <ui-drawer-description>Set your daily activity goal.</ui-drawer-description>
+              <bevelo-drawer>
+                <bevelo-drawer-trigger><button>Open drawer</button></bevelo-drawer-trigger>
+                <bevelo-drawer-backdrop hidden></bevelo-drawer-backdrop>
+                <bevelo-drawer-content hidden>
+                  <bevelo-drawer-title>Move goal</bevelo-drawer-title>
+                  <bevelo-drawer-description>Set your daily activity goal.</bevelo-drawer-description>
                   <div class="ds-row">
-                    <ui-drawer-close value="submit"
-                      ><button data-variant="solid">Submit</button></ui-drawer-close
+                    <bevelo-drawer-close value="submit"
+                      ><button data-variant="solid">Submit</button></bevelo-drawer-close
                     >
-                    <ui-drawer-close><button>Cancel</button></ui-drawer-close>
+                    <bevelo-drawer-close><button>Cancel</button></bevelo-drawer-close>
                   </div>
-                </ui-drawer-content>
-              </ui-drawer>
+                </bevelo-drawer-content>
+              </bevelo-drawer>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1208,29 +1208,29 @@
           </p>
           <div class="ds-example" data-layout="column">
             <template>
-              <ui-field class="ds-w">
-                <ui-field-label>Email</ui-field-label>
-                <ui-input
+              <bevelo-field class="ds-w">
+                <bevelo-field-label>Email</bevelo-field-label>
+                <bevelo-input
                   ><input type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com"
-                /></ui-input>
-                <ui-field-description>We’ll send a confirmation link.</ui-field-description>
-              </ui-field>
-              <ui-field-set class="ds-w">
+                /></bevelo-input>
+                <bevelo-field-description>We’ll send a confirmation link.</bevelo-field-description>
+              </bevelo-field>
+              <bevelo-field-set class="ds-w">
                 <fieldset>
                   <legend>Address</legend>
-                  <ui-field-description>Where we send your order.</ui-field-description>
-                  <ui-field-group>
-                    <ui-field
-                      ><ui-field-label>Street</ui-field-label
-                      ><ui-input><input autocomplete="street-address" /></ui-input
-                    ></ui-field>
-                    <ui-field
-                      ><ui-field-label>City</ui-field-label
-                      ><ui-input><input autocomplete="address-level2" /></ui-input
-                    ></ui-field>
-                  </ui-field-group>
+                  <bevelo-field-description>Where we send your order.</bevelo-field-description>
+                  <bevelo-field-group>
+                    <bevelo-field
+                      ><bevelo-field-label>Street</bevelo-field-label
+                      ><bevelo-input><input autocomplete="street-address" /></bevelo-input
+                    ></bevelo-field>
+                    <bevelo-field
+                      ><bevelo-field-label>City</bevelo-field-label
+                      ><bevelo-input><input autocomplete="address-level2" /></bevelo-input
+                    ></bevelo-field>
+                  </bevelo-field-group>
                 </fieldset>
-              </ui-field-set>
+              </bevelo-field-set>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1252,24 +1252,24 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-file-input multiple class="ds-w" style="width: 22rem">
-                <ui-file-input-dropzone>
+              <bevelo-file-input multiple class="ds-w" style="width: 22rem">
+                <bevelo-file-input-dropzone>
                   <p>Drop files here</p>
                   <p>PNG or JPG, up to 10 MB.</p>
-                  <ui-file-input-trigger><button>Browse Files</button></ui-file-input-trigger>
-                </ui-file-input-dropzone>
-                <ui-file-input-list aria-label="Files">
+                  <bevelo-file-input-trigger><button>Browse Files</button></bevelo-file-input-trigger>
+                </bevelo-file-input-dropzone>
+                <bevelo-file-input-list aria-label="Files">
                   <template>
-                    <ui-file-input-item>
+                    <bevelo-file-input-item>
                       <span data-file="name"></span>
                       <span data-file="size"></span>
-                      <ui-file-input-item-remove
+                      <bevelo-file-input-item-remove
                         ><button aria-label="Remove file"></button
-                      ></ui-file-input-item-remove>
-                    </ui-file-input-item>
+                      ></bevelo-file-input-item-remove>
+                    </bevelo-file-input-item>
                   </template>
-                </ui-file-input-list>
-              </ui-file-input>
+                </bevelo-file-input-list>
+              </bevelo-file-input>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1287,47 +1287,47 @@
           <div class="ds-example">
             <template>
               <form class="ds-stack" style="gap: 20px; width: 24rem; max-width: 100%">
-                <ui-field name="name">
-                  <ui-field-label>Name</ui-field-label>
-                  <ui-input><input required autocomplete="name" /></ui-input>
-                  <ui-field-error match="valueMissing">Enter your name.</ui-field-error>
-                </ui-field>
-                <ui-field name="email">
-                  <ui-field-label>Email</ui-field-label>
-                  <ui-input><input type="email" required autocomplete="email" /></ui-input>
-                  <ui-field-description>We’ll send a confirmation link.</ui-field-description>
-                  <ui-field-error match="valueMissing">Enter your email address.</ui-field-error>
-                  <ui-field-error match="typeMismatch"
-                    >Enter an email address like hollis@example.com.</ui-field-error
+                <bevelo-field name="name">
+                  <bevelo-field-label>Name</bevelo-field-label>
+                  <bevelo-input><input required autocomplete="name" /></bevelo-input>
+                  <bevelo-field-error match="valueMissing">Enter your name.</bevelo-field-error>
+                </bevelo-field>
+                <bevelo-field name="email">
+                  <bevelo-field-label>Email</bevelo-field-label>
+                  <bevelo-input><input type="email" required autocomplete="email" /></bevelo-input>
+                  <bevelo-field-description>We’ll send a confirmation link.</bevelo-field-description>
+                  <bevelo-field-error match="valueMissing">Enter your email address.</bevelo-field-error>
+                  <bevelo-field-error match="typeMismatch"
+                    >Enter an email address like hollis@example.com.</bevelo-field-error
                   >
-                </ui-field>
-                <ui-field name="team">
-                  <ui-field-label>Team size</ui-field-label>
-                  <ui-select placeholder="Select a size" required>
-                    <ui-select-trigger
-                      ><button><ui-select-value></ui-select-value></button
-                    ></ui-select-trigger>
-                    <ui-select-content>
-                      <ui-select-item value="1"
-                        >Just me<ui-select-item-indicator></ui-select-item-indicator
-                      ></ui-select-item>
-                      <ui-select-item value="10"
-                        >2 to 10<ui-select-item-indicator></ui-select-item-indicator
-                      ></ui-select-item>
-                      <ui-select-item value="50"
-                        >11 to 50<ui-select-item-indicator></ui-select-item-indicator
-                      ></ui-select-item>
-                    </ui-select-content>
-                  </ui-select>
-                  <ui-field-error match="valueMissing">Choose a team size.</ui-field-error>
-                </ui-field>
+                </bevelo-field>
+                <bevelo-field name="team">
+                  <bevelo-field-label>Team size</bevelo-field-label>
+                  <bevelo-select placeholder="Select a size" required>
+                    <bevelo-select-trigger
+                      ><button><bevelo-select-value></bevelo-select-value></button
+                    ></bevelo-select-trigger>
+                    <bevelo-select-content>
+                      <bevelo-select-item value="1"
+                        >Just me<bevelo-select-item-indicator></bevelo-select-item-indicator
+                      ></bevelo-select-item>
+                      <bevelo-select-item value="10"
+                        >2 to 10<bevelo-select-item-indicator></bevelo-select-item-indicator
+                      ></bevelo-select-item>
+                      <bevelo-select-item value="50"
+                        >11 to 50<bevelo-select-item-indicator></bevelo-select-item-indicator
+                      ></bevelo-select-item>
+                    </bevelo-select-content>
+                  </bevelo-select>
+                  <bevelo-field-error match="valueMissing">Choose a team size.</bevelo-field-error>
+                </bevelo-field>
                 <label
-                  ><ui-switch name="updates" default-checked><ui-switch-thumb></ui-switch-thumb></ui-switch>
+                  ><bevelo-switch name="updates" default-checked><bevelo-switch-thumb></bevelo-switch-thumb></bevelo-switch>
                   Email me product updates</label
                 >
                 <div class="ds-row">
-                  <ui-button><button type="submit" data-variant="solid">Create account</button></ui-button>
-                  <ui-button><button type="reset">Reset</button></ui-button>
+                  <bevelo-button><button type="submit" data-variant="solid">Create account</button></bevelo-button>
+                  <bevelo-button><button type="reset">Reset</button></bevelo-button>
                 </div>
               </form>
             </template>
@@ -1339,13 +1339,13 @@
           <p>A preview of what a link points to, for people who pause on it.</p>
           <div class="ds-example">
             <template>
-              <ui-hover-card>
-                <ui-hover-card-trigger><a href="#hover-card">@hollis</a></ui-hover-card-trigger>
-                <ui-hover-card-content hidden>
+              <bevelo-hover-card>
+                <bevelo-hover-card-trigger><a href="#hover-card">@hollis</a></bevelo-hover-card-trigger>
+                <bevelo-hover-card-content hidden>
                   <strong>Hollis Grant</strong>
                   <span class="ds-muted">Design engineer on the payments team.</span>
-                </ui-hover-card-content>
-              </ui-hover-card>
+                </bevelo-hover-card-content>
+              </bevelo-hover-card>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1362,22 +1362,22 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-image-cropper aria-label="Photo" src="/design/photo.svg" min-width="64" min-height="64">
-                <ui-image-cropper-viewport>
-                  <ui-image-cropper-image><img alt="Hills under a pale sky" /></ui-image-cropper-image>
-                  <ui-image-cropper-selection>
-                    <ui-image-cropper-grid></ui-image-cropper-grid>
-                  </ui-image-cropper-selection>
-                  <ui-image-cropper-handle position="nw"></ui-image-cropper-handle>
-                  <ui-image-cropper-handle position="n"></ui-image-cropper-handle>
-                  <ui-image-cropper-handle position="ne"></ui-image-cropper-handle>
-                  <ui-image-cropper-handle position="e"></ui-image-cropper-handle>
-                  <ui-image-cropper-handle position="se"></ui-image-cropper-handle>
-                  <ui-image-cropper-handle position="s"></ui-image-cropper-handle>
-                  <ui-image-cropper-handle position="sw"></ui-image-cropper-handle>
-                  <ui-image-cropper-handle position="w"></ui-image-cropper-handle>
-                </ui-image-cropper-viewport>
-              </ui-image-cropper>
+              <bevelo-image-cropper aria-label="Photo" src="/design/photo.svg" min-width="64" min-height="64">
+                <bevelo-image-cropper-viewport>
+                  <bevelo-image-cropper-image><img alt="Hills under a pale sky" /></bevelo-image-cropper-image>
+                  <bevelo-image-cropper-selection>
+                    <bevelo-image-cropper-grid></bevelo-image-cropper-grid>
+                  </bevelo-image-cropper-selection>
+                  <bevelo-image-cropper-handle position="nw"></bevelo-image-cropper-handle>
+                  <bevelo-image-cropper-handle position="n"></bevelo-image-cropper-handle>
+                  <bevelo-image-cropper-handle position="ne"></bevelo-image-cropper-handle>
+                  <bevelo-image-cropper-handle position="e"></bevelo-image-cropper-handle>
+                  <bevelo-image-cropper-handle position="se"></bevelo-image-cropper-handle>
+                  <bevelo-image-cropper-handle position="s"></bevelo-image-cropper-handle>
+                  <bevelo-image-cropper-handle position="sw"></bevelo-image-cropper-handle>
+                  <bevelo-image-cropper-handle position="w"></bevelo-image-cropper-handle>
+                </bevelo-image-cropper-viewport>
+              </bevelo-image-cropper>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1393,13 +1393,13 @@
           <p>Fills its field. Focus turns the border darker, and an invalid value turns it red.</p>
           <div class="ds-example" data-layout="column">
             <template>
-              <ui-field class="ds-w"
-                ><ui-field-label>Name</ui-field-label><ui-input><input placeholder="Hollis Grant" /></ui-input
-              ></ui-field>
-              <ui-field class="ds-w"
-                ><ui-field-label>Disabled</ui-field-label
-                ><ui-input><input value="Can’t change this" disabled /></ui-input
-              ></ui-field>
+              <bevelo-field class="ds-w"
+                ><bevelo-field-label>Name</bevelo-field-label><bevelo-input><input placeholder="Hollis Grant" /></bevelo-input
+              ></bevelo-field>
+              <bevelo-field class="ds-w"
+                ><bevelo-field-label>Disabled</bevelo-field-label
+                ><bevelo-input><input value="Can’t change this" disabled /></bevelo-input
+              ></bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1414,28 +1414,28 @@
           <p>A list you pick from in place, with checks on what’s selected.</p>
           <div class="ds-example">
             <template>
-              <ui-field>
-                <ui-field-label id="email-label">Email me about</ui-field-label>
-                <ui-listbox
+              <bevelo-field>
+                <bevelo-field-label id="email-label">Email me about</bevelo-field-label>
+                <bevelo-listbox
                   aria-labelledby="email-label"
                   multiple
                   activation="automatic"
                   default-value="mentions"
                 >
-                  <ui-listbox-item value="comments"
-                    >Comments<ui-listbox-item-indicator></ui-listbox-item-indicator
-                  ></ui-listbox-item>
-                  <ui-listbox-item value="mentions"
-                    >Mentions<ui-listbox-item-indicator></ui-listbox-item-indicator
-                  ></ui-listbox-item>
-                  <ui-listbox-item value="reactions"
-                    >Reactions<ui-listbox-item-indicator></ui-listbox-item-indicator
-                  ></ui-listbox-item>
-                  <ui-listbox-item value="billing" disabled
-                    >Billing<ui-listbox-item-indicator></ui-listbox-item-indicator
-                  ></ui-listbox-item>
-                </ui-listbox>
-              </ui-field>
+                  <bevelo-listbox-item value="comments"
+                    >Comments<bevelo-listbox-item-indicator></bevelo-listbox-item-indicator
+                  ></bevelo-listbox-item>
+                  <bevelo-listbox-item value="mentions"
+                    >Mentions<bevelo-listbox-item-indicator></bevelo-listbox-item-indicator
+                  ></bevelo-listbox-item>
+                  <bevelo-listbox-item value="reactions"
+                    >Reactions<bevelo-listbox-item-indicator></bevelo-listbox-item-indicator
+                  ></bevelo-listbox-item>
+                  <bevelo-listbox-item value="billing" disabled
+                    >Billing<bevelo-listbox-item-indicator></bevelo-listbox-item-indicator
+                  ></bevelo-listbox-item>
+                </bevelo-listbox>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1453,26 +1453,26 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-menu>
-                <ui-menu-trigger><button>Open menu</button></ui-menu-trigger>
-                <ui-menu-content>
-                  <ui-menu-group>
-                    <ui-menu-group-label>Project</ui-menu-group-label>
-                    <ui-menu-item value="overview" shortcut="mod+1">Overview</ui-menu-item>
-                    <ui-menu-item value="members" shortcut="mod+2">Members</ui-menu-item>
-                    <ui-menu-item value="archived" disabled>Archived</ui-menu-item>
-                  </ui-menu-group>
-                  <ui-menu-sub>
-                    <ui-menu-sub-trigger>Share</ui-menu-sub-trigger>
-                    <ui-menu-sub-content>
-                      <ui-menu-item value="link">Copy link</ui-menu-item>
-                      <ui-menu-item value="email">Email</ui-menu-item>
-                    </ui-menu-sub-content>
-                  </ui-menu-sub>
-                  <ui-menu-separator></ui-menu-separator>
-                  <ui-menu-item value="delete" destructive>Delete project</ui-menu-item>
-                </ui-menu-content>
-              </ui-menu>
+              <bevelo-menu>
+                <bevelo-menu-trigger><button>Open menu</button></bevelo-menu-trigger>
+                <bevelo-menu-content>
+                  <bevelo-menu-group>
+                    <bevelo-menu-group-label>Project</bevelo-menu-group-label>
+                    <bevelo-menu-item value="overview" shortcut="mod+1">Overview</bevelo-menu-item>
+                    <bevelo-menu-item value="members" shortcut="mod+2">Members</bevelo-menu-item>
+                    <bevelo-menu-item value="archived" disabled>Archived</bevelo-menu-item>
+                  </bevelo-menu-group>
+                  <bevelo-menu-sub>
+                    <bevelo-menu-sub-trigger>Share</bevelo-menu-sub-trigger>
+                    <bevelo-menu-sub-content>
+                      <bevelo-menu-item value="link">Copy link</bevelo-menu-item>
+                      <bevelo-menu-item value="email">Email</bevelo-menu-item>
+                    </bevelo-menu-sub-content>
+                  </bevelo-menu-sub>
+                  <bevelo-menu-separator></bevelo-menu-separator>
+                  <bevelo-menu-item value="delete" destructive>Delete project</bevelo-menu-item>
+                </bevelo-menu-content>
+              </bevelo-menu>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1492,46 +1492,46 @@
           <p>A row of menus in one outlined bar. The buttons inside it drop their borders.</p>
           <div class="ds-example">
             <template>
-              <ui-menubar>
-                <ui-menu>
-                  <ui-menu-trigger><button>File</button></ui-menu-trigger>
-                  <ui-menu-content>
-                    <ui-menu-item value="new" shortcut="mod+n">New file</ui-menu-item>
-                    <ui-menu-item value="open" shortcut="mod+o">Open…</ui-menu-item>
-                    <ui-menu-separator></ui-menu-separator>
-                    <ui-menu-item value="close">Close window</ui-menu-item>
-                  </ui-menu-content>
-                </ui-menu>
-                <ui-menu>
-                  <ui-menu-trigger><button>View</button></ui-menu-trigger>
-                  <ui-menu-content>
-                    <ui-menu-checkbox-item value="status-bar" default-checked
-                      ><ui-menu-item-indicator></ui-menu-item-indicator>Status bar</ui-menu-checkbox-item
+              <bevelo-menubar>
+                <bevelo-menu>
+                  <bevelo-menu-trigger><button>File</button></bevelo-menu-trigger>
+                  <bevelo-menu-content>
+                    <bevelo-menu-item value="new" shortcut="mod+n">New file</bevelo-menu-item>
+                    <bevelo-menu-item value="open" shortcut="mod+o">Open…</bevelo-menu-item>
+                    <bevelo-menu-separator></bevelo-menu-separator>
+                    <bevelo-menu-item value="close">Close window</bevelo-menu-item>
+                  </bevelo-menu-content>
+                </bevelo-menu>
+                <bevelo-menu>
+                  <bevelo-menu-trigger><button>View</button></bevelo-menu-trigger>
+                  <bevelo-menu-content>
+                    <bevelo-menu-checkbox-item value="status-bar" default-checked
+                      ><bevelo-menu-item-indicator></bevelo-menu-item-indicator>Status bar</bevelo-menu-checkbox-item
                     >
-                    <ui-menu-checkbox-item value="minimap"
-                      ><ui-menu-item-indicator keep-mounted></ui-menu-item-indicator
-                      >Minimap</ui-menu-checkbox-item
+                    <bevelo-menu-checkbox-item value="minimap"
+                      ><bevelo-menu-item-indicator keep-mounted></bevelo-menu-item-indicator
+                      >Minimap</bevelo-menu-checkbox-item
                     >
-                    <ui-menu-separator></ui-menu-separator>
-                    <ui-menu-radio-group default-value="comfortable">
-                      <ui-menu-group-label>Density</ui-menu-group-label>
-                      <ui-menu-radio-item value="compact"
-                        ><ui-menu-item-indicator></ui-menu-item-indicator>Compact</ui-menu-radio-item
+                    <bevelo-menu-separator></bevelo-menu-separator>
+                    <bevelo-menu-radio-group default-value="comfortable">
+                      <bevelo-menu-group-label>Density</bevelo-menu-group-label>
+                      <bevelo-menu-radio-item value="compact"
+                        ><bevelo-menu-item-indicator></bevelo-menu-item-indicator>Compact</bevelo-menu-radio-item
                       >
-                      <ui-menu-radio-item value="comfortable"
-                        ><ui-menu-item-indicator></ui-menu-item-indicator>Comfortable</ui-menu-radio-item
+                      <bevelo-menu-radio-item value="comfortable"
+                        ><bevelo-menu-item-indicator></bevelo-menu-item-indicator>Comfortable</bevelo-menu-radio-item
                       >
-                    </ui-menu-radio-group>
-                  </ui-menu-content>
-                </ui-menu>
-                <ui-menu>
-                  <ui-menu-trigger><button>Help</button></ui-menu-trigger>
-                  <ui-menu-content>
-                    <ui-menu-item value="docs">Documentation</ui-menu-item>
-                    <ui-menu-item value="about">About</ui-menu-item>
-                  </ui-menu-content>
-                </ui-menu>
-              </ui-menubar>
+                    </bevelo-menu-radio-group>
+                  </bevelo-menu-content>
+                </bevelo-menu>
+                <bevelo-menu>
+                  <bevelo-menu-trigger><button>Help</button></bevelo-menu-trigger>
+                  <bevelo-menu-content>
+                    <bevelo-menu-item value="docs">Documentation</bevelo-menu-item>
+                    <bevelo-menu-item value="about">About</bevelo-menu-item>
+                  </bevelo-menu-content>
+                </bevelo-menu>
+              </bevelo-menubar>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1545,11 +1545,11 @@
           <p>A measurement within a known range, like storage used.</p>
           <div class="ds-example">
             <template>
-              <ui-meter value="68" class="ds-w">
-                <ui-meter-label>Storage used</ui-meter-label>
-                <ui-meter-value></ui-meter-value>
-                <ui-meter-track><ui-meter-indicator></ui-meter-indicator></ui-meter-track>
-              </ui-meter>
+              <bevelo-meter value="68" class="ds-w">
+                <bevelo-meter-label>Storage used</bevelo-meter-label>
+                <bevelo-meter-value></bevelo-meter-value>
+                <bevelo-meter-track><bevelo-meter-indicator></bevelo-meter-indicator></bevelo-meter-track>
+              </bevelo-meter>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1568,58 +1568,58 @@
           </p>
           <div class="ds-example" style="min-height: 15rem">
             <template>
-              <ui-navigation-menu aria-label="Main">
-                <ui-navigation-menu-list>
-                  <ui-navigation-menu-item value="start">
-                    <ui-navigation-menu-trigger><button>Getting started</button></ui-navigation-menu-trigger>
-                    <ui-navigation-menu-content>
+              <bevelo-navigation-menu aria-label="Main">
+                <bevelo-navigation-menu-list>
+                  <bevelo-navigation-menu-item value="start">
+                    <bevelo-navigation-menu-trigger><button>Getting started</button></bevelo-navigation-menu-trigger>
+                    <bevelo-navigation-menu-content>
                       <ul>
                         <li>
-                          <ui-navigation-menu-link
+                          <bevelo-navigation-menu-link
                             ><a href="#navigation-menu"
                               ><span>Introduction</span><span>One core for every framework.</span></a
-                            ></ui-navigation-menu-link
+                            ></bevelo-navigation-menu-link
                           >
                         </li>
                         <li>
-                          <ui-navigation-menu-link
+                          <bevelo-navigation-menu-link
                             ><a href="#navigation-menu"
                               ><span>Installation</span><span>Add the package and render a part.</span></a
-                            ></ui-navigation-menu-link
+                            ></bevelo-navigation-menu-link
                           >
                         </li>
                         <li>
-                          <ui-navigation-menu-link
+                          <bevelo-navigation-menu-link
                             ><a href="#navigation-menu"
                               ><span>Styling</span><span>Data attributes and CSS variables.</span></a
-                            ></ui-navigation-menu-link
+                            ></bevelo-navigation-menu-link
                           >
                         </li>
                       </ul>
-                    </ui-navigation-menu-content>
-                  </ui-navigation-menu-item>
-                  <ui-navigation-menu-item value="components">
-                    <ui-navigation-menu-trigger><button>Components</button></ui-navigation-menu-trigger>
-                    <ui-navigation-menu-content>
+                    </bevelo-navigation-menu-content>
+                  </bevelo-navigation-menu-item>
+                  <bevelo-navigation-menu-item value="components">
+                    <bevelo-navigation-menu-trigger><button>Components</button></bevelo-navigation-menu-trigger>
+                    <bevelo-navigation-menu-content>
                       <ul>
                         <li>
-                          <ui-navigation-menu-link><a href="#dialog">Dialog</a></ui-navigation-menu-link>
+                          <bevelo-navigation-menu-link><a href="#dialog">Dialog</a></bevelo-navigation-menu-link>
                         </li>
                         <li>
-                          <ui-navigation-menu-link><a href="#menu">Menu</a></ui-navigation-menu-link>
+                          <bevelo-navigation-menu-link><a href="#menu">Menu</a></bevelo-navigation-menu-link>
                         </li>
                         <li>
-                          <ui-navigation-menu-link><a href="#tabs">Tabs</a></ui-navigation-menu-link>
+                          <bevelo-navigation-menu-link><a href="#tabs">Tabs</a></bevelo-navigation-menu-link>
                         </li>
                       </ul>
-                    </ui-navigation-menu-content>
-                  </ui-navigation-menu-item>
-                  <ui-navigation-menu-item>
-                    <ui-navigation-menu-link><a href="#install">Docs</a></ui-navigation-menu-link>
-                  </ui-navigation-menu-item>
-                </ui-navigation-menu-list>
-                <ui-navigation-menu-viewport side-offset="8"></ui-navigation-menu-viewport>
-              </ui-navigation-menu>
+                    </bevelo-navigation-menu-content>
+                  </bevelo-navigation-menu-item>
+                  <bevelo-navigation-menu-item>
+                    <bevelo-navigation-menu-link><a href="#install">Docs</a></bevelo-navigation-menu-link>
+                  </bevelo-navigation-menu-item>
+                </bevelo-navigation-menu-list>
+                <bevelo-navigation-menu-viewport side-offset="8"></bevelo-navigation-menu-viewport>
+              </bevelo-navigation-menu>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1636,20 +1636,20 @@
           <p>A number between minus and plus buttons, joined into one control. The CSS draws both icons.</p>
           <div class="ds-example">
             <template>
-              <ui-field>
-                <ui-number-input default-value="1" min="1">
-                  <ui-field-label>Quantity</ui-field-label>
-                  <ui-number-input-group>
-                    <ui-number-input-decrement
+              <bevelo-field>
+                <bevelo-number-input default-value="1" min="1">
+                  <bevelo-field-label>Quantity</bevelo-field-label>
+                  <bevelo-number-input-group>
+                    <bevelo-number-input-decrement
                       ><button aria-label="Decrease"></button
-                    ></ui-number-input-decrement>
-                    <ui-number-input-control><input /></ui-number-input-control>
-                    <ui-number-input-increment
+                    ></bevelo-number-input-decrement>
+                    <bevelo-number-input-control><input /></bevelo-number-input-control>
+                    <bevelo-number-input-increment
                       ><button aria-label="Increase"></button
-                    ></ui-number-input-increment>
-                  </ui-number-input-group>
-                </ui-number-input>
-              </ui-field>
+                    ></bevelo-number-input-increment>
+                  </bevelo-number-input-group>
+                </bevelo-number-input>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1665,22 +1665,22 @@
           <p>One box per character, joined into groups. The box you’re typing in gets the focus ring.</p>
           <div class="ds-example">
             <template>
-              <ui-field>
-                <ui-field-label>Verification code</ui-field-label>
-                <ui-otp-input max-length="6">
-                  <ui-otp-input-group>
-                    <ui-otp-input-slot></ui-otp-input-slot>
-                    <ui-otp-input-slot></ui-otp-input-slot>
-                    <ui-otp-input-slot></ui-otp-input-slot>
-                  </ui-otp-input-group>
-                  <ui-otp-input-separator></ui-otp-input-separator>
-                  <ui-otp-input-group>
-                    <ui-otp-input-slot></ui-otp-input-slot>
-                    <ui-otp-input-slot></ui-otp-input-slot>
-                    <ui-otp-input-slot></ui-otp-input-slot>
-                  </ui-otp-input-group>
-                </ui-otp-input>
-              </ui-field>
+              <bevelo-field>
+                <bevelo-field-label>Verification code</bevelo-field-label>
+                <bevelo-otp-input max-length="6">
+                  <bevelo-otp-input-group>
+                    <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                    <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                    <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                  </bevelo-otp-input-group>
+                  <bevelo-otp-input-separator></bevelo-otp-input-separator>
+                  <bevelo-otp-input-group>
+                    <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                    <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                    <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                  </bevelo-otp-input-group>
+                </bevelo-otp-input>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1695,24 +1695,24 @@
           <p>Plain page numbers. The current page gets a border, and gaps show an ellipsis.</p>
           <div class="ds-example">
             <template>
-              <ui-pagination aria-label="Pages" page-count="12" default-page="4">
-                <ui-pagination-list>
-                  <ui-pagination-item
-                    ><ui-pagination-previous
-                      ><button aria-label="Previous page"></button></ui-pagination-previous
-                  ></ui-pagination-item>
+              <bevelo-pagination aria-label="Pages" page-count="12" default-page="4">
+                <bevelo-pagination-list>
+                  <bevelo-pagination-item
+                    ><bevelo-pagination-previous
+                      ><button aria-label="Previous page"></button></bevelo-pagination-previous
+                  ></bevelo-pagination-item>
                   <template
-                    ><ui-pagination-item
-                      ><ui-pagination-link><button></button></ui-pagination-link></ui-pagination-item
+                    ><bevelo-pagination-item
+                      ><bevelo-pagination-link><button></button></bevelo-pagination-link></bevelo-pagination-item
                   ></template>
                   <template data-ellipsis
-                    ><ui-pagination-item><ui-pagination-ellipsis></ui-pagination-ellipsis></ui-pagination-item
+                    ><bevelo-pagination-item><bevelo-pagination-ellipsis></bevelo-pagination-ellipsis></bevelo-pagination-item
                   ></template>
-                  <ui-pagination-item
-                    ><ui-pagination-next><button aria-label="Next page"></button></ui-pagination-next
-                  ></ui-pagination-item>
-                </ui-pagination-list>
-              </ui-pagination>
+                  <bevelo-pagination-item
+                    ><bevelo-pagination-next><button aria-label="Next page"></button></bevelo-pagination-next
+                  ></bevelo-pagination-item>
+                </bevelo-pagination-list>
+              </bevelo-pagination>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1730,16 +1730,16 @@
           <p>An input with a button inside its end that shows or hides what you typed.</p>
           <div class="ds-example">
             <template>
-              <ui-field class="ds-w">
-                <ui-field-label>Password</ui-field-label>
-                <ui-password-input name="password">
+              <bevelo-field class="ds-w">
+                <bevelo-field-label>Password</bevelo-field-label>
+                <bevelo-password-input name="password">
                   <input />
-                  <ui-password-input-toggle
+                  <bevelo-password-input-toggle
                     ><button aria-label="Show password"></button
-                  ></ui-password-input-toggle>
-                </ui-password-input>
-                <ui-field-description>Use at least 8 characters.</ui-field-description>
-              </ui-field>
+                  ></bevelo-password-input-toggle>
+                </bevelo-password-input>
+                <bevelo-field-description>Use at least 8 characters.</bevelo-field-description>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1754,17 +1754,17 @@
           <p>Floating content with a title, a description and actions.</p>
           <div class="ds-example">
             <template>
-              <ui-popover>
-                <ui-popover-trigger><button>Share</button></ui-popover-trigger>
-                <ui-popover-content>
-                  <ui-popover-title>Share this document</ui-popover-title>
-                  <ui-popover-description>Anyone with the link can view it.</ui-popover-description>
+              <bevelo-popover>
+                <bevelo-popover-trigger><button>Share</button></bevelo-popover-trigger>
+                <bevelo-popover-content>
+                  <bevelo-popover-title>Share this document</bevelo-popover-title>
+                  <bevelo-popover-description>Anyone with the link can view it.</bevelo-popover-description>
                   <div class="ds-row">
-                    <ui-popover-close><button>Cancel</button></ui-popover-close>
-                    <ui-popover-close><button data-variant="solid">Copy link</button></ui-popover-close>
+                    <bevelo-popover-close><button>Cancel</button></bevelo-popover-close>
+                    <bevelo-popover-close><button data-variant="solid">Copy link</button></bevelo-popover-close>
                   </div>
-                </ui-popover-content>
-              </ui-popover>
+                </bevelo-popover-content>
+              </bevelo-popover>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1784,13 +1784,13 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-preferences>
-                <ui-segmented-control default-value="list" aria-label="View">
-                  <ui-segmented-control-indicator></ui-segmented-control-indicator>
-                  <ui-segmented-control-item value="list">List</ui-segmented-control-item>
-                  <ui-segmented-control-item value="grid">Grid</ui-segmented-control-item>
-                </ui-segmented-control>
-              </ui-preferences>
+              <bevelo-preferences>
+                <bevelo-segmented-control default-value="list" aria-label="View">
+                  <bevelo-segmented-control-indicator></bevelo-segmented-control-indicator>
+                  <bevelo-segmented-control-item value="list">List</bevelo-segmented-control-item>
+                  <bevelo-segmented-control-item value="grid">Grid</bevelo-segmented-control-item>
+                </bevelo-segmented-control>
+              </bevelo-preferences>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1802,15 +1802,15 @@
           <p>How far a task has come. Without a value it’s indeterminate and shows a still stripe.</p>
           <div class="ds-example" data-layout="column">
             <template>
-              <ui-progress value="60" class="ds-w">
-                <ui-progress-label>Exporting video</ui-progress-label>
-                <ui-progress-value></ui-progress-value>
-                <ui-progress-track><ui-progress-indicator></ui-progress-indicator></ui-progress-track>
-              </ui-progress>
-              <ui-progress class="ds-w">
-                <ui-progress-label>Preparing upload</ui-progress-label>
-                <ui-progress-track><ui-progress-indicator></ui-progress-indicator></ui-progress-track>
-              </ui-progress>
+              <bevelo-progress value="60" class="ds-w">
+                <bevelo-progress-label>Exporting video</bevelo-progress-label>
+                <bevelo-progress-value></bevelo-progress-value>
+                <bevelo-progress-track><bevelo-progress-indicator></bevelo-progress-indicator></bevelo-progress-track>
+              </bevelo-progress>
+              <bevelo-progress class="ds-w">
+                <bevelo-progress-label>Preparing upload</bevelo-progress-label>
+                <bevelo-progress-track><bevelo-progress-indicator></bevelo-progress-indicator></bevelo-progress-track>
+              </bevelo-progress>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1827,23 +1827,23 @@
           <p>Radios stay round in every theme: the circle is how people tell one choice from many.</p>
           <div class="ds-example">
             <template>
-              <ui-field>
-                <ui-field-label>Shipping</ui-field-label>
-                <ui-radio-group default-value="standard">
+              <bevelo-field>
+                <bevelo-field-label>Shipping</bevelo-field-label>
+                <bevelo-radio-group default-value="standard">
                   <label
-                    ><ui-radio value="standard"><ui-radio-indicator></ui-radio-indicator></ui-radio>
+                    ><bevelo-radio value="standard"><bevelo-radio-indicator></bevelo-radio-indicator></bevelo-radio>
                     Standard</label
                   >
                   <label
-                    ><ui-radio value="express"><ui-radio-indicator></ui-radio-indicator></ui-radio>
+                    ><bevelo-radio value="express"><bevelo-radio-indicator></bevelo-radio-indicator></bevelo-radio>
                     Express</label
                   >
                   <label
-                    ><ui-radio value="overnight" disabled><ui-radio-indicator></ui-radio-indicator></ui-radio>
+                    ><bevelo-radio value="overnight" disabled><bevelo-radio-indicator></bevelo-radio-indicator></bevelo-radio>
                     Overnight</label
                   >
-                </ui-radio-group>
-              </ui-field>
+                </bevelo-radio-group>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1860,12 +1860,12 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-rating aria-label="Rating" default-value="3">
-                <template><ui-rating-item></ui-rating-item></template>
-              </ui-rating>
-              <ui-rating aria-label="Average rating" step="0.5" default-value="3.5" read-only>
-                <template><ui-rating-item></ui-rating-item></template>
-              </ui-rating>
+              <bevelo-rating aria-label="Rating" default-value="3">
+                <template><bevelo-rating-item></bevelo-rating-item></template>
+              </bevelo-rating>
+              <bevelo-rating aria-label="Average rating" step="0.5" default-value="3.5" read-only>
+                <template><bevelo-rating-item></bevelo-rating-item></template>
+              </bevelo-rating>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1884,26 +1884,26 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-resizable class="ds-resizable">
-                <ui-resizable-panel default-size="35" min-size="20">
+              <bevelo-resizable class="ds-resizable">
+                <bevelo-resizable-panel default-size="35" min-size="20">
                   <strong>Files</strong>
                   <p class="ds-muted">page.tsx<br />layout.tsx<br />global.css</p>
-                </ui-resizable-panel>
-                <ui-resizable-handle aria-label="Resize files"></ui-resizable-handle>
-                <ui-resizable-panel default-size="65" min-size="30">
-                  <ui-resizable orientation="vertical">
-                    <ui-resizable-panel default-size="60" min-size="30">
+                </bevelo-resizable-panel>
+                <bevelo-resizable-handle aria-label="Resize files"></bevelo-resizable-handle>
+                <bevelo-resizable-panel default-size="65" min-size="30">
+                  <bevelo-resizable orientation="vertical">
+                    <bevelo-resizable-panel default-size="60" min-size="30">
                       <strong>page.tsx</strong>
                       <p class="ds-muted">Saved just now</p>
-                    </ui-resizable-panel>
-                    <ui-resizable-handle aria-label="Resize editor"></ui-resizable-handle>
-                    <ui-resizable-panel default-size="40" min-size="30">
+                    </bevelo-resizable-panel>
+                    <bevelo-resizable-handle aria-label="Resize editor"></bevelo-resizable-handle>
+                    <bevelo-resizable-panel default-size="40" min-size="30">
                       <strong>Terminal</strong>
                       <p class="ds-muted">Ready on port 3000</p>
-                    </ui-resizable-panel>
-                  </ui-resizable>
-                </ui-resizable-panel>
-              </ui-resizable>
+                    </bevelo-resizable-panel>
+                  </bevelo-resizable>
+                </bevelo-resizable-panel>
+              </bevelo-resizable>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1918,9 +1918,9 @@
           <p>A bordered box with a thin scrollbar that shows while you hover or scroll.</p>
           <div class="ds-example">
             <template>
-              <ui-scroll-area class="ds-w" style="height: 12rem">
-                <ui-scroll-area-viewport role="region" aria-label="Release notes">
-                  <ui-scroll-area-content>
+              <bevelo-scroll-area class="ds-w" style="height: 12rem">
+                <bevelo-scroll-area-viewport role="region" aria-label="Release notes">
+                  <bevelo-scroll-area-content>
                     <ul class="ds-list">
                       <li>v1.8 Faster search</li>
                       <li>v1.7 Shared views</li>
@@ -1932,12 +1932,12 @@
                       <li>v1.1 Labels</li>
                       <li>v1.0 First release</li>
                     </ul>
-                  </ui-scroll-area-content>
-                </ui-scroll-area-viewport>
-                <ui-scroll-area-scrollbar
-                  ><ui-scroll-area-thumb></ui-scroll-area-thumb
-                ></ui-scroll-area-scrollbar>
-              </ui-scroll-area>
+                  </bevelo-scroll-area-content>
+                </bevelo-scroll-area-viewport>
+                <bevelo-scroll-area-scrollbar
+                  ><bevelo-scroll-area-thumb></bevelo-scroll-area-thumb
+                ></bevelo-scroll-area-scrollbar>
+              </bevelo-scroll-area>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1952,15 +1952,15 @@
           <p>Options on a muted track. The selected one sits on a raised, bordered indicator.</p>
           <div class="ds-example">
             <template>
-              <ui-field>
-                <ui-field-label id="view-label">View</ui-field-label>
-                <ui-segmented-control default-value="list" aria-labelledby="view-label">
-                  <ui-segmented-control-indicator></ui-segmented-control-indicator>
-                  <ui-segmented-control-item value="list">List</ui-segmented-control-item>
-                  <ui-segmented-control-item value="board">Board</ui-segmented-control-item>
-                  <ui-segmented-control-item value="calendar">Calendar</ui-segmented-control-item>
-                </ui-segmented-control>
-              </ui-field>
+              <bevelo-field>
+                <bevelo-field-label id="view-label">View</bevelo-field-label>
+                <bevelo-segmented-control default-value="list" aria-labelledby="view-label">
+                  <bevelo-segmented-control-indicator></bevelo-segmented-control-indicator>
+                  <bevelo-segmented-control-item value="list">List</bevelo-segmented-control-item>
+                  <bevelo-segmented-control-item value="board">Board</bevelo-segmented-control-item>
+                  <bevelo-segmented-control-item value="calendar">Calendar</bevelo-segmented-control-item>
+                </bevelo-segmented-control>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -1977,25 +1977,25 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-field class="ds-w">
-                <ui-field-label>Role</ui-field-label>
-                <ui-select placeholder="Select a role">
-                  <ui-select-trigger
-                    ><button><ui-select-value></ui-select-value></button
-                  ></ui-select-trigger>
-                  <ui-select-content>
-                    <ui-select-item value="viewer"
-                      >Viewer<ui-select-item-indicator></ui-select-item-indicator
-                    ></ui-select-item>
-                    <ui-select-item value="editor"
-                      >Editor<ui-select-item-indicator></ui-select-item-indicator
-                    ></ui-select-item>
-                    <ui-select-item value="admin"
-                      >Admin<ui-select-item-indicator></ui-select-item-indicator
-                    ></ui-select-item>
-                  </ui-select-content>
-                </ui-select>
-              </ui-field>
+              <bevelo-field class="ds-w">
+                <bevelo-field-label>Role</bevelo-field-label>
+                <bevelo-select placeholder="Select a role">
+                  <bevelo-select-trigger
+                    ><button><bevelo-select-value></bevelo-select-value></button
+                  ></bevelo-select-trigger>
+                  <bevelo-select-content>
+                    <bevelo-select-item value="viewer"
+                      >Viewer<bevelo-select-item-indicator></bevelo-select-item-indicator
+                    ></bevelo-select-item>
+                    <bevelo-select-item value="editor"
+                      >Editor<bevelo-select-item-indicator></bevelo-select-item-indicator
+                    ></bevelo-select-item>
+                    <bevelo-select-item value="admin"
+                      >Admin<bevelo-select-item-indicator></bevelo-select-item-indicator
+                    ></bevelo-select-item>
+                  </bevelo-select-content>
+                </bevelo-select>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2013,11 +2013,11 @@
           <div class="ds-example" data-layout="column">
             <template>
               <div class="ds-row ds-w" style="flex-wrap: nowrap">
-                <ui-separator></ui-separator><span class="ds-muted">or</span><ui-separator></ui-separator>
+                <bevelo-separator></bevelo-separator><span class="ds-muted">or</span><bevelo-separator></bevelo-separator>
               </div>
               <div class="ds-row">
-                <span>Docs</span><ui-separator orientation="vertical"></ui-separator><span>Blog</span
-                ><ui-separator orientation="vertical"></ui-separator><span>Changelog</span>
+                <span>Docs</span><bevelo-separator orientation="vertical"></bevelo-separator><span>Blog</span
+                ><bevelo-separator orientation="vertical"></bevelo-separator><span>Changelog</span>
               </div>
             </template>
           </div>
@@ -2035,18 +2035,18 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-field class="ds-w">
-                <ui-slider default-value="60">
+              <bevelo-field class="ds-w">
+                <bevelo-slider default-value="60">
                   <div class="ds-spread">
-                    <ui-field-label>Volume</ui-field-label><ui-slider-value></ui-slider-value>
+                    <bevelo-field-label>Volume</bevelo-field-label><bevelo-slider-value></bevelo-slider-value>
                   </div>
-                  <ui-slider-control
-                    ><ui-slider-track
-                      ><ui-slider-indicator></ui-slider-indicator
-                      ><ui-slider-thumb></ui-slider-thumb></ui-slider-track
-                  ></ui-slider-control>
-                </ui-slider>
-              </ui-field>
+                  <bevelo-slider-control
+                    ><bevelo-slider-track
+                      ><bevelo-slider-indicator></bevelo-slider-indicator
+                      ><bevelo-slider-thumb></bevelo-slider-thumb></bevelo-slider-track
+                  ></bevelo-slider-control>
+                </bevelo-slider>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2065,13 +2065,13 @@
           <div class="ds-example" data-layout="column">
             <template>
               <label
-                ><ui-switch><ui-switch-thumb></ui-switch-thumb></ui-switch> Airplane mode</label
+                ><bevelo-switch><bevelo-switch-thumb></bevelo-switch-thumb></bevelo-switch> Airplane mode</label
               >
               <label
-                ><ui-switch default-checked><ui-switch-thumb></ui-switch-thumb></ui-switch> Wi-Fi</label
+                ><bevelo-switch default-checked><bevelo-switch-thumb></bevelo-switch-thumb></bevelo-switch> Wi-Fi</label
               >
               <label
-                ><ui-switch disabled><ui-switch-thumb></ui-switch-thumb></ui-switch> Disabled</label
+                ><bevelo-switch disabled><bevelo-switch-thumb></bevelo-switch-thumb></bevelo-switch> Disabled</label
               >
             </template>
           </div>
@@ -2086,20 +2086,20 @@
           <p>A line under the list, and a 2px underline on the selected tab.</p>
           <div class="ds-example">
             <template>
-              <ui-tabs default-value="account" class="ds-w" style="width: 24rem">
-                <ui-tabs-list aria-label="Settings">
-                  <ui-tabs-tab value="account"><button type="button">Account</button></ui-tabs-tab>
-                  <ui-tabs-tab value="password"><button type="button">Password</button></ui-tabs-tab>
-                  <ui-tabs-tab value="billing" disabled><button type="button">Billing</button></ui-tabs-tab>
-                </ui-tabs-list>
-                <ui-tabs-panel value="account"
-                  >Update your name, email address and profile photo.</ui-tabs-panel
+              <bevelo-tabs default-value="account" class="ds-w" style="width: 24rem">
+                <bevelo-tabs-list aria-label="Settings">
+                  <bevelo-tabs-tab value="account"><button type="button">Account</button></bevelo-tabs-tab>
+                  <bevelo-tabs-tab value="password"><button type="button">Password</button></bevelo-tabs-tab>
+                  <bevelo-tabs-tab value="billing" disabled><button type="button">Billing</button></bevelo-tabs-tab>
+                </bevelo-tabs-list>
+                <bevelo-tabs-panel value="account"
+                  >Update your name, email address and profile photo.</bevelo-tabs-panel
                 >
-                <ui-tabs-panel value="password"
-                  >Choose a new password. You stay signed in on this device.</ui-tabs-panel
+                <bevelo-tabs-panel value="password"
+                  >Choose a new password. You stay signed in on this device.</bevelo-tabs-panel
                 >
-                <ui-tabs-panel value="billing">Billing.</ui-tabs-panel>
-              </ui-tabs>
+                <bevelo-tabs-panel value="billing">Billing.</bevelo-tabs-panel>
+              </bevelo-tabs>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2131,10 +2131,10 @@
           <p>An input for longer text. It starts five lines tall and resizes vertically.</p>
           <div class="ds-example">
             <template>
-              <ui-field class="ds-w"
-                ><ui-field-label>Message</ui-field-label
-                ><ui-textarea><textarea placeholder="Type your message here…"></textarea></ui-textarea
-              ></ui-field>
+              <bevelo-field class="ds-w"
+                ><bevelo-field-label>Message</bevelo-field-label
+                ><bevelo-textarea><textarea placeholder="Type your message here…"></textarea></bevelo-textarea
+              ></bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2147,10 +2147,10 @@
           <p>The same segments as Date input, for hours, minutes and AM or PM.</p>
           <div class="ds-example">
             <template>
-              <ui-field>
-                <ui-field-label>Meeting time</ui-field-label>
-                <ui-time-input default-value="09:30"></ui-time-input>
-              </ui-field>
+              <bevelo-field>
+                <bevelo-field-label>Meeting time</bevelo-field-label>
+                <bevelo-time-input default-value="09:30"></bevelo-time-input>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2194,9 +2194,9 @@
           <p>A button that stays pressed. Pressed shows a muted fill and a darker border.</p>
           <div class="ds-example">
             <template>
-              <ui-toggle><button>Bold</button></ui-toggle>
-              <ui-toggle default-pressed><button>Italic</button></ui-toggle>
-              <ui-toggle disabled><button>Underline</button></ui-toggle>
+              <bevelo-toggle><button>Bold</button></bevelo-toggle>
+              <bevelo-toggle default-pressed><button>Italic</button></bevelo-toggle>
+              <bevelo-toggle disabled><button>Underline</button></bevelo-toggle>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2210,11 +2210,11 @@
           <p>Toggles joined into one control. Only the outer corners round.</p>
           <div class="ds-example">
             <template>
-              <ui-toggle-group default-value="center" aria-label="Alignment">
-                <ui-toggle value="left"><button>Left</button></ui-toggle>
-                <ui-toggle value="center"><button>Center</button></ui-toggle>
-                <ui-toggle value="right"><button>Right</button></ui-toggle>
-              </ui-toggle-group>
+              <bevelo-toggle-group default-value="center" aria-label="Alignment">
+                <bevelo-toggle value="left"><button>Left</button></bevelo-toggle>
+                <bevelo-toggle value="center"><button>Center</button></bevelo-toggle>
+                <bevelo-toggle value="right"><button>Right</button></bevelo-toggle>
+              </bevelo-toggle-group>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2228,26 +2228,26 @@
           <p>A text area where mentions and tags become small bordered tokens. Type @ to try it.</p>
           <div class="ds-example">
             <template>
-              <ui-field class="ds-w" style="width: 22rem">
-                <ui-field-label id="message-label">Message</ui-field-label>
-                <ui-token-input>
-                  <ui-token-input-editor
+              <bevelo-field class="ds-w" style="width: 22rem">
+                <bevelo-field-label id="message-label">Message</bevelo-field-label>
+                <bevelo-token-input>
+                  <bevelo-token-input-editor
                     placeholder="Type @ to mention someone…"
                     aria-labelledby="message-label"
-                  ></ui-token-input-editor>
+                  ></bevelo-token-input-editor>
                   <template>
-                    <ui-token-input-token>
+                    <bevelo-token-input-token>
                       <span data-token-label></span>
-                      <ui-token-input-token-remove></ui-token-input-token-remove>
-                    </ui-token-input-token>
+                      <bevelo-token-input-token-remove></bevelo-token-input-token-remove>
+                    </bevelo-token-input-token>
                   </template>
-                  <ui-trigger-menu data-mentions>
-                    <ui-trigger-menu-content
-                      ><ui-trigger-menu-list></ui-trigger-menu-list
-                    ></ui-trigger-menu-content>
-                  </ui-trigger-menu>
-                </ui-token-input>
-              </ui-field>
+                  <bevelo-trigger-menu data-mentions>
+                    <bevelo-trigger-menu-content
+                      ><bevelo-trigger-menu-list></bevelo-trigger-menu-list
+                    ></bevelo-trigger-menu-content>
+                  </bevelo-trigger-menu>
+                </bevelo-token-input>
+              </bevelo-field>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2265,20 +2265,20 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-toolbar aria-label="Formatting">
-                <ui-toggle
-                  ><button aria-label="Bold"><strong>B</strong></button></ui-toggle
+              <bevelo-toolbar aria-label="Formatting">
+                <bevelo-toggle
+                  ><button aria-label="Bold"><strong>B</strong></button></bevelo-toggle
                 >
-                <ui-toggle default-pressed
-                  ><button aria-label="Italic"><em>I</em></button></ui-toggle
+                <bevelo-toggle default-pressed
+                  ><button aria-label="Italic"><em>I</em></button></bevelo-toggle
                 >
-                <ui-toggle
-                  ><button aria-label="Underline"><u>U</u></button></ui-toggle
+                <bevelo-toggle
+                  ><button aria-label="Underline"><u>U</u></button></bevelo-toggle
                 >
-                <ui-toolbar-separator></ui-toolbar-separator>
-                <ui-toolbar-button><button>Link</button></ui-toolbar-button>
-                <ui-toolbar-button><button>Comment</button></ui-toolbar-button>
-              </ui-toolbar>
+                <bevelo-toolbar-separator></bevelo-toolbar-separator>
+                <bevelo-toolbar-button><button>Link</button></bevelo-toolbar-button>
+                <bevelo-toolbar-button><button>Comment</button></bevelo-toolbar-button>
+              </bevelo-toolbar>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2294,15 +2294,15 @@
           <p>A short, inverted label on hover or keyboard focus. Flat, with no shadow.</p>
           <div class="ds-example">
             <template>
-              <ui-tooltip>
-                <ui-tooltip-trigger
+              <bevelo-tooltip>
+                <bevelo-tooltip-trigger
                   ><button aria-label="Add to library">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
                     </svg></button
-                ></ui-tooltip-trigger>
-                <ui-tooltip-content>Add to library</ui-tooltip-content>
-              </ui-tooltip>
+                ></bevelo-tooltip-trigger>
+                <bevelo-tooltip-content>Add to library</bevelo-tooltip-content>
+              </bevelo-tooltip>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2319,52 +2319,52 @@
           </p>
           <div class="ds-example">
             <template>
-              <ui-tree aria-label="Files" default-expanded="app" default-value="app/page.tsx">
-                <ui-tree-item value="app">
-                  <ui-tree-item-label
-                    ><ui-tree-item-indicator></ui-tree-item-indicator><span>app</span></ui-tree-item-label
+              <bevelo-tree aria-label="Files" default-expanded="app" default-value="app/page.tsx">
+                <bevelo-tree-item value="app">
+                  <bevelo-tree-item-label
+                    ><bevelo-tree-item-indicator></bevelo-tree-item-indicator><span>app</span></bevelo-tree-item-label
                   >
-                  <ui-tree-group>
-                    <ui-tree-item value="app/layout.tsx"
-                      ><ui-tree-item-label><span>layout.tsx</span></ui-tree-item-label></ui-tree-item
+                  <bevelo-tree-group>
+                    <bevelo-tree-item value="app/layout.tsx"
+                      ><bevelo-tree-item-label><span>layout.tsx</span></bevelo-tree-item-label></bevelo-tree-item
                     >
-                    <ui-tree-item value="app/page.tsx"
-                      ><ui-tree-item-label><span>page.tsx</span></ui-tree-item-label></ui-tree-item
+                    <bevelo-tree-item value="app/page.tsx"
+                      ><bevelo-tree-item-label><span>page.tsx</span></bevelo-tree-item-label></bevelo-tree-item
                     >
-                    <ui-tree-item value="app/settings">
-                      <ui-tree-item-label
-                        ><ui-tree-item-indicator></ui-tree-item-indicator
-                        ><span>settings</span></ui-tree-item-label
+                    <bevelo-tree-item value="app/settings">
+                      <bevelo-tree-item-label
+                        ><bevelo-tree-item-indicator></bevelo-tree-item-indicator
+                        ><span>settings</span></bevelo-tree-item-label
                       >
-                      <ui-tree-group>
-                        <ui-tree-item value="app/settings/page.tsx"
-                          ><ui-tree-item-label><span>page.tsx</span></ui-tree-item-label></ui-tree-item
+                      <bevelo-tree-group>
+                        <bevelo-tree-item value="app/settings/page.tsx"
+                          ><bevelo-tree-item-label><span>page.tsx</span></bevelo-tree-item-label></bevelo-tree-item
                         >
-                      </ui-tree-group>
-                    </ui-tree-item>
-                  </ui-tree-group>
-                </ui-tree-item>
-                <ui-tree-item value="components">
-                  <ui-tree-item-label
-                    ><ui-tree-item-indicator></ui-tree-item-indicator
-                    ><span>components</span></ui-tree-item-label
+                      </bevelo-tree-group>
+                    </bevelo-tree-item>
+                  </bevelo-tree-group>
+                </bevelo-tree-item>
+                <bevelo-tree-item value="components">
+                  <bevelo-tree-item-label
+                    ><bevelo-tree-item-indicator></bevelo-tree-item-indicator
+                    ><span>components</span></bevelo-tree-item-label
                   >
-                  <ui-tree-group>
-                    <ui-tree-item value="components/button.tsx"
-                      ><ui-tree-item-label><span>button.tsx</span></ui-tree-item-label></ui-tree-item
+                  <bevelo-tree-group>
+                    <bevelo-tree-item value="components/button.tsx"
+                      ><bevelo-tree-item-label><span>button.tsx</span></bevelo-tree-item-label></bevelo-tree-item
                     >
-                    <ui-tree-item value="components/card.tsx"
-                      ><ui-tree-item-label><span>card.tsx</span></ui-tree-item-label></ui-tree-item
+                    <bevelo-tree-item value="components/card.tsx"
+                      ><bevelo-tree-item-label><span>card.tsx</span></bevelo-tree-item-label></bevelo-tree-item
                     >
-                  </ui-tree-group>
-                </ui-tree-item>
-                <ui-tree-item value="package.json"
-                  ><ui-tree-item-label><span>package.json</span></ui-tree-item-label></ui-tree-item
+                  </bevelo-tree-group>
+                </bevelo-tree-item>
+                <bevelo-tree-item value="package.json"
+                  ><bevelo-tree-item-label><span>package.json</span></bevelo-tree-item-label></bevelo-tree-item
                 >
-                <ui-tree-item value="README.md"
-                  ><ui-tree-item-label><span>README.md</span></ui-tree-item-label></ui-tree-item
+                <bevelo-tree-item value="README.md"
+                  ><bevelo-tree-item-label><span>README.md</span></bevelo-tree-item-label></bevelo-tree-item
                 >
-              </ui-tree>
+              </bevelo-tree>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2382,18 +2382,18 @@
           <p>Suggestions that open as you type a character. Type <kbd>@</kbd> to mention someone.</p>
           <div class="ds-example">
             <template>
-              <ui-trigger-menu data-mentions>
-                <ui-field class="ds-w">
-                  <ui-field-label>Message</ui-field-label>
-                  <ui-trigger-menu-input>
+              <bevelo-trigger-menu data-mentions>
+                <bevelo-field class="ds-w">
+                  <bevelo-field-label>Message</bevelo-field-label>
+                  <bevelo-trigger-menu-input>
                     <textarea placeholder="Type @ to mention someone…"></textarea>
-                  </ui-trigger-menu-input>
-                </ui-field>
-                <ui-trigger-menu-content>
-                  <ui-trigger-menu-empty>No one found</ui-trigger-menu-empty>
-                  <ui-trigger-menu-list></ui-trigger-menu-list>
-                </ui-trigger-menu-content>
-              </ui-trigger-menu>
+                  </bevelo-trigger-menu-input>
+                </bevelo-field>
+                <bevelo-trigger-menu-content>
+                  <bevelo-trigger-menu-empty>No one found</bevelo-trigger-menu-empty>
+                  <bevelo-trigger-menu-list></bevelo-trigger-menu-list>
+                </bevelo-trigger-menu-content>
+              </bevelo-trigger-menu>
             </template>
           </div>
           <ul class="ds-parts">
@@ -2416,28 +2416,28 @@
                   <h4>Sign in to Acme</h4>
                   <p>Welcome back. Enter your details to continue.</p>
                 </div>
-                <ui-button><button style="width: 100%">Continue with GitHub</button></ui-button>
+                <bevelo-button><button style="width: 100%">Continue with GitHub</button></bevelo-button>
                 <div class="ds-row" style="flex-wrap: nowrap">
-                  <ui-separator></ui-separator><span class="ds-muted">or</span><ui-separator></ui-separator>
+                  <bevelo-separator></bevelo-separator><span class="ds-muted">or</span><bevelo-separator></bevelo-separator>
                 </div>
-                <ui-field
-                  ><ui-field-label>Email</ui-field-label
-                  ><ui-input
+                <bevelo-field
+                  ><bevelo-field-label>Email</bevelo-field-label
+                  ><bevelo-input
                     ><input
                       type="email"
                       autocomplete="email"
                       spellcheck="false"
-                      placeholder="you@example.com" /></ui-input
-                ></ui-field>
-                <ui-field
-                  ><ui-field-label>Password</ui-field-label
-                  ><ui-input><input type="password" autocomplete="current-password" /></ui-input
-                ></ui-field>
+                      placeholder="you@example.com" /></bevelo-input
+                ></bevelo-field>
+                <bevelo-field
+                  ><bevelo-field-label>Password</bevelo-field-label
+                  ><bevelo-input><input type="password" autocomplete="current-password" /></bevelo-input
+                ></bevelo-field>
                 <label
-                  ><ui-checkbox default-checked><ui-checkbox-indicator></ui-checkbox-indicator></ui-checkbox>
+                  ><bevelo-checkbox default-checked><bevelo-checkbox-indicator></bevelo-checkbox-indicator></bevelo-checkbox>
                   Keep me signed in</label
                 >
-                <ui-button><button data-variant="solid" style="width: 100%">Sign in</button></ui-button>
+                <bevelo-button><button data-variant="solid" style="width: 100%">Sign in</button></bevelo-button>
               </div>
               <div class="ds-card" style="width: 26rem; max-width: 100%">
                 <div class="ds-stack" style="gap: 4px">
@@ -2445,23 +2445,23 @@
                   <p>Choose what we email you about.</p>
                 </div>
                 <label
-                  ><ui-switch default-checked><ui-switch-thumb></ui-switch-thumb></ui-switch> Comments on your
+                  ><bevelo-switch default-checked><bevelo-switch-thumb></bevelo-switch-thumb></bevelo-switch> Comments on your
                   work</label
                 >
                 <label
-                  ><ui-switch default-checked><ui-switch-thumb></ui-switch-thumb></ui-switch> Mentions</label
+                  ><bevelo-switch default-checked><bevelo-switch-thumb></bevelo-switch-thumb></bevelo-switch> Mentions</label
                 >
                 <label
-                  ><ui-switch><ui-switch-thumb></ui-switch-thumb></ui-switch> Weekly digest</label
+                  ><bevelo-switch><bevelo-switch-thumb></bevelo-switch-thumb></bevelo-switch> Weekly digest</label
                 >
-                <ui-meter value="68">
-                  <ui-meter-label>Monthly emails used</ui-meter-label>
-                  <ui-meter-value></ui-meter-value>
-                  <ui-meter-track><ui-meter-indicator></ui-meter-indicator></ui-meter-track>
-                </ui-meter>
+                <bevelo-meter value="68">
+                  <bevelo-meter-label>Monthly emails used</bevelo-meter-label>
+                  <bevelo-meter-value></bevelo-meter-value>
+                  <bevelo-meter-track><bevelo-meter-indicator></bevelo-meter-indicator></bevelo-meter-track>
+                </bevelo-meter>
                 <div class="ds-row" style="justify-content: flex-end">
-                  <ui-button><button>Cancel</button></ui-button>
-                  <ui-button><button data-variant="solid">Save</button></ui-button>
+                  <bevelo-button><button>Cancel</button></bevelo-button>
+                  <bevelo-button><button data-variant="solid">Save</button></bevelo-button>
                 </div>
               </div>
             </template>
@@ -2476,71 +2476,71 @@
                   <p>New members get access to every project in this workspace.</p>
                 </div>
                 <div class="ds-row" style="align-items: flex-end; flex-wrap: nowrap">
-                  <ui-field style="flex: 1"
-                    ><ui-field-label>Email</ui-field-label
-                    ><ui-input
+                  <bevelo-field style="flex: 1"
+                    ><bevelo-field-label>Email</bevelo-field-label
+                    ><bevelo-input
                       ><input
                         type="email"
                         autocomplete="off"
                         spellcheck="false"
-                        placeholder="name@example.com" /></ui-input
-                  ></ui-field>
-                  <ui-select default-value="editor">
-                    <ui-select-trigger
+                        placeholder="name@example.com" /></bevelo-input
+                  ></bevelo-field>
+                  <bevelo-select default-value="editor">
+                    <bevelo-select-trigger
                       ><button aria-label="Role" style="min-width: 7rem">
-                        <ui-select-value></ui-select-value></button
-                    ></ui-select-trigger>
-                    <ui-select-content>
-                      <ui-select-item value="viewer"
-                        >Viewer<ui-select-item-indicator></ui-select-item-indicator
-                      ></ui-select-item>
-                      <ui-select-item value="editor"
-                        >Editor<ui-select-item-indicator></ui-select-item-indicator
-                      ></ui-select-item>
-                      <ui-select-item value="admin"
-                        >Admin<ui-select-item-indicator></ui-select-item-indicator
-                      ></ui-select-item>
-                    </ui-select-content>
-                  </ui-select>
-                  <ui-button><button data-variant="solid">Invite</button></ui-button>
+                        <bevelo-select-value></bevelo-select-value></button
+                    ></bevelo-select-trigger>
+                    <bevelo-select-content>
+                      <bevelo-select-item value="viewer"
+                        >Viewer<bevelo-select-item-indicator></bevelo-select-item-indicator
+                      ></bevelo-select-item>
+                      <bevelo-select-item value="editor"
+                        >Editor<bevelo-select-item-indicator></bevelo-select-item-indicator
+                      ></bevelo-select-item>
+                      <bevelo-select-item value="admin"
+                        >Admin<bevelo-select-item-indicator></bevelo-select-item-indicator
+                      ></bevelo-select-item>
+                    </bevelo-select-content>
+                  </bevelo-select>
+                  <bevelo-button><button data-variant="solid">Invite</button></bevelo-button>
                 </div>
-                <ui-separator></ui-separator>
+                <bevelo-separator></bevelo-separator>
                 <ul class="ds-people">
                   <li>
-                    <ui-avatar><ui-avatar-fallback>HG</ui-avatar-fallback></ui-avatar>
+                    <bevelo-avatar><bevelo-avatar-fallback>HG</bevelo-avatar-fallback></bevelo-avatar>
                     <div><strong>Hollis Grant</strong><span>hollis@example.com</span></div>
-                    <ui-menu>
-                      <ui-menu-trigger><button>Owner</button></ui-menu-trigger>
-                      <ui-menu-content>
-                        <ui-menu-item value="transfer">Transfer ownership</ui-menu-item>
-                      </ui-menu-content>
-                    </ui-menu>
+                    <bevelo-menu>
+                      <bevelo-menu-trigger><button>Owner</button></bevelo-menu-trigger>
+                      <bevelo-menu-content>
+                        <bevelo-menu-item value="transfer">Transfer ownership</bevelo-menu-item>
+                      </bevelo-menu-content>
+                    </bevelo-menu>
                   </li>
                   <li>
-                    <ui-avatar><ui-avatar-fallback>IM</ui-avatar-fallback></ui-avatar>
+                    <bevelo-avatar><bevelo-avatar-fallback>IM</bevelo-avatar-fallback></bevelo-avatar>
                     <div><strong>Inès Moreau</strong><span>ines@example.com</span></div>
-                    <ui-menu>
-                      <ui-menu-trigger><button>Editor</button></ui-menu-trigger>
-                      <ui-menu-content>
-                        <ui-menu-item value="viewer">Make viewer</ui-menu-item>
-                        <ui-menu-item value="admin">Make admin</ui-menu-item>
-                        <ui-menu-separator></ui-menu-separator>
-                        <ui-menu-item value="remove" destructive>Remove</ui-menu-item>
-                      </ui-menu-content>
-                    </ui-menu>
+                    <bevelo-menu>
+                      <bevelo-menu-trigger><button>Editor</button></bevelo-menu-trigger>
+                      <bevelo-menu-content>
+                        <bevelo-menu-item value="viewer">Make viewer</bevelo-menu-item>
+                        <bevelo-menu-item value="admin">Make admin</bevelo-menu-item>
+                        <bevelo-menu-separator></bevelo-menu-separator>
+                        <bevelo-menu-item value="remove" destructive>Remove</bevelo-menu-item>
+                      </bevelo-menu-content>
+                    </bevelo-menu>
                   </li>
                   <li>
-                    <ui-avatar><ui-avatar-fallback>KM</ui-avatar-fallback></ui-avatar>
+                    <bevelo-avatar><bevelo-avatar-fallback>KM</bevelo-avatar-fallback></bevelo-avatar>
                     <div><strong>Kofi Mensah</strong><span>kofi@example.com</span></div>
-                    <ui-menu>
-                      <ui-menu-trigger><button>Viewer</button></ui-menu-trigger>
-                      <ui-menu-content>
-                        <ui-menu-item value="editor">Make editor</ui-menu-item>
-                        <ui-menu-item value="admin">Make admin</ui-menu-item>
-                        <ui-menu-separator></ui-menu-separator>
-                        <ui-menu-item value="remove" destructive>Remove</ui-menu-item>
-                      </ui-menu-content>
-                    </ui-menu>
+                    <bevelo-menu>
+                      <bevelo-menu-trigger><button>Viewer</button></bevelo-menu-trigger>
+                      <bevelo-menu-content>
+                        <bevelo-menu-item value="editor">Make editor</bevelo-menu-item>
+                        <bevelo-menu-item value="admin">Make admin</bevelo-menu-item>
+                        <bevelo-menu-separator></bevelo-menu-separator>
+                        <bevelo-menu-item value="remove" destructive>Remove</bevelo-menu-item>
+                      </bevelo-menu-content>
+                    </bevelo-menu>
                   </li>
                 </ul>
               </div>
@@ -2556,39 +2556,39 @@
                   <p>Pick a day and a time. We’ll send you an invite.</p>
                 </div>
                 <div class="ds-row" style="align-items: flex-start; gap: 24px">
-                  <ui-calendar default-value="2026-10-16" aria-label="Day">
-                    <ui-calendar-previous><button aria-label="Previous month"></button></ui-calendar-previous>
-                    <ui-calendar-heading></ui-calendar-heading>
-                    <ui-calendar-next><button aria-label="Next month"></button></ui-calendar-next>
-                    <ui-calendar-grid>
-                      <ui-calendar-weekdays
-                        ><template><ui-calendar-weekday></ui-calendar-weekday></template
-                      ></ui-calendar-weekdays>
-                      <ui-calendar-weeks
-                        ><template><ui-calendar-day></ui-calendar-day></template
-                      ></ui-calendar-weeks>
-                    </ui-calendar-grid>
-                  </ui-calendar>
+                  <bevelo-calendar default-value="2026-10-16" aria-label="Day">
+                    <bevelo-calendar-previous><button aria-label="Previous month"></button></bevelo-calendar-previous>
+                    <bevelo-calendar-heading></bevelo-calendar-heading>
+                    <bevelo-calendar-next><button aria-label="Next month"></button></bevelo-calendar-next>
+                    <bevelo-calendar-grid>
+                      <bevelo-calendar-weekdays
+                        ><template><bevelo-calendar-weekday></bevelo-calendar-weekday></template
+                      ></bevelo-calendar-weekdays>
+                      <bevelo-calendar-weeks
+                        ><template><bevelo-calendar-day></bevelo-calendar-day></template
+                      ></bevelo-calendar-weeks>
+                    </bevelo-calendar-grid>
+                  </bevelo-calendar>
                   <div class="ds-stack" style="flex: 1; min-width: 12rem">
-                    <ui-field>
-                      <ui-field-label>Length</ui-field-label>
-                      <ui-segmented-control default-value="30" aria-label="Length">
-                        <ui-segmented-control-indicator></ui-segmented-control-indicator>
-                        <ui-segmented-control-item value="15">15 min</ui-segmented-control-item>
-                        <ui-segmented-control-item value="30">30 min</ui-segmented-control-item>
-                        <ui-segmented-control-item value="60">1 hour</ui-segmented-control-item>
-                      </ui-segmented-control>
-                    </ui-field>
-                    <ui-field>
-                      <ui-field-label>Start</ui-field-label>
-                      <ui-time-input default-value="10:30"></ui-time-input>
-                    </ui-field>
-                    <ui-field
-                      ><ui-field-label>Notes</ui-field-label
-                      ><ui-textarea>
-                        <textarea placeholder="What would you like to talk about?"></textarea></ui-textarea
-                    ></ui-field>
-                    <ui-button><button data-variant="solid">Book Call</button></ui-button>
+                    <bevelo-field>
+                      <bevelo-field-label>Length</bevelo-field-label>
+                      <bevelo-segmented-control default-value="30" aria-label="Length">
+                        <bevelo-segmented-control-indicator></bevelo-segmented-control-indicator>
+                        <bevelo-segmented-control-item value="15">15 min</bevelo-segmented-control-item>
+                        <bevelo-segmented-control-item value="30">30 min</bevelo-segmented-control-item>
+                        <bevelo-segmented-control-item value="60">1 hour</bevelo-segmented-control-item>
+                      </bevelo-segmented-control>
+                    </bevelo-field>
+                    <bevelo-field>
+                      <bevelo-field-label>Start</bevelo-field-label>
+                      <bevelo-time-input default-value="10:30"></bevelo-time-input>
+                    </bevelo-field>
+                    <bevelo-field
+                      ><bevelo-field-label>Notes</bevelo-field-label
+                      ><bevelo-textarea>
+                        <textarea placeholder="What would you like to talk about?"></textarea></bevelo-textarea
+                    ></bevelo-field>
+                    <bevelo-button><button data-variant="solid">Book Call</button></bevelo-button>
                   </div>
                 </div>
               </div>
@@ -2603,71 +2603,71 @@
                   <h4>Payment</h4>
                   <p>You won’t be charged until your order ships.</p>
                 </div>
-                <ui-field
-                  ><ui-field-label>Name on card</ui-field-label
-                  ><ui-input><input autocomplete="cc-name" /></ui-input
-                ></ui-field>
-                <ui-field
-                  ><ui-field-label>Card number</ui-field-label
-                  ><ui-input
+                <bevelo-field
+                  ><bevelo-field-label>Name on card</bevelo-field-label
+                  ><bevelo-input><input autocomplete="cc-name" /></bevelo-input
+                ></bevelo-field>
+                <bevelo-field
+                  ><bevelo-field-label>Card number</bevelo-field-label
+                  ><bevelo-input
                     ><input
                       inputmode="numeric"
                       autocomplete="cc-number"
-                      placeholder="1234 1234 1234 1234" /></ui-input
-                ></ui-field>
+                      placeholder="1234 1234 1234 1234" /></bevelo-input
+                ></bevelo-field>
                 <div class="ds-row" style="align-items: flex-start; flex-wrap: nowrap">
-                  <ui-field
-                    ><ui-field-label>Expires</ui-field-label
-                    ><ui-date-input default-value="2028-04-01"></ui-date-input
-                  ></ui-field>
-                  <ui-field style="flex: 1"
-                    ><ui-field-label>CVC</ui-field-label
-                    ><ui-input><input inputmode="numeric" autocomplete="cc-csc" /></ui-input
-                  ></ui-field>
+                  <bevelo-field
+                    ><bevelo-field-label>Expires</bevelo-field-label
+                    ><bevelo-date-input default-value="2028-04-01"></bevelo-date-input
+                  ></bevelo-field>
+                  <bevelo-field style="flex: 1"
+                    ><bevelo-field-label>CVC</bevelo-field-label
+                    ><bevelo-input><input inputmode="numeric" autocomplete="cc-csc" /></bevelo-input
+                  ></bevelo-field>
                 </div>
-                <ui-field>
-                  <ui-field-label>Delivery</ui-field-label>
-                  <ui-radio-group default-value="standard">
+                <bevelo-field>
+                  <bevelo-field-label>Delivery</bevelo-field-label>
+                  <bevelo-radio-group default-value="standard">
                     <label
-                      ><ui-radio value="standard"><ui-radio-indicator></ui-radio-indicator></ui-radio>
+                      ><bevelo-radio value="standard"><bevelo-radio-indicator></bevelo-radio-indicator></bevelo-radio>
                       Standard, free</label
                     >
                     <label
-                      ><ui-radio value="express"><ui-radio-indicator></ui-radio-indicator></ui-radio> Express,
+                      ><bevelo-radio value="express"><bevelo-radio-indicator></bevelo-radio-indicator></bevelo-radio> Express,
                       $12</label
                     >
-                  </ui-radio-group>
-                </ui-field>
+                  </bevelo-radio-group>
+                </bevelo-field>
                 <label
-                  ><ui-checkbox default-checked><ui-checkbox-indicator></ui-checkbox-indicator></ui-checkbox>
+                  ><bevelo-checkbox default-checked><bevelo-checkbox-indicator></bevelo-checkbox-indicator></bevelo-checkbox>
                   Billing address is the same as shipping</label
                 >
-                <ui-separator></ui-separator>
+                <bevelo-separator></bevelo-separator>
                 <div class="ds-spread"><span class="ds-muted">Total</span><strong>$148.00</strong></div>
-                <ui-button><button data-variant="solid" style="width: 100%">Pay $148.00</button></ui-button>
+                <bevelo-button><button data-variant="solid" style="width: 100%">Pay $148.00</button></bevelo-button>
               </div>
               <div class="ds-card" style="width: 20rem; max-width: 100%">
                 <div class="ds-stack" style="gap: 4px">
                   <h4>Check your email</h4>
                   <p>We sent a six digit code to hollis@example.com.</p>
                 </div>
-                <ui-field>
-                  <ui-field-label>Code</ui-field-label>
-                  <ui-otp-input max-length="6">
-                    <ui-otp-input-group>
-                      <ui-otp-input-slot></ui-otp-input-slot>
-                      <ui-otp-input-slot></ui-otp-input-slot>
-                      <ui-otp-input-slot></ui-otp-input-slot>
-                    </ui-otp-input-group>
-                    <ui-otp-input-separator></ui-otp-input-separator>
-                    <ui-otp-input-group>
-                      <ui-otp-input-slot></ui-otp-input-slot>
-                      <ui-otp-input-slot></ui-otp-input-slot>
-                      <ui-otp-input-slot></ui-otp-input-slot>
-                    </ui-otp-input-group>
-                  </ui-otp-input>
-                </ui-field>
-                <ui-button><button data-variant="solid" style="width: 100%">Verify</button></ui-button>
+                <bevelo-field>
+                  <bevelo-field-label>Code</bevelo-field-label>
+                  <bevelo-otp-input max-length="6">
+                    <bevelo-otp-input-group>
+                      <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                      <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                      <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                    </bevelo-otp-input-group>
+                    <bevelo-otp-input-separator></bevelo-otp-input-separator>
+                    <bevelo-otp-input-group>
+                      <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                      <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                      <bevelo-otp-input-slot></bevelo-otp-input-slot>
+                    </bevelo-otp-input-group>
+                  </bevelo-otp-input>
+                </bevelo-field>
+                <bevelo-button><button data-variant="solid" style="width: 100%">Verify</button></bevelo-button>
                 <p>Didn’t get it? <a href="#patterns">Send a new code</a>.</p>
               </div>
             </template>
@@ -2681,33 +2681,33 @@
                   <h4>Add attachments</h4>
                   <p>Files are shared with everyone on this ticket.</p>
                 </div>
-                <ui-file-input multiple>
-                  <ui-file-input-dropzone>
+                <bevelo-file-input multiple>
+                  <bevelo-file-input-dropzone>
                     <p>Drop files here</p>
                     <p>Up to 25 MB each.</p>
-                    <ui-file-input-trigger><button>Browse Files</button></ui-file-input-trigger>
-                  </ui-file-input-dropzone>
-                  <ui-file-input-list aria-label="Attachments">
+                    <bevelo-file-input-trigger><button>Browse Files</button></bevelo-file-input-trigger>
+                  </bevelo-file-input-dropzone>
+                  <bevelo-file-input-list aria-label="Attachments">
                     <template>
-                      <ui-file-input-item>
+                      <bevelo-file-input-item>
                         <span data-file="name"></span>
                         <span data-file="size"></span>
-                        <ui-file-input-item-remove
+                        <bevelo-file-input-item-remove
                           ><button aria-label="Remove file"></button
-                        ></ui-file-input-item-remove>
-                      </ui-file-input-item>
+                        ></bevelo-file-input-item-remove>
+                      </bevelo-file-input-item>
                     </template>
-                  </ui-file-input-list>
-                </ui-file-input>
-                <ui-progress value="72">
-                  <ui-progress-label>design-review.pdf</ui-progress-label>
-                  <ui-progress-value></ui-progress-value>
-                  <ui-progress-track><ui-progress-indicator></ui-progress-indicator></ui-progress-track>
-                </ui-progress>
-                <ui-progress>
-                  <ui-progress-label>screen-recording.mov</ui-progress-label>
-                  <ui-progress-track><ui-progress-indicator></ui-progress-indicator></ui-progress-track>
-                </ui-progress>
+                  </bevelo-file-input-list>
+                </bevelo-file-input>
+                <bevelo-progress value="72">
+                  <bevelo-progress-label>design-review.pdf</bevelo-progress-label>
+                  <bevelo-progress-value></bevelo-progress-value>
+                  <bevelo-progress-track><bevelo-progress-indicator></bevelo-progress-indicator></bevelo-progress-track>
+                </bevelo-progress>
+                <bevelo-progress>
+                  <bevelo-progress-label>screen-recording.mov</bevelo-progress-label>
+                  <bevelo-progress-track><bevelo-progress-indicator></bevelo-progress-indicator></bevelo-progress-track>
+                </bevelo-progress>
               </div>
             </template>
           </div>
@@ -2720,41 +2720,41 @@
                   <h4>How was your stay?</h4>
                   <p>Your review helps other guests choose.</p>
                 </div>
-                <ui-field>
-                  <ui-field-label>Overall</ui-field-label>
-                  <ui-rating aria-label="Overall" default-value="4"
-                    ><template><ui-rating-item></ui-rating-item></template
-                  ></ui-rating>
-                </ui-field>
-                <ui-field>
-                  <ui-field-label>Cleanliness</ui-field-label>
-                  <ui-slider default-value="80">
-                    <ui-slider-control
-                      ><ui-slider-track
-                        ><ui-slider-indicator></ui-slider-indicator
-                        ><ui-slider-thumb></ui-slider-thumb></ui-slider-track
-                    ></ui-slider-control>
-                  </ui-slider>
-                </ui-field>
-                <ui-field
-                  ><ui-field-label>Review</ui-field-label
-                  ><ui-textarea><textarea placeholder="What did you like?"></textarea></ui-textarea
-                ></ui-field>
-                <ui-field>
-                  <ui-field-label>Trip</ui-field-label>
-                  <ui-toggle-group default-value="couple" aria-label="Trip">
-                    <ui-toggle value="solo"><button>Solo</button></ui-toggle>
-                    <ui-toggle value="couple"><button>Couple</button></ui-toggle>
-                    <ui-toggle value="family"><button>Family</button></ui-toggle>
-                  </ui-toggle-group>
-                </ui-field>
+                <bevelo-field>
+                  <bevelo-field-label>Overall</bevelo-field-label>
+                  <bevelo-rating aria-label="Overall" default-value="4"
+                    ><template><bevelo-rating-item></bevelo-rating-item></template
+                  ></bevelo-rating>
+                </bevelo-field>
+                <bevelo-field>
+                  <bevelo-field-label>Cleanliness</bevelo-field-label>
+                  <bevelo-slider default-value="80">
+                    <bevelo-slider-control
+                      ><bevelo-slider-track
+                        ><bevelo-slider-indicator></bevelo-slider-indicator
+                        ><bevelo-slider-thumb></bevelo-slider-thumb></bevelo-slider-track
+                    ></bevelo-slider-control>
+                  </bevelo-slider>
+                </bevelo-field>
+                <bevelo-field
+                  ><bevelo-field-label>Review</bevelo-field-label
+                  ><bevelo-textarea><textarea placeholder="What did you like?"></textarea></bevelo-textarea
+                ></bevelo-field>
+                <bevelo-field>
+                  <bevelo-field-label>Trip</bevelo-field-label>
+                  <bevelo-toggle-group default-value="couple" aria-label="Trip">
+                    <bevelo-toggle value="solo"><button>Solo</button></bevelo-toggle>
+                    <bevelo-toggle value="couple"><button>Couple</button></bevelo-toggle>
+                    <bevelo-toggle value="family"><button>Family</button></bevelo-toggle>
+                  </bevelo-toggle-group>
+                </bevelo-field>
                 <label
-                  ><ui-switch default-checked><ui-switch-thumb></ui-switch-thumb></ui-switch> Show my
+                  ><bevelo-switch default-checked><bevelo-switch-thumb></bevelo-switch-thumb></bevelo-switch> Show my
                   name</label
                 >
                 <div class="ds-row" style="justify-content: flex-end">
-                  <ui-button><button>Skip</button></ui-button>
-                  <ui-button><button data-variant="solid">Post Review</button></ui-button>
+                  <bevelo-button><button>Skip</button></bevelo-button>
+                  <bevelo-button><button data-variant="solid">Post Review</button></bevelo-button>
                 </div>
               </div>
               <div class="ds-card" style="width: 20rem; max-width: 100%">
@@ -2762,74 +2762,74 @@
                   <h4>Filters</h4>
                   <p>128 places match.</p>
                 </div>
-                <ui-accordion default-value="type" style="width: 100%">
-                  <ui-accordion-item value="type">
-                    <ui-accordion-header
+                <bevelo-accordion default-value="type" style="width: 100%">
+                  <bevelo-accordion-item value="type">
+                    <bevelo-accordion-header
                       ><h5>
-                        <ui-accordion-trigger
-                          ><button type="button">Type of place</button></ui-accordion-trigger
+                        <bevelo-accordion-trigger
+                          ><button type="button">Type of place</button></bevelo-accordion-trigger
                         >
-                      </h5></ui-accordion-header
+                      </h5></bevelo-accordion-header
                     >
-                    <ui-accordion-panel>
+                    <bevelo-accordion-panel>
                       <div class="ds-stack" style="gap: 8px; padding-top: 4px">
                         <label
-                          ><ui-checkbox default-checked
-                            ><ui-checkbox-indicator></ui-checkbox-indicator
-                          ></ui-checkbox>
+                          ><bevelo-checkbox default-checked
+                            ><bevelo-checkbox-indicator></bevelo-checkbox-indicator
+                          ></bevelo-checkbox>
                           Entire home</label
                         >
                         <label
-                          ><ui-checkbox><ui-checkbox-indicator></ui-checkbox-indicator></ui-checkbox> Private
+                          ><bevelo-checkbox><bevelo-checkbox-indicator></bevelo-checkbox-indicator></bevelo-checkbox> Private
                           room</label
                         >
                         <label
-                          ><ui-checkbox><ui-checkbox-indicator></ui-checkbox-indicator></ui-checkbox> Shared
+                          ><bevelo-checkbox><bevelo-checkbox-indicator></bevelo-checkbox-indicator></bevelo-checkbox> Shared
                           room</label
                         >
                       </div>
-                    </ui-accordion-panel>
-                  </ui-accordion-item>
-                  <ui-accordion-item value="price">
-                    <ui-accordion-header
+                    </bevelo-accordion-panel>
+                  </bevelo-accordion-item>
+                  <bevelo-accordion-item value="price">
+                    <bevelo-accordion-header
                       ><h5>
-                        <ui-accordion-trigger><button type="button">Price</button></ui-accordion-trigger>
-                      </h5></ui-accordion-header
+                        <bevelo-accordion-trigger><button type="button">Price</button></bevelo-accordion-trigger>
+                      </h5></bevelo-accordion-header
                     >
-                    <ui-accordion-panel hidden>
-                      <ui-slider default-value="80/240" min="0" max="400" aria-label="Price range">
-                        <ui-slider-control
-                          ><ui-slider-track
-                            ><ui-slider-indicator></ui-slider-indicator><ui-slider-thumb></ui-slider-thumb
-                            ><ui-slider-thumb></ui-slider-thumb></ui-slider-track
-                        ></ui-slider-control>
-                      </ui-slider>
-                    </ui-accordion-panel>
-                  </ui-accordion-item>
-                  <ui-accordion-item value="rooms">
-                    <ui-accordion-header
+                    <bevelo-accordion-panel hidden>
+                      <bevelo-slider default-value="80/240" min="0" max="400" aria-label="Price range">
+                        <bevelo-slider-control
+                          ><bevelo-slider-track
+                            ><bevelo-slider-indicator></bevelo-slider-indicator><bevelo-slider-thumb></bevelo-slider-thumb
+                            ><bevelo-slider-thumb></bevelo-slider-thumb></bevelo-slider-track
+                        ></bevelo-slider-control>
+                      </bevelo-slider>
+                    </bevelo-accordion-panel>
+                  </bevelo-accordion-item>
+                  <bevelo-accordion-item value="rooms">
+                    <bevelo-accordion-header
                       ><h5>
-                        <ui-accordion-trigger><button type="button">Rooms</button></ui-accordion-trigger>
-                      </h5></ui-accordion-header
+                        <bevelo-accordion-trigger><button type="button">Rooms</button></bevelo-accordion-trigger>
+                      </h5></bevelo-accordion-header
                     >
-                    <ui-accordion-panel hidden>
-                      <ui-number-input default-value="2" min="1" aria-label="Bedrooms">
-                        <ui-number-input-group>
-                          <ui-number-input-decrement
+                    <bevelo-accordion-panel hidden>
+                      <bevelo-number-input default-value="2" min="1" aria-label="Bedrooms">
+                        <bevelo-number-input-group>
+                          <bevelo-number-input-decrement
                             ><button aria-label="Fewer bedrooms"></button
-                          ></ui-number-input-decrement>
-                          <ui-number-input-control><input aria-label="Bedrooms" /></ui-number-input-control>
-                          <ui-number-input-increment
+                          ></bevelo-number-input-decrement>
+                          <bevelo-number-input-control><input aria-label="Bedrooms" /></bevelo-number-input-control>
+                          <bevelo-number-input-increment
                             ><button aria-label="More bedrooms"></button
-                          ></ui-number-input-increment>
-                        </ui-number-input-group>
-                      </ui-number-input>
-                    </ui-accordion-panel>
-                  </ui-accordion-item>
-                </ui-accordion>
+                          ></bevelo-number-input-increment>
+                        </bevelo-number-input-group>
+                      </bevelo-number-input>
+                    </bevelo-accordion-panel>
+                  </bevelo-accordion-item>
+                </bevelo-accordion>
                 <div class="ds-row" style="justify-content: space-between">
-                  <ui-button><button>Clear</button></ui-button>
-                  <ui-button><button data-variant="solid">Show 128 Places</button></ui-button>
+                  <bevelo-button><button>Clear</button></bevelo-button>
+                  <bevelo-button><button data-variant="solid">Show 128 Places</button></bevelo-button>
                 </div>
               </div>
             </template>
@@ -2839,141 +2839,141 @@
           <div class="ds-example">
             <template>
               <div class="ds-card" style="width: 34rem; max-width: 100%">
-                <ui-tabs default-value="general">
-                  <ui-tabs-list aria-label="Project settings">
-                    <ui-tabs-tab value="general"><button type="button">General</button></ui-tabs-tab>
-                    <ui-tabs-tab value="domains"><button type="button">Domains</button></ui-tabs-tab>
-                    <ui-tabs-tab value="usage"><button type="button">Usage</button></ui-tabs-tab>
-                  </ui-tabs-list>
-                  <ui-tabs-panel value="general">
+                <bevelo-tabs default-value="general">
+                  <bevelo-tabs-list aria-label="Project settings">
+                    <bevelo-tabs-tab value="general"><button type="button">General</button></bevelo-tabs-tab>
+                    <bevelo-tabs-tab value="domains"><button type="button">Domains</button></bevelo-tabs-tab>
+                    <bevelo-tabs-tab value="usage"><button type="button">Usage</button></bevelo-tabs-tab>
+                  </bevelo-tabs-list>
+                  <bevelo-tabs-panel value="general">
                     <div class="ds-stack" style="gap: 16px; padding-top: 8px">
-                      <ui-field
-                        ><ui-field-label>Project name</ui-field-label
-                        ><ui-input><input value="Acme Web" /></ui-input
-                      ></ui-field>
-                      <ui-field>
-                        <ui-field-label>Framework</ui-field-label>
-                        <ui-select default-value="next">
-                          <ui-select-trigger
-                            ><button><ui-select-value></ui-select-value></button
-                          ></ui-select-trigger>
-                          <ui-select-content>
-                            <ui-select-item value="next"
-                              >Next.js<ui-select-item-indicator></ui-select-item-indicator
-                            ></ui-select-item>
-                            <ui-select-item value="nuxt"
-                              >Nuxt<ui-select-item-indicator></ui-select-item-indicator
-                            ></ui-select-item>
-                            <ui-select-item value="sveltekit"
-                              >SvelteKit<ui-select-item-indicator></ui-select-item-indicator
-                            ></ui-select-item>
-                          </ui-select-content>
-                        </ui-select>
-                      </ui-field>
-                      <ui-field>
-                        <ui-field-label>Launch date</ui-field-label>
-                        <ui-date-picker default-value="2026-11-10">
+                      <bevelo-field
+                        ><bevelo-field-label>Project name</bevelo-field-label
+                        ><bevelo-input><input value="Acme Web" /></bevelo-input
+                      ></bevelo-field>
+                      <bevelo-field>
+                        <bevelo-field-label>Framework</bevelo-field-label>
+                        <bevelo-select default-value="next">
+                          <bevelo-select-trigger
+                            ><button><bevelo-select-value></bevelo-select-value></button
+                          ></bevelo-select-trigger>
+                          <bevelo-select-content>
+                            <bevelo-select-item value="next"
+                              >Next.js<bevelo-select-item-indicator></bevelo-select-item-indicator
+                            ></bevelo-select-item>
+                            <bevelo-select-item value="nuxt"
+                              >Nuxt<bevelo-select-item-indicator></bevelo-select-item-indicator
+                            ></bevelo-select-item>
+                            <bevelo-select-item value="sveltekit"
+                              >SvelteKit<bevelo-select-item-indicator></bevelo-select-item-indicator
+                            ></bevelo-select-item>
+                          </bevelo-select-content>
+                        </bevelo-select>
+                      </bevelo-field>
+                      <bevelo-field>
+                        <bevelo-field-label>Launch date</bevelo-field-label>
+                        <bevelo-date-picker default-value="2026-11-10">
                           <div>
-                            <ui-date-picker-input><input /></ui-date-picker-input>
-                            <ui-date-picker-trigger
+                            <bevelo-date-picker-input><input /></bevelo-date-picker-input>
+                            <bevelo-date-picker-trigger
                               ><button aria-label="Choose launch date"></button
-                            ></ui-date-picker-trigger>
+                            ></bevelo-date-picker-trigger>
                           </div>
-                          <ui-date-picker-content hidden>
-                            <ui-calendar-previous
+                          <bevelo-date-picker-content hidden>
+                            <bevelo-calendar-previous
                               ><button aria-label="Previous month"></button
-                            ></ui-calendar-previous>
-                            <ui-calendar-heading></ui-calendar-heading>
-                            <ui-calendar-next><button aria-label="Next month"></button></ui-calendar-next>
-                            <ui-calendar-grid>
-                              <ui-calendar-weekdays
-                                ><template><ui-calendar-weekday></ui-calendar-weekday></template
-                              ></ui-calendar-weekdays>
-                              <ui-calendar-weeks
-                                ><template><ui-calendar-day></ui-calendar-day></template
-                              ></ui-calendar-weeks>
-                            </ui-calendar-grid>
-                          </ui-date-picker-content>
-                        </ui-date-picker>
-                      </ui-field>
+                            ></bevelo-calendar-previous>
+                            <bevelo-calendar-heading></bevelo-calendar-heading>
+                            <bevelo-calendar-next><button aria-label="Next month"></button></bevelo-calendar-next>
+                            <bevelo-calendar-grid>
+                              <bevelo-calendar-weekdays
+                                ><template><bevelo-calendar-weekday></bevelo-calendar-weekday></template
+                              ></bevelo-calendar-weekdays>
+                              <bevelo-calendar-weeks
+                                ><template><bevelo-calendar-day></bevelo-calendar-day></template
+                              ></bevelo-calendar-weeks>
+                            </bevelo-calendar-grid>
+                          </bevelo-date-picker-content>
+                        </bevelo-date-picker>
+                      </bevelo-field>
                       <label
-                        ><ui-switch default-checked><ui-switch-thumb></ui-switch-thumb></ui-switch> Preview
+                        ><bevelo-switch default-checked><bevelo-switch-thumb></bevelo-switch-thumb></bevelo-switch> Preview
                         deployments for every branch</label
                       >
-                      <ui-separator></ui-separator>
+                      <bevelo-separator></bevelo-separator>
                       <div class="ds-spread" style="align-items: center">
                         <div class="ds-stack" style="gap: 2px">
                           <strong>Delete project</strong><span class="ds-muted">This can’t be undone.</span>
                         </div>
-                        <ui-alert-dialog>
-                          <ui-alert-dialog-trigger
-                            ><button data-variant="destructive">Delete</button></ui-alert-dialog-trigger
+                        <bevelo-alert-dialog>
+                          <bevelo-alert-dialog-trigger
+                            ><button data-variant="destructive">Delete</button></bevelo-alert-dialog-trigger
                           >
-                          <ui-alert-dialog-backdrop hidden></ui-alert-dialog-backdrop>
-                          <ui-alert-dialog-content hidden>
-                            <ui-alert-dialog-title>Delete Acme Web?</ui-alert-dialog-title>
-                            <ui-alert-dialog-description
+                          <bevelo-alert-dialog-backdrop hidden></bevelo-alert-dialog-backdrop>
+                          <bevelo-alert-dialog-content hidden>
+                            <bevelo-alert-dialog-title>Delete Acme Web?</bevelo-alert-dialog-title>
+                            <bevelo-alert-dialog-description
                               >This deletes the project, its domains and every
-                              deployment.</ui-alert-dialog-description
+                              deployment.</bevelo-alert-dialog-description
                             >
                             <div class="ds-row" style="justify-content: flex-end">
-                              <ui-alert-dialog-close><button>Cancel</button></ui-alert-dialog-close>
-                              <ui-alert-dialog-close value="confirm"
-                                ><button data-variant="destructive">Delete</button></ui-alert-dialog-close
+                              <bevelo-alert-dialog-close><button>Cancel</button></bevelo-alert-dialog-close>
+                              <bevelo-alert-dialog-close value="confirm"
+                                ><button data-variant="destructive">Delete</button></bevelo-alert-dialog-close
                               >
                             </div>
-                          </ui-alert-dialog-content>
-                        </ui-alert-dialog>
+                          </bevelo-alert-dialog-content>
+                        </bevelo-alert-dialog>
                       </div>
                     </div>
-                  </ui-tabs-panel>
-                  <ui-tabs-panel value="domains">
+                  </bevelo-tabs-panel>
+                  <bevelo-tabs-panel value="domains">
                     <div class="ds-stack" style="gap: 12px; padding-top: 8px">
-                      <ui-field
-                        ><ui-field-label>Domain</ui-field-label
-                        ><ui-input><input spellcheck="false" placeholder="example.com" /></ui-input
-                      ></ui-field>
-                      <ui-button><button>Add Domain</button></ui-button>
+                      <bevelo-field
+                        ><bevelo-field-label>Domain</bevelo-field-label
+                        ><bevelo-input><input spellcheck="false" placeholder="example.com" /></bevelo-input
+                      ></bevelo-field>
+                      <bevelo-button><button>Add Domain</button></bevelo-button>
                     </div>
-                  </ui-tabs-panel>
-                  <ui-tabs-panel value="usage">
+                  </bevelo-tabs-panel>
+                  <bevelo-tabs-panel value="usage">
                     <div class="ds-stack" style="gap: 16px; padding-top: 8px">
-                      <ui-meter value="72">
-                        <ui-meter-label>Bandwidth</ui-meter-label>
-                        <ui-meter-value></ui-meter-value>
-                        <ui-meter-track><ui-meter-indicator></ui-meter-indicator></ui-meter-track>
-                      </ui-meter>
-                      <ui-meter value="35">
-                        <ui-meter-label>Build minutes</ui-meter-label>
-                        <ui-meter-value></ui-meter-value>
-                        <ui-meter-track><ui-meter-indicator></ui-meter-indicator></ui-meter-track>
-                      </ui-meter>
+                      <bevelo-meter value="72">
+                        <bevelo-meter-label>Bandwidth</bevelo-meter-label>
+                        <bevelo-meter-value></bevelo-meter-value>
+                        <bevelo-meter-track><bevelo-meter-indicator></bevelo-meter-indicator></bevelo-meter-track>
+                      </bevelo-meter>
+                      <bevelo-meter value="35">
+                        <bevelo-meter-label>Build minutes</bevelo-meter-label>
+                        <bevelo-meter-value></bevelo-meter-value>
+                        <bevelo-meter-track><bevelo-meter-indicator></bevelo-meter-indicator></bevelo-meter-track>
+                      </bevelo-meter>
                     </div>
-                  </ui-tabs-panel>
-                </ui-tabs>
+                  </bevelo-tabs-panel>
+                </bevelo-tabs>
               </div>
               <div class="ds-card" style="width: 18rem; max-width: 100%">
                 <div class="ds-stack" style="gap: 4px">
                   <h4>Brand</h4>
                   <p>Used for buttons and links in emails.</p>
                 </div>
-                <ui-color-picker
+                <bevelo-color-picker
                   aria-label="Brand color"
                   format="hex"
                   default-value="#16a34a"
                   style="width: 100%"
                 >
-                  <ui-color-picker-area
-                    ><ui-color-picker-area-thumb></ui-color-picker-area-thumb
-                  ></ui-color-picker-area>
-                  <ui-color-picker-slider channel="hue"
-                    ><ui-color-picker-slider-thumb></ui-color-picker-slider-thumb
-                  ></ui-color-picker-slider>
+                  <bevelo-color-picker-area
+                    ><bevelo-color-picker-area-thumb></bevelo-color-picker-area-thumb
+                  ></bevelo-color-picker-area>
+                  <bevelo-color-picker-slider channel="hue"
+                    ><bevelo-color-picker-slider-thumb></bevelo-color-picker-slider-thumb
+                  ></bevelo-color-picker-slider>
                   <div>
-                    <ui-color-picker-swatch></ui-color-picker-swatch>
-                    <ui-color-picker-input><input aria-label="Brand hex color" /></ui-color-picker-input>
+                    <bevelo-color-picker-swatch></bevelo-color-picker-swatch>
+                    <bevelo-color-picker-input><input aria-label="Brand hex color" /></bevelo-color-picker-input>
                   </div>
-                </ui-color-picker>
+                </bevelo-color-picker>
               </div>
             </template>
           </div>
@@ -2983,67 +2983,67 @@
             <template>
               <div class="ds-card" style="width: 44rem; max-width: 100%; padding: 0; gap: 0">
                 <div class="ds-row" style="justify-content: space-between; padding: 8px">
-                  <ui-toolbar aria-label="Editor">
-                    <ui-toggle
-                      ><button aria-label="Bold"><strong>B</strong></button></ui-toggle
+                  <bevelo-toolbar aria-label="Editor">
+                    <bevelo-toggle
+                      ><button aria-label="Bold"><strong>B</strong></button></bevelo-toggle
                     >
-                    <ui-toggle
-                      ><button aria-label="Italic"><em>I</em></button></ui-toggle
+                    <bevelo-toggle
+                      ><button aria-label="Italic"><em>I</em></button></bevelo-toggle
                     >
-                    <ui-toolbar-separator></ui-toolbar-separator>
-                    <ui-toolbar-button><button>Comment</button></ui-toolbar-button>
-                  </ui-toolbar>
+                    <bevelo-toolbar-separator></bevelo-toolbar-separator>
+                    <bevelo-toolbar-button><button>Comment</button></bevelo-toolbar-button>
+                  </bevelo-toolbar>
                   <div class="ds-row">
-                    <ui-tooltip>
-                      <ui-tooltip-trigger><button>Share</button></ui-tooltip-trigger>
-                      <ui-tooltip-content>Copy a link to this file</ui-tooltip-content>
-                    </ui-tooltip>
-                    <ui-button><button data-variant="solid">Publish</button></ui-button>
+                    <bevelo-tooltip>
+                      <bevelo-tooltip-trigger><button>Share</button></bevelo-tooltip-trigger>
+                      <bevelo-tooltip-content>Copy a link to this file</bevelo-tooltip-content>
+                    </bevelo-tooltip>
+                    <bevelo-button><button data-variant="solid">Publish</button></bevelo-button>
                   </div>
                 </div>
-                <ui-resizable class="ds-workspace">
-                  <ui-resizable-panel default-size="32" min-size="20">
-                    <ui-tree
+                <bevelo-resizable class="ds-workspace">
+                  <bevelo-resizable-panel default-size="32" min-size="20">
+                    <bevelo-tree
                       aria-label="Files"
                       default-expanded="app"
                       default-value="app/page.tsx"
                       style="max-width: none"
                     >
-                      <ui-tree-item value="app">
-                        <ui-tree-item-label
-                          ><ui-tree-item-indicator></ui-tree-item-indicator
-                          ><span>app</span></ui-tree-item-label
+                      <bevelo-tree-item value="app">
+                        <bevelo-tree-item-label
+                          ><bevelo-tree-item-indicator></bevelo-tree-item-indicator
+                          ><span>app</span></bevelo-tree-item-label
                         >
-                        <ui-tree-group>
-                          <ui-tree-item value="app/layout.tsx"
-                            ><ui-tree-item-label><span>layout.tsx</span></ui-tree-item-label></ui-tree-item
+                        <bevelo-tree-group>
+                          <bevelo-tree-item value="app/layout.tsx"
+                            ><bevelo-tree-item-label><span>layout.tsx</span></bevelo-tree-item-label></bevelo-tree-item
                           >
-                          <ui-tree-item value="app/page.tsx"
-                            ><ui-tree-item-label><span>page.tsx</span></ui-tree-item-label></ui-tree-item
+                          <bevelo-tree-item value="app/page.tsx"
+                            ><bevelo-tree-item-label><span>page.tsx</span></bevelo-tree-item-label></bevelo-tree-item
                           >
-                        </ui-tree-group>
-                      </ui-tree-item>
-                      <ui-tree-item value="lib">
-                        <ui-tree-item-label
-                          ><ui-tree-item-indicator></ui-tree-item-indicator
-                          ><span>lib</span></ui-tree-item-label
+                        </bevelo-tree-group>
+                      </bevelo-tree-item>
+                      <bevelo-tree-item value="lib">
+                        <bevelo-tree-item-label
+                          ><bevelo-tree-item-indicator></bevelo-tree-item-indicator
+                          ><span>lib</span></bevelo-tree-item-label
                         >
-                        <ui-tree-group>
-                          <ui-tree-item value="lib/utils.ts"
-                            ><ui-tree-item-label><span>utils.ts</span></ui-tree-item-label></ui-tree-item
+                        <bevelo-tree-group>
+                          <bevelo-tree-item value="lib/utils.ts"
+                            ><bevelo-tree-item-label><span>utils.ts</span></bevelo-tree-item-label></bevelo-tree-item
                           >
-                        </ui-tree-group>
-                      </ui-tree-item>
-                      <ui-tree-item value="package.json"
-                        ><ui-tree-item-label><span>package.json</span></ui-tree-item-label></ui-tree-item
+                        </bevelo-tree-group>
+                      </bevelo-tree-item>
+                      <bevelo-tree-item value="package.json"
+                        ><bevelo-tree-item-label><span>package.json</span></bevelo-tree-item-label></bevelo-tree-item
                       >
-                    </ui-tree>
-                  </ui-resizable-panel>
-                  <ui-resizable-handle aria-label="Resize sidebar"></ui-resizable-handle>
-                  <ui-resizable-panel default-size="68" min-size="40">
-                    <ui-scroll-area style="height: 100%; border: 0">
-                      <ui-scroll-area-viewport role="region" aria-label="page.tsx">
-                        <ui-scroll-area-content>
+                    </bevelo-tree>
+                  </bevelo-resizable-panel>
+                  <bevelo-resizable-handle aria-label="Resize sidebar"></bevelo-resizable-handle>
+                  <bevelo-resizable-panel default-size="68" min-size="40">
+                    <bevelo-scroll-area style="height: 100%; border: 0">
+                      <bevelo-scroll-area-viewport role="region" aria-label="page.tsx">
+                        <bevelo-scroll-area-content>
                           <pre class="ds-mono" style="margin: 0">
 export default function Page() {
   return (
@@ -3053,14 +3053,14 @@ export default function Page() {
     &lt;/main&gt;
   )
 }</pre>
-                        </ui-scroll-area-content>
-                      </ui-scroll-area-viewport>
-                      <ui-scroll-area-scrollbar
-                        ><ui-scroll-area-thumb></ui-scroll-area-thumb
-                      ></ui-scroll-area-scrollbar>
-                    </ui-scroll-area>
-                  </ui-resizable-panel>
-                </ui-resizable>
+                        </bevelo-scroll-area-content>
+                      </bevelo-scroll-area-viewport>
+                      <bevelo-scroll-area-scrollbar
+                        ><bevelo-scroll-area-thumb></bevelo-scroll-area-thumb
+                      ></bevelo-scroll-area-scrollbar>
+                    </bevelo-scroll-area>
+                  </bevelo-resizable-panel>
+                </bevelo-resizable>
               </div>
             </template>
           </div>
@@ -3070,19 +3070,19 @@ export default function Page() {
             <template>
               <div class="ds-card" style="width: 44rem; max-width: 100%">
                 <div class="ds-row" style="justify-content: space-between">
-                  <ui-segmented-control default-value="all" aria-label="Status">
-                    <ui-segmented-control-indicator></ui-segmented-control-indicator>
-                    <ui-segmented-control-item value="all">All</ui-segmented-control-item>
-                    <ui-segmented-control-item value="paid">Paid</ui-segmented-control-item>
-                    <ui-segmented-control-item value="due">Due</ui-segmented-control-item>
-                  </ui-segmented-control>
-                  <ui-input
+                  <bevelo-segmented-control default-value="all" aria-label="Status">
+                    <bevelo-segmented-control-indicator></bevelo-segmented-control-indicator>
+                    <bevelo-segmented-control-item value="all">All</bevelo-segmented-control-item>
+                    <bevelo-segmented-control-item value="paid">Paid</bevelo-segmented-control-item>
+                    <bevelo-segmented-control-item value="due">Due</bevelo-segmented-control-item>
+                  </bevelo-segmented-control>
+                  <bevelo-input
                     ><input
                       type="search"
                       aria-label="Search invoices"
                       placeholder="Search invoices…"
                       style="width: 14rem"
-                  /></ui-input>
+                  /></bevelo-input>
                 </div>
                 <table class="ds-table">
                   <thead>
@@ -3122,51 +3122,51 @@ export default function Page() {
                 </table>
                 <div class="ds-row" style="justify-content: space-between">
                   <span class="ds-muted">Showing 1 to 4 of 48</span>
-                  <ui-pagination aria-label="Invoice pages" page-count="12">
-                    <ui-pagination-list>
-                      <ui-pagination-item
-                        ><ui-pagination-previous
-                          ><button aria-label="Previous page"></button></ui-pagination-previous
-                      ></ui-pagination-item>
+                  <bevelo-pagination aria-label="Invoice pages" page-count="12">
+                    <bevelo-pagination-list>
+                      <bevelo-pagination-item
+                        ><bevelo-pagination-previous
+                          ><button aria-label="Previous page"></button></bevelo-pagination-previous
+                      ></bevelo-pagination-item>
                       <template
-                        ><ui-pagination-item
-                          ><ui-pagination-link><button></button></ui-pagination-link></ui-pagination-item
+                        ><bevelo-pagination-item
+                          ><bevelo-pagination-link><button></button></bevelo-pagination-link></bevelo-pagination-item
                       ></template>
                       <template data-ellipsis
-                        ><ui-pagination-item
-                          ><ui-pagination-ellipsis></ui-pagination-ellipsis></ui-pagination-item
+                        ><bevelo-pagination-item
+                          ><bevelo-pagination-ellipsis></bevelo-pagination-ellipsis></bevelo-pagination-item
                       ></template>
-                      <ui-pagination-item
-                        ><ui-pagination-next><button aria-label="Next page"></button></ui-pagination-next
-                      ></ui-pagination-item>
-                    </ui-pagination-list>
-                  </ui-pagination>
+                      <bevelo-pagination-item
+                        ><bevelo-pagination-next><button aria-label="Next page"></button></bevelo-pagination-next
+                      ></bevelo-pagination-item>
+                    </bevelo-pagination-list>
+                  </bevelo-pagination>
                 </div>
               </div>
               <div class="ds-card" style="width: 24rem; max-width: 100%; padding: 0">
-                <ui-command style="width: 100%; border: 0">
-                  <ui-command-input
+                <bevelo-command style="width: 100%; border: 0">
+                  <bevelo-command-input
                     ><input aria-label="Search" placeholder="Search or jump to…"
-                  /></ui-command-input>
-                  <ui-command-empty>No results found.</ui-command-empty>
-                  <ui-command-list>
-                    <ui-command-group>
-                      <ui-command-group-label>Projects</ui-command-group-label>
-                      <ui-command-item value="acme"><span>Acme Web</span></ui-command-item>
-                      <ui-command-item value="docs"><span>Docs</span></ui-command-item>
-                    </ui-command-group>
-                    <ui-command-separator></ui-command-separator>
-                    <ui-command-group>
-                      <ui-command-group-label>Actions</ui-command-group-label>
-                      <ui-command-item value="new" shortcut="mod+n"
-                        ><span>New project</span><ui-command-shortcut></ui-command-shortcut
-                      ></ui-command-item>
-                      <ui-command-item value="invite" shortcut="mod+i"
-                        ><span>Invite people</span><ui-command-shortcut></ui-command-shortcut
-                      ></ui-command-item>
-                    </ui-command-group>
-                  </ui-command-list>
-                </ui-command>
+                  /></bevelo-command-input>
+                  <bevelo-command-empty>No results found.</bevelo-command-empty>
+                  <bevelo-command-list>
+                    <bevelo-command-group>
+                      <bevelo-command-group-label>Projects</bevelo-command-group-label>
+                      <bevelo-command-item value="acme"><span>Acme Web</span></bevelo-command-item>
+                      <bevelo-command-item value="docs"><span>Docs</span></bevelo-command-item>
+                    </bevelo-command-group>
+                    <bevelo-command-separator></bevelo-command-separator>
+                    <bevelo-command-group>
+                      <bevelo-command-group-label>Actions</bevelo-command-group-label>
+                      <bevelo-command-item value="new" shortcut="mod+n"
+                        ><span>New project</span><bevelo-command-shortcut></bevelo-command-shortcut
+                      ></bevelo-command-item>
+                      <bevelo-command-item value="invite" shortcut="mod+i"
+                        ><span>Invite people</span><bevelo-command-shortcut></bevelo-command-shortcut
+                      ></bevelo-command-item>
+                    </bevelo-command-group>
+                  </bevelo-command-list>
+                </bevelo-command>
               </div>
             </template>
           </div>
@@ -3176,58 +3176,58 @@ export default function Page() {
             <template>
               <div class="ds-card" style="width: 28rem; max-width: 100%">
                 <div class="ds-row" style="flex-wrap: nowrap">
-                  <ui-avatar><ui-avatar-fallback>IM</ui-avatar-fallback></ui-avatar>
+                  <bevelo-avatar><bevelo-avatar-fallback>IM</bevelo-avatar-fallback></bevelo-avatar>
                   <div class="ds-stack" style="gap: 2px">
                     <strong>Inès Moreau</strong>
                     <span class="ds-muted">Can you check the new onboarding flow before Friday?</span>
                   </div>
                 </div>
-                <ui-field>
-                  <ui-field-label id="reply-label">Reply</ui-field-label>
-                  <ui-token-input>
-                    <ui-token-input-editor
+                <bevelo-field>
+                  <bevelo-field-label id="reply-label">Reply</bevelo-field-label>
+                  <bevelo-token-input>
+                    <bevelo-token-input-editor
                       placeholder="Type @ to mention someone…"
                       aria-labelledby="reply-label"
-                    ></ui-token-input-editor>
+                    ></bevelo-token-input-editor>
                     <template>
-                      <ui-token-input-token>
+                      <bevelo-token-input-token>
                         <span data-token-label></span>
-                        <ui-token-input-token-remove></ui-token-input-token-remove>
-                      </ui-token-input-token>
+                        <bevelo-token-input-token-remove></bevelo-token-input-token-remove>
+                      </bevelo-token-input-token>
                     </template>
-                    <ui-trigger-menu data-mentions>
-                      <ui-trigger-menu-content
-                        ><ui-trigger-menu-list></ui-trigger-menu-list
-                      ></ui-trigger-menu-content>
-                    </ui-trigger-menu>
-                  </ui-token-input>
-                </ui-field>
+                    <bevelo-trigger-menu data-mentions>
+                      <bevelo-trigger-menu-content
+                        ><bevelo-trigger-menu-list></bevelo-trigger-menu-list
+                      ></bevelo-trigger-menu-content>
+                    </bevelo-trigger-menu>
+                  </bevelo-token-input>
+                </bevelo-field>
                 <div class="ds-row" style="justify-content: space-between">
-                  <ui-popover>
-                    <ui-popover-trigger><button>Remind Me</button></ui-popover-trigger>
-                    <ui-popover-content>
-                      <ui-popover-title>Remind me</ui-popover-title>
-                      <ui-popover-description
-                        >We’ll bring this message back to the top of your inbox.</ui-popover-description
+                  <bevelo-popover>
+                    <bevelo-popover-trigger><button>Remind Me</button></bevelo-popover-trigger>
+                    <bevelo-popover-content>
+                      <bevelo-popover-title>Remind me</bevelo-popover-title>
+                      <bevelo-popover-description
+                        >We’ll bring this message back to the top of your inbox.</bevelo-popover-description
                       >
-                      <ui-radio-group default-value="tomorrow" aria-label="When">
+                      <bevelo-radio-group default-value="tomorrow" aria-label="When">
                         <label
-                          ><ui-radio value="hour"><ui-radio-indicator></ui-radio-indicator></ui-radio> In an
+                          ><bevelo-radio value="hour"><bevelo-radio-indicator></bevelo-radio-indicator></bevelo-radio> In an
                           hour</label
                         >
                         <label
-                          ><ui-radio value="tomorrow"><ui-radio-indicator></ui-radio-indicator></ui-radio>
+                          ><bevelo-radio value="tomorrow"><bevelo-radio-indicator></bevelo-radio-indicator></bevelo-radio>
                           Tomorrow morning</label
                         >
                         <label
-                          ><ui-radio value="week"><ui-radio-indicator></ui-radio-indicator></ui-radio> Next
+                          ><bevelo-radio value="week"><bevelo-radio-indicator></bevelo-radio-indicator></bevelo-radio> Next
                           week</label
                         >
-                      </ui-radio-group>
-                      <ui-popover-close><button data-variant="solid">Set Reminder</button></ui-popover-close>
-                    </ui-popover-content>
-                  </ui-popover>
-                  <ui-button><button data-variant="solid">Send</button></ui-button>
+                      </bevelo-radio-group>
+                      <bevelo-popover-close><button data-variant="solid">Set Reminder</button></bevelo-popover-close>
+                    </bevelo-popover-content>
+                  </bevelo-popover>
+                  <bevelo-button><button data-variant="solid">Send</button></bevelo-button>
                 </div>
               </div>
               <div class="ds-card" style="width: 20rem; max-width: 100%">
@@ -3235,22 +3235,22 @@ export default function Page() {
                   <h4>Password</h4>
                   <p>Pick something you don’t use anywhere else.</p>
                 </div>
-                <ui-field>
-                  <ui-field-label>Current password</ui-field-label>
-                  <ui-password-input
-                    ><input autocomplete="current-password" /><ui-password-input-toggle
-                      ><button aria-label="Show current password"></button></ui-password-input-toggle
-                  ></ui-password-input>
-                </ui-field>
-                <ui-field>
-                  <ui-field-label>New password</ui-field-label>
-                  <ui-password-input
-                    ><input autocomplete="new-password" /><ui-password-input-toggle
-                      ><button aria-label="Show new password"></button></ui-password-input-toggle
-                  ></ui-password-input>
-                  <ui-field-description>At least 12 characters.</ui-field-description>
-                </ui-field>
-                <ui-button><button data-variant="solid">Update Password</button></ui-button>
+                <bevelo-field>
+                  <bevelo-field-label>Current password</bevelo-field-label>
+                  <bevelo-password-input
+                    ><input autocomplete="current-password" /><bevelo-password-input-toggle
+                      ><button aria-label="Show current password"></button></bevelo-password-input-toggle
+                  ></bevelo-password-input>
+                </bevelo-field>
+                <bevelo-field>
+                  <bevelo-field-label>New password</bevelo-field-label>
+                  <bevelo-password-input
+                    ><input autocomplete="new-password" /><bevelo-password-input-toggle
+                      ><button aria-label="Show new password"></button></bevelo-password-input-toggle
+                  ></bevelo-password-input>
+                  <bevelo-field-description>At least 12 characters.</bevelo-field-description>
+                </bevelo-field>
+                <bevelo-button><button data-variant="solid">Update Password</button></bevelo-button>
               </div>
             </template>
           </div>

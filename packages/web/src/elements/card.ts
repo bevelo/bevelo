@@ -1,4 +1,4 @@
-// <ui-card> — strict custom element: header (title, description, action),
+// <bevelo-card> — strict custom element: header (title, description, action),
 // content and footer. Light-DOM children are the content; `slot="action"` and
 // `slot="footer"` children (or the matching properties) fill those regions.
 //
@@ -8,7 +8,7 @@ import { cardPrimitive } from "@bevelo/core/primitives/card";
 import { asChildren, defineStrictElement } from "../strict/element";
 
 export const UiCardElement = defineStrictElement(cardPrimitive, {
-  tag: "ui-card",
+  tag: "bevelo-card",
   events: {},
   slots: { action: "action", footer: "footer" },
   compose: ({ part, slot, options }) => {
@@ -26,6 +26,6 @@ export const UiCardElement = defineStrictElement(cardPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-card": InstanceType<typeof UiCardElement>;
+    "bevelo-card": InstanceType<typeof UiCardElement>;
   }
 }

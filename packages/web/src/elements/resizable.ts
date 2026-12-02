@@ -1,6 +1,6 @@
-// <ui-resizable> — strict custom element: panels separated by draggable,
+// <bevelo-resizable> — strict custom element: panels separated by draggable,
 // keyboard-operable handles. Each light-DOM child element fills the panel at
-// its position in `panels`; `ui-resize` reports the new sizes.
+// its position in `panels`; `bevelo-resize` reports the new sizes.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -9,9 +9,9 @@ import type { Child, ResizablePanel } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 export const UiResizableElement = defineStrictElement(resizablePrimitive, {
-  tag: "ui-resizable",
+  tag: "bevelo-resizable",
   events: {
-    onResize: "ui-resize",
+    onResize: "bevelo-resize",
   },
   compose: ({ part, slot, options }) => {
     const panels = (options.panels ?? []) as readonly ResizablePanel[];
@@ -28,6 +28,6 @@ export const UiResizableElement = defineStrictElement(resizablePrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-resizable": InstanceType<typeof UiResizableElement>;
+    "bevelo-resizable": InstanceType<typeof UiResizableElement>;
   }
 }

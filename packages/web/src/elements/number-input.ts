@@ -1,4 +1,4 @@
-// <ui-number-input> — strict custom element: a spinbutton with decrement and
+// <bevelo-number-input> — strict custom element: a spinbutton with decrement and
 // increment buttons, clamped to min/max and rounded to the step and precision.
 // Form-associated: the number is submitted in its decimal form.
 //
@@ -9,10 +9,10 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiNumberInputElement = defineStrictElement(numberInputPrimitive, {
-  tag: "ui-number-input",
+  tag: "bevelo-number-input",
   form: formField("value"),
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part }) => [
     part("root", [part("group", [part("control"), part("decrement"), part("increment")])]),
@@ -21,6 +21,6 @@ export const UiNumberInputElement = defineStrictElement(numberInputPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-number-input": InstanceType<typeof UiNumberInputElement>;
+    "bevelo-number-input": InstanceType<typeof UiNumberInputElement>;
   }
 }

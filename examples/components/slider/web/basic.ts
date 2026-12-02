@@ -3,9 +3,9 @@ import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
   root.innerHTML =
-    '<div class="stack"><ui-slider label="Volume" default-value="30" step="5"></ui-slider></div>';
-  const slider = root.querySelector("ui-slider") as HTMLElement;
-  slider.addEventListener("ui-change", (event) => {
+    '<div class="stack"><bevelo-slider label="Volume" default-value="30" step="5"></bevelo-slider></div>';
+  const slider = root.querySelector("bevelo-slider") as HTMLElement;
+  slider.addEventListener("bevelo-change", (event) => {
     log(root, "value: " + String((event as CustomEvent).detail));
   });
 }

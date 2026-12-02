@@ -12,11 +12,11 @@ Textarea is a multi-line text field with the input component's contract: an opti
 `label` becomes `aria-label` on the control — it is not rendered, and a placeholder is not a substitute for it, so a host that shows a visible label must draw it (with [`Field`](/docs/components/field) or by hand). `rows` and `cols` size the box, `resize` picks the CSS resize behaviour, and `onValueChange` reports every edit.
 
 ```html
-<ui-textarea label="Release notes" placeholder="What changed?" rows="4"></ui-textarea>
+<bevelo-textarea label="Release notes" placeholder="What changed?" rows="4"></bevelo-textarea>
 ```
 
 ```ts
-textarea.addEventListener("ui-enter", (event) => {
+textarea.addEventListener("bevelo-enter", (event) => {
   console.log("enter with", ((event as CustomEvent).detail as string).length, "characters");
 });
 ```

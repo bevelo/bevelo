@@ -1,5 +1,5 @@
-// <ui-otp-input> — strict custom element: one cell per character, split into
-// groups by `group-size`. `ui-complete` reports the full code. Form-associated:
+// <bevelo-otp-input> — strict custom element: one cell per character, split into
+// groups by `group-size`. `bevelo-complete` reports the full code. Form-associated:
 // the code is submitted under the host's `name`.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -10,11 +10,11 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiOtpInputElement = defineStrictElement(otpInputPrimitive, {
-  tag: "ui-otp-input",
+  tag: "bevelo-otp-input",
   form: formField("value", "cells", (raw) => (Array.isArray(raw) ? raw.join("") : raw)),
   events: {
-    onComplete: "ui-complete",
-    onChange: "ui-change",
+    onComplete: "bevelo-complete",
+    onChange: "bevelo-change",
   },
   compose: ({ part, instance }) => {
     const state = instance.get() as { length: number; groupSize: number };
@@ -31,6 +31,6 @@ export const UiOtpInputElement = defineStrictElement(otpInputPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-otp-input": InstanceType<typeof UiOtpInputElement>;
+    "bevelo-otp-input": InstanceType<typeof UiOtpInputElement>;
   }
 }

@@ -1,4 +1,4 @@
-// <ui-image> — strict custom element: the primitive tracks the load status
+// <bevelo-image> — strict custom element: the primitive tracks the load status
 // and shows the fallback while the image is loading or broken. A
 // `slot="fallback"` child is the fallback; otherwise the alt text is.
 //
@@ -8,9 +8,9 @@ import { imagePrimitive } from "@bevelo/core/primitives/image";
 import { defineStrictElement } from "../strict/element";
 
 export const UiImageElement = defineStrictElement(imagePrimitive, {
-  tag: "ui-image",
+  tag: "bevelo-image",
   events: {
-    onStatusChange: "ui-status-change",
+    onStatusChange: "bevelo-status-change",
   },
   compose: ({ part, slotted, options }) => {
     const alt = typeof options.alt === "string" ? options.alt : "";
@@ -21,6 +21,6 @@ export const UiImageElement = defineStrictElement(imagePrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-image": InstanceType<typeof UiImageElement>;
+    "bevelo-image": InstanceType<typeof UiImageElement>;
   }
 }

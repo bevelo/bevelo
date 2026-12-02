@@ -21,7 +21,7 @@ function booleanAttribute(element: HTMLElement, name: string): boolean {
 
 /** A host-composed strict board custom element. */
 export class StrictSortableBoardElement extends elementBase() {
-  static readonly tag = "ui-strict-sortable-board";
+  static readonly tag = "bevelo-strict-sortable-board";
   static get observedAttributes(): readonly string[] {
     return [
       "label",
@@ -168,6 +168,6 @@ if (hasElementRegistry()) {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-strict-sortable-board": StrictSortableBoardElement;
+    "bevelo-strict-sortable-board": StrictSortableBoardElement;
   }
 }

@@ -1,4 +1,4 @@
-// <ui-menu> — strict custom element: the primitive owns the tree, typeahead
+// <bevelo-menu> — strict custom element: the primitive owns the tree, typeahead
 // and hover intent; core's slot bindings own every element concern
 // (positioning, presence, roving focus, dismissal); the element owns the
 // recursive description rendering.
@@ -29,7 +29,7 @@ function portalled(child: Child): Child {
 }
 
 export const UiMenuElement = defineStrictElement(menuPrimitive, {
-  tag: "ui-menu",
+  tag: "bevelo-menu",
   bindings: {
     open: "boolean",
     defaultOpen: "boolean",
@@ -39,8 +39,8 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
     hoverDelay: "number",
   },
   events: {
-    onSelect: "ui-select",
-    onOpenChange: "ui-open-change",
+    onSelect: "bevelo-select",
+    onOpenChange: "bevelo-open-change",
   },
   compose: ({ part, instance, options }) => {
     const api = instance.api as unknown as PrimitiveMenuApi;
@@ -114,6 +114,6 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-menu": InstanceType<typeof UiMenuElement>;
+    "bevelo-menu": InstanceType<typeof UiMenuElement>;
   }
 }

@@ -56,4 +56,4 @@ function asyncOptions(loader, onChange) {
 }
 ```
 
-`onChange` is where the host writes `state.items` into the element — assign it to a `ui-select`'s `options` property, or feed an autocomplete's suggestion list. `state.status === "loading"` is the pending flag. The machine owns debounce, stale-answer rejection and pagination state; your loader owns the network. If your list library already owns a request lifecycle, skip the machine and pass its output straight to `options` — the component only reads data.
+`onChange` is where the host writes `state.items` into the element — assign it to a `bevelo-select`'s `options` property, or feed an autocomplete's suggestion list. `state.status === "loading"` is the pending flag. The machine owns debounce, stale-answer rejection and pagination state; your loader owns the network. If your list library already owns a request lifecycle, skip the machine and pass its output straight to `options` — the component only reads data.

@@ -1,6 +1,6 @@
-// <ui-breadcrumb> — strict custom element: the primitive collapses the trail
+// <bevelo-breadcrumb> — strict custom element: the primitive collapses the trail
 // past `max-items` into an ellipsis and marks the last entry as the current
-// page. `ui-navigate` reports a link activation as `[item, event]`.
+// page. `bevelo-navigate` reports a link activation as `[item, event]`.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -9,9 +9,9 @@ import type { BreadcrumbEntry } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 export const UiBreadcrumbElement = defineStrictElement(breadcrumbPrimitive, {
-  tag: "ui-breadcrumb",
+  tag: "bevelo-breadcrumb",
   events: {
-    onNavigate: "ui-navigate",
+    onNavigate: "bevelo-navigate",
   },
   compose: ({ part, instance }) => {
     const state = instance.get() as { entries?: readonly BreadcrumbEntry[]; lastIndex?: number; separator?: string };
@@ -33,6 +33,6 @@ export const UiBreadcrumbElement = defineStrictElement(breadcrumbPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-breadcrumb": InstanceType<typeof UiBreadcrumbElement>;
+    "bevelo-breadcrumb": InstanceType<typeof UiBreadcrumbElement>;
   }
 }

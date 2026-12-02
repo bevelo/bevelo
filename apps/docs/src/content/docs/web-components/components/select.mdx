@@ -21,7 +21,7 @@ select.options = [
   { value: "medium", label: "Medium" },
   { value: "large", label: "Large" },
 ];
-select.addEventListener("ui-change", (event) => {
+select.addEventListener("bevelo-change", (event) => {
   console.log((event as CustomEvent).detail);
 });
 root.append(select);
@@ -47,7 +47,7 @@ In multiple mode the trigger shows the chosen labels joined with commas.
 
 ```ts
 select.value = "small";
-select.addEventListener("ui-change", (event) => {
+select.addEventListener("bevelo-change", (event) => {
   select.value = (event as CustomEvent).detail ?? null;
 });
 ```

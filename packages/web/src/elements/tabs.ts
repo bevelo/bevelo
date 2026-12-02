@@ -1,4 +1,4 @@
-// <ui-tabs> — strict custom element: items are a property, while focus movement
+// <bevelo-tabs> — strict custom element: items are a property, while focus movement
 // and indicator measurement live in Core's slot `bind` hooks via `tabsPrimitive`.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -15,7 +15,7 @@ interface TabsItem {
 }
 
 export const UiTabsElement = defineStrictElement(tabsPrimitive, {
-  tag: "ui-tabs",
+  tag: "bevelo-tabs",
   bindings: {
     value: "text",
     defaultValue: "text",
@@ -25,7 +25,7 @@ export const UiTabsElement = defineStrictElement(tabsPrimitive, {
     mountAllPanels: "boolean",
   },
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, options }) => {
     const items = (options.items ?? []) as readonly TabsItem[];
@@ -48,6 +48,6 @@ export const UiTabsElement = defineStrictElement(tabsPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-tabs": InstanceType<typeof UiTabsElement>;
+    "bevelo-tabs": InstanceType<typeof UiTabsElement>;
   }
 }

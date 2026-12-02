@@ -1,7 +1,7 @@
-// <ui-input-group> — strict custom element: start and end addons around the
+// <bevelo-input-group> — strict custom element: start and end addons around the
 // authored control, and an optional trailing button. Light-DOM children are
-// the control (an `<input>` or a `<ui-input>`). The button renders when
-// `button-label` is set and reports `ui-button-click`.
+// the control (an `<input>` or a `<bevelo-input>`). The button renders when
+// `button-label` is set and reports `bevelo-button-click`.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -11,7 +11,7 @@ import { reportEvent } from "../runtime/index";
 import { defineStrictElement } from "../strict/element";
 
 export const UiInputGroupElement = defineStrictElement(inputGroupPrimitive, {
-  tag: "ui-input-group",
+  tag: "bevelo-input-group",
   events: {},
   compose: ({ part, slot, options, host }) => {
     const buttonLabel = typeof options.buttonLabel === "string" ? options.buttonLabel : "";
@@ -28,7 +28,7 @@ export const UiInputGroupElement = defineStrictElement(inputGroupPrimitive, {
             },
             on: {
               click: (event: Event) => {
-                if (host !== undefined) reportEvent(host, "ui-button-click", [event]);
+                if (host !== undefined) reportEvent(host, "bevelo-button-click", [event]);
               },
             },
             children: [buttonLabel],
@@ -46,6 +46,6 @@ export const UiInputGroupElement = defineStrictElement(inputGroupPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-input-group": InstanceType<typeof UiInputGroupElement>;
+    "bevelo-input-group": InstanceType<typeof UiInputGroupElement>;
   }
 }

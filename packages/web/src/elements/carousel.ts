@@ -1,4 +1,4 @@
-// <ui-carousel> — strict custom element: one slide per light-DOM child element,
+// <bevelo-carousel> — strict custom element: one slide per light-DOM child element,
 // previous/next buttons, dots, an autoplay toggle and a progress bar. The
 // primitive owns the index, swipe and autoplay state; the element animates the
 // track toward the index and schedules the autoplay ticks.
@@ -65,9 +65,9 @@ function chevron(direction: "previous" | "next"): Child {
 }
 
 export const UiCarouselElement = defineStrictElement(carouselPrimitive, {
-  tag: "ui-carousel",
+  tag: "bevelo-carousel",
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, slot, instance }) => {
     const state = instance.get() as CarouselState;
@@ -152,6 +152,6 @@ export const UiCarouselElement = defineStrictElement(carouselPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-carousel": InstanceType<typeof UiCarouselElement>;
+    "bevelo-carousel": InstanceType<typeof UiCarouselElement>;
   }
 }

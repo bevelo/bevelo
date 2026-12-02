@@ -1,4 +1,4 @@
-// <ui-checkbox> — strict custom element. Authored light-DOM children are the
+// <bevelo-checkbox> — strict custom element. Authored light-DOM children are the
 // drawn mark inside the indicator part.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -8,7 +8,7 @@ import { defineStrictElement } from "../strict/element";
 import { checkedField } from "../strict/form-value";
 
 export const UiCheckboxElement = defineStrictElement(checkboxPrimitive, {
-  tag: "ui-checkbox",
+  tag: "bevelo-checkbox",
   form: checkedField,
   bindings: {
     checked: "boolean",
@@ -24,7 +24,7 @@ export const UiCheckboxElement = defineStrictElement(checkboxPrimitive, {
     renderAsButton: "boolean",
   },
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, slot, instance, options }) => {
     const state = instance.get() as { asButton?: boolean; labelled?: boolean };
@@ -40,6 +40,6 @@ export const UiCheckboxElement = defineStrictElement(checkboxPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-checkbox": InstanceType<typeof UiCheckboxElement>;
+    "bevelo-checkbox": InstanceType<typeof UiCheckboxElement>;
   }
 }

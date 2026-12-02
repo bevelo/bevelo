@@ -98,10 +98,10 @@ describe("coercion", () => {
 
 describe("reports", () => {
   it("names an event after the prop, with the ui- namespace", () => {
-    expect(eventNameFor("onClick")).toBe("ui-click");
-    expect(eventNameFor("onOpenChange")).toBe("ui-open-change");
-    expect(eventNameFor("onSelect")).toBe("ui-select");
-    expect(eventNameFor("onStatusChange")).toBe("ui-status-change");
+    expect(eventNameFor("onClick")).toBe("bevelo-click");
+    expect(eventNameFor("onOpenChange")).toBe("bevelo-open-change");
+    expect(eventNameFor("onSelect")).toBe("bevelo-select");
+    expect(eventNameFor("onStatusChange")).toBe("bevelo-status-change");
   });
 
   it("carries the call's arguments as the detail, and null for none", () => {
@@ -113,10 +113,10 @@ describe("reports", () => {
   it("reports even when the host's own callback throws", () => {
     const host = document.createElement("div");
     const seen: unknown[] = [];
-    host.addEventListener("ui-change", (event) => {
+    host.addEventListener("bevelo-change", (event) => {
       seen.push((event as CustomEvent).detail);
     });
-    const reporter = createReporter(host, "ui-change", () => () => {
+    const reporter = createReporter(host, "bevelo-change", () => () => {
       throw new Error("host failure");
     });
     expect(() => reporter(7)).toThrow(/host failure/u);
@@ -130,16 +130,16 @@ describe("reports", () => {
     document.body.append(outer);
     const heard: string[] = [];
     const detail: unknown[] = [];
-    host.addEventListener("ui-change", (event) => {
+    host.addEventListener("bevelo-change", (event) => {
       heard.push("host");
       detail.push((event as CustomEvent).detail);
       expect(event.bubbles).toBe(false);
       expect(event.composed).toBe(true);
       expect(event.cancelable).toBe(false);
     });
-    outer.addEventListener("ui-change", () => heard.push("outer"));
+    outer.addEventListener("bevelo-change", () => heard.push("outer"));
     const callback = vi.fn();
-    createReporter(host, "ui-change", () => callback)(1, 2);
+    createReporter(host, "bevelo-change", () => callback)(1, 2);
     expect(callback).toHaveBeenCalledWith(1, 2);
     expect(heard).toEqual(["host"]);
     expect(detail).toEqual([[1, 2]]);
@@ -153,10 +153,10 @@ describe("the registry guard", () => {
 
   it("leaves an existing registration alone", () => {
     class Probe extends HTMLElement {}
-    expect(registerElement("ui-registry-probe", Probe)).toBe(true);
-    expect(customElements.get("ui-registry-probe")).toBe(Probe);
+    expect(registerElement("bevelo-registry-probe", Probe)).toBe(true);
+    expect(customElements.get("bevelo-registry-probe")).toBe(Probe);
     class Conflicting extends HTMLElement {}
-    expect(registerElement("ui-registry-probe", Conflicting)).toBe(false);
-    expect(customElements.get("ui-registry-probe")).toBe(Probe);
+    expect(registerElement("bevelo-registry-probe", Conflicting)).toBe(false);
+    expect(customElements.get("bevelo-registry-probe")).toBe(Probe);
   });
 });

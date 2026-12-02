@@ -13,7 +13,7 @@
 // source and writes one of these four coercions into the element file, which is
 // the only place that information survives a build. The rejected alternative is
 // coercing every kind as a string — what this adapter did before a generator
-// existed — which makes `<ui-progress value="40">` hand the component the
+// existed — which makes `<bevelo-progress value="40">` hand the component the
 // string "40" for arithmetic it does with a number.
 //
 // @experimental — the web distribution's shape may change in any minor release.

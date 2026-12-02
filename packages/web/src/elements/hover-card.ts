@@ -1,4 +1,4 @@
-// <ui-hover-card> — strict custom element: a preview card that opens after a
+// <bevelo-hover-card> — strict custom element: a preview card that opens after a
 // hover or focus delay on its anchor and stays open while the pointer is over
 // it. The card portals into the layer root; light-DOM children are its
 // content. Set the `anchor` property to a function returning the anchor
@@ -11,9 +11,9 @@ import { hoverCapability } from "@bevelo/dom";
 import { defineStrictElement, portalled } from "../strict/element";
 
 export const UiHoverCardElement = defineStrictElement(hoverCardPrimitive, {
-  tag: "ui-hover-card",
+  tag: "bevelo-hover-card",
   events: {
-    onOpenChange: "ui-open-change",
+    onOpenChange: "bevelo-open-change",
   },
   extraOptions: {
     canHover: hoverCapability,
@@ -26,6 +26,6 @@ export const UiHoverCardElement = defineStrictElement(hoverCardPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-hover-card": InstanceType<typeof UiHoverCardElement>;
+    "bevelo-hover-card": InstanceType<typeof UiHoverCardElement>;
   }
 }

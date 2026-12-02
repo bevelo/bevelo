@@ -1,4 +1,4 @@
-// <ui-password-input> — strict custom element: the field, a show/hide toggle,
+// <bevelo-password-input> — strict custom element: the field, a show/hide toggle,
 // the strength meter and a Caps Lock warning. Form-associated: the password is
 // submitted under the host's `name`.
 //
@@ -9,10 +9,10 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiPasswordInputElement = defineStrictElement(passwordInputPrimitive, {
-  tag: "ui-password-input",
+  tag: "bevelo-password-input",
   form: formField("value"),
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, instance }) => {
     const state = instance.get() as { shown?: boolean };
@@ -32,6 +32,6 @@ export const UiPasswordInputElement = defineStrictElement(passwordInputPrimitive
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-password-input": InstanceType<typeof UiPasswordInputElement>;
+    "bevelo-password-input": InstanceType<typeof UiPasswordInputElement>;
   }
 }

@@ -1,5 +1,5 @@
-// <ui-pagination> — strict custom element: first, previous, the page range
-// with ellipses, next and last, each in a list row. `ui-change` reports the
+// <bevelo-pagination> — strict custom element: first, previous, the page range
+// with ellipses, next and last, each in a list row. `bevelo-change` reports the
 // new page.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -14,9 +14,9 @@ function row(key: string, child: Child): Child {
 }
 
 export const UiPaginationElement = defineStrictElement(paginationPrimitive, {
-  tag: "ui-pagination",
+  tag: "bevelo-pagination",
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, instance }) => {
     const state = instance.get() as { page: number; pageCount: number; siblingCount: number };
@@ -39,6 +39,6 @@ export const UiPaginationElement = defineStrictElement(paginationPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-pagination": InstanceType<typeof UiPaginationElement>;
+    "bevelo-pagination": InstanceType<typeof UiPaginationElement>;
   }
 }

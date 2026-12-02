@@ -2,7 +2,7 @@ import "@bevelo/web/elements/mention-menu";
 import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
-  const editor = document.createElement("ui-mention-menu");
+  const editor = document.createElement("bevelo-mention-menu");
   editor.label = "Comment";
   editor.placeholder = "Type @ to mention someone";
   editor.items = [
@@ -10,6 +10,6 @@ export function mount(root: HTMLElement) {
     { id: "grace", label: "Grace Hopper", description: "@grace" },
     { id: "alan", label: "Alan Turing", description: "@alan" },
   ];
-  editor.addEventListener("ui-select", (event) => log(root, "mentioned " + event.detail.item.label));
+  editor.addEventListener("bevelo-select", (event) => log(root, "mentioned " + event.detail.item.label));
   root.append(editor);
 }

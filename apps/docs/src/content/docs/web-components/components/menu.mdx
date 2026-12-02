@@ -23,7 +23,7 @@ menu.items = [
   { id: "delete", label: "Delete", disabled: true },
 ];
 trigger.addEventListener("click", () => menu.api.toggle());
-menu.addEventListener("ui-select", (event) => {
+menu.addEventListener("bevelo-select", (event) => {
   console.log((event as CustomEvent).detail);
 });
 ```

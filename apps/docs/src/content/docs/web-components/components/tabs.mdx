@@ -20,7 +20,7 @@ tabs.items = [
   { value: "profile", label: "Profile" },
   { value: "security", label: "Security" },
 ];
-tabs.addEventListener("ui-change", (event) => {
+tabs.addEventListener("bevelo-change", (event) => {
   console.log((event as CustomEvent).detail);
 });
 root.append(tabs);
@@ -47,7 +47,7 @@ With `value` passed, the tabs render the host's value and every gesture reports 
 
 ```ts
 tabs.value = "profile";
-tabs.addEventListener("ui-change", (event) => {
+tabs.addEventListener("bevelo-change", (event) => {
   tabs.value = (event as CustomEvent).detail as string;
 });
 ```

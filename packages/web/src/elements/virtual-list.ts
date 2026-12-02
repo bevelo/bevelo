@@ -1,4 +1,4 @@
-// <ui-virtual-list> — strict custom element: renders only the rows in view
+// <bevelo-virtual-list> — strict custom element: renders only the rows in view
 // out of `count`, inside a spacer sized for all of them. Set `renderRow` to a
 // function from a row index to a description or a node; without one a row
 // shows its index.
@@ -13,7 +13,7 @@ import { asChildren, defineStrictElement } from "../strict/element";
 export type VirtualListRowRenderer = (index: number) => Child | Node | readonly (Child | Node)[];
 
 export const UiVirtualListElement = defineStrictElement(virtualListPrimitive, {
-  tag: "ui-virtual-list",
+  tag: "bevelo-virtual-list",
   events: {},
   properties: ["renderRow"],
   compose: ({ part, instance, host }) => {
@@ -29,6 +29,6 @@ export const UiVirtualListElement = defineStrictElement(virtualListPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-virtual-list": InstanceType<typeof UiVirtualListElement> & { renderRow: VirtualListRowRenderer | undefined };
+    "bevelo-virtual-list": InstanceType<typeof UiVirtualListElement> & { renderRow: VirtualListRowRenderer | undefined };
   }
 }

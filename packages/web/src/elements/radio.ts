@@ -1,4 +1,4 @@
-// <ui-radio> — strict custom element: a radio group with roving focus and
+// <bevelo-radio> — strict custom element: a radio group with roving focus and
 // arrow-key selection, one label row per item. Form-associated: the selected
 // value is submitted under the host's `name`.
 //
@@ -10,10 +10,10 @@ import { asChildren, defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiRadioElement = defineStrictElement(radioPrimitive, {
-  tag: "ui-radio",
+  tag: "bevelo-radio",
   form: formField("value"),
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, options }) => {
     const items = (options.items ?? []) as readonly PrimitiveRadioItem[];
@@ -37,6 +37,6 @@ export const UiRadioElement = defineStrictElement(radioPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-radio": InstanceType<typeof UiRadioElement>;
+    "bevelo-radio": InstanceType<typeof UiRadioElement>;
   }
 }

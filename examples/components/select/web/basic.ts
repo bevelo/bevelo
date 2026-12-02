@@ -12,13 +12,13 @@ export function mount(root: HTMLElement) {
     { value: "medium", label: "Medium" },
     { value: "large", label: "Large" },
   ];
-  select.addEventListener("ui-change", (event) => {
+  select.addEventListener("bevelo-change", (event) => {
     const value = (event as CustomEvent).detail;
     log(root, "value: " + (value === undefined || value === null ? "cleared" : String(value)));
   });
-  select.addEventListener("ui-open-change", (event) => {
+  select.addEventListener("bevelo-open-change", (event) => {
     log(root, (event as CustomEvent).detail === true ? "panel opened" : "panel closed");
   });
-  select.addEventListener("ui-clear", () => log(root, "cleared through the ×"));
+  select.addEventListener("bevelo-clear", () => log(root, "cleared through the ×"));
   root.append(select);
 }

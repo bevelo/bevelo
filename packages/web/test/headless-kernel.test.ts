@@ -51,7 +51,7 @@ describe("web strict element kernel contract", () => {
     });
 
     const ProbeEl = defineStrictElement(probePrimitive, {
-      tag: "ui-kernel-probe-test",
+      tag: "bevelo-kernel-probe-test",
       events: {},
       compose: ({ part }) => {
         const panel = part("panel");
@@ -62,10 +62,10 @@ describe("web strict element kernel contract", () => {
       },
     });
 
-    const first = document.createElement("ui-kernel-probe-test") as InstanceType<typeof ProbeEl>;
+    const first = document.createElement("bevelo-kernel-probe-test") as InstanceType<typeof ProbeEl>;
     first.setAttribute("label", "First");
     first.setAttribute("open", "");
-    const second = document.createElement("ui-kernel-probe-test") as InstanceType<typeof ProbeEl>;
+    const second = document.createElement("bevelo-kernel-probe-test") as InstanceType<typeof ProbeEl>;
     second.setAttribute("label", "Second");
     document.body.append(first, second);
 

@@ -1,6 +1,6 @@
-// <ui-steps> — strict custom element: a progress trail of steps with an
+// <bevelo-steps> — strict custom element: a progress trail of steps with an
 // indicator, label and description each. Steps render as buttons that report
-// `ui-select` when the host sets the `interactive` attribute.
+// `bevelo-select` when the host sets the `interactive` attribute.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -9,9 +9,9 @@ import type { StepItem } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 export const UiStepsElement = defineStrictElement(stepsPrimitive, {
-  tag: "ui-steps",
+  tag: "bevelo-steps",
   events: {
-    onSelect: "ui-select",
+    onSelect: "bevelo-select",
   },
   compose: ({ part, options, host }) => {
     const items = (options.items ?? []) as readonly StepItem[];
@@ -33,6 +33,6 @@ export const UiStepsElement = defineStrictElement(stepsPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-steps": InstanceType<typeof UiStepsElement>;
+    "bevelo-steps": InstanceType<typeof UiStepsElement>;
   }
 }

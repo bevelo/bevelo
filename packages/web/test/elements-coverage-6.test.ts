@@ -75,7 +75,7 @@ describe("codec branches", () => {
   it("event reporting dispatches DOM events and calls host callbacks", () => {
     const element = mount(new UiSwitchElement());
     const events: string[] = [];
-    element.addEventListener("ui-change", () => events.push("dom"));
+    element.addEventListener("bevelo-change", () => events.push("dom"));
     (element as unknown as { onChange: (value: unknown) => void }).onChange = () => events.push("callback");
     const control = element.querySelector("[role='switch'], button") as HTMLElement | null;
     control?.click();

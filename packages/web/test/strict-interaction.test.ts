@@ -45,7 +45,7 @@ describe("strict element interactions", () => {
     ];
     flush();
     const reports: unknown[] = [];
-    element.addEventListener("ui-change", (event) => reports.push((event as CustomEvent).detail));
+    element.addEventListener("bevelo-change", (event) => reports.push((event as CustomEvent).detail));
     const tabs = element.querySelectorAll('[data-part="tab"]');
     expect(tabs.length).toBe(2);
     (tabs[1] as HTMLElement).click();
@@ -65,7 +65,7 @@ describe("strict element interactions", () => {
     expect(trigger).not.toBeNull();
     trigger.click();
     flush();
-    const panel = document.querySelector('[data-portal="ui-select"] [data-part="listbox"]');
+    const panel = document.querySelector('[data-portal="bevelo-select"] [data-part="listbox"]');
     expect(panel).not.toBeNull();
     expect(panel?.textContent).toContain("Xray");
     const options = document.querySelectorAll('[data-part="option"]');
@@ -82,10 +82,10 @@ describe("strict element interactions", () => {
     ];
     flush();
     const selections: unknown[] = [];
-    element.addEventListener("ui-select", (event) => selections.push((event as CustomEvent).detail));
+    element.addEventListener("bevelo-select", (event) => selections.push((event as CustomEvent).detail));
     element.api.open();
     flush();
-    const tree = document.querySelector('[data-portal="ui-menu"]');
+    const tree = document.querySelector('[data-portal="bevelo-menu"]');
     expect(tree?.textContent).toContain("Copy");
     const item = document.querySelector('[data-menu-key="copy"]') as HTMLElement;
     expect(item).not.toBeNull();
@@ -94,7 +94,7 @@ describe("strict element interactions", () => {
     expect(selections.length).toBeGreaterThan(0);
   });
 
-  it("isolates multiple <ui-dialog> instances without portal collisions", () => {
+  it("isolates multiple <bevelo-dialog> instances without portal collisions", () => {
     const first = mount(new UiDialogElement());
     first.setAttribute("label", "First Dialog");
     const second = mount(new UiDialogElement());

@@ -1,4 +1,4 @@
-// <ui-waterfall> — strict custom element: a masonry layout that places items
+// <bevelo-waterfall> — strict custom element: a masonry layout that places items
 // into the shortest column. Each light-DOM child element is the content of the
 // item at its position in `items`.
 //
@@ -9,9 +9,9 @@ import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 
 export const UiWaterfallElement = defineStrictElement(waterfallPrimitive, {
-  tag: "ui-waterfall",
+  tag: "bevelo-waterfall",
   events: {
-    onVisibleChange: "ui-visible-change",
+    onVisibleChange: "bevelo-visible-change",
   },
   compose: ({ part, slot, instance }) => {
     const placements = (instance.api as { placements(): readonly { id: string }[] }).placements();
@@ -26,6 +26,6 @@ export const UiWaterfallElement = defineStrictElement(waterfallPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-waterfall": InstanceType<typeof UiWaterfallElement>;
+    "bevelo-waterfall": InstanceType<typeof UiWaterfallElement>;
   }
 }

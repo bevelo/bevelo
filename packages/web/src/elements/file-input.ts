@@ -1,6 +1,6 @@
-// <ui-file-input> — strict custom element: a native file input behind a
+// <bevelo-file-input> — strict custom element: a native file input behind a
 // trigger button, a drop zone, and the chosen files with remove buttons. The
-// primitive validates size, count and type; `ui-reject` reports the files it
+// primitive validates size, count and type; `bevelo-reject` reports the files it
 // refused. Form-associated: each file is one entry under the host's `name`.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -11,11 +11,11 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiFileInputElement = defineStrictElement(fileInputPrimitive, {
-  tag: "ui-file-input",
+  tag: "bevelo-file-input",
   form: { ...formField("value", "files"), nativeValidity: false },
   events: {
-    onChange: "ui-change",
-    onReject: "ui-reject",
+    onChange: "bevelo-change",
+    onReject: "bevelo-reject",
   },
   compose: ({ part, instance, options }) => {
     const files = (instance.get() as { files?: readonly File[] }).files ?? [];
@@ -45,6 +45,6 @@ export const UiFileInputElement = defineStrictElement(fileInputPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-file-input": InstanceType<typeof UiFileInputElement>;
+    "bevelo-file-input": InstanceType<typeof UiFileInputElement>;
   }
 }

@@ -1,4 +1,4 @@
-// <ui-autocomplete> — strict custom element: a text field that suggests from a
+// <bevelo-autocomplete> — strict custom element: a text field that suggests from a
 // list of strings as the user types, with loading and empty states in the
 // popup. Form-associated: the accepted text is submitted under the host's
 // `name`.
@@ -10,12 +10,12 @@ import { asChildren, defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiAutocompleteElement = defineStrictElement(autocompletePrimitive, {
-  tag: "ui-autocomplete",
+  tag: "bevelo-autocomplete",
   form: formField("value", "internalValue"),
   bindings: { value: "text", defaultValue: "text" },
   events: {
-    onChange: "ui-change",
-    onInput: "ui-input",
+    onChange: "bevelo-change",
+    onInput: "bevelo-input",
   },
   compose: ({ part, instance, options }) => {
     const icons = options.optionIcons as Record<string, unknown> | undefined;
@@ -42,6 +42,6 @@ export const UiAutocompleteElement = defineStrictElement(autocompletePrimitive, 
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-autocomplete": InstanceType<typeof UiAutocompleteElement>;
+    "bevelo-autocomplete": InstanceType<typeof UiAutocompleteElement>;
   }
 }

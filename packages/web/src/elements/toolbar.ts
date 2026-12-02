@@ -1,5 +1,5 @@
-// <ui-toolbar> — strict custom element: buttons, links, inputs, separators and
-// groups sharing one tab stop with arrow-key movement. `ui-click` reports the
+// <bevelo-toolbar> — strict custom element: buttons, links, inputs, separators and
+// groups sharing one tab stop with arrow-key movement. `bevelo-click` reports the
 // activated item's value.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -17,15 +17,15 @@ function renderItem(part: StrictElementContext["part"], item: ToolbarItem): Chil
 }
 
 export const UiToolbarElement = defineStrictElement(toolbarPrimitive, {
-  tag: "ui-toolbar",
+  tag: "bevelo-toolbar",
   events: {
-    onClick: "ui-click",
+    onClick: "bevelo-click",
   },
   compose: ({ part, options }) => [part("root", ((options.items ?? []) as readonly ToolbarItem[]).map((item) => renderItem(part, item)))],
 });
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-toolbar": InstanceType<typeof UiToolbarElement>;
+    "bevelo-toolbar": InstanceType<typeof UiToolbarElement>;
   }
 }

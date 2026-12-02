@@ -1,4 +1,4 @@
-// <ui-time-input> — strict custom element: hour and minute segments, or one
+// <bevelo-time-input> — strict custom element: hour and minute segments, or one
 // field with `single-field`. Form-associated: the time is submitted as
 // `HH:MM` under the host's `name`.
 //
@@ -9,10 +9,10 @@ import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
 export const UiTimeInputElement = defineStrictElement(timeInputPrimitive, {
-  tag: "ui-time-input",
+  tag: "bevelo-time-input",
   form: formField("value"),
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, instance }) => {
     if ((instance.get() as { singleField?: boolean }).singleField === true) {
@@ -30,6 +30,6 @@ export const UiTimeInputElement = defineStrictElement(timeInputPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-time-input": InstanceType<typeof UiTimeInputElement>;
+    "bevelo-time-input": InstanceType<typeof UiTimeInputElement>;
   }
 }

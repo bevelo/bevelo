@@ -1,7 +1,7 @@
-// <ui-mention-menu> — strict custom element: a text field (a textarea, or an
+// <bevelo-mention-menu> — strict custom element: a text field (a textarea, or an
 // input with `field="input"`) that opens a suggestion panel when the trigger
-// character is typed. The panel portals into the layer root; `ui-select`
-// reports the inserted mention and `ui-text-change` the field's text.
+// character is typed. The panel portals into the layer root; `bevelo-select`
+// reports the inserted mention and `bevelo-text-change` the field's text.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -19,11 +19,11 @@ interface MentionSection {
 }
 
 export const UiMentionMenuElement = defineStrictElement(mentionMenuPrimitive, {
-  tag: "ui-mention-menu",
+  tag: "bevelo-mention-menu",
   events: {
-    onTextChange: "ui-text-change",
-    onSelect: "ui-select",
-    onOpenChange: "ui-open-change",
+    onTextChange: "bevelo-text-change",
+    onSelect: "bevelo-select",
+    onOpenChange: "bevelo-open-change",
   },
   compose: ({ part, instance, options }) => {
     const api = instance.api as { entries(): readonly MentionEntry[]; sections(): readonly MentionSection[] };
@@ -57,6 +57,6 @@ export const UiMentionMenuElement = defineStrictElement(mentionMenuPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-mention-menu": InstanceType<typeof UiMentionMenuElement>;
+    "bevelo-mention-menu": InstanceType<typeof UiMentionMenuElement>;
   }
 }

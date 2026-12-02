@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 describe("APG presets on real elements", () => {
-  it("ui-tabs satisfies the horizontal roving contract", () => {
+  it("bevelo-tabs satisfies the horizontal roving contract", () => {
     const element = new UiTabsElement();
     document.body.append(element);
     (element as unknown as { items: unknown }).items = [

@@ -1,4 +1,4 @@
-// <ui-switch> — strict custom element: the thumb and the hidden input are the
+// <bevelo-switch> — strict custom element: the thumb and the hidden input are the
 // primitive's parts; the host owns the checked value, the element owns the DOM.
 //
 // @experimental — the distribution's shape may change in any minor release.
@@ -8,7 +8,7 @@ import { defineStrictElement } from "../strict/element";
 import { checkedField } from "../strict/form-value";
 
 export const UiSwitchElement = defineStrictElement(switchPrimitive, {
-  tag: "ui-switch",
+  tag: "bevelo-switch",
   form: checkedField,
   bindings: {
     checked: "boolean",
@@ -23,7 +23,7 @@ export const UiSwitchElement = defineStrictElement(switchPrimitive, {
     value: "text",
   },
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, slot, instance, options }) => {
     const state = instance.get() as { labelled?: boolean };
@@ -39,6 +39,6 @@ export const UiSwitchElement = defineStrictElement(switchPrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-switch": InstanceType<typeof UiSwitchElement>;
+    "bevelo-switch": InstanceType<typeof UiSwitchElement>;
   }
 }

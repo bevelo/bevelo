@@ -24,7 +24,7 @@ function rowsIn(root: Element): HTMLElement[] {
 
 describe("StrictVirtualListElement", () => {
   it("renders and re-windows a strict virtual list in a custom element", async () => {
-    const element = document.createElement("ui-strict-virtual-list");
+    const element = document.createElement("bevelo-strict-virtual-list");
     element.setAttribute("count", "100");
     element.setAttribute("item-size", "20");
     element.setAttribute("height", "200");
@@ -49,7 +49,7 @@ describe("StrictVirtualListElement", () => {
   });
 
   it("maps attribute changes to primitive options", () => {
-    const element = document.createElement("ui-strict-virtual-list");
+    const element = document.createElement("bevelo-strict-virtual-list");
     element.setAttribute("count", "20");
     element.setAttribute("item-size", "20");
     element.setAttribute("height", "100");
@@ -61,7 +61,7 @@ describe("StrictVirtualListElement", () => {
 
 
   it("removes owned attributes when an option returns to its empty value", () => {
-    const element = document.createElement("ui-strict-virtual-list");
+    const element = document.createElement("bevelo-strict-virtual-list");
     element.setAttribute("count", "10");
     element.setAttribute("label", "Rows");
     document.body.append(element);
@@ -73,7 +73,7 @@ describe("StrictVirtualListElement", () => {
   });
 
   it("reflects numeric properties, ignores invalid fallback text, and survives reconnect", async () => {
-    const element = document.createElement("ui-strict-virtual-list") as HTMLElement & {
+    const element = document.createElement("bevelo-strict-virtual-list") as HTMLElement & {
       count: number;
       itemSize: number;
       overscan: number;

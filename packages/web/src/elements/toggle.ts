@@ -1,5 +1,5 @@
-// <ui-toggle> — strict custom element: the press machine is the primitive's,
-// the pressed state is the host's (reports ui-change, does not flip alone).
+// <bevelo-toggle> — strict custom element: the press machine is the primitive's,
+// the pressed state is the host's (reports bevelo-change, does not flip alone).
 //
 // @experimental — the distribution's shape may change in any minor release.
 
@@ -7,7 +7,7 @@ import { togglePrimitive } from "@bevelo/core/primitives/toggle";
 import { defineStrictElement } from "../strict/element";
 
 export const UiToggleElement = defineStrictElement(togglePrimitive, {
-  tag: "ui-toggle",
+  tag: "bevelo-toggle",
   bindings: {
     pressed: "boolean",
     defaultPressed: "boolean",
@@ -17,7 +17,7 @@ export const UiToggleElement = defineStrictElement(togglePrimitive, {
     labelledBy: "text",
   },
   events: {
-    onChange: "ui-change",
+    onChange: "bevelo-change",
   },
   compose: ({ part, slot, options }) => {
     const label = typeof options.label === "string" ? options.label : "";
@@ -29,6 +29,6 @@ export const UiToggleElement = defineStrictElement(togglePrimitive, {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "ui-toggle": InstanceType<typeof UiToggleElement>;
+    "bevelo-toggle": InstanceType<typeof UiToggleElement>;
   }
 }
