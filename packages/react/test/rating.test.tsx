@@ -222,4 +222,11 @@ describe("Rating", () => {
     view.unmount();
   });
 
+  it("moves focus to the slider through the controller", () => {
+    const controller = createRatingController();
+    const view = render(<Rating label="Quality" controller={controller} />);
+    act(() => controller.focus());
+    expect(document.activeElement).toBe(rootOf(view.container));
+    view.unmount();
+  });
 });

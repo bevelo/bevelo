@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { Children, cloneElement, createContext, Fragment, createElement, isValidElement, useContext, useId, useMemo } from "react";
+import { Children, cloneElement, createContext, Fragment, createElement, isValidElement, useContext, useId, useMemo, useRef } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { ratingPrimitive } from "@bevelo/core/primitives/rating";
 import type { PrimitiveRatingApi, PrimitiveRatingOptions } from "@bevelo/core/primitives/rating";
@@ -9,6 +9,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { mergeRefs } from "./primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 import { useCollection, useCollectionItem } from "./compound-registry";
 import type { CollectionEntry, RegisterEntry } from "./compound-registry";
@@ -162,6 +163,8 @@ export function Rating(props: RatingProps): ReactElement {
 
   const handle = usePrimitive(ratingPrimitive, ratingOptions(props));
   const kernel = handle.api as PrimitiveRatingApi;
+  const rootRef = useRef<HTMLElement | null>(null);
+  const ref = useMemo(() => mergeRefs(hostRef, rootRef), [hostRef]);
   const controllerApi = useMemo<RatingApi>(
     () => ({
       get value() {
@@ -173,7 +176,7 @@ export function Rating(props: RatingProps): ReactElement {
       setValue: (next) => kernel.setValue(next ?? 0),
       preview: (index) => kernel.preview(index),
       getValue: () => kernel.value,
-      focus: () => {},
+      focus: () => rootRef.current?.focus(),
     }),
     [kernel],
   );
@@ -213,7 +216,7 @@ export function Rating(props: RatingProps): ReactElement {
         "root",
         {
           ...element,
-          ref: hostRef,
+          ref,
           children: createElement(Fragment, null, resolvedChildren, input),
         },
         render as never,
@@ -238,7 +241,7 @@ export function Rating(props: RatingProps): ReactElement {
     "root",
     {
       ...element,
-      ref: hostRef,
+      ref,
       children: createElement(Fragment, null, ...stars, input),
     },
     render as never,
