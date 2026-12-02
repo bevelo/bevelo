@@ -219,13 +219,13 @@ describe("ImageCropper (Solid)", () => {
     expect(query(root, "[data-slot=image-cropper]").getAttribute("data-offset-x")).toBe("30");
   });
 
-  it("keeps a controlled zoom while reporting the gesture", () => {
+  it("keeps a controlled zoom while reporting the zoom the gesture applies", () => {
     const onChange = vi.fn();
     const [zoom, setZoom] = createSignal(2);
     const root = renderView(() => <ImageCropper zoom={zoom()} onChange={onChange} />);
     click(query(root, "[data-zoom=in]"));
     expect(query(root, "[data-slot=image-cropper]").getAttribute("data-zoom")).toBe("2");
-    expect(onChange.mock.calls.at(-1)?.[0]).toMatchObject({ zoom: 2 });
+    expect(onChange.mock.calls.at(-1)?.[0]).toMatchObject({ zoom: 2.25 });
     setZoom(2.5);
     expect(query(root, "[data-slot=image-cropper]").getAttribute("data-zoom")).toBe("2.5");
   });
