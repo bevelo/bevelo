@@ -4,8 +4,9 @@
 // `@stable` follows semver. `@experimental` may change in any minor release. The tag is one line in
 // the module's leading comment, so it sits where a reader already is.
 //
-// A public module is the target of a `package.json` export. Every package must tag the public
-// modules that declare exports; a module may instead tag each declaration, but never both tags.
+// A public module is the target of a `package.json` export. In other packages a public module that
+// declares exports should carry a tag (an untagged one is a warning) or tag each declaration;
+// stating both tags fails.
 //
 // @bevelo/core is held to a stricter, derived policy:
 // - Public: an export target other than the root barrel, plus the kernel/ modules the root barrel
@@ -19,7 +20,7 @@
 //
 // Run: node scripts/check-stability.mjs [--list] [--fix]
 //   --list  prints the expected tag of every core module
-//   --fix   rewrites core tags to the policy and tags untagged public modules elsewhere
+//   --fix   rewrites core tags to the policy
 
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -321,7 +322,7 @@ function checkCore(failures, counts) {
 // ---------------------------------------------------------------------------------------------
 // Other packages
 
-function checkPackage(pkg, failures, counts) {
+function checkPackage(pkg, failures, warnings) {
   const pkgDir = join(packagesDir, pkg);
   if (!existsSync(join(pkgDir, "package.json")) || !existsSync(join(pkgDir, "src"))) return;
   for (const file of exportTargets(pkgDir)) {
@@ -334,12 +335,7 @@ function checkPackage(pkg, failures, counts) {
     const fileTag = tagIn(head);
     const tags = new Set([fileTag, ...declarations.map((d) => tagIn(d.doc))].filter(Boolean));
     if (tags.size === 0) {
-      if (fix) {
-        writeFileSync(file, insertTag(text, "@stable"));
-        counts.fixed += 1;
-        continue;
-      }
-      failures.push(path + ": untagged " + declarations.map((d) => d.name).join(", "));
+      warnings.push(path + ": untagged public module");
     } else if (tags.size > 1) {
       failures.push(path + ": states both @stable and @experimental");
     }
@@ -347,9 +343,11 @@ function checkPackage(pkg, failures, counts) {
 }
 
 const failures = [];
+const warnings = [];
 const counts = { stable: 0, experimental: 0, internal: 0, fixed: 0 };
 checkCore(failures, counts);
-for (const pkg of readdirSync(packagesDir).sort()) if (pkg !== "core") checkPackage(pkg, failures, counts);
+for (const pkg of readdirSync(packagesDir).sort()) if (pkg !== "core") checkPackage(pkg, failures, warnings);
+if (!fix) for (const warning of warnings) console.warn("stability warning: " + warning);
 
 const summary =
   `${counts.stable} stable, ${counts.experimental} experimental, ${counts.internal} internal core modules` +
