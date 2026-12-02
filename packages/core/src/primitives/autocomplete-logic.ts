@@ -88,6 +88,108 @@ export interface AutocompleteApi {
   setValue(value: string): void;
 }
 
+/** One piece of a suggestion's text: a run that matches the query, or one that does not. */
+export interface MatchSegment {
+  readonly text: string;
+  readonly match: boolean;
+}
+
+/**
+ * Splits a suggestion's text around the first case-insensitive occurrence of the
+ * query, so a host can emphasize the part the reader typed. An empty query or
+ * no occurrence is one unmatched segment.
+ */
+export function matchSegments(text: string, query: string): readonly MatchSegment[] {
+  const needle = query.trim();
+  if (needle === "") return [{ text, match: false }];
+  const start = text.toLowerCase().indexOf(needle.toLowerCase());
+  if (start === -1) return [{ text, match: false }];
+  const end = start + needle.length;
+  const segments: MatchSegment[] = [];
+  if (start > 0) segments.push({ text: text.slice(0, start), match: false });
+  segments.push({ text: text.slice(start, end), match: true });
+  if (end < text.length) segments.push({ text: text.slice(end), match: false });
+  return segments;
+}
+
+/** One entry of an autocomplete's `items`: a suggestion, a separator, or a labelled group of suggestions. */
+export type AutocompleteItem =
+  | string
+  | { readonly type: "separator" }
+  | { readonly type: "group"; readonly label: string; readonly items: readonly string[] };
+
+/** The suggestions `items` holds, flattened in order: what the primitive's `options` receives. */
+export function autocompleteItemValues(items: readonly AutocompleteItem[]): string[] {
+  const values: string[] = [];
+  for (const item of items) {
+    if (typeof item === "string") values.push(item);
+    else if (item.type === "group") values.push(...item.items);
+  }
+  return values;
+}
+
+/** One rendered row: the suggestion and its index among the visible ones (the option part's address). */
+export interface AutocompleteRow {
+  readonly option: string;
+  readonly index: number;
+}
+
+/** What an adapter renders for `items`: rows, separators and groups, holding only visible suggestions. */
+export type AutocompleteSection =
+  | { readonly kind: "row"; readonly row: AutocompleteRow }
+  | { readonly kind: "separator" }
+  | { readonly kind: "group"; readonly label: string; readonly rows: readonly AutocompleteRow[] };
+
+/**
+ * Lays the visible suggestions out in `items`' structure. A group whose
+ * suggestions are all filtered out is dropped, and so is a separator without a
+ * rendered section on both sides.
+ */
+export function autocompleteSections(
+  items: readonly AutocompleteItem[],
+  visible: readonly string[],
+): AutocompleteSection[] {
+  const indexOf = new Map<string, number>();
+  visible.forEach((option, index) => {
+    if (!indexOf.has(option)) indexOf.set(option, index);
+  });
+  const row = (option: string): AutocompleteRow | undefined => {
+    const index = indexOf.get(option);
+    return index === undefined ? undefined : { option, index };
+  };
+  const sections: AutocompleteSection[] = [];
+  for (const item of items) {
+    if (typeof item === "string") {
+      const found = row(item);
+      if (found !== undefined) sections.push({ kind: "row", row: found });
+    } else if (item.type === "group") {
+      const rows = item.items.map(row).filter((found): found is AutocompleteRow => found !== undefined);
+      if (rows.length > 0) sections.push({ kind: "group", label: item.label, rows });
+    } else if (sections.length > 0 && sections[sections.length - 1]!.kind !== "separator") {
+      sections.push({ kind: "separator" });
+    }
+  }
+  if (sections.length > 0 && sections[sections.length - 1]!.kind === "separator") sections.pop();
+  return sections;
+}
+
+/**
+ * The wrap a looping list adds to the field's arrow keys: ArrowDown on the last
+ * visible suggestion goes to the first, ArrowUp on the first goes to the last.
+ * Undefined when the primitive's own step applies.
+ */
+export function autocompleteLoopStep(
+  key: string,
+  visible: readonly string[],
+  active: string | undefined,
+): "first" | "last" | undefined {
+  if (visible.length === 0 || active === undefined) return undefined;
+  const index = visible.indexOf(active);
+  if (key === "ArrowDown" && index === visible.length - 1) return "first";
+  if (key === "ArrowUp" && index === 0) return "last";
+  return undefined;
+}
+
 
 
 
