@@ -1,0 +1,21 @@
+{
+  "capabilities": {
+    "id": {
+      "react": ["id"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "ImageCropperViewport": "Plain <div data-part=\"viewport\"> with no primitive wiring; the other adapters render the primitive's own viewport part (Vue and Solid also through ImageCropperRootPart and its parts, Svelte through PartsRoot/PartsPart).",
+    "ImageCropperImage": "Plain <img data-part=\"image\"> that copies src from the root; no pointer, zoom or layout binding. The other adapters render the primitive's image part, which carries that binding.",
+    "ImageCropperSelection": "Plain <div data-part=\"crop\"> with no primitive wiring; the other adapters render the primitive's crop part.",
+    "ImageCropperZoom": "Plain <input type=\"range\" data-part=\"zoom-slider\"> with no value or change binding; the other adapters render the primitive's zoom-slider part, which is bound to the zoom.",
+    "ImageCropperRotate": "Plain <button data-part=\"rotate\">; the primitive has no rotation, so the button does nothing in React either.",
+    "ImageCropperFlip": "Plain <button data-part=\"flip\">; the primitive has no flip, so the button does nothing in React either.",
+    "ImageCropperGrid": "Decorative <div data-part=\"grid\" aria-hidden> inside a compound root, or the generated ImageCropperGridPart outside one; Vue and Solid export the same ImageCropperGridPart, Svelte composes it through PartsPart, and every adapter's default render includes the grid.",
+    "ImageCropperHandle": "Decorative grip <div data-part=\"handle\"> inside a compound root, or the generated ImageCropperHandlePart outside one; Vue and Solid export the same ImageCropperHandlePart, Svelte composes it through PartsPart, and every adapter's default render includes all grips."
+  }
+}
