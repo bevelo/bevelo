@@ -58,16 +58,12 @@
     }),
   );
 
-  // Once the open section has been controlled, the primitive keeps it
-  // controlled; a closed binding reaches it as an id that names no section.
-  let controlled = false;
   const _uid = $props.id();
   const handle = usePrimitive(navigationMenuPrimitive, () => {
     const report = split.options.onOpenChange;
-    if (openId !== undefined) controlled = true;
     return {
       ...split.options,
-      openId: openId ?? (controlled ? "" : undefined),
+      openId,
       onOpenChange: (next, details) => {
         report?.(next, details);
         if (!details.canceled) openId = next;
