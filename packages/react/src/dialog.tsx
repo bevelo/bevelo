@@ -1,10 +1,11 @@
 // A compound dialog for React: parts in, the kit's dialog out.
 //
-// The architecture is ./menu's: the parts are markers, the root walks its
-// children once, and the root mounts @bevelo/core's dialog through the ordinary
-// React adapter. The panel, its focus trap, its layer, its dismissal and its
-// controlled/uncontrolled graph all belong to the core component; this file only
-// translates the shape of the host's JSX. Five decisions are worth naming:
+// The root owns the open value and publishes it through context; DialogContent
+// mounts @bevelo/core's dialog through the ordinary React adapter, so the
+// panel, its focus trap, its layer, its dismissal and its open graph belong to
+// the core component. Every part reads the root's context, so a part works at
+// any depth below <Dialog>, including inside the host's own components. Four
+// decisions are worth naming:
 //
 // 1. The trigger is the host's element, cloned, exactly as the popover's is. The
 //    trigger needs no anchor, so the only reason for the ref is writing
@@ -13,55 +14,20 @@
 //    (and drop) them. The click listener is capture-phase so the open request runs
 //    before the host's own onClick.
 //
-// 2. Panel content is React content. The core dialog renders a content slot
-//    (instance.slots.content) and the adapter portals React children into it, so
-//    the host's JSX is mounted by React inside the panel: a kit <Button>, a
-//    field or any other component keeps its own state, handlers and focus. That
-//    is why the walk no longer converts the content to description children, and
-//    why a kit component in the panel no longer throws. Description children are
-//    still accepted (a Child[] tree, or plain text, goes down the description
-//    channel after the slot) because the adapter tells the two channels apart by
-//    shape; one panel should use one of them, not both.
+// 2. Panel content is React content. The core dialog renders a content slot and
+//    the adapter portals React children into it, so a kit <Button>, a field or any
+//    other component in the panel keeps its own state, handlers and focus.
 //
-// 3. DialogTitle and DialogDescription are read into the panel as real elements
-//    — an h2 and a p with ids — and *also* given a relationship the core schema
-//    cannot express. The core dialog's props carry a label string and a
-//    description string; it owns its own generated ids and points
-//    aria-describedby at its own paragraph. It has no "label id" prop, so a JSX
-//    <DialogTitle> cannot be referenced by aria-labelledby through props alone.
-//    The root therefore renders the title/description as elements with ids
-//    inside the portalled content and writes aria-labelledby/aria-describedby
-//    onto the mounted panel element in a layout effect, after the core's own
-//    patch. That is the documented workaround; the wrapper's ref hands over the
-//    portalled panel element itself, and the core patch never removes
-//    attributes it does not declare, so the relationship survives re-renders.
+// 3. DialogTitle and DialogDescription render their own h2 and p, with ids from
+//    the root, and register those ids from a layout effect. The panel carries
+//    aria-labelledby/aria-describedby for whatever registered. Until the first
+//    commit (a server render, hydration's first pass) the panel is assumed
+//    titled: it has no aria-label, and the reference arrives with the commit.
+//    Mounted with no title and no `label`, the panel is named "Dialog".
 //
-//    DialogContent's `label` prop is still passed through as aria-label, as the
-//    contract asks. A title adds aria-labelledby on top (ARIA gives labelledby
-//    precedence, and the two normally say the same thing); with a title and no
-//    label the core's label is empty so the panel has exactly one name source. A
-//    visible title is always rendered, so the panel never shows a name the user
-//    cannot see.
-//
-// 4. DialogActions is a real row: the root renders <div data-part="actions">
-//    into the panel and its children are React content, so a kit component is
-//    allowed there. DialogClose is a real React button in both positions now.
-//    Outside DialogContent it is rendered by <Dialog> itself; inside the panel it
-//    is passed through the portalled tree and renders the same button there. Both
-//    forms carry data-part="close" and close through the root with reason
-//    "close-press".
-//
-// 5. The open boolean is the root's, and the core dialog is always driven with it
-//    (never defaultOpen), so the trigger's aria-expanded and the panel cannot
-//    disagree. defaultOpen is the root's initial state; onOpenChange receives the
-//    core's reason alongside the value.
-//
-// Markers must be direct children of DialogContent or <Dialog>, or of a
-// fragment/array directly under one of those; anything else among the content
-// children is panel content. A marker nested inside ordinary content is not read
-// (it renders nothing), as Menu ignores a wrapper it did not invent; a part used
-// outside its family (a DialogClose with no <Dialog> above it) throws the same
-// actionable error it always has.
+// 4. DialogBackdrop renders nothing; it registers its className, style and
+//    attributes with the root, and the panel hands them to the core's backdrop.
+//    They arrive with the first commit, before a client render paints.
 //
 // @stable — follows semver.
 
@@ -89,9 +55,16 @@ import {
   createOverlayController,
   isIconOnlyChild,
   joinClassNames,
+  panelLabelAttrs,
   pickDOMAttrs,
+  usePanelLabel,
+  usePanelLabelling,
+  useRegisteredSurface,
+  useSurfaceRegistration,
   type OverlayController,
   type OverlayOpenOptions,
+  type PanelLabelling,
+  type SurfaceProps,
 } from "./compound-helpers";
 
 export type DialogController<TPayload = unknown, TReturn = unknown> = OverlayController<
@@ -113,7 +86,7 @@ export type DialogChangeDetails<TReturn = unknown> = ChangeDetails<string> & {
 
 /** The root's props. */
 export interface DialogProps<TPayload = unknown, TReturn = unknown> {
-  /** The trigger, the content marker and any mounted DialogClose. */
+  /** The trigger, the content and any other parts. */
   readonly children?: ReactNode;
   /** The host's value. A present value makes the open state controlled. */
   readonly open?: boolean | undefined;
@@ -123,10 +96,6 @@ export interface DialogProps<TPayload = unknown, TReturn = unknown> {
   readonly modal?: boolean | "trap-focus" | undefined;
   /** When false, Escape and outside presses are deferred, not handled. */
   readonly dismissible?: boolean | undefined;
-  /** Whether clicking the backdrop closes the dialog. */
-  readonly closeOnOutsidePress?: boolean | undefined;
-  /** Presentation hint accepted from cross-surface demos. */
-  readonly presentation?: string | undefined;
   /** What receives focus when the panel opens. */
   readonly initialFocus?: DialogInitialFocus | undefined;
   /** Optional imperative controller handle. */
@@ -134,8 +103,6 @@ export interface DialogProps<TPayload = unknown, TReturn = unknown> {
   /** Reported whenever the open value changes. `details.reason` names the cause
    * and `details.cancel()` keeps the current open when uncontrolled. */
   readonly onOpenChange?: ((open: boolean, details: DialogChangeDetails<TReturn>) => void) | undefined;
-  /** Fires after open/close transitions settle. */
-  readonly onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   /** Reported when `dismissible` is false and the user asked to leave anyway. */
   readonly onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
 }
@@ -150,25 +117,23 @@ export interface DialogTriggerProps<TPayload = unknown>
   readonly payload?: TPayload | undefined;
 }
 
-/** Props of the panel backdrop marker. */
+/** Props of the backdrop: the className, style and data attributes it carries. */
 export interface DialogBackdropProps {
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
 
-/** Props of the panel content marker. */
+/** Props of the panel. */
 export interface DialogContentProps<TPayload = unknown> {
   readonly children?:
     | ReactNode
     | ((state: { readonly payload: TPayload | undefined; readonly nested: boolean }) => ReactNode);
   /** Accessible name of the panel when there is no DialogTitle. */
   readonly label?: string | undefined;
-  readonly keepMounted?: boolean | undefined;
-  readonly inline?: boolean | undefined;
-  readonly initialFocus?: DialogInitialFocus | string | undefined;
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
+  /** Marks the panel `data-instant`, for a stylesheet that skips its transitions. */
   readonly instant?: boolean | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
@@ -205,40 +170,6 @@ export interface DialogCloseProps extends Omit<ComponentPropsWithoutRef<"button"
   readonly ref?: Ref<HTMLButtonElement> | undefined;
 }
 
-// ---------------------------------------------------------------------------
-// Reading helpers (the same shape as ./menu's)
-// ---------------------------------------------------------------------------
-
-/** The element with the given part type, through fragments and arrays. */
-function findPart(
-  node: ReactNode,
-  type: unknown,
-): ReactElement<Record<string, unknown>> | undefined {
-  if (node === null || node === undefined || typeof node === "boolean") {
-    return undefined;
-  }
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      const hit = findPart(child as ReactNode, type);
-      if (hit) {
-        return hit;
-      }
-    }
-    return undefined;
-  }
-  if (!isValidElement(node)) {
-    return undefined;
-  }
-  const element = node as ReactElement<Record<string, unknown>>;
-  if (element.type === type) {
-    return element;
-  }
-  if (element.type === Fragment) {
-    return findPart(element.props["children"] as ReactNode, type);
-  }
-  return undefined;
-}
-
 /** A ref is either a callback or a mutable box. */
 function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
   if (ref === null || ref === undefined) {
@@ -256,90 +187,25 @@ function resolveElement(value: unknown): HTMLElement | null {
   return value instanceof HTMLElement ? value : null;
 }
 
-interface ContentMarker {
-  readonly children: ReactNode;
-  readonly className?: string | undefined;
-  readonly style?: CSSProperties | undefined;
-  readonly render?: unknown;
-  readonly attrs: Record<string, unknown>;
-}
-
-/** What the content walk found. */
-interface ContentParts {
-  /** The DialogTitle's content, when the panel has a visible title. */
-  title: ContentMarker | undefined;
-  /** The DialogDescription's content, when the panel has supporting text. */
-  description: ContentMarker | undefined;
-  /** The DialogActions' content, when the panel has an action row. */
-  actions: ContentMarker | undefined;
-  /** Everything that is ordinary panel content, in document order. */
-  nodes: ReactNode[];
-}
-
-function toMarker(props: Record<string, unknown>): ContentMarker {
-  return {
-    children: props["children"] as ReactNode,
-    className: typeof props["className"] === "string" ? props["className"] : undefined,
-    style: props["style"] && typeof props["style"] === "object" ? (props["style"] as CSSProperties) : undefined,
-    render: props["render"],
-    attrs: pickDOMAttrs(props),
-  };
-}
-
-/**
- * Walks a DialogContent's children, separating top-level markers from panel content.
- */
-function collectContent(node: ReactNode, parts: ContentParts): void {
-  if (node === null || node === undefined || typeof node === "boolean") {
-    return;
-  }
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      collectContent(child as ReactNode, parts);
-    }
-    return;
-  }
-  if (!isValidElement(node)) {
-    parts.nodes.push(node as ReactNode);
-    return;
-  }
-  const element = node as ReactElement<Record<string, unknown>>;
-  const type = element.type;
-  if (type === Fragment) {
-    collectContent(element.props["children"] as ReactNode, parts);
-    return;
-  }
-  if (type === DialogTitle) {
-    if (parts.title === undefined) {
-      parts.title = toMarker(element.props);
-    }
-    return;
-  }
-  if (type === DialogDescription) {
-    if (parts.description === undefined) {
-      parts.description = toMarker(element.props);
-    }
-    return;
-  }
-  if (type === DialogActions) {
-    if (parts.actions === undefined) {
-      parts.actions = toMarker(element.props);
-    }
-    return;
-  }
-  parts.nodes.push(element);
-}
-
 // ---------------------------------------------------------------------------
-// The root's context: the one open value plus the core's requests.
+// The root's context: the one open value plus what the panel needs.
 // ---------------------------------------------------------------------------
 
 interface DialogRoot {
   readonly open: boolean;
   readonly titleId: string;
   readonly descriptionId: string;
+  readonly modal: boolean;
+  readonly dismissible: boolean;
+  readonly initialFocus: DialogInitialFocus;
+  readonly payload: unknown;
+  readonly nested: boolean;
+  readonly labelling: PanelLabelling;
+  readonly backdrop: SurfaceProps | undefined;
+  readonly setBackdrop: (next: SurfaceProps | undefined) => void;
   readonly request: (next: boolean, details: DialogChangeDetails<unknown>) => void;
   readonly close: (returnValue?: unknown) => void;
+  readonly onDismissAttempt: ((details: DismissAttemptDetails<string>) => void) | undefined;
 }
 
 const DialogContext = createContext<DialogRoot | null>(null);
@@ -357,6 +223,13 @@ function useDialogRoot(part: string): DialogRoot {
 // The parts
 // ---------------------------------------------------------------------------
 
+function isSingleElement(node: ReactNode): node is ReactElement<Record<string, unknown>> {
+  if (Array.isArray(node)) {
+    return node.length === 1 && isSingleElement(node[0] as ReactNode);
+  }
+  return isValidElement(node) && node.type !== Fragment;
+}
+
 /**
  * The trigger: the host's element, cloned, with the dialog's trigger state.
  *
@@ -365,13 +238,6 @@ function useDialogRoot(part: string): DialogRoot {
  * aria-expanded. The attributes are written onto the resolved element so a kit
  * child works as well as a plain one.
  */
-function isSingleElement(node: ReactNode): node is ReactElement<Record<string, unknown>> {
-  if (Array.isArray(node)) {
-    return node.length === 1 && isSingleElement(node[0] as ReactNode);
-  }
-  return isValidElement(node) && node.type !== Fragment;
-}
-
 export function DialogTrigger<TPayload = unknown>(
   props: DialogTriggerProps<TPayload>,
 ): ReactElement {
@@ -493,32 +359,58 @@ export function DialogTrigger<TPayload = unknown>(
 }
 DialogTrigger.displayName = "DialogTrigger";
 
-/** Marker component carrying className/style/data-* for the dialog backdrop. */
-export function DialogBackdrop(_props: DialogBackdropProps): ReactNode {
+/** The backdrop's className, style and data attributes, handed to the core's backdrop. */
+export function DialogBackdrop(props: DialogBackdropProps): ReactNode {
+  const root = useDialogRoot("DialogBackdrop");
+  useSurfaceRegistration(root.setBackdrop, props);
   return null;
 }
 DialogBackdrop.displayName = "DialogBackdrop";
 
-/** The panel content marker. Renders nothing; the root reads through it. */
-export function DialogContent<TPayload = unknown>(
-  _props: DialogContentProps<TPayload>,
-): ReactNode {
-  return null;
+/** The panel: mounts the core dialog with the host's content inside it. */
+export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPayload>): ReactNode {
+  const root = useDialogRoot("DialogContent");
+  const { children, label, className, style, instant, ...rest } = props;
+  const body =
+    typeof children === "function"
+      ? children({ payload: root.payload as TPayload | undefined, nested: root.nested })
+      : children;
+  const ids = root.labelling.ids;
+  const name = label !== undefined && label !== "" ? label : ids.title === null ? "Dialog" : "";
+  return (
+    <DialogSurface
+      open={root.open}
+      modal={root.modal}
+      dismissible={root.dismissible}
+      initialFocus={root.initialFocus}
+      label={name}
+      onOpenChange={root.request}
+      className={className}
+      style={style}
+      backdropClassName={root.backdrop?.className}
+      backdropStyle={root.backdrop?.style}
+      backdropElement={root.backdrop?.attrs}
+      {...pickDOMAttrs(rest)}
+      {...(instant === true ? { "data-instant": "" } : {})}
+      {...panelLabelAttrs(ids)}
+      {...(root.onDismissAttempt === undefined ? {} : { onDismissAttempt: root.onDismissAttempt })}
+      children={body}
+    />
+  );
 }
 DialogContent.displayName = "DialogContent";
 
-/**
- * The visible title. Renders an h2 when nested inside wrapper markup, or acts
- * as a marker when placed directly under DialogContent.
- */
+/** The visible title: an h2 whose id names the panel. */
 export function DialogTitle(props: DialogTitleProps): ReactNode {
   const root = useContext(DialogContext);
   const { children, render, ...rest } = props;
+  const id = rest.id ?? root?.titleId;
+  usePanelLabel(root?.labelling, "title", id);
   return renderElement(
     "h2",
     {
       ...rest,
-      id: rest.id ?? root?.titleId,
+      id,
       "data-part": "title",
       ...(children !== undefined ? { children } : {}),
     } as never,
@@ -527,15 +419,14 @@ export function DialogTitle(props: DialogTitleProps): ReactNode {
 }
 DialogTitle.displayName = "DialogTitle";
 
-/**
- * The supporting text. Renders a paragraph when nested inside wrapper markup,
- * or acts as a marker when placed directly under DialogContent.
- */
+/** The supporting text: a paragraph whose id describes the panel. */
 export function DialogDescription(props: DialogDescriptionProps): ReactNode {
   const root = useContext(DialogContext);
   const { children, ...rest } = props;
+  const id = rest.id ?? root?.descriptionId;
+  usePanelLabel(root?.labelling, "description", id);
   return (
-    <p {...rest} id={rest.id ?? root?.descriptionId} data-part="description">
+    <p {...rest} id={id} data-part="description">
       {children}
     </p>
   );
@@ -570,12 +461,9 @@ export function DialogShortcut(props: DialogShortcutProps): ReactElement {
 DialogShortcut.displayName = "DialogShortcut";
 
 /**
- * The close control.
- *
- * A real React button in both of its positions: rendered outside DialogContent
- * (a direct child of <Dialog>), the root renders it next to the trigger; inside
- * the panel it is part of the portalled tree and renders the same button there.
- * Either way it closes through the root, with reason "close-press".
+ * The close control: a real button wherever it sits below <Dialog>, inside the
+ * panel or beside the trigger. It closes through the root with reason
+ * "close-press".
  */
 export function DialogClose(props: DialogCloseProps): ReactElement {
   const root = useDialogRoot("DialogClose");
@@ -605,9 +493,8 @@ DialogClose.displayName = "DialogClose";
  * The compound dialog.
  *
  * It owns the one open boolean (the host's when `open` is present, its own
- * otherwise), reads the content markers into elements for the panel's content
- * slot, wires the title/description ids onto the mounted panel, and mounts the
- * real dialog. It renders a fragment plus that mounted component only.
+ * otherwise) and publishes it, with the panel's options, to the parts. It
+ * renders its children only; DialogContent mounts the panel.
  */
 export function Dialog<TPayload = unknown, TReturn = unknown>(
   props: DialogProps<TPayload, TReturn>,
@@ -619,20 +506,18 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
     defaultOpen = false,
     modal = true,
     dismissible = true,
-    closeOnOutsidePress: _closeOnOutsidePress,
-    presentation: _presentation,
     initialFocus = "first",
     controller,
     onOpenChange,
-    onOpenChangeComplete: _onOpenChangeComplete,
     onDismissAttempt,
   } = props;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = controlledOpen ?? uncontrolledOpen;
   const [payload, setPayload] = useState<TPayload | undefined>(() => controller?._getState().payload);
-  const [panelElement, setPanelElement] = useState<HTMLElement | null>(null);
   const titleId = "ui-dialog-title-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const descriptionId = "ui-dialog-description-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const labelling = usePanelLabelling();
+  const [backdrop, setBackdrop] = useRegisteredSurface();
 
   const request = (next: boolean, details: DialogChangeDetails<TReturn>): void => {
     if (controlledOpen === undefined && !details.canceled) {
@@ -678,155 +563,26 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
     });
   }, [controller]);
 
-  const setPanelRef = useCallback((element: HTMLElement | null) => {
-    setPanelElement((previous) => (previous === element ? previous : element));
-  }, []);
-
-  const backdropPart = findPart(children, DialogBackdrop);
-  const content = findPart(children, DialogContent);
-  const contentLabel = typeof content?.props["label"] === "string" ? content.props["label"] : "";
-  const contentClass =
-    typeof content?.props["className"] === "string" ? content.props["className"] : undefined;
-  const contentStyle =
-    content?.props["style"] && typeof content.props["style"] === "object"
-      ? (content.props["style"] as CSSProperties)
-      : undefined;
-  const contentAttrs = {
-    ...pickDOMAttrs(content?.props),
-    ...(content?.props["instant"] === true ? { "data-instant": "" } : {}),
-  };
-  const backdropClass =
-    typeof backdropPart?.props["className"] === "string" ? backdropPart.props["className"] : undefined;
-  const backdropStyle =
-    backdropPart?.props["style"] && typeof backdropPart.props["style"] === "object"
-      ? (backdropPart.props["style"] as CSSProperties)
-      : undefined;
-  const backdropAttrs = pickDOMAttrs(backdropPart?.props);
-
-  const parts: ContentParts = {
-    title: undefined,
-    description: undefined,
-    actions: undefined,
-    nodes: [],
-  };
-  if (content) {
-    const rawChildren = content.props["children"] as
-      | ReactNode
-      | ((state: { readonly payload: TPayload | undefined; readonly nested: boolean }) => ReactNode);
-    const resolvedContent =
-      typeof rawChildren === "function"
-        ? rawChildren({ payload, nested: parentDialog !== null })
-        : rawChildren;
-    collectContent(resolvedContent, parts);
-  }
-
-  const hasMarkers =
-    parts.title !== undefined || parts.description !== undefined || parts.actions !== undefined;
-  let body: ReactNode = parts.nodes;
-  if (hasMarkers) {
-    const panel: ReactNode[] = [];
-    if (parts.title !== undefined) {
-      panel.push(
-        <Fragment key="title">
-          {renderElement(
-            "h2",
-            {
-              id: titleId,
-              "data-part": "title",
-              className: parts.title.className,
-              style: parts.title.style,
-              ...parts.title.attrs,
-              children: parts.title.children,
-            } as never,
-            parts.title.render as never,
-          )}
-        </Fragment>,
-      );
-    }
-    if (parts.description !== undefined) {
-      panel.push(
-        <p
-          key="description"
-          id={descriptionId}
-          data-part="description"
-          className={parts.description.className}
-          style={parts.description.style}
-          {...parts.description.attrs}
-        >
-          {parts.description.children}
-        </p>,
-      );
-    }
-    panel.push(
-      ...parts.nodes.map((node, index) => (
-        <Fragment key={"content-" + String(index)}>{node}</Fragment>
-      )),
-    );
-    if (parts.actions !== undefined) {
-      panel.push(
-        <div
-          key="actions"
-          data-part="actions"
-          className={parts.actions.className}
-          style={parts.actions.style}
-          {...parts.actions.attrs}
-        >
-          {parts.actions.children}
-        </div>,
-      );
-    }
-    body = panel;
-  }
-
-  const labelledByTitle =
-    parts.title !== undefined || (panelElement !== null && panelElement.querySelector(`#${titleId}`) !== null);
-  const describedByDescription =
-    parts.description !== undefined ||
-    (panelElement !== null && panelElement.querySelector(`#${descriptionId}`) !== null);
-  useLayoutEffect(() => {
-    if (!panelElement) {
-      return;
-    }
-    if (labelledByTitle) {
-      panelElement.setAttribute("aria-labelledby", titleId);
-    } else {
-      panelElement.removeAttribute("aria-labelledby");
-    }
-    if (describedByDescription) {
-      panelElement.setAttribute("aria-describedby", descriptionId);
-    } else {
-      panelElement.removeAttribute("aria-describedby");
-    }
-  });
-
   return (
     <DialogContext.Provider
       value={{
         open,
         titleId,
         descriptionId,
+        modal: modal === true || modal === "trap-focus",
+        dismissible,
+        initialFocus,
+        payload,
+        nested: parentDialog !== null,
+        labelling,
+        backdrop,
+        setBackdrop,
         request: request as (next: boolean, details: DialogChangeDetails<unknown>) => void,
         close,
+        onDismissAttempt,
       }}
     >
       {children}
-      <DialogSurface
-        ref={setPanelRef}
-        open={open}
-        modal={modal === true || modal === "trap-focus"}
-        dismissible={dismissible}
-        initialFocus={initialFocus}
-        label={contentLabel !== "" ? contentLabel : labelledByTitle ? "" : "Dialog"}
-        onOpenChange={request}
-        className={contentClass}
-        style={contentStyle}
-        backdropClassName={backdropClass}
-        backdropStyle={backdropStyle}
-        backdropElement={backdropAttrs}
-        {...contentAttrs}
-        {...(onDismissAttempt === undefined ? {} : { onDismissAttempt })}
-        children={body}
-      />
     </DialogContext.Provider>
   );
 }

@@ -69,8 +69,16 @@ import type { PartElementProps, RenderProp } from "./primitive";
 import * as DrawerParts from "./drawer-parts";
 import {
   createOverlayController,
-  nodeText,
+  panelLabelAttrs,
   pickDOMAttrs,
+  useCompoundPart,
+  useCompoundShape,
+  usePanelLabel,
+  usePanelLabelling,
+  useRegisteredSurface,
+  useSurfaceRegistration,
+  type PanelLabelling,
+  type SurfaceProps,
 } from "./compound-helpers";
 
 /** The panel's part state, as a render function sees it. */
@@ -109,16 +117,6 @@ export type DrawerProps = {
   onOpenChange?: ((open: boolean, reason: PrimitiveDrawerDismissReason) => void) | undefined;
   /** The viewport edge the drawer is anchored to. */
   side?: DrawerSide | undefined;
-  /** Snap detents (e.g. [0.25, 0.5, 0.9]). */
-  snapPoints?: readonly number[] | undefined;
-  /** Starting snap detent. */
-  defaultSnapPoint?: number | undefined;
-  /** Fraction above which backdrop becomes modal. */
-  modalAbove?: number | undefined;
-  /** Expand snap height while scrolling inner content. */
-  expandOnScroll?: boolean | undefined;
-  /** Prevent edge swipe gestures from opening/closing the drawer. */
-  preventEdgeSwipe?: boolean | undefined;
   /** Length in px; 0 leaves it to the stylesheet. */
   size?: number | undefined;
   /** Whether a drag toward the anchored edge may dismiss the drawer. */
@@ -205,6 +203,22 @@ export function createDrawerController<Payload = unknown, Result = string>(): Dr
 
 interface DrawerCompoundScope {
   readonly open: boolean;
+  readonly modal: boolean;
+  readonly dismissible: boolean;
+  readonly initialFocus: "first" | "panel" | "none";
+  readonly label: string | undefined;
+  readonly side: DrawerSide;
+  readonly size: number;
+  readonly swipeToDismiss: boolean;
+  readonly handleLabel: string;
+  readonly closeLabel: string;
+  readonly dismissThreshold: number | undefined;
+  readonly reducedMotion: boolean | undefined;
+  readonly labelling: PanelLabelling;
+  readonly backdrop: SurfaceProps | undefined;
+  readonly setBackdrop: (next: SurfaceProps | undefined) => void;
+  readonly registerPart: () => () => void;
+  readonly setOpen: (next: boolean, reason?: PrimitiveDrawerDismissReason) => void;
   readonly toggle: () => void;
   readonly close: (returnValue?: string) => void;
   readonly titleId: string;
@@ -212,22 +226,20 @@ interface DrawerCompoundScope {
 }
 const DrawerCompoundContext = createContext<DrawerCompoundScope | null>(null);
 
-function findDrawerPart(
-  node: ReactNode,
-  target: unknown,
-): ReactElement<Record<string, unknown>> | undefined {
-  if (Array.isArray(node)) {
-    for (const c of node) {
-      const hit = findDrawerPart(c as ReactNode, target);
-      if (hit) return hit;
-    }
-    return undefined;
+function useDrawerScope(part: string): DrawerCompoundScope {
+  const ctx = useContext(DrawerCompoundContext);
+  if (ctx === null) {
+    throw new Error(`<${part}> must be rendered inside <Drawer>.`);
   }
-  if (!isValidElement(node)) return undefined;
-  const el = node as ReactElement<Record<string, unknown>>;
-  if (el.type === target) return el;
-  if (el.type === Fragment) return findDrawerPart(el.props["children"] as ReactNode, target);
-  return undefined;
+  return ctx;
+}
+
+function sideOf(side: DrawerSide): PrimitiveDrawerSide {
+  return side === "start" ? "left" : side === "end" ? "right" : side;
+}
+
+function focusOf(initialFocus: DrawerProps["initialFocus"]): "first" | "panel" | "none" {
+  return initialFocus === "panel" || initialFocus === "none" ? initialFocus : "first";
 }
 
 export function DrawerTrigger({
@@ -235,10 +247,8 @@ export function DrawerTrigger({
   onClick,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactElement {
-  const ctx = useContext(DrawerCompoundContext);
-  if (ctx === null) {
-    throw new Error("<DrawerTrigger> must be rendered inside <Drawer>.");
-  }
+  const ctx = useDrawerScope("DrawerTrigger");
+  useCompoundPart(ctx.registerPart);
   const single =
     isValidElement(children) && children.type !== Fragment
       ? (children as ReactElement<Record<string, unknown>>)
@@ -271,16 +281,21 @@ export function DrawerTrigger({
 }
 DrawerTrigger.displayName = "DrawerTrigger";
 
-export function DrawerBackdrop(_props: {
+/** The backdrop's className, style and data attributes, handed to the drawer's backdrop. */
+export function DrawerBackdrop(props: {
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }): ReactNode {
+  const ctx = useDrawerScope("DrawerBackdrop");
+  useCompoundPart(ctx.registerPart);
+  useSurfaceRegistration(ctx.setBackdrop, props);
   return null;
 }
 DrawerBackdrop.displayName = "DrawerBackdrop";
 
-export function DrawerContent(_props: {
+/** The panel: mounts the drawer and its backdrop with the host's content inside. */
+export function DrawerContent(props: {
   readonly children?:
     | ReactNode
     | ((state: { readonly open: boolean; readonly interactive: boolean }) => ReactNode);
@@ -289,17 +304,67 @@ export function DrawerContent(_props: {
   readonly side?: DrawerSide | undefined;
   readonly size?: number | undefined;
   readonly label?: string | undefined;
-  readonly initialFocus?: "first" | "panel" | "none" | string | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }): ReactNode {
-  return null;
+  const ctx = useDrawerScope("DrawerContent");
+  useCompoundPart(ctx.registerPart);
+  const { children, className, style, side, size, label, ...rest } = props;
+  const ids = ctx.labelling.ids;
+
+  const handle = usePrimitive(drawerPrimitive, {
+    open: ctx.open,
+    modal: ctx.modal,
+    dismissible: ctx.dismissible,
+    initialFocus: ctx.initialFocus,
+    label: label ?? ctx.label ?? "Drawer",
+    description: "",
+    side: sideOf(side ?? ctx.side),
+    size: size ?? ctx.size,
+    swipeToDismiss: ctx.swipeToDismiss,
+    handleLabel: ctx.handleLabel,
+    closeLabel: ctx.closeLabel,
+    ...(ctx.dismissThreshold === undefined ? {} : { dismissThreshold: ctx.dismissThreshold }),
+    ...(ctx.reducedMotion === undefined ? {} : { reducedMotion: ctx.reducedMotion }),
+    onOpenChange: (next, reason) => ctx.setOpen(next, reason),
+  });
+
+  const backdrop = usePart(
+    handle as never,
+    "backdrop",
+    {
+      ...ctx.backdrop?.attrs,
+      ...(ctx.backdrop?.className === undefined ? {} : { className: ctx.backdrop.className }),
+      ...(ctx.backdrop?.style === undefined ? {} : { style: ctx.backdrop.style }),
+    },
+    undefined,
+    { portal: true },
+  );
+  const panel = usePart<DrawerPartState>(
+    handle as never,
+    "root",
+    {
+      ...pickDOMAttrs(rest),
+      ...panelLabelAttrs(ids),
+      ...(className === undefined ? {} : { className }),
+      ...(style === undefined ? {} : { style }),
+      children:
+        typeof children === "function"
+          ? children({ open: ctx.open, interactive: !ctx.modal })
+          : (children ?? null),
+    },
+    undefined,
+    { portal: true },
+  );
+  return createElement(Fragment, null, backdrop, panel);
 }
 DrawerContent.displayName = "DrawerContent";
 
 export function DrawerTitle({ children, ...rest }: ComponentPropsWithoutRef<"h2">): ReactElement {
   const ctx = useContext(DrawerCompoundContext);
+  const id = rest.id ?? ctx?.titleId;
+  usePanelLabel(ctx?.labelling, "title", id);
   return (
-    <h2 {...rest} id={rest.id ?? ctx?.titleId} data-part="title">
+    <h2 {...rest} id={id} data-part="title">
       {children}
     </h2>
   );
@@ -311,8 +376,10 @@ export function DrawerDescription({
   ...rest
 }: ComponentPropsWithoutRef<"p">): ReactElement {
   const ctx = useContext(DrawerCompoundContext);
+  const id = rest.id ?? ctx?.descriptionId;
+  usePanelLabel(ctx?.labelling, "description", id);
   return (
-    <p {...rest} id={rest.id ?? ctx?.descriptionId} data-part="description">
+    <p {...rest} id={id} data-part="description">
       {children}
     </p>
   );
@@ -327,13 +394,7 @@ export function DrawerHandle(props: ComponentPropsWithoutRef<"div">): ReactNode 
   return createElement("div", { "data-part": "handle", ...props });
 }
 
-export function DrawerOutlet({
-  keyframes: _keyframes,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"div"> & {
-  readonly keyframes?: Record<string, unknown> | undefined;
-}): ReactElement {
+export function DrawerOutlet({ children, ...rest }: ComponentPropsWithoutRef<"div">): ReactElement {
   const ctx = useContext(DrawerCompoundContext);
   return createElement(
     "div",
@@ -375,227 +436,55 @@ export function DrawerClose({
   );
 }
 
-function DrawerCompound(props: DrawerProps): ReactElement {
+/** The whole drawer, without parts: the panel's chrome from props, `children` as its content. */
+function DrawerWhole(
+  props: Omit<DrawerProps, "open" | "defaultOpen" | "controller" | "onOpenChange"> & {
+    readonly open: boolean;
+    readonly onOpenChange: (open: boolean, reason: PrimitiveDrawerDismissReason) => void;
+  },
+): ReactNode {
   const {
-    open: controlledOpen,
-    defaultOpen = false,
+    open,
     modal = true,
     dismissible = true,
-    initialFocus: initialFocusProp = "first",
-    label: labelProp,
-    side: sideProp = "right",
-    size: sizeProp = 0,
-    snapPoints,
-    defaultSnapPoint,
-    modalAbove,
-    expandOnScroll: _expandOnScroll,
-    preventEdgeSwipe: _preventEdgeSwipe,
-    swipeToDismiss = true,
-    handleLabel = "Drag to close",
-    closeLabel = "Close",
-    dismissThreshold,
-    reducedMotion,
-    controller,
-    onOpenChange,
-    children,
-  } = props;
-  const initialFocus =
-    initialFocusProp === "first" || initialFocusProp === "panel" || initialFocusProp === "none"
-      ? initialFocusProp
-      : "first";
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const open = controlledOpen ?? uncontrolledOpen;
-  const titleId = "ui-drawer-title-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const descriptionId = "ui-drawer-desc-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
-
-  const contentPart = findDrawerPart(children as ReactNode, DrawerContent);
-  const backdropPart = findDrawerPart(children as ReactNode, DrawerBackdrop);
-  const titlePart = findDrawerPart(contentPart?.props["children"] as ReactNode, DrawerTitle);
-  const label =
-    (typeof contentPart?.props["label"] === "string" ? contentPart.props["label"] : undefined) ??
-    labelProp ??
-    (titlePart ? nodeText(titlePart.props["children"] as ReactNode) : "Drawer");
-
-  const rawSide = (contentPart?.props["side"] as DrawerSide | undefined) ?? sideProp;
-  const side: PrimitiveDrawerSide =
-    rawSide === "start" ? "left" : rawSide === "end" ? "right" : rawSide;
-  const size = (contentPart?.props["size"] as number | undefined) ?? sizeProp;
-
-  const setOpen = useCallback(
-    (next: boolean, reason: PrimitiveDrawerDismissReason = "imperative") => {
-      if (controlledOpen === undefined) setUncontrolledOpen(next);
-      onOpenChange?.(next, reason);
-    },
-    [controlledOpen, onOpenChange],
-  );
-
-  const closeWithResult = useCallback(
-    (returnValue?: string) => {
-      setOpen(false, "close-press");
-      if (controller && returnValue !== undefined) {
-        // Resolve any pending promise opened through createDrawerController.
-        queueMicrotask(() => controller.close(returnValue));
-      } else if (controller) {
-        queueMicrotask(() => controller.close(undefined));
-      }
-    },
-    [setOpen, controller],
-  );
-
-  const latest = useRef({ open, setOpen });
-  latest.current = { open, setOpen };
-  useEffect(() => {
-    if (!controller) return;
-    return controller._attach({
-      open: () => latest.current.setOpen(true),
-      close: () => latest.current.setOpen(false, "close-press"),
-      toggle: () => latest.current.setOpen(!latest.current.open),
-    });
-  }, [controller]);
-
-  const handle = usePrimitive(drawerPrimitive, {
-    open,
-    modal,
-    dismissible,
     initialFocus,
-    label,
-    description: "",
-    side,
-    size,
-    swipeToDismiss,
-    handleLabel,
-    closeLabel,
-    ...(dismissThreshold === undefined ? {} : { dismissThreshold }),
-    ...(reducedMotion === undefined ? {} : { reducedMotion }),
-    onOpenChange: (next, reason) => setOpen(next, reason),
-  });
-
-  const backdrop = usePart(
-    handle as never,
-    "backdrop",
-    {
-      ...pickDOMAttrs(backdropPart?.props),
-      ...(typeof backdropPart?.props["className"] === "string"
-        ? { className: backdropPart.props["className"] }
-        : {}),
-      ...(backdropPart?.props["style"]
-        ? { style: backdropPart.props["style"] as CSSProperties }
-        : {}),
-    },
-    undefined,
-    { portal: true },
-  );
-  const rawContentChildren = contentPart?.props["children"] as
-    | ReactNode
-    | ((state: { readonly open: boolean; readonly interactive: boolean }) => ReactNode)
-    | undefined;
-  const resolvedContentChildren =
-    typeof rawContentChildren === "function"
-      ? rawContentChildren({
-          open,
-          interactive:
-            !modal ||
-            (modalAbove !== undefined &&
-              (defaultSnapPoint ?? snapPoints?.[0] ?? 1) <= modalAbove),
-        })
-      : (rawContentChildren ?? null);
-
-  const panel = usePart<DrawerPartState>(
-    handle as never,
-    "root",
-    {
-      ...pickDOMAttrs(contentPart?.props),
-      ...(typeof contentPart?.props["className"] === "string"
-        ? { className: contentPart.props["className"] }
-        : {}),
-      ...(contentPart?.props["style"]
-        ? { style: contentPart.props["style"] as CSSProperties }
-        : {}),
-      children: resolvedContentChildren,
-    },
-    undefined,
-    { portal: true },
-  );
-
-  return createElement(
-    DrawerCompoundContext.Provider,
-    {
-      value: {
-        open,
-        toggle: () => setOpen(!open),
-        close: closeWithResult,
-        titleId,
-        descriptionId,
-      },
-    },
-    createElement(Fragment, null, children as ReactNode, backdrop, panel),
-  );
-}
-
-export function Drawer(props: DrawerProps): ReactNode {
-  const {
-    open,
-    defaultOpen,
-    modal = true,
-    dismissible = true,
-    initialFocus: initialFocusProp = "first",
     label = "Drawer",
     id,
     description = "",
     children,
     onOpenChange,
-    side: sideProp = "right",
+    side = "right",
     size = 0,
-    snapPoints: _snapPoints,
-    defaultSnapPoint: _defaultSnapPoint,
-    modalAbove: _modalAbove,
-    expandOnScroll: _expandOnScroll,
-    preventEdgeSwipe: _preventEdgeSwipe,
     swipeToDismiss = true,
     handleLabel = "Drag to close",
     closeLabel = "Close",
     dismissThreshold,
     reducedMotion,
-    controller: _controller,
     className,
     style,
     render,
     ref,
     ...element
   } = props;
-  const initialFocus =
-    initialFocusProp === "first" || initialFocusProp === "panel" || initialFocusProp === "none"
-      ? initialFocusProp
-      : "first";
-  const side: PrimitiveDrawerSide =
-    sideProp === "start" ? "left" : sideProp === "end" ? "right" : sideProp;
-
-  if (
-    findDrawerPart(children as ReactNode, DrawerContent) ||
-    findDrawerPart(children as ReactNode, DrawerTrigger)
-  ) {
-    return createElement(DrawerCompound, props);
-  }
 
   const descriptionChildren = descriptionChannel(children);
 
   const handle = usePrimitive(drawerPrimitive, {
-    ...(open === undefined ? {} : { open }),
-    ...(defaultOpen === undefined ? {} : { defaultOpen }),
+    open,
     modal,
     dismissible,
-    initialFocus,
+    initialFocus: focusOf(initialFocus),
     label,
     ...(id === undefined ? {} : { id }),
     description,
-    side,
+    side: sideOf(side),
     size,
     swipeToDismiss,
     handleLabel,
     closeLabel,
     ...(dismissThreshold === undefined ? {} : { dismissThreshold }),
     ...(reducedMotion === undefined ? {} : { reducedMotion }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
+    onOpenChange,
   });
 
   // Every part is read unconditionally: the hooks inside usePart cannot be
@@ -610,7 +499,7 @@ export function Drawer(props: DrawerProps): ReactNode {
   const title = usePart(handle as never, "title", { children: label });
   const descriptionPart = usePart(handle as never, "description", { children: description });
   const grabber = usePart(handle as never, "handle", {});
-  const close = usePart(handle as never, "close", { children: "\u00d7" });
+  const close = usePart(handle as never, "close", { children: "×" });
 
   const panel = usePart<DrawerPartState>(
     handle as never,
@@ -628,8 +517,8 @@ export function Drawer(props: DrawerProps): ReactNode {
         panelContent,
         title,
         descriptionPart,
-        // Description children render after the chrome, as the view-based
-        // component arranged them; React content already lives in the slot.
+        // Description children render after the chrome; React content already
+        // lives in the slot.
         descriptionChildren === undefined ? null : descriptionNodes(descriptionChildren),
         close,
       ),
@@ -639,6 +528,101 @@ export function Drawer(props: DrawerProps): ReactNode {
   );
 
   return createElement(Fragment, null, backdropPart, panel);
+}
+
+/**
+ * A drawer: a panel that slides in from one edge of the viewport.
+ *
+ * Written with parts (a trigger, a content, a title...) the root publishes its
+ * state through context and DrawerContent mounts the panel, so a part works at
+ * any depth. Written without parts it is the whole drawer, with `children` as
+ * the panel's content. useCompoundShape tells the two apart.
+ */
+export function Drawer(props: DrawerProps): ReactNode {
+  const { open: controlledOpen, defaultOpen = false, controller, onOpenChange, ...whole } = props;
+  const {
+    modal = true,
+    dismissible = true,
+    initialFocus,
+    label,
+    side = "right",
+    size = 0,
+    swipeToDismiss = true,
+    handleLabel = "Drag to close",
+    closeLabel = "Close",
+    dismissThreshold,
+    reducedMotion,
+    children,
+  } = whole;
+  const shape = useCompoundShape(children);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const titleId = "ui-drawer-title-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const descriptionId = "ui-drawer-desc-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const labelling = usePanelLabelling();
+  const [backdrop, setBackdrop] = useRegisteredSurface();
+
+  const setOpen = useCallback(
+    (next: boolean, reason: PrimitiveDrawerDismissReason = "imperative") => {
+      if (controlledOpen === undefined) setUncontrolledOpen(next);
+      onOpenChange?.(next, reason);
+    },
+    [controlledOpen, onOpenChange],
+  );
+
+  const closeWithResult = useCallback(
+    (returnValue?: string) => {
+      setOpen(false, "close-press");
+      if (controller) {
+        // Resolve any pending promise opened through createDrawerController.
+        queueMicrotask(() => controller.close(returnValue));
+      }
+    },
+    [setOpen, controller],
+  );
+
+  const latest = useRef({ open, setOpen });
+  latest.current = { open, setOpen };
+  useEffect(() => {
+    if (!controller) return;
+    return controller._attach({
+      open: () => latest.current.setOpen(true),
+      close: () => latest.current.setOpen(false, "close-press"),
+      toggle: () => latest.current.setOpen(!latest.current.open),
+    });
+  }, [controller]);
+
+  return createElement(
+    DrawerCompoundContext.Provider,
+    {
+      value: {
+        open,
+        modal,
+        dismissible,
+        initialFocus: focusOf(initialFocus),
+        label,
+        side,
+        size,
+        swipeToDismiss,
+        handleLabel,
+        closeLabel,
+        dismissThreshold,
+        reducedMotion,
+        labelling,
+        backdrop,
+        setBackdrop,
+        registerPart: shape.register,
+        setOpen,
+        toggle: () => setOpen(!open),
+        close: closeWithResult,
+        titleId,
+        descriptionId,
+      },
+    },
+    shape.compound
+      ? (children as ReactNode)
+      : createElement(DrawerWhole, { ...whole, open, onOpenChange: setOpen }),
+  );
 }
 
 Drawer.displayName = "Drawer";

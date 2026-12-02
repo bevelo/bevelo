@@ -5,13 +5,11 @@ import {
   Fragment,
   cloneElement,
   createContext,
-  createElement,
   isValidElement,
   useCallback,
   useContext,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -21,9 +19,17 @@ import { DialogSurface } from "./dialog-view";
 import type { DialogProps } from "./dialog-surface";
 import {
   createOverlayController,
-  nodeText,
+  panelLabelAttrs,
   pickDOMAttrs,
+  useCompoundPart,
+  useCompoundShape,
+  usePanelLabel,
+  usePanelLabelling,
+  useRegisteredSurface,
+  useSurfaceRegistration,
   type OverlayController,
+  type PanelLabelling,
+  type SurfaceProps,
 } from "./compound-helpers";
 import { sharedOverlays, type Overlays } from "./overlays";
 
@@ -39,9 +45,12 @@ import { sharedOverlays, type Overlays } from "./overlays";
 //   (Cancel, because it is rendered first), so the keyboard user answers it
 //   instead of hunting for the panel.
 //
-// The buttons are part of the component rather than host children because the
-// contract — both buttons close, Cancel and Escape report through onCancel,
-// Confirm reports through onConfirm — is what makes the pattern testable.
+// It has two shapes. Written with parts (a trigger, a content, a title...), the
+// root publishes its state through context and AlertDialogContent mounts the
+// panel, so a part works at any depth. Written without parts, it is the whole
+// component: the panel renders the title, the description and the two answer
+// buttons from props, and `children` is the panel's content. useCompoundShape
+// tells the two apart.
 
 export type AlertDialogChangeDetails = PrimitiveDialogChangeDetails & {
   readonly returnValue?: string | undefined;
@@ -54,8 +63,6 @@ export type AlertDialogProps = Omit<DialogProps, "label" | "onOpenChange"> & {
   confirmLabel?: string | undefined;
   /** The negative answer's text. */
   cancelLabel?: string | undefined;
-  /** Announcement string used while async close action runs. */
-  pendingAnnouncement?: string | undefined;
   /** Reports open changes, widened with optional returnValue from AlertDialogClose. */
   onOpenChange?: ((open: boolean, details: AlertDialogChangeDetails) => void) | undefined;
   /** Reports the affirmative answer. */
@@ -70,6 +77,16 @@ interface AlertDialogScope {
   readonly open: boolean;
   readonly titleId: string;
   readonly descriptionId: string;
+  readonly modal: boolean;
+  readonly dismissible: boolean;
+  readonly initialFocus: "first" | "panel" | "none";
+  readonly label: string | undefined;
+  readonly labelling: PanelLabelling;
+  readonly backdrop: SurfaceProps | undefined;
+  readonly setBackdrop: (next: SurfaceProps | undefined) => void;
+  readonly registerPart: () => () => void;
+  readonly onSurfaceOpenChange: (next: boolean, details: PrimitiveDialogChangeDetails) => void;
+  readonly onDismissAttempt: DialogProps["onDismissAttempt"];
   readonly setOpen: (
     next: boolean,
     reason?: "imperative" | "close-press",
@@ -77,75 +94,77 @@ interface AlertDialogScope {
   ) => void;
 }
 const AlertDialogContext = createContext<AlertDialogScope | null>(null);
+const AlertDialogShortcutContext = createContext<string>("");
 
-function findAlertPart(node: ReactNode, type: unknown): ReactElement<Record<string, unknown>> | undefined {
-  if (Array.isArray(node)) {
-    for (const c of node) {
-      const hit = findAlertPart(c as ReactNode, type);
-      if (hit) return hit;
-    }
-    return undefined;
+function useAlertDialogScope(part: string): AlertDialogScope {
+  const ctx = useContext(AlertDialogContext);
+  if (ctx === null) {
+    throw new Error(`<${part}> must be rendered inside <AlertDialog>.`);
   }
-  if (!isValidElement(node)) return undefined;
-  const el = node as ReactElement<Record<string, unknown>>;
-  if (el.type === type) return el;
-  if (el.type === Fragment) return findAlertPart(el.props["children"] as ReactNode, type);
-  return undefined;
+  return ctx;
 }
 
 export function AlertDialogTrigger({
   children,
   className,
   style,
-  shortcut: _shortcut,
+  shortcut,
   onClick,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
+  /** The shortcut an AlertDialogShortcut inside the trigger shows. */
   readonly shortcut?: string | undefined;
 }): ReactElement {
-  const ctx = useContext(AlertDialogContext);
-  if (ctx === null) {
-    throw new Error("<AlertDialogTrigger> must be rendered inside <AlertDialog>.");
-  }
+  const ctx = useAlertDialogScope("AlertDialogTrigger");
+  useCompoundPart(ctx.registerPart);
   const single =
     isValidElement(children) && children.type !== Fragment
       ? (children as ReactElement<Record<string, unknown>>)
       : undefined;
-  if (single) {
-    return cloneElement(single, {
-      ...rest,
-      "aria-haspopup": "dialog",
-      "aria-expanded": ctx.open ? "true" : "false",
-      onClick: (e: unknown) => {
-        ctx.setOpen(!ctx.open);
-        (single.props["onClick"] as ((ev: unknown) => void) | undefined)?.(e);
-      },
-    });
+  const trigger = single
+    ? cloneElement(single, {
+        ...rest,
+        "aria-haspopup": "dialog",
+        "aria-expanded": ctx.open ? "true" : "false",
+        onClick: (e: unknown) => {
+          ctx.setOpen(!ctx.open);
+          (single.props["onClick"] as ((ev: unknown) => void) | undefined)?.(e);
+        },
+      })
+    : (
+        <button
+          {...rest}
+          type="button"
+          className={className}
+          style={style}
+          aria-haspopup="dialog"
+          aria-expanded={ctx.open ? "true" : "false"}
+          onClick={(e) => {
+            ctx.setOpen(!ctx.open);
+            onClick?.(e);
+          }}
+        >
+          {children}
+        </button>
+      );
+  if (shortcut === undefined) {
+    return trigger;
   }
   return (
-    <button
-      {...rest}
-      type="button"
-      className={className}
-      style={style}
-      aria-haspopup="dialog"
-      aria-expanded={ctx.open ? "true" : "false"}
-      onClick={(e) => {
-        ctx.setOpen(!ctx.open);
-        onClick?.(e);
-      }}
-    >
-      {children}
-    </button>
+    <AlertDialogShortcutContext.Provider value={shortcut}>{trigger}</AlertDialogShortcutContext.Provider>
   );
 }
 AlertDialogTrigger.displayName = "AlertDialogTrigger";
 
-export function AlertDialogBackdrop(_props: {
+/** The backdrop's className, style and data attributes, handed to the panel's backdrop. */
+export function AlertDialogBackdrop(props: {
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }): ReactNode {
+  const ctx = useAlertDialogScope("AlertDialogBackdrop");
+  useCompoundPart(ctx.registerPart);
+  useSurfaceRegistration(ctx.setBackdrop, props);
   return null;
 }
 AlertDialogBackdrop.displayName = "AlertDialogBackdrop";
@@ -155,24 +174,58 @@ export interface AlertDialogContentState<Payload = unknown> {
   readonly payload: Payload | undefined;
 }
 
-export function AlertDialogContent<Payload = unknown>(_props: {
+/** The panel: mounts the dialog with the host's content inside it. */
+export function AlertDialogContent<Payload = unknown>(props: {
   readonly children?: ReactNode | ((state: AlertDialogContentState<Payload>) => ReactNode);
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly label?: string | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }): ReactNode {
-  return null;
+  const ctx = useAlertDialogScope("AlertDialogContent");
+  useCompoundPart(ctx.registerPart);
+  const { children, className, style, label, ...rest } = props;
+  const ids = ctx.labelling.ids;
+  const name = label ?? ctx.label ?? (ids.title === null ? "Alert" : "");
+  return (
+    <DialogSurface
+      alert={false}
+      options={{
+        open: ctx.open,
+        modal: ctx.modal,
+        dismissible: ctx.dismissible,
+        initialFocus: ctx.initialFocus,
+        label: name,
+        id: "",
+        description: "",
+        onOpenChange: ctx.onSurfaceOpenChange,
+        onDismissAttempt: ctx.onDismissAttempt,
+      }}
+      className={className}
+      style={style}
+      element={{ ...pickDOMAttrs(rest), ...panelLabelAttrs(ids) }}
+      backdropClassName={ctx.backdrop?.className}
+      backdropStyle={ctx.backdrop?.style}
+      backdropElement={ctx.backdrop?.attrs}
+      children={
+        typeof children === "function"
+          ? children({ open: ctx.open, payload: undefined })
+          : (children ?? null)
+      }
+    />
+  );
 }
 AlertDialogContent.displayName = "AlertDialogContent";
 
+/** A shortcut hint; inside a trigger with `shortcut`, it shows that shortcut. */
 export function AlertDialogShortcut({
   children,
   ...rest
 }: ComponentPropsWithoutRef<"kbd">): ReactElement {
+  const shortcut = useContext(AlertDialogShortcutContext);
   return (
     <kbd aria-hidden="true" data-slot="alert-dialog-shortcut" {...rest}>
-      {children}
+      {children ?? shortcut}
     </kbd>
   );
 }
@@ -180,8 +233,10 @@ AlertDialogShortcut.displayName = "AlertDialogShortcut";
 
 export function AlertDialogTitle({ children, ...rest }: ComponentPropsWithoutRef<"h2">): ReactElement {
   const ctx = useContext(AlertDialogContext);
+  const id = rest.id ?? ctx?.titleId;
+  usePanelLabel(ctx?.labelling, "title", id);
   return (
-    <h2 {...rest} id={rest.id ?? ctx?.titleId} data-part="title">
+    <h2 {...rest} id={id} data-part="title">
       {children}
     </h2>
   );
@@ -193,13 +248,16 @@ export function AlertDialogDescription({
   ...rest
 }: ComponentPropsWithoutRef<"p">): ReactElement {
   const ctx = useContext(AlertDialogContext);
+  const id = rest.id ?? ctx?.descriptionId;
+  usePanelLabel(ctx?.labelling, "description", id);
   return (
-    <p {...rest} id={rest.id ?? ctx?.descriptionId} data-part="description">
+    <p {...rest} id={id} data-part="description">
       {children}
     </p>
   );
 }
 AlertDialogDescription.displayName = "AlertDialogDescription";
+
 
 export function AlertDialogClose({
   children,
@@ -353,24 +411,37 @@ export const confirm: (question: ConfirmOptions) => Promise<boolean> = (question
 /**
  * An alert dialog: a decision that must be answered before the page is usable.
  */
-function AlertDialogCompound(props: AlertDialogProps): ReactNode {
+export function AlertDialog(props: AlertDialogProps): ReactNode {
   const {
     open: controlledOpen,
     defaultOpen = false,
     modal = true,
     dismissible = false,
     initialFocus = "first",
-    label: labelProp,
+    label,
+    id = "",
+    description = "",
     onOpenChange,
     onDismissAttempt,
+    confirmLabel = "Confirm",
+    cancelLabel = "Cancel",
+    onConfirm,
+    onCancel,
     controller,
     children,
+    render,
+    className,
+    style,
+    ref,
+    ...element
   } = props;
+  const shape = useCompoundShape(children);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = controlledOpen ?? uncontrolledOpen;
-  const [panelEl, setPanelEl] = useState<HTMLElement | null>(null);
   const titleId = "ui-alert-title-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const descriptionId = "ui-alert-desc-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const labelling = usePanelLabelling();
+  const [backdrop, setBackdrop] = useRegisteredSurface();
 
   const setOpen = useCallback(
     (
@@ -383,6 +454,10 @@ function AlertDialogCompound(props: AlertDialogProps): ReactNode {
     },
     [controlledOpen, onOpenChange],
   );
+  const onSurfaceOpenChange = (next: boolean, details: PrimitiveDialogChangeDetails): void => {
+    if (controlledOpen === undefined && !details.canceled) setUncontrolledOpen(next);
+    onOpenChange?.(next, details);
+  };
 
   const latest = useRef({ open, setOpen });
   latest.current = { open, setOpen };
@@ -395,125 +470,56 @@ function AlertDialogCompound(props: AlertDialogProps): ReactNode {
     });
   }, [controller]);
 
-  const nodeChildren = children as ReactNode;
-  const content = findAlertPart(nodeChildren, AlertDialogContent);
-  const backdrop = findAlertPart(nodeChildren, AlertDialogBackdrop);
-  const titlePart = findAlertPart(content?.props["children"] as ReactNode, AlertDialogTitle);
-  const contentLabel =
-    typeof content?.props["label"] === "string"
-      ? content.props["label"]
-      : labelProp ?? (titlePart ? nodeText(titlePart.props["children"] as ReactNode) : "Alert");
-
-  useLayoutEffect(() => {
-    if (!panelEl) return;
-    if (panelEl.querySelector(`#${titleId}`)) panelEl.setAttribute("aria-labelledby", titleId);
-    else panelEl.removeAttribute("aria-labelledby");
-    if (panelEl.querySelector(`#${descriptionId}`)) panelEl.setAttribute("aria-describedby", descriptionId);
-    else panelEl.removeAttribute("aria-describedby");
-  });
-
+  const focus = initialFocus === "panel" || initialFocus === "none" ? initialFocus : "first";
   return (
-    <AlertDialogContext.Provider value={{ open, titleId, descriptionId, setOpen }}>
-      {nodeChildren}
-      <DialogSurface
-        alert={false}
-        options={{
-          open,
-          defaultOpen,
-          modal,
-          dismissible,
-          initialFocus,
-          label: contentLabel,
-          id: "",
-          description: "",
-          onOpenChange: (next, details) => {
-            if (controlledOpen === undefined && !details.canceled) setUncontrolledOpen(next);
-            onOpenChange?.(next, details);
-          },
-          onDismissAttempt,
-        }}
-        className={typeof content?.props["className"] === "string" ? content.props["className"] : undefined}
-        style={content?.props["style"] as CSSProperties | undefined}
-        element={pickDOMAttrs(content?.props)}
-        backdropClassName={
-          typeof backdrop?.props["className"] === "string" ? backdrop.props["className"] : undefined
-        }
-        backdropStyle={backdrop?.props["style"] as CSSProperties | undefined}
-        backdropElement={pickDOMAttrs(backdrop?.props)}
-        ref={setPanelEl}
-        children={(() => {
-          const raw = content?.props["children"];
-          return typeof raw === "function"
-            ? (raw as (state: { open: boolean; payload: unknown }) => ReactNode)({
-                open,
-                payload: undefined,
-              })
-            : ((raw as ReactNode) ?? null);
-        })()}
-      />
+    <AlertDialogContext.Provider
+      value={{
+        open,
+        titleId,
+        descriptionId,
+        modal,
+        dismissible,
+        initialFocus: focus,
+        label,
+        labelling,
+        backdrop,
+        setBackdrop,
+        registerPart: shape.register,
+        onSurfaceOpenChange,
+        onDismissAttempt,
+        setOpen,
+      }}
+    >
+      {shape.compound ? (
+        (children as ReactNode)
+      ) : (
+        <DialogSurface
+          alert
+          options={{
+            open,
+            modal,
+            dismissible,
+            initialFocus: focus,
+            label: label ?? "Alert",
+            id,
+            description,
+            onOpenChange: onSurfaceOpenChange,
+            onDismissAttempt,
+            confirmLabel,
+            cancelLabel,
+            onConfirm,
+            onCancel,
+          }}
+          children={children}
+          element={element}
+          className={className}
+          style={style}
+          render={render}
+          ref={ref}
+        />
+      )}
     </AlertDialogContext.Provider>
   );
 }
 
-export function AlertDialog(props: AlertDialogProps): ReactNode {
-  const {
-    open,
-    defaultOpen,
-    modal = true,
-    dismissible = false,
-    initialFocus = "first",
-    label = "Alert",
-    id = "",
-    description = "",
-    onOpenChange,
-    onDismissAttempt,
-    confirmLabel = "Confirm",
-    cancelLabel = "Cancel",
-    onConfirm,
-    onCancel,
-    children,
-    render,
-    className,
-    style,
-    ref,
-    ...element
-  } = props;
-
-  if (
-    findAlertPart(children as ReactNode, AlertDialogContent) ||
-    findAlertPart(children as ReactNode, AlertDialogTrigger)
-  ) {
-    return createElement(AlertDialogCompound, props);
-  }
-
-  return (
-    <DialogSurface
-      alert
-      options={{
-        open,
-        defaultOpen,
-        modal,
-        dismissible,
-        initialFocus,
-        label,
-        id,
-        description,
-        onOpenChange,
-        onDismissAttempt,
-        confirmLabel,
-        cancelLabel,
-        onConfirm,
-        onCancel,
-      }}
-      children={children}
-      element={element}
-      className={className}
-      style={style}
-      render={render}
-      ref={ref}
-    />
-  );
-}
-
 AlertDialog.displayName = "alert-dialog";
-

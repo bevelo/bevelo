@@ -1,4 +1,12 @@
-import { createContext, Fragment, isValidElement } from "react";
+import {
+  createContext,
+  isValidElement,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import type { HeadlessHandle } from "./headless";
 
@@ -213,31 +221,38 @@ export function pickDOMAttrs(props: Record<string, unknown> | undefined): Record
   return out;
 }
 
+const PLACEMENT_KEYS = [
+  "placement",
+  "offset",
+  "side",
+  "align",
+  "sideOffset",
+  "alignOffset",
+  "collisionPadding",
+  "collisionBoundary",
+  "arrowPadding",
+] as const;
+
+/**
+ * The positioning props a popup surface takes, read from a root and then its
+ * content part: a value the content sets wins, and an unset one is left out.
+ */
+export function pickPlacement(...sources: readonly (object | undefined)[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const source of sources) {
+    if (source === undefined) continue;
+    for (const key of PLACEMENT_KEYS) {
+      const value = (source as Record<string, unknown>)[key];
+      if (value !== undefined) out[key] = value;
+    }
+  }
+  return out;
+}
+
 /** Combines optional CSS class names. */
 export function joinClassNames(...parts: ReadonlyArray<string | undefined | false | null>): string | undefined {
   const kept = parts.filter((p): p is string => typeof p === "string" && p.length > 0);
   return kept.length > 0 ? kept.join(" ") : undefined;
-}
-
-/** Collects matching direct/fragment-wrapped elements of `type`. */
-export function collectParts(
-  node: ReactNode,
-  type: unknown,
-  out: ReactElement<Record<string, unknown>>[] = [],
-): ReactElement<Record<string, unknown>>[] {
-  if (node === null || node === undefined || typeof node === "boolean") return out;
-  if (Array.isArray(node)) {
-    for (const child of node) collectParts(child as ReactNode, type, out);
-    return out;
-  }
-  if (!isValidElement(node)) return out;
-  const el = node as ReactElement<Record<string, unknown>>;
-  if (el.type === type) {
-    out.push(el);
-  } else if (el.type === Fragment) {
-    collectParts(el.props["children"] as ReactNode, type, out);
-  }
-  return out;
 }
 
 /** Item descriptor shared across `items` props and list data builders. */
@@ -339,17 +354,173 @@ export interface ToggleGroupScope {
 
 export const ToggleGroupScopeContext = createContext<ToggleGroupScope | null>(null);
 
-/** Reads optional style/className/DOM attribute props from a part element. */
-export function partSurfaceProps(el: ReactElement<Record<string, unknown>> | undefined): {
-  className?: string;
-  style?: CSSProperties;
-  attrs: Record<string, unknown>;
-} {
-  if (!el) return { attrs: {} };
-  const p = el.props;
+/** The ids a panel's title and description parts render with. */
+export interface PanelLabelIds {
+  /**
+   * The title's id. `undefined` until the first commit, when the panel is
+   * assumed titled; `null` once mounted with no title.
+   */
+  readonly title: string | null | undefined;
+  readonly description: string | null | undefined;
+}
+
+/** What a panel publishes so its title and description parts can name it. */
+export interface PanelLabelling {
+  readonly ids: PanelLabelIds;
+  readonly register: (kind: "title" | "description", id: string) => () => void;
+}
+
+const UNSETTLED_LABELS: PanelLabelIds = { title: undefined, description: undefined };
+
+/**
+ * Tracks the title and description a panel renders, at any depth below it.
+ *
+ * The parts register from a layout effect, which runs before the owner's, so
+ * the owner's mount effect turns a missing part into `null` in the same commit.
+ * A server render and hydration's first pass see `undefined` for both.
+ */
+export function usePanelLabelling(): PanelLabelling {
+  const [ids, setIds] = useState<PanelLabelIds>(UNSETTLED_LABELS);
+  const register = useCallback((kind: "title" | "description", id: string) => {
+    setIds((prev) => (prev[kind] === id ? prev : { ...prev, [kind]: id }));
+    return () => setIds((prev) => (prev[kind] === id ? { ...prev, [kind]: null } : prev));
+  }, []);
+  useLayoutEffect(() => {
+    setIds((prev) =>
+      prev.title !== undefined && prev.description !== undefined
+        ? prev
+        : { title: prev.title ?? null, description: prev.description ?? null },
+    );
+  }, []);
+  return useMemo(() => ({ ids, register }), [ids, register]);
+}
+
+/** Registers a title or description id with the panel above it, if any. */
+export function usePanelLabel(
+  labelling: PanelLabelling | null | undefined,
+  kind: "title" | "description",
+  id: string | undefined,
+): void {
+  const register = labelling?.register;
+  useLayoutEffect(() => {
+    if (register === undefined || id === undefined) return undefined;
+    return register(kind, id);
+  }, [register, kind, id]);
+}
+
+/** The aria-labelledby / aria-describedby a panel carries for its registered parts. */
+export function panelLabelAttrs(ids: PanelLabelIds): Record<string, string> {
+  return {
+    ...(typeof ids.title === "string" ? { "aria-labelledby": ids.title } : {}),
+    ...(typeof ids.description === "string" ? { "aria-describedby": ids.description } : {}),
+  };
+}
+
+/** Whether a node holds a React element anywhere in its arrays. */
+function holdsElement(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(holdsElement);
+  return isValidElement(node);
+}
+
+/** What a root with both a parts shape and a whole-component shape decides. */
+export interface CompoundShape {
+  /** True when the children are parts; false when they are the panel's content. */
+  readonly compound: boolean;
+  /** Called by each part from a layout effect; returns its unregister. */
+  readonly register: () => () => void;
+}
+
+/**
+ * Decides whether a root's children are its parts or the whole component's content.
+ *
+ * Before the first commit the children's shape decides: a React element among
+ * them means parts. From then on the parts decide: each one registers from a
+ * layout effect, so a part wrapped in the host's own component counts, and
+ * element children that register nothing become the panel's content.
+ */
+export function useCompoundShape(children: unknown): CompoundShape {
+  const parts = useRef(0);
+  const [registered, setRegistered] = useState<boolean | undefined>(undefined);
+  const register = useCallback(() => {
+    parts.current += 1;
+    return () => {
+      parts.current -= 1;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const next = parts.current > 0;
+    setRegistered((prev) => (prev === next ? prev : next));
+  });
+  return { compound: registered ?? holdsElement(children), register };
+}
+
+/** Registers a part with its dual-shape root, if any. */
+export function useCompoundPart(register: (() => () => void) | undefined): void {
+  useLayoutEffect(() => register?.(), [register]);
+}
+
+/** The className, style and data-/aria- attributes a marker part hands its owner. */
+export interface SurfaceProps {
+  readonly className?: string | undefined;
+  readonly style?: CSSProperties | undefined;
+  readonly attrs: Record<string, unknown>;
+}
+
+function shallowEqual(a: object | undefined, b: object | undefined): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  return (
+    ka.length === kb.length &&
+    ka.every((k) => Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+  );
+}
+
+/** Reads a part's className, style and DOM attributes out of its props. */
+export function surfaceProps(props: object): SurfaceProps {
+  const p = props as Record<string, unknown>;
   return {
     ...(typeof p["className"] === "string" ? { className: p["className"] } : {}),
     ...(p["style"] && typeof p["style"] === "object" ? { style: p["style"] as CSSProperties } : {}),
     attrs: pickDOMAttrs(p),
   };
+}
+
+function sameSurfaceProps(a: SurfaceProps | undefined, b: SurfaceProps | undefined): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  return a.className === b.className && shallowEqual(a.style, b.style) && shallowEqual(a.attrs, b.attrs);
+}
+
+/**
+ * Holds the surface props a marker part (a backdrop, say) registers with its owner.
+ *
+ * The part registers from a layout effect, so its className reaches the owner
+ * before the first paint of a client render, and with hydration after a server one.
+ */
+export function useRegisteredSurface(): readonly [
+  SurfaceProps | undefined,
+  (next: SurfaceProps | undefined) => void,
+] {
+  const [surface, setSurface] = useState<SurfaceProps | undefined>(undefined);
+  const update = useCallback((next: SurfaceProps | undefined) => {
+    setSurface((prev) => (sameSurfaceProps(prev, next) ? prev : next));
+  }, []);
+  return [surface, update] as const;
+}
+
+/** Registers a marker part's surface props with its owner while it is mounted. */
+export function useSurfaceRegistration(
+  update: ((next: SurfaceProps | undefined) => void) | undefined,
+  props: object,
+): void {
+  const next = surfaceProps(props);
+  useLayoutEffect(() => {
+    update?.(next);
+  });
+  useLayoutEffect(() => {
+    if (update === undefined) return undefined;
+    return () => update(undefined);
+  }, [update]);
 }

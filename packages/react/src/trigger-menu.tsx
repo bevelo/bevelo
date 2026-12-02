@@ -41,7 +41,7 @@ import {
   useState,
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import type { Placement, PopupPlacementProps, Schedule } from "@bevelo/core";
+import type { Placement, Schedule } from "@bevelo/core";
 import { triggerMenuPrimitive } from "@bevelo/core/primitives/trigger-menu";
 import type {
   PrimitiveTriggerMenuOptions,
@@ -160,13 +160,9 @@ export type TriggerMenuProps = {
   defaultOpen?: boolean | undefined;
   /** Reported whenever the open value changes. */
   onOpenChange?: ((open: boolean, details: ChangeDetails<string>) => void) | undefined;
-  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   onQueryChange?:
     | ((query: string, details: { readonly trigger?: string | undefined; readonly argument?: string | undefined }) => void)
     | undefined;
-  autoHighlight?: boolean | undefined;
-  loop?: boolean | undefined;
-  shortcut?: string | undefined;
   /** Whether choosing a command closes the panel. */
   closeOnSelect?: boolean | undefined;
   /** How long a hover waits before a submenu opens, in milliseconds. */
@@ -243,11 +239,7 @@ export function TriggerMenu(props: TriggerMenuProps): ReactElement {
     open,
     defaultOpen,
     onOpenChange,
-    onOpenChangeComplete: _oocc,
     onQueryChange,
-    autoHighlight: _ah,
-    loop: _lp,
-    shortcut: _sc,
     closeOnSelect,
     hoverDelay,
     schedule,
@@ -580,24 +572,14 @@ interface TriggerMenuCompoundScope {
 const TriggerMenuScope = createContext<TriggerMenuCompoundScope | null>(null);
 
 export function TriggerMenuContent({
-  side: _s,
-  align: _a,
-  sideOffset: _so,
-  alignOffset: _ao,
-  collisionPadding: _cp,
-  collisionBoundary: _cb,
-  anchor: _an,
-  container: _ct,
-  keepMounted: _km,
+  keepMounted,
   ...rest
-}: ComponentPropsWithoutRef<"div"> &
-  PopupPlacementProps & {
-    readonly anchor?: Element | null | undefined;
-    readonly container?: Element | DocumentFragment | null | undefined;
-    readonly keepMounted?: boolean | undefined;
-  }): ReactNode {
+}: ComponentPropsWithoutRef<"div"> & {
+  /** Keeps the content in the page while the menu is closed. */
+  readonly keepMounted?: boolean | undefined;
+}): ReactNode {
   const scope = useContext(TriggerMenuScope);
-  if (scope && !scope.open && !_km) return null;
+  if (scope && !scope.open && keepMounted !== true) return null;
   return createElement("div", { "data-slot": "content", ...rest });
 }
 export function TriggerMenuList({
@@ -646,7 +628,6 @@ export function TriggerMenuItem({
   value = "",
   label: itemLabel,
   disabled = false,
-  keywords: _kw,
   onSelect,
   onClick,
   children,
@@ -655,7 +636,6 @@ export function TriggerMenuItem({
   readonly value?: string | undefined;
   readonly label?: string | undefined;
   readonly disabled?: boolean | undefined;
-  readonly keywords?: readonly string[] | undefined;
   readonly onSelect?:
     | ((value: string, details: { readonly insert: (text: string) => void }) => void)
     | undefined;
@@ -731,20 +711,27 @@ export function TriggerMenuHint(props: ComponentPropsWithoutRef<"div">): ReactNo
   return createElement("div", { "data-part": "hint", ...props });
 }
 export function TriggerMenuGroup({
-  label: _label,
   children,
   ...rest
-}: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {
+}: ComponentPropsWithoutRef<"div">): ReactNode {
   return createElement("div", { role: "group", "data-part": "group", ...rest }, children);
 }
 export function TriggerMenuGroupLabel(props: ComponentPropsWithoutRef<"div">): ReactNode {
   return createElement("div", { "data-part": "label", "data-scope": "group", ...props });
 }
 export function TriggerMenuItemIcon({
-  mirror: _mirror,
+  mirror,
   ...props
-}: ComponentPropsWithoutRef<"span"> & { readonly mirror?: boolean | undefined }): ReactNode {
-  return createElement("span", { "data-part": "icon", "aria-hidden": "true", ...props });
+}: ComponentPropsWithoutRef<"span"> & {
+  /** Marks the icon `data-mirror`, for a stylesheet that flips it in right-to-left text. */
+  readonly mirror?: boolean | undefined;
+}): ReactNode {
+  return createElement("span", {
+    "data-part": "icon",
+    "aria-hidden": "true",
+    ...(mirror === true ? { "data-mirror": "" } : {}),
+    ...props,
+  });
 }
 export function TriggerMenuSeparator(props: ComponentPropsWithoutRef<"div">): ReactNode {
   return createElement("div", { role: "separator", "data-part": "separator", ...props });
