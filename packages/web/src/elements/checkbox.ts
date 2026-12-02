@@ -5,9 +5,11 @@
 
 import { checkboxPrimitive } from "@bevelo/core/primitives/checkbox";
 import { defineStrictElement } from "../strict/element";
+import { checkedField } from "../strict/form-value";
 
 export const UiCheckboxElement = defineStrictElement(checkboxPrimitive, {
   tag: "ui-checkbox",
+  form: checkedField,
   bindings: {
     checked: "boolean",
     defaultChecked: "boolean",

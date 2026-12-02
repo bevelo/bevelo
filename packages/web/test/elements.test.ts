@@ -111,6 +111,8 @@ describe("the generated table", () => {
       "type",
       "variant",
       "label",
+      "composed",
+      "content-slot",
     ]);
     expect([...UiMeterElement.observedAttributes]).toContain("optimum");
     expect([...UiProgressElement.observedAttributes]).toContain("value");

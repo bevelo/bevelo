@@ -1,9 +1,9 @@
 ---
 title: Forms
-description: Which elements submit with a native form, and why the carriers work without ElementInternals.
+description: Form controls are form-associated custom elements. They submit under their own name, reset to their defaults, follow a disabled fieldset, and report validity.
 ---
 
-Form participation lives in the component's DOM, and generated elements are light-DOM: a control that submits renders a real input inside the element — the native control itself, or a hidden carrier the kernel writes — so a `<form>` sees it exactly as it sees a framework adapter's output. No `ElementInternals` is needed for submission; the carrier is a real input in the same tree.
+Every element that holds a value a user enters is a form-associated custom element. The host itself joins the form through `ElementInternals`: it submits its value under its own `name`, takes part in `form.reset()`, follows a disabled `<fieldset>`, and exposes `validity`, `checkValidity()` and `reportValidity()` like a native control. The inner controls the element renders carry no `name`, so nothing submits twice.
 
 ## Submit a value
 
@@ -11,23 +11,27 @@ Give an element a `name` attribute and its value submits with the form:
 
 ```html
 <form action="/preferences" method="post">
-  <label>
-    <ui-checkbox name="updates" value="yes"></ui-checkbox>
-    Email me updates
-  </label>
-  <ui-input name="email" type="email"></ui-input>
-  <ui-slider name="weight" min="0" max="100"></ui-slider>
-  <ui-switch name="digest"></ui-switch>
+  <ui-checkbox name="updates" value="yes" label="Email me updates"></ui-checkbox>
+  <ui-input name="email" type="email" label="Email" required></ui-input>
+  <ui-slider name="weight" min="0" max="100" label="Weight"></ui-slider>
+  <ui-select name="size" label="Size"></ui-select>
+  <ui-date-input name="start" label="Start date"></ui-date-input>
   <button type="submit">Save</button>
 </form>
 ```
 
-`value`-carrying props that have a string form are attributes too: `default-value` on `ui-slider` seeds the carrier. Callbacks and lists stay properties (`el.onValueChange = fn`), which does not affect submission.
+The form-associated elements are `ui-input`, `ui-textarea`, `ui-password-input`, `ui-number-input`, `ui-otp-input`, `ui-checkbox`, `ui-checkbox-group`, `ui-switch`, `ui-radio`, `ui-segmented-control`, `ui-toggle-group`, `ui-rating`, `ui-slider`, `ui-select`, `ui-native-select`, `ui-combobox`, `ui-autocomplete`, `ui-listbox`, `ui-date-input`, `ui-date-picker`, `ui-time-input`, `ui-token-input`, `ui-file-input` and `ui-color-picker`.
 
-One honest limit, same as every adapter: do not rely on a native `type="reset"` for kit controls. Real inputs carry their value as an attribute the kernel keeps current, so reset restores the last-rendered value — effectively a no-op — and `textarea` syncs as a property only, so reset clears it and the field diverges from component state until the next patch. Carrier-based controls fare no better: the carrier is rendered *from* the component's value, so there is no earlier state for the browser to hand back. Reset through the change callback or by remounting.
+## What a control submits
 
-## What does not submit
+- Text controls submit their text. A checkbox or switch submits its `value` (default `on`) while checked and nothing otherwise.
+- A list value submits one entry per item under the same name: the checked ids of a checkbox group, the pressed values of a toggle group, the selected values of a multiple select, the labels of a token input, the files of a file input.
+- A number submits its decimal form, a calendar date `YYYY-MM-DD`, and a time `HH:MM`.
 
-- `ui-select` takes no `name` and renders no carrier — it is keyboard- and ARIA-complete but does not join a native form submission yet.
-- `checkbox-group` renders `role=checkbox` rows with no `name`/`value` submission — compose one `ui-checkbox` per row or mirror the set into your own hidden input. `radio`, `otp-input`, `rating`, `number-input` and the other carrier controls have no pre-defined element yet; their primitives are in `@bevelo/core` for the frameworks that expose them.
-- `ui-input`, `ui-textarea`, `ui-slider`, `ui-switch`, native-mode `ui-checkbox` and the carriers above are the participating set. Components without a `name` option — `select`, `combobox`, `autocomplete`, `date-input`, `token-input`, `time-input`, `password-input`, `file-input`, `color-picker` — do not submit.
+## Reset, disabled and validity
+
+`form.reset()` rebuilds the element from its defaults, so `default-value` or `default-checked` is what comes back. A controlled element (one whose `value` the host writes) keeps the host's value, because the host owns it.
+
+A disabled `<fieldset>` disables every control inside it, the same as the `disabled` attribute.
+
+Validity comes from the inner native control's constraints first (`type="email"`, `min`, `max`), then from `required` with an empty value (`valueMissing`), then from `invalid` (`customError`). The message is the native one, or the element's `error-message` where the component has one.

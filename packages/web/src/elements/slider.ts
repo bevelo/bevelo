@@ -5,9 +5,11 @@
 
 import { sliderPrimitive } from "@bevelo/core/primitives/slider";
 import { defineStrictElement } from "../strict/element";
+import { formField } from "../strict/form-value";
 
 export const UiSliderElement = defineStrictElement(sliderPrimitive, {
   tag: "ui-slider",
+  form: formField("value"),
   bindings: {
     min: "number",
     max: "number",

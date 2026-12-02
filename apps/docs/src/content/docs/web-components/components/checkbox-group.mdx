@@ -11,9 +11,8 @@ CheckboxGroup is a set of checkboxes that reports the selected ids as one array 
 
 `items` is the `CheckboxGroupItem` list — each holds `id`, `label` and optional `description`. `value`/`defaultValue` hold the selected id array, `onValueChange` reports the whole array on each toggle. `orientation` is `"vertical"` or `"horizontal"`, `disabled` disables every box, and `label` names the group.
 
-<Callout>
-Web components do not ship a checkbox-group element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="checkbox-group/basic"
+  caption={"Three notification channels with email checked by default. The group is form-associated: each checked id is submitted under name=\"notify\"."} />
 
 ## One Array, Many Boxes
 

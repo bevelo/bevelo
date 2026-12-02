@@ -18,23 +18,35 @@
     "./elements/button": "./src/elements/button.ts",
     "./elements/card": "./src/elements/card.ts",
     "./elements/checkbox": "./src/elements/checkbox.ts",
+    "./elements/checkbox-group": "./src/elements/checkbox-group.ts",
+    "./elements/color-picker": "./src/elements/color-picker.ts",
+    "./elements/date-input": "./src/elements/date-input.ts",
     "./elements/dialog": "./src/elements/dialog.ts",
     "./elements/direction": "./src/elements/direction.ts",
     "./elements/empty-state": "./src/elements/empty-state.ts",
     "./elements/error-state": "./src/elements/error-state.ts",
     "./elements/field": "./src/elements/field.ts",
+    "./elements/file-input": "./src/elements/file-input.ts",
     "./elements/icon": "./src/elements/icon.ts",
     "./elements/icon-button": "./src/elements/icon-button.ts",
     "./elements/image": "./src/elements/image.ts",
     "./elements/input": "./src/elements/input.ts",
+    "./elements/input-group": "./src/elements/input-group.ts",
     "./elements/kbd": "./src/elements/kbd.ts",
     "./elements/label": "./src/elements/label.ts",
     "./elements/loader": "./src/elements/loader.ts",
     "./elements/menu": "./src/elements/menu.ts",
     "./elements/meter": "./src/elements/meter.ts",
+    "./elements/native-select": "./src/elements/native-select.ts",
+    "./elements/number-input": "./src/elements/number-input.ts",
+    "./elements/otp-input": "./src/elements/otp-input.ts",
     "./elements/pagination": "./src/elements/pagination.ts",
+    "./elements/password-input": "./src/elements/password-input.ts",
     "./elements/popover": "./src/elements/popover.ts",
     "./elements/progress": "./src/elements/progress.ts",
+    "./elements/radio": "./src/elements/radio.ts",
+    "./elements/rating": "./src/elements/rating.ts",
+    "./elements/segmented-control": "./src/elements/segmented-control.ts",
     "./elements/select": "./src/elements/select.ts",
     "./elements/separator": "./src/elements/separator.ts",
     "./elements/sheet": "./src/elements/sheet.ts",
@@ -45,9 +57,12 @@
     "./elements/switch": "./src/elements/switch.ts",
     "./elements/tabs": "./src/elements/tabs.ts",
     "./elements/textarea": "./src/elements/textarea.ts",
+    "./elements/time-input": "./src/elements/time-input.ts",
     "./elements/timeline": "./src/elements/timeline.ts",
     "./elements/toast": "./src/elements/toast.ts",
     "./elements/toggle": "./src/elements/toggle.ts",
+    "./elements/toggle-group": "./src/elements/toggle-group.ts",
+    "./elements/token-input": "./src/elements/token-input.ts",
     "./elements/tooltip": "./src/elements/tooltip.ts",
     "./preferences": "./src/preferences.ts",
     "./runtime": "./src/runtime/index.ts"
@@ -152,6 +167,18 @@
         "types": "./dist/elements/checkbox.d.ts",
         "import": "./dist/elements/checkbox.js"
       },
+      "./elements/checkbox-group": {
+        "types": "./dist/elements/checkbox-group.d.ts",
+        "import": "./dist/elements/checkbox-group.js"
+      },
+      "./elements/color-picker": {
+        "types": "./dist/elements/color-picker.d.ts",
+        "import": "./dist/elements/color-picker.js"
+      },
+      "./elements/date-input": {
+        "types": "./dist/elements/date-input.d.ts",
+        "import": "./dist/elements/date-input.js"
+      },
       "./elements/dialog": {
         "types": "./dist/elements/dialog.d.ts",
         "import": "./dist/elements/dialog.js"
@@ -172,6 +199,10 @@
         "types": "./dist/elements/field.d.ts",
         "import": "./dist/elements/field.js"
       },
+      "./elements/file-input": {
+        "types": "./dist/elements/file-input.d.ts",
+        "import": "./dist/elements/file-input.js"
+      },
       "./elements/icon": {
         "types": "./dist/elements/icon.d.ts",
         "import": "./dist/elements/icon.js"
@@ -187,6 +218,10 @@
       "./elements/input": {
         "types": "./dist/elements/input.d.ts",
         "import": "./dist/elements/input.js"
+      },
+      "./elements/input-group": {
+        "types": "./dist/elements/input-group.d.ts",
+        "import": "./dist/elements/input-group.js"
       },
       "./elements/kbd": {
         "types": "./dist/elements/kbd.d.ts",
@@ -208,9 +243,25 @@
         "types": "./dist/elements/meter.d.ts",
         "import": "./dist/elements/meter.js"
       },
+      "./elements/native-select": {
+        "types": "./dist/elements/native-select.d.ts",
+        "import": "./dist/elements/native-select.js"
+      },
+      "./elements/number-input": {
+        "types": "./dist/elements/number-input.d.ts",
+        "import": "./dist/elements/number-input.js"
+      },
+      "./elements/otp-input": {
+        "types": "./dist/elements/otp-input.d.ts",
+        "import": "./dist/elements/otp-input.js"
+      },
       "./elements/pagination": {
         "types": "./dist/elements/pagination.d.ts",
         "import": "./dist/elements/pagination.js"
+      },
+      "./elements/password-input": {
+        "types": "./dist/elements/password-input.d.ts",
+        "import": "./dist/elements/password-input.js"
       },
       "./elements/popover": {
         "types": "./dist/elements/popover.d.ts",
@@ -219,6 +270,18 @@
       "./elements/progress": {
         "types": "./dist/elements/progress.d.ts",
         "import": "./dist/elements/progress.js"
+      },
+      "./elements/radio": {
+        "types": "./dist/elements/radio.d.ts",
+        "import": "./dist/elements/radio.js"
+      },
+      "./elements/rating": {
+        "types": "./dist/elements/rating.d.ts",
+        "import": "./dist/elements/rating.js"
+      },
+      "./elements/segmented-control": {
+        "types": "./dist/elements/segmented-control.d.ts",
+        "import": "./dist/elements/segmented-control.js"
       },
       "./elements/select": {
         "types": "./dist/elements/select.d.ts",
@@ -260,6 +323,10 @@
         "types": "./dist/elements/textarea.d.ts",
         "import": "./dist/elements/textarea.js"
       },
+      "./elements/time-input": {
+        "types": "./dist/elements/time-input.d.ts",
+        "import": "./dist/elements/time-input.js"
+      },
       "./elements/timeline": {
         "types": "./dist/elements/timeline.d.ts",
         "import": "./dist/elements/timeline.js"
@@ -271,6 +338,14 @@
       "./elements/toggle": {
         "types": "./dist/elements/toggle.d.ts",
         "import": "./dist/elements/toggle.js"
+      },
+      "./elements/toggle-group": {
+        "types": "./dist/elements/toggle-group.d.ts",
+        "import": "./dist/elements/toggle-group.js"
+      },
+      "./elements/token-input": {
+        "types": "./dist/elements/token-input.d.ts",
+        "import": "./dist/elements/token-input.js"
       },
       "./elements/tooltip": {
         "types": "./dist/elements/tooltip.d.ts",

@@ -8,6 +8,7 @@
 import { selectPrimitive } from "@bevelo/core/primitives/select";
 import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
+import { formField } from "../strict/form-value";
 
 interface SelectOption {
   value: string;
@@ -29,6 +30,7 @@ const PANEL_STYLE = "position: absolute; margin: 0;";
 
 export const UiSelectElement = defineStrictElement(selectPrimitive, {
   tag: "ui-select",
+  form: formField("value"),
   bindings: {
     value: "text",
     defaultValue: "text",

@@ -51,22 +51,38 @@ function coercionFromSpec(spec: PropSpec): Coercion | undefined {
   return undefined;
 }
 
+/** Element members an option of the same name must never replace with an attribute accessor. */
+const RESERVED_MEMBERS = new Set([
+  "attributes",
+  "children",
+  "classList",
+  "className",
+  "dataset",
+  "innerHTML",
+  "outerHTML",
+  "shadowRoot",
+  "style",
+  "textContent",
+]);
+
+/**
+ * The attribute bindings: one per scalar option the schema declares, plus the
+ * explicit entries, which win (they give a string form to a `value` option
+ * whose kind the schema cannot type, such as a select's `value`).
+ */
 function resolveBindings(
   primitive: { readonly schema?: Partial<Record<string, PropSpec>> },
   explicit?: Record<string, Coercion>,
 ): Record<string, Coercion> {
-  if (explicit !== undefined) {
-    return explicit;
-  }
-  const derived: Record<string, Coercion> = {};
+  const bindings: Record<string, Coercion> = {};
   for (const [name, spec] of Object.entries(primitive.schema ?? {})) {
-    if (spec === undefined) continue;
+    if (spec === undefined || RESERVED_MEMBERS.has(name)) continue;
     const coercion = coercionFromSpec(spec);
     if (coercion !== undefined) {
-      derived[name] = coercion;
+      bindings[name] = coercion;
     }
   }
-  return derived;
+  return { ...bindings, ...explicit };
 }
 
 export interface StrictElementContext {
@@ -93,6 +109,12 @@ export interface FormAssociation {
   /** The value the host submits, read from the live instance after every render. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly value: (instance: PrimitiveInstance<any, any, any>) => FormValue;
+  /**
+   * Whether the inner native control's constraint validity counts. Off when
+   * the native control does not hold the value (a file input fed by a drop
+   * zone).
+   */
+  readonly nativeValidity?: boolean;
 }
 
 export interface DefineStrictElementOptions<Events extends Record<string, string> = Record<string, string>> {
@@ -171,6 +193,14 @@ export function asChildren(value: unknown): (Child | Node)[] {
   return [value as Child | Node];
 }
 
+/** Marks a description to render under the layer root instead of under its parent. */
+export function portalled(child: Child): Child {
+  if (child !== null && typeof child === "object") {
+    (child as { portal?: boolean }).portal = true;
+  }
+  return child;
+}
+
 /** Whether content is present: a non-empty list or any value besides empty ones. */
 export function hasContent(value: unknown): boolean {
   return asChildren(value).length > 0;
@@ -244,9 +274,9 @@ export type StrictEventMap<Options, Events extends Record<string, string>> = {
   >;
 };
 
-/** The primitive's options as element properties, minus names `HTMLElement` already owns. */
-export type StrictElementProps<Options> = {
-  -readonly [Key in Exclude<keyof Options, keyof HTMLElement>]: Options[Key] | undefined;
+/** The primitive's options as element properties, minus names `HTMLElement` (or the element itself) already owns. */
+export type StrictElementProps<Options, Owned extends PropertyKey = never> = {
+  -readonly [Key in Exclude<keyof Options, keyof HTMLElement | Owned>]: Options[Key] | undefined;
 };
 
 /** Public instance shape for elements created by `defineStrictElement`. @experimental */
@@ -293,9 +323,10 @@ export interface StrictFormControl {
 
 /** The instance type of the element `defineStrictElement` returns for a primitive. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type StrictElementOf<Factory, Events extends Record<string, string>> = Factory extends PrimitiveFactory<infer Options, any, infer Api>
-  ? StrictElementInstance<Api, StrictEventMap<Options, Events>> & StrictElementProps<Options>
-  : StrictElementInstance;
+export type StrictElementOf<Factory, Events extends Record<string, string>, Owned extends PropertyKey = never> =
+  Factory extends PrimitiveFactory<infer Options, any, infer Api>
+    ? StrictElementInstance<Api, StrictEventMap<Options, Events>> & StrictElementProps<Options, Owned>
+    : StrictElementInstance;
 
 /** The typed event map of an element class: `StrictElementEvents<typeof UiSelectElement>["ui-change"]`. */
 export type StrictElementEvents<Constructor> = Constructor extends { new (): infer Instance }
@@ -337,10 +368,18 @@ export function defineStrictElement<
   primitive: Factory,
   definition: DefineStrictElementOptions<Events> & { readonly form?: Form },
 ): StrictElementConstructor<
-  StrictElementOf<Factory, Events> & (Form extends FormAssociation ? StrictFormControl : unknown)
+  Form extends FormAssociation
+    ? StrictElementOf<Factory, Events, keyof StrictFormControl> & StrictFormControl
+    : StrictElementOf<Factory, Events>
 > {
   type Instance = PrimitiveInstance<PrimitiveOptions, unknown, unknown>;
   const resolvedBindings = resolveBindings(primitive, definition.bindings);
+  if (definition.form !== undefined) {
+    // The form owner and validity are the host's own (ElementInternals); the
+    // primitive's `form` option names an inner control's form, which no longer
+    // submits anything.
+    delete resolvedBindings.form;
+  }
   const bindingEntries = Object.entries(resolvedBindings);
   const attributeToProp = new Map<string, string>();
   for (const [prop] of bindingEntries) {
@@ -442,7 +481,7 @@ export function defineStrictElement<
       if (this.internals?.setValidity === undefined) return;
       const options = this.inner.options() as { required?: unknown; invalid?: unknown; errorMessage?: unknown };
       const control = this.querySelector<HTMLInputElement>(NATIVE_CONTROL) ?? undefined;
-      const native = control?.validity;
+      const native = form.nativeValidity === false ? undefined : control?.validity;
       const message = typeof options.errorMessage === "string" && options.errorMessage !== "" ? options.errorMessage : undefined;
       if (native !== undefined && !native.valid) {
         this.internals.setValidity(native, control?.validationMessage || message || "Invalid value", control);

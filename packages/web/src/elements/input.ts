@@ -7,9 +7,11 @@
 
 import { inputPrimitive } from "@bevelo/core/primitives/input";
 import { defineStrictElement } from "../strict/element";
+import { formField } from "../strict/form-value";
 
 export const UiInputElement = defineStrictElement(inputPrimitive, {
   tag: "ui-input",
+  form: formField("value"),
   bindings: {
     value: "text",
     defaultValue: "text",

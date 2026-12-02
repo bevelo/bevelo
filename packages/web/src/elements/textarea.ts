@@ -5,9 +5,11 @@
 
 import { textareaPrimitive } from "@bevelo/core/primitives/textarea";
 import { defineStrictElement } from "../strict/element";
+import { formField } from "../strict/form-value";
 
 export const UiTextareaElement = defineStrictElement(textareaPrimitive, {
   tag: "ui-textarea",
+  form: formField("value"),
   bindings: {
     value: "text",
     defaultValue: "text",

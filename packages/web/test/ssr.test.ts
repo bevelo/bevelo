@@ -39,6 +39,8 @@ describe("server safety", () => {
       "type",
       "variant",
       "label",
+      "composed",
+      "content-slot",
     ]);
     expect(elements.UiButtonElement.events).toEqual({ onClick: "ui-click" });
     expect(elements.UiDialogElement.tag).toBe("ui-dialog");
