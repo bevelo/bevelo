@@ -1,7 +1,7 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { PrimitiveTabsItem, PrimitiveTabsOptions } from "@bevelo/core";
+  import type { PrimitiveTabsApi, PrimitiveTabsItem, PrimitiveTabsOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** One tab, as the `item` and `panel` snippets receive it. */
@@ -59,6 +59,11 @@
       },
     };
   }, _uid);
+
+  /** The primitive's api: `select`, `selectedValue`, `setFocus`, `focusValue` and the id lookups. */
+  export function api(): PrimitiveTabsApi {
+    return handle.api;
+  }
 
   const root = $derived(handle.part("root"));
   const list = $derived(handle.part("list"));

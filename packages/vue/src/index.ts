@@ -261,6 +261,7 @@ export { SpinnerRootPart, SpinnerRingPart } from "./spinner-parts";
 export { StepsRootPart, StepsIndicatorPart, StepsLabelsPart, StepsLabelPart, StepsDescriptionPart, StepsStepPart } from "./steps-parts";
 export { SwitchRootPart, SwitchThumbPart } from "./switch-parts";
 export { TableRootPart, TableCaptionPart, TableHeadPart, TableBodyPart } from "./table-parts";
+export { TabsRootPart, TabsListPart, TabsTabPart, TabsIconPart, TabsPanelPart, TabsIndicatorPart } from "./tabs-parts";
 export { TextareaRootPart, TextareaTextareaWrapperPart } from "./textarea-parts";
 export { TimeInputRootPart, TimeInputInputSegmentPart, TimeInputInputPart } from "./time-input-parts";
 export { TimelineRootPart, TimelineSurfacePart, TimelineIconPart, TimelineConnectorPart, TimelineTitlePart, TimelineStatusPart, TimelineDescriptionPart, TimelineTimePart, TimelineItemPart } from "./timeline-parts";

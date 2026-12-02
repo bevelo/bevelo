@@ -1,7 +1,7 @@
 <script lang="ts">
   // Host-placed compositions over the generic parts surface, one per component
   // the capability suite drives.
-  import { accordionPrimitive, collapsiblePrimitive } from "@bevelo/core";
+  import { accordionPrimitive, collapsiblePrimitive, tabsPrimitive } from "@bevelo/core";
   import PartsRoot from "../src/parts-root.svelte";
   import PartsPart from "../src/parts-part.svelte";
 
@@ -19,5 +19,15 @@
       <h4><PartsPart factory={accordionPrimitive} name="trigger" index={0}><em>Rich A</em></PartsPart></h4>
       <PartsPart factory={accordionPrimitive} name="panel" index={0}>Composed body</PartsPart>
     </PartsPart>
+  </PartsRoot>
+{:else if kind === "tabs"}
+  <PartsRoot factory={tabsPrimitive} {...options}>
+    <PartsPart factory={tabsPrimitive} name="list">
+      <PartsPart factory={tabsPrimitive} name="tab" index={0}><strong>First</strong></PartsPart>
+      <PartsPart factory={tabsPrimitive} name="tab" index={1}>Second</PartsPart>
+      <PartsPart factory={tabsPrimitive} name="indicator" />
+    </PartsPart>
+    <PartsPart factory={tabsPrimitive} name="panel" index={0}>Panel one</PartsPart>
+    <PartsPart factory={tabsPrimitive} name="panel" index={1}>Panel two</PartsPart>
   </PartsRoot>
 {/if}
