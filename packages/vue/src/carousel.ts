@@ -4,14 +4,17 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, h, watchPostEffect, onBeforeUnmount } from "vue";
+import { defineComponent, h, watch, watchPostEffect, onBeforeUnmount } from "vue";
 import type { VNodeChild } from "vue";
 import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
 import type { Scheduler } from "@bevelo/motion";
-import { scheduleWithTimeout } from "@bevelo/core";
-import type { Schedule } from "@bevelo/core";
+import { carouselAutoplayMs, carouselControllerMethods, carouselPlayingReason, scheduleWithTimeout } from "@bevelo/core";
+import type { CarouselControllerMethods, Schedule } from "@bevelo/core";
 import { carouselPrimitive } from "@bevelo/core/primitives/carousel";
-import type { PrimitiveCarouselOptions } from "@bevelo/core/primitives/carousel";
+import type { PrimitiveCarouselApi, PrimitiveCarouselOptions } from "@bevelo/core/primitives/carousel";
+
+/** The imperative half of a `Carousel`: the primitive's api plus pages counted from 1 and play/pause. */
+export type CarouselApi = PrimitiveCarouselApi & CarouselControllerMethods;
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 
@@ -60,23 +63,47 @@ export const Carousel = defineComponent({
     orientation: { type: String, default: "horizontal" },
     swipe: { type: Boolean, default: true },
     label: { type: String, default: "Carousel" },
-    autoplayMs: { type: Number, default: 0 },
+    autoplayMs: { type: Number, required: false },
+    /** Controlled autoplay: false holds the manual pause, true releases it. */
+    playing: { type: Boolean, required: false, default: undefined },
+    /** Whether autoplay starts running; false starts it paused. */
+    defaultPlaying: { type: Boolean, required: false, default: undefined },
     schedule: { type: Object, required: false },
     scheduler: { type: Object, required: false },
     reducedMotion: { type: Boolean, required: false, default: undefined },
     id: { type: String, required: false },
   },
-  emits: schema.emits,
-  setup(props, { attrs, slots }) {
+  emits: {
+    ...schema.emits,
+    /** Autoplay started or stopped, with the pause reason that changed. */
+    playingChange: (_playing: boolean, _details: { readonly reason: string }) => true,
+    /** A slide animation came to rest on this page, counted from 1. */
+    pageChangeComplete: (_page: number) => true,
+  },
+  setup(props, { attrs, slots, emit, expose }) {
     const slideNodes = () => slots.default?.() ?? [];
+    const autoplayMs = (): number =>
+      carouselAutoplayMs(props.autoplayMs as number | undefined, props.playing, props.defaultPlaying);
     const handle = usePrimitive(carouselPrimitive, schema.bind(props, () => ({
       childCount: props.childCount ?? slideNodes().length,
       reducedMotion: props.reducedMotion ?? prefersReducedMotionNow(),
+      autoplayMs: autoplayMs(),
     } as Partial<PrimitiveCarouselOptions>)));
-    const api = handle.api as {
-      setPercent(percent: number): void;
-      tick(): void;
-    };
+    const api = handle.api as unknown as PrimitiveCarouselApi;
+    const controller: CarouselApi = Object.create(
+      api,
+      Object.getOwnPropertyDescriptors(carouselControllerMethods(api)),
+    ) as CarouselApi;
+    expose({ api: controller });
+
+    // `playing` holds or releases the manual pause; `defaultPlaying: false`
+    // starts with it held.
+    if (props.playing === false || (props.playing === undefined && props.defaultPlaying === false)) {
+      api.setReason("manual", true);
+    }
+    watch(() => props.playing, (next) => {
+      if (next !== undefined) api.setReason("manual", !next);
+    });
 
     const fallbackScheduler = createScheduler();
     const activeScheduler = (): Scheduler => (props.scheduler as Scheduler | undefined) ?? fallbackScheduler;
@@ -92,6 +119,21 @@ export const Carousel = defineComponent({
       dragging: boolean;
     }
     const state = (): CarouselState => handle.state as unknown as CarouselState;
+
+    let seen = {
+      playing: state().playing,
+      reasons: (handle.instance.get() as { reasons?: readonly string[] }).reasons ?? [],
+    };
+    watchPostEffect(() => {
+      void handle.revision.value;
+      const now = {
+        playing: state().playing,
+        reasons: (handle.instance.get() as { reasons?: readonly string[] }).reasons ?? [],
+      };
+      const reason = carouselPlayingReason(seen, now);
+      seen = now;
+      if (reason !== undefined) emit("playingChange", now.playing, { reason });
+    });
 
     let percent = 0;
     let stopAnimation: (() => void) | null = null;
@@ -123,6 +165,7 @@ export const Carousel = defineComponent({
         onComplete: () => {
           percent = target;
           api.setPercent(target);
+          emit("pageChangeComplete", target / 100 + 1);
         },
       });
       stopAnimation = () => animation.stop();
@@ -141,7 +184,7 @@ export const Carousel = defineComponent({
       if (!now.playing || now.count <= 1) {
         return;
       }
-      const timer = ((props.schedule as Schedule | undefined) ?? scheduleWithTimeout)(() => api.tick(), props.autoplayMs);
+      const timer = ((props.schedule as Schedule | undefined) ?? scheduleWithTimeout)(() => api.tick(), autoplayMs());
       onCleanup(() => timer.cancel());
     });
 
@@ -163,9 +206,16 @@ export const Carousel = defineComponent({
       }
       const track = renderPart(handle, "track", { key: "track" }, slideParts);
       const viewport = renderPart(handle, "viewport", { key: "viewport" }, [track]);
-      const previous = renderPart(handle, "previous", { key: "previous" }, chevron("previous"));
-      const next = renderPart(handle, "next", { key: "next" }, chevron("next"));
-      const autoplay = renderPart(handle, "autoplay", { key: "autoplay" }, now.controlPaused ? "Play" : "Pause");
+      // Slots named for a control replace its content; `autoplay` receives
+      // whether autoplay is running.
+      const previous = renderPart(handle, "previous", { key: "previous" }, slots["previous"]?.() ?? chevron("previous"));
+      const next = renderPart(handle, "next", { key: "next" }, slots["next"]?.() ?? chevron("next"));
+      const autoplay = renderPart(
+        handle,
+        "autoplay",
+        { key: "autoplay" },
+        slots["autoplay"]?.({ playing: now.playing }) ?? (now.controlPaused ? "Play" : "Pause"),
+      );
       const dots = renderPart(handle, "dots", { key: "dots" }, dotParts);
       const progress = renderPart(handle, "progress", { key: "progress" }, undefined);
 

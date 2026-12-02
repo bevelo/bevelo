@@ -1548,6 +1548,9 @@ export {
 
 // Media and layout extras.
 export {
+  carouselAutoplayMs,
+  carouselControllerMethods,
+  carouselPlayingReason,
   carouselSlideCount,
 } from "./primitives/carousel-logic";
 
@@ -1646,6 +1649,8 @@ export type {
 } from "./primitives/autocomplete-logic";
 export type {
   CarouselApi,
+  CarouselControllerMethods,
+  CarouselPlayingSnapshot,
   CarouselReason,
 } from "./primitives/carousel-logic";
 export type {

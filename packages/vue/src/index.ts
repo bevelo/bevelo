@@ -42,7 +42,7 @@ export type { CalendarProps } from "./calendar";
 export { Card } from "./card";
 export type { CardProps } from "./card";
 export { Carousel } from "./carousel";
-export type { CarouselProps } from "./carousel";
+export type { CarouselApi, CarouselProps } from "./carousel";
 export { CheckboxGroup } from "./checkbox-group";
 export type { CheckboxGroupProps } from "./checkbox-group";
 export { Checkbox } from "./checkbox";
