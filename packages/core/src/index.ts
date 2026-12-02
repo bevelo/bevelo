@@ -1663,6 +1663,12 @@ export type {
   CheckboxGroupItem,
   CheckboxGroupOrientation,
 } from "./primitives/checkbox-group-logic";
+export {
+  checkboxGroupParentState,
+  toggleCheckboxGroupAll,
+  toggleCheckboxGroupId,
+} from "./primitives/checkbox-group-logic";
+export type { CheckboxGroupParentState } from "./primitives/checkbox-group-logic";
 
 
 
