@@ -4,7 +4,9 @@ import { createManualFrameLoop, trackFromRects } from "@bevelo/runtime";
 import type { ManualFrameLoop, TrackSource } from "@bevelo/runtime";
 import { createDnd } from "../src/live/dnd";
 import { clonePreview } from "../src/live/preview";
-import type { Dnd, DndOptions, SettleContext } from "../src/live/dnd";
+import type { Dnd, DndOptions } from "../src/live/dnd";
+import { flipSettle } from "../src/live/settle";
+import type { SettleContext } from "../src/live/settle";
 import type { DropResult, Operation } from "../src/pure/state";
 import { outline } from "../src/pure/tree";
 
@@ -268,7 +270,7 @@ describe("createDnd drop sequence", () => {
       calls.push(ctx);
       return Promise.resolve();
     };
-    return { calls, settle };
+    return { calls, settle: flipSettle(settle) };
   }
 
   it("measures after the zone update that carries the app's commit", () => {

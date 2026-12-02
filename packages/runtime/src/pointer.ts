@@ -68,10 +68,7 @@ interface Press {
   /** Last emitted sample: the base for `dx`/`dy`, seeded at activation. */
   emitX: number;
   emitY: number;
-  /** Velocity of the most recent movement, in px/ms. */
-  vx: number;
-  vy: number;
-  /** The same, kept past the moves that stop moving: a flick ends with a still finger. */
+  /** Velocity of the last sample that moved, in px/ms: a flick ends with a still finger. */
   movedVx: number;
   movedVy: number;
   /** When the last movement happened, for the stillness decay below. */
@@ -113,36 +110,29 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
    */
   const STILLNESS_MS = 60;
 
-  /** The velocity a host should act on: the last movement, faded out while the pointer rests. */
-  const effectiveVelocity = (current: Press): { vx: number; vy: number } => {
-    const idle = current.lastT - current.movedAt;
-    if (current.movedAt === 0 || idle >= STILLNESS_MS) return { vx: 0, vy: 0 };
-    const factor = 1 - idle / STILLNESS_MS;
-    return { vx: current.movedVx * factor, vy: current.movedVy * factor };
-  };
-
+  /** The signal fields; the velocity is the last movement's, faded out while the pointer rests. */
   const base = (current: Press): SignalBase => {
-    const velocity = effectiveVelocity(current);
+    const idle = current.lastT - current.movedAt;
+    const factor = current.movedAt === 0 || idle >= STILLNESS_MS ? 0 : 1 - idle / STILLNESS_MS;
     return {
       id: current.pointerId,
       x: current.lastX,
       y: current.lastY,
       t: current.lastT,
-      vx: velocity.vx,
-      vy: velocity.vy,
+      vx: factor && current.movedVx * factor,
+      vy: factor && current.movedVy * factor,
     };
   };
 
+  /** Stops one candidate's delay timer, on the window its press started in. */
+  const stopTimer = (current: Press, candidate: ActivationCandidate): void => {
+    if (candidate.timer === undefined) return;
+    (current.window ?? globalThis).clearTimeout(candidate.timer as number);
+    candidate.timer = undefined;
+  };
+
   const clearCandidateTimers = (current: Press): void => {
-    const clear = current.window?.clearTimeout
-      ? (id: ReturnType<typeof setTimeout> | number) => current.window!.clearTimeout(id as number)
-      : (id: ReturnType<typeof setTimeout> | number) => clearTimeout(id as ReturnType<typeof setTimeout>);
-    for (const candidate of current.candidates) {
-      if (candidate.timer !== undefined) {
-        clear(candidate.timer);
-        candidate.timer = undefined;
-      }
-    }
+    for (const candidate of current.candidates) stopTimer(current, candidate);
   };
 
   const endPress = (): void => {
@@ -150,8 +140,8 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     if (current === null) return;
     press = null;
     clearCandidateTimers(current);
-    releaseCapture(current);
-    unbind(current);
+    capture(current, false);
+    listen(current, false);
   };
 
   const cancel = (reason: CancelReason): void => {
@@ -179,18 +169,14 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
   const sample = (current: Press, next: PointerSample): void => {
     const t = readTime(next, current.window);
     const dt = t - current.lastT;
-    // Velocity in CSS px per millisecond from the two most recent samples. Zero
-    // when they share a timestamp: the division would be Infinity, not "fast".
-    // Rejected alternative: `event.movementX` — it is 0 in jsdom, zeroed by some
-    // browsers inside a pointer lockless window, and not available on coalesced
-    // samples in every engine.
-    current.vx = dt > 0 ? (next.clientX - current.lastX) / dt : 0;
-    current.vy = dt > 0 ? (next.clientY - current.lastY) / dt : 0;
-    // Remembered separately from `vx`/`vy`: the release sample has no movement of its own, so
-    // the value a throw needs is the last one that did move.
+    // Velocity in CSS px per millisecond from the two most recent samples, kept only for a
+    // sample that moved: the release sample has no movement of its own, so the value a throw
+    // needs is the last one that did. Skipped when the samples share a timestamp, where the
+    // division would be Infinity, not "fast". Rejected alternative: `event.movementX` — it is
+    // 0 in jsdom and not available on coalesced samples in every engine.
     if (dt > 0 && (next.clientX !== current.lastX || next.clientY !== current.lastY)) {
-      current.movedVx = current.vx;
-      current.movedVy = current.vy;
+      current.movedVx = (next.clientX - current.lastX) / dt;
+      current.movedVy = (next.clientY - current.lastY) / dt;
       current.movedAt = t;
     }
     current.lastX = next.clientX;
@@ -217,32 +203,23 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
         // while that candidate's timer is still pending, and a breach rules out that
         // candidate alone, not the press (the dnd-kit shape of stacked sensors,
         // where one sensor's failed delay leaves the others racing).
-        for (const candidate of current.candidates) {
-          if (!candidate.dead && travelled >= candidate.distance) {
-            activate(current);
-            break;
-          }
-        }
-        if (current.active) continue;
+        // One pass: a candidate ruled out here before a later one activates changes
+        // nothing, since activation clears every timer anyway.
         let anyLive = false;
         for (const candidate of current.candidates) {
           if (candidate.dead) continue;
-          if (
-            candidate.timer !== undefined &&
-            candidate.tolerance !== undefined &&
-            travelled > candidate.tolerance
-          ) {
-            candidate.dead = true;
-            if (current.window?.clearTimeout) {
-              current.window.clearTimeout(candidate.timer as number);
-            } else {
-              clearTimeout(candidate.timer as ReturnType<typeof setTimeout>);
-            }
-            candidate.timer = undefined;
-            continue;
+          if (travelled >= candidate.distance) {
+            activate(current);
+            break;
           }
-          anyLive = true;
+          if (candidate.timer !== undefined && travelled > (candidate.tolerance ?? Infinity)) {
+            candidate.dead = true;
+            stopTimer(current, candidate);
+          } else {
+            anyLive = true;
+          }
         }
+        if (current.active) continue;
         // Every candidate ruled out means the press can never activate; the reason
         // is still "tolerance", the same abandonment the single-spec press reports.
         if (!anyLive && current.candidates.length > 0) cancel("tolerance");
@@ -301,31 +278,25 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     cancel("resize");
   };
 
-  const bind = (current: Press): void => {
-    const doc = current.document;
-    // Capture phase on the *document*: the activator is not under the pointer for
-    // the whole drag (the pointer leaves it, or the item is re-parented), and a
-    // descendant that stops propagation must not blind the sensor. Rejected
-    // alternative: listening on the node, which is what the per-component copies
-    // did and which loses every move outside the element's box.
-    doc.addEventListener("pointermove", onPointerMove, true);
-    doc.addEventListener("pointerup", onPointerUp, true);
-    doc.addEventListener("pointercancel", onPointerCancel, true);
-    doc.addEventListener("keydown", onKeyDown, true);
-    doc.addEventListener("contextmenu", onContextMenu, true);
-    doc.addEventListener("visibilitychange", onVisibilityChange);
-    current.window?.addEventListener("resize", onResize, { passive: true });
-  };
-
-  const unbind = (current: Press): void => {
-    const doc = current.document;
-    doc.removeEventListener("pointermove", onPointerMove, true);
-    doc.removeEventListener("pointerup", onPointerUp, true);
-    doc.removeEventListener("pointercancel", onPointerCancel, true);
-    doc.removeEventListener("keydown", onKeyDown, true);
-    doc.removeEventListener("contextmenu", onContextMenu, true);
-    doc.removeEventListener("visibilitychange", onVisibilityChange);
-    current.window?.removeEventListener("resize", onResize);
+  /**
+   * Capture phase on the *document*: the activator is not under the pointer for the whole
+   * drag (the pointer leaves it, or the item is re-parented), and a descendant that stops
+   * propagation must not blind the sensor. Rejected alternative: listening on the node,
+   * which loses every move outside the element's box. The capture flag is harmless on
+   * `visibilitychange` and the window's `resize`, so one table covers all of them.
+   */
+  const listen = (current: Press, on: boolean): void => {
+    const method = on ? "addEventListener" : "removeEventListener";
+    const listeners: readonly (readonly [string, (event: never) => void])[] = [
+      ["pointermove", onPointerMove],
+      ["pointerup", onPointerUp],
+      ["pointercancel", onPointerCancel],
+      ["keydown", onKeyDown],
+      ["contextmenu", onContextMenu],
+      ["visibilitychange", onVisibilityChange],
+    ];
+    for (const [type, listener] of listeners) current.document[method](type, listener as EventListener, true);
+    current.window?.[method]("resize", onResize, true);
   };
 
   /**
@@ -387,8 +358,6 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
       lastT: readTime(event, view),
       emitX: event.clientX,
       emitY: event.clientY,
-      vx: 0,
-      vy: 0,
       movedVx: 0,
       movedVy: 0,
       movedAt: 0,
@@ -396,10 +365,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
       candidates,
     };
     press = started;
-    bind(started);
-    const scheduleTimer = view?.setTimeout
-      ? (fn: () => void, ms: number): ReturnType<typeof setTimeout> | number => view.setTimeout(fn, ms)
-      : (fn: () => void, ms: number): ReturnType<typeof setTimeout> | number => setTimeout(fn, ms);
+    listen(started, true);
     for (const candidate of candidates) {
       if (candidate.delayMs === undefined) continue;
       // The ambient timer, resolved when the press starts rather than captured at
@@ -407,7 +373,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
       // still controls the delay. Each candidate keeps its own: the first delay
       // to elapse wins the press, exactly as the first sensor to satisfy its
       // constraint wins in dnd-kit.
-      candidate.timer = scheduleTimer(() => {
+      candidate.timer = (view ?? globalThis).setTimeout(() => {
         if (press !== started || candidate.dead) return;
         candidate.timer = undefined;
         activate(started);
@@ -463,27 +429,18 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     },
   };
 
-  /** Captures the pointer for the activator, when the platform can. */
-  function capture(current: Press): void {
-    // Capture at activation, never at the press: pointer capture retargets the
-    // subsequent click to the captured element, so a press that drifts off a
-    // button would still click it. The document listeners already cover the
-    // pre-activation window, so capture only has to survive the element moving
-    // once the drag has started.
+  /**
+   * Sets or releases pointer capture on the activator, when the platform can. Capture
+   * happens at activation, never at the press: pointer capture retargets the subsequent
+   * click to the captured element, so a press that drifts off a button would still click
+   * it. The document listeners already cover the pre-activation window.
+   */
+  function capture(current: Press, on = true): void {
     try {
-      current.attachment.activator.setPointerCapture?.(current.pointerId);
+      current.attachment.activator[on ? "setPointerCapture" : "releasePointerCapture"]?.(current.pointerId);
     } catch {
-      // jsdom has no capture, a detached node throws, and a browser may have
-      // dropped it already. Capture is an optimisation, not a requirement.
-    }
-  }
-
-  /** Releases the capture, if there is one to release. */
-  function releaseCapture(current: Press): void {
-    try {
-      current.attachment.activator.releasePointerCapture?.(current.pointerId);
-    } catch {
-      // Never captured, or the browser released it on pointerup. Both are fine.
+      // jsdom has no capture, a detached node throws, and a browser may have dropped
+      // or released it already. Capture is an optimisation, not a requirement.
     }
   }
 }
@@ -506,9 +463,7 @@ function samplesOf(event: PointerEvent): readonly PointerSample[] {
  */
 function readTime(sample: PointerSample, view?: Window | null): number {
   const stamp = sample.timeStamp;
-  if (Number.isFinite(stamp) && stamp > 0) return stamp;
-  const perf = view?.performance ?? globalThis.performance;
-  return perf !== undefined && typeof perf.now === "function" ? perf.now() : Date.now();
+  return stamp > 0 && stamp < Infinity ? stamp : (view?.performance ?? performance).now();
 }
 
 export type { PointerTracker, PointerTrackerOptions };

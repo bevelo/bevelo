@@ -4,7 +4,7 @@
 // @experimental — may change in any minor release.
 
 import { rowsOf } from "./rows";
-import type { DragState, DropTarget, Operation, Zone } from "./state";
+import type { DragState, Operation } from "./state";
 
 export interface MessageContext {
   readonly label: string;
@@ -66,80 +66,58 @@ export function announcement(
   if (next.phase === "dragging") {
     if (prev.phase !== "dragging") return messages.lift(contextOf(next, label));
     if (prev.target === next.target && prev.operation === next.operation) return undefined;
-    const context = contextOf(next, label);
-    return next.target === null ? messages.blocked(context) : messages.move(context);
+    return (next.target === null ? messages.blocked : messages.move)(contextOf(next, label));
   }
-  if (next.phase === "dropping" && prev.phase === "dragging") {
-    const context = contextOf(prev, label);
-    return next.result === null ? messages.cancel(context) : messages.drop(context);
-  }
-  return undefined;
+  if (next.phase !== "dropping" || prev.phase !== "dragging") return undefined;
+  return (next.result === null ? messages.cancel : messages.drop)(contextOf(prev, label));
 }
 
 function contextOf(state: Dragging, label: (key: string) => string): MessageContext {
   const { source, target, operation, layout } = state;
-  const base = {
+  const zoneId = target?.zoneId ?? source.zoneId;
+  const zone = layout.zones.find((z) => z.id === zoneId);
+  const tree = zone?.kind === "tree" ? zone : undefined;
+  const carried = new Set(target === null ? [] : source.carried);
+  const parentId = target?.kind === "gap" ? target.placement.parentId : null;
+  // With no target, the primary's position among its own siblings. A gap counts as one
+  // more sibling, at the row it opens before; an item is where it is.
+  let at = zone?.track.indexOf(target?.kind === "item" ? target.key : source.primary) ?? 0;
+  let depth = tree?.depthOf(target?.kind === "item" ? target.key : source.primary) ?? 0;
+  let extra = 0;
+  if (zone !== undefined && target?.kind === "gap") {
+    const rows = rowsOf(zone.track, carried);
+    at = target.index < rows.count ? rows.index(target.index) : zone.track.count;
+    depth = target.depth;
+    extra = 1;
+  }
+  let position = 1;
+  let total = 1;
+  if (tree !== undefined) {
+    ({ position, total } = tree.outline.siblings(tree, at, depth, carried));
+  } else if (zone !== undefined) {
+    const rows = rowsOf(zone.track, carried);
+    position = rows.rankOf(at) + 1;
+    total = rows.count;
+  }
+  return {
     label: label(source.primary),
     count: source.ids.length,
     operation,
-    parentLabel: null,
-    targetLabel: null,
-    depth: 0,
+    position,
+    total: total + extra,
+    parentLabel: tree !== undefined && parentId !== null ? label(parentId) : null,
+    targetLabel: target?.kind === "item" ? label(target.key) : null,
+    depth: target?.kind === "gap" ? target.depth : 0,
   };
-  const zone = target === null ? undefined : layout.zones.find((z) => z.id === target.zoneId);
-  if (target === null || zone === undefined) return { ...base, ...homePosition(state) };
-  if (target.kind === "item") return { ...base, targetLabel: label(target.key), ...siblingPosition(state, zone, target) };
-  const parentId = target.placement.parentId;
-  return {
-    ...base,
-    parentLabel: zone.kind === "tree" && parentId !== null ? label(parentId) : null,
-    depth: target.depth,
-    ...siblingPosition(state, zone, target),
-  };
-}
-
-/** The primary's position among its own siblings. */
-function homePosition(state: Dragging): { position: number; total: number } {
-  const zone = state.layout.zones.find((z) => z.id === state.source.zoneId);
-  if (zone === undefined) return { position: 1, total: 1 };
-  const index = zone.track.indexOf(state.source.primary);
-  return positionAmong(zone, index, zone.kind === "tree" ? zone.depthOf(state.source.primary) : 0, new Set());
-}
-
-/** Where the target sits among its siblings, with the carried rows removed. */
-function siblingPosition(state: Dragging, zone: Zone, target: DropTarget): { position: number; total: number } {
-  const carried = new Set(state.source.carried);
-  const rows = rowsOf(zone.track, carried);
-  if (target.kind === "item") return positionAmong(zone, target.index, depthIn(zone, target.key), carried);
-  const at = target.index < rows.count ? rows.index(target.index) : zone.track.count;
-  const { position, total } = positionAmong(zone, at, target.depth, carried);
-  return { position, total: total + 1 };
-}
-
-function depthIn(zone: Zone, key: string): number {
-  return zone.kind === "tree" ? zone.depthOf(key) : 0;
-}
-
-/** 1-based position of track index `at` among non-carried siblings at `depth`, and their count. */
-function positionAmong(
-  zone: Zone,
-  at: number,
-  depth: number,
-  carried: ReadonlySet<string>,
-): { position: number; total: number } {
-  if (zone.kind === "tree") return zone.outline.siblings(zone, at, depth, carried);
-  const rows = rowsOf(zone.track, carried);
-  return { position: rows.rankOf(at) + 1, total: rows.count };
 }
 
 /** role, tabindex, aria-roledescription, aria-describedby, and aria-pressed while lifted. */
 export function handleAttributes(state: DragState, key: string, instructionsId: string): Readonly<Record<string, string>> {
-  const lifted = state.phase === "dragging" && state.source.carried.includes(key);
   return {
     role: "button",
     tabindex: "0",
     "aria-roledescription": "draggable",
     "aria-describedby": instructionsId,
-    "aria-pressed": lifted ? "true" : "false",
+    "aria-pressed": String(state.phase === "dragging" && state.source.carried.includes(key)),
   };
 }

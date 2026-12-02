@@ -62,8 +62,10 @@ export { announcement, defaultMessages, handleAttributes, keyboardInstructions }
 
 // dnd.dom: the coordinator. Zones and items in; drags through the reducer; shifts, the
 // preview, autoscroll and announcements out.
-export type { Dnd, DndOptions, DndZone, Preview, PreviewStrategy, SettleContext, SettleStrategy, ZoneSpec } from "./live/index";
-export { clonePreview, createDnd, inPlacePreview, overlayPreview } from "./live/index";
+export type {
+  Dnd, DndOptions, DndZone, Preview, PreviewStrategy, SettleContext, SettleDrop, SettleRun, SettleStrategy, ZoneSpec,
+} from "./live/index";
+export { clonePreview, createDnd, expandAfter, flipSettle, inPlacePreview, overlayPreview } from "./live/index";
 
 export type {
   Edge,

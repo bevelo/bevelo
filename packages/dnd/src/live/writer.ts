@@ -8,6 +8,9 @@ import type { DragState } from "../pure/state";
 
 type Prop = "transform" | "visibility";
 
+/** The attributes the writer sets; `reset` removes them from every element it flagged. */
+const FLAGS = ["data-dragging", "data-drop-target", "data-drag-over", "data-drag-operation"] as const;
+
 /** A translate as a transform string. */
 export function translate(by: Point): string {
   return "translate3d(" + by.x + "px, " + by.y + "px, 0)";
@@ -33,7 +36,7 @@ export interface Writer {
 
 export function createWriter(): Writer {
   const originals = new Map<HTMLElement, Record<Prop, string>>();
-  const flagged = new Map<HTMLElement, string[]>();
+  const flagged = new Set<HTMLElement>();
 
   function put(el: HTMLElement, prop: Prop, value: string | null): void {
     let own = originals.get(el);
@@ -46,17 +49,13 @@ export function createWriter(): Writer {
     if (el.style[prop] !== next) el.style[prop] = next;
   }
 
-  function flag(el: HTMLElement, name: string, value: string | null): void {
+  function flag(el: HTMLElement, name: (typeof FLAGS)[number], value: string | null): void {
     if (value === null) {
-      if (!el.hasAttribute(name)) return;
       el.removeAttribute(name);
-      return;
+    } else if (el.getAttribute(name) !== value) {
+      el.setAttribute(name, value);
+      flagged.add(el);
     }
-    if (el.getAttribute(name) === value) return;
-    el.setAttribute(name, value);
-    const names = flagged.get(el) ?? [];
-    if (!names.includes(name)) names.push(name);
-    flagged.set(el, names);
   }
 
   return {
@@ -90,7 +89,7 @@ export function createWriter(): Writer {
         el.style.visibility = own.visibility;
       }
       originals.clear();
-      for (const [el, names] of flagged) for (const name of names) el.removeAttribute(name);
+      for (const el of flagged) for (const name of FLAGS) el.removeAttribute(name);
       flagged.clear();
     },
   };

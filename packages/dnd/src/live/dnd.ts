@@ -1,21 +1,22 @@
 // The coordinator: one store advanced by the pure reducer, zones and items registered by
-// the host, input fed in, and the frame flow that reads layout, dispatches, and writes
-// shifts, the preview and announcements. It also owns the drop and settle sequence.
+// the host, pointer and keyboard input fed in, and the frame flow that reads layout,
+// dispatches, and writes shifts, the preview and announcements. It also owns the drop:
+// it waits for the app's commit, then runs the settle strategy, if any.
 
-import { createStore, frameLoopOf, getTransformAgnosticClientRect, startAutoscroll } from "@bevelo/runtime";
-import type { ActivationOptions, FrameLoop, LayoutMove, Point, ReadableStore, Rect, Scroller } from "@bevelo/runtime";
+import { createPointerTracker, createStore, frameLoopOf, getTransformAgnosticClientRect, startAutoscroll } from "@bevelo/runtime";
+import type { ActivationOptions, FrameLoop, Point, PointerTracker, ReadableStore } from "@bevelo/runtime";
 import type { AutoscrollPolicy } from "@bevelo/runtime/geometry";
 import { announcement, defaultMessages } from "../pure/a11y";
 import type { DragMessages } from "../pure/a11y";
-import { dragReducer, idle, placeholderOf, shiftOf } from "../pure/state";
+import { dragReducer, idle, placeholderOf } from "../pure/state";
 import type { DragConfig, DragInput, DragLayout, DragState, DropResult, Modifiers, Operation } from "../pure/state";
-import { createInput, isLiftKey, keyboardIntent, modifiersOf } from "./input";
-import type { Input } from "./input";
+import { isLiftKey, keyboardIntent, modifiersOf } from "./input";
 import { INSTRUCTIONS_ID, joinLiveRegion } from "./live-region";
 import type { LiveRegion } from "./live-region";
 import { inPlacePreview } from "./preview";
 import type { Preview, PreviewStrategy } from "./preview";
-import { translate, createWriter } from "./writer";
+import type { SettleRun, SettleStrategy } from "./settle";
+import { createWriter } from "./writer";
 import { createRegistry, scrollersOf } from "./zones";
 import type { ZoneRecord, ZoneSpec } from "./zones";
 
@@ -27,19 +28,6 @@ export interface DndZone {
   update(spec: ZoneSpec): void;
   dispose(): void;
 }
-
-/** What a settle strategy animates after a drop. */
-export interface SettleContext {
-  /** Carried, shifted and preview elements: the painted rect before the drop, the layout rect after. */
-  readonly moves: readonly LayoutMove[];
-  readonly reducedMotion: boolean;
-  readonly frame: FrameLoop;
-  /** Aborted when a new drag starts. */
-  readonly signal: AbortSignal;
-}
-
-/** Animates `moves` to rest. The engine has already written each inverse; resolve when done. */
-export type SettleStrategy = (ctx: SettleContext) => Promise<void>;
 
 /** Options for {@link createDnd}. Pass the latest through `update` on every render. */
 export interface DndOptions<Op extends Operation> extends DragConfig<Op> {
@@ -53,7 +41,7 @@ export interface DndOptions<Op extends Operation> extends DragConfig<Op> {
   readonly messages?: DragMessages | false;
   /** What follows the pointer: `clonePreview`, `overlayPreview` or the default `inPlacePreview`. */
   readonly preview?: PreviewStrategy;
-  /** Animates the drop. Default: snap. */
+  /** Animates the drop, such as `flipSettle(animate)`. Default: snap. */
   readonly settle?: SettleStrategy;
   /** How long to wait for the app's commit after `onDrop`, in ms. Default 250. */
   readonly commitTimeoutMs?: number;
@@ -83,9 +71,14 @@ export interface Dnd<Op extends Operation = Operation> {
   dispose(): void;
 }
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
 type Dragging<Op extends Operation> = Extract<DragState<Op>, { readonly phase: "dragging" }>;
+
+/** After the drop: waiting for the app's commit, committed, measured, settling. */
+const WAITING = 0;
+const COMMITTED = 1;
+const MEASURED = 2;
+const SETTLING = 3;
+type Stage = typeof WAITING | typeof COMMITTED | typeof MEASURED | typeof SETTLING;
 
 /** One drag, from lift until settled. */
 interface Session {
@@ -93,27 +86,33 @@ interface Session {
   readonly primary: string;
   /** Teardown run when the drag ends: jobs, listeners, retains, deferred detaches. */
   readonly stops: (() => void)[];
-  base: Rect | Point;
+  base: Point;
   pointer: Point | null;
   layout: DragLayout | null;
   full: boolean;
   reveal: boolean;
-  scroll: { readonly scroller: Scroller; readonly by: Point } | null;
+  /** A keyboard step's scroll, read in the read pass and run in the write pass. */
+  scroll: (() => void) | null;
   message: string | null;
-  // Drop sequence.
   dropped: boolean;
-  from: Map<string, Rect>;
-  previewFrom: Rect | null;
-  copy: boolean;
-  snapshot: Map<ZoneRecord, readonly string[] | number>;
+  stage: Stage;
+  /** What each zone's commit signal was at the drop: its items, or its source's track version. */
+  snapshot: (readonly [ZoneRecord, unknown])[];
   timer: ReturnType<typeof setTimeout> | undefined;
-  committed: boolean;
-  moves: LayoutMove[] | null;
-  abort: AbortController | null;
+  settle: SettleRun | undefined;
+  abort: AbortController | undefined;
 }
 
-function sameItems(a: readonly string[], b: readonly string[]): boolean {
-  return a === b || (a.length === b.length && a.every((key, i) => key === b[i]));
+const sameItems = (a: readonly string[], b: readonly string[]): boolean =>
+  a === b || (a.length === b.length && a.every((key, i) => key === b[i]));
+
+/** A zone's commit signal: a virtual zone's track version, a measured zone's items. */
+const commitSignal = (record: ZoneRecord): unknown => record.spec.source?.track().version ?? record.spec.items;
+
+/** Adds a listener and returns its removal. */
+function listen<E extends Event>(target: EventTarget, type: string, listener: (event: E) => void, capture = false): () => void {
+  target.addEventListener(type, listener as EventListener, capture);
+  return () => target.removeEventListener(type, listener as EventListener, capture);
 }
 
 /**
@@ -127,33 +126,19 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
   const doc = options.document ?? (typeof document === "undefined" ? undefined : document);
   const frame = options.frame ?? frameLoopOf(doc);
   const view = doc?.defaultView ?? globalThis;
-  const config: DragConfig<Op> = {
-    get operations() {
-      return opts.operations;
-    },
-    get policy() {
-      return opts.policy;
-    },
-    get hysteresis() {
-      return opts.hysteresis;
-    },
-    get rtl() {
-      return opts.rtl;
-    },
-  } as DragConfig<Op>;
-  const store = createStore<DragState<Op>, DragInput>(dragReducer(config), idle);
+  const store = createStore<DragState<Op>, DragInput>((state, input) => dragReducer(opts)(state, input), idle);
   const registry = createRegistry();
   const writer = createWriter();
   const handles = new Map<string, HTMLElement>();
+  /** The key each bound element starts drags of. */
+  const bound = new Map<EventTarget, string>();
   let overlayEl: HTMLElement | null = null;
-  let input: Input | null = null;
+  let tracker: PointerTracker | null = null;
   let region: LiveRegion | null = null;
   let session: Session | null = null;
-  let pressed: Modifiers = { alt: false, shift: false, ctrl: false, meta: false };
-  let pressedKey: string | null = null;
+  let pressed: { readonly key: string; readonly modifiers: Modifiers } | null = null;
   let previous: DragState<Op> = idle;
-  let expandTimer: ReturnType<typeof setTimeout> | undefined;
-  let expandKey: string | null = null;
+  let hovered: { readonly key: string | null; readonly expand: ((key: string | null) => void) | undefined } = { key: null, expand: undefined };
   let disposed = false;
 
   const dispatch = (event: DragInput): void => store.dispatch(event);
@@ -171,6 +156,7 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     const s = session;
     if (s === null) return;
     const before = previous;
+    previous = next;
     s.full ||=
       before.phase !== next.phase ||
       (before.phase === "dragging" &&
@@ -178,58 +164,69 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
         (before.target !== next.target || before.operation !== next.operation || before.layout !== next.layout));
     frame.request();
     const messages = opts.messages ?? defaultMessages;
-    if (messages !== false) {
-      const text = announcement(before, next, messages, opts.label ?? ((key) => key));
-      if (text !== undefined) s.message = text;
+    if (messages !== false) s.message = announcement(before, next, messages, opts.label ?? String) ?? s.message;
+    if (before.phase === "dragging" && next.phase === "dropping" && !s.dropped) {
+      s.dropped = true;
+      commit();
     }
-    if (before.phase === "dragging" && next.phase === "dropping" && !s.dropped) settle(new Map(), null);
-    previous = next;
-    expandOn(next);
+    hover(next.phase === "dragging" ? next : null);
   });
 
-  function expandOn(state: DragState<Op>): void {
-    const key = state.phase === "dragging" ? (state.hit?.item?.key ?? null) : null;
-    if (key === expandKey) return;
-    view.clearTimeout(expandTimer);
-    expandKey = key;
-    const expand = state.phase === "dragging" ? recordOf(state.hit?.zoneId)?.spec.tree?.expand : undefined;
-    if (key === null || expand === undefined) return;
-    expandTimer = view.setTimeout(() => expand.onExpand(key), expand.afterMs);
-  }
-
-  function ensureInput(el: HTMLElement): Input {
-    region ??= joinLiveRegion(el.ownerDocument);
-    input ??= createInput(el.ownerDocument, {
-      activation(key, handle, event) {
-        if (store.get().phase === "dragging" || !canLift(key, handle)) return null;
-        pressed = modifiersOf(event);
-        pressedKey = key;
-        const activation = opts.activation;
-        return typeof activation === "function" ? activation(event) : activation;
-      },
-      activate: (at) => {
-        if (pressedKey !== null) lift(pressedKey, at, pressed);
-      },
-      move(at) {
-        if (session === null) return;
-        session.pointer = at;
-        frame.request();
-      },
-      release: () => drop(),
-      cancel: () => cancelDrag(),
-      keydown(key, handle, event) {
-        if (store.get().phase === "dragging" || !isLiftKey(event.key) || !canLift(key, handle)) return;
-        event.preventDefault();
-        lift(key, null, modifiersOf(event));
-      },
-    });
-    return input;
+  /** Tells a tree zone's `expand` which row the preview rests on, and the previous zone that it left. */
+  function hover(state: Dragging<Op> | null): void {
+    const key = state?.hit?.item?.key ?? null;
+    if (key === hovered.key) return;
+    hovered.expand?.(null);
+    hovered = { key, expand: recordOf(state?.hit?.zoneId)?.spec.tree?.expand };
+    if (key !== null) hovered.expand?.(key);
   }
 
   function canLift(key: string, el: HTMLElement): boolean {
     const item = registry.items.get(key);
     const handle = handles.get(key);
-    return item !== undefined && !item.disabled && (handle === undefined || handle === el);
+    return dragging() === null && item !== undefined && !item.disabled && (handle === undefined || handle === el);
+  }
+
+  /** Makes `el` start drags of `key` by pointer and keyboard. Returns the detach. */
+  function bind(el: HTMLElement, key: string): () => void {
+    region ??= joinLiveRegion(el.ownerDocument);
+    // One pointer tracker for every handle. It calls the activation resolver from the
+    // pressed handle's own listener, so `currentTarget` names the handle and its key.
+    tracker ??= createPointerTracker({
+      document: el.ownerDocument,
+      activation(event) {
+        const handle = event.currentTarget as HTMLElement;
+        const key = bound.get(handle);
+        if (key === undefined || !canLift(key, handle)) return null;
+        pressed = { key, modifiers: modifiersOf(event) };
+        const { activation } = opts;
+        return typeof activation === "function" ? activation(event) : activation;
+      },
+      onSignal(signal) {
+        const at = { x: signal.x, y: signal.y };
+        if (signal.phase === "activate") {
+          if (pressed !== null) lift(pressed.key, at, pressed.modifiers);
+        } else if (signal.phase === "move") {
+          if (session === null) return;
+          session.pointer = at;
+          frame.request();
+        } else if (signal.phase !== "press") {
+          end(signal.phase === "release" ? "drop" : "cancel");
+        }
+      },
+    });
+    bound.set(el, key);
+    const offKey = listen<KeyboardEvent>(el, "keydown", (event) => {
+      if (!isLiftKey(event.key) || !canLift(key, el)) return;
+      event.preventDefault();
+      lift(key, null, modifiersOf(event));
+    });
+    const detach = tracker.attach(el);
+    return () => {
+      if (bound.get(el) === key) bound.delete(el);
+      offKey();
+      detach();
+    };
   }
 
   /** Starts a drag of `key`: at a pointer position, or from the keyboard when `at` is null. */
@@ -244,8 +241,6 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     }
     const layout = registry.layout(null);
     const rect = getTransformAgnosticClientRect(item.el);
-    const pointer = at ?? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    const ids = opts.selection === undefined ? [key] : [...opts.selection()];
     const preview = (opts.preview ?? inPlacePreview)(item.el, overlayEl, rect);
     const s: Session = {
       preview,
@@ -259,34 +254,38 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
       scroll: null,
       message: null,
       dropped: false,
-      from: new Map(),
-      previewFrom: null,
-      copy: false,
-      snapshot: new Map(),
+      stage: WAITING,
+      snapshot: [],
       timer: undefined,
-      committed: false,
-      moves: null,
-      abort: null,
+      settle: undefined,
+      abort: undefined,
     };
     session = s;
-    dispatch({ type: "start", ids, primary: key, input: at === null ? "keyboard" : "pointer", pointer, layout, modifiers });
+    dispatch({
+      type: "start",
+      ids: opts.selection === undefined ? [key] : [...opts.selection()],
+      primary: key,
+      input: at === null ? "keyboard" : "pointer",
+      pointer: at ?? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 },
+      layout,
+      modifiers,
+    });
     const state = dragging();
-    if (state === null) {
-      finish();
-      return;
+    if (state === null) return finish();
+    for (const { spec } of registry.zones) {
+      const track = spec.source?.track();
+      const keys = track === undefined ? [] : state.source.carried.filter((carried) => track.indexOf(carried) >= 0);
+      if (keys.length > 0) s.stops.push(spec.source!.retain(keys));
     }
-    for (const record of registry.zones) {
-      const { source } = record.spec;
-      if (source === undefined) continue;
-      const track = source.track();
-      const keys = state.source.carried.filter((carried) => track.indexOf(carried) >= 0);
-      if (keys.length > 0) s.stops.push(source.retain(keys));
-    }
+    const target = item.el.ownerDocument;
     s.stops.push(
       frame.job({ kind: "read", beat: "input", name: "dnd-read", run: read }),
       frame.job({ kind: "compute", beat: "intent", name: "dnd-intent", run: compute }),
       frame.job({ kind: "write", beat: "write", name: "dnd-write", run: write }),
       frame.keepAlive(),
+      listen(target, "keydown", keyboard, true),
+      listen(target, "keyup", keyboard, true),
+      listen(target.defaultView ?? view, "blur", () => end("cancel")),
     );
     if (opts.autoscroll !== false && at !== null) {
       s.stops.push(
@@ -302,17 +301,6 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
         }),
       );
     }
-    const target = item.el.ownerDocument;
-    const onKey = (event: KeyboardEvent): void => keyboard(event);
-    const onBlur = (): void => cancelDrag();
-    target.addEventListener("keydown", onKey, true);
-    target.addEventListener("keyup", onKey, true);
-    target.defaultView?.addEventListener("blur", onBlur);
-    s.stops.push(() => {
-      target.removeEventListener("keydown", onKey, true);
-      target.removeEventListener("keyup", onKey, true);
-      target.defaultView?.removeEventListener("blur", onBlur);
-    });
     frame.request();
   }
 
@@ -326,15 +314,12 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     if (intent === null) return;
     event.preventDefault();
     event.stopPropagation();
-    if (intent.type === "drop") drop();
-    else if (intent.type === "cancel") cancelDrag();
-    else if (intent.type === "step") {
-      dispatch({ type: "step", direction: intent.direction });
-      if (session !== null) session.reveal = true;
-    }
+    if (intent.type !== "step") return end(intent.type);
+    dispatch({ type: "step", direction: intent.direction });
+    if (session !== null) session.reveal = true;
   }
 
-  /** Read pass: zone geometry, the preview base, a reveal's scroll, and post-commit rects. */
+  /** Read pass: zone geometry, the preview base, a reveal's scroll; after a drop, the commit and the settle's reads. */
   function read(): void {
     const s = session;
     if (s === null) return;
@@ -346,22 +331,15 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
       return;
     }
     for (const [record, before] of s.snapshot) {
-      const { source } = record.spec;
-      if (source !== undefined && source.track().version !== before) commit();
+      const now = commitSignal(record);
+      if (now !== before && !(Array.isArray(now) && sameItems(now, before as string[]))) commit();
     }
-    if (!s.committed || s.moves !== null) return;
-    const moves: LayoutMove[] = [];
-    const add = (key: string, from: Rect | null | undefined): void => {
-      const el = registry.items.get(key)?.el;
-      if (from === null || from === undefined || el === undefined || !el.isConnected) return;
-      moves.push({ el, from, to: getTransformAgnosticClientRect(el) });
-    };
-    for (const [key, from] of s.from) add(key, from);
-    if (!s.copy && state.phase === "dropping") for (const key of state.source.carried) add(key, s.previewFrom);
-    s.moves = moves;
+    if (s.stage !== COMMITTED) return;
+    s.stage = MEASURED;
+    s.settle?.read();
   }
 
-  /** Read pass part of a keyboard step: the scroll that brings the gap into view. */
+  /** Read pass part of a keyboard step in a measured zone: the scroll that brings the gap into view. */
   function reveal(s: Session, state: Dragging<Op>): void {
     const record = recordOf(state.hit?.zoneId);
     const zone = state.layout.zones.find((z) => z.id === state.hit?.zoneId);
@@ -376,7 +354,7 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     const low = y ? box.y : box.x;
     const high = low + (y ? box.height : box.width);
     const by = start < low ? start - low : end > high ? end - high : 0;
-    if (by !== 0) s.scroll = { scroller, by: y ? { x: 0, y: by } : { x: by, y: 0 } };
+    if (by !== 0) s.scroll = () => scroller.scrollBy(y ? { x: 0, y: by } : { x: by, y: 0 });
   }
 
   function compute(): void {
@@ -388,98 +366,77 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     s.pointer = null;
   }
 
-  /** Write pass: shifts and preview while dragging; the inverse and settle once measured after a drop. */
+  /** Write pass: shifts and preview while dragging; once measured after a drop, the reset and the settle. */
   function write(): void {
     const s = session;
     if (s === null) return;
     const state = store.get();
     if (state.phase === "dragging") {
-      const { pointer, source } = state;
+      const { pointer, source, hit } = state;
       const at = { x: pointer.x - source.grab.x - s.base.x, y: pointer.y - source.grab.y - s.base.y };
       writer.drag(state, registry.items, registry.zoneElements(), { el: s.preview.el, at }, s.full);
       s.full = false;
-      if (s.scroll !== null) s.scroll.scroller.scrollBy(s.scroll.by);
+      s.scroll?.();
       s.scroll = null;
-      if (s.reveal && state.input === "keyboard") {
-        const record = recordOf(state.hit?.zoneId);
-        const index = state.hit?.item?.index;
-        if (record?.spec.source !== undefined && index !== undefined) record.spec.source.reveal(index);
+      const virtual = recordOf(hit?.zoneId)?.spec.source;
+      if (s.reveal && state.input === "keyboard" && virtual !== undefined && hit?.item) {
+        virtual.reveal(hit.item.index);
         s.reveal = false;
       }
-    } else if (s.moves !== null && s.abort === null) {
+    } else if (s.stage === MEASURED) {
+      s.stage = SETTLING;
       writer.reset();
       if (s.preview.owned) s.preview.el.remove();
       else if (s.preview.el === overlayEl) writer.put(s.preview.el, "visibility", "hidden");
-      const strategy = opts.settle;
-      const moves = s.moves;
-      s.abort = new AbortController();
-      if (strategy === undefined || moves.length === 0) {
-        finish();
-      } else {
-        for (const move of moves) {
-          writer.put(move.el as HTMLElement, "transform", translate({ x: move.from.x - move.to.x, y: move.from.y - move.to.y }));
-        }
-        const signal = s.abort.signal;
-        strategy({ moves, reducedMotion: typeof view.matchMedia === "function" && view.matchMedia(REDUCED_MOTION).matches, frame, signal }).then(
-          () => signal.aborted || finish(),
-          () => signal.aborted || finish(),
-        );
-      }
+      const done = s.settle?.write();
+      const settled = (): void => {
+        if (session === s) finish();
+      };
+      if (done === undefined) finish();
+      else done.then(settled, settled);
     }
     if (s.message !== null) region?.say(s.message);
     s.message = null;
   }
 
-  /** Ends the drag: `drop` for a result, otherwise a cancel. Painted rects are read first. */
+  /** Ends the drag: `drop` for a result, otherwise a cancel. The settle strategy reads painted rects first. */
   function end(type: "drop" | "cancel"): void {
     const s = session;
-    const state = dragging();
-    if (s === null || state === null) return;
+    if (s === null || dragging() === null) return;
     if (s.pointer !== null && type === "drop") dispatch({ type: "move", pointer: s.pointer });
     s.pointer = null;
-    const from = new Map<string, Rect>();
-    for (const [key, { el }] of registry.items) {
-      const shift = shiftOf(store.get(), key);
-      if (shift.x !== 0 || shift.y !== 0) from.set(key, el.getBoundingClientRect());
-    }
-    const previewFrom = s.preview.el.getBoundingClientRect();
+    const state = dragging()!;
     s.dropped = true;
     dispatch({ type });
     const after = store.get();
     const result = after.phase === "dropping" ? after.result : null;
     if (state.input === "pointer") suppressClick(s.preview.el.ownerDocument);
-    if (result !== null) {
-      s.copy = result.operation === "copy";
-      for (const record of registry.zones) {
-        const { source, items } = record.spec;
-        s.snapshot.set(record, source === undefined ? items : source.track().version);
-      }
-      opts.onDrop(result);
+    if (opts.settle !== undefined) {
+      s.abort = new AbortController();
+      s.settle = opts.settle({
+        state,
+        result,
+        items: registry.items,
+        preview: s.preview.el,
+        transform: (el, value) => writer.put(el, "transform", value),
+        frame,
+        signal: s.abort.signal,
+      });
     }
-    settle(from, previewFrom, result !== null);
-  }
-
-  function settle(from: Map<string, Rect>, previewFrom: Rect | null, wait = false): void {
-    const s = session;
-    if (s === null) return;
-    s.dropped = true;
-    s.from = from;
-    s.previewFrom = previewFrom;
-    if (wait) s.timer = view.setTimeout(commit, opts.commitTimeoutMs ?? 250);
-    else commit();
+    if (result === null) return commit();
+    s.snapshot = [...registry.zones].map((record) => [record, commitSignal(record)] as const);
+    opts.onDrop(result);
+    s.timer = view.setTimeout(commit, opts.commitTimeoutMs ?? 250);
   }
 
   function commit(): void {
     const s = session;
-    if (s === null || s.committed) return;
+    if (s === null || s.stage !== WAITING) return;
     view.clearTimeout(s.timer);
-    s.committed = true;
-    s.snapshot.clear();
+    s.stage = COMMITTED;
+    s.snapshot = [];
     frame.request();
   }
-
-  const drop = (): void => end("drop");
-  const cancelDrag = (): void => end("cancel");
 
   /** Tears the drag down at once: restores styles, removes the clone, releases retains, settles. */
   function finish(): void {
@@ -488,13 +445,11 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     session = null;
     s.abort?.abort();
     view.clearTimeout(s.timer);
-    view.clearTimeout(expandTimer);
-    expandKey = null;
+    hover(null);
     for (const stop of s.stops.splice(0)) stop();
     writer.reset();
     if (s.preview.owned) s.preview.el.remove();
-    const state = store.get();
-    if (state.phase === "dragging") dispatch({ type: "cancel" });
+    if (dragging() !== null) dispatch({ type: "cancel" });
     dispatch({ type: "settled" });
     previous = store.get();
     const doc = s.preview.el.ownerDocument;
@@ -505,18 +460,22 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
 
   /** A pointer drag ends with a click on the element it started from; that click is not the host's. */
   function suppressClick(target: Document): void {
-    const stop = (event: Event): void => {
-      event.stopPropagation();
-      event.preventDefault();
-    };
-    target.addEventListener("click", stop, { capture: true, once: true });
-    view.setTimeout(() => target.removeEventListener("click", stop, true), 0);
+    const off = listen(
+      target,
+      "click",
+      (event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        off();
+      },
+      true,
+    );
+    view.setTimeout(off, 0);
   }
 
   /** Detaches now, or when the drag ends if `key` is being dragged (the tracker owns its press). */
   function deferWhileDragging(key: string, detach: () => void): void {
-    const s = session;
-    if (s !== null && s.primary === key) s.stops.push(detach);
+    if (session?.primary === key) session.stops.push(detach);
     else detach();
   }
 
@@ -531,7 +490,7 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     state: { get: store.get, subscribe: store.subscribe },
     instructionsId: INSTRUCTIONS_ID,
     zone(spec) {
-      const record: ZoneRecord = { spec, el: null, dirty: true, track: null, zone: null, scrollers: null, stopSize: null };
+      const record: ZoneRecord = { spec, el: null, dirty: true, track: null, zone: null, inputs: [], scrollers: null, stopSize: null };
       registry.zones.add(record);
       let detach: (() => void) | null = null;
       return {
@@ -548,10 +507,8 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
         },
         update(next) {
           const before = record.spec.items;
-          record.spec = next;
           if (before === undefined || next.items === undefined || !sameItems(before, next.items)) record.dirty = true;
-          const snapshot = session?.snapshot.get(record);
-          if (Array.isArray(snapshot) && next.items !== undefined && !sameItems(snapshot, next.items)) commit();
+          record.spec = next;
           touched();
         },
         dispose() {
@@ -564,7 +521,7 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     item(key, el, itemOptions) {
       const record = { el, disabled: itemOptions?.disabled === true };
       registry.items.set(key, record);
-      const unbind = ensureInput(el).bind(el, key);
+      const unbind = bind(el, key);
       touched();
       return () => {
         if (registry.items.get(key) === record) registry.items.delete(key);
@@ -574,7 +531,7 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     },
     handle(key, el) {
       handles.set(key, el);
-      const unbind = ensureInput(el).bind(el, key);
+      const unbind = bind(el, key);
       return () => {
         if (handles.get(key) === el) handles.delete(key);
         deferWhileDragging(key, unbind);
@@ -589,12 +546,12 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
     update(next) {
       opts = next;
     },
-    cancel: cancelDrag,
+    cancel: () => end("cancel"),
     dispose() {
       if (disposed) return;
       disposed = true;
       finish();
-      input?.dispose();
+      tracker?.dispose();
       region?.release();
       registry.zones.clear();
       registry.items.clear();

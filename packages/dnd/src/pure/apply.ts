@@ -19,18 +19,16 @@ export function applyListDrop<T, R extends DropResult>(
 ): T[] {
   const { key } = options;
   switch (result.operation) {
-    case "move": {
-      const moving = new Set(result.ids);
-      const byKey = new Map(items.map((item) => [key(item), item]));
-      const carried = result.ids.flatMap((id) => (byKey.has(id) ? [byKey.get(id) as T] : []));
-      const rest = items.filter((item) => !moving.has(key(item)));
-      return insertBefore(rest, carried, result.to.before, key);
-    }
+    case "move":
     case "copy": {
       const byKey = new Map(items.map((item) => [key(item), item]));
-      const copy = (options as { readonly copy: (item: T) => T }).copy;
-      const copies = result.ids.flatMap((id) => (byKey.has(id) ? [copy(byKey.get(id) as T)] : []));
-      return insertBefore(items, copies, result.to.before, key);
+      const found = result.ids.flatMap((id) => (byKey.has(id) ? [byKey.get(id) as T] : []));
+      const { before } = result.to;
+      if (result.operation === "copy") {
+        return insertBefore(items, found.map((options as { readonly copy: (item: T) => T }).copy), before, key);
+      }
+      const moving = new Set(result.ids);
+      return insertBefore(items.filter((item) => !moving.has(key(item))), found, before, key);
     }
     case "swap":
       return swapKeys(items, result.ids[0], result.with, key);

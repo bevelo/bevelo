@@ -30,161 +30,102 @@ const NOOP = (): void => { };
 /** Measured once per element until invalidated; the two boxes are different measurements. */
 const LAYOUT_OPTIONS: MeasureOptions = { ignoreTransform: true };
 
-const TRANSFORM_MATRIX_2D = /^matrix\(([^)]*)\)$/;
-const TRANSFORM_MATRIX_3D = /^matrix3d\(([^)]*)\)$/;
+const TRANSFORM_MATRIX = /^matrix(3d)?\(([^)]*)\)$/;
 
-/** The components of a 3d transform that must be 0 for the matrix to be a 2d one. */
-const FLAT_3D_COMPONENTS: readonly number[] = [1, 2, 3, 4, 6, 7, 8, 9, 11, 14];
+/** Where a, b, c, d, e, f sit in a serialised `matrix()` and in a `matrix3d()`. */
+const MATRIX_2D_SLOTS: readonly number[] = [0, 1, 2, 3, 4, 5];
+const MATRIX_3D_SLOTS: readonly number[] = [0, 1, 4, 5, 12, 13];
 
-/** The 2d affine matrix a computed transform string was parsed from. */
-interface Matrix2d {
+/** The components of a 3d transform that must be 0, then 1, for the matrix to be a 2d one. */
+const FLAT_3D_ZEROS: readonly number[] = [2, 3, 6, 7, 8, 9, 11, 14];
+const FLAT_3D_ONES: readonly number[] = [10, 15];
+
+/** The scale and translate of a transform that only scales and translates. */
+interface ScaleTranslate {
   readonly a: number;
-  readonly b: number;
-  readonly c: number;
   readonly d: number;
   readonly e: number;
   readonly f: number;
 }
 
+/**
+ * The element's computed style, read from the element's own view rather than the global
+ * one: an element can belong to another document (an iframe, a parsed fragment) and must
+ * be measured by that document's styles.
+ */
 function computedStyleOf(element: Element): CSSStyleDeclaration | null {
-  const view = element.ownerDocument.defaultView;
-  if (view) {
-    return view.getComputedStyle(element);
-  }
-  if (typeof globalThis.getComputedStyle === "function") {
-    return globalThis.getComputedStyle(element);
-  }
-  return null;
+  return (element.ownerDocument.defaultView ?? globalThis).getComputedStyle?.(element) ?? null;
 }
 
 /**
- * The element's computed transform, or `none`. Read from the element's own view
- * rather than the global one: an element can belong to another document (an iframe, a
- * parsed fragment) and must be measured by that document's styles.
+ * The element's computed transform, or `none`. A DOM double (a test stub, a very old
+ * engine) may not carry the property at all; treating that as no transform keeps a
+ * measurement from failing for a reason that has nothing to do with the element. jsdom's
+ * CSSOM does not resolve the initial value, so a real "no transform" can arrive as an
+ * empty string rather than "none"; both mean identity.
  */
-function computedTransform(element: Element, style: CSSStyleDeclaration | null = computedStyleOf(element)): string {
-  const transform: unknown = style === null ? undefined : style.transform;
-  // A DOM double (a test stub, a very old engine) may not carry the property at all;
-  // treating that as no transform keeps a measurement from failing for a reason that
-  // has nothing to do with the element.
-  return typeof transform === "string" ? transform : "none";
-}
-
-function matrixValues(source: string): number[] {
-  return source.split(",").map((part) => Number.parseFloat(part));
-}
-
-/** One matrix component, or null when it is missing or not a finite number. */
-function component(values: readonly number[], index: number): number | null {
-  const value = values[index];
-  if (value === undefined || !Number.isFinite(value)) return null;
-  return value;
-}
-
-function readMatrix2d(values: readonly number[]): Matrix2d | null {
-  if (values.length !== 6) return null;
-  const a = component(values, 0);
-  const b = component(values, 1);
-  const c = component(values, 2);
-  const d = component(values, 3);
-  const e = component(values, 4);
-  const f = component(values, 5);
-  if (a === null || b === null || c === null || d === null || e === null || f === null) return null;
-  return { a, b, c, d, e, f };
+function computedTransform(style: CSSStyleDeclaration | null): string {
+  const transform: unknown = style?.transform;
+  return typeof transform === "string" && transform.trim() !== "" ? transform.trim() : "none";
 }
 
 /**
- * A 3d matrix is read only when it collapses to a 2d scale and translate, because that
- * is the one shape the 2d formula can invert. Rejected alternative: treat every
- * matrix3d as unreadable -- `transform: translateZ(0)` serialises to one, it is the
- * common compositing hint, and a style hack three lines away must not change how an
- * element measures.
+ * The scale and translate a computed transform string holds, or null when the layout box
+ * cannot be recovered from the painted one.
+ *
+ * translate(), scale() and rotate() all serialise to a matrix, so anything else is a form
+ * this module does not know how to invert. A 3d matrix is read only when it collapses to a
+ * 2d one, because `transform: translateZ(0)` serialises to one and is the common
+ * compositing hint. Dropped: a rotation or a skew (the axes are mixed, so there is nothing
+ * exact to divide by), a zero scale (dividing by it reports an infinite box) and a
+ * negative one (a mirrored box maps its painted left edge to its layout right edge, so the
+ * origin-relative inversion would need the other corner — better to report unmeasurable
+ * than a plausible wrong box).
  */
-function readMatrix3d(values: readonly number[]): Matrix2d | null {
-  if (values.length !== 16) return null;
-  for (const index of FLAT_3D_COMPONENTS) {
-    // null !== 0, so a missing component fails the flatness test as well.
-    if (component(values, index) !== 0) return null;
-  }
-  if (component(values, 10) !== 1 || component(values, 15) !== 1) return null;
-  const a = component(values, 0);
-  const d = component(values, 5);
-  const e = component(values, 12);
-  const f = component(values, 13);
-  if (a === null || d === null || e === null || f === null) return null;
-  return { a, b: 0, c: 0, d, e, f };
+function invertibleMatrix(transform: string): ScaleTranslate | null {
+  const match = TRANSFORM_MATRIX.exec(transform);
+  if (match === null) return null;
+  const values = (match[2] ?? "").split(",").map((part) => Number.parseFloat(part));
+  const flat3d = match[1] !== undefined;
+  if (values.length !== (flat3d ? 16 : 6)) return null;
+  if (flat3d && (FLAT_3D_ZEROS.some((i) => values[i] !== 0) || FLAT_3D_ONES.some((i) => values[i] !== 1))) return null;
+  const [a = NaN, b, c, d = NaN, e = NaN, f = NaN] = (flat3d ? MATRIX_3D_SLOTS : MATRIX_2D_SLOTS).map((i) => values[i]!);
+  if (b !== 0 || c !== 0 || !(a > 0 && d > 0) || !Number.isFinite(a + d + e + f)) return null;
+  return { a, d, e, f };
 }
 
 /**
- * Drops the matrices whose box cannot be recovered from the painted one: a rotation or
- * a skew (the axes are mixed, so there is nothing exact to divide by), a zero scale
- * (dividing by it reports an infinite box) and a negative one (a mirrored box maps its
- * painted left edge to its layout right edge, so the origin-relative inversion would
- * need the other corner — better to report unmeasurable than a plausible wrong box).
- */
-function invertible(matrix: Matrix2d | null): Matrix2d | null {
-  if (matrix === null) return null;
-  if (matrix.b !== 0 || matrix.c !== 0) return null;
-  if (matrix.a <= 0 || matrix.d <= 0) return null;
-  return matrix;
-}
-
-function invertibleMatrix(transform: string): Matrix2d | null {
-  const matrix2d = TRANSFORM_MATRIX_2D.exec(transform);
-  if (matrix2d) return invertible(readMatrix2d(matrixValues(matrix2d[1] ?? "")));
-  const matrix3d = TRANSFORM_MATRIX_3D.exec(transform);
-  if (matrix3d) return invertible(readMatrix3d(matrixValues(matrix3d[1] ?? "")));
-  // translate(), scale() and rotate() all serialise to a matrix, so anything else here
-  // is a serialised form this module does not know how to invert.
-  return null;
-}
-
-/**
- * The element's own transform-origin, as its two computed tokens.
+ * One keyword or length of a transform-origin, in pixels, against the layout size.
  *
  * A percentage origin resolves against the element's *layout* size, which is the size
- * being recovered — so the caller resolves it, after dividing the painted size by the
- * scale. The default when the value is missing ("50% 50%", the CSS initial value) is
- * returned rather than treated as top-left, because the top-left assumption is exactly
- * the bug this function exists to avoid.
+ * being recovered — so it is resolved after dividing the painted size by the scale. A
+ * missing token is the CSS initial value, the centre, not top-left: the top-left
+ * assumption is exactly the bug this exists to avoid.
  */
-function computedOrigin(element: Element, style: CSSStyleDeclaration | null = computedStyleOf(element)): readonly [string, string] {
-  const value: unknown = style === null ? undefined : style.transformOrigin;
-  if (typeof value !== "string" || value.trim() === "") return ["50%", "50%"];
-  const parts = value.trim().split(/\s+/);
-  return [parts[0] ?? "50%", parts[1] ?? "50%"];
-}
-
-/** One keyword or length of a transform-origin, in pixels, against the layout size. */
-function originPixels(token: string, layoutSize: number): number {
-  const text = token.trim().toLowerCase();
-  if (text === "left" || text === "top") return 0;
-  if (text === "center") return layoutSize / 2;
-  if (text === "right" || text === "bottom") return layoutSize;
-  if (text.endsWith("%")) return (Number.parseFloat(text) / 100) * layoutSize;
-  // px, and any other absolute unit the browser resolved into px.
+function originPixels(token: string | undefined, layoutSize: number): number {
+  const text = (token ?? "50%").toLowerCase();
+  const keyword = ["left", "top", "center", "right", "bottom"].indexOf(text);
+  if (keyword >= 0) return [0, 0, 0.5, 1, 1][keyword]! * layoutSize;
   const numeric = Number.parseFloat(text);
-  return Number.isFinite(numeric) ? numeric : layoutSize / 2;
+  // px, and any other absolute unit the browser resolved into px.
+  if (!Number.isFinite(numeric)) return layoutSize / 2;
+  return text.endsWith("%") ? (numeric / 100) * layoutSize : numeric;
 }
 
 /** The element's layout box, or null when its own transform cannot be undone. */
 function layoutBoxOf(element: Element, rect: Rect): Rect | null {
   const style = computedStyleOf(element);
-  const transform = computedTransform(element, style).trim();
-  // jsdom's CSSOM does not resolve the initial value, so a real "no transform" can arrive
-  // as an empty string rather than "none"; both mean identity.
-  if (transform === "" || transform === "none") return rect;
+  const transform = computedTransform(style);
+  if (transform === "none") return rect;
   const matrix = invertibleMatrix(transform);
   if (matrix === null) return null;
-  const scaleX = matrix.a;
-  const scaleY = matrix.d;
+  const { a: scaleX, d: scaleY } = matrix;
   // The scale is uniform along each axis, so the layout size is the painted size over it
   // and the origin resolves against that size exactly.
   const width = rect.width / scaleX;
   const height = rect.height / scaleY;
-  const [originX, originY] = computedOrigin(element, style);
-  const offsetX = originPixels(originX, width);
-  const offsetY = originPixels(originY, height);
+  const origin: unknown = style?.transformOrigin;
+  const [originX, originY] = typeof origin === "string" && origin.trim() !== "" ? origin.trim().split(/\s+/) : [];
 
   // A scale about origin o maps layout p to o + s * (p - o) + t, so the layout left edge
   // is painted - o * (1 - s) - t. With a top-left origin this reduces to the obvious
@@ -192,8 +133,8 @@ function layoutBoxOf(element: Element, rect: Rect): Rect | null {
   // form there is off by half the travel — the "element jumps when a scaled layout
   // animation starts" bug.
   return {
-    x: rect.x - offsetX * (1 - scaleX) - matrix.e,
-    y: rect.y - offsetY * (1 - scaleY) - matrix.f,
+    x: rect.x - originPixels(originX, width) * (1 - scaleX) - matrix.e,
+    y: rect.y - originPixels(originY, height) * (1 - scaleY) - matrix.f,
     width,
     height,
   };
@@ -209,10 +150,8 @@ interface Measurement {
 function measure(element: Element, layout: boolean): Measurement {
   const bounds = element.getBoundingClientRect();
   const painted: Rect = { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
-  if (!layout) return { rect: painted, layoutUnavailable: false };
-  const box = layoutBoxOf(element, painted);
-  if (box === null) return { rect: painted, layoutUnavailable: true };
-  return { rect: box, layoutUnavailable: false };
+  const box = layout ? layoutBoxOf(element, painted) : painted;
+  return { rect: box ?? painted, layoutUnavailable: box === null };
 }
 
 /**
@@ -235,9 +174,8 @@ export function getClientRect(element: Element, options?: MeasureOptions): Rect 
  * It reads the computed style, so call it from a `read` job, not between two writes.
  */
 export function canMeasureLayout(element: Element): boolean {
-  const transform = computedTransform(element).trim();
-  if (transform === "" || transform === "none") return true;
-  return invertibleMatrix(transform) !== null;
+  const transform = computedTransform(computedStyleOf(element));
+  return transform === "none" || invertibleMatrix(transform) !== null;
 }
 
 /** `getClientRect` with the element's own transform removed. The predicate the cache uses. */

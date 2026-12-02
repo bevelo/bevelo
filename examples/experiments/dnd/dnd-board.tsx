@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type JSX } from "react";
 import { applyBoardDrop } from "@bevelo/dnd/apply";
-import { createDnd } from "@bevelo/dnd/dom";
+import { clonePreview, createDnd } from "@bevelo/dnd/dom";
 import type { Dnd, DndOptions, DndZone } from "@bevelo/dnd/dom";
 import type { Experiment } from "../types";
 
@@ -21,6 +21,8 @@ function Board(): JSX.Element {
   const options: DndOptions<Op> = {
     operations: ["move", "copy"],
     label: (card) => card,
+    // Columns clip their overflow, so the item itself cannot follow the pointer out of one.
+    preview: clonePreview,
     onDrop: (result) =>
       setColumns((current) => applyBoardDrop(current, result, { key: (card) => card, copy: (card) => card + " copy" })),
   };
