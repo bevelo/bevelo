@@ -16,6 +16,11 @@ import AccordionControlled from "../../../examples/components/accordion/vue/cont
 import AccordionMultiple from "../../../examples/components/accordion/vue/multiple.vue";
 import AlertDialogDecision from "../../../examples/components/alert-dialog/vue/decision.vue";
 import AutocompleteBasic from "../../../examples/components/autocomplete/vue/basic.vue";
+import AutocompleteAsync from "../../../examples/components/autocomplete/vue/async.vue";
+import AutocompleteController from "../../../examples/components/autocomplete/vue/controller.vue";
+import AutocompleteGroups from "../../../examples/components/autocomplete/vue/groups.vue";
+import AutocompleteRecent from "../../../examples/components/autocomplete/vue/recent.vue";
+import AutocompleteForm from "../../../examples/components/autocomplete/vue/form.vue";
 import AvatarImage from "../../../examples/components/avatar/vue/image.vue";
 import AvatarSizes from "../../../examples/components/avatar/vue/sizes.vue";
 import AvatarBrokenSource from "../../../examples/components/avatar/vue/broken-source.vue";
@@ -132,6 +137,9 @@ import SelectDisabled from "../../../examples/components/select/vue/disabled.vue
 import SelectGroups from "../../../examples/components/select/vue/groups.vue";
 import SelectMultiple from "../../../examples/components/select/vue/multiple.vue";
 import SelectControlled from "../../../examples/components/select/vue/controlled.vue";
+import SelectAsyncSearch from "../../../examples/components/select/vue/async-search.vue";
+import SelectController from "../../../examples/components/select/vue/controller.vue";
+import SelectCustomRendering from "../../../examples/components/select/vue/custom-rendering.vue";
 import SeparatorHorizontal from "../../../examples/components/separator/vue/horizontal.vue";
 import SliderBasic from "../../../examples/components/slider/vue/basic.vue";
 import SliderDisabled from "../../../examples/components/slider/vue/disabled.vue";
@@ -211,6 +219,11 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["accordion/multiple", AccordionMultiple],
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
+  ["autocomplete/async", AutocompleteAsync],
+  ["autocomplete/controller", AutocompleteController],
+  ["autocomplete/groups", AutocompleteGroups],
+  ["autocomplete/recent", AutocompleteRecent],
+  ["autocomplete/form", AutocompleteForm],
   ["avatar/image", AvatarImage],
   ["avatar/sizes", AvatarSizes],
   ["avatar/broken-source", AvatarBrokenSource],
@@ -327,6 +340,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["select/groups", SelectGroups],
   ["select/multiple", SelectMultiple],
   ["select/controlled", SelectControlled],
+  ["select/async-search", SelectAsyncSearch],
+  ["select/controller", SelectController],
+  ["select/custom-rendering", SelectCustomRendering],
   ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
   ["slider/step", SliderStep],
@@ -405,7 +421,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(201);
   });
 
   for (const [name, Example] of EXAMPLES) {

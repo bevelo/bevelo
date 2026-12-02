@@ -6,19 +6,26 @@
 //
 // Internal: not exported from any public subpath.
 
-import { inject, provide } from "vue";
-import type { InjectionKey } from "vue";
+import { getCurrentInstance, inject, provide } from "vue";
+import type { ComponentInternalInstance, InjectionKey } from "vue";
 import { layerRoot } from "@bevelo/dom";
 
 const key: InjectionKey<HTMLElement | DocumentFragment | undefined> = Symbol("bevelo-portal-target");
 
+// `inject` reads the parent's provides only, so the component that provided a
+// container would not see it for its own portalled parts without this record.
+const own = new WeakMap<ComponentInternalInstance, HTMLElement | DocumentFragment>();
+
 /** The element portalled parts render into: the host's container, or the layer root. */
 export function usePortalTarget(): HTMLElement | DocumentFragment {
-  const given = inject(key, undefined);
-  return given ?? layerRoot();
+  const instance = getCurrentInstance();
+  const mine = instance === null ? undefined : own.get(instance);
+  return mine ?? inject(key, undefined) ?? layerRoot();
 }
 
-/** Every portalled part beneath renders into `container` instead of the layer root. */
+/** The component's own portalled parts and every one beneath render into `container` instead of the layer root. */
 export function providePortalTarget(container: HTMLElement | DocumentFragment | undefined): void {
+  const instance = getCurrentInstance();
+  if (instance !== null && container !== undefined) own.set(instance, container);
   provide(key, container);
 }
