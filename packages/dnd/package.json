@@ -10,6 +10,7 @@
     "./apply": "./src/pure/apply.ts",
     "./a11y": "./src/pure/a11y.ts",
     "./dom": "./src/live/index.ts",
+    "./flip": "./src/live/flip.ts",
     "./reorder": "./src/pure/reorder.ts",
     "./spatial": "./src/pure/spatial.ts",
     "./collision": "./src/pure/collision.ts",
@@ -25,6 +26,7 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@bevelo/motion": "workspace:*",
     "@bevelo/runtime": "workspace:*"
   },
   "sideEffects": false,
@@ -67,6 +69,10 @@
       "./dom": {
         "types": "./dist/live/index.d.ts",
         "import": "./dist/live/index.js"
+      },
+      "./flip": {
+        "types": "./dist/live/flip.d.ts",
+        "import": "./dist/live/flip.js"
       },
       "./reorder": {
         "types": "./dist/pure/reorder.d.ts",
