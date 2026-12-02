@@ -427,6 +427,12 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
         setOpen(false);
         return;
       }
+      // Closed content renders no items, so none are registered yet: open first.
+      if (e.key === "ArrowDown" && !isOpen && visibleItems.length === 0) {
+        e.preventDefault();
+        setOpen(true);
+        return;
+      }
       if (visibleItems.length === 0) return;
       const curIdx = visibleItems.findIndex((i) => i.value === activeValue);
       if (e.key === "ArrowDown") {
