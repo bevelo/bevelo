@@ -36,6 +36,28 @@ export { default as CheckboxGroup, type CheckboxGroupProps } from "./checkbox-gr
 export { default as Checkbox, type CheckboxProps } from "./checkbox.svelte";
 export { default as Collapsible, type CollapsibleProps } from "./collapsible.svelte";
 export { default as ColorPicker, type ColorPickerProps } from "./color-picker.svelte";
+export type { ColorPickerApi, ColorPickerPartProps } from "./color-picker-context.js";
+export { default as ColorPickerArea } from "./color-picker-area.svelte";
+export { default as ColorPickerAreaThumb } from "./color-picker-area-thumb.svelte";
+export { default as ColorPickerAreaCanvas } from "./color-picker-area-canvas.svelte";
+export {
+  default as ColorPickerSlider,
+  type ColorPickerSliderProps,
+} from "./color-picker-slider.svelte";
+export { default as ColorPickerSliderThumb } from "./color-picker-slider-thumb.svelte";
+export { default as ColorPickerAlphaThumb } from "./color-picker-alpha-thumb.svelte";
+export { default as ColorPickerEyeDropper } from "./color-picker-eye-dropper.svelte";
+export { default as ColorPickerInput } from "./color-picker-input.svelte";
+export { default as ColorPickerSwatch } from "./color-picker-swatch.svelte";
+export { default as ColorPickerSwatches } from "./color-picker-swatches.svelte";
+export {
+  default as ColorPickerSwatchItem,
+  type ColorPickerSwatchItemProps,
+} from "./color-picker-swatch-item.svelte";
+export {
+  default as ColorPickerChannelInput,
+  type ColorPickerChannelInputProps,
+} from "./color-picker-channel-input.svelte";
 export {
   default as Combobox,
   type ComboboxOptionState,

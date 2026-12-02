@@ -9,7 +9,10 @@
     extends PrimitiveProps<
       PrimitiveColorPickerOptions,
       {
-        /** Extra content at the end of the panel. */
+        /**
+         * Extra content at the end of the panel; with `parts`, the
+         * `ColorPicker*` part components that make up the picker.
+         */
         children?: Snippet | undefined;
       },
       HTMLDivElement
@@ -21,8 +24,15 @@
   // owns the color machine and the pad math (through `startPadSession`); the
   // anchored-panel binding owns positioning and dismissal; Svelte owns the
   // elements. A press on the trigger is not an outside press.
+  //
+  // With `parts` the picker is the composition root: the kit's group box,
+  // setting the instance in context for the part components its children place.
+  // The switch is a prop because `children` already means panel content in the
+  // whole form.
   import { colorPickerPrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { buildColorPickerApi, setColorPickerScope } from "./color-picker-context.js";
+  import type { ColorPickerApi } from "./color-picker-context.js";
 
   const NO_PRESETS: readonly string[] = [];
 
@@ -42,6 +52,14 @@
     };
   }, _uid);
 
+  let rootElement: HTMLElement | null = $state(null);
+  const pickerApi = buildColorPickerApi(handle.api, () => rootElement);
+
+  /** The picker's api: the primitive's, plus `setValue` and `focus`. */
+  export function api(): ColorPickerApi {
+    return pickerApi;
+  }
+
   const root = $derived(handle.part("root"));
   const row = $derived(handle.part("row"));
   const trigger = $derived(handle.part("trigger"));
@@ -57,14 +75,20 @@
   const panelContent = $derived(handle.part("panel-content"));
   const swatches = $derived(handle.part("swatches"));
 
-  const state = $derived(handle.state as { open?: boolean });
-  const open = $derived(state.open === true);
+  const rootState = $derived(handle.state as { open?: boolean });
+  const open = $derived(rootState.open === true);
   const valueState = $derived((valuePart?.state ?? {}) as { text?: string });
   const colors = $derived(split.options.presets ?? NO_PRESETS);
+  const composed = $derived(split.options.parts === true);
+  setColorPickerScope({ handle, presets: () => colors });
 </script>
 
-{#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+{#if root && composed}
+  <svelte:element this={root.tag} bind:this={rootElement} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+    {#if children}{@render children()}{/if}
+  </svelte:element>
+{:else if root}
+  <svelte:element this={root.tag} bind:this={rootElement} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
     {#if row}
       <svelte:element this={row.tag} {...partProps(row)}>
         {#if trigger}
