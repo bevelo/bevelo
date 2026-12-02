@@ -1,10 +1,6 @@
-// Scroll containers, element or window, behind one interface; the shared size
-// observer; and the one autoscroll loop. A Scroller is cached per target, so every
-// engine that scrolls the same container shares one native listener.
-//
-// Methods name the frame pass they belong to. A Scroller does not defer its own
-// reads or writes: the caller runs `offset()` in a read pass and `scrollBy()` in a
-// write pass, which is how the autoscroll loop below orders them.
+// Scroll containers behind one interface, the shared size observer, and the one
+// autoscroll loop. Scroller methods name the frame pass their caller runs them in;
+// a Scroller does not defer its own reads or writes.
 //
 // @experimental — may change in any minor release.
 
@@ -363,11 +359,9 @@ interface AutoscrollSample {
  * The one autoscroll loop: read pointer and frames, compute velocity, scrollBy in the write pass.
  * Holds frame.keepAlive() only while some velocity is non-zero.
  *
- * Read pass: `pointer()` and each scroller's viewport and remaining room. Compute pass: the
- * velocity per scroller, where on each axis only the nearest scroller (first in `scrollers()`)
- * with a non-zero velocity moves. Write pass: `scrollBy` with velocity times the frame interval,
- * carrying the sub-pixel remainder so slow speeds still move. While nothing scrolls the loop runs
- * only on frames something else requests, such as pointer moves. Returns the idempotent stop.
+ * On each axis only the nearest scroller (first in `scrollers()`) with a non-zero velocity
+ * moves, and the sub-pixel remainder carries so slow speeds still move. While nothing scrolls
+ * the loop samples only on frames something else requests. Returns the idempotent stop.
  */
 export function startAutoscroll(options: {
   frame: FrameLoop;
