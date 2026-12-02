@@ -14,9 +14,15 @@
 // A row press focuses the root: the kernel has no element, so the
 // one gesture that moves DOM focus is the adapter's.
 //
+// `item` renders a row's content from its state, `checkmark` the selected
+// mark, and `groupLabel` a visible heading inside each group (hidden from
+// assistive technology: the group is already named by its `aria-label`).
+// `readOnly` pins the selection, `onHighlight` reports the keyboard's row and
+// a `controller` receives the api with `focus`, `selectAll` and `clear`.
+//
 // @stable — follows semver.
 
-import { For, createEffect, onCleanup, splitProps } from "solid-js";
+import { For, Show, createEffect, onCleanup, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { listboxPrimitive } from "@bevelo/core";
 import type {
@@ -31,6 +37,8 @@ import type {
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 
 /** The root's part state, as a render function sees it. */
 export interface ListboxPartState {
@@ -48,7 +56,38 @@ export interface ListboxHandle {
   readonly element: HTMLDivElement;
 }
 
+/** The imperative surface a `controller` receives. */
+export type ListboxApi = PrimitiveListboxApi & {
+  focus(): void;
+  selectAll(): void;
+  clear(): void;
+};
+
+/** One row's state, as `item` receives it. */
+export interface ListboxOptionState {
+  readonly index: number;
+  readonly value: string;
+  readonly label: string;
+  readonly disabled: boolean;
+  readonly selected: boolean;
+  readonly active: boolean;
+}
+
 export interface ListboxProps {
+  /** Shows the selection but refuses every change. */
+  readOnly?: boolean | undefined;
+  /** The axis the rows are laid out on, written as `data-orientation`. */
+  orientation?: "horizontal" | "vertical" | undefined;
+  /** Reports the row the keyboard moves to. */
+  onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
+  /** Receives the api while the list is mounted. */
+  controller?: Controller<ListboxApi> | undefined;
+  /** Renders a row's content in place of its label. */
+  item?: ((option: ListboxOption, state: ListboxOptionState) => JSX.Element) | undefined;
+  /** The selected row's mark inside the indicator part. */
+  checkmark?: JSX.Element | undefined;
+  /** Renders a visible heading inside each group. */
+  groupLabel?: ((group: string, index: number) => JSX.Element) | undefined;
   value?: string | readonly string[] | undefined;
   defaultValue?: string | readonly string[] | undefined;
   multiple?: boolean | undefined;
@@ -91,11 +130,19 @@ const OWNED = [
   "id",
   "render",
   "ref",
+  "readOnly",
+  "orientation",
+  "onHighlight",
+  "controller",
+  "item",
+  "checkmark",
+  "groupLabel",
 ] as const;
 
 interface RowProps {
   readonly handle: Handle;
   readonly entry: IndexedOption;
+  readonly local: Pick<ListboxProps, "item" | "checkmark">;
 }
 
 /** One option row; a component so its parts follow the entry it was made for. */
@@ -111,10 +158,21 @@ function ListboxRow(props: RowProps): JSX.Element {
   const indicator = usePart(
     props.handle,
     "indicator",
-    () => ({ children: "\u2713" }),
+    () => ({ children: props.local.checkmark ?? "\u2713" }),
     undefined,
     { index: props.entry.index },
   );
+  const state = (): ListboxOptionState => {
+    const root = props.handle.state() as unknown as ListboxPartState;
+    return {
+      index: props.entry.index,
+      value: option().value,
+      label: option().label,
+      disabled: option().disabled === true,
+      selected: root.values.includes(option().value),
+      active: props.handle.api.activeValue() === option().value,
+    };
+  };
   return usePart(
     props.handle,
     "option",
@@ -122,7 +180,7 @@ function ListboxRow(props: RowProps): JSX.Element {
       children: (
         <>
           {icon}
-          {option().label}
+          {props.local.item === undefined ? option().label : props.local.item(option(), state())}
           {indicator}
         </>
       ),
@@ -136,6 +194,7 @@ interface SectionProps {
   readonly handle: Handle;
   readonly section: OptionSection;
   readonly index: number;
+  readonly local: Pick<ListboxProps, "item" | "checkmark" | "groupLabel">;
 }
 
 /** A group wrapper is a part too, so its role and label come from the primitive. */
@@ -145,9 +204,16 @@ function ListboxSection(props: SectionProps): JSX.Element {
     "group",
     () => ({
       children: (
-        <For each={props.section.options}>
-          {(entry) => <ListboxRow handle={props.handle} entry={entry} />}
-        </For>
+        <>
+          <Show when={props.local.groupLabel !== undefined && props.section.group !== undefined}>
+            <div data-part="label" data-scope="group" aria-hidden="true">
+              {props.local.groupLabel?.(props.section.group ?? "", props.index)}
+            </div>
+          </Show>
+          <For each={props.section.options}>
+            {(entry) => <ListboxRow handle={props.handle} entry={entry} local={props.local} />}
+          </For>
+        </>
       ),
     }),
     undefined,
@@ -160,15 +226,17 @@ export function Listbox(props: ListboxProps): JSX.Element {
 
   // A function, not an object: the adapter reads it inside its update effect, so
   // every option is tracked and a changed array reaches the primitive.
+  const pinned = () =>
+    local.readOnly === true ? (local.value ?? local.defaultValue ?? (local.multiple === true ? [] : "")) : local.value;
   const handle = usePrimitive(listboxPrimitive, () => ({
-    ...(local.value === undefined ? {} : { value: local.value }),
+    ...(pinned() === undefined ? {} : { value: pinned() }),
     ...(local.defaultValue === undefined ? {} : { defaultValue: local.defaultValue }),
     multiple: local.multiple === true,
     disabled: local.disabled === true,
     label: local.label ?? "",
     options: local.options ?? EMPTY_OPTIONS,
     indicator: local.indicator === true,
-    ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
+    ...(local.onChange === undefined || local.readOnly === true ? {} : { onChange: local.onChange }),
     ...(local.id === undefined ? {} : { id: local.id }),
   }));
 
@@ -181,6 +249,33 @@ export function Listbox(props: ListboxProps): JSX.Element {
     return api.sections() as readonly OptionSection[];
   };
   let root: HTMLDivElement | undefined;
+
+  // The keyboard's row changes on the live channel, which does not notify
+  // the render subscribers, so the report listens to both channels.
+  let highlighted = api.activeValue();
+  const reportHighlight = (): void => {
+    const next = api.activeValue();
+    if (next === highlighted) return;
+    highlighted = next;
+    local.onHighlight?.(next, { index: api.activeIndex() ?? -1 });
+  };
+  onCleanup(handle.instance.subscribe(reportHighlight));
+  onCleanup(handle.instance.subscribeLive(reportHighlight));
+
+  const selectable = (): string[] =>
+    api
+      .entries()
+      .filter((entry) => entry.option.disabled !== true)
+      .map((entry) => entry.option.value);
+  useControllerAttach(local.controller, {
+    ...api,
+    focus: () => root?.focus(),
+    selectAll: () => {
+      const all = selectable();
+      api.writeSelection(all, local.multiple === true ? all : (all[0] ?? ""));
+    },
+    clear: () => api.writeSelection([], local.multiple === true ? [] : ""),
+  });
 
   createEffect(() => {
     handle.revision();
@@ -203,10 +298,10 @@ export function Listbox(props: ListboxProps): JSX.Element {
       {(section, index) =>
         section.group === undefined ? (
           <For each={section.options}>
-            {(entry) => <ListboxRow handle={handle} entry={entry} />}
+            {(entry) => <ListboxRow handle={handle} entry={entry} local={local} />}
           </For>
         ) : (
-          <ListboxSection handle={handle} section={section} index={index()} />
+          <ListboxSection handle={handle} section={section} index={index()} local={local} />
         )
       }
     </For>
@@ -220,10 +315,18 @@ export function Listbox(props: ListboxProps): JSX.Element {
       ref: (node: HTMLDivElement | null) => {
         root = node ?? undefined;
       },
+      "data-orientation": local.orientation,
+      "aria-readonly": local.readOnly === true ? "true" : undefined,
+      "data-readonly": local.readOnly === true ? "" : undefined,
       children: renderChildren(),
     }),
     local.render,
   );
+}
+
+/** A controller for a `Listbox`: its api, once the list is mounted. */
+export function createListboxController(): Controller<ListboxApi> {
+  return createController<ListboxApi>();
 }
 
 export { ListboxIconPart, ListboxIndicatorPart } from "./listbox-parts";
