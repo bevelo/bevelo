@@ -21,6 +21,8 @@ export const UiSwitchElement = defineStrictElement(switchPrimitive, {
     labelledBy: "text",
     name: "text",
     value: "text",
+    // Not a primitive option: the form association reads it for `valueMissing`.
+    required: "boolean",
   },
   events: {
     onChange: "bevelo-change",

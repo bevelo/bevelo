@@ -134,7 +134,7 @@ export type {
   SortableStrictItemProps,
   SortableStrictRootProps,
 } from "./sortable-strict";
-export { Switch } from "./switch";
+export { Switch, createSwitchController } from "./switch";
 export type { SwitchProps } from "./switch";
 export { Table } from "./table";
 export type { TableProps } from "./table";

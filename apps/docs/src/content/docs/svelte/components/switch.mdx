@@ -54,6 +54,21 @@ With `name` set, the switch renders a hidden `input[type=checkbox]` so it takes 
 <ComponentExample name="switch/custom-mark"
   caption={"indicator replaces the thumb. Both faces live in the one slot — a sun for off, a moon for on — and each svg carries data-mark, which the stylesheet uses to paint the face of the current state, so the mark reads as two states while the track keeps its 40x24 size and travel. The mark is aria-hidden, and the label plus aria-checked still describe the switch."} />
 
+## Required and the Imperative API
+
+`required` marks the hidden form carrier required, so a named switch that is off blocks form submission.
+
+The component exports `api()`, which returns the primitive's api: `toggle()`, `checked()` and `setChecked(next)`. A call goes through the same rules as a click, so a disabled or read-only switch refuses it.
+
+```svelte
+<script>
+  let wifi;
+</script>
+
+<Switch bind:this={wifi} label="Wi-Fi" name="wifi" required />
+<button onclick={() => wifi.api().toggle()}>Toggle</button>
+```
+
 ## Keyboard
 
 <ComponentTable component="switch" />
