@@ -17,7 +17,12 @@ Field is layout and description around a control the host supplies: a caption, a
 </bevelo-field>
 ```
 
-In React there is also a composed form: `<Field>` accepts `FieldLabel`, `FieldDescription` and `FieldError` parts as real children — `<Field><FieldLabel>Email</FieldLabel><Input type="email" /><FieldDescription>…</FieldDescription></Field>` — and the presence of a part switches the field into composition mode.
+## Your own control
+
+The element wires the control you put inside it: the child marked `data-part="control"`, or else the first `input`, `select` or `textarea`. It writes the control's `id` (the caption's `for`), `aria-describedby` (the messages that exist), `aria-invalid`, `disabled` and `required`, and keeps them current. An attribute you set yourself is left alone. The element's `api` getter returns `controlId()`, `labelId()` and `describedBy()`.
+
+<ComponentExample name="field/input"
+  caption={"The slotted input is wired to the caption and the hint with no script."} />
 
 <ComponentExample name="field/basic"
   caption={"An explicit id makes the wiring plain: the caption's for and the control's id are the same, and aria-describedby names the hint the field rendered."} />

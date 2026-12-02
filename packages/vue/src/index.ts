@@ -49,8 +49,22 @@ export { Checkbox } from "./checkbox";
 export type { CheckboxProps } from "./checkbox";
 export { Collapsible } from "./collapsible";
 export type { CollapsibleProps } from "./collapsible";
-export { ColorPicker } from "./color-picker";
-export type { ColorPickerProps } from "./color-picker";
+export {
+  ColorPicker,
+  ColorPickerAlphaThumb,
+  ColorPickerArea,
+  ColorPickerAreaCanvas,
+  ColorPickerAreaThumb,
+  ColorPickerChannelInput,
+  ColorPickerEyeDropper,
+  ColorPickerInput,
+  ColorPickerSlider,
+  ColorPickerSliderThumb,
+  ColorPickerSwatch,
+  ColorPickerSwatchItem,
+  ColorPickerSwatches,
+} from "./color-picker";
+export type { ColorPickerApi, ColorPickerProps } from "./color-picker";
 export {
   Combobox,
   ComboboxChip,
@@ -157,8 +171,8 @@ export { Menu } from "./menu";
 export type { MenuProps } from "./menu";
 export { Menubar } from "./menubar";
 export type { MenubarProps } from "./menubar";
-export { Meter } from "./meter";
-export type { MeterProps } from "./meter";
+export { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from "./meter";
+export type { MeterPartState, MeterProps } from "./meter";
 export { NativeSelect } from "./native-select";
 export type { NativeSelectProps } from "./native-select";
 export { NavigationMenu } from "./navigation-menu";
@@ -174,8 +188,8 @@ export type { PasswordInputProps } from "./password-input";
 export { Preferences, usePreference } from "./preferences";
 export { Popover, createPopoverController } from "./popover";
 export type { PopoverProps } from "./popover";
-export { Progress } from "./progress";
-export type { ProgressProps } from "./progress";
+export { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "./progress";
+export type { ProgressPartState, ProgressProps } from "./progress";
 export { Radio } from "./radio";
 export type { RadioProps } from "./radio";
 export { Rating } from "./rating";

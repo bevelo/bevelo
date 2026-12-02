@@ -263,12 +263,16 @@ export {
   gaugeRegions,
   gaugeState,
   gaugePercent,
+  gaugeValueText,
   indeterminateValue,
 } from "./foundation/gauge";
 export type {
   GaugeOptions,
   GaugeRegions,
   GaugeState,
+  GaugeValueFormat,
+  GaugeValueLabelDetails,
+  GaugeValueTextOptions,
 } from "./foundation/gauge";
 export {
   formatBytes,

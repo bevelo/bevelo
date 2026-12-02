@@ -7,6 +7,7 @@ import { defineComponent, h, Fragment } from "vue";
 import { isDescriptionList } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { sidebarPrimitive } from "@bevelo/core/primitives/sidebar";
+import type { PrimitiveSidebarApi } from "@bevelo/core/primitives/sidebar";
 import { descriptionNodes } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
@@ -29,7 +30,7 @@ export const Sidebar = defineComponent({
     children: { type: Array, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, expose }) {
     const handle = usePrimitive(sidebarPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {
         defaultOpen: props.defaultOpen ?? true,
@@ -40,6 +41,9 @@ export const Sidebar = defineComponent({
       if (props.open !== undefined) options["open"] = props.open;
       return options;
     }));
+    // A template ref reaches `open()`, `close()`, `toggle()` and `isOpen()`, for
+    // a toggle that lives outside the shell.
+    expose({ api: handle.api as unknown as PrimitiveSidebarApi });
 
     return () => {
       void handle.revision.value;

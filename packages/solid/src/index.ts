@@ -20,7 +20,7 @@ export { createAutocompleteController } from "./autocomplete";
 export type { AutocompleteApi, AutocompleteItem, AutocompleteItemState, AutocompleteStatusState, MatchSegment } from "./autocomplete";
 export { createAsyncOptions } from "./async-options";
 export type { AsyncOptionsContext, AsyncOptionsLoad, AsyncOptionsOptions, AsyncOptionsResult, AsyncOptionsStatus } from "./async-options";
-export { Avatar } from "./avatar";
+export { Avatar, AvatarImage, AvatarFallback } from "./avatar";
 export type { AvatarProps } from "./avatar";
 export { Button } from "./button";
 export type { ButtonProps } from "./button";
@@ -34,8 +34,23 @@ export { Checkbox } from "./checkbox";
 export type { CheckboxProps } from "./checkbox";
 export { Collapsible } from "./collapsible";
 export type { CollapsibleProps } from "./collapsible";
-export { ColorPicker } from "./color-picker";
-export type { ColorPickerProps } from "./color-picker";
+export {
+  ColorPicker,
+  ColorPickerAlphaThumb,
+  ColorPickerArea,
+  ColorPickerAreaCanvas,
+  ColorPickerAreaThumb,
+  ColorPickerChannelInput,
+  ColorPickerEyeDropper,
+  ColorPickerInput,
+  ColorPickerSlider,
+  ColorPickerSliderThumb,
+  ColorPickerSwatch,
+  ColorPickerSwatchItem,
+  ColorPickerSwatches,
+  createColorPickerController,
+} from "./color-picker";
+export type { ColorPickerApi, ColorPickerProps } from "./color-picker";
 export {
   Combobox,
   createComboboxController,
@@ -109,7 +124,9 @@ export { Drawer, createDrawerController } from "./drawer";
 export type { DrawerProps } from "./drawer";
 export { Field } from "./field";
 export type { FieldProps } from "./field";
-export { FileInput } from "./file-input";
+export { FieldLabel, FieldDescription, FieldError, FieldControl, createFieldController } from "./field";
+export type { FieldPartProps, FieldControlProps } from "./field";
+export { FileInput, createFileInputController } from "./file-input";
 export type { FileInputProps } from "./file-input";
 export { HoverCard, createHoverCardController } from "./hover-card";
 export type { HoverCardProps } from "./hover-card";
@@ -127,8 +144,8 @@ export { Menu, createMenuController } from "./menu";
 export type { MenuProps } from "./menu";
 export { Menubar, createMenubarController } from "./menubar";
 export type { MenubarProps } from "./menubar";
-export { Meter } from "./meter";
-export type { MeterProps } from "./meter";
+export { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from "./meter";
+export type { MeterPartState, MeterProps } from "./meter";
 export { NavigationMenu, createNavigationMenuController } from "./navigation-menu";
 export type { NavigationMenuItemState, NavigationMenuProps } from "./navigation-menu";
 export { NumberInput } from "./number-input";
@@ -142,8 +159,8 @@ export type { PasswordInputProps } from "./password-input";
 export { Preferences, usePreference } from "./preferences";
 export { Popover, createPopoverController } from "./popover";
 export type { PopoverProps } from "./popover";
-export { Progress } from "./progress";
-export type { ProgressProps } from "./progress";
+export { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "./progress";
+export type { ProgressPartState, ProgressProps } from "./progress";
 export { Radio } from "./radio";
 export type { RadioProps } from "./radio";
 export { Rating } from "./rating";
@@ -384,7 +401,7 @@ export { Image } from "./image";
 export type { ImageProps } from "./image";
 export { InputGroup } from "./input-group";
 export type { InputGroupProps } from "./input-group";
-export { Item } from "./item";
+export { Item, createItemController } from "./item";
 export type { ItemProps } from "./item";
 export { Kbd } from "./kbd";
 export type { KbdProps } from "./kbd";
@@ -394,7 +411,7 @@ export { NativeSelect } from "./native-select";
 export type { NativeSelectProps } from "./native-select";
 export { Sheet, SheetDrawer, createSheetController } from "./sheet";
 export type { SheetProps } from "./sheet";
-export { Sidebar } from "./sidebar";
+export { Sidebar, createSidebarController } from "./sidebar";
 export type { SidebarProps } from "./sidebar";
 export { Skeleton } from "./skeleton";
 export type { SkeletonProps } from "./skeleton";

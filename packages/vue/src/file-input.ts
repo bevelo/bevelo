@@ -1,11 +1,15 @@
 // The Vue adapter for `FileInput`: the primitive owns
 // the file machine and the core bindings own the hidden input — its `files`
 // sync, the form reset and the picker's click. The wrapper composes the parts.
+// A template ref reaches the primitive's api (`open`, `add`, `remove`, `clear`,
+// ...) through `expose({ api })`; `FileInputRootPart` and its parts are the
+// composition surface for a host that places the pieces itself.
 //
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
 import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
+import type { PrimitiveFileInputApi } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 
@@ -37,11 +41,13 @@ export const FileInput = defineComponent({
     capture: { type: [String, Boolean], required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  setup(props, { attrs, expose }) {
     const handle = usePrimitive(fileInputPrimitive, schema.bind(props, () => ({
       value: props.value as File[] | undefined,
       defaultValue: props.defaultValue as File[] | undefined,
     })));
+    const api = handle.api as unknown as PrimitiveFileInputApi;
+    expose({ api });
     return () => {
       void handle.revision.value;
       const state = handle.state as unknown as { files?: readonly File[] };

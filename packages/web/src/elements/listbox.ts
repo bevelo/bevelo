@@ -23,6 +23,23 @@ export const UiListboxElement = defineStrictElement(listboxPrimitive, {
     onChange: "bevelo-change",
     onHighlight: "bevelo-highlight",
   },
+  extendApi: (base, host): ListboxElementApi => {
+    const api = base as PrimitiveListboxApi;
+    const multiple = (): boolean =>
+      (host as unknown as { instance: { options(): { multiple?: boolean } } }).instance.options().multiple === true;
+    return {
+      ...api,
+      focus: () => host.querySelector<HTMLElement>('[role="listbox"]')?.focus(),
+      selectAll: () => {
+        const all = api
+          .entries()
+          .filter((entry) => entry.option.disabled !== true)
+          .map((entry) => entry.option.value);
+        api.writeSelection(all, multiple() ? all : (all[0] ?? ""));
+      },
+      clear: () => api.writeSelection([], multiple() ? [] : ""),
+    };
+  },
   bind: (host, instance) => {
     const api = instance.api as PrimitiveListboxApi;
     const options = (): { readOnly?: boolean; onHighlight?: (value: string | undefined, details: { index: number }) => void } =>
@@ -90,28 +107,6 @@ export type ListboxElementApi = PrimitiveListboxApi & { focus(): void; selectAll
 
 /** `bevelo-highlight` detail: the highlighted value and its position. */
 export type ListboxHighlightDetail = [value: string | undefined, details: { readonly index: number }];
-
-Object.defineProperty(UiListboxElement.prototype, "api", {
-  configurable: true,
-  get(this: HTMLElement & { instance: { api: PrimitiveListboxApi; options(): { multiple?: boolean } } | undefined }): ListboxElementApi {
-    const inner = this.instance;
-    if (inner === undefined) throw new Error("bevelo-listbox is not connected");
-    const api = inner.api;
-    const multiple = inner.options().multiple === true;
-    return {
-      ...api,
-      focus: () => this.querySelector<HTMLElement>('[role="listbox"]')?.focus(),
-      selectAll: () => {
-        const all = api
-          .entries()
-          .filter((entry) => entry.option.disabled !== true)
-          .map((entry) => entry.option.value);
-        api.writeSelection(all, multiple ? all : (all[0] ?? ""));
-      },
-      clear: () => api.writeSelection([], multiple ? [] : ""),
-    };
-  },
-});
 
 declare global {
   interface HTMLElementTagNameMap {

@@ -55,6 +55,7 @@ import { Example as CollapsibleDisabled } from "../../../examples/components/col
 import { Example as CollapsibleControlled } from "../../../examples/components/collapsible/solid/controlled";
 import { Example as CollapsibleOpen } from "../../../examples/components/collapsible/solid/open";
 import { Example as ColorPickerBasic } from "../../../examples/components/color-picker/solid/basic";
+import { Example as ColorPickerComposed } from "../../../examples/components/color-picker/solid/composed";
 import { Example as ComboboxBasic } from "../../../examples/components/combobox/solid/basic";
 import { Example as ComboboxGroups } from "../../../examples/components/combobox/solid/groups";
 import { Example as CommandBasic } from "../../../examples/components/command/solid/basic";
@@ -65,9 +66,11 @@ import { Example as DrawerRight } from "../../../examples/components/drawer/soli
 import { Example as FieldBasic } from "../../../examples/components/field/solid/basic";
 import { Example as FieldDisabled } from "../../../examples/components/field/solid/disabled";
 import { Example as FieldInvalid } from "../../../examples/components/field/solid/invalid";
+import { Example as FieldInput } from "../../../examples/components/field/solid/input";
 import { Example as FileInputBasic } from "../../../examples/components/file-input/solid/basic";
 import { Example as FileInputDisabled } from "../../../examples/components/file-input/solid/disabled";
 import { Example as FileInputMultipleDropzone } from "../../../examples/components/file-input/solid/multiple-dropzone";
+import { Example as FileInputPage } from "../../../examples/components/file-input/solid/page";
 import { Example as FileInputConstraints } from "../../../examples/components/file-input/solid/constraints";
 import { Example as HoverCardBasic } from "../../../examples/components/hover-card/solid/basic";
 import { Example as HoverCardPlacement } from "../../../examples/components/hover-card/solid/placement";
@@ -87,6 +90,8 @@ import { Example as MenuBasic } from "../../../examples/components/menu/solid/ba
 import { Example as MenuRadioGroup } from "../../../examples/components/menu/solid/radio-group";
 import { Example as MenubarBasic } from "../../../examples/components/menubar/solid/basic";
 import { Example as MeterBasic } from "../../../examples/components/meter/solid/basic";
+import { Example as MeterRender } from "../../../examples/components/meter/solid/render";
+import { Example as MeterFormat } from "../../../examples/components/meter/solid/format";
 import { Example as MeterOutOfRange } from "../../../examples/components/meter/solid/out-of-range";
 import { Example as MeterThresholds } from "../../../examples/components/meter/solid/thresholds";
 import { Example as NavigationMenuBasic } from "../../../examples/components/navigation-menu/solid/basic";
@@ -116,6 +121,8 @@ import { Example as PopoverPlacement } from "../../../examples/components/popove
 import { Example as PreferencesBasic } from "../../../examples/components/preferences/solid/basic";
 import { Example as PopoverModal } from "../../../examples/components/popover/solid/modal";
 import { Example as ProgressBasic } from "../../../examples/components/progress/solid/basic";
+import { Example as ProgressRender } from "../../../examples/components/progress/solid/render";
+import { Example as ProgressFormat } from "../../../examples/components/progress/solid/format";
 import { Example as ProgressClamped } from "../../../examples/components/progress/solid/clamped";
 import { Example as ProgressRange } from "../../../examples/components/progress/solid/range";
 import { Example as ProgressZero } from "../../../examples/components/progress/solid/zero";
@@ -265,6 +272,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["collapsible/controlled", CollapsibleControlled],
   ["collapsible/open", CollapsibleOpen],
   ["color-picker/basic", ColorPickerBasic],
+  ["color-picker/composed", ColorPickerComposed],
   ["combobox/basic", ComboboxBasic],
   ["combobox/groups", ComboboxGroups],
   ["command/basic", CommandBasic],
@@ -275,9 +283,11 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["field/basic", FieldBasic],
   ["field/disabled", FieldDisabled],
   ["field/invalid", FieldInvalid],
+  ["field/input", FieldInput],
   ["file-input/basic", FileInputBasic],
   ["file-input/disabled", FileInputDisabled],
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],
+  ["file-input/page", FileInputPage],
   ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
   ["hover-card/placement", HoverCardPlacement],
@@ -297,6 +307,8 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["menu/radio-group", MenuRadioGroup],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
+  ["meter/render", MeterRender],
+  ["meter/format", MeterFormat],
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
@@ -326,6 +338,8 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["preferences/basic", PreferencesBasic],
   ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
+  ["progress/render", ProgressRender],
+  ["progress/format", ProgressFormat],
   ["progress/clamped", ProgressClamped],
   ["progress/range", ProgressRange],
   ["progress/zero", ProgressZero],

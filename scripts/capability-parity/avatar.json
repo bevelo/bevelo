@@ -1,0 +1,14 @@
+{
+  "capabilities": {
+    "parts": {
+      "react": [
+        "AvatarImage",
+        "AvatarFallback"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

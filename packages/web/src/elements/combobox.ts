@@ -67,6 +67,16 @@ export const UiComboboxElement = defineStrictElement(comboboxPrimitive, {
   tag: "bevelo-combobox",
   form: formField("value"),
   bindings: { value: "text", defaultValue: "text" },
+  extendApi: (base, host): ComboboxElementApi => {
+    const api = base as PrimitiveComboboxApi;
+    return {
+      ...api,
+      focus: () => host.querySelector<HTMLInputElement>('[data-part="input"]')?.focus(),
+      setValue: (next) => (next === null ? api.clear() : api.choose(next)),
+      getValue: () => api.value(),
+      setQuery: (query) => api.typeText(query),
+    };
+  },
   events: {
     onCreate: "bevelo-create",
     onChange: "bevelo-change",
@@ -103,22 +113,6 @@ export type ComboboxElementApi = PrimitiveComboboxApi & {
   getValue(): string | undefined;
   setQuery(query: string): void;
 };
-
-Object.defineProperty(UiComboboxElement.prototype, "api", {
-  configurable: true,
-  get(this: HTMLElement & { instance: { api: PrimitiveComboboxApi } | undefined }): ComboboxElementApi {
-    const inner = this.instance;
-    if (inner === undefined) throw new Error("bevelo-combobox is not connected");
-    const api = inner.api;
-    return {
-      ...api,
-      focus: () => this.querySelector<HTMLInputElement>('[data-part="input"]')?.focus(),
-      setValue: (next) => (next === null ? api.clear() : api.choose(next)),
-      getValue: () => api.value(),
-      setQuery: (query) => api.typeText(query),
-    };
-  },
-});
 
 /** `bevelo-change` detail on the composed root: the value (a list when `multiple`) and why. */
 export type ComboboxRootChangeDetail = [value: string | string[] | undefined, details: ChangeDetails<string>];

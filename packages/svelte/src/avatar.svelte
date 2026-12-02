@@ -1,10 +1,19 @@
 <script module lang="ts">
   // @stable — follows semver.
+  import type { Snippet } from "svelte";
   import type { PrimitiveAvatarOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** Props for `Avatar`. */
-  export interface AvatarProps extends PrimitiveProps<PrimitiveAvatarOptions, object, HTMLDivElement> {}
+  export interface AvatarProps
+    extends PrimitiveProps<
+      PrimitiveAvatarOptions,
+      {
+        /** Replaces the initials while there is no picture, for a two-line fallback or an icon. */
+        fallback?: Snippet | undefined;
+      },
+      HTMLDivElement
+    > {}
 </script>
 
 <script lang="ts">
@@ -13,7 +22,7 @@
   import { avatarPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
-  let { ...rest }: AvatarProps = $props();
+  let { fallback: fallbackContent, ...rest }: AvatarProps = $props();
 
   const split = $derived(splitOptions(avatarPrimitive, rest));
   const _uid = $props.id();
@@ -26,5 +35,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if image}<svelte:element this={image.tag} {...partProps(image)}></svelte:element>{/if}{#if fallback}<svelte:element this={fallback.tag} {...partProps(fallback)}>{initials}</svelte:element>{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if image}<svelte:element this={image.tag} {...partProps(image)}></svelte:element>{/if}{#if fallback}<svelte:element this={fallback.tag} {...partProps(fallback)}>{#if fallbackContent}{@render fallbackContent()}{:else}{initials}{/if}</svelte:element>{/if}</svelte:element>
 {/if}

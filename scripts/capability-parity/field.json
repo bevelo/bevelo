@@ -1,0 +1,31 @@
+{
+  "capabilities": {
+    "composition": {
+      "react": ["FieldLabel", "FieldDescription", "FieldError", "FieldControl"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "dir": {
+      "react": ["dir"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "name": "React's Field accepts `name` but forwards it to no element and no option; the submitted name belongs to the host's control, which every adapter lets the host write",
+    "FieldSet": "a native fieldset with data-slot markers and no state; the `items` option renders the primitive's own fieldset, and a host can write the element in any adapter",
+    "FieldLegend": "a legend element with data-slot markers and no state; the `items` option renders the primitive's legend from `label`",
+    "FieldGroup": "a div with data-slot markers and no state; the `items` option renders the primitive's group"
+  }
+}

@@ -38,6 +38,28 @@ export { default as CheckboxGroup, type CheckboxGroupProps } from "./checkbox-gr
 export { default as Checkbox, type CheckboxProps } from "./checkbox.svelte";
 export { default as Collapsible, type CollapsibleProps } from "./collapsible.svelte";
 export { default as ColorPicker, type ColorPickerProps } from "./color-picker.svelte";
+export type { ColorPickerApi, ColorPickerPartProps } from "./color-picker-context.js";
+export { default as ColorPickerArea } from "./color-picker-area.svelte";
+export { default as ColorPickerAreaThumb } from "./color-picker-area-thumb.svelte";
+export { default as ColorPickerAreaCanvas } from "./color-picker-area-canvas.svelte";
+export {
+  default as ColorPickerSlider,
+  type ColorPickerSliderProps,
+} from "./color-picker-slider.svelte";
+export { default as ColorPickerSliderThumb } from "./color-picker-slider-thumb.svelte";
+export { default as ColorPickerAlphaThumb } from "./color-picker-alpha-thumb.svelte";
+export { default as ColorPickerEyeDropper } from "./color-picker-eye-dropper.svelte";
+export { default as ColorPickerInput } from "./color-picker-input.svelte";
+export { default as ColorPickerSwatch } from "./color-picker-swatch.svelte";
+export { default as ColorPickerSwatches } from "./color-picker-swatches.svelte";
+export {
+  default as ColorPickerSwatchItem,
+  type ColorPickerSwatchItemProps,
+} from "./color-picker-swatch-item.svelte";
+export {
+  default as ColorPickerChannelInput,
+  type ColorPickerChannelInputProps,
+} from "./color-picker-channel-input.svelte";
 export {
   default as Combobox,
   type ComboboxApi,
@@ -97,7 +119,7 @@ export { default as Direction, type DirectionProps } from "./direction.svelte";
 export { default as Drawer, type DrawerProps } from "./drawer.svelte";
 export { default as EmptyState, type EmptyStateProps } from "./empty-state.svelte";
 export { default as ErrorState, type ErrorStateProps } from "./error-state.svelte";
-export { default as Field, type FieldProps } from "./field.svelte";
+export { default as Field, type FieldProps, type FieldControl } from "./field.svelte";
 export { default as FileInput, type FileInputRow, type FileInputProps } from "./file-input.svelte";
 export { default as HoverCard, type HoverCardProps } from "./hover-card.svelte";
 export { default as IconButton, type IconButtonProps } from "./icon-button.svelte";
@@ -117,7 +139,11 @@ export {
 } from "./mention-menu.svelte";
 export { default as Menu, type MenuProps } from "./menu.svelte";
 export { default as Menubar, type MenubarItemState, type MenubarProps } from "./menubar.svelte";
-export { default as Meter, type MeterProps } from "./meter.svelte";
+export { default as Meter, type MeterPartState, type MeterProps } from "./meter.svelte";
+export { default as MeterLabel } from "./gauge-label.svelte";
+export { default as MeterTrack } from "./gauge-track.svelte";
+export { default as MeterIndicator } from "./gauge-indicator.svelte";
+export { default as MeterValue } from "./gauge-value.svelte";
 export { default as NativeSelect, type NativeSelectProps } from "./native-select.svelte";
 export {
   default as NavigationMenu,
@@ -134,7 +160,11 @@ export {
 export { default as PasswordInput, type PasswordInputProps } from "./password-input.svelte";
 export { Preferences, usePreference } from "./preferences.js";
 export { default as Popover, type PopoverProps } from "./popover.svelte";
-export { default as Progress, type ProgressProps } from "./progress.svelte";
+export { default as Progress, type ProgressPartState, type ProgressProps } from "./progress.svelte";
+export { default as ProgressLabel } from "./gauge-label.svelte";
+export { default as ProgressTrack } from "./gauge-track.svelte";
+export { default as ProgressIndicator } from "./gauge-indicator.svelte";
+export { default as ProgressValue } from "./gauge-value.svelte";
 export { default as Radio, type RadioProps } from "./radio.svelte";
 export { default as Rating, type RatingStarView, type RatingProps } from "./rating.svelte";
 export {

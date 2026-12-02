@@ -25,9 +25,9 @@
 //
 // @stable — follows semver.
 
-import { For, Show, createContext, createMemo, onCleanup, useContext,  } from "solid-js";
+import { For, Show, createContext, createMemo, useContext } from "solid-js";
 import type { JSX } from "solid-js";
-import { formatColor } from "@bevelo/core";
+import { formatColor, hexToRgb, parseColor, rgbToHsv } from "@bevelo/core";
 import type { ColorFormat } from "@bevelo/core";
 import { colorPickerPrimitive } from "@bevelo/core/primitives/color-picker";
 import type {
@@ -35,6 +35,8 @@ import type {
   PrimitiveColorPickerOptions,
   PrimitiveColorPickerState,
 } from "@bevelo/core/primitives/color-picker";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
 import { hostProps } from "./headless-props";
@@ -85,6 +87,8 @@ export interface ColorPickerProps {
   render?: HeadlessPartRender<ColorPickerRootState>;
   /** Solid's ref channel: the api plus the root element, once it exists. */
   ref?: (handle: ColorPickerHandle | null) => void;
+  /** Receives the component's api (`open`, `close`, `setValue`, ...) while mounted. */
+  controller?: Controller<ColorPickerApi>;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 }
@@ -115,7 +119,42 @@ const OWNED = [
   "parts",
   "onChange",
   "ref",
+  "controller",
 ] as const;
+
+/** The picker's imperative api: the primitive's, plus a colour by text and focus. */
+export type ColorPickerApi = PrimitiveColorPickerApi & {
+  /** Commits a colour written in any format `parseColor` reads; an unreadable one is ignored. */
+  setValue(value: string): void;
+  /** Moves focus into the picker: the trigger, or the first focusable part when composed. */
+  focus(): void;
+};
+
+/** What `focus()` lands on, in document order inside the picker's root. */
+const FOCUSABLE = '[data-part="trigger"], [tabindex="0"], input:not([disabled]), button:not([disabled])';
+
+function buildColorPickerApi(
+  api: PrimitiveColorPickerApi,
+  root: () => HTMLElement | null,
+): ColorPickerApi {
+  return {
+    ...api,
+    setValue: (next: string) => {
+      const parsed = parseColor(next);
+      if (parsed !== undefined) {
+        api.commit(rgbToHsv(hexToRgb(parsed)));
+      }
+    },
+    focus: () => {
+      root()?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    },
+  };
+}
+
+/** A controller for a `ColorPicker`: its api, once the picker is mounted. */
+export function createColorPickerController(): Controller<ColorPickerApi> {
+  return createController<ColorPickerApi>();
+}
 
 /** Where the panel sits before the engine writes a transform. */
 const BASE_STYLE = { position: "fixed", left: "0", top: "0" } as const;
@@ -156,6 +195,8 @@ function ColorPickerWhole(props: ColorPickerProps): JSX.Element {
   );
 
   const api = handle.api;
+  let rootElement: HTMLElement | null = null;
+  useControllerAttach(props.controller, buildColorPickerApi(api, () => rootElement));
   const state = (): ColorPickerRootState => handle.state() as unknown as ColorPickerRootState;
   const open = (): boolean => state().open === true;
   const colors = (): readonly string[] => props.presets ?? [];
@@ -211,6 +252,7 @@ function ColorPickerWhole(props: ColorPickerProps): JSX.Element {
       ...hostProps(props as unknown as Record<string, unknown>, OWNED),
       style: props.style,
       ref: (node: HTMLElement | null) => {
+        rootElement = node;
         props.ref?.(node === null ? null : { api, element: node });
       },
       children: [row, panelNode],
@@ -259,8 +301,8 @@ function ColorPickerComposition(props: ComposedColorPickerProps): JSX.Element {
     }),
   );
 
-  onCleanup(() => {
-  });
+  let rootElement: HTMLElement | null = null;
+  useControllerAttach(props.controller, buildColorPickerApi(handle.api, () => rootElement));
 
   // The host's parts are created under both providers; reading `props.children`
   // here would create them too early, so it stays inside the JSX below.
@@ -278,6 +320,9 @@ function ColorPickerComposition(props: ComposedColorPickerProps): JSX.Element {
     () => ({
       ...hostProps(props as unknown as Record<string, unknown>, OWNED),
       style: props.style,
+      ref: (node: HTMLElement | null) => {
+        rootElement = node;
+      },
       children: content(),
     }),
     props.render,

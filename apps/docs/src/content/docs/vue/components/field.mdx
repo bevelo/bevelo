@@ -33,7 +33,23 @@ const control: Child[] = [
 </template>
 ```
 
-In React there is also a composed form: `<Field>` accepts `FieldLabel`, `FieldDescription` and `FieldError` parts as real children — `<Field><FieldLabel>Email</FieldLabel><Input type="email" /><FieldDescription>…</FieldDescription></Field>` — and the presence of a part switches the field into composition mode.
+## Your own control
+
+The default slot is scoped. It receives `control`, the attributes that wire a control to the field: its `id`, `aria-describedby`, `aria-invalid`, `disabled` and `required`. Bind them on your input and the caption's `for` and the messages reach it. The `label`, `description` and `error` slots replace those parts' content.
+
+```vue
+<Field hint="Choose a unique username." parts>
+  <template #label>Username</template>
+  <template #default="{ control }">
+    <input v-bind="control" name="username" />
+  </template>
+</Field>
+```
+
+A template ref on the field exposes `api`, with `controlId()`, `labelId()` and `describedBy()`.
+
+<ComponentExample name="field/input"
+  caption={"The scoped slot's control attributes wire the input: its id is the caption's for, and aria-describedby names the hint."} />
 
 <ComponentExample name="field/basic"
   caption={"An explicit id makes the wiring plain: the caption's for and the control's id are the same, and aria-describedby names the hint the field rendered."} />

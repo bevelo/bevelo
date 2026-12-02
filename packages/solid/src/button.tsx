@@ -50,6 +50,11 @@ export type ButtonProps = {
   variant?: "primary" | "secondary" | "tertiary" | "ghost" | "text";
   /** Text when the host passes no children. */
   label?: string;
+  /**
+   * `false` renders one element, for a button inside a sentence or an inline
+   * toolbar: the children take the label's place with no content slot around them.
+   */
+  contentSlot?: boolean;
   children?: JSX.Element | readonly Child[];
   onClick?: ButtonPressHandler;
   /**
@@ -78,6 +83,7 @@ export function Button(props: ButtonProps): JSX.Element {
     type: props.type,
     variant: props.variant,
     label: props.label,
+    contentSlot: props.contentSlot,
     onClick: primitivePressHandler(press),
   }));
 
@@ -93,6 +99,9 @@ export function Button(props: ButtonProps): JSX.Element {
     // the label still renders beside them (as it did through the old adapter).
     if (isDescriptionList(given)) {
       return [content, childNodes(given)];
+    }
+    if (props.contentSlot === false && given !== undefined && given !== null) {
+      return given;
     }
     return [content, props.label === undefined || props.label === "" ? undefined : props.label];
   };

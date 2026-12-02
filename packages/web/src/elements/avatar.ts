@@ -1,5 +1,6 @@
 // <bevelo-avatar> — strict custom element: the image part with the initials
-// fallback, status reported as a DOM event.
+// fallback, status reported as a DOM event. A `slot="fallback"` child replaces
+// the initials.
 //
 // @stable — follows semver.
 
@@ -20,9 +21,10 @@ export const UiAvatarElement = defineStrictElement(avatarPrimitive, {
   events: {
     onStatusChange: "bevelo-status-change",
   },
-  compose: ({ part, instance }) => {
+  compose: ({ part, slotted, instance }) => {
     const initials = (instance.api as { initials?: string }).initials ?? "";
-    return [part("root", [part("image"), part("initials", [initials])])];
+    const fallback = slotted("fallback");
+    return [part("root", [part("image"), part("initials", fallback.length > 0 ? fallback : [initials])])];
   },
 });
 

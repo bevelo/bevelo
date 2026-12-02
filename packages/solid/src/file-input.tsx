@@ -19,9 +19,12 @@ import type { JSX } from "solid-js";
 import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
 import type {
   FileValidator,
+  PrimitiveFileInputApi,
   PrimitiveFileInputDetails,
 } from "@bevelo/core";
 import type { FileRejection } from "@bevelo/core/primitives/file-input";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 import type { PrimitiveOptions } from "@bevelo/core";
@@ -83,6 +86,8 @@ export type FileInputProps = {
   ref?: unknown;
   /** Accepted for JSX parity; the wrapper renders the component's own parts. */
   children?: JSX.Element;
+  /** Receives the component's api (`open`, `files`, `add`, `remove`, `clear`, ...) while mounted. */
+  controller?: Controller<PrimitiveFileInputApi>;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
@@ -109,6 +114,7 @@ const OWNED = [
   "render",
   "ref",
   "children",
+  "controller",
 ] as const;
 
 /**
@@ -175,6 +181,8 @@ export function FileInput(props: FileInputProps): JSX.Element {
     ...(local.onReject === undefined ? {} : { onReject: local.onReject }),
   }));
 
+  useControllerAttach(local.controller, handle.api);
+
   const files = (): readonly File[] =>
     (handle.state() as unknown as FileInputPartState).files ?? [];
   const pickerLabel = (): string =>
@@ -205,4 +213,9 @@ export function FileInput(props: FileInputProps): JSX.Element {
     }),
     local.render,
   );
+}
+
+/** A controller for a `FileInput`: its api, once the control is mounted. */
+export function createFileInputController(): Controller<PrimitiveFileInputApi> {
+  return createController<PrimitiveFileInputApi>();
 }

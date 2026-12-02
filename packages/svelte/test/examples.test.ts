@@ -51,6 +51,7 @@ import CollapsibleDisabled from "../../../examples/components/collapsible/svelte
 import CollapsibleControlled from "../../../examples/components/collapsible/svelte/controlled.svelte";
 import CollapsibleOpen from "../../../examples/components/collapsible/svelte/open.svelte";
 import ColorPickerBasic from "../../../examples/components/color-picker/svelte/basic.svelte";
+import ColorPickerComposed from "../../../examples/components/color-picker/svelte/composed.svelte";
 import ComboboxBasic from "../../../examples/components/combobox/svelte/basic.svelte";
 import ComboboxGroups from "../../../examples/components/combobox/svelte/groups.svelte";
 import CommandBasic from "../../../examples/components/command/svelte/basic.svelte";
@@ -61,9 +62,11 @@ import DrawerRight from "../../../examples/components/drawer/svelte/right.svelte
 import FieldBasic from "../../../examples/components/field/svelte/basic.svelte";
 import FieldDisabled from "../../../examples/components/field/svelte/disabled.svelte";
 import FieldInvalid from "../../../examples/components/field/svelte/invalid.svelte";
+import FieldInput from "../../../examples/components/field/svelte/input.svelte";
 import FileInputBasic from "../../../examples/components/file-input/svelte/basic.svelte";
 import FileInputDisabled from "../../../examples/components/file-input/svelte/disabled.svelte";
 import FileInputMultipleDropzone from "../../../examples/components/file-input/svelte/multiple-dropzone.svelte";
+import FileInputPage from "../../../examples/components/file-input/svelte/page.svelte";
 import FileInputConstraints from "../../../examples/components/file-input/svelte/constraints.svelte";
 import HoverCardBasic from "../../../examples/components/hover-card/svelte/basic.svelte";
 import HoverCardPlacement from "../../../examples/components/hover-card/svelte/placement.svelte";
@@ -83,6 +86,8 @@ import MenuBasic from "../../../examples/components/menu/svelte/basic.svelte";
 import MenuRadioGroup from "../../../examples/components/menu/svelte/radio-group.svelte";
 import MenubarBasic from "../../../examples/components/menubar/svelte/basic.svelte";
 import MeterBasic from "../../../examples/components/meter/svelte/basic.svelte";
+import MeterRender from "../../../examples/components/meter/svelte/render.svelte";
+import MeterFormat from "../../../examples/components/meter/svelte/format.svelte";
 import MeterOutOfRange from "../../../examples/components/meter/svelte/out-of-range.svelte";
 import MeterThresholds from "../../../examples/components/meter/svelte/thresholds.svelte";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/svelte/basic.svelte";
@@ -112,6 +117,8 @@ import PopoverPlacement from "../../../examples/components/popover/svelte/placem
 import PreferencesBasic from "../../../examples/components/preferences/svelte/basic.svelte";
 import PopoverModal from "../../../examples/components/popover/svelte/modal.svelte";
 import ProgressBasic from "../../../examples/components/progress/svelte/basic.svelte";
+import ProgressRender from "../../../examples/components/progress/svelte/render.svelte";
+import ProgressFormat from "../../../examples/components/progress/svelte/format.svelte";
 import ProgressClamped from "../../../examples/components/progress/svelte/clamped.svelte";
 import ProgressRange from "../../../examples/components/progress/svelte/range.svelte";
 import ProgressZero from "../../../examples/components/progress/svelte/zero.svelte";
@@ -264,6 +271,7 @@ const EXAMPLES = [
   ["collapsible/controlled", CollapsibleControlled],
   ["collapsible/open", CollapsibleOpen],
   ["color-picker/basic", ColorPickerBasic],
+  ["color-picker/composed", ColorPickerComposed],
   ["combobox/basic", ComboboxBasic],
   ["combobox/groups", ComboboxGroups],
   ["command/basic", CommandBasic],
@@ -274,9 +282,11 @@ const EXAMPLES = [
   ["field/basic", FieldBasic],
   ["field/disabled", FieldDisabled],
   ["field/invalid", FieldInvalid],
+  ["field/input", FieldInput],
   ["file-input/basic", FileInputBasic],
   ["file-input/disabled", FileInputDisabled],
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],
+  ["file-input/page", FileInputPage],
   ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
   ["hover-card/placement", HoverCardPlacement],
@@ -296,6 +306,8 @@ const EXAMPLES = [
   ["menu/radio-group", MenuRadioGroup],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
+  ["meter/render", MeterRender],
+  ["meter/format", MeterFormat],
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
@@ -325,6 +337,8 @@ const EXAMPLES = [
   ["preferences/basic", PreferencesBasic],
   ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
+  ["progress/render", ProgressRender],
+  ["progress/format", ProgressFormat],
   ["progress/clamped", ProgressClamped],
   ["progress/range", ProgressRange],
   ["progress/zero", ProgressZero],

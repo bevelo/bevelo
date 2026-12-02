@@ -4,8 +4,41 @@ import {
   gaugePercent,
   gaugeRegions,
   gaugeState,
+  gaugeValueText,
   indeterminateValue,
 } from "../src/foundation/gauge";
+
+describe("gaugeValueText", () => {
+  it("leaves the primitive's default when the host asks for nothing custom", () => {
+    expect(gaugeValueText(40, {})).toBeUndefined();
+    expect(gaugeValueText(40, { locale: "de-DE" })).toBeUndefined();
+    expect(gaugeValueText(undefined, { format: { style: "percent" } })).toBeUndefined();
+  });
+
+  it("prefers fixed text over a formatter, even while indeterminate", () => {
+    expect(gaugeValueText(40, { valueText: "Almost", format: () => "x" })).toBe("Almost");
+    expect(gaugeValueText(undefined, { valueText: "Waiting" })).toBe("Waiting");
+  });
+
+  it("formats with Intl options and a locale, or the host's function", () => {
+    expect(gaugeValueText(1234.5, { format: { maximumFractionDigits: 1 }, locale: "de-DE" })).toBe("1.234,5");
+    expect(gaugeValueText(45, { format: (minutes) => `${60 - minutes} min left` })).toBe("15 min left");
+  });
+
+  it("hands getValueLabel the range, the formatted value and the clamped share", () => {
+    const calls: unknown[] = [];
+    const text = gaugeValueText(3, {
+      max: 12,
+      getValueLabel: (value, details) => {
+        calls.push([value, details]);
+        return `${value} of ${details.max} files, ${details.formatted}`;
+      },
+    });
+    expect(text).toBe("3 of 12 files, 3");
+    expect(calls).toEqual([[3, { min: 0, max: 12, formatted: "3", percent: 25 }]]);
+    expect(gaugeValueText(200, { getValueLabel: (_value, details) => String(details.percent) })).toBe("100");
+  });
+});
 
 describe("gaugePercent", () => {
   it("maps a value onto its share of the range, rounded to two decimals", () => {

@@ -21,10 +21,6 @@ ColorPicker is a colour field with a popup picker — saturation/brightness area
 />
 ```
 
-<Callout>
-Web components do not ship a color-picker element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
 ## A Field, Not Just a Popup
 
 The component is a labelled field that opens a picker popup — the value lives in the field, the popup edits it. `format` controls what `@change` reports; the field itself accepts typed input in the same format. `presets` render as swatch buttons that set the value directly.
@@ -35,7 +31,69 @@ The component is a labelled field that opens a picker popup — the value lives 
 ## Composition
 
 The parts are the picker. Place them yourself when the colour should always be
-visible - a settings panel, a theme editor - instead of behind a trigger:
+visible (a settings panel, a theme editor) instead of behind a trigger. Set
+`parts` on `ColorPicker` and put the part components in its default slot:
+
+```text
+ColorPicker parts
+├── ColorPickerArea
+│   ├── ColorPickerAreaCanvas
+│   └── ColorPickerAreaThumb
+├── ColorPickerSlider            (channel "hue", the default)
+│   └── ColorPickerSliderThumb
+├── ColorPickerSlider            (channel "alpha")
+│   └── ColorPickerAlphaThumb
+├── ColorPickerSwatch
+├── ColorPickerInput
+├── ColorPickerChannelInput      (channel "red", "green" or "blue")
+├── ColorPickerEyeDropper
+└── ColorPickerSwatches
+    └── ColorPickerSwatchItem    (value: one of the picker's presets)
+```
+
+Every part is optional, and host markup can sit between them. The picker is a
+group named by `label`; there is no trigger and no popup. A
+`ColorPickerSwatchItem` names a colour from the picker's `presets`, and one
+whose value is not in that list throws an error that lists them. `parts` is a prop because the default slot of the whole
+picker is extra panel content.
+
+```vue
+<ColorPicker v-model="color" parts label="Brand colour" :presets="presets">
+  <ColorPickerArea><ColorPickerAreaThumb /></ColorPickerArea>
+  <ColorPickerSlider channel="hue"><ColorPickerSliderThumb /></ColorPickerSlider>
+  <ColorPickerSlider channel="alpha"><ColorPickerAlphaThumb /></ColorPickerSlider>
+  <ColorPickerInput aria-label="Color" />
+  <ColorPickerSwatches aria-label="Presets">
+    <ColorPickerSwatchItem v-for="preset in presets" :key="preset" :value="preset" />
+  </ColorPickerSwatches>
+</ColorPicker>
+```
+
+<ComponentExample name="color-picker/composed"
+  caption={"The parts are the picker: area, hue and alpha tracks, an eyedropper, the swatch, a format selector and the presets."} />
+
+## Imperative API
+
+A template ref reaches the exposed `api`: the primitive's methods (`open`,
+`close`, `toggle`, `isOpen`, `value`, `commit`, `setChannel`) plus
+`setValue(text)`, which commits any colour `parseColor` reads and ignores one it
+cannot, and `focus()`, which focuses the trigger, or the first focusable part
+when composed.
+
+```vue
+<script setup lang="ts">
+  import { ref } from "vue";
+  import { ColorPicker } from "@bevelo/vue";
+
+  const picker = ref<InstanceType<typeof ColorPicker>>();
+  const usePurple = () => picker.value?.api.setValue("#7c3aed");
+</script>
+
+<template>
+  <ColorPicker ref="picker" label="Accent" />
+  <button @click="usePurple">Use purple</button>
+</template>
+```
 
 ## Keyboard
 

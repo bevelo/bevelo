@@ -1,0 +1,5 @@
+{
+  "reactOnly": {
+    "InlineBadge": "Renders the same <span> as Badge; the separate name only narrows React children to text and description lists. Every other adapter Badge already renders that single span."
+  }
+}

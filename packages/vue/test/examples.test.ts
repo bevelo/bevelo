@@ -52,6 +52,7 @@ import CollapsibleDisabled from "../../../examples/components/collapsible/vue/di
 import CollapsibleControlled from "../../../examples/components/collapsible/vue/controlled.vue";
 import CollapsibleOpen from "../../../examples/components/collapsible/vue/open.vue";
 import ColorPickerBasic from "../../../examples/components/color-picker/vue/basic.vue";
+import ColorPickerComposed from "../../../examples/components/color-picker/vue/composed.vue";
 import ComboboxBasic from "../../../examples/components/combobox/vue/basic.vue";
 import ComboboxGroups from "../../../examples/components/combobox/vue/groups.vue";
 import CommandBasic from "../../../examples/components/command/vue/basic.vue";
@@ -62,9 +63,11 @@ import DrawerRight from "../../../examples/components/drawer/vue/right.vue";
 import FieldBasic from "../../../examples/components/field/vue/basic.vue";
 import FieldDisabled from "../../../examples/components/field/vue/disabled.vue";
 import FieldInvalid from "../../../examples/components/field/vue/invalid.vue";
+import FieldInput from "../../../examples/components/field/vue/input.vue";
 import FileInputBasic from "../../../examples/components/file-input/vue/basic.vue";
 import FileInputDisabled from "../../../examples/components/file-input/vue/disabled.vue";
 import FileInputMultipleDropzone from "../../../examples/components/file-input/vue/multiple-dropzone.vue";
+import FileInputPage from "../../../examples/components/file-input/vue/page.vue";
 import FileInputConstraints from "../../../examples/components/file-input/vue/constraints.vue";
 import HoverCardBasic from "../../../examples/components/hover-card/vue/basic.vue";
 import HoverCardPlacement from "../../../examples/components/hover-card/vue/placement.vue";
@@ -84,6 +87,8 @@ import MenuBasic from "../../../examples/components/menu/vue/basic.vue";
 import MenuRadioGroup from "../../../examples/components/menu/vue/radio-group.vue";
 import MenubarBasic from "../../../examples/components/menubar/vue/basic.vue";
 import MeterBasic from "../../../examples/components/meter/vue/basic.vue";
+import MeterRender from "../../../examples/components/meter/vue/render.vue";
+import MeterFormat from "../../../examples/components/meter/vue/format.vue";
 import MeterOutOfRange from "../../../examples/components/meter/vue/out-of-range.vue";
 import MeterThresholds from "../../../examples/components/meter/vue/thresholds.vue";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/vue/basic.vue";
@@ -113,6 +118,8 @@ import PopoverPlacement from "../../../examples/components/popover/vue/placement
 import PreferencesBasic from "../../../examples/components/preferences/vue/basic.vue";
 import PopoverModal from "../../../examples/components/popover/vue/modal.vue";
 import ProgressBasic from "../../../examples/components/progress/vue/basic.vue";
+import ProgressRender from "../../../examples/components/progress/vue/render.vue";
+import ProgressFormat from "../../../examples/components/progress/vue/format.vue";
 import ProgressClamped from "../../../examples/components/progress/vue/clamped.vue";
 import ProgressRange from "../../../examples/components/progress/vue/range.vue";
 import ProgressZero from "../../../examples/components/progress/vue/zero.vue";
@@ -265,6 +272,7 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["collapsible/controlled", CollapsibleControlled],
   ["collapsible/open", CollapsibleOpen],
   ["color-picker/basic", ColorPickerBasic],
+  ["color-picker/composed", ColorPickerComposed],
   ["combobox/basic", ComboboxBasic],
   ["combobox/groups", ComboboxGroups],
   ["command/basic", CommandBasic],
@@ -275,9 +283,11 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["field/basic", FieldBasic],
   ["field/disabled", FieldDisabled],
   ["field/invalid", FieldInvalid],
+  ["field/input", FieldInput],
   ["file-input/basic", FileInputBasic],
   ["file-input/disabled", FileInputDisabled],
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],
+  ["file-input/page", FileInputPage],
   ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
   ["hover-card/placement", HoverCardPlacement],
@@ -297,6 +307,8 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["menu/radio-group", MenuRadioGroup],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
+  ["meter/render", MeterRender],
+  ["meter/format", MeterFormat],
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
@@ -326,6 +338,8 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["preferences/basic", PreferencesBasic],
   ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
+  ["progress/render", ProgressRender],
+  ["progress/format", ProgressFormat],
   ["progress/clamped", ProgressClamped],
   ["progress/range", ProgressRange],
   ["progress/zero", ProgressZero],

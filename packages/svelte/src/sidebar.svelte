@@ -22,6 +22,7 @@
   // landmark, `<nav>`, content slot, and optional description list.
   import { isDescriptionList } from "@bevelo/core";
   import { sidebarPrimitive } from "@bevelo/core/primitives/sidebar";
+  import type { PrimitiveSidebarApi } from "@bevelo/core/primitives/sidebar";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
@@ -40,6 +41,11 @@
       },
     };
   }, _uid);
+
+  /** The shell's api (`open`, `close`, `toggle`, `isOpen`), for a toggle that lives outside it. */
+  export function api(): PrimitiveSidebarApi {
+    return handle.api as PrimitiveSidebarApi;
+  }
 
   const descriptions = $derived(isDescriptionList(children) ? (children as readonly Child[]) : undefined);
   const snippet = $derived(typeof children === "function" ? children : undefined);
