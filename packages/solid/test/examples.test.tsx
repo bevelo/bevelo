@@ -16,6 +16,14 @@ import { Example as AccordionControlled } from "../../../examples/components/acc
 import { Example as AccordionMultiple } from "../../../examples/components/accordion/solid/multiple";
 import { Example as AlertDialogDecision } from "../../../examples/components/alert-dialog/solid/decision";
 import { Example as AutocompleteBasic } from "../../../examples/components/autocomplete/solid/basic";
+import { Example as AutocompleteAsync } from "../../../examples/components/autocomplete/solid/async";
+import { Example as AutocompleteController } from "../../../examples/components/autocomplete/solid/controller";
+import { Example as AutocompleteGroups } from "../../../examples/components/autocomplete/solid/groups";
+import { Example as AutocompleteRecent } from "../../../examples/components/autocomplete/solid/recent";
+import { Example as AutocompleteForm } from "../../../examples/components/autocomplete/solid/form";
+import { Example as SelectAsyncSearch } from "../../../examples/components/select/solid/async-search";
+import { Example as SelectController } from "../../../examples/components/select/solid/controller";
+import { Example as SelectCustomRendering } from "../../../examples/components/select/solid/custom-rendering";
 import { Example as AvatarImage } from "../../../examples/components/avatar/solid/image";
 import { Example as AvatarSizes } from "../../../examples/components/avatar/solid/sizes";
 import { Example as AvatarBrokenSource } from "../../../examples/components/avatar/solid/broken-source";
@@ -211,6 +219,11 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["accordion/multiple", AccordionMultiple],
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
+  ["autocomplete/async", AutocompleteAsync],
+  ["autocomplete/controller", AutocompleteController],
+  ["autocomplete/groups", AutocompleteGroups],
+  ["autocomplete/recent", AutocompleteRecent],
+  ["autocomplete/form", AutocompleteForm],
   ["avatar/image", AvatarImage],
   ["avatar/sizes", AvatarSizes],
   ["avatar/broken-source", AvatarBrokenSource],
@@ -323,6 +336,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["segmented-control/disabled", SegmentedControlDisabled],
   ["segmented-control/controlled", SegmentedControlControlled],
   ["select/basic", SelectBasic],
+  ["select/async-search", SelectAsyncSearch],
+  ["select/controller", SelectController],
+  ["select/custom-rendering", SelectCustomRendering],
   ["select/disabled", SelectDisabled],
   ["select/groups", SelectGroups],
   ["select/multiple", SelectMultiple],
@@ -420,7 +436,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    expect(EXAMPLES).toHaveLength(201);
   });
 
   for (const [name, Example] of EXAMPLES) {
