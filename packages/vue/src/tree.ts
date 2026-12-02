@@ -45,15 +45,15 @@ export const Tree = defineComponent({
       const rowIds = api.visibleIds();
       const rows = rowIds.map((id, index) => {
         const address = { index };
-        const indicator = renderPart(handle as never, "indicator", { key: `${id}-indicator` }, INDICATOR, address);
+        const indicator = renderPart(handle, "indicator", { key: `${id}-indicator` }, INDICATOR, address);
         const labelPart = handle.part("label", address);
         const labelState = (labelPart?.state ?? {}) as { label?: string };
-        const label = renderPart(handle as never, "label", { key: `${id}-label` }, labelState.label ?? "", address);
+        const label = renderPart(handle, "label", { key: `${id}-label` }, labelState.label ?? "", address);
         return renderPart(
-          handle as never,
+          handle,
           "row",
           { key: id },
-          [h(Fragment, null, [indicator, label] as never)],
+          [h(Fragment, null, [indicator, label])],
           address,
         );
       });
@@ -62,7 +62,7 @@ export const Tree = defineComponent({
         if (key === "onChange" || key === "onExpandedChange" || key === "onSelect" || key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, rows as never);
+      return renderPart(handle, "root", host, rows);
     };
   },
 });

@@ -106,26 +106,26 @@ export const Sheet = defineComponent({
           : undefined;
 
       const content = renderPart(
-        handle as never,
+        handle,
         "content",
         { key: "content" },
-        descriptionList === undefined ? (hostContent as never) : null,
+        descriptionList === undefined ? (hostContent) : null,
       );
       const bodyChildren: unknown[] = [content];
       if (descriptionList !== undefined) {
-        bodyChildren.push(h(Fragment, { key: "descriptions" }, descriptionNodes(descriptionList) as never));
+        bodyChildren.push(h(Fragment, { key: "descriptions" }, descriptionNodes(descriptionList)));
       }
-      const bodyPart = renderPart(handle as never, "body", { key: "body" }, bodyChildren as never);
-      const panelContent = renderPart(handle as never, "panel-content", { key: "panel-content" });
-      const title = renderPart(handle as never, "title", { key: "title" }, props.label ?? "Sheet");
+      const bodyPart = renderPart(handle, "body", { key: "body" }, bodyChildren as never);
+      const panelContent = renderPart(handle, "panel-content", { key: "panel-content" });
+      const title = renderPart(handle, "title", { key: "title" }, props.label ?? "Sheet");
       const descriptionPart = renderPart(
-        handle as never,
+        handle,
         "description",
         { key: "description" },
         props.description ?? "",
       );
-      const grabber = renderPart(handle as never, "handle", { key: "handle" });
-      const close = renderPart(handle as never, "close", { key: "close" }, "\u00d7");
+      const grabber = renderPart(handle, "handle", { key: "handle" });
+      const close = renderPart(handle, "close", { key: "close" }, "\u00d7");
 
       const rootPart = handle.part("root");
       const host: Record<string, unknown> = stripOwnedAttrs(attrs, SHEET_STRIP);
@@ -134,14 +134,14 @@ export const Sheet = defineComponent({
       if (style !== undefined) host["style"] = style;
 
       const panel = renderPart(
-        handle as never,
+        handle,
         "root",
         host,
-        [h(Fragment, null, [grabber, bodyPart, panelContent, title, descriptionPart, close] as never)],
+        [h(Fragment, null, [grabber, bodyPart, panelContent, title, descriptionPart, close])],
         { portal: true },
       );
-      const backdropPart = renderPart(handle as never, "backdrop", { key: "backdrop" }, undefined, { portal: true });
-      return h(Fragment, null, [backdropPart, panel] as never);
+      const backdropPart = renderPart(handle, "backdrop", { key: "backdrop" }, undefined, { portal: true });
+      return h(Fragment, null, [backdropPart, panel]);
     };
   },
 });
@@ -179,7 +179,7 @@ export const SheetDrawer = defineComponent({
         detents: [props.detent ?? "content"],
       };
       delete forwarded["detent"];
-      return h(Sheet, forwarded as never, slots);
+      return h(Sheet, forwarded, slots);
     };
   },
 });

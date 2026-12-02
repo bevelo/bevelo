@@ -60,23 +60,23 @@ export const Checkbox = defineComponent({
         const slotContent = slots.default?.();
         mark = slotContent !== undefined && slotContent.length > 0 ? slotContent : undefined;
       }
-      const markElement = renderPart(handle as never, "indicator", { key: "indicator" }, mark as never);
+      const markElement = renderPart(handle, "indicator", { key: "indicator" }, mark as never);
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onCheckedChange") continue;
         host[key] = value;
       }
       const control = renderPart(
-        handle as never,
+        handle,
         asButton ? "control" : "root",
         host,
-        asButton ? [markElement] : [hiddenInputPart(handle as never, "input"), markElement],
+        asButton ? [markElement] : [hiddenInputPart(handle, "input"), markElement],
       );
       if (state.labelled !== true) {
         return control;
       }
-      const text = renderPart(handle as never, "label-text", { key: "label-text" }, props.label);
-      return renderPart(handle as never, "label", { key: "label" }, [control, text]);
+      const text = renderPart(handle, "label-text", { key: "label-text" }, props.label);
+      return renderPart(handle, "label", { key: "label" }, [control, text]);
     };
   },
 });

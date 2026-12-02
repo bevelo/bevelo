@@ -62,18 +62,18 @@ export const IconButton = defineComponent({
       void handle.revision.value;
       const described = isDescriptionList(props.children) ? (props.children as readonly Child[]) : undefined;
       const content = renderPart(
-        handle as never,
+        handle,
         "content",
         { key: "content" },
-        described === undefined ? (slots.default?.() as never) : undefined,
+        described === undefined ? (slots.default?.()) : undefined,
       );
       const buttonChildren =
         described === undefined
           ? [content]
-          : [content, h(Fragment, { key: "desc" }, descriptionNodes(described) as never)];
-      const button = renderPart(handle as never, "button", { key: "button" }, buttonChildren as never);
-      const host = renderPart(handle as never, "host", { key: "host" }, button);
-      return renderPart(handle as never, "root", stripOwnedAttrs(attrs, ICON_BUTTON_STRIP), host);
+          : [content, h(Fragment, { key: "desc" }, descriptionNodes(described))];
+      const button = renderPart(handle, "button", { key: "button" }, buttonChildren);
+      const host = renderPart(handle, "host", { key: "host" }, button);
+      return renderPart(handle, "root", stripOwnedAttrs(attrs, ICON_BUTTON_STRIP), host);
     };
   },
 });

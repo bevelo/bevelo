@@ -154,30 +154,30 @@ export const Carousel = defineComponent({
       for (let position = 0; position < now.count; position += 1) {
         const content = slides[position];
         slideParts.push(
-          renderPart(handle as never, "slide", { key: "slide:" + String(position) },
-            content !== undefined ? [content as never] : undefined, { index: position }),
+          renderPart(handle, "slide", { key: "slide:" + String(position) },
+            content !== undefined ? [content] : undefined, { index: position }),
         );
       }
       const dotParts: unknown[] = [];
       for (let position = 0; position < now.count; position += 1) {
-        dotParts.push(renderPart(handle as never, "dot", { key: "dot:" + String(position) }, undefined, { index: position }));
+        dotParts.push(renderPart(handle, "dot", { key: "dot:" + String(position) }, undefined, { index: position }));
       }
-      const track = renderPart(handle as never, "track", { key: "track" }, slideParts as never);
-      const viewport = renderPart(handle as never, "viewport", { key: "viewport" }, [track]);
-      const previous = renderPart(handle as never, "previous", { key: "previous" }, chevron("previous") as never);
-      const next = renderPart(handle as never, "next", { key: "next" }, chevron("next") as never);
-      const autoplay = renderPart(handle as never, "autoplay", { key: "autoplay" }, now.controlPaused ? "Play" : "Pause");
-      const dots = renderPart(handle as never, "dots", { key: "dots" }, dotParts as never);
-      const progress = renderPart(handle as never, "progress", { key: "progress" }, undefined);
+      const track = renderPart(handle, "track", { key: "track" }, slideParts as never);
+      const viewport = renderPart(handle, "viewport", { key: "viewport" }, [track]);
+      const previous = renderPart(handle, "previous", { key: "previous" }, chevron("previous") as never);
+      const next = renderPart(handle, "next", { key: "next" }, chevron("next") as never);
+      const autoplay = renderPart(handle, "autoplay", { key: "autoplay" }, now.controlPaused ? "Play" : "Pause");
+      const dots = renderPart(handle, "dots", { key: "dots" }, dotParts as never);
+      const progress = renderPart(handle, "progress", { key: "progress" }, undefined);
 
       const host: Record<string, unknown> = { id: props.id };
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onIndexChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
+      return renderPart(handle, "root", host, [
         viewport, previous, next, autoplay, dots, progress,
-      ] as never);
+      ]);
     };
   },
 });

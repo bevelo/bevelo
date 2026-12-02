@@ -172,8 +172,8 @@ describe("Vue overlays, menus, and navigation", () => {
 
     const SheetHost = defineComponent({
       render: () =>
-        h(SheetRoot as never, { open: true, label: "Sheet" }, {
-          default: () => h(SheetBody as never, {}, () => "Sheet body"),
+        h(SheetRoot, { open: true, label: "Sheet" }, {
+          default: () => h(SheetBody, {}, () => "Sheet body"),
         }),
     });
     const sheet = mount(SheetHost, { attachTo: document.body });
@@ -183,8 +183,8 @@ describe("Vue overlays, menus, and navigation", () => {
 
     const CtxHost = defineComponent({
       render: () =>
-        h(ContextMenuRoot as never, {}, {
-          default: () => h(ContextMenuAnchor as never, {}, () => "Right click"),
+        h(ContextMenuRoot, {}, {
+          default: () => h(ContextMenuAnchor, {}, () => "Right click"),
         }),
     });
     const ctx = mount(CtxHost);

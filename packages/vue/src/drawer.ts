@@ -60,24 +60,24 @@ export const Drawer = defineComponent({
       const hostContent = description === undefined && slotContent !== undefined && slotContent.length > 0
         ? slotContent
         : undefined;
-      const content = renderPart(handle as never, "content", { key: "content" },
-        description === undefined ? (hostContent as never) : null);
-      const panelContent = renderPart(handle as never, "panel-content", { key: "panel-content" });
-      const title = renderPart(handle as never, "title", { key: "title" }, props.label);
-      const descriptionPart = renderPart(handle as never, "description", { key: "description" }, props.description);
-      const grabber = renderPart(handle as never, "handle", { key: "handle" });
-      const close = renderPart(handle as never, "close", { key: "close" }, "×");
+      const content = renderPart(handle, "content", { key: "content" },
+        description === undefined ? (hostContent) : null);
+      const panelContent = renderPart(handle, "panel-content", { key: "panel-content" });
+      const title = renderPart(handle, "title", { key: "title" }, props.label);
+      const descriptionPart = renderPart(handle, "description", { key: "description" }, props.description);
+      const grabber = renderPart(handle, "handle", { key: "handle" });
+      const close = renderPart(handle, "close", { key: "close" }, "×");
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onOpenChange" || key === "ref") continue;
         host[key] = value;
       }
-      const panel = renderPart(handle as never, "root", host, [
-        h(Fragment, null, [grabber, title, descriptionPart, content, panelContent, close] as never),
+      const panel = renderPart(handle, "root", host, [
+        h(Fragment, null, [grabber, title, descriptionPart, content, panelContent, close]),
       ], { portal: true });
-      const backdropPart = renderPart(handle as never, "backdrop", { key: "backdrop" }, undefined, { portal: true });
-      return h(Fragment, null, [backdropPart, panel] as never);
+      const backdropPart = renderPart(handle, "backdrop", { key: "backdrop" }, undefined, { portal: true });
+      return h(Fragment, null, [backdropPart, panel]);
     };
   },
 });

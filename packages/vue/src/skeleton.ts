@@ -32,10 +32,10 @@ export const Skeleton = defineComponent({
       const children = [];
       if (count > 1) {
         for (let index = 0; index < count; index += 1) {
-          children.push(renderPart(handle as never, "line", { key: "line-" + String(index) }, undefined, { index }));
+          children.push(renderPart(handle, "line", { key: "line-" + String(index) }, undefined, { index }));
         }
       }
-      return renderPart(handle as never, "root", { ...attrs }, children.length === 0 ? undefined : (children as never));
+      return renderPart(handle, "root", { ...attrs }, children.length === 0 ? undefined : (children));
     };
   },
 });

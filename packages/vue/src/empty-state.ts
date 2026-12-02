@@ -62,19 +62,19 @@ export const EmptyState = defineComponent({
       const sentenceText = props.description ?? defaults.description ?? "";
       const children: unknown[] = [];
       if (present(icon)) {
-        children.push(renderPart(handle as never, "icon", { key: "icon" }, contentOf(icon) as never));
+        children.push(renderPart(handle, "icon", { key: "icon" }, contentOf(icon) as never));
       }
       if (headingText !== "") {
-        children.push(renderPart(handle as never, "title", { key: "title" }, headingText));
+        children.push(renderPart(handle, "title", { key: "title" }, headingText));
       }
-      children.push(renderPart(handle as never, "content", { key: "content" }, slots.default?.() as never));
+      children.push(renderPart(handle, "content", { key: "content" }, slots.default?.()));
       if (sentenceText !== "") {
-        children.push(renderPart(handle as never, "description", { key: "description" }, sentenceText));
+        children.push(renderPart(handle, "description", { key: "description" }, sentenceText));
       }
       if (present(action)) {
-        children.push(renderPart(handle as never, "action", { key: "action" }, contentOf(action) as never));
+        children.push(renderPart(handle, "action", { key: "action" }, contentOf(action) as never));
       }
-      return renderPart(handle as never, "root", { ...attrs }, children as never);
+      return renderPart(handle, "root", { ...attrs }, children as never);
     };
   },
 });

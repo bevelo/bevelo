@@ -72,36 +72,36 @@ export const Autocomplete = defineComponent({
 
     return () => {
       void handle.revision.value;
-      const labelNode = renderPart(handle as never, "label", { key: "label" }, props.label);
-      const input = renderPart(handle as never, "input", {
+      const labelNode = renderPart(handle, "label", { key: "label" }, props.label);
+      const input = renderPart(handle, "input", {
         key: "input",
         onChange: noop,
       });
-      const triggerNode = renderPart(handle as never, "trigger", { key: "trigger" }, [
+      const triggerNode = renderPart(handle, "trigger", { key: "trigger" }, [
         h("span", { "aria-hidden": "true" }, "▾"),
       ]);
-      const clearNode = renderPart(handle as never, "clear", { key: "clear" }, "×");
-      const loadingNode = renderPart(handle as never, "loading", { key: "loading" }, "Loading");
-      const emptyNode = renderPart(handle as never, "empty", { key: "empty" }, "No suggestions");
+      const clearNode = renderPart(handle, "clear", { key: "clear" }, "×");
+      const loadingNode = renderPart(handle, "loading", { key: "loading" }, "Loading");
+      const emptyNode = renderPart(handle, "empty", { key: "empty" }, "No suggestions");
 
       const icons = props.optionIcons as Record<string, unknown> | undefined;
       const rows = api.visible().map((option, index) => {
         const icon = icons?.[option];
         const iconPart = renderPart(
-          handle as never,
+          handle,
           "option-icon",
           { key: `${option}-icon` },
           icon === undefined ? undefined : (iconNode(icon) as never),
           { index },
         );
-        const text = renderPart(handle as never, "option-label", { key: `${option}-label` }, option, { index });
-        return renderPart(handle as never, "option", { key: option }, [
-          h(Fragment, null, [iconPart, text] as never),
+        const text = renderPart(handle, "option-label", { key: `${option}-label` }, option, { index });
+        return renderPart(handle, "option", { key: option }, [
+          h(Fragment, null, [iconPart, text]),
         ], { index });
       });
-      const listbox = renderPart(handle as never, "listbox", { key: "listbox" }, rows as never);
-      const popup = renderPart(handle as never, "popup", { key: "popup" }, [
-        h(Fragment, null, [loadingNode, emptyNode, listbox] as never),
+      const listbox = renderPart(handle, "listbox", { key: "listbox" }, rows);
+      const popup = renderPart(handle, "popup", { key: "popup" }, [
+        h(Fragment, null, [loadingNode, emptyNode, listbox]),
       ]);
 
       const host: Record<string, unknown> = {};
@@ -109,8 +109,8 @@ export const Autocomplete = defineComponent({
         if (["onChange", "onValueChange", "onInput", "onQueryChange"].includes(key)) continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [labelNode, input, triggerNode, clearNode, popup] as never),
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, [labelNode, input, triggerNode, clearNode, popup]),
       ]);
     };
   },

@@ -27,9 +27,9 @@ export const Label = defineComponent({
       const state = handle.state as { text?: string; marker?: string };
       const slotContent = slots.default?.();
       const text = slotContent !== undefined && slotContent.length > 0 ? slotContent : state.text ?? "";
-      return renderPart(handle as never, "root", { ...attrs }, [
-        text as never,
-        renderPart(handle as never, "marker", { key: "marker" }, state.marker ?? "*"),
+      return renderPart(handle, "root", { ...attrs }, [
+        text,
+        renderPart(handle, "marker", { key: "marker" }, state.marker ?? "*"),
       ]);
     };
   },

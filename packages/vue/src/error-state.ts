@@ -81,29 +81,29 @@ export const ErrorState = defineComponent({
 
       const children: unknown[] = [];
       if (present(icon)) {
-        children.push(renderPart(handle as never, "icon", { key: "icon" }, contentOf(icon) as never));
+        children.push(renderPart(handle, "icon", { key: "icon" }, contentOf(icon) as never));
       }
       if (headingText !== "") {
-        children.push(renderPart(handle as never, "title", { key: "title" }, headingText));
+        children.push(renderPart(handle, "title", { key: "title" }, headingText));
       }
-      children.push(renderPart(handle as never, "content", { key: "content" }, slots.default?.() as never));
+      children.push(renderPart(handle, "content", { key: "content" }, slots.default?.()));
       if (sentenceText !== "") {
-        children.push(renderPart(handle as never, "description", { key: "description" }, sentenceText));
+        children.push(renderPart(handle, "description", { key: "description" }, sentenceText));
       }
       if (showAction) {
         const retryPart = showRetry
-          ? renderPart(handle as never, "retry", { key: "retry" }, retryText)
+          ? renderPart(handle, "retry", { key: "retry" }, retryText)
           : null;
         children.push(
           renderPart(
-            handle as never,
+            handle,
             "action",
             { key: "action" },
             h(Fragment, null, [retryPart, contentOf(action)] as never) as never,
           ),
         );
       }
-      return renderPart(handle as never, "root", stripOwnedAttrs(attrs, ERROR_STRIP), children as never);
+      return renderPart(handle, "root", stripOwnedAttrs(attrs, ERROR_STRIP), children as never);
     };
   },
 });

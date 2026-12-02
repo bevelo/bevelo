@@ -71,11 +71,11 @@ export const NativeSelect = defineComponent({
         placeholder: props.placeholder ?? "",
       });
 
-      const marker = renderPart(handle as never, "required-marker", { key: "required-marker" }, "*");
+      const marker = renderPart(handle, "required-marker", { key: "required-marker" }, "*");
       const caption =
         labelText === ""
           ? null
-          : renderPart(handle as never, "label", { key: "label" }, [labelText, marker] as never);
+          : renderPart(handle, "label", { key: "label" }, [labelText, marker]);
 
       const optionNodes = list.map((option) =>
         h(
@@ -93,14 +93,14 @@ export const NativeSelect = defineComponent({
         optionNodes.unshift(h("option", { key: "__prompt", value: "", disabled: true }, prompt));
       }
 
-      const select = renderPart(handle as never, "select", { key: "select" }, optionNodes as never);
-      const icon = renderPart(handle as never, "icon", { key: "icon" }, "\u25be");
+      const select = renderPart(handle, "select", { key: "select" }, optionNodes);
+      const icon = renderPart(handle, "icon", { key: "icon" }, "\u25be");
 
       return renderPart(
-        handle as never,
+        handle,
         "root",
         stripOwnedAttrs(attrs, NATIVE_SELECT_STRIP),
-        [caption, select, icon] as never,
+        [caption, select, icon],
       );
     };
   },

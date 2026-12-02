@@ -14,7 +14,7 @@ describe("Popover", () => {
     document.body.append(trigger);
     const host = defineComponent({
       render() {
-        return h(Popover as never, {
+        return h(Popover, {
           open: true,
           label: "Details",
           anchor: () => trigger,
@@ -38,7 +38,7 @@ describe("Popover", () => {
     document.body.append(trigger);
     const host = defineComponent({
       render() {
-        return h(Popover as never, {
+        return h(Popover, {
           open: true,
           label: "Details",
           anchor: () => trigger,

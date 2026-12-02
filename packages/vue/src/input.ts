@@ -76,15 +76,15 @@ export const Input = defineComponent({
     });
 
     return () => {
-      const icon = renderPart(handle as never, "clear-icon", { key: "clear-icon" }, "×");
+      const icon = renderPart(handle, "clear-icon", { key: "clear-icon" }, "×");
       const clear = renderPart(
-        handle as never,
+        handle,
         "clear",
         { key: "clear" },
         [icon],
       );
       const controlNode = renderPart(
-        handle as never,
+        handle,
         "control",
         {
           key: "control",
@@ -102,7 +102,7 @@ export const Input = defineComponent({
         }
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [controlNode, clear]);
+      return renderPart(handle, "root", host, [controlNode, clear]);
     };
   },
 });

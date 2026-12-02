@@ -42,7 +42,7 @@ export const Rating = defineComponent({
       for (let index = 0; index < (state.max ?? 5); index += 1) {
         stars.push(
           renderPart(
-            handle as never,
+            handle,
             "star",
             state.readOnly === true
               ? { key: "star:" + String(index), tag: "span" }
@@ -57,7 +57,7 @@ export const Rating = defineComponent({
         if (key === "onChange" || key === "onValueChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [...stars, hiddenInputPart(handle as never, "input")] as never);
+      return renderPart(handle, "root", host, [...stars, hiddenInputPart(handle, "input")]);
     };
   },
 });

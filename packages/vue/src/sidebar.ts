@@ -59,9 +59,9 @@ export const Sidebar = defineComponent({
       const navChildren =
         descriptions === undefined
           ? [contentSlot]
-          : [contentSlot, h(Fragment, { key: "descriptions" }, descriptionNodes(descriptions) as never)];
-      const nav = renderPart(handle as never, "nav", { key: "nav" }, navChildren as never);
-      return renderPart(handle as never, "root", stripOwnedAttrs(attrs, SIDEBAR_STRIP), nav);
+          : [contentSlot, h(Fragment, { key: "descriptions" }, descriptionNodes(descriptions))];
+      const nav = renderPart(handle, "nav", { key: "nav" }, navChildren);
+      return renderPart(handle, "root", stripOwnedAttrs(attrs, SIDEBAR_STRIP), nav);
     };
   },
 });

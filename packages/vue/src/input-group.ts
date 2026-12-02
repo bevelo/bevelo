@@ -72,31 +72,31 @@ export const InputGroup = defineComponent({
       void buttonHandle.revision.value;
       const described = isDescriptionList(props.children) ? (props.children as readonly Child[]) : undefined;
       const content = renderPart(
-        handle as never,
+        handle,
         "content",
         { key: "content" },
-        described === undefined ? (slots.default?.() as never) : undefined,
+        described === undefined ? (slots.default?.()) : undefined,
       );
       const controlChildren =
         described === undefined
           ? [content]
-          : [content, h(Fragment, { key: "desc" }, descriptionNodes(described) as never)];
-      const control = renderPart(handle as never, "control", { key: "control" }, controlChildren as never);
-      const addonStartPart = renderPart(handle as never, "addon-start", { key: "addon-start" }, props.addonStart);
-      const addonEndPart = renderPart(handle as never, "addon-end", { key: "addon-end" }, props.addonEnd);
+          : [content, h(Fragment, { key: "desc" }, descriptionNodes(described))];
+      const control = renderPart(handle, "control", { key: "control" }, controlChildren);
+      const addonStartPart = renderPart(handle, "addon-start", { key: "addon-start" }, props.addonStart);
+      const addonEndPart = renderPart(handle, "addon-end", { key: "addon-end" }, props.addonEnd);
       const button = renderPart(
-        buttonHandle as never,
+        buttonHandle,
         "root",
         { key: "button-root" },
         props.buttonLabel === undefined || props.buttonLabel === "" ? undefined : props.buttonLabel,
       );
-      const buttonMount = renderPart(handle as never, "button", { key: "button" }, button);
+      const buttonMount = renderPart(handle, "button", { key: "button" }, button);
 
       return renderPart(
-        handle as never,
+        handle,
         "root",
         stripOwnedAttrs(attrs, INPUT_GROUP_STRIP),
-        [addonStartPart, control, addonEndPart, buttonMount] as never,
+        [addonStartPart, control, addonEndPart, buttonMount],
       );
     };
   },

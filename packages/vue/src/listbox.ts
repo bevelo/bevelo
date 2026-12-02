@@ -23,18 +23,18 @@ function listboxRow(
 ): ReturnType<typeof renderPart> {
   const option = entry.option;
   const icon = renderPart(
-    handle as never,
+    handle,
     "icon",
     option.icon === undefined ? {} : {},
-    option.icon === undefined ? undefined : (descriptionNodes([option.icon]) as never),
+    option.icon === undefined ? undefined : (descriptionNodes([option.icon])),
     { index: entry.index },
   );
-  const indicator = renderPart(handle as never, "indicator", {}, "✓", { index: entry.index });
+  const indicator = renderPart(handle, "indicator", {}, "✓", { index: entry.index });
   return renderPart(
-    handle as never,
+    handle,
     "option",
     { key: option.value },
-    [h(Fragment, null, [icon, option.label, indicator] as never)],
+    [h(Fragment, null, [icon, option.label, indicator])],
     { index: entry.index },
   );
 }
@@ -82,12 +82,12 @@ export const Listbox = defineComponent({
         }
         rows.push(
           renderPart(
-            handle as never,
+            handle,
             "group",
             { key: `section:${index}` },
             section.options.map((entry) =>
               listboxRow(handle as unknown as Handle, entry),
-            ) as never,
+            ),
             { index },
           ),
         );
@@ -98,7 +98,7 @@ export const Listbox = defineComponent({
         if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, rows as never);
+      return renderPart(handle, "root", host, rows as never);
     };
   },
 });

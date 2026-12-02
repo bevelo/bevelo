@@ -46,28 +46,28 @@ export const TokenInput = defineComponent({
       void handle.revision.value;
       const tokens = (props.tokens as readonly PrimitiveToken[] | undefined) ?? NO_TOKENS;
 
-      const chips = renderPart(handle as never, "chips", { key: "chips" }, tokens.map((token, index) =>
-        renderPart(handle as never, "input-token", { key: token.id }, [
+      const chips = renderPart(handle, "chips", { key: "chips" }, tokens.map((token, index) =>
+        renderPart(handle, "input-token", { key: token.id }, [
           h("span", { "data-token-label": "" }, token.label),
-          renderPart(handle as never, "input-token-remove", { key: `${token.id}-remove` }, "×", { index }),
+          renderPart(handle, "input-token-remove", { key: `${token.id}-remove` }, "×", { index }),
         ], { index }),
-      ) as never);
+      ));
 
-      const editor = renderPart(handle as never, "input-editor", { key: "input-editor" });
+      const editor = renderPart(handle, "input-editor", { key: "input-editor" });
 
       const visibleCount = api.visibleOptions().length;
-      const listbox = renderPart(handle as never, "listbox", { key: "listbox" },
+      const listbox = renderPart(handle, "listbox", { key: "listbox" },
         Array.from({ length: visibleCount }, (_unused, index) =>
-          renderPart(handle as never, "option", { key: index }, api.visibleOptions()[index], { index }),
-        ) as never);
+          renderPart(handle, "option", { key: index }, api.visibleOptions()[index], { index }),
+        ));
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key.startsWith("onTokens") || key.startsWith("onInput") || key === "onChange" || key === "onQueryChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [chips, editor, listbox] as never),
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, [chips, editor, listbox]),
       ]);
     };
   },

@@ -22,7 +22,7 @@ export const Separator = defineComponent({
       decorative: props.decorative,
       label: props.label,
     }));
-    return () => renderPart(handle as never, "root", { ...attrs });
+    return () => renderPart(handle, "root", { ...attrs });
   },
 });
 

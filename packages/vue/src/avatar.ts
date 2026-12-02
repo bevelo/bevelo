@@ -32,14 +32,14 @@ export const Avatar = defineComponent({
     }));
     return () => {
       const initials = (handle.api as { initials?: string }).initials ?? "";
-      const image = renderPart(handle as never, "image", { key: "image" });
-      const fallback = renderPart(handle as never, "initials", { key: "initials" }, initials);
+      const image = renderPart(handle, "image", { key: "image" });
+      const fallback = renderPart(handle, "initials", { key: "initials" }, initials);
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onStatusChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [image, fallback]);
+      return renderPart(handle, "root", host, [image, fallback]);
     };
   },
 });

@@ -25,7 +25,7 @@ const ITEMS = [
 function mountMenu(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
   return mount(
     defineComponent({
-      setup: () => () => h(Menu as never, { items: ITEMS, defaultOpen: true, ...props, ...attrs }),
+      setup: () => () => h(Menu, { items: ITEMS, defaultOpen: true, ...props, ...attrs }),
     }),
     { attachTo: document.body },
   );

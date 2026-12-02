@@ -48,10 +48,10 @@ export const Sortable = defineComponent({
       void handle.revision.value;
       const rows = (props.items as readonly SortableItem[] | undefined) ?? [];
       const items = rows.map((item, index) =>
-        renderPart(handle as never, "item", { key: item.id }, item.label, { index }),
+        renderPart(handle, "item", { key: item.id }, item.label, { index }),
       );
-      const instructions = renderPart(handle as never, "instructions", { key: "instructions" });
-      const announcer = renderPart(handle as never, "announcer", { key: "announcer" });
+      const instructions = renderPart(handle, "instructions", { key: "instructions" });
+      const announcer = renderPart(handle, "announcer", { key: "announcer" });
 
       const host: Record<string, unknown> = {
       };
@@ -59,7 +59,7 @@ export const Sortable = defineComponent({
         if (key === "onReorder" || key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
+      return renderPart(handle, "root", host, [
         h(Fragment, null, [instructions, announcer, ...(items as never[])] as never),
       ]);
     };

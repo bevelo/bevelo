@@ -39,14 +39,14 @@ export const Toggle = defineComponent({
         icon = descriptionNodes(icon as readonly Child[]);
       }
       const iconPart = icon !== undefined
-        ? renderPart(handle as never, "icon", { key: "icon" }, icon as never)
+        ? renderPart(handle, "icon", { key: "icon" }, icon as never)
         : null;
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onPressedChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [iconPart, props.label ?? ""]);
+      return renderPart(handle, "root", host, [iconPart, props.label ?? ""]);
     };
   },
 });

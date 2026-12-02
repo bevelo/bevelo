@@ -79,11 +79,11 @@ export const Tooltip = defineComponent({
       // The description channel renders after the slot; the label is its
       // fallback. Both can be present at once.
       const text = description !== undefined && description.length > 0
-        ? (descriptionNodes(description) as never)
+        ? (descriptionNodes(description))
         : props.label === ""
           ? undefined
           : props.label;
-      const slot = renderPart(handle as never, "content", { key: "content" }, hostContent as never);
+      const slot = renderPart(handle, "content", { key: "content" }, hostContent);
       const host: Record<string, unknown> = {
         style: { ...BASE_STYLE, ...((attrs["style"] as Record<string, unknown>) ?? {}) },
       };
@@ -91,7 +91,7 @@ export const Tooltip = defineComponent({
         if (key === "onOpenChange" || key === "ref" || key === "style") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [slot, text] as never, { portal: true });
+      return renderPart(handle, "root", host, [slot, text], { portal: true });
     };
   },
 });

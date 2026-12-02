@@ -22,8 +22,8 @@ export const Spinner = defineComponent({
       decorative: props.decorative,
     }));
     return () =>
-      renderPart(handle as never, "root", { ...attrs }, [
-        renderPart(handle as never, "ring", { key: "ring" }),
+      renderPart(handle, "root", { ...attrs }, [
+        renderPart(handle, "ring", { key: "ring" }),
       ]);
   },
 });

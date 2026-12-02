@@ -37,7 +37,7 @@ export const Menubar = defineComponent({
       const items = (props.items as readonly MenubarItemModel[] | undefined) ?? [];
       const buttons = items.map((item, index) =>
         renderPart(
-          handle as never,
+          handle,
           "menu-trigger",
           { key: item.value },
           item.label,
@@ -49,8 +49,8 @@ export const Menubar = defineComponent({
         if (key === "onMenuOpen" || key === "onMenuClose") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, buttons as never),
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, buttons),
       ]);
     };
   },

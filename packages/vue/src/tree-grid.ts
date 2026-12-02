@@ -59,35 +59,35 @@ export const TreeGrid = defineComponent({
       const rowIds = api.visibleIds();
       const bodyRows: unknown[] = [];
       if (rowIds.length === 0) {
-        const emptyStatus = renderPart(handle as never, "empty-status", { key: "empty-status" }, props.emptyLabel);
-        const emptyCell = renderPart(handle as never, "empty-cell", { key: "empty-cell" }, [emptyStatus]);
-        bodyRows.push(renderPart(handle as never, "empty-row", { key: "empty" }, [emptyCell]));
+        const emptyStatus = renderPart(handle, "empty-status", { key: "empty-status" }, props.emptyLabel);
+        const emptyCell = renderPart(handle, "empty-cell", { key: "empty-cell" }, [emptyStatus]);
+        bodyRows.push(renderPart(handle, "empty-row", { key: "empty" }, [emptyCell]));
       } else {
         rowIds.forEach((id, index) => {
           const address = { index };
-          const toggle = renderPart(handle as never, "toggle", { key: `${id}-toggle` }, undefined, address);
-          const placeholder = renderPart(handle as never, "toggle-placeholder", { key: `${id}-ph` }, undefined, address);
-          const indentState = (handle.part("indent" as never, address as never)?.state ?? {}) as { label?: string };
-          const indentPart = renderPart(handle as never, "indent", { key: `${id}-indent` }, [
-            h(Fragment, null, [toggle, placeholder, indentState.label ?? ""] as never),
+          const toggle = renderPart(handle, "toggle", { key: `${id}-toggle` }, undefined, address);
+          const placeholder = renderPart(handle, "toggle-placeholder", { key: `${id}-ph` }, undefined, address);
+          const indentState = (handle.part("indent", address)?.state ?? {}) as { label?: string };
+          const indentPart = renderPart(handle, "indent", { key: `${id}-indent` }, [
+            h(Fragment, null, [toggle, placeholder, indentState.label ?? ""]),
           ], address);
-          const treeCell = renderPart(handle as never, "tree-cell", { key: `${id}-tree` }, [indentPart], address);
-          const rowState = (handle.part("row" as never, address as never)?.state ?? {}) as { item?: TreeItem };
+          const treeCell = renderPart(handle, "tree-cell", { key: `${id}-tree` }, [indentPart], address);
+          const rowState = (handle.part("row", address)?.state ?? {}) as { item?: TreeItem };
           const cells = dataColumns.map((column) => {
             const value = treeGridCellValue(column, rowState.item);
             const content =
               value === undefined ? undefined
               : typeof value === "string" ? value
-              : isDescriptionList(value) ? (descriptionNodes(value) as never)
+              : isDescriptionList(value) ? (descriptionNodes(value))
               : undefined;
-            return renderPart(handle as never, "cell", { key: `${id}-${column.id}` }, content, {
+            return renderPart(handle, "cell", { key: `${id}-${column.id}` }, content, {
               index,
               scope: column.id,
             });
           });
           bodyRows.push(
             renderPart(
-              handle as never,
+              handle,
               "row",
               { key: id },
               [h(Fragment, null, [treeCell, ...(cells as never[])] as never)],
@@ -98,21 +98,21 @@ export const TreeGrid = defineComponent({
       }
 
       const headerCells = effectiveColumns.map((column, index) =>
-        renderPart(handle as never, "column", { key: column.id }, column.header as never, { index }),
+        renderPart(handle, "column", { key: column.id }, column.header, { index }),
       );
-      const head = renderPart(handle as never, "head", { key: "head" }, [
-        h("tr", { role: "row" }, headerCells as never),
+      const head = renderPart(handle, "head", { key: "head" }, [
+        h("tr", { role: "row" }, headerCells),
       ]);
-      const body = renderPart(handle as never, "body", { key: "body" }, bodyRows as never);
-      const captionPart = renderPart(handle as never, "caption", { key: "caption" }, props.caption);
+      const body = renderPart(handle, "body", { key: "body" }, bodyRows as never);
+      const captionPart = renderPart(handle, "caption", { key: "caption" }, props.caption);
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onExpandedChange" || key === "onChange" || key === "onSelectionChange" || key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [captionPart, head, body] as never),
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, [captionPart, head, body]),
       ]);
     };
   },

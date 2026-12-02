@@ -45,20 +45,20 @@ export const ToggleGroup = defineComponent({
     return () => {
       const rows = (props.items as readonly PrimitiveToggleGroupItem[]).map((item, index) => {
         const icon = renderPart(
-          handle as never,
+          handle,
           "icon",
           { key: "icon" },
           item.icon === undefined || item.icon.length === 0 ? undefined : (descriptionNodes(item.icon as never) as never),
           { index },
         );
-        return renderPart(handle as never, "toggle", { key: item.value }, [icon, item.label], { index });
+        return renderPart(handle, "toggle", { key: item.value }, [icon, item.label], { index });
       });
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, rows as never);
+      return renderPart(handle, "root", host, rows);
     };
   },
 });

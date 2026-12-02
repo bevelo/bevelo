@@ -28,20 +28,20 @@ export const ScrollArea = defineComponent({
 
     return () => {
       void handle.revision.value;
-      const content = renderPart(handle as never, "content", { key: "content" }, slots.default?.() as never);
-      const viewport = renderPart(handle as never, "viewport", { key: "viewport" }, [content]);
-      const thumbX = renderPart(handle as never, "thumb", { key: "thumb-x" }, undefined, { scope: "x" });
-      const barX = renderPart(handle as never, "scrollbar", { key: "scrollbar-x" }, [thumbX], { scope: "x" });
-      const thumbY = renderPart(handle as never, "thumb", { key: "thumb-y" }, undefined, { scope: "y" });
-      const barY = renderPart(handle as never, "scrollbar", { key: "scrollbar-y" }, [thumbY], { scope: "y" });
-      const corner = renderPart(handle as never, "corner", { key: "corner" });
+      const content = renderPart(handle, "content", { key: "content" }, slots.default?.());
+      const viewport = renderPart(handle, "viewport", { key: "viewport" }, [content]);
+      const thumbX = renderPart(handle, "thumb", { key: "thumb-x" }, undefined, { scope: "x" });
+      const barX = renderPart(handle, "scrollbar", { key: "scrollbar-x" }, [thumbX], { scope: "x" });
+      const thumbY = renderPart(handle, "thumb", { key: "thumb-y" }, undefined, { scope: "y" });
+      const barY = renderPart(handle, "scrollbar", { key: "scrollbar-y" }, [thumbY], { scope: "y" });
+      const corner = renderPart(handle, "corner", { key: "corner" });
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onScroll") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [viewport, barX, barY, corner] as never);
+      return renderPart(handle, "root", host, [viewport, barX, barY, corner]);
     };
   },
 });

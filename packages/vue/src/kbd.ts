@@ -33,7 +33,7 @@ export const Kbd = defineComponent({
       const slotContent = slots.default?.();
       let content: VNodeChild;
       if (slotContent !== undefined && slotContent.length > 0) {
-        content = slotContent as never;
+        content = slotContent;
       } else {
         const chordKeys = state.keys ?? [];
         if (chordKeys.length === 0) {
@@ -43,14 +43,14 @@ export const Kbd = defineComponent({
           const chordSeparator = state.separator ?? "+";
           chordKeys.forEach((key, index) => {
             if (index > 0) {
-              nodes.push(renderPart(handle as never, "separator", { key: "sep-" + String(index) }, chordSeparator, { index }));
+              nodes.push(renderPart(handle, "separator", { key: "sep-" + String(index) }, chordSeparator, { index }));
             }
-            nodes.push(renderPart(handle as never, "key", { key: "key-" + String(index) }, key, { index }));
+            nodes.push(renderPart(handle, "key", { key: "key-" + String(index) }, key, { index }));
           });
-          content = nodes as never;
+          content = nodes;
         }
       }
-      return renderPart(handle as never, "root", { ...attrs }, content);
+      return renderPart(handle, "root", { ...attrs }, content);
     };
   },
 });

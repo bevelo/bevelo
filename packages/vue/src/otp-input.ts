@@ -16,7 +16,7 @@ type Handle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 
 /** One cell of the OTP code. */
 function cellNode(handle: Handle, index: number): ReturnType<typeof renderPart> {
-  return renderPart(handle as never, "cell", {}, undefined, { index });
+  return renderPart(handle, "cell", {}, undefined, { index });
 }
 
 export const OtpInput = defineComponent({
@@ -63,15 +63,15 @@ export const OtpInput = defineComponent({
         for (let start = 0, run = 0; start < count; start += groupSize, run += 1) {
           if (run > 0) {
             runs.push(
-              renderPart(handle as never, "separator", { key: `separator-${run}` }, "–", { index: run }),
+              renderPart(handle, "separator", { key: `separator-${run}` }, "–", { index: run }),
             );
           }
           runs.push(
             renderPart(
-              handle as never,
+              handle,
               "group",
               { key: `group-${run}` },
-              cells.slice(start, start + groupSize) as never,
+              cells.slice(start, start + groupSize),
               { index: run },
             ),
           );
@@ -86,9 +86,9 @@ export const OtpInput = defineComponent({
         if (key === "onComplete" || key === "onChange" || key === "onValueChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
+      return renderPart(handle, "root", host, [
         ...(content as never[]),
-        hiddenInputPart(handle as never, "input"),
+        hiddenInputPart(handle, "input"),
       ]);
     };
   },

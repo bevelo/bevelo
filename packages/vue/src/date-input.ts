@@ -48,9 +48,9 @@ export const DateInput = defineComponent({
     return () => {
       // The `▾` is component-owned content, so it is placed here: the kernel
       // has no content slot.
-      const icon = renderPart(handle as never, "picker-icon", { key: "picker-icon" }, "▾");
-      const picker = renderPart(handle as never, "picker", { key: "picker" }, [icon]);
-      const field = renderPart(handle as never, "input", {
+      const icon = renderPart(handle, "picker-icon", { key: "picker-icon" }, "▾");
+      const picker = renderPart(handle, "picker", { key: "picker" }, [icon]);
+      const field = renderPart(handle, "input", {
         key: "input",
         id: props.id,
         ref: (node: unknown) => {
@@ -62,7 +62,7 @@ export const DateInput = defineComponent({
         if (key === "onChange" || key === "onValueChange" || key === "onInvalid" || key === "onOpenPicker") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [field, picker]);
+      return renderPart(handle, "root", host, [field, picker]);
     };
   },
 });

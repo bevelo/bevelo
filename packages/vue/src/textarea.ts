@@ -84,7 +84,7 @@ export const Textarea = defineComponent({
 
     return () => {
       const controlNode = renderPart(
-        handle as never,
+        handle,
         "control",
         {
           key: "control",
@@ -97,14 +97,14 @@ export const Textarea = defineComponent({
       // kernel cannot disagree about the format.
       const counterState = handle.part("counter")?.state as { readonly text?: string } | undefined;
       const counter = renderPart(
-        handle as never,
+        handle,
         "counter",
         { key: "counter" },
         counterState?.text ?? "",
       );
-      const icon = renderPart(handle as never, "clear-icon", { key: "clear-icon" }, "×");
+      const icon = renderPart(handle, "clear-icon", { key: "clear-icon" }, "×");
       const clear = renderPart(
-        handle as never,
+        handle,
         "clear",
         { key: "clear" },
         [icon],
@@ -114,7 +114,7 @@ export const Textarea = defineComponent({
         if (["onChange", "onValueChange", "onEnter", "onClear"].includes(key)) continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [controlNode, counter, clear]);
+      return renderPart(handle, "root", host, [controlNode, counter, clear]);
     };
   },
 });

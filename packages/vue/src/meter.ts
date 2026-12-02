@@ -36,10 +36,10 @@ export const Meter = defineComponent({
     }));
     return () => {
       const state = handle.state as { label?: string };
-      const bar = renderPart(handle as never, "bar", { key: "bar" });
-      const track = renderPart(handle as never, "track", { key: "track" }, [bar].filter(Boolean) as never);
-      return renderPart(handle as never, "root", { ...attrs }, [
-        renderPart(handle as never, "label", { key: "label" }, state.label ?? "Meter"),
+      const bar = renderPart(handle, "bar", { key: "bar" });
+      const track = renderPart(handle, "track", { key: "track" }, [bar].filter(Boolean));
+      return renderPart(handle, "root", { ...attrs }, [
+        renderPart(handle, "label", { key: "label" }, state.label ?? "Meter"),
         track,
       ]);
     };

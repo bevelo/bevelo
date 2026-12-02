@@ -58,19 +58,19 @@ export const Switch = defineComponent({
         const slotContent = slots.default?.();
         mark = slotContent !== undefined && slotContent.length > 0 ? slotContent : undefined;
       }
-      const thumb = renderPart(handle as never, "thumb", { key: "thumb" }, mark as never);
-      const input = hiddenInputPart(handle as never, "input");
+      const thumb = renderPart(handle, "thumb", { key: "thumb" }, mark as never);
+      const input = hiddenInputPart(handle, "input");
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onCheckedChange") continue;
         host[key] = value;
       }
-      const control = renderPart(handle as never, "root", host, [thumb, input]);
+      const control = renderPart(handle, "root", host, [thumb, input]);
       if (state.labelled !== true) {
         return control;
       }
-      const text = renderPart(handle as never, "label-text", { key: "label-text" }, props.label);
-      return renderPart(handle as never, "label", { key: "label" }, [text, control]);
+      const text = renderPart(handle, "label-text", { key: "label-text" }, props.label);
+      return renderPart(handle, "label", { key: "label" }, [text, control]);
     };
   },
 });

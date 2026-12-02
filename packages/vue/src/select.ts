@@ -122,45 +122,45 @@ export const Select = defineComponent({
       const selectedOption =
         selected.length === 1 ? options.find((option) => option.value === selected[0]) : undefined;
 
-      const valueText = renderPart(handle as never, "value", { key: "value" }, state.text);
+      const valueText = renderPart(handle, "value", { key: "value" }, state.text);
       const valueIconPart = renderPart(
-        handle as never,
+        handle,
         "icon",
         { key: "value-icon" },
-        selectedOption?.icon === undefined ? undefined : (descriptionNodes([selectedOption.icon]) as never),
+        selectedOption?.icon === undefined ? undefined : (descriptionNodes([selectedOption.icon])),
         { scope: "value" },
       );
-      const clearButton = renderPart(handle as never, "clear", { key: "clear" }, "×");
-      const triggerButton = renderPart(handle as never, "button", {
+      const clearButton = renderPart(handle, "clear", { key: "clear" }, "×");
+      const triggerButton = renderPart(handle, "button", {
         key: "button",
-      }, [h(Fragment, null, [valueIconPart, valueText] as never)]);
+      }, [h(Fragment, null, [valueIconPart, valueText])]);
       const trigger = h("div", { "data-slot": "select-trigger-group" }, [triggerButton, clearButton]);
 
-      const search = renderPart(handle as never, "input", {
+      const search = renderPart(handle, "input", {
         key: "input",
         onChange: noop,
       });
-      const selectAllRow = renderPart(handle as never, "all", { key: "all" }, "Select all");
+      const selectAllRow = renderPart(handle, "all", { key: "all" }, "Select all");
 
       const optionRow = (entry: IndexedOption): unknown => {
         const option = entry.option;
         const icon = renderPart(
-          handle as never,
+          handle,
           "icon",
           { key: `${entry.option.value}-icon` },
-          option.icon === undefined ? undefined : (descriptionNodes([option.icon]) as never),
+          option.icon === undefined ? undefined : (descriptionNodes([option.icon])),
           { index: entry.index, scope: "item" },
         );
-        const labelNode = renderPart(handle as never, "label", { key: `${entry.option.value}-label` }, option.label, {
+        const labelNode = renderPart(handle, "label", { key: `${entry.option.value}-label` }, option.label, {
           index: entry.index,
           scope: "item",
         });
-        const indicatorNode = renderPart(handle as never, "indicator", { key: `${entry.option.value}-ind` }, "✓", {
+        const indicatorNode = renderPart(handle, "indicator", { key: `${entry.option.value}-ind` }, "✓", {
           index: entry.index,
           scope: "item",
         });
-        return renderPart(handle as never, "option", { key: entry.option.value }, [
-          h(Fragment, null, [icon, labelNode, indicatorNode] as never),
+        return renderPart(handle, "option", { key: entry.option.value }, [
+          h(Fragment, null, [icon, labelNode, indicatorNode]),
         ], { index: entry.index });
       };
 
@@ -172,28 +172,28 @@ export const Select = defineComponent({
           }
           return;
         }
-        const groupLabel = renderPart(handle as never, "label", { key: `gl${index}` }, section.group, {
+        const groupLabel = renderPart(handle, "label", { key: `gl${index}` }, section.group, {
           index,
           scope: "group",
         });
         rows.push(
-          renderPart(handle as never, "group", { key: `section:${index}` }, [
+          renderPart(handle, "group", { key: `section:${index}` }, [
             h(Fragment, null, [groupLabel, ...(section.options.map(optionRow) as never[])] as never),
           ], { index }),
         );
       });
 
-      const listbox = renderPart(handle as never, "listbox", { key: "listbox" }, [
+      const listbox = renderPart(handle, "listbox", { key: "listbox" }, [
         h(Fragment, null, [selectAllRow, ...(rows as never[])] as never),
       ]);
-      const statusRegion = renderPart(handle as never, "status", { key: "status" }, props.status);
-      const content = renderPart(handle as never, "content", {
+      const statusRegion = renderPart(handle, "status", { key: "status" }, props.status);
+      const content = renderPart(handle, "content", {
         key: "content",
         style: { ...PANEL_STYLE },
-      }, [h(Fragment, null, [search, listbox, statusRegion] as never)], { portal: true });
+      }, [h(Fragment, null, [search, listbox, statusRegion])], { portal: true });
 
       const carriers = selected.map((value, index) =>
-        renderPart(handle as never, "carrier", { key: "carrier:" + value + ":" + String(index) }, undefined, { index }),
+        renderPart(handle, "carrier", { key: "carrier:" + value + ":" + String(index) }, undefined, { index }),
       );
 
       const host: Record<string, unknown> = {};
@@ -201,7 +201,7 @@ export const Select = defineComponent({
         if (["onChange", "onValueChange", "onOpenChange", "onClear"].includes(key)) continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
+      return renderPart(handle, "root", host, [
         h(Fragment, null, [trigger, content, ...(carriers as never[])] as never),
       ]);
     };

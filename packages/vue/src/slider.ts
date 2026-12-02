@@ -45,16 +45,16 @@ export const Slider = defineComponent({
 
     return () => {
       void handle.revision.value;
-      const fill = renderPart(handle as never, "fill", { key: "fill" });
-      const track = renderPart(handle as never, "track", { key: "track" }, [fill]);
-      const thumb = renderPart(handle as never, "thumb", { key: "thumb" });
-      const input = renderPart(handle as never, "input", { key: "input" });
+      const fill = renderPart(handle, "fill", { key: "fill" });
+      const track = renderPart(handle, "track", { key: "track" }, [fill]);
+      const thumb = renderPart(handle, "thumb", { key: "thumb" });
+      const input = renderPart(handle, "input", { key: "input" });
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [track, thumb, input] as never);
+      return renderPart(handle, "root", host, [track, thumb, input]);
     };
   },
 });

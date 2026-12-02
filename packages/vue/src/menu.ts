@@ -73,7 +73,7 @@ export const Menu = defineComponent({
       alignOffset: props.alignOffset,
       padding: resolved.value.padding,
       boundary: resolved.value.boundary,
-      arrow: props.arrow as never,
+      arrow: props.arrow,
       arrowPadding: props.arrowPadding,
     } as PanelPosition));
 
@@ -122,57 +122,57 @@ export const Menu = defineComponent({
       });
 
     const renderSeparator = (node: PrimitiveMenuSeparatorNode): any =>
-      renderPart(handle as never, "separator", { key: "separator:" + node.key }, undefined, { index: node.index });
+      renderPart(handle, "separator", { key: "separator:" + node.key }, undefined, { index: node.index });
 
     const renderGroup = (node: PrimitiveMenuGroupNode): any => {
       const children: unknown[] = [];
       if (node.item.label !== "") {
         children.push(
-          renderPart(handle as never, "label", { key: "label" }, node.item.label, { index: node.index }),
+          renderPart(handle, "label", { key: "label" }, node.item.label, { index: node.index }),
         );
       }
-      children.push(h(Fragment, { key: "children" }, renderNodes(node.children) as never));
-      return renderPart(handle as never, "group", { key: "group:" + node.key }, children as never, { index: node.index });
+      children.push(h(Fragment, { key: "children" }, renderNodes(node.children)));
+      return renderPart(handle, "group", { key: "group:" + node.key }, children as never, { index: node.index });
     };
 
     const renderItem = (node: PrimitiveMenuCommandNode): any => {
       const children: unknown[] = [];
       if (node.kind === "checkbox" || node.kind === "radio") {
         children.push(
-          renderPart(handle as never, "indicator", { key: "indicator" },
+          renderPart(handle, "indicator", { key: "indicator" },
             node.kind === "radio" ? "•" : "✓", { index: node.index }),
         );
       }
       const icon = node.item.icon;
       if (icon !== undefined && (icon as readonly Child[]).length > 0) {
         children.push(
-          renderPart(handle as never, "icon", { key: "icon" },
-            descriptionNodes(icon as readonly Child[]) as never, { index: node.index }),
+          renderPart(handle, "icon", { key: "icon" },
+            descriptionNodes(icon as readonly Child[]), { index: node.index }),
         );
       }
       children.push(h("span", { key: "label", "data-menu-label": "" }, node.item.label));
       if ((node.item.shortcut ?? "") !== "") {
         children.push(
-          renderPart(handle as never, "shortcut", { key: "shortcut" }, node.item.shortcut, { index: node.index }),
+          renderPart(handle, "shortcut", { key: "shortcut" }, node.item.shortcut, { index: node.index }),
         );
       }
       if (node.kind === "submenu") {
         children.push(
-          renderPart(handle as never, "arrow", { key: "arrow" }, "›", { index: node.index }),
+          renderPart(handle, "arrow", { key: "arrow" }, "›", { index: node.index }),
         );
         if (node.panel !== undefined) {
           children.push(renderSubmenuPanel(node.panel, node.key));
         }
       }
-      return renderPart(handle as never, "item", {
+      return renderPart(handle, "item", {
         key: "item:" + node.key,
       }, children as never, { index: node.index });
     };
 
     const renderSubmenuPanel = (panel: PrimitiveMenuPanelNode, itemKey: string): any =>
-      renderPart(handle as never, "submenu", {
+      renderPart(handle, "submenu", {
         key: "panel:" + itemKey,
-      }, [h(Fragment, null, renderNodes(panel.children) as never)], { index: panel.index, portal: true });
+      }, [h(Fragment, null, renderNodes(panel.children))], { index: panel.index, portal: true });
 
     const containerElement =
       typeof props.container === "function" ? (props.container as () => HTMLElement)() : (props.container as HTMLElement | undefined);
@@ -197,9 +197,9 @@ export const Menu = defineComponent({
         if (key === "onSelect" || key === "onOpenChange" || key === "style") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", {
+      return renderPart(handle, "root", {
         ...host,
-      }, children === null ? undefined : children as never, { portal: true });
+      }, children === null ? undefined : children, { portal: true });
     };
   },
 });

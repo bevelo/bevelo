@@ -40,7 +40,7 @@ export const VirtualList = defineComponent({
       for (let index = start; index < end; index += 1) {
         rows.push(
           renderPart(
-            handle as never,
+            handle,
             "row",
             { key: "row:" + String(index) },
             renderRow !== undefined ? (renderRow(index) as never) : String(index),
@@ -54,11 +54,11 @@ export const VirtualList = defineComponent({
         if (key === "onScroll" || key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
+      return renderPart(handle, "root", host, [
         h(Fragment, null, [
           ...(rows as never[]),
-          renderPart(handle as never, "spacer", { key: "spacer" }),
-          renderPart(handle as never, "empty", { key: "empty" }),
+          renderPart(handle, "spacer", { key: "spacer" }),
+          renderPart(handle, "empty", { key: "empty" }),
         ]),
       ]);
     };

@@ -41,38 +41,38 @@ export const ColorPicker = defineComponent({
       const open = state.open === true;
       const colors = (props.presets as readonly string[] | undefined) ?? [];
 
-      const triggerSwatch = renderPart(handle as never, "trigger-swatch", { key: "trigger-swatch" });
+      const triggerSwatch = renderPart(handle, "trigger-swatch", { key: "trigger-swatch" });
       const partState = (handle.part("value") as { state?: { text?: string } } | undefined)?.state;
-      const valueNode = renderPart(handle as never, "value", { key: "value" }, partState?.text ?? "");
-      const trigger = renderPart(handle as never, "trigger", {
+      const valueNode = renderPart(handle, "value", { key: "value" }, partState?.text ?? "");
+      const trigger = renderPart(handle, "trigger", {
         key: "trigger",
-      }, [triggerSwatch as never]);
-      const areaThumb = renderPart(handle as never, "area-thumb", { key: "area-thumb" });
-      const area = renderPart(handle as never, "area", { key: "area" }, [areaThumb as never]);
-      const sliderThumb = renderPart(handle as never, "slider-thumb", { key: "slider-thumb" });
-      const slider = renderPart(handle as never, "slider", { key: "slider" }, [sliderThumb as never]);
-      const input = renderPart(handle as never, "input", { key: "input" });
-      const preview = renderPart(handle as never, "preview", { key: "preview" });
+      }, [triggerSwatch]);
+      const areaThumb = renderPart(handle, "area-thumb", { key: "area-thumb" });
+      const area = renderPart(handle, "area", { key: "area" }, [areaThumb]);
+      const sliderThumb = renderPart(handle, "slider-thumb", { key: "slider-thumb" });
+      const slider = renderPart(handle, "slider", { key: "slider" }, [sliderThumb]);
+      const input = renderPart(handle, "input", { key: "input" });
+      const preview = renderPart(handle, "preview", { key: "preview" });
       const slotContent = slots.default?.();
-      const panelContent = renderPart(handle as never, "panel-content", { key: "panel-content" }, slotContent as never);
+      const panelContent = renderPart(handle, "panel-content", { key: "panel-content" }, slotContent);
       const swatchItems: VNodeChild[] = colors.map((preset, index) =>
-        renderPart(handle as never, "swatch-item", { key: preset + ":" + String(index) }, undefined, { index }) as never,
+        renderPart(handle, "swatch-item", { key: preset + ":" + String(index) }, undefined, { index }),
       );
-      const swatches = renderPart(handle as never, "swatches", { key: "swatches" }, swatchItems as never);
+      const swatches = renderPart(handle, "swatches", { key: "swatches" }, swatchItems);
 
       const body = open
-        ? h("div", { key: "body" }, [area, slider, input, swatches, preview] as never)
+        ? h("div", { key: "body" }, [area, slider, input, swatches, preview])
         : null;
-      const panel = renderPart(handle as never, "panel", {
+      const panel = renderPart(handle, "panel", {
         key: "panel",
         style: { ...BASE_STYLE },
-      }, [h(Fragment, null, [body, panelContent] as never)], { portal: true });
+      }, [h(Fragment, null, [body, panelContent])], { portal: true });
 
-      const row = renderPart(handle as never, "row", { key: "row" }, [
-        h(Fragment, null, [trigger, valueNode] as never),
+      const row = renderPart(handle, "row", { key: "row" }, [
+        h(Fragment, null, [trigger, valueNode]),
       ]);
-      return renderPart(handle as never, "root", attrs, [
-        h(Fragment, null, [row, panel] as never),
+      return renderPart(handle, "root", attrs, [
+        h(Fragment, null, [row, panel]),
       ]);
     };
   },

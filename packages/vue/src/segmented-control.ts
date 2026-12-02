@@ -34,14 +34,14 @@ export const SegmentedControl = defineComponent({
     }));
     return () => {
       const rows = (props.items as readonly PrimitiveSegmentedControlItem[]).map((item, index) =>
-        renderPart(handle as never, "control-item", { key: item.value }, item.label, { index }),
+        renderPart(handle, "control-item", { key: item.value }, item.label, { index }),
       );
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, rows as never);
+      return renderPart(handle, "root", host, rows);
     };
   },
 });

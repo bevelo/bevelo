@@ -36,23 +36,23 @@ export const CheckboxGroup = defineComponent({
     return () => {
       const rows = (props.items as readonly CheckboxGroupItem[]).map((item, index) => {
         const address = { index };
-        const mark = renderPart(handle as never, "indicator", { key: "mark" }, undefined, address);
+        const mark = renderPart(handle, "indicator", { key: "mark" }, undefined, address);
         const control = renderPart(
-          handle as never,
+          handle,
           "checkbox",
           { key: "checkbox" },
           [mark],
           address,
         );
-        const text = renderPart(handle as never, "label", { key: "label" }, item.label, address);
-        return renderPart(handle as never, "item", { key: item.id }, [control, text], address);
+        const text = renderPart(handle, "label", { key: "label" }, item.label, address);
+        return renderPart(handle, "item", { key: item.id }, [control, text], address);
       });
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onValueChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, rows as never);
+      return renderPart(handle, "root", host, rows);
     };
   },
 });

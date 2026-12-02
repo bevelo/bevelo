@@ -28,7 +28,7 @@ export const DialogSurface = defineComponent({
   setup(props, { attrs, slots }) {
     const primitive = props.alert ? alertDialogPrimitive : dialogPrimitive;
     const dismissibleDefault = props.alert ? false : true;
-    const handle = usePrimitive(primitive as never, () => ({
+    const handle = usePrimitive(primitive, () => ({
       open: props.open,
       defaultOpen: props.defaultOpen,
       modal: props.modal,
@@ -58,47 +58,47 @@ export const DialogSurface = defineComponent({
           ? descriptionNodes(descriptionList)
           : null;
 
-      const content = renderPart(handle as never, "content", { key: "content" }, hostContent as never);
-      const panel = renderPart(handle as never, "panel", { key: "panel" });
+      const content = renderPart(handle, "content", { key: "content" }, hostContent);
+      const panel = renderPart(handle, "panel", { key: "panel" });
       const title = renderPart(
-        handle as never,
+        handle,
         "title",
         { key: "title" },
         props.label ?? (props.alert ? "Alert" : "Dialog"),
       );
       const description = renderPart(
-        handle as never,
+        handle,
         "description",
         { key: "description" },
         props.description,
       );
       const cancel = renderPart(
-        handle as never,
+        handle,
         "cancel",
         { key: "cancel" },
         props.cancelLabel ?? "Cancel",
       );
       const confirm = renderPart(
-        handle as never,
+        handle,
         "confirm",
         { key: "confirm" },
         props.confirmLabel ?? "Confirm",
       );
       const actions = renderPart(
-        handle as never,
+        handle,
         "actions",
         { key: "actions" },
-        [cancel, confirm] as never,
+        [cancel, confirm],
       );
       const backdrop = renderPart(
-        handle as never,
+        handle,
         "backdrop",
         { key: "backdrop" },
         undefined,
         { portal: true },
       );
 
-      const body: VNodeChild[] = [content, panel, title, description, descriptionContent as never];
+      const body: VNodeChild[] = [content, panel, title, description, descriptionContent];
       if (props.alert) {
         body.push(actions);
       }
@@ -109,7 +109,7 @@ export const DialogSurface = defineComponent({
         }
         host[key] = value;
       }
-      const root = renderPart(handle as never, "root", host, body as never, { portal: true });
+      const root = renderPart(handle, "root", host, body, { portal: true });
       return [backdrop, root];
     };
   },

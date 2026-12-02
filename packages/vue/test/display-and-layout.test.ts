@@ -149,7 +149,7 @@ describe("Vue display, layout, media, preferences, and parts suites", () => {
     const PrefHost = defineComponent({
       setup() {
         const value = usePreference(pref);
-        return () => h(Preferences as never, { preferences: [pref] }, () => h("span", value.value));
+        return () => h(Preferences, { preferences: [pref] }, () => h("span", value.value));
       },
     });
     const prefW = mount(PrefHost);
@@ -160,21 +160,21 @@ describe("Vue display, layout, media, preferences, and parts suites", () => {
     const PartsShowcase = defineComponent({
       render: () =>
         h("div", [
-          h(AlertRoot as never, {}, () => [h(AlertTitle as never, {}, () => "Notice"), h(AlertClose as never)]),
-          h(AspectRatioRoot as never, { ratio: 16 / 9 }, () => h(AspectRatioFrame as never)),
-          h(BreadcrumbRoot as never, {}, () => h(BreadcrumbItem as never, { index: 0 })),
-          h(CardRoot as never, { title: "Card" }, () => [h(CardTitle as never, {}, () => "Card"), h(CardContent as never)]),
-          h(DirectionRoot as never, { dir: "rtl" }, () => h(DirectionSurface as never)),
-          h(EmptyStateRoot as never, { title: "Empty" }, () => h(EmptyStateTitle as never, {}, () => "Empty")),
-          h(ErrorStateRoot as never, {}, () => h(ErrorStateError as never, {}, () => "Failed")),
-          h(ImageRoot as never, { name: "Preview" }, () => [h(ImageFrame as never), h(ImageFallback as never, {}, () => "No img")]),
-          h(InputGroupRoot as never, {}, () => h(InputGroupControl as never)),
-          h(ItemRoot as never, {}, () => h(ItemTitle as never, {}, () => "Item row")),
-          h(LoaderRoot as never, {}, () => h(LoaderLabel as never, {}, () => "Loading")),
-          h(NativeSelectRoot as never, {}, () => h(NativeSelectIcon as never)),
-          h(SidebarRoot as never, {}, () => h(SidebarSurface as never, {}, () => h(SidebarNav as never))),
-          h(StepsRoot as never, { current: 0 }, () => h(StepsStep as never, { index: 0 }, () => h(StepsLabel as never, {}, () => "Step"))),
-          h(WaterfallRoot as never, { items: [{ id: "1" }] }, () => h(WaterfallContainer as never, {}, () => h(WaterfallItem as never, { index: 0 }))),
+          h(AlertRoot, {}, () => [h(AlertTitle, {}, () => "Notice"), h(AlertClose)]),
+          h(AspectRatioRoot, { ratio: 16 / 9 }, () => h(AspectRatioFrame)),
+          h(BreadcrumbRoot, {}, () => h(BreadcrumbItem, { index: 0 })),
+          h(CardRoot, { title: "Card" }, () => [h(CardTitle, {}, () => "Card"), h(CardContent)]),
+          h(DirectionRoot, { dir: "rtl" }, () => h(DirectionSurface)),
+          h(EmptyStateRoot, { title: "Empty" }, () => h(EmptyStateTitle, {}, () => "Empty")),
+          h(ErrorStateRoot, {}, () => h(ErrorStateError, {}, () => "Failed")),
+          h(ImageRoot, { name: "Preview" }, () => [h(ImageFrame), h(ImageFallback, {}, () => "No img")]),
+          h(InputGroupRoot, {}, () => h(InputGroupControl)),
+          h(ItemRoot, {}, () => h(ItemTitle, {}, () => "Item row")),
+          h(LoaderRoot, {}, () => h(LoaderLabel, {}, () => "Loading")),
+          h(NativeSelectRoot, {}, () => h(NativeSelectIcon)),
+          h(SidebarRoot, {}, () => h(SidebarSurface, {}, () => h(SidebarNav))),
+          h(StepsRoot, { current: 0 }, () => h(StepsStep, { index: 0 }, () => h(StepsLabel, {}, () => "Step"))),
+          h(WaterfallRoot, { items: [{ id: "1" }] }, () => h(WaterfallContainer, {}, () => h(WaterfallItem, { index: 0 }))),
         ]),
     });
     const showcase = mount(PartsShowcase);

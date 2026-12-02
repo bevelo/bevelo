@@ -89,33 +89,33 @@ export const NavigationMenu = defineComponent({
       const open = api.visibleOpenId();
 
       const rows = items.map((item, index) => {
-        const trigger = renderPart(handle as never, "trigger", {
+        const trigger = renderPart(handle, "trigger", {
           key: `${item.id}-trigger`,
         }, item.label, { index });
-        return renderPart(handle as never, "item", { key: "item:" + item.id }, [trigger], { index });
+        return renderPart(handle, "item", { key: "item:" + item.id }, [trigger], { index });
       });
 
       const panelNodes = items.map((item, index) =>
-        renderPart(handle as never, "panel", {
+        renderPart(handle, "panel", {
           key: "panel:" + item.id,
-        }, item.id === open ? (descriptionNodes(item.content as readonly Child[]) as never) : undefined, { index }),
+        }, item.id === open ? (descriptionNodes(item.content as readonly Child[])) : undefined, { index }),
       );
 
-      const list = renderPart(handle as never, "list", { key: "list" }, rows as never);
-      const indicator = renderPart(handle as never, "indicator", {
+      const list = renderPart(handle, "list", { key: "list" }, rows);
+      const indicator = renderPart(handle, "indicator", {
         key: "indicator",
       });
-      const viewport = renderPart(handle as never, "viewport", {
+      const viewport = renderPart(handle, "viewport", {
         key: "viewport",
-      }, [h(Fragment, null, panelNodes as never)]);
+      }, [h(Fragment, null, panelNodes)]);
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onOpenChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [list, indicator, viewport] as never),
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, [list, indicator, viewport]),
       ]);
     };
   },

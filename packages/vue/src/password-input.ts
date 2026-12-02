@@ -57,13 +57,13 @@ export const PasswordInput = defineComponent({
       const state = handle.state as { shown?: boolean };
       const hintState = handle.part("hint")?.state as { readonly text?: string } | undefined;
       const bars = [0, 1, 2, 3].map((index) =>
-        renderPart(handle as never, "strength-level", { key: "bar:" + String(index) }, undefined, { index }),
+        renderPart(handle, "strength-level", { key: "bar:" + String(index) }, undefined, { index }),
       );
-      const strength = renderPart(handle as never, "strength", { key: "strength" }, bars as never);
-      const capsLock = renderPart(handle as never, "caps-lock", { key: "caps-lock" }, "Caps Lock is on.");
-      const hint = renderPart(handle as never, "hint", { key: "hint" }, hintState?.text ?? "");
+      const strength = renderPart(handle, "strength", { key: "strength" }, bars);
+      const capsLock = renderPart(handle, "caps-lock", { key: "caps-lock" }, "Caps Lock is on.");
+      const hint = renderPart(handle, "hint", { key: "hint" }, hintState?.text ?? "");
       const toggle = renderPart(
-        handle as never,
+        handle,
         "toggle",
         {
           key: "toggle",
@@ -71,7 +71,7 @@ export const PasswordInput = defineComponent({
         state.shown === true ? "Hide" : "Show",
       );
       const controlNode = renderPart(
-        handle as never,
+        handle,
         "control",
         {
           key: "control",
@@ -85,7 +85,7 @@ export const PasswordInput = defineComponent({
         if (key === "onChange" || key === "onValueChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [controlNode, toggle, hint, capsLock, strength]);
+      return renderPart(handle, "root", host, [controlNode, toggle, hint, capsLock, strength]);
     };
   },
 });

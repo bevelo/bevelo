@@ -50,10 +50,10 @@ export const Loader = defineComponent({
     return () => {
       void handle.revision.value;
       const text = props.label ?? (defaults.label as string | undefined) ?? "";
-      const spinner = renderPart(handle as never, "spinner", { key: "spinner" });
-      const words = renderPart(handle as never, "label", { key: "label" }, text);
-      const status = renderPart(handle as never, "status", { key: "status" }, [spinner, words] as never);
-      return renderPart(handle as never, "root", stripOwnedAttrs(attrs, LOADER_STRIP), status);
+      const spinner = renderPart(handle, "spinner", { key: "spinner" });
+      const words = renderPart(handle, "label", { key: "label" }, text);
+      const status = renderPart(handle, "status", { key: "status" }, [spinner, words]);
+      return renderPart(handle, "root", stripOwnedAttrs(attrs, LOADER_STRIP), status);
     };
   },
 });

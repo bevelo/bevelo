@@ -47,7 +47,7 @@ export const Pagination = defineComponent({
     return () => {
       const now = state();
       const step = (direction: "first" | "previous" | "next" | "last", text: string): unknown =>
-        renderPart(handle as never, direction, { key: direction }, text);
+        renderPart(handle, direction, { key: direction }, text);
 
       const rows: unknown[] = [
         row("first", step("first", "First")),
@@ -59,7 +59,7 @@ export const Pagination = defineComponent({
             row(
               "page:" + entry.page,
               renderPart(
-                handle as never,
+                handle,
                 "page",
                 {},
                 String(entry.page),
@@ -72,10 +72,10 @@ export const Pagination = defineComponent({
         // The ellipsis part is the `li` itself, so it is not wrapped in another row.
         rows.push(
           renderPart(
-            handle as never,
+            handle,
             "ellipsis",
             { key: "ellipsis:" + entry.side },
-            h("span", { "aria-hidden": "true", "data-ellipsis": entry.side }, "…") as never,
+            h("span", { "aria-hidden": "true", "data-ellipsis": entry.side }, "…"),
             { scope: entry.side },
           ),
         );
@@ -87,7 +87,7 @@ export const Pagination = defineComponent({
         if (key === "onChange" || key === "onPageChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
+      return renderPart(handle, "root", host, [
         h("ul", { "data-slot": "pagination-list" }, rows as never),
       ]);
     };

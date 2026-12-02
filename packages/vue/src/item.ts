@@ -118,30 +118,30 @@ export const Item = defineComponent({
       const innerSlot = h(
         "div",
         { key: "slot", "data-slot": "content" },
-        descriptions === undefined ? (slots.default?.() as never) : undefined,
+        descriptions === undefined ? (slots.default?.()) : undefined,
       );
 
       const leadingPart = renderPart(
-        handle as never,
+        handle,
         "leading",
         { key: "leading" },
         contentOf(leadingValue()) as never,
       );
-      const titlePart = renderPart(handle as never, "title", { key: "title" }, props.title);
+      const titlePart = renderPart(handle, "title", { key: "title" }, props.title);
       const descriptionPart = renderPart(
-        handle as never,
+        handle,
         "description",
         { key: "description" },
         props.description,
       );
       const contentChildren: unknown[] = [innerSlot, titlePart, descriptionPart];
       if (descriptions !== undefined) {
-        contentChildren.push(h(Fragment, { key: "descriptions" }, descriptionNodes(descriptions) as never));
+        contentChildren.push(h(Fragment, { key: "descriptions" }, descriptionNodes(descriptions)));
       }
-      const contentPart = renderPart(handle as never, "content", { key: "content" }, contentChildren as never);
-      const metaPart = renderPart(handle as never, "meta", { key: "meta" }, props.meta);
+      const contentPart = renderPart(handle, "content", { key: "content" }, contentChildren as never);
+      const metaPart = renderPart(handle, "meta", { key: "meta" }, props.meta);
       const trailingPart = renderPart(
-        handle as never,
+        handle,
         "trailing",
         { key: "trailing" },
         [metaPart, contentOf(trailingValue())] as never,
@@ -149,31 +149,31 @@ export const Item = defineComponent({
 
       const bodyChildren = hasActions()
         ? renderPart(
-            handle as never,
+            handle,
             "swipe-row",
             { key: "swipe-row" },
             [
               renderPart(
-                handle as never,
+                handle,
                 "swipe-actions",
                 { key: "actions-start" },
                 contentOf(actionsStartValue()) as never,
                 { scope: "start" },
               ),
               renderPart(
-                handle as never,
+                handle,
                 "swipe-content",
                 { key: "swipe-content" },
-                [leadingPart, contentPart, trailingPart] as never,
+                [leadingPart, contentPart, trailingPart],
               ),
               renderPart(
-                handle as never,
+                handle,
                 "swipe-actions",
                 { key: "actions-end" },
                 contentOf(actionsEndValue()) as never,
                 { scope: "end" },
               ),
-            ] as never,
+            ],
           )
         : [leadingPart, contentPart, trailingPart];
 
@@ -190,7 +190,7 @@ export const Item = defineComponent({
         },
       };
 
-      return renderPart(handle as never, "root", rootProps, bodyChildren as never);
+      return renderPart(handle, "root", rootProps, bodyChildren);
     };
   },
 });

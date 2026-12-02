@@ -45,16 +45,16 @@ export const NumberInput = defineComponent({
       onValueChange: attrs["onValueChange"],
     }));
     return () => {
-      const control = renderPart(handle as never, "control", { key: "control" });
-      const decrement = renderPart(handle as never, "decrement", { key: "decrement" });
-      const increment = renderPart(handle as never, "increment", { key: "increment" });
-      const group = renderPart(handle as never, "group", { key: "group" }, [control, decrement, increment]);
+      const control = renderPart(handle, "control", { key: "control" });
+      const decrement = renderPart(handle, "decrement", { key: "decrement" });
+      const increment = renderPart(handle, "increment", { key: "increment" });
+      const group = renderPart(handle, "group", { key: "group" }, [control, decrement, increment]);
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onValueChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [group, hiddenInputPart(handle as never, "input")]);
+      return renderPart(handle, "root", host, [group, hiddenInputPart(handle, "input")]);
     };
   },
 });

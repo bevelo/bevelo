@@ -67,26 +67,26 @@ export const Alert = defineComponent({
       const sentenceText = props.description ?? defaults.description ?? "";
       const children: unknown[] = [];
       if (present(lead)) {
-        children.push(renderPart(handle as never, "icon", { key: "icon" }, lead as never));
+        children.push(renderPart(handle, "icon", { key: "icon" }, lead as never));
       }
       if (headingText !== "") {
-        children.push(renderPart(handle as never, "title", { key: "title" }, headingText));
+        children.push(renderPart(handle, "title", { key: "title" }, headingText));
       }
       if (sentenceText !== "") {
-        children.push(renderPart(handle as never, "description", { key: "description" }, sentenceText));
+        children.push(renderPart(handle, "description", { key: "description" }, sentenceText));
       }
-      children.push(renderPart(handle as never, "content", { key: "content" }, slots.default?.() as never));
+      children.push(renderPart(handle, "content", { key: "content" }, slots.default?.()));
       if (props.dismissible === true) {
         children.push(
           renderPart(
-            handle as never,
+            handle,
             "close",
             { key: "close" },
-            h("span", { "aria-hidden": "true" }, CLOSE_GLYPH) as never,
+            h("span", { "aria-hidden": "true" }, CLOSE_GLYPH),
           ),
         );
       }
-      return renderPart(handle as never, "root", stripOwnedAttrs(attrs, ALERT_STRIP), children as never);
+      return renderPart(handle, "root", stripOwnedAttrs(attrs, ALERT_STRIP), children as never);
     };
   },
 });

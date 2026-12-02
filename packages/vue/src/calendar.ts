@@ -58,16 +58,16 @@ export const Calendar = defineComponent({
     };
 
     const stateOf = (name: string, address?: { index: number }): Record<string, unknown> => {
-      return (handle.part(name as never, address as never)?.state ?? {}) as Record<string, unknown>;
+      return (handle.part(name, address)?.state ?? {}) as Record<string, unknown>;
     };
 
     return () => {
       void handle.revision.value;
       // The weekday header row: always seven columns.
       const weekdayCells = Array.from({ length: 7 }, (_, index) =>
-        renderPart(handle as never, "weekday", { key: index }, String(stateOf("weekday", { index })["name"] ?? ""), { index }),
+        renderPart(handle, "weekday", { key: index }, String(stateOf("weekday", { index })["name"] ?? ""), { index }),
       );
-      const weekdays = renderPart(handle as never, "weekdays", { key: "weekdays" }, weekdayCells as never);
+      const weekdays = renderPart(handle, "weekdays", { key: "weekdays" }, weekdayCells);
 
       const weeks = api.grid().weeks;
       let offset = 0;
@@ -75,7 +75,7 @@ export const Calendar = defineComponent({
         const rowOffset = offset;
         const cells = week.map((cell, position) =>
           renderPart(
-            handle as never,
+            handle,
             "day",
             { key: formatISODate(cell.date) },
             String(cell.date.day),
@@ -83,7 +83,7 @@ export const Calendar = defineComponent({
           ),
         );
         offset += week.length;
-        return renderPart(handle as never, "week", { key: `week:${formatISODate(week[0]?.date ?? (props.month as CivilDate))}` }, cells as never, { index });
+        return renderPart(handle, "week", { key: `week:${formatISODate(week[0]?.date ?? (props.month as CivilDate))}` }, cells, { index });
       });
 
       const host: Record<string, unknown> = {
@@ -93,30 +93,30 @@ export const Calendar = defineComponent({
         if (key === "onMonthChange" || key === "onSelect" || key === "ref") continue;
         host[key] = value;
       }
-      const grid = renderPart(handle as never, "root", host, [
+      const grid = renderPart(handle, "root", host, [
         h(Fragment, null, [weekdays, ...(weekRows as never[])] as never),
       ]);
 
       if (!props.header) {
         return grid;
       }
-      const heading = renderPart(handle as never, "heading", { key: "heading" }, String(stateOf("heading")["text"] ?? ""));
-      const monthSelect = renderPart(handle as never, "month", { key: "month" },
+      const heading = renderPart(handle, "heading", { key: "heading" }, String(stateOf("heading")["text"] ?? ""));
+      const monthSelect = renderPart(handle, "month", { key: "month" },
         api.months().map((choice) =>
           h("option", {
             key: choice.value,
             value: String(choice.value),
             disabled: choice.disabled === true ? true : undefined,
           }, choice.label),
-        ) as never);
-      const yearSelect = renderPart(handle as never, "year", { key: "year" },
+        ));
+      const yearSelect = renderPart(handle, "year", { key: "year" },
         api.years().map((year) =>
           h("option", { key: year, value: String(year) }, String(year)),
-        ) as never);
-      const headerRow = renderPart(handle as never, "header", { key: "header" }, [
-        h(Fragment, null, [heading, monthSelect, yearSelect] as never),
+        ));
+      const headerRow = renderPart(handle, "header", { key: "header" }, [
+        h(Fragment, null, [heading, monthSelect, yearSelect]),
       ]);
-      return renderPart(handle as never, "frame", {}, [h(Fragment, null, [headerRow, grid] as never)]);
+      return renderPart(handle, "frame", {}, [h(Fragment, null, [headerRow, grid])]);
     };
   },
 });

@@ -54,25 +54,25 @@ export const Radio = defineComponent({
         : undefined;
       const rows = items.map((item, index) => {
         const address = { index };
-        const mark = renderPart(handle as never, "indicator", { key: "mark" }, indicatorContent as never, address);
-        const control = renderPart(handle as never, "radio", { key: "radio" }, [mark], address);
+        const mark = renderPart(handle, "indicator", { key: "mark" }, indicatorContent, address);
+        const control = renderPart(handle, "radio", { key: "radio" }, [mark], address);
         const icon = renderPart(
-          handle as never,
+          handle,
           "icon",
           { key: "icon" },
-          item.icon === undefined || item.icon.length === 0 ? undefined : (descriptionNodes(item.icon) as never),
+          item.icon === undefined || item.icon.length === 0 ? undefined : (descriptionNodes(item.icon)),
           address,
         );
-        const text = renderPart(handle as never, "label-text", { key: "text" }, item.label, address);
+        const text = renderPart(handle, "label-text", { key: "text" }, item.label, address);
         const description = renderPart(
-          handle as never,
+          handle,
           "description",
           { key: "description" },
           item.description === undefined || item.description === "" ? undefined : item.description,
           address,
         );
         return renderPart(
-          handle as never,
+          handle,
           "label",
           { key: item.value },
           [control, icon, text, description],
@@ -80,14 +80,14 @@ export const Radio = defineComponent({
         );
       });
       const inputs = items.map((item, index) =>
-        hiddenInputPart(handle as never, "input:" + item.value, { index }),
+        hiddenInputPart(handle, "input:" + item.value, { index }),
       );
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onValueChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [...rows, ...inputs] as never);
+      return renderPart(handle, "root", host, [...rows, ...inputs]);
     };
   },
 });

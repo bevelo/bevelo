@@ -48,7 +48,7 @@ describe("Button", () => {
 
   it("keeps the schema's own callback name working", () => {
     const onPress = vi.fn();
-    const wrapper = mount(Button, { props: { label: "Go", onPress: onPress as never } });
+    const wrapper = mount(Button, { props: { label: "Go", onPress: onPress } });
     control(wrapper, "button").click();
     expect(onPress).toHaveBeenCalledTimes(1);
     wrapper.unmount();

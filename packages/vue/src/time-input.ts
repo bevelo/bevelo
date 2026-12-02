@@ -43,14 +43,14 @@ export const TimeInput = defineComponent({
         host[key] = value;
       }
       if (state.singleField === true) {
-        return renderPart(handle as never, "root", host, [
-          renderPart(handle as never, "input", { key: "input" }),
+        return renderPart(handle, "root", host, [
+          renderPart(handle, "input", { key: "input" }),
         ]);
       }
-      return renderPart(handle as never, "root", host, [
-        renderPart(handle as never, "input-segment", { key: "hour" }, undefined, { index: 0 }),
-        renderPart(handle as never, "separator", { key: "separator" }, ":"),
-        renderPart(handle as never, "input-segment", { key: "minute" }, undefined, { index: 1 }),
+      return renderPart(handle, "root", host, [
+        renderPart(handle, "input-segment", { key: "hour" }, undefined, { index: 0 }),
+        renderPart(handle, "separator", { key: "separator" }, ":"),
+        renderPart(handle, "input-segment", { key: "minute" }, undefined, { index: 1 }),
       ]);
     };
   },

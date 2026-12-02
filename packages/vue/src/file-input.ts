@@ -59,20 +59,20 @@ export const FileInput = defineComponent({
       const pickerLabel = props.multiple || props.directory ? "Choose files" : "Choose file";
 
       const rows = files.map((file, index) => {
-        const name = renderPart(handle as never, "file-name", { key: `${index}-n` }, file.name, { index });
-        const size = renderPart(handle as never, "file-size", { key: `${index}-s` }, formatFileSize(file.size), { index });
-        const remove = renderPart(handle as never, "input-item-remove", { key: `${index}-r` }, "Remove", { index });
-        return renderPart(handle as never, "input-item", { key: `${String(index)}:${file.name}` }, [
-          h(Fragment, null, [name, size, remove] as never),
+        const name = renderPart(handle, "file-name", { key: `${index}-n` }, file.name, { index });
+        const size = renderPart(handle, "file-size", { key: `${index}-s` }, formatFileSize(file.size), { index });
+        const remove = renderPart(handle, "input-item-remove", { key: `${index}-r` }, "Remove", { index });
+        return renderPart(handle, "input-item", { key: `${String(index)}:${file.name}` }, [
+          h(Fragment, null, [name, size, remove]),
         ], { index });
       });
 
-      const list = renderPart(handle as never, "input-list", { key: "list" }, rows as never);
-      const zone = renderPart(handle as never, "input-dropzone", { key: "zone" }, "Drop files here");
-      const trigger = renderPart(handle as never, "input-trigger", {
+      const list = renderPart(handle, "input-list", { key: "list" }, rows);
+      const zone = renderPart(handle, "input-dropzone", { key: "zone" }, "Drop files here");
+      const trigger = renderPart(handle, "input-trigger", {
         key: "trigger",
       }, pickerLabel);
-      const native = renderPart(handle as never, "input-input", {
+      const native = renderPart(handle, "input-input", {
         key: "native",
       });
 
@@ -81,8 +81,8 @@ export const FileInput = defineComponent({
         if (["onChange", "onValueChange", "onFilesChange", "onReject"].includes(key)) continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [native, trigger, zone, list] as never),
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, [native, trigger, zone, list]),
       ]);
     };
   },

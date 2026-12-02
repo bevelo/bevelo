@@ -67,13 +67,13 @@ export const Command = defineComponent({
       const countText =
         total === 0 ? "No commands" : total === 1 ? "1 command" : String(total) + " commands";
 
-      const input = renderPart(handle as never, "input", {
+      const input = renderPart(handle, "input", {
         key: "input",
         onChange: noop,
       });
-      const status = renderPart(handle as never, "status", { key: "status" },
+      const status = renderPart(handle, "status", { key: "status" },
         total > 0 ? countText : null);
-      const empty = renderPart(handle as never, "empty", { key: "empty" }, "No commands found");
+      const empty = renderPart(handle, "empty", { key: "empty" }, "No commands found");
 
       const rows: VNodeChild[] = [];
       matched.forEach((match, groupIndex) => {
@@ -82,33 +82,33 @@ export const Command = defineComponent({
           const address = { index: itemIndex, scope: String(groupIndex) };
           const icon = item.icon === undefined
             ? null
-            : renderPart(handle as never, "item-icon", { key: "icon" },
-                descriptionNodes(item.icon as never) as never, address);
-          const labelNode = renderPart(handle as never, "option-label", { key: "label" },
+            : renderPart(handle, "item-icon", { key: "icon" },
+                descriptionNodes(item.icon), address);
+          const labelNode = renderPart(handle, "option-label", { key: "label" },
             item.label, address);
-          const shortcut = renderPart(handle as never, "option-shortcut", { key: "shortcut" },
+          const shortcut = renderPart(handle, "option-shortcut", { key: "shortcut" },
             item.shortcut ?? "", address);
-          items.push(renderPart(handle as never, "option", { key: item.id },
-            [h(Fragment, null, [icon, labelNode, shortcut] as never)], address) as never);
+          items.push(renderPart(handle, "option", { key: item.id },
+            [h(Fragment, null, [icon, labelNode, shortcut])], address));
         });
-        const heading = renderPart(handle as never, "group-label", { key: "heading" },
+        const heading = renderPart(handle, "group-label", { key: "heading" },
           match.group.label, { index: groupIndex });
-        rows.push(renderPart(handle as never, "group", { key: match.group.id },
+        rows.push(renderPart(handle, "group", { key: match.group.id },
           [h(Fragment, null, [heading, ...(items as never[])] as never)], { index: groupIndex }) as never);
       });
-      const list = renderPart(handle as never, "list", { key: "list" }, [
+      const list = renderPart(handle, "list", { key: "list" }, [
         h(Fragment, null, [...(rows as never[]), total === 0 ? empty : null] as never),
       ]);
       const slotContent = slots.default?.();
-      const body = h("div", { "data-slot": "panel-content", style: { display: "contents" } }, slotContent as never);
+      const body = h("div", { "data-slot": "panel-content", style: { display: "contents" } }, slotContent);
 
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onRun" || key === "onOpenChange" || key === "onInput" || key === "onQueryChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [input, status, list, body] as never),
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, [input, status, list, body]),
       ], { portal: true });
     };
   },

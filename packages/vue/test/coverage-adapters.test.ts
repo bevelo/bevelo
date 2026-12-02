@@ -18,7 +18,7 @@ describe("TriggerMenu", () => {
   it("opens the menu when the trigger is pressed", async () => {
     const wrapper = mount(
       defineComponent({
-        setup: () => () => h(TriggerMenu as never, { items, triggerLabel: "Actions" }),
+        setup: () => () => h(TriggerMenu, { items, triggerLabel: "Actions" }),
       }),
       { attachTo: document.body },
     );
@@ -39,7 +39,7 @@ describe("TriggerMenu", () => {
     const onSelect = vi.fn();
     const wrapper = mount(
       defineComponent({
-        setup: () => () => h(TriggerMenu as never, { items, defaultOpen: true, onSelect }),
+        setup: () => () => h(TriggerMenu, { items, defaultOpen: true, onSelect }),
       }),
       { attachTo: document.body },
     );
@@ -55,7 +55,7 @@ describe("TriggerMenu", () => {
   it("honours a controlled open prop", async () => {
     const wrapper = mount(
       defineComponent({
-        setup: () => () => h(TriggerMenu as never, { items, open: true }),
+        setup: () => () => h(TriggerMenu, { items, open: true }),
       }),
       { attachTo: document.body },
     );
@@ -78,7 +78,7 @@ describe("Table", () => {
 
   it("renders columns and rows", async () => {
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(Table as never, { columns, rows }) }),
+      defineComponent({ setup: () => () => h(Table, { columns, rows }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -90,7 +90,7 @@ describe("Table", () => {
 
   it("renders the empty label when rows are empty", async () => {
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(Table as never, { columns, rows: [], emptyLabel: "Nothing here" }) }),
+      defineComponent({ setup: () => () => h(Table, { columns, rows: [], emptyLabel: "Nothing here" }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -100,7 +100,7 @@ describe("Table", () => {
 
   it("renders a caption when given", async () => {
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(Table as never, { columns, rows, caption: "People" }) }),
+      defineComponent({ setup: () => () => h(Table, { columns, rows, caption: "People" }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -111,7 +111,7 @@ describe("Table", () => {
   it("sorts when a sortable header is pressed", async () => {
     const onSortedBy = vi.fn();
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(Table as never, { columns, rows, sortedBy: "name", onSortedBy }) }),
+      defineComponent({ setup: () => () => h(Table, { columns, rows, sortedBy: "name", onSortedBy }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -125,7 +125,7 @@ describe("Table", () => {
 
   it("renders selection checkboxes when selection is enabled", async () => {
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(Table as never, { columns, rows, selection: "multiple" }) }),
+      defineComponent({ setup: () => () => h(Table, { columns, rows, selection: "multiple" }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -144,7 +144,7 @@ describe("TreeGrid", () => {
 
   it("renders tree rows", async () => {
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(TreeGrid as never, { columns, items }) }),
+      defineComponent({ setup: () => () => h(TreeGrid, { columns, items }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -155,7 +155,7 @@ describe("TreeGrid", () => {
 
   it("expands a row to show children when expanded is given", async () => {
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(TreeGrid as never, { columns, items, defaultExpanded: ["a"] }) }),
+      defineComponent({ setup: () => () => h(TreeGrid, { columns, items, defaultExpanded: ["a"] }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -166,7 +166,7 @@ describe("TreeGrid", () => {
 
   it("renders the empty label when there are no items", async () => {
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(TreeGrid as never, { columns, items: [], emptyLabel: "Empty tree" }) }),
+      defineComponent({ setup: () => () => h(TreeGrid, { columns, items: [], emptyLabel: "Empty tree" }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -176,7 +176,7 @@ describe("TreeGrid", () => {
 
   it("renders a caption", async () => {
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(TreeGrid as never, { columns, items, caption: "Files" }) }),
+      defineComponent({ setup: () => () => h(TreeGrid, { columns, items, caption: "Files" }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -188,7 +188,7 @@ describe("TreeGrid", () => {
 describe("Icon", () => {
   it("renders the named icon's markup", async () => {
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(Icon as never, { name: "check" }) }),
+      defineComponent({ setup: () => () => h(Icon, { name: "check" }) }),
     );
     await nextTick();
     const span = wrapper.find("[data-icon='check']");
@@ -199,7 +199,7 @@ describe("Icon", () => {
 
   it("passes size and label through", async () => {
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(Icon as never, { name: "check", size: 24, label: "Done" }) }),
+      defineComponent({ setup: () => () => h(Icon, { name: "check", size: 24, label: "Done" }) }),
     );
     await nextTick();
     const span = wrapper.find("[data-icon='check']");
@@ -220,7 +220,7 @@ describe("Table keyboard and cells", () => {
       { id: "r2", cells: ["Grace", "85"] },
     ] as never[];
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(Table as never, { columns, rows }) }),
+      defineComponent({ setup: () => () => h(Table, { columns, rows }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -238,7 +238,7 @@ describe("Table keyboard and cells", () => {
       { id: "r1", cells: ["Ada", "36"] },
     ] as never[];
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(Table as never, { columns, rows }) }),
+      defineComponent({ setup: () => () => h(Table, { columns, rows }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -254,7 +254,7 @@ describe("Table keyboard and cells", () => {
       { id: "r1", cells: [[{ tag: "em", children: ["emphasised"] }], "36"] },
     ] as never[];
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(Table as never, { columns, rows }) }),
+      defineComponent({ setup: () => () => h(Table, { columns, rows }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -272,7 +272,7 @@ describe("TreeGrid keyboard", () => {
 
   it("handles row key navigation and click without error", async () => {
     const wrapper = mount(
-      defineComponent({ setup: () => () => h(TreeGrid as never, { columns, items, defaultExpanded: ["a"] }) }),
+      defineComponent({ setup: () => () => h(TreeGrid, { columns, items, defaultExpanded: ["a"] }) }),
       { attachTo: document.body },
     );
     await nextTick();
@@ -295,7 +295,7 @@ describe("TriggerMenu keyboard", () => {
     const items = [{ id: "cut", label: "Cut" }] as never[];
     const wrapper = mount(
       defineComponent({
-        setup: () => () => h(TriggerMenu as never, { items, defaultOpen: true }),
+        setup: () => () => h(TriggerMenu, { items, defaultOpen: true }),
       }),
       { attachTo: document.body },
     );

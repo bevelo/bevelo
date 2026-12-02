@@ -111,26 +111,26 @@ export const SortableEngine = defineComponent({
     return () => {
       void handle.revision.value;
       const rows = itemList();
-      const instructions = renderPart(handle as never, "instructions", { key: "instructions" });
+      const instructions = renderPart(handle, "instructions", { key: "instructions" });
       const announcer =
         props.announce === undefined
-          ? renderPart(handle as never, "announcer", { key: "announcer" })
+          ? renderPart(handle, "announcer", { key: "announcer" })
           : null;
       const renderedRows = rows.map((rowId, index) => {
         const itemChildren =
           props.handle === true
             ? [
-                renderPart(handle as never, "handle", { key: "handle" }, HANDLE_GLYPH, { index }),
+                renderPart(handle, "handle", { key: "handle" }, HANDLE_GLYPH, { index }),
                 rowId,
               ]
             : rowId;
-        return renderPart(handle as never, "item", { key: rowId }, itemChildren as never, { index });
+        return renderPart(handle, "item", { key: rowId }, itemChildren, { index });
       });
 
       const host = stripOwnedAttrs(attrs, SORTABLE_ENGINE_STRIP);
       if (attrs["ref"] !== undefined) host["ref"] = attrs["ref"];
-      return renderPart(handle as never, "root", host, [
-        h(Fragment, null, [instructions, announcer, ...renderedRows] as never),
+      return renderPart(handle, "root", host, [
+        h(Fragment, null, [instructions, announcer, ...renderedRows]),
       ]);
     };
   },

@@ -86,16 +86,16 @@ export const Popover = defineComponent({
       // state across a close/open round trip; the description channel renders
       // only while the panel is showing, exactly as the React surface documents.
       const contentSlot = h("div", { key: "content", "data-slot": "content" },
-        (description === undefined ? hostContent : undefined) as never);
+        (description === undefined ? hostContent : undefined));
       const described = state.showing === true && description !== undefined
-        ? (descriptionNodes(description) as never)
+        ? (descriptionNodes(description))
         : null;
       const closing = h("div", { key: "panel", "data-slot": "panel-content" });
       return renderPart(
-        handle as never,
+        handle,
         "root",
         host,
-        ([contentSlot, described, closing] as never),
+        ([contentSlot, described, closing]),
         { portal: true },
       );
     };

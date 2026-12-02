@@ -225,7 +225,7 @@ describe("Vue form and input controls", () => {
     const HiddenHost = defineComponent({
       setup() {
         const handle = usePrimitive(probe, () => ({}));
-        return () => h("div", [hiddenInputPart(handle as never, "in") as never]);
+        return () => h("div", [hiddenInputPart(handle, "in")]);
       },
     });
     const hidden = mount(HiddenHost);

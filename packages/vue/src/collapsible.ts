@@ -37,14 +37,14 @@ export const Collapsible = defineComponent({
       const description = isDescriptionList(given) ? descriptionNodes(given) : undefined;
       const slotContent = slots.default?.();
       const content = description ?? (slotContent !== undefined && slotContent.length > 0 ? slotContent : undefined);
-      const trigger = renderPart(handle as never, "trigger", { key: "trigger" }, props.label);
-      const panel = renderPart(handle as never, "panel", { key: "panel" }, content as never);
+      const trigger = renderPart(handle, "trigger", { key: "trigger" }, props.label);
+      const panel = renderPart(handle, "panel", { key: "panel" }, content);
       const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onOpenChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [trigger, panel]);
+      return renderPart(handle, "root", host, [trigger, panel]);
     };
   },
 });

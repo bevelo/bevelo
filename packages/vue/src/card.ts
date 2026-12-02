@@ -50,14 +50,14 @@ export const Card = defineComponent({
 
     return () => {
       void handle.revision.value;
-      const title = renderPart(handle as never, "title", { key: "title" }, props.title);
-      const description = renderPart(handle as never, "description", { key: "description" }, props.description);
-      const action = renderPart(handle as never, "action", { key: "action" }, contentOf(actionValue()) as never);
-      const header = renderPart(handle as never, "header", { key: "header" }, [title, description, action] as never);
+      const title = renderPart(handle, "title", { key: "title" }, props.title);
+      const description = renderPart(handle, "description", { key: "description" }, props.description);
+      const action = renderPart(handle, "action", { key: "action" }, contentOf(actionValue()) as never);
+      const header = renderPart(handle, "header", { key: "header" }, [title, description, action]);
       const body = h("div", { key: "body", "data-slot": "content" }, slots.default?.());
-      const content = renderPart(handle as never, "content", { key: "content" }, body);
-      const footer = renderPart(handle as never, "footer", { key: "footer" }, contentOf(footerValue()) as never);
-      return renderPart(handle as never, "root", { ...attrs }, [header, content, footer] as never);
+      const content = renderPart(handle, "content", { key: "content" }, body);
+      const footer = renderPart(handle, "footer", { key: "footer" }, contentOf(footerValue()) as never);
+      return renderPart(handle, "root", { ...attrs }, [header, content, footer]);
     };
   },
 });

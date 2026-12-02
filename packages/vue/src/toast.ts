@@ -41,14 +41,14 @@ export const Toast = defineComponent({
       const items = (handle.state as unknown as { items?: readonly { id: string; phase?: string; message: ToastMessage }[] }).items ?? [];
       const rendered = items.map((item, index) => {
         const address = { index };
-        const icon = renderPart(handle as never, "icon", { key: `${item.id}-icon` }, [
+        const icon = renderPart(handle, "icon", { key: `${item.id}-icon` }, [
           descriptionNode(toastStatusGlyph((item as never as { status: string }).status as never) as never, 0) as never,
         ], address);
-        const title = renderPart(handle as never, "title", { key: `${item.id}-title` }, [
-          h(Fragment, null, [icon, item.message.title] as never),
+        const title = renderPart(handle, "title", { key: `${item.id}-title` }, [
+          h(Fragment, null, [icon, item.message.title]),
         ], address);
-        const description = renderPart(handle as never, "description", { key: `${item.id}-desc` }, item.message.description as never, address);
-        const ringFill = renderPart(handle as never, "timer-ring-fill", {
+        const description = renderPart(handle, "description", { key: `${item.id}-desc` }, item.message.description, address);
+        const ringFill = renderPart(handle, "timer-ring-fill", {
           key: `${item.id}-ringfill`,
           cx: "8",
           cy: "8",
@@ -59,7 +59,7 @@ export const Toast = defineComponent({
           strokeLinecap: "round",
           pathLength: "100",
         }, undefined, address);
-        const ring = renderPart(handle as never, "timer-ring", { key: `${item.id}-ring` }, [
+        const ring = renderPart(handle, "timer-ring", { key: `${item.id}-ring` }, [
           h("svg", { viewBox: "0 0 16 16", width: "16", height: "16", focusable: "false" }, [
             h("circle", {
               cx: "8",
@@ -70,22 +70,22 @@ export const Toast = defineComponent({
               strokeWidth: "2",
               opacity: "0.25",
             }),
-            ringFill as never,
+            ringFill,
           ]),
         ], address);
-        const action = renderPart(handle as never, "action", { key: `${item.id}-action` }, item.message.action?.label, address);
-        const actions = renderPart(handle as never, "actions", { key: `${item.id}-actions` }, [
-          h(Fragment, null, [ring, action] as never),
+        const action = renderPart(handle, "action", { key: `${item.id}-action` }, item.message.action?.label, address);
+        const actions = renderPart(handle, "actions", { key: `${item.id}-actions` }, [
+          h(Fragment, null, [ring, action]),
         ], address);
-        const progressFill = renderPart(handle as never, "progress-fill", { key: `${item.id}-pf` }, undefined, address);
-        const progress = renderPart(handle as never, "progress", { key: `${item.id}-progress` }, [progressFill], address);
-        const footer = renderPart(handle as never, "footer", { key: `${item.id}-footer` }, [
-          h(Fragment, null, [actions, progress] as never),
+        const progressFill = renderPart(handle, "progress-fill", { key: `${item.id}-pf` }, undefined, address);
+        const progress = renderPart(handle, "progress", { key: `${item.id}-progress` }, [progressFill], address);
+        const footer = renderPart(handle, "footer", { key: `${item.id}-footer` }, [
+          h(Fragment, null, [actions, progress]),
         ], address);
-        const close = renderPart(handle as never, "close", { key: `${item.id}-close` }, "×", address);
-        return renderPart(handle as never, "toast", {
+        const close = renderPart(handle, "close", { key: `${item.id}-close` }, "×", address);
+        return renderPart(handle, "toast", {
           key: item.id,
-        }, [h(Fragment, null, [title, description, footer, close] as never)], address);
+        }, [h(Fragment, null, [title, description, footer, close])], address);
       });
 
       const host: Record<string, unknown> = {};
@@ -93,7 +93,7 @@ export const Toast = defineComponent({
         if (key === "onDismiss" || key === "onAction") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, rendered as never, { portal: true });
+      return renderPart(handle, "root", host, rendered, { portal: true });
     };
   },
 });

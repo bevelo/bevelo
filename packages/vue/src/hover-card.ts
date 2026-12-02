@@ -74,7 +74,7 @@ export const HoverCard = defineComponent({
       const hostContent = description === undefined && slotContent !== undefined && slotContent.length > 0
         ? slotContent
         : undefined;
-      const content = description !== undefined ? (descriptionNodes(description) as never) : hostContent;
+      const content = description !== undefined ? (descriptionNodes(description)) : hostContent;
       const host: Record<string, unknown> = {
         style: { ...BASE_STYLE, ...((attrs["style"] as Record<string, unknown>) ?? {}) },
       };
@@ -83,10 +83,10 @@ export const HoverCard = defineComponent({
         host[key] = value;
       }
       return renderPart(
-        handle as never,
+        handle,
         "root",
         host,
-        state.showing === true ? (content as never) : undefined,
+        state.showing === true ? (content) : undefined,
         { portal: true },
       );
     };

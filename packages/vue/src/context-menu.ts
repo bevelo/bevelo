@@ -106,13 +106,13 @@ export const ContextMenu = defineComponent({
 
     return () => {
       void handle.revision.value;
-      const anchorPart = renderPart(handle as never, "anchor", {
+      const anchorPart = renderPart(handle, "anchor", {
         key: "anchor",
         ref: (el: unknown) => {
           anchorEl.value = el instanceof HTMLElement ? el : null;
         },
       });
-      const hostPart = renderPart(handle as never, "host", { key: "host" });
+      const hostPart = renderPart(handle, "host", { key: "host" });
       const menuVNode = h(Menu, {
         key: "menu",
         controller: menuController,
@@ -129,10 +129,10 @@ export const ContextMenu = defineComponent({
         onOpenChange: handleOpenChange,
       } as never);
       return renderPart(
-        handle as never,
+        handle,
         "root",
         stripOwnedAttrs(attrs, CONTEXT_MENU_STRIP),
-        [anchorPart, hostPart, menuVNode] as never,
+        [anchorPart, hostPart, menuVNode],
       );
     };
   },

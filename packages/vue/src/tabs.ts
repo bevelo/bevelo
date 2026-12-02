@@ -49,20 +49,20 @@ export const Tabs = defineComponent({
       const tabs = now.map((item, index) => {
         const icon = item.icon === undefined
           ? null
-          : renderPart(handle as never, "icon", { key: `${item.value}-icon` }, descriptionNodes(item.icon) as never, { index });
-        return renderPart(handle as never, "tab", {
+          : renderPart(handle, "icon", { key: `${item.value}-icon` }, descriptionNodes(item.icon), { index });
+        return renderPart(handle, "tab", {
           key: item.value,
-        }, icon === null ? item.label : [h(Fragment, null, [icon, item.label] as never)], { index });
+        }, icon === null ? item.label : [h(Fragment, null, [icon, item.label])], { index });
       });
-      const indicator = renderPart(handle as never, "indicator", {
+      const indicator = renderPart(handle, "indicator", {
         key: "indicator",
       });
-      const list = renderPart(handle as never, "list", {
+      const list = renderPart(handle, "list", {
         key: "list",
       }, [h(Fragment, null, [...(tabs as never[]), indicator] as never)]);
       const panels = now.map((item, index) =>
-        renderPart(handle as never, "panel", { key: "panel:" + item.value },
-          item.content === undefined ? undefined : (descriptionNodes(item.content) as never), { index }),
+        renderPart(handle, "panel", { key: "panel:" + item.value },
+          item.content === undefined ? undefined : (descriptionNodes(item.content)), { index }),
       );
 
       const host: Record<string, unknown> = {};
@@ -70,7 +70,7 @@ export const Tabs = defineComponent({
         if (key === "onChange" || key === "onValueChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [
+      return renderPart(handle, "root", host, [
         h(Fragment, null, [list, ...(panels as never[])] as never),
       ]);
     };

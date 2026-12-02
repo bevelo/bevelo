@@ -15,7 +15,7 @@ function host() {
       return { open, onOpenChange };
     },
     render() {
-      return h(Dialog as never, {
+      return h(Dialog, {
         open: this.open,
         label: "Settings",
         description: "A description.",

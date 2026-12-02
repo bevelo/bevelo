@@ -48,27 +48,27 @@ export const ImageCropper = defineComponent({
 
     return () => {
       void handle.revision.value;
-      const grid = renderPart(handle as never, "grid", { key: "grid" });
+      const grid = renderPart(handle, "grid", { key: "grid" });
       const grips: unknown[] = [];
       for (let index = 0; index < IMAGE_CROPPER_HANDLE_COUNT; index += 1) {
-        grips.push(renderPart(handle as never, "handle", { key: "grip:" + String(index) }, undefined, { index }));
+        grips.push(renderPart(handle, "handle", { key: "grip:" + String(index) }, undefined, { index }));
       }
-      const crop = renderPart(handle as never, "crop", { key: "crop" }, [grid, ...(grips as never[])]);
-      const image = renderPart(handle as never, "image", { key: "image" });
-      const viewport = renderPart(handle as never, "viewport", { key: "viewport" }, [image, crop]);
+      const crop = renderPart(handle, "crop", { key: "crop" }, [grid, ...(grips as never[])]);
+      const image = renderPart(handle, "image", { key: "image" });
+      const viewport = renderPart(handle, "viewport", { key: "viewport" }, [image, crop]);
       const noop = (): void => {};
-      const zoomOut = renderPart(handle as never, "zoom-out", { key: "zoom-out" });
-      const zoomSlider = renderPart(handle as never, "zoom-slider", { key: "zoom-slider", onChange: noop });
-      const zoomIn = renderPart(handle as never, "zoom-in", { key: "zoom-in" });
-      const controls = renderPart(handle as never, "controls", { key: "controls" }, [zoomOut, zoomSlider, zoomIn]);
-      const previewPart = renderPart(handle as never, "preview", { key: "preview" });
+      const zoomOut = renderPart(handle, "zoom-out", { key: "zoom-out" });
+      const zoomSlider = renderPart(handle, "zoom-slider", { key: "zoom-slider", onChange: noop });
+      const zoomIn = renderPart(handle, "zoom-in", { key: "zoom-in" });
+      const controls = renderPart(handle, "controls", { key: "controls" }, [zoomOut, zoomSlider, zoomIn]);
+      const previewPart = renderPart(handle, "preview", { key: "preview" });
 
       const host: Record<string, unknown> = { id: props.id };
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onCropChange") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, [viewport, controls, previewPart] as never);
+      return renderPart(handle, "root", host, [viewport, controls, previewPart]);
     };
   },
 });

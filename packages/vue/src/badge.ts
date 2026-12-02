@@ -27,9 +27,9 @@ export const Badge = defineComponent({
       const state = handle.state as { label?: string };
       const slotContent = slots.default?.();
       const text = slotContent !== undefined && slotContent.length > 0 ? slotContent : state.label ?? "";
-      return renderPart(handle as never, "root", { ...attrs }, [
-        renderPart(handle as never, "dot", { key: "dot" }),
-        text as never,
+      return renderPart(handle, "root", { ...attrs }, [
+        renderPart(handle, "dot", { key: "dot" }),
+        text,
       ]);
     };
   },

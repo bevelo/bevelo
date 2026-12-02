@@ -52,16 +52,16 @@ export const Waterfall = defineComponent({
         }
         items.push(
           renderPart(
-            handle as never,
+            handle,
             "item",
             { key: placement.id },
-            slotNodes[position] !== undefined ? [slotNodes[position] as never] : undefined,
+            slotNodes[position] !== undefined ? [slotNodes[position]] : undefined,
             { index: position },
           ),
         );
       }
-      items.push(renderPart(handle as never, "spacer", { key: "spacer" }));
-      return renderPart(handle as never, "root", host, items as never);
+      items.push(renderPart(handle, "spacer", { key: "spacer" }));
+      return renderPart(handle, "root", host, items as never);
     };
   },
 });

@@ -93,15 +93,15 @@ export const TriggerMenu = defineComponent({
           }
         },
       });
-      const triggerPart = renderPart(handle as never, "trigger", {
+      const triggerPart = renderPart(handle, "trigger", {
         key: "trigger",
         ref: (node: unknown) => {
           buttonElement.value = node instanceof HTMLButtonElement ? node : null;
         },
       }, props.triggerLabel);
-      const hostPart = renderPart(handle as never, "menu-host", { key: "menu-host" });
-      return renderPart(handle as never, "root", attrs, [
-        h(Fragment, null, [triggerPart, hostPart, panel] as never),
+      const hostPart = renderPart(handle, "menu-host", { key: "menu-host" });
+      return renderPart(handle, "root", attrs, [
+        h(Fragment, null, [triggerPart, hostPart, panel]),
       ]);
     };
   },

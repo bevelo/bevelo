@@ -39,16 +39,16 @@ export const Resizable = defineComponent({
       panels.forEach((panel, index) => {
         if (index > 0) {
           parts.push(
-            renderPart(handle as never, "handle", { key: "separator:" + String(index - 1) }, undefined, { index: index - 1 }),
+            renderPart(handle, "handle", { key: "separator:" + String(index - 1) }, undefined, { index: index - 1 }),
           );
         }
         const content = slotNodes[index];
         parts.push(
           renderPart(
-            handle as never,
+            handle,
             "panel",
             { key: "panel:" + panel.id },
-            content !== undefined ? [content as never] : undefined,
+            content !== undefined ? [content] : undefined,
             { index },
           ),
         );
@@ -58,7 +58,7 @@ export const Resizable = defineComponent({
         if (key === "onResize") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, parts as never);
+      return renderPart(handle, "root", host, parts as never);
     };
   },
 });

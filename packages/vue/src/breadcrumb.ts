@@ -58,7 +58,7 @@ export const Breadcrumb = defineComponent({
       const trail = entries.map((entry, position) => {
         if (entry.kind === "gap") {
           return renderPart(
-            handle as never,
+            handle,
             "ellipsis",
             { key: `gap:${position}` },
             "\u2026",
@@ -69,30 +69,30 @@ export const Breadcrumb = defineComponent({
         const href = entry.item.href;
         const contentName = current ? "page" : href === undefined ? "text" : "link";
         const contentPart = renderPart(
-          handle as never,
+          handle,
           contentName,
           { key: "content" },
           entry.item.label,
           { index: position },
         );
         const separatorPart = renderPart(
-          handle as never,
+          handle,
           "separator",
           { key: "separator" },
           separator,
           { index: position },
         );
         return renderPart(
-          handle as never,
+          handle,
           "item",
           { key: `item:${position}` },
-          [contentPart, separatorPart] as never,
+          [contentPart, separatorPart],
           { index: position },
         );
       });
 
-      const list = renderPart(handle as never, "list", { key: "list" }, trail as never);
-      return renderPart(handle as never, "root", stripOwnedAttrs(attrs, BREADCRUMB_STRIP), list);
+      const list = renderPart(handle, "list", { key: "list" }, trail);
+      return renderPart(handle, "root", stripOwnedAttrs(attrs, BREADCRUMB_STRIP), list);
     };
   },
 });

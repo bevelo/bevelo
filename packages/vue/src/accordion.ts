@@ -46,17 +46,17 @@ export const Accordion = defineComponent({
       const rows = (props.items as readonly AccordionItem[]).map((item, index) => {
         const address = { index };
         const trigger = renderPart(
-          handle as never,
+          handle,
           "trigger",
           { key: "trigger" },
           item.label,
           address,
         );
-        const header = renderPart(handle as never, "header", { key: "header" }, [trigger], address);
+        const header = renderPart(handle, "header", { key: "header" }, [trigger], address);
         const content = item.content === undefined ? undefined : descriptionNodes(item.content);
-        const panel = renderPart(handle as never, "panel", { key: "panel" }, content as never, address);
+        const panel = renderPart(handle, "panel", { key: "panel" }, content, address);
         return renderPart(
-          handle as never,
+          handle,
           "item",
           { key: item.value },
           [header, panel],
@@ -68,7 +68,7 @@ export const Accordion = defineComponent({
         if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle as never, "root", host, rows as never);
+      return renderPart(handle, "root", host, rows);
     };
   },
 });

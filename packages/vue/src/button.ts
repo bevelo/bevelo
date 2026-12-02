@@ -61,7 +61,7 @@ export const Button = defineComponent({
       // The content slot element renders the host's slot nodes; the label is
       // text beside it, never inside the slot.
       const contentPart = renderPart(
-        handle as never,
+        handle,
         "content",
         { key: "content" },
         hasSlot ? slotContent : undefined,
@@ -71,7 +71,7 @@ export const Button = defineComponent({
         : props.label === ""
           ? undefined
           : props.label;
-      return renderPart(handle as never, "root", host, [contentPart, text]);
+      return renderPart(handle, "root", host, [contentPart, text]);
     };
   },
 });

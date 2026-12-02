@@ -77,13 +77,13 @@ export const Image = defineComponent({
           ? undefined
           : altText;
 
-      const picture = renderPart(handle as never, "image", { key: "image" });
-      const fallbackPart = renderPart(handle as never, "fallback", { key: "fallback" }, fallbackContent as never);
+      const picture = renderPart(handle, "image", { key: "image" });
+      const fallbackPart = renderPart(handle, "fallback", { key: "fallback" }, fallbackContent as never);
       return renderPart(
-        handle as never,
+        handle,
         "root",
         stripOwnedAttrs(attrs, IMAGE_STRIP),
-        [picture, fallbackPart] as never,
+        [picture, fallbackPart],
       );
     };
   },
