@@ -9,6 +9,7 @@
     "./tree": "./src/pure/tree.ts",
     "./apply": "./src/pure/apply.ts",
     "./a11y": "./src/pure/a11y.ts",
+    "./dom": "./src/live/index.ts",
     "./reorder": "./src/pure/reorder.ts",
     "./spatial": "./src/pure/spatial.ts",
     "./collision": "./src/pure/collision.ts",
@@ -62,6 +63,10 @@
       "./a11y": {
         "types": "./dist/pure/a11y.d.ts",
         "import": "./dist/pure/a11y.js"
+      },
+      "./dom": {
+        "types": "./dist/live/index.d.ts",
+        "import": "./dist/live/index.js"
       },
       "./reorder": {
         "types": "./dist/pure/reorder.d.ts",

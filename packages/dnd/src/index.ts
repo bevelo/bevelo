@@ -6,7 +6,7 @@
 // spatial, sensors, modifiers, sortable, reorder, multi-container, transform) is
 // @stable and follows semver. The drag state, tree projection, apply helpers,
 // announcements, session, gestures, autoscroll, the DOM helpers and the live
-// controller are @experimental and may change in any minor release.
+// coordinator are @experimental and may change in any minor release.
 
 // dnd.state: the drag as data. One reducer advances it; shifts, the placeholder and
 // the drop result are derived from it. Placements name keys.
@@ -58,6 +58,11 @@ export { applyBoardDrop, applyListDrop, applyTreeDrop } from "./pure/apply";
 // dnd.a11y: live-region text from two states, and drag handle attributes.
 export type { DragMessages, MessageContext } from "./pure/a11y";
 export { announcement, defaultMessages, handleAttributes, keyboardInstructions } from "./pure/a11y";
+
+// dnd.dom: the coordinator. Zones and items in; drags through the reducer; shifts, the
+// preview, autoscroll and announcements out.
+export type { Dnd, DndOptions, DndZone, PreviewMode, SettleContext, SettleStrategy, ZoneSpec } from "./live/index";
+export { createDnd } from "./live/index";
 
 export type {
   Edge,
@@ -223,30 +228,6 @@ export type {
 } from "./pure/spatial";
 export { nearestInDirection, spatialMove } from "./pure/spatial";
 
-
-// dnd.live: the DOM half. A registry of the nodes that exist, one controller per drag
-// (pointer in, modifiers once, collision, order and plan out), and the plan that says how
-// every item moves. The decisions stay in the pure modules above; this is the lifecycle.
-export type {
-  DragController,
-  DragControllerOptions,
-  DragLifecycleEvent,
-  DragSnapshot,
-  DragSpace,
-  DraggableNode,
-  DroppableNode,
-  Plan,
-  PlanEntry,
-  SortableOrientation,
-} from "./live/types";
-export { createDragSpace } from "./live/space";
-export { createDragController } from "./live/controller";
-export { sortablePlan, singlePlan } from "./live/plan";
-export type { SortablePlanInput } from "./live/plan";
-
-// Multi-select: one drag carrying a frozen selection, over the same controller.
-export { createDragSelection } from "./live/multi";
-export type { DragSelection, DragSelectionDrop, DragSelectionOptions } from "./live/multi";
 
 // Two helpers a commit handler and a row's inline style reach for: the array move and
 // the transform string.

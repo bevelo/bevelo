@@ -1,17 +1,9 @@
-// The live half of the drag engine: DOM, frames, elements. Tested in jsdom.
-export type {
-  DragController,
-  DragControllerOptions,
-  DragLifecycleEvent,
-  DragSnapshot,
-  DragSpace,
-  DraggableNode,
-  DroppableNode,
-  Plan,
-  PlanEntry,
-  SortableOrientation,
-} from "./types";
-export { createDragSpace } from "./space";
-export { createDragController } from "./controller";
-export { sortablePlan, singlePlan } from "./plan";
-export type { SortablePlanInput } from "./plan";
+// The live half of the drag engine: the `createDnd` coordinator and the types a host or an
+// adapter hook needs to drive it. Tested in jsdom with geometry stubs.
+//
+// @experimental — may change in any minor release.
+
+export { createDnd } from "./dnd";
+export type { Dnd, DndOptions, DndZone, SettleContext, SettleStrategy } from "./dnd";
+export type { PreviewMode } from "./preview";
+export type { ZoneSpec } from "./zones";
