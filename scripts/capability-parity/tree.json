@@ -1,0 +1,51 @@
+{
+  "capabilities": {
+    "checked": {
+      "react": ["checkboxes", "checked", "defaultChecked", "onCheckedChange", "TreeItemCheckbox"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "loadChildren": {
+      "react": ["loadChildren", "TreeItemIndicator"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "selection": {
+      "react": ["mode", "defaultValue"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "onAction": {
+      "react": ["onAction"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "paths": {
+      "react": ["paths"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "TreeItem": "React's compound markup for the rows; the other adapters render the same rows (role, level, expanded, selected, disabled) from `items`, with `branch: true` marking an unloaded branch",
+    "TreeGroup": "nests a branch's children in React's compound markup; the other adapters render the same visible rows flat with aria-level from the item's `children`",
+    "TreeItemLabel": "a custom row label; Vue's `row` slot, Svelte's `item` snippet, Solid's `renderLabel` cover it with the row's selected, expanded, checked and loading state; `<bevelo-tree>` writes the item's label text into `[data-part=label]`, styled through the row's data attributes"
+  }
+}

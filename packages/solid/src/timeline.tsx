@@ -18,9 +18,35 @@ import type {
 } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+
+/** The imperative half of a `Timeline`. */
+export interface TimelineController {
+  /** Focuses an event by position, or by its item `id` (or a composed row's `data-value`). */
+  focus(target: number | string): void;
+}
+
+/** Focuses one event row inside `root`, making it focusable from script first. */
+function focusRow(root: Element | null | undefined, target: number | string): void {
+  if (root === null || root === undefined) return;
+  const rows = [...root.querySelectorAll<HTMLElement>('[data-slot="timeline-item"]')];
+  const row =
+    typeof target === "number"
+      ? rows[target]
+      : rows.find((el) => el.dataset["id"] === target || el.dataset["value"] === target);
+  if (row === undefined) return;
+  row.setAttribute("tabindex", "-1");
+  row.focus();
+}
+
+/** A controller for a `Timeline`: `focus(row)`, once the list is mounted. */
+export function createTimelineController(): Controller<TimelineController> {
+  return createController<TimelineController>();
+}
 import { descriptionNodes, hostProps } from "./headless-props";
 
-const TIMELINE_OWNED = ["items", "orientation", "label"] as const;
+const TIMELINE_OWNED = ["items", "orientation", "label", "feed", "busy", "controller"] as const;
 
 /** The props `Timeline` takes. */
 export interface TimelineProps {
@@ -28,6 +54,12 @@ export interface TimelineProps {
   orientation?: TimelineOrientation;
   /** The list's accessible name. An empty name leaves the list unnamed. */
   label?: string;
+  /** Marks the list as a feed (`role="feed"`) for a stream that grows. */
+  feed?: boolean;
+  /** Marks feed updates in progress (`aria-busy`); absent leaves it unset. */
+  busy?: boolean;
+  /** Receives `focus(row)` while mounted. */
+  controller?: Controller<TimelineController>;
   class?: string;
   style?: string | JSX.CSSProperties;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
@@ -88,6 +120,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
     ...(props.orientation === undefined ? {} : { orientation: props.orientation }),
     ...(props.label === undefined ? {} : { label: props.label }),
   }));
+  let rootElement: Element | undefined;
+  useControllerAttach(props.controller, { focus: (target) => focusRow(rootElement, target) });
   const items = (): readonly TimelineItem[] => props.items ?? NO_ITEMS;
   const rows = (
     <For each={items()}>
@@ -95,7 +129,12 @@ export function Timeline(props: TimelineProps): JSX.Element {
     </For>
   );
   return usePart(handle as never, "root", () => ({
+    ...(props.feed === true ? { role: "feed" } : {}),
+    ...(props.busy === undefined ? {} : { "aria-busy": props.busy ? "true" : "false" }),
     ...hostProps(props as unknown as Record<string, unknown>, TIMELINE_OWNED),
+    ref: (element: Element) => {
+      rootElement = element;
+    },
     children: rows,
   }));
 }

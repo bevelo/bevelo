@@ -1,7 +1,7 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { PrimitivePaginationOptions } from "@bevelo/core";
+  import type { PrimitivePaginationApi, PrimitivePaginationOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** One page button, as the `item` snippet receives it. */
@@ -27,6 +27,10 @@
         lastLabel?: string | Snippet | undefined;
         /** Content of a folded gap in the page list. */
         ellipsis?: string | Snippet | undefined;
+        /** Total item count; with `pageSize` it derives the page count when `pageCount` is absent. */
+        total?: number | undefined;
+        /** Items per page, read with `total`. */
+        pageSize?: number | undefined;
       },
       HTMLElement
     > {}
@@ -50,6 +54,8 @@
     nextLabel = "Next",
     lastLabel = "Last",
     ellipsis = "…",
+    total,
+    pageSize = 10,
     ...rest
   }: PaginationProps = $props();
 
@@ -57,8 +63,13 @@
   const _uid = $props.id();
   const handle = usePrimitive(paginationPrimitive, () => {
     const report = split.options.onChange;
+    const derived =
+      split.options.pageCount === undefined && total !== undefined && pageSize > 0
+        ? { pageCount: Math.max(1, Math.ceil(total / pageSize)) }
+        : {};
     return {
       ...split.options,
+      ...derived,
       page,
       onChange: (next: number) => {
         page = next;
@@ -66,6 +77,11 @@
       },
     };
   }, _uid);
+
+  /** The primitive's api: the rendered `page`, `goTo` and `focusPage`. */
+  export function api(): PrimitivePaginationApi {
+    return handle.api;
+  }
 
   const root = $derived(handle.part("root"));
   // The folded list reads the root part's state, not the machine's: the part

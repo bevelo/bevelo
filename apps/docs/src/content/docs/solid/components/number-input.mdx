@@ -47,6 +47,22 @@ While typing, the field is text — "12.", "-", "1e" are all legal intermediate 
 <ComponentExample name="number-input/empty"
   caption={"With no value the field starts empty, and clearing it reports undefined rather than zero, so the host can tell \"none entered\" from \"zero\"."} />
 
+## Forms, Scrubbing and the Controller
+
+With `name` set, a hidden input carries the value; `form` joins it to a form elsewhere in the page.
+
+`NumberInputScrubArea`, placed as a child, steps the value as the pointer drags across it (`direction`, `pixelsPerStep`). Function children receive `{ scrubbing, x, y }` for a cursor to follow.
+
+`createNumberInputController()` returns a controller to pass as `controller`: `increment(by?)` and `decrement(by?)` (a step count, `{ large: true }` for `largeStep`, or one step), `setValue(next)`, `getValue()` and `focus()`.
+
+```tsx
+const qty = createNumberInputController();
+
+<NumberInput label="Quantity" name="qty" largeStep={10} controller={qty}>
+  <NumberInputScrubArea>Quantity</NumberInputScrubArea>
+</NumberInput>
+```
+
 ## Keyboard
 
 <ComponentTable component="number-input" />

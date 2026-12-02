@@ -1,0 +1,33 @@
+{
+  "capabilities": {
+    "feed": {
+      "react": ["feed", "busy"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "parts": {
+      "react": [
+        "TimelineItem",
+        "TimelineConnector",
+        "TimelineTitle",
+        "TimelineStatus",
+        "TimelineTime",
+        "TimelineDescription",
+        "TimelineMarker"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

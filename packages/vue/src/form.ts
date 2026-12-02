@@ -19,6 +19,7 @@ export function hiddenInputPart<Options extends PrimitiveOptions, State, Api>(
   handle: HeadlessHandle<Options, State, Api>,
   key: string,
   address?: number | { index?: number; scope?: string },
+  extra?: Readonly<Record<string, unknown>>,
 ): VNodeChild {
   const part = handle.part("input", address) as
     | PrimitivePart<{ checked?: boolean; indeterminate?: boolean }>
@@ -29,6 +30,9 @@ export function hiddenInputPart<Options extends PrimitiveOptions, State, Api>(
     if (name === "defaultChecked" || value === undefined || value === false) continue;
     props[name] = value;
   }
+  // Attributes the wrapper adds to the carrier the primitive does not describe,
+  // such as `required` on a switch.
+  Object.assign(props, extra);
   // Vue patches `checked` and `indeterminate` as properties on an input.
   props["checked"] = part.state?.checked === true;
   if (part.state?.indeterminate !== undefined) {

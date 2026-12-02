@@ -8,6 +8,7 @@
 
 import { elementBase, registerElement } from "../runtime/index";
 import { portalHostOf } from "./element";
+import { closeOverlayWithValue } from "./overlay-controller";
 
 export interface OverlayActionDetail {
   readonly action: string;
@@ -217,6 +218,7 @@ export function defineOverlayCloseElement(
       } else if (action === "cancel") {
         target.instance?.emit?.("onCancel");
       }
+      if (closeOverlayWithValue(target, this.getAttribute("value") ?? "")) return;
       target.instance?.api?.close?.("close-press");
     }
 

@@ -42,6 +42,15 @@ The drop zone and the picker button feed the same validator: `accept` filters by
 <ComponentExample name="file-input/disabled"
   caption={"The picker is disabled and a drop is ignored, but the component still renders as the same control — nothing about the layout changes."} />
 
+## Controller and Composition
+
+Pass `controller={createFileInputController()}` to call `open()`, `files()`, `add()`, `remove(index)`, `clear()` and `reset()` while the input is mounted. Each reports the same change details a gesture does.
+
+To place the pieces yourself, compose `FileInputRootPart` with `FileInputInputInputPart`, `FileInputInputTriggerPart`, `FileInputInputDropzonePart`, `FileInputInputListPart`, and one `FileInputInputItemPart` and `FileInputInputItemRemovePart` per file, each given its `index`. Hold the list in `value` and update it from `onChange`.
+
+<ComponentExample name="file-input/page"
+  caption={"The host's own trigger, drop zone and rows; each row's remove button removes the file at its index."} />
+
 ## Keyboard
 
 <ComponentTable component="file-input" />

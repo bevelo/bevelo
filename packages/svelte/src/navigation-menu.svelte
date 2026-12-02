@@ -2,7 +2,11 @@
   // @stable — follows semver.
   import type { Snippet } from "svelte";
   import { resolvePlacement } from "@bevelo/core";
-  import type { NavigationMenuItem, PrimitiveNavigationMenuOptions } from "@bevelo/core";
+  import type {
+    NavigationMenuItem,
+    PrimitiveNavigationMenuApi,
+    PrimitiveNavigationMenuOptions,
+  } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** One section, as the `item` and `panel` snippets receive it. */
@@ -18,6 +22,10 @@
       Omit<Parameters<typeof resolvePlacement>[0], "defaultPlacement" | "defaultOffset"> & {
         /** Probe returning the arrow element inside the viewport. */
         arrow?: (() => unknown) | undefined;
+        /** Distance the arrow keeps from the panel's corners. */
+        arrowPadding?: number | undefined;
+        /** The element overlays inside the panels portal into; the layer root when left out. */
+        container?: HTMLElement | (() => HTMLElement | undefined) | undefined;
         /** Renders a trigger's content; the item's label when left out. */
         item?: Snippet<[NavigationMenuItemState]> | undefined;
         /** Renders the open panel's content; the item's `content` list when left out. */
@@ -33,7 +41,9 @@
   // surface; Svelte owns the items. A closed panel stays mounted: the
   // trigger's aria-controls still names it.
   import { navigationMenuPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { untrack } from "svelte";
+  import { bindPartAction, setPortalTarget, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
   const EMPTY_ITEMS: readonly NavigationMenuItem[] = [];
@@ -41,8 +51,15 @@
   let {
     openId = $bindable(), item: itemContent, panel: panelContent,
     placement, side, align, offset, alignOffset,
-    padding, boundary, arrow, ...rest
+    padding, boundary, arrow, arrowPadding, container, ...rest
   }: NavigationMenuProps = $props();
+
+  // A context, so it is read once at init: overlays a panel's content mounts
+  // ask for their target while they initialize.
+  const portalContainer = untrack(() => container);
+  if (portalContainer !== undefined) {
+    setPortalTarget(() => (typeof portalContainer === "function" ? portalContainer() : portalContainer));
+  }
 
   const split = $derived(splitOptions(navigationMenuPrimitive, rest));
   const resolved = $derived(
@@ -59,15 +76,22 @@
     }),
   );
 
+  // The binding's echo of a section the bar opened itself stays uncontrolled:
+  // fed back as `openId` it would latch the bar into reporting only, and a
+  // later close would fall back to the copy it never cleared.
+  const openBound = bound<string>(undefined);
+
   const _uid = $props.id();
   const handle = usePrimitive(navigationMenuPrimitive, () => {
     const report = split.options.onOpenChange;
     return {
       ...split.options,
-      openId,
+      openId: openBound.option(openId),
       onOpenChange: (next, details) => {
         report?.(next, details);
-        if (!details.canceled) openId = next;
+        if (details.canceled) return;
+        openBound.reported(next);
+        openId = next;
       },
       // A thunk, not the object: the kernel's payload diff exempts function
       // identities, and a fresh object would resynchronize state every pass.
@@ -80,9 +104,15 @@
           padding: resolved.padding,
           boundary: resolved.boundary,
           arrow,
+          arrowPadding,
         })),
     };
   }, _uid);
+
+  /** The primitive's api: `open`, `close`, `visibleOpenId` and the rest. */
+  export function api(): PrimitiveNavigationMenuApi {
+    return handle.api;
+  }
 
   const root = $derived(handle.part("root"));
   const list = $derived(handle.part("list"));

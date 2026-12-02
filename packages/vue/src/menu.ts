@@ -6,9 +6,10 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment, onBeforeUnmount, computed } from "vue";
-import { menuPrimitive } from "@bevelo/core";
+import { menuCheckChange, menuPrimitive } from "@bevelo/core";
 import type {
   PrimitiveMenuApi,
+  PrimitiveMenuItem,
   PrimitiveMenuTreeNode,
   PrimitiveMenuCommandNode,
   PrimitiveMenuGroupNode,
@@ -56,7 +57,13 @@ export const Menu = defineComponent({
     controller: { type: Object, required: false },
     id: { type: String, required: false },
   },
-  emits: schema.emits,
+  emits: {
+    ...schema.emits,
+    /** A checkbox row toggled: its next checked state and its id. */
+    checkedChange: (_checked: boolean, _details: { readonly value: string }) => true,
+    /** A radio row was chosen: its id. */
+    change: (_value: string) => true,
+  },
   slots: Object as SlotsType<{
     /** A checked checkbox item's mark; defaults to "✓". */
     checkIcon?: () => VNodeChild;
@@ -65,7 +72,7 @@ export const Menu = defineComponent({
     /** A submenu item's arrow; defaults to "›". */
     submenuIcon?: () => VNodeChild;
   }>,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, emit, expose }) {
     const resolved = usePlacement(props, "bottom-start");
     const placement = computed(() => resolved.value.placement);
     const rootPosition = computed<PanelPosition>(() => ({
@@ -90,9 +97,22 @@ export const Menu = defineComponent({
       if (props.closeOnSelect !== undefined) options["closeOnSelect"] = props.closeOnSelect;
       if (props.hoverDelay !== undefined) options["hoverDelay"] = props.hoverDelay;
       if (props.schedule !== undefined) options["schedule"] = props.schedule;
+      // Always present, so a checkbox or radio row reports its change even when
+      // nobody listens for `select`.
+      options["onSelect"] = (id: string) => {
+        emit("select", id);
+        const change = menuCheckChange(
+          (props.items as readonly PrimitiveMenuItem[] | undefined) ?? EMPTY_ITEMS,
+          id,
+          (key) => api.isChecked(key),
+        );
+        if (change?.kind === "checkbox") emit("checkedChange", change.checked, { value: change.value });
+        else if (change?.kind === "radio") emit("change", change.value);
+      };
       return options;
     }));
     const api = handle.api as unknown as PrimitiveMenuApi;
+    expose({ api });
 
     // A controller is the host's imperative handle on the primitive api:
     // written once here, cleared on unmount, the way React's controller

@@ -4,7 +4,8 @@
 //
 // @stable — follows semver.
 
-import { defineComponent } from "vue";
+import { defineComponent, onBeforeUnmount, toRaw } from "vue";
+import type { PropType } from "vue";
 import { hoverCardPrimitive } from "@bevelo/core";
 import { hoverCapability } from "@bevelo/dom";
 import { usePrimitive, renderPart } from "./headless";
@@ -12,6 +13,17 @@ import { providePortalTarget } from "./portal";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
 import { vueOptions } from "./options";
+import type { PrimitiveHoverCardApi } from "@bevelo/core/primitives/hover-card";
+
+/** A host's handle on a mounted `HoverCard`: `api` (`show`, `hide`, `close`, ...) is set while it is mounted. */
+export interface HoverCardController {
+  api?: PrimitiveHoverCardApi;
+}
+
+/** A controller to pass as `HoverCard`'s `controller` prop. */
+export function createHoverCardController(): HoverCardController {
+  return {};
+}
 
 const schema = vueOptions(hoverCardPrimitive, {
   modelValue: ["open", "onOpenChange"],
@@ -42,14 +54,22 @@ export const HoverCard = defineComponent({
     arrowPadding: { type: Number, required: false },
     container: { type: [Object, Function], required: false },
     children: { type: Array, required: false },
+    controller: { type: Object as PropType<HoverCardController>, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, expose }) {
     const anchorFn = props.anchor as (() => HTMLElement | null) | undefined;
     const handle = usePrimitive(hoverCardPrimitive, schema.bind(props, () => ({
       anchor: anchorFn,
       canHover: props.canHover ?? hoverCapability,
     })));
+    const api = handle.api;
+    const controller = toRaw(props.controller);
+    if (controller !== undefined) controller.api = api;
+    onBeforeUnmount(() => {
+      if (controller?.api === api) delete controller.api;
+    });
+    expose({ api });
 
     const containerElement =
       typeof props.container === "function" ? (props.container as () => HTMLElement)() : (props.container as HTMLElement | undefined);

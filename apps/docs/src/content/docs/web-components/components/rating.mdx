@@ -20,6 +20,16 @@ Each star is not a separate control: the row is one `slider`-role widget, so a s
 
 `name` submits the numeric value with a form; `readOnly` renders the same stars with no interaction.
 
+## Custom Stars and the Imperative API
+
+Children with `slot="star"` replace the glyph: every star gets its own copy, and the star's `data-state` (`empty`, `half` or `filled`) styles it.
+
+The `api` getter carries the primitive's `value` and `previewed`, plus `setValue(next)` (sets the value the way a click does; `null` clears it), `preview(index)`, `getValue()` and `focus()`.
+
+```html
+<bevelo-rating max="5"><svg slot="star" viewBox="0 0 24 24"><path d="M12 2l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7z" /></svg></bevelo-rating>
+```
+
 ## Keyboard
 
 <ComponentTable component="rating" />

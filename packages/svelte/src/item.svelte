@@ -39,6 +39,7 @@
   import { itemPrimitive } from "@bevelo/core/primitives/item";
   import type { PrimitiveItemState } from "@bevelo/core/primitives/item";
   import { createSwipeActions } from "@bevelo/core/interactions";
+  import type { SwipeActions } from "@bevelo/core/interactions";
   import { onDestroy } from "svelte";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
@@ -71,6 +72,11 @@
   onDestroy(() => {
     swipe.dispose();
   });
+
+  /** The row's swipe api: `open`, `close`, `toggle` and `current`. */
+  export function api(): SwipeActions["api"] {
+    return swipe.api;
+  }
 
   let rowNode: HTMLElement | undefined = $state(undefined);
   $effect(() => {

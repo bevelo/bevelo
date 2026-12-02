@@ -1,11 +1,12 @@
 // <bevelo-toolbar> — strict custom element: buttons, links, inputs, separators and
 // groups sharing one tab stop with arrow-key movement. `bevelo-click` reports the
-// activated item's value.
+// activated item's value; `api.focus()` moves focus to the entry holding the
+// tab stop.
 //
 // @stable — follows semver.
 
 import { toolbarPrimitive } from "@bevelo/core/primitives/toolbar";
-import type { Child, ToolbarItem } from "@bevelo/core";
+import type { Child, PrimitiveToolbarApi, ToolbarItem } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
 import type { StrictElementContext } from "../strict/element";
 
@@ -22,7 +23,21 @@ export const UiToolbarElement = defineStrictElement(toolbarPrimitive, {
     onClick: "bevelo-click",
   },
   compose: ({ part, options }) => [part("root", ((options.items ?? []) as readonly ToolbarItem[]).map((item) => renderItem(part, item)))],
+  extendApi: (api: PrimitiveToolbarApi): UiToolbarApi => ({
+    get activeValue() {
+      return api.activeValue;
+    },
+    focusItem: (value) => api.focusItem(value),
+    trackFocus: (value) => api.trackFocus(value),
+    focus: () => api.focusItem(api.activeValue),
+  }),
 });
+
+/** `<bevelo-toolbar>`'s `api`: the primitive's plus `focus()`. */
+export type UiToolbarApi = PrimitiveToolbarApi & {
+  /** Moves focus to the entry that holds the tab stop. */
+  focus(): void;
+};
 
 declare global {
   interface HTMLElementTagNameMap {

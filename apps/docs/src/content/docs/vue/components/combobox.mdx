@@ -19,10 +19,6 @@ Combobox is a text field with a list of options the user can filter by typing �
 
 `v-model` is the committed value, `v-model:open` the list and `v-model:input-value` the typed text. The `option` slot renders a row from `{ option, index, selected, active, disabled }`; `emptyText` and `createText` (or the `empty` and `create` slots) replace "No results" and `Create “…”`.
 
-<Callout>
-Web components do not ship a combobox element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
 ## Value vs Input
 
 `value` and `inputValue` are deliberately separate: typing filters but does not commit, and committing an option sets both. A controlled host that owns `value` but not `inputValue` gets a field that filters locally while the committed choice stays put — the two callbacks let each half be controlled independently.
@@ -31,6 +27,35 @@ Web components do not ship a combobox element yet; the snippets cover React, Vue
 
 <ComponentExample name="combobox/basic"
   caption={"An uncontrolled combobox with a value selected by default, so the field opens showing its label. Click the field or start typing to open the panel; one option is disabled and cannot be chosen."} />
+
+## Composed form
+
+Given a default slot (or `items`), `Combobox` is composed from parts instead: `ComboboxInput`, `ComboboxTrigger`, `ComboboxClear`, `ComboboxLabel`, `ComboboxContent`, `ComboboxList`, `ComboboxItem` (with `ComboboxItemText`, `ComboboxItemIndicator`, `ComboboxItemIcon`), `ComboboxGroup`, `ComboboxGroupLabel`, `ComboboxSeparator`, `ComboboxEmpty`, `ComboboxStatus`, `ComboboxCreate`, `ComboboxValue`, `ComboboxChips`, `ComboboxChip`, `ComboboxChipRemove`, `ComboboxChipsOverflow` and `ComboboxSelectAll`. The parts read the root through `inject`, so they can sit anywhere in the host's layout.
+
+The composed form takes `multiple` (`v-model` is then an array), `maxSelected`, `allowCustomValue` (Enter commits the typed text), `defaultQuery`, `readOnly`, `loop` and `@highlight` (`(value, { index })`). Scoped slots carry the state: `ComboboxItem` receives `{ selected, highlighted, disabled, maxReached }`, `ComboboxItemText` the label split into `segments` around the query, `ComboboxList` the `items` (or `emptyItems` while the query is empty), `ComboboxValue` the `values` and `labels`. `ComboboxCreate` calls `@create` with the trimmed text and shows `pending` while a returned promise runs.
+
+```vue
+<Combobox multiple v-model="frameworks" :item-to-label="labelOf">
+  <ComboboxChips>
+    <ComboboxValue v-slot="{ values, labels }">
+      <ComboboxChip v-for="(value, i) in values" :key="value" :value="value">
+        {{ labels[i] }}<ComboboxChipRemove aria-label="Remove" />
+      </ComboboxChip>
+    </ComboboxValue>
+  </ComboboxChips>
+  <ComboboxInput />
+  <ComboboxContent>
+    <ComboboxList>
+      <ComboboxItem v-for="f in all" :key="f.value" :value="f.value" :label="f.label">{{ f.label }}</ComboboxItem>
+    </ComboboxList>
+  </ComboboxContent>
+</Combobox>
+```
+
+A template ref reaches `api` in both forms: `open`, `close`, `choose`, `setValue`, `getValue`, `setQuery`, `clear` and `focus`. `side`/`align` compose the panel's placement and `container` moves the panel into another element.
+
+<ComponentExample name="combobox/groups"
+  caption={"A composed combobox: rows in labelled groups with separators, an empty state and a trigger."} />
 
 ## Keyboard
 

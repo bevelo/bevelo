@@ -19,9 +19,35 @@ Tree is a hierarchical list — files, org charts, nested settings — with expa
 </Tree>
 ```
 
-<Callout>
-Web components do not ship a tree element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+`paths` builds the tree from slash-separated strings when `items` is left out: `["src/index.ts", "src/lib/a.ts"]` gives a `src` branch whose ids are the paths.
+
+## Selection Modes and Actions
+
+`mode` is `single` (the default), `multiple` or `none`. In `multiple` mode a press toggles the row in the selection and `v-model:selected` carries the list; `default-value` seeds the selection while the host does not bind it. `@action` fires with `(id, { event })` for a press in `single` and `none` modes, so a `none` tree is a list of commands.
+
+## Checkboxes
+
+`checkboxes` renders an `input[data-part=checkbox]` in every row. `v-model:checked` (or `:checked` with `@checked-change`) is the list of checked ids, and `default-checked` seeds it. A checkbox toggles only its own row; pressing it does not select the row.
+
+<ComponentExample name="tree/checkboxes"
+  caption={"A checkbox per row, two checked by default, in mode none so a press selects nothing."} />
+
+## Async Children
+
+Give an unloaded branch `branch: true` and no children, and pass `load-children`: it runs with `(id, { signal })` each time the branch opens. While it runs the row carries `aria-busy` and the slots receive `loading`; after a rejection they receive `failed` and the indicator carries `data-failed`. The host adds the loaded children to `items`.
+
+```vue
+<Tree :items="items" :load-children="load">
+  <template #indicator="{ loading, failed }">{{ loading ? "◌" : failed ? "↻" : "▸" }}</template>
+</Tree>
+```
+
+<ComponentExample name="tree/lazy"
+  caption={"Branches load when they open; the archive fails once and loads on the next try."} />
+
+## The `api`
+
+A template ref reaches `api`: the primitive's `toggle`, `focus`, `visibleIds`, `expandedIds` and `rovingId`, plus `expandAll()`, `collapseAll()`, `setValue(value)` and `reveal(id)`, which expands a row's ancestors and moves the cursor to it.
 
 ## Expanded and Selected Are Different Sets
 

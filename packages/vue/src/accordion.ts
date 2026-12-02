@@ -14,6 +14,14 @@ import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import { vueOptions } from "./options";
 
+/** The imperative half of an `Accordion`. Each call is a press on the named triggers, so it reports through `onChange`. */
+export interface AccordionApi {
+  open(value: string): void;
+  close(value: string): void;
+  openAll(): void;
+  closeAll(): void;
+}
+
 const schema = vueOptions(accordionPrimitive, {
   modelValue: ["value", "onChange"],
   value: ["value", "onChange"],
@@ -35,8 +43,25 @@ export const Accordion = defineComponent({
     id: { type: String, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  setup(props, { attrs, expose }) {
     const handle = usePrimitive(accordionPrimitive, schema.bind(props));
+    const raw = handle.api as unknown as { isOpen(value: string): boolean; toggle(value: string): void };
+    const values = (): string[] => (props.items as readonly AccordionItem[]).map((item) => item.value);
+    const api: AccordionApi = {
+      open: (value) => {
+        if (!raw.isOpen(value)) raw.toggle(value);
+      },
+      close: (value) => {
+        if (raw.isOpen(value)) raw.toggle(value);
+      },
+      openAll: () => {
+        for (const value of values()) api.open(value);
+      },
+      closeAll: () => {
+        for (const value of values()) api.close(value);
+      },
+    };
+    expose({ api });
 
     return () => {
       const rows = (props.items as readonly AccordionItem[]).map((item, index) => {

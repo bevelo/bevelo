@@ -1,0 +1,31 @@
+{
+  "capabilities": {
+    "parts": {
+      "react": [
+        "ColorPickerArea",
+        "ColorPickerAreaThumb",
+        "ColorPickerAreaCanvas",
+        "ColorPickerSlider",
+        "ColorPickerSliderThumb",
+        "ColorPickerAlphaThumb",
+        "ColorPickerEyeDropper",
+        "ColorPickerInput",
+        "ColorPickerSwatch",
+        "ColorPickerSwatches",
+        "ColorPickerSwatchItem",
+        "ColorPickerChannelInput"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

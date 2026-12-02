@@ -1,0 +1,17 @@
+{
+  "capabilities": {
+    "compound": {
+      "react": [
+        "allValues",
+        "name"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "id": "an ordinary attribute: Vue attrs, Svelte and Solid rest props and the Web host element carry it"
+  }
+}

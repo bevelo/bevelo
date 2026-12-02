@@ -15,7 +15,10 @@
 import { For, createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { ratingPrimitive } from "@bevelo/core/primitives/rating";
-import type { PrimitiveRatingOptions } from "@bevelo/core/primitives/rating";
+import type { PrimitiveRatingApi, PrimitiveRatingOptions } from "@bevelo/core/primitives/rating";
+import type { RatingStarState } from "@bevelo/core";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 
@@ -38,6 +41,10 @@ export type RatingProps = {
   onChange?: ((value: number) => void) | undefined;
   /** Replace the root's element. It receives the part's props and state. */
   render?: HeadlessPartRender<Record<string, unknown>>;
+  /** Each star's content: a glyph, or a function of the star's view. */
+  star?: string | ((star: RatingStarView) => JSX.Element);
+  /** Receives the rating's api (`setValue`, `preview`, `focus`, ...) while mounted. */
+  controller?: Controller<RatingApi>;
   /** The root element (role="slider"). */
   ref?: unknown;
   id?: string;
@@ -60,13 +67,41 @@ const OPTION_KEYS = [
   "name",
   "onChange",
   "render",
+  "star",
+  "controller",
 ] as const;
+
+/** One star, as the `star` function receives it. */
+export interface RatingStarView {
+  readonly index: number;
+  readonly value: number;
+  readonly state: RatingStarState;
+  readonly highlighted: boolean;
+}
+
+/** The imperative surface a controller carries. */
+// A controller reaches the api through method calls only, so the primitive's
+// `value` and `previewed` getters are not part of it; `getValue` reads the value.
+export type RatingApi = {
+  /** Sets the value the way a click does; null clears it. */
+  setValue(value: number | null): void;
+  preview(index: number | null): void;
+  getValue(): number;
+  /** Focuses the slider. */
+  focus(): void;
+};
+
+/** A controller for a `Rating`: its api, once the rating is mounted. */
+export function createRatingController(): Controller<RatingApi> {
+  return createController<RatingApi>();
+}
 
 /** One star: the button (or the picture, when read-only) and its glyph. */
 function RatingStarNode(props: {
   readonly handle: RatingHandle;
   readonly index: number;
   readonly readOnly: boolean;
+  readonly star: string | ((star: RatingStarView) => JSX.Element) | undefined;
 }): JSX.Element {
   const options = {
     get index(): number {
@@ -76,7 +111,18 @@ function RatingStarNode(props: {
       return props.readOnly ? "span" : "button";
     },
   };
-  return usePart(props.handle, "star", () => ({ children: STAR }), undefined, options);
+  return usePart(
+    props.handle,
+    "star",
+    () => {
+      const star = props.star;
+      if (typeof star !== "function") return { children: star ?? STAR };
+      const view = props.handle.part("star", { index: props.index })?.state as RatingStarView | undefined;
+      return { children: view === undefined ? STAR : star(view) };
+    },
+    undefined,
+    options,
+  );
 }
 
 export function Rating(props: RatingProps): JSX.Element {
@@ -108,6 +154,15 @@ export function Rating(props: RatingProps): JSX.Element {
 
   const input = usePart(handle, "input");
 
+  let root: HTMLElement | undefined;
+  const kernel = handle.api as PrimitiveRatingApi;
+  useControllerAttach(local.controller, {
+    setValue: (next: number | null) => kernel.setValue(next ?? 0),
+    preview: (index: number | null) => kernel.preview(index),
+    getValue: () => kernel.value,
+    focus: () => root?.focus(),
+  });
+
   // Built once: the stars follow the value through their own parts, so the
   // element tree does not need rebuilding on every notify.
   const content = [
@@ -117,6 +172,7 @@ export function Rating(props: RatingProps): JSX.Element {
           handle={handle as unknown as RatingHandle}
           index={index}
           readOnly={state().readOnly === true}
+          star={local.star}
         />
       )}
     </For>,
@@ -126,7 +182,15 @@ export function Rating(props: RatingProps): JSX.Element {
   return usePart(
     handle,
     "root",
-    () => ({ ...element, children: content }),
+    () => ({
+      ...element,
+      ref: (node: HTMLElement) => {
+        root = node;
+        const host = (element as { ref?: unknown }).ref;
+        if (typeof host === "function") (host as (value: HTMLElement) => void)(node);
+      },
+      children: content,
+    }),
     local.render,
   );
 }

@@ -1,0 +1,32 @@
+{
+  "capabilities": {
+    "total": {
+      "react": ["total", "pageSize"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "parts": {
+      "react": [
+        "PaginationList",
+        "PaginationItem",
+        "PaginationLink",
+        "PaginationEllipsis",
+        "PaginationPrevious",
+        "PaginationNext"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

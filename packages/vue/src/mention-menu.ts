@@ -5,8 +5,10 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment } from "vue";
+import { defineComponent, h, Fragment, onBeforeUnmount } from "vue";
+import type { PropType } from "vue";
 import { mentionMenuPrimitive } from "@bevelo/core";
+import type { PrimitiveMentionMenuApi } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import type { VNodeChild } from "vue";
@@ -37,12 +39,20 @@ export const MentionMenu = defineComponent({
     field: { type: String, default: "textarea" },
     status: { type: String, default: "" },
     id: { type: String, required: false },
+    /** Receives the primitive's `api` (`isOpen`, `text`, `focus`, ...) while mounted. */
+    controller: { type: Object as PropType<{ api?: PrimitiveMentionMenuApi }>, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  setup(props, { attrs, expose }) {
     const handle = usePrimitive(mentionMenuPrimitive, schema.bind(props, () => ({
       items: props.items ?? EMPTY_ITEMS,
     })));
+    const primitiveApi = handle.api as unknown as PrimitiveMentionMenuApi;
+    if (props.controller !== undefined) props.controller.api = primitiveApi;
+    onBeforeUnmount(() => {
+      if (props.controller !== undefined) delete props.controller.api;
+    });
+    expose({ api: primitiveApi });
     const api = handle.api as unknown as {
       entries(): readonly { item: { id: string; label: string; description?: string; icon?: never } }[];
       sections(): readonly { group?: string; options: readonly { index: number }[] }[];

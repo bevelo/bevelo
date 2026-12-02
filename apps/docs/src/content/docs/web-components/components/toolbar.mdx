@@ -18,6 +18,13 @@ Toolbar is a row of actions — the APG toolbar pattern. One tab stop with rovin
 
 The toolbar is one tab stop; arrows move focus between items without activating them — Enter/Space presses the focused item. `items` can mix buttons, toggles and menus; `onClick` reports the item's `value` so the host dispatches. `orientation` flips the arrow axis.
 
+## Moving Focus From Elsewhere
+
+A shortcut outside the toolbar moves focus into it through the element's `api` property: `focus()` focuses the entry holding the tab stop, `focusItem(value)` moves the tab stop and focus to one entry, and `activeValue` names the entry that holds it.
+
+<ComponentExample name="toolbar/controller"
+  caption={"A button and Alt+F10 in the notes move focus into the toolbar through its api."} />
+
 ## Keyboard
 
 <ComponentTable component="toolbar" />

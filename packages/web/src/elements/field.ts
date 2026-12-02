@@ -1,6 +1,7 @@
 // <bevelo-field> — strict custom element: label, hint and error captions around
 // the host's control (the light-DOM children), the set/whole modes the
-// primitive composes.
+// primitive composes. The host's control is wired to the field's ids after
+// every render, so the caption's `for` and the messages reach it.
 //
 // @stable — follows semver.
 
@@ -21,6 +22,47 @@ function shown(state: FieldState, text: string): boolean {
   return state.composed === true || text !== "";
 }
 
+/** The attributes this element wrote on each control, so a host's own value is never overwritten. */
+const written = new WeakMap<Element, Map<string, string>>();
+
+/**
+ * Wires the host's control (the light-DOM `[data-part="control"]`, else the
+ * first `input`, `select` or `textarea`) to the field: the id the caption's
+ * `for` names, the messages that describe it and the field's state. An
+ * attribute the host set itself is left alone.
+ */
+function wireControl(
+  host: HTMLElement,
+  ids: { controlId(): string; describedBy(): string },
+  state: FieldState & { disabled?: boolean; invalid?: boolean },
+): void {
+  const control =
+    host.querySelector('[data-part="control"]') ??
+    host.querySelector("input, select, textarea");
+  if (control === null) return;
+  const mine = written.get(control) ?? new Map<string, string>();
+  written.set(control, mine);
+  const wanted: Record<string, string | undefined> = {
+    id: ids.controlId(),
+    "aria-describedby": ids.describedBy() || undefined,
+    "aria-invalid": state.invalid === true ? "true" : undefined,
+    disabled: state.disabled === true ? "" : undefined,
+    required: state.required === true ? "" : undefined,
+  };
+  for (const [name, value] of Object.entries(wanted)) {
+    const current = control.getAttribute(name);
+    const ours = mine.get(name);
+    if (current !== null && current !== ours) continue;
+    if (value === undefined) {
+      if (ours !== undefined) control.removeAttribute(name);
+      mine.delete(name);
+    } else {
+      control.setAttribute(name, value);
+      mine.set(name, value);
+    }
+  }
+}
+
 export const UiFieldElement = defineStrictElement(fieldPrimitive, {
   tag: "bevelo-field",
   bindings: {
@@ -35,6 +77,13 @@ export const UiFieldElement = defineStrictElement(fieldPrimitive, {
     parts: "boolean",
   },
   events: {},
+  afterRender: (host, instance) => {
+    wireControl(
+      host,
+      instance.api as { controlId(): string; describedBy(): string },
+      instance.get() as unknown as FieldState,
+    );
+  },
   compose: ({ part, slot, instance, options }) => {
     const state = instance.get() as unknown as FieldState;
     const labelChildren: Child[] = [state.label];

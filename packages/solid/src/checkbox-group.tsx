@@ -10,10 +10,15 @@
 //
 // @stable — follows semver.
 
-import { createMemo, splitProps } from "solid-js";
+import { createContext, createMemo, createSignal, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import { checkboxGroupPrimitive } from "@bevelo/core";
-import type { CheckboxGroupItem } from "@bevelo/core";
+import {
+  checkboxGroupParentState,
+  checkboxGroupPrimitive,
+  toggleCheckboxGroupAll,
+  toggleCheckboxGroupId,
+} from "@bevelo/core";
+import type { CheckboxGroupItem, CheckboxGroupParentState } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 
@@ -41,6 +46,12 @@ export type CheckboxGroupProps = {
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
   onChange?: (ids: string[]) => void;
+  /** Checkboxes that join the group by their `value`, in place of `items`. */
+  children?: JSX.Element;
+  /** The ids a `parent` select-all checkbox among the children governs. */
+  allValues?: readonly string[];
+  /** The field name each child checkbox submits under, unless it sets its own. */
+  name?: string;
   id?: string;
   class?: string;
   className?: string;
@@ -61,9 +72,25 @@ const OPTION_KEYS = [
   "orientation",
   "disabled",
   "onChange",
+  "children",
+  "allValues",
+  "name",
   "render",
   "ref",
 ] as const;
+
+/** What a `Checkbox` inside a compound `CheckboxGroup` reads and writes. */
+export interface CheckboxGroupScope {
+  isChecked(id: string): boolean;
+  parentState(): CheckboxGroupParentState;
+  toggle(id: string): void;
+  toggleAll(): void;
+  disabled(): boolean;
+  name(): string | undefined;
+}
+
+/** The compound group's scope, read by the checkboxes among its children. */
+export const CheckboxGroupScopeContext = createContext<CheckboxGroupScope | undefined>(undefined);
 
 type GroupHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 
@@ -117,6 +144,24 @@ export function CheckboxGroup(props: CheckboxGroupProps): JSX.Element {
 
   const handle = usePrimitive(checkboxGroupPrimitive, options);
 
+  // The compound shape: checkboxes among the children join the group through
+  // this scope instead of the primitive's items.
+  const [uncontrolled, setUncontrolled] = createSignal<readonly string[]>(local.defaultValue ?? []);
+  const chosen = (): readonly string[] => local.value ?? uncontrolled();
+  const commit = (next: string[] | undefined): void => {
+    if (next === undefined || local.disabled === true) return;
+    if (local.value === undefined) setUncontrolled(next);
+    local.onChange?.(next);
+  };
+  const scope: CheckboxGroupScope = {
+    isChecked: (id) => chosen().includes(id),
+    parentState: () => checkboxGroupParentState(chosen(), local.allValues ?? []),
+    toggle: (id) => commit(toggleCheckboxGroupId(chosen(), id)),
+    toggleAll: () => commit(toggleCheckboxGroupAll(chosen(), local.allValues ?? [])),
+    disabled: () => local.disabled === true,
+    name: () => local.name,
+  };
+
   // Memoised so a state change does not rebuild the rows: the memo reads only the
   // item list, and each row reads the state it needs through its own parts.
   const rows = createMemo(() =>
@@ -135,7 +180,10 @@ export function CheckboxGroup(props: CheckboxGroupProps): JSX.Element {
     () => ({
       ...element,
       ...(local.ref === undefined ? {} : { ref: local.ref }),
-      children: rows(),
+      children: [
+        <CheckboxGroupScopeContext.Provider value={scope}>{local.children}</CheckboxGroupScopeContext.Provider>,
+        rows(),
+      ],
     }),
     local.render,
   );

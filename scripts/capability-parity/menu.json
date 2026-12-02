@@ -1,0 +1,67 @@
+{
+  "capabilities": {
+    "positioning": {
+      "react": ["side", "align", "offset", "alignOffset", "padding", "boundary"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "action": {
+      "react": ["onAction"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "checked-change": {
+      "react": ["onCheckedChange", "onChange", "MenuCheckboxItem", "MenuRadioGroup", "MenuRadioItem"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "items": {
+      "react": [
+        "MenuItem",
+        "MenuItemIcon",
+        "MenuSeparator",
+        "MenuGroup",
+        "MenuGroupLabel",
+        "MenuItemGroup",
+        "MenuSub",
+        "MenuSubTrigger",
+        "MenuSubContent"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "trigger": {
+      "react": ["MenuTrigger"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "context-trigger": {
+      "react": ["MenuContextTrigger"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "MenuContent": "the marker the compound parts sit in; on every other adapter the Menu element is the panel and takes its placement props directly. Its children function reads the payload of React's overlay controller (open({ payload, anchor })); the other adapters keep that payload as host state, computing `items` from it and pointing the `anchor` function, read on every reposition, at the element the host opened from",
+    "MenuItemIndicator": "a marker React's label flattening skips: its children are never rendered, so it carries nothing. The checked mark itself is replaceable on Vue (checkIcon/radioIcon slots) and Svelte (checkmark/radioMark snippets)"
+  }
+}

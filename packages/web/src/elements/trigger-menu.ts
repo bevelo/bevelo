@@ -10,12 +10,23 @@ import { defineStrictElement } from "../strict/element";
 import "./menu";
 
 interface MenuHost extends HTMLElement {
-  api?: { open(): void; close(): void };
+  api?: { open(): void; close(): void; isOpen(): boolean };
 }
 
 interface TriggerMenuApi {
   observeOpen(next: boolean): boolean;
   markReturnFocus(): void;
+}
+
+/** What the element's `api` carries beyond the primitive's: the controller the other adapters' `TriggerMenu` has. */
+export interface TriggerMenuElementApi {
+  open(): void;
+  close(): void;
+  toggle(): void;
+  isOpen(): boolean;
+  focus(): void;
+  /** A no-op here: the button has no field; `<bevelo-inline-trigger-menu>` inserts. */
+  insert(text: string): void;
 }
 
 export const UiTriggerMenuElement = defineStrictElement(triggerMenuPrimitive, {
@@ -56,6 +67,23 @@ export const UiTriggerMenuElement = defineStrictElement(triggerMenuPrimitive, {
         if (!open && focus) trigger?.focus();
       },
     });
+  },
+  // The controller the other adapters' `TriggerMenu` carries: the primitive
+  // decides what a press means, while opening and closing is the nested menu's.
+  extendApi: (base, host): TriggerMenuElementApi => {
+    const menu = (): MenuHost["api"] => host.querySelector<MenuHost>("bevelo-menu")?.api;
+    return {
+      ...(base as object),
+      open: () => menu()?.open(),
+      close: () => menu()?.close(),
+      toggle: () => {
+        if (menu()?.isOpen() === true) menu()?.close();
+        else menu()?.open();
+      },
+      isOpen: () => menu()?.isOpen() ?? false,
+      focus: () => host.querySelector<HTMLElement>("[data-part='trigger']")?.focus(),
+      insert: () => {},
+    };
   },
   bind: (host) => {
     (host as unknown as { requestToggle: (request: string) => void }).requestToggle = (request) => {

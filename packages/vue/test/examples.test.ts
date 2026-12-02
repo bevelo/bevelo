@@ -1,3 +1,4 @@
+/// <reference types="vite-plus/client" />
 // The generated Vue example tree, compiled and mounted.
 //
 // The examples package typechecks the React tree only (it is a React program), so
@@ -16,6 +17,11 @@ import AccordionControlled from "../../../examples/components/accordion/vue/cont
 import AccordionMultiple from "../../../examples/components/accordion/vue/multiple.vue";
 import AlertDialogDecision from "../../../examples/components/alert-dialog/vue/decision.vue";
 import AutocompleteBasic from "../../../examples/components/autocomplete/vue/basic.vue";
+import AutocompleteAsync from "../../../examples/components/autocomplete/vue/async.vue";
+import AutocompleteController from "../../../examples/components/autocomplete/vue/controller.vue";
+import AutocompleteGroups from "../../../examples/components/autocomplete/vue/groups.vue";
+import AutocompleteRecent from "../../../examples/components/autocomplete/vue/recent.vue";
+import AutocompleteForm from "../../../examples/components/autocomplete/vue/form.vue";
 import AvatarImage from "../../../examples/components/avatar/vue/image.vue";
 import AvatarSizes from "../../../examples/components/avatar/vue/sizes.vue";
 import AvatarBrokenSource from "../../../examples/components/avatar/vue/broken-source.vue";
@@ -46,7 +52,9 @@ import CollapsibleDisabled from "../../../examples/components/collapsible/vue/di
 import CollapsibleControlled from "../../../examples/components/collapsible/vue/controlled.vue";
 import CollapsibleOpen from "../../../examples/components/collapsible/vue/open.vue";
 import ColorPickerBasic from "../../../examples/components/color-picker/vue/basic.vue";
+import ColorPickerComposed from "../../../examples/components/color-picker/vue/composed.vue";
 import ComboboxBasic from "../../../examples/components/combobox/vue/basic.vue";
+import ComboboxGroups from "../../../examples/components/combobox/vue/groups.vue";
 import CommandBasic from "../../../examples/components/command/vue/basic.vue";
 import DateInputBasic from "../../../examples/components/date-input/vue/basic.vue";
 import DatePickerBasic from "../../../examples/components/date-picker/vue/basic.vue";
@@ -55,9 +63,11 @@ import DrawerRight from "../../../examples/components/drawer/vue/right.vue";
 import FieldBasic from "../../../examples/components/field/vue/basic.vue";
 import FieldDisabled from "../../../examples/components/field/vue/disabled.vue";
 import FieldInvalid from "../../../examples/components/field/vue/invalid.vue";
+import FieldInput from "../../../examples/components/field/vue/input.vue";
 import FileInputBasic from "../../../examples/components/file-input/vue/basic.vue";
 import FileInputDisabled from "../../../examples/components/file-input/vue/disabled.vue";
 import FileInputMultipleDropzone from "../../../examples/components/file-input/vue/multiple-dropzone.vue";
+import FileInputPage from "../../../examples/components/file-input/vue/page.vue";
 import FileInputConstraints from "../../../examples/components/file-input/vue/constraints.vue";
 import HoverCardBasic from "../../../examples/components/hover-card/vue/basic.vue";
 import HoverCardPlacement from "../../../examples/components/hover-card/vue/placement.vue";
@@ -74,11 +84,15 @@ import LabelDisabled from "../../../examples/components/label/vue/disabled.vue";
 import LabelRequired from "../../../examples/components/label/vue/required.vue";
 import ListboxBasic from "../../../examples/components/listbox/vue/basic.vue";
 import MenuBasic from "../../../examples/components/menu/vue/basic.vue";
+import MenuRadioGroup from "../../../examples/components/menu/vue/radio-group.vue";
 import MenubarBasic from "../../../examples/components/menubar/vue/basic.vue";
 import MeterBasic from "../../../examples/components/meter/vue/basic.vue";
+import MeterRender from "../../../examples/components/meter/vue/render.vue";
+import MeterFormat from "../../../examples/components/meter/vue/format.vue";
 import MeterOutOfRange from "../../../examples/components/meter/vue/out-of-range.vue";
 import MeterThresholds from "../../../examples/components/meter/vue/thresholds.vue";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/vue/basic.vue";
+import NavigationMenuCustomRendering from "../../../examples/components/navigation-menu/vue/custom-rendering.vue";
 import NumberInputBasic from "../../../examples/components/number-input/vue/basic.vue";
 import NumberInputStates from "../../../examples/components/number-input/vue/states.vue";
 import NumberInputFormatted from "../../../examples/components/number-input/vue/formatted.vue";
@@ -101,8 +115,11 @@ import PasswordInputControlled from "../../../examples/components/password-input
 import PopoverBasic from "../../../examples/components/popover/vue/basic.vue";
 import PopoverDisabled from "../../../examples/components/popover/vue/disabled.vue";
 import PopoverPlacement from "../../../examples/components/popover/vue/placement.vue";
+import PreferencesBasic from "../../../examples/components/preferences/vue/basic.vue";
 import PopoverModal from "../../../examples/components/popover/vue/modal.vue";
 import ProgressBasic from "../../../examples/components/progress/vue/basic.vue";
+import ProgressRender from "../../../examples/components/progress/vue/render.vue";
+import ProgressFormat from "../../../examples/components/progress/vue/format.vue";
 import ProgressClamped from "../../../examples/components/progress/vue/clamped.vue";
 import ProgressRange from "../../../examples/components/progress/vue/range.vue";
 import ProgressZero from "../../../examples/components/progress/vue/zero.vue";
@@ -132,6 +149,9 @@ import SelectDisabled from "../../../examples/components/select/vue/disabled.vue
 import SelectGroups from "../../../examples/components/select/vue/groups.vue";
 import SelectMultiple from "../../../examples/components/select/vue/multiple.vue";
 import SelectControlled from "../../../examples/components/select/vue/controlled.vue";
+import SelectAsyncSearch from "../../../examples/components/select/vue/async-search.vue";
+import SelectController from "../../../examples/components/select/vue/controller.vue";
+import SelectCustomRendering from "../../../examples/components/select/vue/custom-rendering.vue";
 import SeparatorHorizontal from "../../../examples/components/separator/vue/horizontal.vue";
 import SliderBasic from "../../../examples/components/slider/vue/basic.vue";
 import SliderDisabled from "../../../examples/components/slider/vue/disabled.vue";
@@ -183,7 +203,9 @@ import ToggleGroupControlled from "../../../examples/components/toggle-group/vue
 import ToggleGroupDisabled from "../../../examples/components/toggle-group/vue/disabled.vue";
 import ToggleGroupMultiple from "../../../examples/components/toggle-group/vue/multiple.vue";
 import TokenInputBasic from "../../../examples/components/token-input/vue/basic.vue";
+import TokenInputSegments from "../../../examples/components/token-input/vue/segments.vue";
 import ToolbarBasic from "../../../examples/components/toolbar/vue/basic.vue";
+import ToolbarController from "../../../examples/components/toolbar/vue/controller.vue";
 import ToolbarIcons from "../../../examples/components/toolbar/vue/icons.vue";
 import ToolbarDisabled from "../../../examples/components/toolbar/vue/disabled.vue";
 import ToolbarVertical from "../../../examples/components/toolbar/vue/vertical.vue";
@@ -192,16 +214,21 @@ import TooltipOpenAtMount from "../../../examples/components/tooltip/vue/open-at
 import TooltipControlled from "../../../examples/components/tooltip/vue/controlled.vue";
 import TooltipInstant from "../../../examples/components/tooltip/vue/instant.vue";
 import TreeBasic from "../../../examples/components/tree/vue/basic.vue";
+import TreeCheckboxes from "../../../examples/components/tree/vue/checkboxes.vue";
+import TreeLazy from "../../../examples/components/tree/vue/lazy.vue";
 import TreeGridBasic from "../../../examples/components/tree-grid/vue/basic.vue";
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/vue/basic.vue";
 import VirtualListBasic from "../../../examples/components/virtual-list/vue/basic.vue";
 import VirtualListRenderRow from "../../../examples/components/virtual-list/vue/render-row.vue";
 import VirtualListOverscan from "../../../examples/components/virtual-list/vue/overscan.vue";
 import VirtualListEmpty from "../../../examples/components/virtual-list/vue/empty.vue";
+import VirtualListScrollToIndex from "../../../examples/components/virtual-list/vue/scroll-to-index.vue";
 import WaterfallBasic from "../../../examples/components/waterfall/vue/basic.vue";
 import WaterfallGap from "../../../examples/components/waterfall/vue/gap.vue";
 import WaterfallColumns from "../../../examples/components/waterfall/vue/columns.vue";
 import WaterfallVisible from "../../../examples/components/waterfall/vue/visible.vue";
+import WaterfallTrace from "../../../examples/components/waterfall/vue/trace.vue";
+import WaterfallZoom from "../../../examples/components/waterfall/vue/zoom.vue";
 
 const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["accordion/basic", AccordionBasic],
@@ -211,6 +238,11 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["accordion/multiple", AccordionMultiple],
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
+  ["autocomplete/async", AutocompleteAsync],
+  ["autocomplete/controller", AutocompleteController],
+  ["autocomplete/groups", AutocompleteGroups],
+  ["autocomplete/recent", AutocompleteRecent],
+  ["autocomplete/form", AutocompleteForm],
   ["avatar/image", AvatarImage],
   ["avatar/sizes", AvatarSizes],
   ["avatar/broken-source", AvatarBrokenSource],
@@ -241,7 +273,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["collapsible/controlled", CollapsibleControlled],
   ["collapsible/open", CollapsibleOpen],
   ["color-picker/basic", ColorPickerBasic],
+  ["color-picker/composed", ColorPickerComposed],
   ["combobox/basic", ComboboxBasic],
+  ["combobox/groups", ComboboxGroups],
   ["command/basic", CommandBasic],
   ["date-input/basic", DateInputBasic],
   ["date-picker/basic", DatePickerBasic],
@@ -250,9 +284,11 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["field/basic", FieldBasic],
   ["field/disabled", FieldDisabled],
   ["field/invalid", FieldInvalid],
+  ["field/input", FieldInput],
   ["file-input/basic", FileInputBasic],
   ["file-input/disabled", FileInputDisabled],
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],
+  ["file-input/page", FileInputPage],
   ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
   ["hover-card/placement", HoverCardPlacement],
@@ -269,11 +305,15 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["label/required", LabelRequired],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
+  ["menu/radio-group", MenuRadioGroup],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
+  ["meter/render", MeterRender],
+  ["meter/format", MeterFormat],
   ["meter/out-of-range", MeterOutOfRange],
   ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
+  ["navigation-menu/custom-rendering", NavigationMenuCustomRendering],
   ["number-input/basic", NumberInputBasic],
   ["number-input/states", NumberInputStates],
   ["number-input/formatted", NumberInputFormatted],
@@ -296,8 +336,11 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["popover/basic", PopoverBasic],
   ["popover/disabled", PopoverDisabled],
   ["popover/placement", PopoverPlacement],
+  ["preferences/basic", PreferencesBasic],
   ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
+  ["progress/render", ProgressRender],
+  ["progress/format", ProgressFormat],
   ["progress/clamped", ProgressClamped],
   ["progress/range", ProgressRange],
   ["progress/zero", ProgressZero],
@@ -327,6 +370,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["select/groups", SelectGroups],
   ["select/multiple", SelectMultiple],
   ["select/controlled", SelectControlled],
+  ["select/async-search", SelectAsyncSearch],
+  ["select/controller", SelectController],
+  ["select/custom-rendering", SelectCustomRendering],
   ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
   ["slider/step", SliderStep],
@@ -378,7 +424,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["toggle-group/disabled", ToggleGroupDisabled],
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
+  ["token-input/segments", TokenInputSegments],
   ["toolbar/basic", ToolbarBasic],
+  ["toolbar/controller", ToolbarController],
   ["toolbar/icons", ToolbarIcons],
   ["toolbar/disabled", ToolbarDisabled],
   ["toolbar/vertical", ToolbarVertical],
@@ -387,16 +435,21 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["tooltip/controlled", TooltipControlled],
   ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
+  ["tree/checkboxes", TreeCheckboxes],
+  ["tree/lazy", TreeLazy],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
   ["virtual-list/render-row", VirtualListRenderRow],
   ["virtual-list/overscan", VirtualListOverscan],
   ["virtual-list/empty", VirtualListEmpty],
+  ["virtual-list/scroll-to-index", VirtualListScrollToIndex],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
   ["waterfall/visible", WaterfallVisible],
+  ["waterfall/trace", WaterfallTrace],
+  ["waterfall/zoom", WaterfallZoom],
 ];
 
 afterEach(() => {
@@ -405,7 +458,12 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(193);
+    // Every example file on disk has an entry, and every entry names a file.
+    const onDisk = Object.keys(import.meta.glob("../../../examples/components/*/vue/*.vue"))
+      .map((path) => /components\/([^/]+)\/vue\/([^/]+)\.vue$/.exec(path))
+      .filter((match): match is RegExpExecArray => match !== null)
+      .map((match) => `${match[1]}/${match[2]}`);
+    expect([...EXAMPLES.map(([name]) => name)].sort()).toEqual(onDisk.sort());
   });
 
   for (const [name, Example] of EXAMPLES) {

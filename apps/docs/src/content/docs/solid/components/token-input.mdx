@@ -33,6 +33,18 @@ Web components do not ship a token-input element yet; the snippets cover React, 
 <ComponentExample name="token-input/basic"
   caption={"Two committed tokens and an uncontrolled input. Enter or comma commits what is typed; Backspace on an empty input removes the last token."} />
 
+## Read-only, Submit, Custom Chips and the Controller
+
+`readOnly` shows the tokens but refuses every add and remove while the field stays focusable. Enter in an empty editor calls `onSubmit` with the tokens. `renderToken` renders a chip's content from the token and its index.
+
+`createTokenInputController()` returns a controller to pass as `controller`: the primitive's api (`tokens()`, `add(label)`, `remove(id)`, `open()`, ...) plus `getValue()` (each token as `{ id, type, value, label }`), `getLabel()`, `removeToken(id)` and `focus()`.
+
+```tsx
+const tags = createTokenInputController();
+
+<TokenInput label="Tags" tokens={tokens()} onChange={setTokens} onSubmit={send} renderToken={(token) => `#${token.label}`} controller={tags} />
+```
+
 ## Keyboard
 
 <ComponentTable component="token-input" />

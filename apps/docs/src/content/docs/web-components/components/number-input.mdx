@@ -20,6 +20,20 @@ While typing, the field is text — "12.", "-", "1e" are all legal intermediate 
 
 `readOnly` keeps the text but refuses edits and steps; `disabled` takes it out of the tab order.
 
+## Forms, Scrubbing and the Imperative API
+
+`<bevelo-number-input>` is form-associated: it submits under its own `name`, and its `form` attribute joins it to a form elsewhere in the page.
+
+A child with `slot="scrub-area"` steps the value as the pointer drags across it (`data-direction`, `data-pixels-per-step`). While scrubbing it carries `data-scrubbing` and the pointer position as `--bevelo-scrub-x` and `--bevelo-scrub-y`.
+
+The `api` getter carries `increment(by?)` and `decrement(by?)` (a step count, `{ large: true }` for `largeStep`, or one step), `setValue(next)`, `getValue()` and `focus()`.
+
+```html
+<bevelo-number-input label="Quantity" name="qty" large-step="10">
+  <span slot="scrub-area">Quantity</span>
+</bevelo-number-input>
+```
+
 ## Keyboard
 
 <ComponentTable component="number-input" />

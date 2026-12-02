@@ -21,12 +21,15 @@
 
 import { For, Show, createEffect, createSignal, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
+import { resolvePlacement } from "@bevelo/core";
 import type {
   LayerPhase,
+  PanelPosition,
   Placement,
+  PopupPlacementProps,
   Schedule,
 } from "@bevelo/core";
-import { menuPrimitive } from "@bevelo/core/primitives/menu";
+import { menuCheckChange, menuPrimitive } from "@bevelo/core/primitives/menu";
 import { renderDescriptionChildren } from "./description-content";
 import type {
   PrimitiveMenuApi,
@@ -40,6 +43,8 @@ import type {
   PrimitiveMenuState,
   PrimitiveMenuTreeNode,
 } from "@bevelo/core/primitives/menu";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 
@@ -61,7 +66,7 @@ export interface MenuHandle {
   readonly element: HTMLElement | null;
 }
 
-export type MenuProps = {
+export type MenuProps = PopupPlacementProps & {
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   anchor?: (() => Element | undefined) | undefined;
@@ -70,6 +75,12 @@ export type MenuProps = {
   label?: string | undefined;
   onSelect?: ((id: string) => void) | undefined;
   onOpenChange?: ((open: boolean, reason?: PrimitiveMenuOpenReason) => void) | undefined;
+  /** A checkbox row toggled: its next checked state and its id. */
+  onCheckedChange?: ((checked: boolean, details: { readonly value: string }) => void) | undefined;
+  /** A radio row was chosen: its id. */
+  onChange?: ((value: string) => void) | undefined;
+  /** Receives `open()`, `close()`, `isChecked()` and the rest of the api while mounted. */
+  controller?: Controller<PrimitiveMenuApi> | undefined;
   contextTrigger?: (() => HTMLElement | undefined) | undefined;
   closeOnSelect?: boolean | undefined;
   hoverDelay?: number | undefined;
@@ -280,6 +291,15 @@ const OPTION_KEYS = [
   "label",
   "onSelect",
   "onOpenChange",
+  "onCheckedChange",
+  "onChange",
+  "controller",
+  "side",
+  "align",
+  "offset",
+  "alignOffset",
+  "padding",
+  "boundary",
   "contextTrigger",
   "closeOnSelect",
   "hoverDelay",
@@ -302,9 +322,35 @@ export function Menu(props: MenuProps): JSX.Element {
     if (local.open !== undefined) out["open"] = local.open;
     if (local.defaultOpen !== undefined) out["defaultOpen"] = local.defaultOpen;
     if (local.anchor !== undefined) out["anchor"] = local.anchor;
-    if (local.placement !== undefined) out["placement"] = local.placement;
+    const resolved = resolvePlacement({
+      placement: local.placement,
+      side: local.side,
+      align: local.align,
+      offset: local.offset,
+      alignOffset: local.alignOffset,
+      padding: local.padding,
+      boundary: local.boundary,
+      defaultPlacement: "bottom-start",
+    });
+    out["placement"] = resolved.placement;
+    const position = {
+      offset: resolved.offset,
+      alignOffset: local.alignOffset,
+      padding: resolved.padding,
+      boundary: resolved.boundary,
+    } as PanelPosition;
+    // A thunk, not the object: the kernel's payload diff exempts function
+    // identities, and a fresh object would resynchronize state every pass.
+    out["position"] = () => position;
     if (local.label !== undefined) out["label"] = local.label;
-    if (local.onSelect !== undefined) out["onSelect"] = local.onSelect;
+    // Always present, so a checkbox or radio row reports its change even when
+    // the host does not handle onSelect.
+    out["onSelect"] = (id: string): void => {
+      local.onSelect?.(id);
+      const change = menuCheckChange(local.items ?? EMPTY_ITEMS, id, (key) => handle.api.isChecked(key));
+      if (change?.kind === "checkbox") local.onCheckedChange?.(change.checked, { value: change.value });
+      else if (change?.kind === "radio") local.onChange?.(change.value);
+    };
     if (local.onOpenChange !== undefined) out["onOpenChange"] = local.onOpenChange;
     if (local.contextTrigger !== undefined) out["contextTrigger"] = local.contextTrigger;
     if (local.closeOnSelect !== undefined) out["closeOnSelect"] = local.closeOnSelect;
@@ -315,6 +361,7 @@ export function Menu(props: MenuProps): JSX.Element {
 
   const handle = usePrimitive(menuPrimitive, options);
   const api = handle.api;
+  useControllerAttach(local.controller, api);
   const state = (): MenuPartState => handle.state() as unknown as MenuPartState;
   const kernel = (): PrimitiveMenuState => {
     // Reading the revision subscribes the calling computation to the instance, so
@@ -383,6 +430,11 @@ export function Menu(props: MenuProps): JSX.Element {
     local.render as HeadlessPartRender<Record<string, unknown>> | undefined,
     { portal: true },
   );
+}
+
+/** A controller for a `Menu`: its api (`open`, `close`, `isChecked`, ...), once it is mounted. */
+export function createMenuController(): Controller<PrimitiveMenuApi> {
+  return createController<PrimitiveMenuApi>();
 }
 
 export {

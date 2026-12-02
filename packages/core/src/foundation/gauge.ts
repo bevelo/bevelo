@@ -36,6 +36,51 @@ export function gaugePercent(value: number, min: number, max: number): number {
   return percentOf(value, min, max);
 }
 
+/** How a gauge's value becomes text: `Intl` number options, or the host's own formatter. */
+export type GaugeValueFormat = Intl.NumberFormatOptions | ((value: number) => string);
+
+/** What a host's value-label callback is told besides the value. */
+export interface GaugeValueLabelDetails {
+  readonly min: number;
+  readonly max: number;
+  /** The value through `format` and `locale`. */
+  readonly formatted: string;
+  /** The value's share of the range, 0..100. */
+  readonly percent: number;
+}
+
+/** The host's say over the text a gauge announces and shows for its value. */
+export interface GaugeValueTextOptions {
+  readonly min?: number | undefined;
+  readonly max?: number | undefined;
+  /** Fixed text; wins over everything else. */
+  readonly valueText?: string | undefined;
+  readonly format?: GaugeValueFormat | undefined;
+  readonly locale?: string | undefined;
+  readonly getValueLabel?: ((value: number, details: GaugeValueLabelDetails) => string) | undefined;
+}
+
+/**
+ * The value text a progress bar or meter hands its primitive, so every adapter
+ * reads `format`, `locale` and `getValueLabel` the same way.
+ *
+ * Undefined when the host asked for nothing custom (or the bar is
+ * indeterminate and has no fixed text): the primitive's own percentage answers
+ * then. `locale` alone changes nothing, because the default readout is the
+ * primitive's rounded percentage, not a formatted number.
+ */
+export function gaugeValueText(value: number | undefined, options: GaugeValueTextOptions): string | undefined {
+  if (options.valueText !== undefined) return options.valueText;
+  const { format, locale, getValueLabel } = options;
+  if (value === undefined || (format === undefined && getValueLabel === undefined)) return undefined;
+  const formatted =
+    typeof format === "function" ? format(value) : new Intl.NumberFormat(locale, format).format(value);
+  if (getValueLabel === undefined) return formatted;
+  const min = options.min ?? 0;
+  const max = options.max ?? 100;
+  return getValueLabel(value, { min, max, formatted, percent: percentOf(value, min, max) });
+}
+
 /**
  * Where an indeterminate bar's running highlight sits in its repeating cycle,
  * as a percentage in [0, 100).

@@ -8,6 +8,11 @@
 // `triggerIcon`, `clearIcon` and `checkIcon` replace the built-in texts and
 // glyphs, which `emptyText` and `createText` also set.
 //
+// Given a default slot or `items`, the combobox is composed instead: the host
+// writes the markup with the parts in ./combobox-compound.ts, and `multiple`,
+// `maxSelected`, `allowCustomValue`, `readOnly`, `loop` and `@highlight`
+// apply there. Both forms expose `api` through a template ref.
+//
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
@@ -21,6 +26,8 @@ import { vueOptions } from "./options";
 import { placementProps, usePlacement } from "./placement";
 import { optionSlotProps } from "./option-row";
 import type { OptionSlotProps } from "./option-row";
+import { setupComboboxCompound } from "./combobox-compound";
+import type { ComboboxListData } from "./combobox-compound";
 
 const schema = vueOptions(comboboxPrimitive, {
   modelValue: ["value", "onChange"],
@@ -46,9 +53,28 @@ export const Combobox = defineComponent({
     emptyText: { type: String, default: "No results" },
     /** The create row's text for the typed value. */
     createText: { type: Function as PropType<(text: string) => string>, default: (text: string) => `Create “${text}”` },
+    /** Composed form: the selection holds many values and `v-model` is an array. */
+    multiple: { type: Boolean, default: false },
+    /** Composed form: the most values a multiple selection takes. */
+    maxSelected: { type: Number, required: false },
+    /** Composed form: Enter with no highlighted row chooses the typed text. */
+    allowCustomValue: { type: Boolean, default: false },
+    /** Composed form: the text the field starts with. */
+    defaultQuery: { type: String, required: false },
+    /** Composed form: shows the value but refuses changes and never opens. */
+    readOnly: { type: Boolean, default: false },
+    /** Composed form: the arrows wrap from the last row to the first. */
+    loop: { type: Boolean, default: true },
+    /** Composed form: the data the `ComboboxList` slot receives. */
+    items: { type: Array as PropType<ComboboxListData>, required: false },
+    /** Composed form: the data the list receives while the query is empty. */
+    emptyItems: { type: Array as PropType<ComboboxListData>, required: false },
+    /** Composed form: the label a value shows in the field and in `ComboboxValue`. */
+    itemToLabel: { type: Function as PropType<(value: string) => string>, required: false },
   },
-  emits: schema.emits,
+  emits: { ...schema.emits, highlight: (_value: string | undefined, _details: { readonly index: number }) => true },
   slots: Object as SlotsType<{
+    default?: () => VNodeChild;
     option?: (props: OptionSlotProps) => VNodeChild;
     empty?: () => VNodeChild;
     create?: (props: { readonly text: string }) => VNodeChild;
@@ -56,7 +82,16 @@ export const Combobox = defineComponent({
     clearIcon?: () => VNodeChild;
     checkIcon?: (props: OptionSlotProps) => VNodeChild;
   }>,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, emit, expose }) {
+    if (slots.default !== undefined || props.items !== undefined) {
+      return setupComboboxCompound(
+        props,
+        emit as (event: string, ...args: unknown[]) => void,
+        attrs,
+        slots as { default?: () => VNodeChild },
+        expose,
+      );
+    }
     const resolved = usePlacement(props, "bottom", 8);
     const handle = usePrimitive(
       comboboxPrimitive,
@@ -69,6 +104,19 @@ export const Combobox = defineComponent({
       })),
     );
     const api = handle.api;
+    let inputElement: HTMLInputElement | null = null;
+    expose({
+      api: {
+        ...api,
+        focus: () => inputElement?.focus(),
+        setValue: (next: string | readonly string[] | null) => {
+          if (typeof next === "string") api.choose(next);
+          else if (next === null) api.clear();
+        },
+        getValue: () => api.value(),
+        setQuery: (query: string) => api.typeText(query),
+      },
+    });
 
     const container = typeof props.container === "function" ? props.container() : props.container;
     if (container !== undefined) {
@@ -89,7 +137,13 @@ export const Combobox = defineComponent({
         { scope: "value" },
       );
       const labelPart = renderPart(handle, "label", { key: "label" }, props.label);
-      const input = renderPart(handle, "input", { key: "input", onChange: noop });
+      const input = renderPart(handle, "input", {
+        key: "input",
+        onChange: noop,
+        ref: (node: unknown) => {
+          inputElement = node instanceof HTMLInputElement ? node : null;
+        },
+      });
       const triggerPart = renderPart(handle, "trigger", { key: "trigger" }, [
         h("span", { "aria-hidden": "true" }, slots.triggerIcon?.() ?? "▾"),
       ]);
@@ -171,6 +225,41 @@ export const Combobox = defineComponent({
     };
   },
 });
+
+export {
+  ComboboxChip,
+  ComboboxChipRemove,
+  ComboboxChips,
+  ComboboxChipsOverflow,
+  ComboboxClear,
+  ComboboxContent,
+  ComboboxCreate,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxGroupLabel,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIcon,
+  ComboboxItemIndicator,
+  ComboboxItemText,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxSelectAll,
+  ComboboxSeparator,
+  ComboboxStatus,
+  ComboboxTrigger,
+  ComboboxValue,
+  ComboboxValueIcon,
+} from "./combobox-compound";
+export type {
+  ComboboxCompoundHandle,
+  ComboboxCreateState,
+  ComboboxListData,
+  ComboboxListItem,
+  ComboboxListState,
+  ComboboxStatusState,
+  ComboboxValueState,
+} from "./combobox-compound";
 
 /** Props for `Combobox`. */
 export type ComboboxProps = InstanceType<typeof Combobox>["$props"];

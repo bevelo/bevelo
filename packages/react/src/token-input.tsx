@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { createContext, createElement, Fragment, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, createElement, Fragment, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
@@ -13,6 +13,15 @@ import type {
   PrimitiveTokenInputOptions,
   PrimitiveTokenInputState,
 } from "@bevelo/core/primitives/token-input";
+import { createTokenSegments, segmentsFromText, segmentsLabel, segmentsToText, segmentTokens } from "@bevelo/core";
+import type {
+  SegmentToken,
+  TokenSegment,
+  TokenSegmentCodec,
+  TokenSegments,
+  TokenSegmentsChangeDetails,
+  TokenSegmentsStore,
+} from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
@@ -27,26 +36,22 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 //
 // `onChange` reports the next token list; the host owns what
 // follows, so a refused token never appears on its own.
+//
+// With composed children the field holds mixed text and token segments instead.
+// Core's segment store owns that value, its undo stack and the editor keys
+// (Enter submits, Backspace at the editor's start removes the token before it,
+// Command/Control+Z in an empty editor undoes); this wrapper renders the
+// segments and routes the editor's keys and the remove buttons into it.
 
 /** Structured token segment stored inside `TokenInputValue`. */
-export interface Token {
-  readonly id?: string | undefined;
-  readonly type: string;
-  readonly value: string;
-  readonly label: string;
-  readonly data?: Record<string, unknown> | undefined;
-  readonly status?: string | undefined;
-}
+export type Token = SegmentToken;
 
 /** Mixed plain text and token segments for compound `TokenInput`. */
-export type TokenInputSegment = string | Token;
-export type TokenInputValue = readonly TokenInputSegment[];
+export type TokenInputSegment = TokenSegment;
+export type TokenInputValue = TokenSegments;
 
 /** Custom serializer/parser pair for converting tokens to and from plain text. */
-export interface TokenCodec<Value = Token> {
-  parse(text: string): (string | Value)[];
-  format(token: Value): string;
-}
+export type TokenCodec<Value = Token> = TokenSegmentCodec<Value>;
 
 /** Imperative handle attached to a mounted `TokenInput`. */
 export type TokenInputApi = PrimitiveTokenInputApi & {
@@ -67,10 +72,7 @@ export type TokenInputApi = PrimitiveTokenInputApi & {
 };
 
 /** What `TokenInput`'s compound mode reports with each segment change. */
-export type TokenInputChangeDetails = {
-  readonly reason: string;
-  readonly removed: readonly Token[];
-};
+export type TokenInputChangeDetails = TokenSegmentsChangeDetails;
 
 type TokenInputSharedProps = {
   /** Controlled input text. Left out, the field keeps its own copy. */
@@ -174,73 +176,50 @@ function TokenOption(props: { readonly handle: TokenHandle; readonly index: numb
   return usePart(handle as never, "option", { children: option }, undefined, { index });
 }
 
-let nextTokenUid = 0;
-function withTokenId(segment: TokenInputSegment): TokenInputSegment {
-  if (typeof segment === "string" || segment.id) return segment;
-  nextTokenUid += 1;
-  return { ...segment, id: `tok-${nextTokenUid}` };
-}
-
 /** Parses plain text into `TokenInputValue` segments using a `TokenCodec` or delimiter. */
-export function fromText(
-  text: string,
-  separatorOrCodec: string | TokenCodec<Token> = ",",
-): TokenInputValue {
-  if (typeof separatorOrCodec === "object") {
-    return separatorOrCodec.parse(text).map(withTokenId);
-  }
-  return text
-    .split(separatorOrCodec)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((label, idx) => ({ id: `${label}-${idx}`, type: "token", value: label, label }));
+export function fromText(text: string, separatorOrCodec: string | TokenCodec = ","): TokenInputValue {
+  return segmentsFromText(text, separatorOrCodec);
 }
 
 /** Formats `TokenInputValue` (or `PrimitiveToken[]`) back into plain text. */
 export function toText(
   tokens: TokenInputValue | readonly PrimitiveToken[],
-  separatorOrCodec: string | TokenCodec<Token> = "",
+  separatorOrCodec: string | TokenCodec = "",
 ): string {
-  if (typeof separatorOrCodec === "object") {
-    return tokens
-      .map((seg) => (typeof seg === "string" ? seg : separatorOrCodec.format(seg as Token)))
-      .join("");
-  }
-  const sep = separatorOrCodec;
-  return tokens
-    .map((seg) => (typeof seg === "string" ? seg : seg.label))
-    .join(sep);
+  return segmentsToText(tokens, separatorOrCodec);
 }
 
 /** Human-readable text from either tokens or mixed string/token segments. */
-export function toLabel(
-  value: TokenInputValue | readonly PrimitiveToken[] | string,
-): string {
-  if (typeof value === "string") return value;
-  return value.map((seg) => (typeof seg === "string" ? seg : seg.label)).join("");
+export function toLabel(value: TokenInputValue | readonly PrimitiveToken[] | string): string {
+  return segmentsLabel(value);
 }
+
 
 /** Creates an imperative controller for a `TokenInput`. */
 export function createTokenInputController(): Controller<TokenInputApi> {
   return createController<TokenInputApi>();
 }
 
-const TokenCompoundContext = createContext<{
-  readonly handle: TokenHandle | null;
-  readonly tokens: readonly PrimitiveToken[];
-  readonly segments: TokenInputValue;
-  readonly readOnly: boolean;
+type SegmentsContextValue = {
+  readonly store: TokenSegmentsStore;
   readonly disabled: boolean;
-  readonly removeById: (id: string) => void;
+  readonly readOnly: boolean;
   readonly editorRef: { current: HTMLInputElement | null };
-  readonly onInputKeyDown: (e: KeyboardEvent<HTMLInputElement>) => void;
-} | null>(null);
-const TokenItemRemoveContext = createContext<{ readonly tokenId: string } | null>(null);
+  readonly onEditorKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+};
+const TokenCompoundContext = createContext<SegmentsContextValue | null>(null);
+const TokenItemContext = createContext<Token | null>(null);
+
+/** The default content of one token: its label and a remove button. */
+function DefaultToken(): ReactNode {
+  const token = useContext(TokenItemContext);
+  return createElement(TokenInputToken, null, token?.label, createElement(TokenInputTokenRemove));
+}
 
 function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
   const {
-    value: valueProp,
-    defaultValue = [],
+    value: _value,
+    defaultValue,
     inputValue: _iv,
     disabled = false,
     readOnly = false,
@@ -248,7 +227,7 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
     placeholder: _pl,
     suggestions: _sg,
     tokens: _tk,
-    onChange,
+    onChange: _onChange,
     onInput: _oi,
     onQueryChange: _oqc,
     controller,
@@ -262,84 +241,19 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
     ...element
   } = props;
 
-  const [internalSegments, setInternalSegments] = useState<TokenInputValue>(() =>
-    defaultValue.map(withTokenId),
-  );
-  const [undoStack, setUndoStack] = useState<TokenInputValue[]>([]);
-  const segments = useMemo(
-    () => (valueProp !== undefined ? valueProp.map(withTokenId) : internalSegments),
-    [valueProp, internalSegments],
-  );
+  const latest = useRef(props);
+  latest.current = props;
   const editorRef = useRef<HTMLInputElement | null>(null);
-
-  const commitSegments = useCallback(
-    (next: TokenInputValue, reason: string) => {
-      if (disabled || readOnly) return;
-      const prevTokens = segments.filter((s): s is Token => typeof s !== "string");
-      const nextIds = new Set(
-        next.filter((s): s is Token => typeof s !== "string").map((t) => t.id),
-      );
-      const removed = prevTokens.filter((t) => !nextIds.has(t.id));
-      if (valueProp === undefined) {
-        setUndoStack((hist) => [...hist.slice(-49), internalSegments]);
-        setInternalSegments(next);
-      }
-      onChange?.(next, { reason, removed });
-    },
-    [disabled, readOnly, segments, valueProp, internalSegments, onChange],
+  const [store] = useState(() =>
+    createTokenSegments({ defaultValue, read: () => latest.current, editor: () => editorRef.current }),
   );
-
-  const removeById = useCallback(
-    (id: string) => {
-      commitSegments(
-        segments.filter((seg) => typeof seg === "string" || seg.id !== id),
-        "remove",
-      );
-    },
-    [commitSegments, segments],
-  );
-
-  const insertSegment = useCallback(
-    (
-      segment: Token | string,
-      options?: { readonly at?: "start" | "end" | "caret" | number; readonly resolve?: Promise<unknown> },
-    ) => {
-      const tagged = withTokenId(segment);
-      const next = options?.at === "start" ? [tagged, ...segments] : [...segments, tagged];
-      commitSegments(next, "insert");
-    },
-    [segments, commitSegments],
-  );
-
-  const updateToken = useCallback(
-    (id: string, patch: Partial<Token>) => {
-      const next = segments.map((seg) =>
-        typeof seg !== "string" && seg.id === id ? { ...seg, ...patch } : seg,
-      );
-      commitSegments(next, "update");
-    },
-    [segments, commitSegments],
-  );
-
-  const undo = useCallback(() => {
-    if (valueProp === undefined && undoStack.length > 0) {
-      const prev = undoStack[undoStack.length - 1] ?? [];
-      setUndoStack((hist) => hist.slice(0, -1));
-      setInternalSegments(prev);
-      onChange?.(prev, { reason: "undo", removed: [] });
-    }
-  }, [valueProp, undoStack, onChange]);
-
-  const clear = useCallback(() => {
-    commitSegments([], "clear");
-  }, [commitSegments]);
+  useSyncExternalStore(store.subscribe, store.version, store.version);
+  const segments = store.value();
 
   const controllerApi = useMemo<TokenInputApi>(
     () => ({
       tokens: () =>
-        segments
-          .filter((s): s is Token => typeof s !== "string")
-          .map((t) => ({ id: t.id ?? t.value, label: t.label })),
+        segmentTokens(store.value()).map((token) => ({ id: token.id ?? token.value, label: token.label })),
       inputValue: () => editorRef.current?.value ?? "",
       visibleOptions: () => [],
       activeIndex: () => -1,
@@ -348,80 +262,83 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
       close: () => {},
       next: () => {},
       prev: () => {},
-      add: (label: string) => insertSegment({ type: "token", value: label, label }),
-      remove: removeById,
+      add: (text: string) => store.insert({ type: "token", value: text, label: text }),
+      remove: store.removeToken,
       setInput: () => {},
       setFocus: () => {},
       stepFocus: () => {},
       edgeFocus: () => {},
       focusId: () => "",
       listboxId: () => "",
-      getValue: () => segments,
-      getLabel: () => toLabel(segments) + (editorRef.current?.value ?? ""),
-      insert: insertSegment,
-      updateToken,
-      removeToken: removeById,
-      undo,
-      clear,
+      getValue: store.value,
+      getLabel: store.label,
+      insert: store.insert,
+      updateToken: store.updateToken,
+      removeToken: store.removeToken,
+      undo: store.undo,
+      clear: store.clear,
       focus: () => editorRef.current?.focus(),
     }),
-    [segments, insertSegment, updateToken, removeById, undo, clear],
+    [store],
   );
   useControllerAttach(controller, controllerApi);
 
-  const onInputKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "Enter" && !e.shiftKey && onSubmit) {
-        e.preventDefault();
-        onSubmit(segments);
-      }
-    },
-    [onSubmit, segments],
+  const context = useMemo<SegmentsContextValue>(
+    () => ({
+      store,
+      disabled,
+      readOnly,
+      editorRef,
+      onEditorKeyDown: (event) => {
+        const action = store.key(event.nativeEvent);
+        if (action === undefined) return;
+        if (action.type !== "submit") {
+          event.preventDefault();
+          return;
+        }
+        const submit = latest.current.onSubmit;
+        if (submit === undefined) return;
+        event.preventDefault();
+        submit(store.submitValue());
+      },
+    }),
+    [store, disabled, readOnly],
   );
 
-  const renderedTokens = renderToken
-    ? segments
-        .filter((s): s is Token => typeof s !== "string")
-        .map((tok, i) =>
-          createElement(
-            TokenItemRemoveContext.Provider,
-            { key: tok.id ?? String(i), value: { tokenId: tok.id ?? tok.value } },
-            renderToken(tok),
-          ),
-        )
-    : null;
+  const rendered = segments.map((segment, index) =>
+    typeof segment === "string"
+      ? createElement("span", { key: `text-${index}`, "data-part": "input-text" }, segment)
+      : createElement(
+          TokenItemContext.Provider,
+          { key: segment.id ?? String(index), value: segment },
+          renderToken ? renderToken(segment) : createElement(DefaultToken),
+        ),
+  );
 
   return createElement(
     TokenCompoundContext.Provider,
-    {
-      value: {
-        handle: null,
-        tokens: [],
-        segments,
-        readOnly,
-        disabled,
-        removeById,
-        editorRef,
-        onInputKeyDown,
-      },
-    },
+    { value: context },
     createElement(
       "div",
       {
+        role: "group",
         "data-slot": "token-input",
         "aria-label": label || undefined,
         "aria-disabled": disabled ? "true" : undefined,
         "aria-readonly": readOnly ? "true" : undefined,
+        "data-disabled": disabled ? "" : undefined,
+        "data-readonly": readOnly ? "" : undefined,
         className,
         style,
         ref: ref as Ref<HTMLDivElement>,
         ...element,
       },
-      renderedTokens,
+      rendered,
       children,
     ),
   );
 }
+
 
 export function TokenInput(props: TokenInputProps): ReactElement {
   if (props.children !== undefined && props.tokens === undefined) {
@@ -485,9 +402,8 @@ export function TokenInput(props: TokenInputProps): ReactElement {
         handle.api.tokens().map((t) => ({ id: t.id, type: "token", value: t.id, label: t.label })),
       getLabel: () => handle.api.tokens().map((t) => t.label).join(", "),
       insert: (segment, options) => {
-        const tagged = withTokenId(
-          typeof segment === "string" ? { type: "token", value: segment, label: segment } : segment,
-        ) as Token;
+        const tagged: Token =
+          typeof segment === "string" ? { type: "token", value: segment, label: segment } : segment;
         const token = { id: tagged.id ?? tagged.value, label: tagged.label };
         edit((current) => {
           const at = options?.at;
@@ -556,58 +472,60 @@ TokenInput.displayName = "token-input";
 
 export function TokenInputEditor(props: ComponentPropsWithoutRef<"input">): ReactNode {
   const ctx = useContext(TokenCompoundContext);
-  if (ctx === null || ctx.handle === null) {
-    const { onKeyDown, ...rest } = props;
-    return createElement("input", {
-      "data-part": "input-editor",
-      disabled: ctx?.disabled,
-      readOnly: ctx?.readOnly,
+  const { onKeyDown, ...rest } = props;
+  return createElement("input", {
+    "data-part": "input-editor",
+    disabled: ctx?.disabled === true ? true : undefined,
+    readOnly: ctx?.readOnly === true ? true : undefined,
+    ...rest,
+    ref: ctx ? ctx.editorRef : undefined,
+    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      onKeyDown?.(event);
+      if (!event.defaultPrevented) ctx?.onEditorKeyDown(event);
+    },
+  });
+}
+
+/** One token's element; inside `renderToken` it carries the token's type, id and status. */
+export function TokenInputToken({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
+  const token = useContext(TokenItemContext);
+  return createElement(
+    "span",
+    {
+      "data-part": "input-token",
+      "data-token-type": token?.type,
+      "data-token-id": token?.id,
+      "data-pending": token?.status === "pending" ? "" : undefined,
+      "data-error": token?.status === "error" ? "" : undefined,
       ...rest,
-      ref: ctx ? ctx.editorRef : undefined,
-      onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
-        ctx?.onInputKeyDown(e);
-        onKeyDown?.(e);
-      },
-    });
-  }
-  return usePart(ctx.handle as never, "input-editor", props);
+    },
+    children ?? nodeText(token?.label),
+  );
 }
 
-export function TokenInputToken({
-  index = 0,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"span"> & { readonly index?: number | undefined }): ReactNode {
-  const ctx = useContext(TokenCompoundContext);
-  if (ctx === null || ctx.handle === null) {
-    return createElement("span", { "data-part": "input-token", ...rest }, children ?? nodeText(children));
-  }
-  return usePart(ctx.handle as never, "input-token", { ...rest, children }, undefined, { index });
-}
-
+/** Removes the token it sits in. */
 export function TokenInputTokenRemove({
-  index = 0,
   onClick,
   children,
   ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type"> & { readonly index?: number | undefined }): ReactNode {
+}: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
   const ctx = useContext(TokenCompoundContext);
-  const tokenCtx = useContext(TokenItemRemoveContext);
-  if (ctx === null || ctx.handle === null) {
-    return createElement(
-      "button",
-      {
-        type: "button",
-        "data-part": "input-token-remove",
-        ...rest,
-        onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
-          if (tokenCtx && ctx) ctx.removeById(tokenCtx.tokenId);
-          onClick?.(e);
-        },
+  const token = useContext(TokenItemContext);
+  return createElement(
+    "button",
+    {
+      type: "button",
+      "data-part": "input-token-remove",
+      "aria-label": token ? `Remove ${token.label}` : undefined,
+      disabled: ctx !== null && (ctx.disabled || ctx.readOnly) ? true : undefined,
+      ...rest,
+      onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+        onClick?.(event);
+        if (event.defaultPrevented || ctx === null || token?.id === undefined) return;
+        ctx.store.removeToken(token.id);
+        ctx.editorRef.current?.focus();
       },
-      children ?? "\u00d7",
-    );
-  }
-  return usePart(ctx.handle as never, "input-token-remove", { ...rest, children: children ?? "\u00d7" }, undefined, { index });
+    },
+    children ?? "\u00d7",
+  );
 }
-

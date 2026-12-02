@@ -6,7 +6,8 @@
 //
 // @stable — follows semver.
 
-import { defineComponent } from "vue";
+import { defineComponent, inject } from "vue";
+import { checkboxGroupScopeKey } from "./checkbox-group";
 import { checkboxPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
@@ -37,12 +38,27 @@ export const Checkbox = defineComponent({
     label: { type: String, default: "" },
     renderAsButton: { type: Boolean, default: false },
     indicator: { type: [Array, String, Object], required: false },
+    /** Inside a compound `CheckboxGroup`: the select-all box for the group's `allValues`. */
+    parent: { type: Boolean, default: false },
   },
   emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const handle = usePrimitive(checkboxPrimitive, schema.bind(props, () => ({
-      indicator: props.indicator !== undefined,
-    })));
+    // Inside a compound group, a box with a `value` (or the `parent` box) takes
+    // its state from the group and reports to it.
+    const group = inject(checkboxGroupScopeKey, null);
+    const inGroup = (): boolean => group !== null && (props.parent || props.value !== "");
+    const handle = usePrimitive(checkboxPrimitive, schema.bind(props, () => {
+      if (group === null || !inGroup()) return { indicator: props.indicator !== undefined };
+      const parentState = props.parent ? group.parentState() : undefined;
+      return {
+        indicator: props.indicator !== undefined,
+        checked: parentState === undefined ? group.isChecked(props.value) : parentState === "checked",
+        indeterminate: parentState === "indeterminate",
+        disabled: props.disabled || group.disabled(),
+        name: props.name !== "" ? props.name : group.name() ?? "",
+        onChange: () => (props.parent ? group.toggleAll() : group.toggle(props.value)),
+      };
+    }));
     return () => {
       const state = handle.instance.get() as { asButton?: boolean; labelled?: boolean };
       const asButton = state.asButton === true;

@@ -42,6 +42,15 @@ The drop zone and the picker button feed the same validator: `accept` filters by
 <ComponentExample name="file-input/disabled"
   caption={"The picker is disabled and a drop is ignored, but the component still renders as the same control — nothing about the layout changes."} />
 
+## Api and Custom Content
+
+The component instance exports `api()`: `open()` opens the picker, and `files()`, `add()`, `remove(index)`, `clear()` and `reset()` change the list with the same change details a gesture reports.
+
+The `item` snippet receives `{ file, index }` and renders each row's content. `dropLabel` and `removeLabel` take snippets, and `chooseFileLabel` and `chooseFilesLabel` set the picker's text.
+
+<ComponentExample name="file-input/page"
+  caption={"Each row's content comes from the item snippet; the drop zone and remove buttons carry the host's own markup."} />
+
 ## Keyboard
 
 <ComponentTable component="file-input" />

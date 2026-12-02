@@ -5,9 +5,10 @@
 // inside it, the content slot and — for the description channel a data-driven
 // host produces — the extra nodes after it.
 //
-// The toggle stays the host's: `onOpenChange` reports every request, and the
-// instance API (`open()`, `close()`, `toggle()`, `isOpen()`) is reachable through
-// the component's `handle` prop on a composition part.
+// The toggle stays the host's: `onOpenChange` reports every request. A host that
+// drives the shell from outside (the control that toggles it lives in a header
+// the shell does not render) passes a controller from `createSidebarController()`
+// and calls `open()`, `close()`, `toggle()` or `isOpen()` on it.
 //
 // @stable — follows semver.
 
@@ -15,6 +16,9 @@ import type { JSX } from "solid-js";
 import { isDescriptionList } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { sidebarPrimitive } from "@bevelo/core/primitives/sidebar";
+import type { PrimitiveSidebarApi } from "@bevelo/core/primitives/sidebar";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
@@ -26,6 +30,7 @@ const SIDEBAR_OWNED = [
   "label",
   "side",
   "collapsible",
+  "controller",
 ] as const;
 
 /** The props `Sidebar` takes. */
@@ -48,6 +53,8 @@ export interface SidebarProps {
   style?: string | JSX.CSSProperties;
   /** Replace the root's element. It receives the part's props and state. */
   render?: HeadlessPartRender<Record<string, unknown>>;
+  /** Receives the component's api (`open`, `close`, `toggle`, `isOpen`) while mounted. */
+  controller?: Controller<PrimitiveSidebarApi>;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
 
@@ -61,6 +68,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
     ...(props.open === undefined ? {} : { open: props.open }),
     ...(props.onOpenChange === undefined ? {} : { onOpenChange: props.onOpenChange }),
   }));
+  useControllerAttach(props.controller, handle.api as PrimitiveSidebarApi);
 
   // The description channel renders after the content slot: the slot holds Solid
   // nodes, and a description list renders beside it.
@@ -85,6 +93,11 @@ export function Sidebar(props: SidebarProps): JSX.Element {
     }),
     props.render,
   );
+}
+
+/** A controller for a `Sidebar`: its api, once the shell is mounted. */
+export function createSidebarController(): Controller<PrimitiveSidebarApi> {
+  return createController<PrimitiveSidebarApi>();
 }
 
 export { SidebarRootPart, SidebarSurfacePart, SidebarNavPart } from "./sidebar-parts";

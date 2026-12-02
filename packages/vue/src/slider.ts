@@ -4,7 +4,8 @@
 //
 // @stable — follows semver.
 
-import { defineComponent } from "vue";
+import { defineComponent, ref } from "vue";
+import type { PrimitiveSliderApi } from "@bevelo/core/primitives/slider";
 import { sliderPrimitive } from "@bevelo/core/primitives/slider";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
@@ -31,18 +32,38 @@ export const Slider = defineComponent({
     label: { type: String, required: false },
     labelledBy: { type: String, required: false },
     name: { type: String, required: false },
+    /** The id of a form elsewhere in the page that the hidden carrier joins. */
+    form: { type: String, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  setup(props, { attrs, slots, expose }) {
     const handle = usePrimitive(sliderPrimitive, schema.bind(props));
+    const control = ref<HTMLElement | null>(null);
+    expose({
+      api: {
+        ...(handle.api as PrimitiveSliderApi),
+        get value() {
+          return (handle.api as PrimitiveSliderApi).value;
+        },
+        get dragging() {
+          return (handle.api as PrimitiveSliderApi).dragging;
+        },
+        getValue: () => (handle.instance.get() as { value: number }).value,
+        focus: () => control.value?.focus(),
+      },
+    });
 
     return () => {
       void handle.revision.value;
       const fill = renderPart(handle, "fill", { key: "fill" });
       const track = renderPart(handle, "track", { key: "track" }, [fill]);
-      const thumb = renderPart(handle, "thumb", { key: "thumb" });
-      const input = renderPart(handle, "input", { key: "input" });
-      const host: Record<string, unknown> = {};
+      const thumb = renderPart(handle, "thumb", { key: "thumb" }, slots.thumb?.(handle.part("thumb")?.state ?? {}));
+      const input = renderPart(handle, "input", props.form === undefined ? { key: "input" } : { key: "input", form: props.form });
+      const host: Record<string, unknown> = {
+        ref: (node: unknown) => {
+          control.value = node as HTMLElement | null;
+        },
+      };
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "ref") continue;
         host[key] = value;

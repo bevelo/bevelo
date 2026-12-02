@@ -263,12 +263,16 @@ export {
   gaugeRegions,
   gaugeState,
   gaugePercent,
+  gaugeValueText,
   indeterminateValue,
 } from "./foundation/gauge";
 export type {
   GaugeOptions,
   GaugeRegions,
   GaugeState,
+  GaugeValueFormat,
+  GaugeValueLabelDetails,
+  GaugeValueTextOptions,
 } from "./foundation/gauge";
 export {
   formatBytes,
@@ -1180,6 +1184,54 @@ export type {
   FocusResolveOptions,
 } from "./primitives/calendar-logic";
 
+export {
+  calendarDayMarks,
+  calendarHeadingText,
+  calendarMonthText,
+  calendarMonthWeeks,
+  calendarSelection,
+  calendarStepBounds,
+  calendarWeekdayLabels,
+  datePlaceholder,
+  longDateText,
+  matchesDate,
+  rangeHasBlockedDay,
+  selectCalendarDay,
+  toCivilDate,
+} from "./primitives/calendar-selection";
+export type {
+  CalendarDayMarks,
+  CalendarMode,
+  CalendarSelection,
+  CalendarSelectRules,
+  CalendarSelectValue,
+  CalendarValueInput,
+  CalendarWeekCell,
+  CalendarWeekdayLabel,
+  DateMatcher,
+} from "./primitives/calendar-selection";
+
+export {
+  dateSegmentKey,
+  dateSegmentList,
+  dateSegmentsHour12,
+  dateSegmentsInvalid,
+  dateSegmentsIso,
+  EMPTY_DATE_SEGMENTS,
+  EMPTY_SEGMENT_BUFFER,
+  isDateUnavailable,
+  parseDateSegments,
+} from "./primitives/date-segments";
+export type {
+  DateGranularity,
+  DateSegment,
+  DateSegmentBuffer,
+  DateSegmentKeyResult,
+  DateSegmentType,
+  DateSegmentValues,
+  DateUnavailable,
+} from "./primitives/date-segments";
+
 
 export type {
   CheckboxState,
@@ -1396,12 +1448,18 @@ export type {
 
 export type {
   ToastApi,
+  ToastInput,
   ToastMessage,
   ToastPosition,
   ToastSchedule,
   ToastScheduleHandle,
   ToastStatus,
+  Toaster,
+  ToasterItem,
+  ToasterOptions,
+  ToasterStatus,
 } from "./primitives/toast-logic";
+export { createToaster } from "./primitives/toast-logic";
 
 // Specialised inputs.
 export {
@@ -1436,6 +1494,8 @@ export {
 export {
   displayHour,
   MINUTE_STEPS,
+  parseTimeText,
+  timeValueText,
 } from "./primitives/time-input-logic";
 export type {
   TimeValue,
@@ -1446,22 +1506,36 @@ export type {
 // Layout.
 
 export type {
+  ScrollAreaControllerMethods,
+  ScrollAreaExtent,
   ScrollAreaOrientation,
   ScrollPosition,
 } from "./primitives/scroll-area-logic";
+export { scrollAreaControllerMethods, scrollAreaEdges } from "./primitives/scroll-area-logic";
 
 
 export type {
+  ResizableController,
   ResizableDirection,
   ResizablePanel,
 } from "./primitives/resizable-logic";
+export { RESIZABLE_COLLAPSED_AT, resizableController, resizePanelIn } from "./primitives/resizable-logic";
 
 export {
   flattenTree,
+  toggleTreeId,
+  treeAncestorIds,
+  treeBranchIds,
+  treeFromPaths,
+  treeOpenedIds,
+  treeSelectionIds,
+  treeSelectStep,
 } from "./primitives/tree-logic";
 export type {
   TreeItem,
   TreeRow,
+  TreeSelectionMode,
+  TreeSelectStep,
 } from "./primitives/tree-logic";
 
 
@@ -1510,20 +1584,70 @@ export {
 
 export {
   defaultOptionFilter,
+  comboboxMatcher,
+  comboboxValueList,
+  comboboxMatchSegments,
+  comboboxValueText,
+  comboboxSelectAllState,
+  comboboxLimitReached,
+  comboboxStep,
+} from "./primitives/combobox-logic";
+export type {
+  ComboboxEntry,
+  ComboboxMatch,
+  ComboboxFilterSpec,
+  ComboboxMatchSegment,
+  ComboboxSnapshot,
+  ComboboxPolicy,
+  ComboboxReport,
+  ComboboxCommand,
+  ComboboxStep,
 } from "./primitives/combobox-logic";
 
 export {
   defaultCommandFilter,
   filterCommandGroups,
+  commandEntryMatches,
+  commandHighlighted,
+  commandKeyAction,
+  commandRunnable,
+  commandTextSegments,
+  resolveCommandFilter,
+  type CommandData,
+  type CommandDataItem,
+  type CommandEntry,
+  type CommandFilterMode,
+  type CommandKeyAction,
+  type CommandTextSegment,
 } from "./primitives/command-logic";
 
 export {
+  filterTriggerItems,
+  matchTrigger,
+  normalizeTriggerItems,
+  spliceFieldText,
+  triggerInsertText,
+  type TriggerDefinition,
+  type TriggerItemsSource,
+  type TriggerMatch,
+  type TriggerMenuArgument,
+  type TriggerMenuDataItem,
+} from "./primitives/trigger-menu-logic";
+
+export {
+  autocompleteItemValues,
+  autocompleteLoopStep,
+  autocompleteSections,
   defaultAutocompleteFilter,
   filterOptions,
+  matchSegments,
 } from "./primitives/autocomplete-logic";
 
 // Media and layout extras.
 export {
+  carouselAutoplayMs,
+  carouselControllerMethods,
+  carouselPlayingReason,
   carouselSlideCount,
 } from "./primitives/carousel-logic";
 
@@ -1532,6 +1656,22 @@ export {
   visibleWaterfallItems,
   waterfallColumns,
   waterfallContentHeight,
+  isWaterfallTrace,
+  toggleWaterfallTraceExpanded,
+  waterfallTraceBarStyle,
+  waterfallTraceBranches,
+  waterfallTraceIndex,
+  waterfallTraceKey,
+  waterfallTraceOffset,
+  waterfallTraceRange,
+  waterfallTraceRows,
+  waterfallTraceTicks,
+} from "./primitives/waterfall-logic";
+export type {
+  WaterfallData,
+  WaterfallDataItem,
+  WaterfallTickData,
+  WaterfallTraceRow,
 } from "./primitives/waterfall-logic";
 
 // A waterfall chart: the spans of one distributed trace on a shared time axis.
@@ -1567,6 +1707,42 @@ export {
   filterSuggestions,
   tokenIdFor,
 } from "./primitives/token-input-logic";
+export {
+  insertSegment,
+  joinSegmentText,
+  pushSegmentsHistory,
+  removedSegmentTokens,
+  removeSegmentToken,
+  segmentKeyAction,
+  segmentsFromText,
+  segmentsLabel,
+  segmentsToText,
+  segmentsWithDraft,
+  segmentTokens,
+  updateSegmentToken,
+  withSegmentIds,
+} from "./primitives/token-segments-logic";
+export type {
+  SegmentToken,
+  TokenSegment,
+  TokenSegmentCodec,
+  TokenSegmentInsertion,
+  TokenSegmentKey,
+  TokenSegmentKeyAction,
+  TokenSegmentPosition,
+  TokenSegments,
+  TokenSegmentsChangeDetails,
+  TokenSegmentsChangeReason,
+  TokenSegmentsEditorState,
+} from "./primitives/token-segments-logic";
+export { createTokenSegments } from "./bindings/token-segments";
+export type {
+  TokenSegmentsEditor,
+  TokenSegmentsInsertOptions,
+  TokenSegmentsOptions,
+  TokenSegmentsProps,
+  TokenSegmentsStore,
+} from "./bindings/token-segments";
 
 
 
@@ -1598,10 +1774,16 @@ export type {
 export type {
   AutocompleteApi,
   AutocompleteFilter,
+  AutocompleteItem,
   AutocompleteReason,
+  AutocompleteRow,
+  AutocompleteSection,
+  MatchSegment,
 } from "./primitives/autocomplete-logic";
 export type {
   CarouselApi,
+  CarouselControllerMethods,
+  CarouselPlayingSnapshot,
   CarouselReason,
 } from "./primitives/carousel-logic";
 export type {
@@ -1663,6 +1845,12 @@ export type {
   CheckboxGroupItem,
   CheckboxGroupOrientation,
 } from "./primitives/checkbox-group-logic";
+export {
+  checkboxGroupParentState,
+  toggleCheckboxGroupAll,
+  toggleCheckboxGroupId,
+} from "./primitives/checkbox-group-logic";
+export type { CheckboxGroupParentState } from "./primitives/checkbox-group-logic";
 
 
 
@@ -2161,11 +2349,13 @@ export {
   type PrimitiveMenuOptions,
   type PrimitiveMenuState,
   type PrimitiveMenuApi,
+  type PrimitiveMenuCheckChange,
   MENU_ROOT_KEY,
   MENU_ITEM_SELECTOR,
   MENU_TYPEAHEAD_RESET_MS,
   MENU_SUBMENU_PLACEMENT,
   findMenuItem,
+  menuCheckChange,
   menuNodes,
   menuCommandNodes,
   menuSeparatorNodes,
@@ -2405,6 +2595,8 @@ export { bindListbox } from "./bindings/listbox";
 export type { ListboxBinding, ListboxBindingOptions } from "./bindings/listbox";
 export { bindPressKeepsFocus, keepFocus } from "./bindings/focus-keep";
 export type { KeepFocusCancel, PressKeepsFocusBinding, PressKeepsFocusOptions } from "./bindings/focus-keep";
+export { bindNumberScrub, scrubSteps } from "./bindings/number-scrub";
+export type { NumberScrubOptions, NumberScrubState } from "./bindings/number-scrub";
 export type { SpatialFocusBinding, SpatialFocusOptions } from "./bindings/spatial-focus";
 export type { FocusRingBinding, FocusRingBindingOptions } from "./bindings/focus-ring";
 export type { LocalFilterBinding, LocalFilterOptions } from "./bindings/local-filter";
@@ -2459,6 +2651,18 @@ export type {
   ToggleGroupBindingOptions,
   ToggleGroupBindingType,
 } from "./bindings/toggle-group";
+export { bindOverlayTrigger, connectOverlay, createOverlayController } from "./bindings/overlay-controller";
+export type {
+  OverlayConnection,
+  OverlayController,
+  OverlayControllerState,
+  OverlayHandlers,
+  OverlayHost,
+  OverlayOpenOptions,
+  OverlayResult,
+  OverlayTriggerBinding,
+  OverlayTriggerOptions,
+} from "./bindings/overlay-controller";
 export { createHoverPopup } from "./bindings/hover-popup";
 export type {
   HoverPopupBinding,
@@ -2487,11 +2691,22 @@ export type {
   TextFieldValidationTiming,
 } from "./bindings/text-field";
 export { createAsyncOptions } from "./bindings/async-options";
+export { createComboboxCompound } from "./bindings/combobox-compound";
+export type {
+  ComboboxCompound,
+  ComboboxCompoundApi,
+  ComboboxCompoundInit,
+  ComboboxCompoundProps,
+  ComboboxItemState,
+  ComboboxRowRegistration,
+} from "./bindings/combobox-compound";
 export type { AsyncOptionsBinding, AsyncOptionsBehaviorOptions } from "./bindings/async-options";
 export { createInlineEdit } from "./bindings/inline-edit";
 export type { InlineEditBinding, InlineEditCommitDetails, InlineEditOptions, InlineEditStartDetails } from "./bindings/inline-edit";
 export { bindStickToBottom } from "./bindings/stick-to-bottom";
 export type { StickToBottomBinding, StickToBottomOptions } from "./bindings/stick-to-bottom";
+export { bindSegmentedIndicator, segmentedIndicatorDirection } from "./bindings/segmented-indicator";
+export type { SegmentedIndicatorBox, SegmentedIndicatorDirection } from "./bindings/segmented-indicator";
 export type { ControlBinding, ControlBindingOptions, FormCarrierBinding } from "./bindings/control";
 export { bindGridFocus } from "./bindings/grid-focus";
 export type { GridFocusBinding, GridFocusBindingOptions } from "./bindings/grid-focus";
@@ -2512,6 +2727,13 @@ export { bindTreeReorder } from "./bindings/tree-reorder";
 export type { TreeReorderBinding, TreeReorderBindingOptions } from "./bindings/tree-reorder";
 export { bindTree } from "./bindings/tree";
 export type { TreeBinding, TreeBindingOptions, TreeItemsSource } from "./bindings/tree";
+export {
+  bindTriggerField,
+  initialTriggerFieldState,
+  insertTriggerItem,
+  textFieldAdapter,
+} from "./bindings/trigger-field";
+export type { TextEditorAdapter, TriggerFieldOptions, TriggerFieldState } from "./bindings/trigger-field";
 export { bindTypeahead } from "./bindings/typeahead";
 export type { TypeaheadBindingOptions } from "./bindings/typeahead";
 export type { RovingFocusRegistry } from "./bindings/roving-focus";

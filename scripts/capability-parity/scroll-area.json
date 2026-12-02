@@ -1,0 +1,31 @@
+{
+  "capabilities": {
+    "type": {
+      "react": ["type", "dir"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": "the host element itself carries the type and dir attributes, so bevelo-scroll-area[type=hover] is the same styling hook and dir applies to the region it contains"
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "parts": {
+      "react": [
+        "ScrollAreaViewport",
+        "ScrollAreaContent",
+        "ScrollAreaScrollbar",
+        "ScrollAreaThumb",
+        "ScrollAreaCorner"
+      ],
+      "vue": "the viewport, scrollbar and thumb only work with the adapter's DOM bindings attached (the viewport channel and the thumb drag), which the generated parts surface (scripts/generate-parts.mjs) does not project; the whole component renders all five parts, and its default slot is the content",
+      "svelte": "the generic PartsPart spreads attributes without the part's DOM binding, so a composed viewport and thumb would not scroll; the whole component renders all five parts with their bindings, and its children snippet is the content",
+      "solid": "the viewport, scrollbar and thumb only work with the adapter's DOM bindings attached (the viewport channel and the thumb drag), which the generated parts surface (scripts/generate-parts.mjs) does not project; the whole component renders all five parts, and its children are the content",
+      "web": "the element renders all five parts with their bindings; its light-DOM children are the content"
+    }
+  }
+}

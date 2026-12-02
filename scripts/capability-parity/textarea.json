@@ -1,0 +1,13 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": [
+        "controller"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

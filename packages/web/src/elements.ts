@@ -38,6 +38,8 @@ export * from "./elements/icon";
 export * from "./elements/icon-button";
 export * from "./elements/image";
 export * from "./elements/image-cropper";
+export * from "./elements/inline-command";
+export * from "./elements/inline-trigger-menu";
 export * from "./elements/input";
 export * from "./elements/input-group";
 export * from "./elements/item";

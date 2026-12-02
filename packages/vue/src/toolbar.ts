@@ -6,13 +6,19 @@
 
 import { defineComponent } from "vue";
 import { toolbarPrimitive } from "@bevelo/core";
-import type { ToolbarItem } from "@bevelo/core";
+import type { PrimitiveToolbarApi, ToolbarItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import type { VNodeChild } from "vue";
 import { vueOptions } from "./options";
 
 const schema = vueOptions(toolbarPrimitive);
+
+/** A toolbar's imperative handle: the primitive's api plus `focus()`. */
+export type ToolbarApi = PrimitiveToolbarApi & {
+  /** Moves focus to the entry that holds the tab stop. */
+  focus(): void;
+};
 
 function partNameOf(item: ToolbarItem): string {
   // The button is the default spelling, as the primitive documents.
@@ -30,8 +36,18 @@ export const Toolbar = defineComponent({
     items: { type: Array, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  setup(props, { attrs, expose }) {
     const handle = usePrimitive(toolbarPrimitive, schema.bind(props));
+    const primitiveApi = handle.api as PrimitiveToolbarApi;
+    const api: ToolbarApi = {
+      get activeValue() {
+        return primitiveApi.activeValue;
+      },
+      focusItem: (value) => primitiveApi.focusItem(value),
+      trackFocus: (value) => primitiveApi.trackFocus(value),
+      focus: () => primitiveApi.focusItem(primitiveApi.activeValue),
+    };
+    expose({ api });
     const renderItem = (item: ToolbarItem): VNodeChild => {
       const kind = partNameOf(item);
       let children: VNodeChild;

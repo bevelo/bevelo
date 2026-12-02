@@ -33,6 +33,16 @@ Every reported value is already rounded to `step` — drag, arrow keys and the a
 <ComponentExample name="slider/basic"
   caption={"Arrows move by one step, PageUp/PageDown by ten, Home/End jump to the ends, and a drag sets the value under the pointer. The value is read after a gesture through the instance api."} />
 
+## Forms, Thumb Content and the Imperative API
+
+`<bevelo-slider>` is form-associated: it submits under its own `name`, and its `form` attribute joins it to a form elsewhere in the page. Children with `slot="thumb"` go inside the thumb.
+
+The `api` getter carries the primitive's `value`, `dragging`, `setValue(next)`, `beginDrag()`, `endDrag()` and `pointerDown(input)`, plus `getValue()` and `focus()`.
+
+```html
+<bevelo-slider label="Volume" name="volume" form="settings"><span slot="thumb"></span></bevelo-slider>
+```
+
 ## Keyboard
 
 <ComponentTable component="slider" />

@@ -44,8 +44,8 @@ export type ToolbarProps = {
   render?: HeadlessPartRender<PrimitiveToolbarState>;
   /** The toolbar's element. */
   ref?: HTMLElement | ((element: HTMLElement) => void);
-  /** Receives the component's api (`focusItem`, `trackFocus`, `activeValue`) while mounted. */
-  controller?: Controller<PrimitiveToolbarApi>;
+  /** Receives the component's api (`focus`, `focusItem`, `trackFocus`, `activeValue`) while mounted. */
+  controller?: Controller<ToolbarApi>;
   class?: string;
   className?: string;
   style?: JSX.CSSProperties | string;
@@ -148,7 +148,15 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
   });
 
   const handle = usePrimitive(toolbarPrimitive, options);
-  useControllerAttach(local.controller, handle.api);
+  const primitiveApi = handle.api;
+  useControllerAttach<ToolbarApi>(local.controller, {
+    get activeValue() {
+      return primitiveApi.activeValue;
+    },
+    focusItem: (value) => primitiveApi.focusItem(value),
+    trackFocus: (value) => primitiveApi.trackFocus(value),
+    focus: () => primitiveApi.focusItem(primitiveApi.activeValue),
+  });
 
   // Built once, for the same reason as the entries: see entryChildren.
   const rows = [
@@ -169,7 +177,13 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
   );
 }
 
+/** A toolbar's imperative handle: the primitive's api plus `focus()`. */
+export type ToolbarApi = PrimitiveToolbarApi & {
+  /** Moves focus to the entry that holds the tab stop. */
+  focus(): void;
+};
+
 /** A controller for a `Toolbar`: its api, once the toolbar is mounted. */
-export function createToolbarController(): Controller<PrimitiveToolbarApi> {
-  return createController<PrimitiveToolbarApi>();
+export function createToolbarController(): Controller<ToolbarApi> {
+  return createController<ToolbarApi>();
 }

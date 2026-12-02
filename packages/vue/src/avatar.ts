@@ -25,12 +25,19 @@ export const Avatar = defineComponent({
     loading: { type: String, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
+  setup(props, { attrs, slots }) {
     const handle = usePrimitive(avatarPrimitive, schema.bind(props));
     return () => {
       const initials = (handle.api as { initials?: string }).initials ?? "";
+      // The `fallback` slot replaces the initials, for a two-line fallback or an icon.
+      const slotted = slots.fallback?.();
       const image = renderPart(handle, "image", { key: "image" });
-      const fallback = renderPart(handle, "initials", { key: "initials" }, initials);
+      const fallback = renderPart(
+        handle,
+        "initials",
+        { key: "initials" },
+        slotted !== undefined && slotted.length > 0 ? slotted : initials,
+      );
       const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [image, fallback]);
     };

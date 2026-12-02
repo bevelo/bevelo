@@ -23,13 +23,23 @@ import type {
   PrimitiveTokenInputOptions,
   PrimitiveTokenInputState,
 } from "@bevelo/core/primitives/token-input";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
+import { TokenInputSegments } from "./token-input-segments";
+import type { TokenInputSegmentsProps } from "./token-input-segments";
 
-/** The props a token field takes. */
-export type TokenInputProps = {
+/** The props a token field takes: a token list, or with children mixed text and token segments. */
+export type TokenInputProps = TokenInputListProps | TokenInputSegmentsProps;
+
+/** The props of the token-list form. */
+export type TokenInputListProps = {
   /** The committed tokens; the host owns this list. */
   tokens?: readonly PrimitiveToken[];
+  value?: undefined;
+  defaultValue?: undefined;
+  children?: undefined;
   /** Controlled input text. Left out, the field keeps its own copy. */
   inputValue?: string | undefined;
   /** Disables typing, adding and removing. */
@@ -47,6 +57,14 @@ export type TokenInputProps = {
   onQueryChange?: ((query: string) => void) | undefined;
   /** Replace the field's element. It receives the part's props and state. */
   render?: HeadlessPartRender<PrimitiveTokenInputState>;
+  /** A chip's content in place of the token's label. */
+  renderToken?: (token: PrimitiveToken, index: number) => JSX.Element;
+  /** Shows the tokens but refuses every add and remove, staying focusable. */
+  readOnly?: boolean;
+  /** Enter in an empty editor: the tokens, as `{ id, type, value, label }` values. */
+  onSubmit?: (value: TokenValue[]) => void;
+  /** Receives the field's api (`add`, `remove`, `getValue`, `focus`, ...) while mounted. */
+  controller?: Controller<TokenInputApi>;
   /** The field's element. */
   ref?: unknown;
   class?: string;
@@ -63,6 +81,10 @@ type TokenHandle = HeadlessHandle<
 >;
 
 const OPTION_KEYS = [
+  "renderToken",
+  "readOnly",
+  "onSubmit",
+  "controller",
   "tokens",
   "inputValue",
   "disabled",
@@ -99,11 +121,39 @@ function visibleOf(handle: TokenHandle): readonly string[] {
   return Array.isArray(options) ? (options as readonly string[]) : NO_OPTIONS;
 }
 
+/** A token as `getValue` and `onSubmit` report it. */
+export interface TokenValue {
+  readonly id: string;
+  readonly type: string;
+  readonly value: string;
+  readonly label: string;
+}
+
+/** The imperative surface a controller carries. */
+export type TokenInputApi = PrimitiveTokenInputApi & {
+  getValue(): TokenValue[];
+  /** The token labels, comma separated. */
+  getLabel(): string;
+  removeToken(id: string): void;
+  /** Focuses the text editor. */
+  focus(): void;
+};
+
+/** A controller for a `TokenInput`: its api, once the field is mounted. */
+export function createTokenInputController(): Controller<TokenInputApi> {
+  return createController<TokenInputApi>();
+}
+
+const tokenValues = (tokens: readonly PrimitiveToken[]): TokenValue[] =>
+  tokens.map((token) => ({ id: token.id, type: "token", value: token.id, label: token.label }));
+
 /** One committed token: its label and a remove button. */
 function TokenChip(props: {
   readonly handle: TokenHandle;
   readonly index: number;
   readonly token: PrimitiveToken;
+  readonly renderToken: ((token: PrimitiveToken, index: number) => JSX.Element) | undefined;
+  readonly readOnly: boolean;
 }): JSX.Element {
   // A getter, so the address follows the chip when a removal shifts it.
   const address: PartOptions = {
@@ -112,12 +162,16 @@ function TokenChip(props: {
     },
   };
   // The label span is built once; it reads the token's label reactively in its own JSX.
-  const text = <span data-token-label="">{props.token.label}</span>;
+  const text = (
+    <span data-token-label="">
+      {props.renderToken === undefined ? props.token.label : props.renderToken(props.token, props.index)}
+    </span>
+  );
   // Built once per chip, outside the accessor, for the same reason as the rows.
   const remove = usePart(
     props.handle,
     "input-token-remove",
-    () => ({ children: "\u00d7" }),
+    () => (props.readOnly ? { children: "\u00d7", disabled: true } : { children: "\u00d7" }),
     undefined,
     address,
   );
@@ -147,7 +201,14 @@ function OptionRow(props: { readonly handle: TokenHandle; readonly index: number
 }
 
 /** A token field: committed chips, one text input, and an optional suggestion list. */
+export function TokenInput(props: TokenInputListProps): JSX.Element;
+export function TokenInput(props: TokenInputSegmentsProps): JSX.Element;
 export function TokenInput(props: TokenInputProps): JSX.Element {
+  if ("children" in props) return TokenInputSegments(props as TokenInputSegmentsProps);
+  return TokenInputList(props);
+}
+
+function TokenInputList(props: TokenInputListProps): JSX.Element {
   const [local, element] = splitProps(props, OPTION_KEYS);
 
   // A function, not an object: each prop read here is tracked by the update effect.
@@ -159,6 +220,7 @@ export function TokenInput(props: TokenInputProps): JSX.Element {
     suggestions: local.suggestions ?? NO_SUGGESTIONS,
     ...(local.inputValue === undefined ? {} : { inputValue: local.inputValue }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
+    ...(local.readOnly === true ? { onChange: () => {} } : {}),
     ...(local.onInput === undefined ? {} : { onInput: local.onInput }),
     ...(local.onQueryChange === undefined ? {} : { onQueryChange: local.onQueryChange }),
   });
@@ -169,14 +231,38 @@ export function TokenInput(props: TokenInputProps): JSX.Element {
   const chipRows = (
     <For each={local.tokens ?? NO_TOKENS}>
       {(token, index) => (
-        <TokenChip handle={handle} index={index()} token={token} />
+        <TokenChip
+          handle={handle}
+          index={index()}
+          token={token}
+          renderToken={local.renderToken}
+          readOnly={local.readOnly === true}
+        />
       )}
     </For>
   );
 
   const chips = usePart(handle, "chips", () => ({ children: chipRows }));
 
-  const editor = usePart(handle, "input-editor", () => ({}));
+  const kernel = handle.api as PrimitiveTokenInputApi;
+  let editorElement: HTMLInputElement | undefined;
+  useControllerAttach(local.controller, {
+    ...kernel,
+    getValue: () => tokenValues(kernel.tokens()),
+    getLabel: () => kernel.tokens().map((token) => token.label).join(", "),
+    removeToken: (id: string) => kernel.remove(id),
+    focus: () => editorElement?.focus(),
+  });
+  const editor = usePart(handle, "input-editor", () => ({
+    ...(local.readOnly === true ? { readOnly: true } : {}),
+    ref: (node: HTMLInputElement) => {
+      editorElement = node;
+    },
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || event.isComposing || (editorElement?.value ?? "") !== "") return;
+      local.onSubmit?.(tokenValues(kernel.tokens()));
+    },
+  }));
 
   // Built once; `For` follows the suggestion list the state reports.
   const optionRows = (
@@ -200,3 +286,22 @@ export function TokenInput(props: TokenInputProps): JSX.Element {
     local.render,
   );
 }
+
+export {
+  createTokenInputSegmentsController,
+  fromText,
+  toLabel,
+  toText,
+  TokenInputEditor,
+  TokenInputToken,
+  TokenInputTokenRemove,
+} from "./token-input-segments";
+export type {
+  Token,
+  TokenCodec,
+  TokenInputChangeDetails,
+  TokenInputSegment,
+  TokenInputSegmentsApi,
+  TokenInputSegmentsProps,
+  TokenInputValue,
+} from "./token-input-segments";

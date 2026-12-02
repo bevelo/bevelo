@@ -1,7 +1,7 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { Child, PrimitiveResizableOptions, ResizablePanel } from "@bevelo/core";
+  import type { Child, PrimitiveResizableOptions, ResizableController, ResizablePanel } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** One panel, as the `panel` snippet receives it. */
@@ -19,6 +19,10 @@
         panel?: Snippet<[ResizablePanelState]> | undefined;
         /** Panel content as a description list, one entry per panel. */
         children?: readonly Child[] | undefined;
+        /** The layout after a gesture, beside `onResize`. */
+        onLayoutChange?: ((layout: number[], details: { readonly reason: string }) => void) | undefined;
+        /** The committed layout, beside `onResize`. */
+        onLayoutCommit?: ((layout: number[], details: { readonly reason: string }) => void) | undefined;
       },
       HTMLDivElement
     > {}
@@ -29,20 +33,35 @@
   // the layout machine; the dom probes measure and settle drags; Svelte owns
   // the panels. Panel content is the host's snippet, or its description list
   // dealt by index.
-  import { resizablePrimitive } from "@bevelo/core";
+  import { resizableController, resizablePrimitive } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const EMPTY_PANELS: readonly ResizablePanel[] = [];
 
-  let { panel: panelSnippet, children, ...rest }: ResizableProps = $props();
+  let { panel: panelSnippet, children, onLayoutChange, onLayoutCommit, ...rest }: ResizableProps = $props();
 
   const split = $derived(splitOptions(resizablePrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(resizablePrimitive, () => ({
-    ...split.options,
-    panels: split.options.panels ?? EMPTY_PANELS,
-  }), _uid);
+  const handle = usePrimitive(resizablePrimitive, () => {
+    const report = split.options.onResize;
+    return {
+      ...split.options,
+      panels: split.options.panels ?? EMPTY_PANELS,
+      // The layout callbacks are the primitive's one committed report under the
+      // names and `{ reason }` payload the other adapters use.
+      onResize: (sizes: number[]) => {
+        report?.(sizes);
+        onLayoutChange?.(sizes, { reason: "drag" });
+        onLayoutCommit?.(sizes, { reason: "drag" });
+      },
+    };
+  }, _uid);
+
+  /** Reads and sets the layout: sizes, resize by id, collapse and expand. */
+  export function api(): ResizableController {
+    return resizableController(handle.api, () => split.options.panels ?? EMPTY_PANELS);
+  }
 
   const root = $derived(handle.part("root"));
   const panelList = $derived(split.options.panels ?? EMPTY_PANELS);

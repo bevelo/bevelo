@@ -1,0 +1,47 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "playing": {
+      "react": ["playing", "defaultPlaying", "onPlayingChange", "schedule", "scheduler"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "pageChangeComplete": {
+      "react": ["onPageChangeComplete"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "parts": {
+      "react": [
+        "CarouselViewport",
+        "CarouselContent",
+        "CarouselItem",
+        "CarouselPrevious",
+        "CarouselNext",
+        "CarouselPlayToggle",
+        "CarouselIndicatorGroup",
+        "CarouselIndicator",
+        "CarouselProgress"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "slidesPerPage": "feeds only the pageCount CarouselIndicatorGroup's render function receives; it changes no layout, paging or behaviour, and a host divides the slide count itself",
+    "dir": "the region's dir attribute; every other adapter passes host attributes through to the region (Web: the host element carries it)",
+    "id": "the region's id attribute; every other adapter passes host attributes through to the region"
+  }
+}

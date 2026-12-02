@@ -1,0 +1,18 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "parts": {
+      "react": ["AccordionItem", "AccordionHeader", "AccordionTrigger", "AccordionPanel"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

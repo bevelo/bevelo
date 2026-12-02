@@ -46,6 +46,17 @@ Uncontrolled unless `value` is passed; a controlled textarea whose host ignores 
 <ComponentExample name="textarea/states"
   caption={"The three states that stop the textarea behaving like an editor. invalid is only the host's verdict written as aria-invalid; required and describedBy wire the semantics without validating anything."} />
 
+## Controller
+
+`createTextareaController()` returns a controller to pass as `controller`. While the field is mounted it carries `value()`, `setValue(next)`, `enter()`, `clear()` and `focus()`. `clear()` puts focus back in the field, the way the clear button does.
+
+```tsx
+const field = createTextareaController();
+
+<Textarea label="Note" clearable controller={field} />
+<button onClick={() => field.clear()}>Reset</button>
+```
+
 ## Keyboard
 
 <ComponentTable component="textarea" />

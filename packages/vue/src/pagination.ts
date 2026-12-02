@@ -7,6 +7,7 @@
 import { defineComponent, h } from "vue";
 import type { VNodeChild } from "vue";
 import { paginationPrimitive, paginationRange } from "@bevelo/core";
+import type { PrimitivePaginationApi } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 
@@ -31,10 +32,20 @@ export const Pagination = defineComponent({
     siblingCount: { type: Number, required: false },
     disabled: { type: Boolean, required: false },
     label: { type: String, required: false },
+    /** Total item count; with `pageSize` it derives the page count when `pageCount` is absent. */
+    total: { type: Number, required: false },
+    /** Items per page, read with `total`. */
+    pageSize: { type: Number, default: 10 },
   },
   emits: schema.emits,
-  setup(props, { attrs }) {
-    const handle = usePrimitive(paginationPrimitive, schema.bind(props));
+  setup(props, { attrs, slots, expose }) {
+    const handle = usePrimitive(paginationPrimitive, schema.bind(props, () =>
+      props.pageCount === undefined && props.total !== undefined && props.pageSize > 0
+        ? { pageCount: Math.max(1, Math.ceil(props.total / props.pageSize)) }
+        : {},
+    ));
+    const api = handle.api as unknown as PrimitivePaginationApi;
+    expose({ api });
 
     const state = () => handle.state as unknown as {
       focusRequest: number;
@@ -46,8 +57,10 @@ export const Pagination = defineComponent({
 
     return () => {
       const now = state();
+      // A slot named for the control replaces its text; the `page` slot receives
+      // the page and whether it is current.
       const step = (direction: "first" | "previous" | "next" | "last", text: string): VNodeChild =>
-        renderPart(handle, direction, { key: direction }, text);
+        renderPart(handle, direction, { key: direction }, slots[direction]?.() ?? text);
 
       const rows: unknown[] = [
         row("first", step("first", "First")),
@@ -62,7 +75,7 @@ export const Pagination = defineComponent({
                 handle,
                 "page",
                 {},
-                String(entry.page),
+                slots["page"]?.({ page: entry.page, current: entry.page === now.page }) ?? String(entry.page),
                 { scope: String(entry.page) },
               ),
             ),
@@ -75,7 +88,7 @@ export const Pagination = defineComponent({
             handle,
             "ellipsis",
             { key: "ellipsis:" + entry.side },
-            h("span", { "aria-hidden": "true", "data-ellipsis": entry.side }, "…"),
+            h("span", { "aria-hidden": "true", "data-ellipsis": entry.side }, slots["ellipsis"]?.() ?? "…"),
             { scope: entry.side },
           ),
         );

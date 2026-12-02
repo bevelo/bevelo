@@ -15,11 +15,14 @@
     handle,
     name = "input",
     address = undefined,
+    extra = undefined,
   }: {
     part: PrimitivePart<{ checked?: boolean; indeterminate?: boolean }> | undefined;
     handle: PrimitiveHandle<unknown>;
     name?: string;
     address?: PartAddress;
+    /** Attributes the wrapper adds that the primitive does not describe, such as `required`. */
+    extra?: Readonly<Record<string, unknown>> | undefined;
   } = $props();
 
   function reassert(event: Event): void {
@@ -32,7 +35,7 @@
 
   const inputProps = $derived.by(() => {
     if (part === undefined) return {};
-    const merged = partProps(part, { onchange: reassert });
+    const merged = partProps(part, { ...extra, onchange: reassert });
     delete merged["defaultChecked"];
     if (part.state !== undefined && "checked" in part.state) {
       merged["checked"] = part.state.checked === true;

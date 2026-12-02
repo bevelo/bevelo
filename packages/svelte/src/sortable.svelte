@@ -76,7 +76,7 @@
 
 {#if root}
   <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
-    {#if instructions}<svelte:element this={instructions.tag} {...partProps(instructions)}></svelte:element>{/if}
+    {#if instructions}<svelte:element this={instructions.tag} {...partProps(instructions)}>{(instructions.state as { text?: string }).text ?? ""}</svelte:element>{/if}
     {#if announcer}<svelte:element this={announcer.tag} {...partProps(announcer)}></svelte:element>{/if}
     {#each items as row, index (row.id)}
       {@const itemPart = handle.part("item", { index })}

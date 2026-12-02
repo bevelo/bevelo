@@ -4,14 +4,14 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { defineComponent, h, nextTick } from "vue";
-import { createToaster, Toast, ToastAction, ToastClose, ToastRegion, ToastTitle } from "../src/toast";
+import { createToastController, createToaster, Toast, ToastAction, ToastClose, ToastRegion, ToastTitle } from "../src/toast";
 
 afterEach(() => {
   document.body.innerHTML = "";
 });
 
 describe("createToaster + ToastRegion", () => {
-  it("shows what the toaster holds and removes a closed message from it", async () => {
+  it("capability(toast.toaster) shows what the toaster holds and removes a closed message from it", async () => {
     const toaster = createToaster();
     const wrapper = mount(ToastRegion, { props: { toaster }, attachTo: document.body });
     toaster.success("Saved");
@@ -31,7 +31,7 @@ describe("createToaster + ToastRegion", () => {
     expect(toaster.items()[0]).toMatchObject({ title: "Saved 3", status: "success" });
   });
 
-  it("renders each message through the default slot and the scoped parts", async () => {
+  it("capability(toast.item-parts) renders each message through the default slot and the scoped parts", async () => {
     const toaster = createToaster();
     const undo = vi.fn();
     const wrapper = mount(
@@ -51,6 +51,40 @@ describe("createToaster + ToastRegion", () => {
     expect(undo).toHaveBeenCalledTimes(1);
     expect(toaster.items()).toEqual([]);
     wrapper.unmount();
+  });
+});
+
+describe("Toast capabilities", () => {
+  it("capability(toast.item-parts) holds data-pending while an async action runs, then dismisses", async () => {
+    const toaster = createToaster();
+    let finish = (): void => {};
+    const wrapper = mount(
+      () => h(ToastRegion, { toaster }, { default: () => [h(ToastTitle), h(ToastAction)] }),
+      { attachTo: document.body },
+    );
+    toaster({ title: "Upload", action: { label: "Retry", onAction: () => new Promise<void>((done) => (finish = done)) } });
+    await nextTick();
+    const action = document.body.querySelector<HTMLElement>("[data-part='action']")!;
+    action.click();
+    await nextTick();
+    expect(action.hasAttribute("data-pending")).toBe(true);
+    finish();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(toaster.items()).toEqual([]);
+    wrapper.unmount();
+  });
+
+  it("capability(toast.controller) hands the host the region's api", async () => {
+    const controller = createToastController();
+    const onDismiss = vi.fn();
+    const wrapper = mount(Toast, {
+      props: { messages: [{ id: "a", title: "Hi" }], controller, onDismiss },
+      attachTo: document.body,
+    });
+    controller.api?.dismiss("a");
+    expect(onDismiss).toHaveBeenCalledWith("a");
+    wrapper.unmount();
+    expect(controller.api).toBeUndefined();
   });
 });
 

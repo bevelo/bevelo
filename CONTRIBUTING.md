@@ -46,6 +46,7 @@ pull request. Each gate is also a script you can run alone:
 | `check:stability` | a public module with no `@stable` or `@experimental` tag |
 | `check:parts` | a parts layer that is stale or projects the wrong parts |
 | `check:parity` | a component missing its React wrapper or its example |
+| `check:capabilities` | a prop, part or controller React adds beyond the core schema that Vue, Svelte, Solid or `@bevelo/web` lacks or never tests; see below |
 | `check:exports` | a published module the package root does not re-export |
 | `check:framework-exports` | a component missing from Vue, Svelte or `@bevelo/web` |
 | `check:size` | a package or subpath over its budget in `size-budget.json`, or a bundle pulling in an unrelated domain |
@@ -59,6 +60,19 @@ pull request. Each gate is also a script you can run alone:
 | `check:browser` | layout, pointer and focus behaviour in the built docs in Chrome |
 | `check:reorder` | a keyed reorder that moves more DOM nodes than it needs |
 | `coverage` | a package below its threshold in `coverage.json` |
+
+### Capability parity
+
+`check:capabilities` (`scripts/check-capability-parity.mjs`) reads each React
+wrapper's props type and exported parts, and removes what the core primitive's
+options already declare. Every name left must be listed in
+`scripts/capability-parity/<component>.json`, either under a capability's `react`
+list or under `reactOnly` with the reason it is React ergonomics only. Each
+capability marks every adapter (`vue`, `svelte`, `solid`, `web`) `true` or gives a
+waiver reason. For `true`, a test in that adapter's `test/` directory must carry
+the tag `capability(<component>.<capability>)` in its title. When you add a prop
+or part to a React wrapper, classify it in the manifest and add the tagged test
+to each adapter. `--only tree,select` checks some components alone.
 
 The end-to-end suite runs separately: `pnpm test:e2e` builds the apps and runs
 Playwright against them, and `pnpm run ci` runs `verify` then `test:e2e`. See

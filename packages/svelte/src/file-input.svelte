@@ -36,6 +36,7 @@
   // `files` sync, the form reset and the picker's click. The adapter composes.
   // A change the host cancels through `details.cancel()` is not written back.
   import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
+  import type { PrimitiveFileInputApi } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   let {
@@ -61,6 +62,11 @@
       },
     };
   }, _uid);
+
+  /** The primitive's api: open the picker, add, remove, clear and reset the list, and the drag steps. */
+  export function api(): PrimitiveFileInputApi {
+    return handle.api as unknown as PrimitiveFileInputApi;
+  }
 
   const root = $derived(handle.part("root"));
   const state = $derived(handle.state as { files?: readonly File[] });

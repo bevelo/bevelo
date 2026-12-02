@@ -13,6 +13,8 @@
         indicator?: readonly Child[] | undefined;
         /** Renders a row's content inside its label-text part; the item's label when left out. */
         item?: Snippet<[PrimitiveRadioItem]> | undefined;
+        /** The id of a form elsewhere in the page that the hidden radios join. */
+        form?: string | undefined;
       },
       HTMLDivElement
     > {}
@@ -24,13 +26,14 @@
   // per-item carriers. Focus follows clicks and keys through the DOM probe —
   // the machine moves the tab stop, the probe puts the focus ring on it.
   import { radioPrimitive } from "@bevelo/core";
+  import type { PrimitiveRadioApi } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
   const NO_ITEMS: readonly PrimitiveRadioItem[] = [];
 
-  let { value = $bindable(), indicator, item, ...rest }: RadioProps = $props();
+  let { value = $bindable(), indicator, item, form, ...rest }: RadioProps = $props();
 
   const split = $derived(splitOptions(radioPrimitive, rest));
   const _uid = $props.id();
@@ -50,6 +53,15 @@
 
   const root = $derived(handle.part("root"));
   const rows = $derived(split.options.items ?? NO_ITEMS);
+
+  /** The primitive's api plus `setValue(value | null)`, which chooses a value the way a click does. */
+  export function api(): PrimitiveRadioApi & { setValue(next: string | null): void } {
+    const kernel = handle.api as PrimitiveRadioApi;
+    return {
+      ...kernel,
+      setValue: (next: string | null) => kernel.select(next ?? ""),
+    };
+  }
 </script>
 
 {#if root}
@@ -64,7 +76,7 @@
       {@const descriptionPart = handle.part("description", address)}
       {@const input = handle.part("input", address)}
       {#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{#if control}<svelte:element this={control.tag} {...partProps(control)}>{#if mark}<svelte:element this={mark.tag} {...partProps(mark)}>{#if indicatorContent}{#each indicatorContent as child}<Describe node={child} />{/each}{/if}</svelte:element>{/if}</svelte:element>{/if}{#if iconPart && row.icon !== undefined && row.icon.length > 0}<svelte:element this={iconPart.tag} {...partProps(iconPart)}>{#each row.icon as child}<Describe node={child} />{/each}</svelte:element>{/if}{#if text}<svelte:element this={text.tag} {...partProps(text)}>{#if item}{@render item(row)}{:else}{row.label}{/if}</svelte:element>{/if}{#if descriptionPart && (row.description ?? "") !== ""}<svelte:element this={descriptionPart.tag} {...partProps(descriptionPart)}>{row.description}</svelte:element>{/if}</svelte:element>{/if}
-      <HiddenInput part={input} {handle} {address} />
+      <HiddenInput part={input} {handle} {address} extra={form === undefined ? undefined : { form }} />
     {/each}
   </svelte:element>
 {/if}

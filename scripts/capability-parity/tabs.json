@@ -1,0 +1,21 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "parts": {
+      "react": ["TabsList", "TabsTab", "TabsPanel", "TabsIndicator"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "TabsTabIcon": "markup only: a span with data-slot=tabs-tab-icon, aria-hidden and an optional data-mirror, carrying no primitive state; the other adapters' tab content takes the same span, and items[].icon renders the primitive's own icon part"
+  }
+}

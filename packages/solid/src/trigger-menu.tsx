@@ -21,10 +21,15 @@ import type {
   PrimitiveTriggerMenuRequest,
 } from "@bevelo/core/primitives/trigger-menu";
 import type { PrimitiveMenuItem, PrimitiveMenuOpenReason } from "@bevelo/core/primitives/menu";
+import type { TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { Menu } from "./menu";
 import type { MenuHandle } from "./menu";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+import { TriggerMenuEditor } from "./trigger-menu-inline";
+import type { TriggerMenuApi, TriggerMenuSelectDetails } from "./trigger-menu-inline";
 
 /** Host props with a lazy `children` getter, so reading attributes never builds them. */
 function lazyHost(
@@ -77,7 +82,16 @@ export type TriggerMenuProps = {
   items?: readonly PrimitiveMenuItem[] | undefined;
   placement?: Placement | undefined;
   label?: string | undefined;
-  onSelect?: ((id: string) => void) | undefined;
+  /** Reports a chosen item; in editor mode the details carry the trigger and an `insert`. */
+  onSelect?: ((id: string, details: TriggerMenuSelectDetails) => unknown) | undefined;
+  /** Editor mode: reports the query each time the active trigger's text changes. */
+  onQueryChange?: ((query: string, details: { readonly trigger?: string | undefined }) => void) | undefined;
+  /** Editor mode: the text editor the menu reads; `<TriggerMenuInput>` when absent. */
+  editor?: TextEditorAdapter | undefined;
+  /** Editor mode: the trigger characters the menu opens on. */
+  triggers?: readonly TriggerDefinition[] | undefined;
+  /** Receives `open`, `close`, `toggle`, `isOpen`, `focus` and `insert` while mounted. */
+  controller?: Controller<TriggerMenuApi> | undefined;
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
@@ -116,9 +130,20 @@ const OPTION_KEYS = [
   "style",
   "ref",
   "children",
+  "onQueryChange",
+  "editor",
+  "triggers",
+  "controller",
 ] as const;
 
 export function TriggerMenu(props: TriggerMenuProps): JSX.Element {
+  // With children the menu is the editor mode. `"children" in props` asks
+  // without creating them outside the editor's context.
+  if ("children" in props) return <TriggerMenuEditor {...props} />;
+  return <TriggerMenuButton {...props} />;
+}
+
+function TriggerMenuButton(props: TriggerMenuProps): JSX.Element {
   const [local, element] = splitProps(props, OPTION_KEYS);
 
   let buttonElement: HTMLButtonElement | null = null;
@@ -165,7 +190,11 @@ export function TriggerMenu(props: TriggerMenuProps): JSX.Element {
     // A command chosen from the trigger returns focus there when the panel
     // closes.
     api.markReturnFocus();
-    local.onSelect?.(selected);
+    // A one-argument handler gets the id alone; React reads the arity the same way.
+    const report = local.onSelect;
+    if (report === undefined) return;
+    if (report.length > 1) report(selected, { arguments: {}, insert: () => {} });
+    else (report as (id: string) => unknown)(selected);
   };
 
   const triggerApi: TriggerMenuInstance = {
@@ -195,6 +224,7 @@ export function TriggerMenu(props: TriggerMenuProps): JSX.Element {
       buttonElement?.focus();
     },
   };
+  useControllerAttach(local.controller, { ...triggerApi, insert: () => {} });
 
   createEffect(() => {
     const host = local.ref;
@@ -260,3 +290,31 @@ export function TriggerMenu(props: TriggerMenuProps): JSX.Element {
       ),
   );
 }
+
+/** A controller for a `TriggerMenu`: its open state, focus and insert, while mounted. */
+export function createTriggerMenuController(): Controller<TriggerMenuApi> {
+  return createController<TriggerMenuApi>();
+}
+
+export {
+  TriggerMenuContent,
+  TriggerMenuEmpty,
+  TriggerMenuGroup,
+  TriggerMenuGroupLabel,
+  TriggerMenuHint,
+  TriggerMenuInput,
+  TriggerMenuItem,
+  TriggerMenuItemIcon,
+  TriggerMenuList,
+  TriggerMenuSeparator,
+  TriggerMenuStatus,
+} from "./trigger-menu-inline";
+export type { TriggerMenuApi, TriggerMenuListState, TriggerMenuSelectDetails } from "./trigger-menu-inline";
+export { textFieldAdapter } from "@bevelo/core";
+export type {
+  TextEditorAdapter,
+  TriggerDefinition,
+  TriggerItemsSource,
+  TriggerMenuArgument,
+  TriggerMenuDataItem,
+} from "@bevelo/core";

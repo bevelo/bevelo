@@ -21,7 +21,51 @@ The component is a labelled field that opens a picker popup — the value lives 
 ## Composition
 
 The parts are the picker. Place them yourself when the colour should always be
-visible - a settings panel, a theme editor - instead of behind a trigger:
+visible (a settings panel, a theme editor) instead of behind a trigger. Set the
+`parts` attribute and write the layout as light-DOM children: an element with
+`data-color-picker-part` becomes that part, keeping its own attributes and
+children, and every other element is kept as written.
+
+| `data-color-picker-part` | Part | Address |
+| --- | --- | --- |
+| `area`, `area-thumb`, `area-canvas` | the saturation/brightness surface, its mark, its canvas | |
+| `slider`, `slider-thumb` | the hue track and its mark | `data-channel="alpha"` makes the alpha ramp |
+| `alpha-thumb` | the mark on the alpha ramp | |
+| `input` | the text field | |
+| `channel-input` | one rgb channel, 0 to 255 | `data-channel`: `red`, `green` or `blue` |
+| `swatch`, `eye-dropper` | the colour itself, the screen eyedropper | |
+| `swatches`, `swatch-item` | the preset list and one preset | `data-value`: one of the picker's `presets` |
+
+The children are read once, when the element connects, as a template: the
+rendered elements are new ones, so keep listeners on the picker (its
+`bevelo-change`) rather than on the children. Set `presets` before connecting.
+
+```html
+<bevelo-color-picker parts label="Brand colour" default-value="#0ea5e9">
+  <div data-color-picker-part="area"><span data-color-picker-part="area-thumb"></span></div>
+  <div data-color-picker-part="slider"><span data-color-picker-part="slider-thumb"></span></div>
+  <div data-color-picker-part="slider" data-channel="alpha"><span data-color-picker-part="alpha-thumb"></span></div>
+  <input data-color-picker-part="input" aria-label="Color">
+  <div data-color-picker-part="swatches" aria-label="Presets">
+    <button data-color-picker-part="swatch-item" data-value="#ef4444"></button>
+  </div>
+</bevelo-color-picker>
+```
+
+<ComponentExample name="color-picker/composed"
+  caption={"The parts are the picker: area, hue and alpha tracks, an eyedropper, the swatch and the presets."} />
+
+## Imperative API
+
+The element's `api` property carries the primitive's methods (`open`, `close`,
+`toggle`, `isOpen`, `value`, `commit`, `setChannel`) plus `setValue(text)`,
+which commits any colour `parseColor` reads and ignores one it cannot, and
+`focus()`, which focuses the trigger, or the first focusable part when composed.
+
+```ts
+const picker = document.querySelector("bevelo-color-picker");
+picker.api.setValue("#7c3aed");
+```
 
 ## Keyboard
 

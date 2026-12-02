@@ -18,6 +18,35 @@ Waterfall is a masonry layout — items flow into the shortest column, like a Pi
 
 Each item lands in the column with the least height, so tall and short items interleave without leaving gaps — the masonry effect. `onVisibleChange` reports which item ids are in the viewport so the host can lazy-load images; `columns`/`gap` tune the grid.
 
+## Traces
+
+`<bevelo-waterfall-trace>` renders a trace: spans with a `value`, a `start` and a `duration` (nested spans go in `children`), on one time axis. Set its `items` property, and write the rows as light-DOM children marked with `data-slot`: `waterfall-header-row`, `waterfall-column-header`, `waterfall-row` (with `data-value`), `waterfall-row-header`, `waterfall-cell`, `waterfall-bar`, `waterfall-indicator`, `waterfall-axis`, and `waterfall-tick` and `waterfall-mark` (with `data-time`). The element is the treegrid: it gives each part its role, its ARIA state and its place on the axis. The `range` property sets the visible time window; without it the axis runs from 0 to the latest end.
+
+A row press selects its span: the `value` property (and attribute) changes and `bevelo-change` reports the value. An indicator press toggles the span without selecting the row: the `expanded` property changes and `bevelo-expanded-change` reports the next list. Re-render the rows from that list; `waterfallTraceRows(items, expanded)` from `@bevelo/core` flattens the rows it shows. A `<template>` inside `waterfall-axis` is stamped once per tick (`data-max-ticks` sets how many), each stamp with its `data-time` and label.
+
+```html
+<bevelo-waterfall-trace label="Checkout trace">
+  <div data-slot="waterfall-header-row">
+    <div data-slot="waterfall-column-header">Span</div>
+    <div data-slot="waterfall-column-header" aria-label="Timeline">
+      <div data-slot="waterfall-axis"><template><span data-slot="waterfall-tick"></span></template></div>
+    </div>
+  </div>
+  <div data-slot="waterfall-row" data-value="checkout">
+    <div data-slot="waterfall-row-header"><button data-slot="waterfall-indicator">›</button>POST /checkout</div>
+    <div data-slot="waterfall-bar"></div>
+  </div>
+</bevelo-waterfall-trace>
+```
+
+The element's `api` getter has `expandAll()` and `collapseAll()`, which open every branch or none and report through `bevelo-expanded-change`. `<bevelo-waterfall>`'s `api` keeps the placement methods (`placements`, `visibleIds`, `sync`).
+
+<ComponentExample name="waterfall/trace"
+  caption={"Expand All and Collapse All go through the element's api; a row press selects the span."} />
+
+<ComponentExample name="waterfall/zoom"
+  caption={"The range property zooms the time axis; the axis template is stamped once per tick."} />
+
 ## Keyboard
 
 <ComponentTable component="waterfall" />

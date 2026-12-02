@@ -27,6 +27,10 @@
       "svelte": "./src/aspect-ratio.svelte",
       "default": "./src/aspect-ratio.svelte"
     },
+    "./async-options": {
+      "svelte": "./src/async-options.svelte.ts",
+      "default": "./src/async-options.svelte.ts"
+    },
     "./autocomplete": {
       "svelte": "./src/autocomplete.svelte",
       "default": "./src/autocomplete.svelte"
@@ -90,6 +94,10 @@
     "./date-input": {
       "svelte": "./src/date-input.svelte",
       "default": "./src/date-input.svelte"
+    },
+    "./date-input-segment": {
+      "svelte": "./src/date-input-segment.svelte",
+      "default": "./src/date-input-segment.svelte"
     },
     "./date-picker": {
       "svelte": "./src/date-picker.svelte",
@@ -431,6 +439,11 @@
         "types": "./dist/aspect-ratio.svelte.d.ts",
         "svelte": "./dist/aspect-ratio.svelte"
       },
+      "./async-options": {
+        "types": "./dist/async-options.svelte.d.ts",
+        "svelte": "./dist/async-options.svelte.js",
+        "default": "./dist/async-options.svelte.js"
+      },
       "./autocomplete": {
         "types": "./dist/autocomplete.svelte.d.ts",
         "svelte": "./dist/autocomplete.svelte"
@@ -494,6 +507,10 @@
       "./date-input": {
         "types": "./dist/date-input.svelte.d.ts",
         "svelte": "./dist/date-input.svelte"
+      },
+      "./date-input-segment": {
+        "types": "./dist/date-input-segment.svelte.d.ts",
+        "svelte": "./dist/date-input-segment.svelte"
       },
       "./date-picker": {
         "types": "./dist/date-picker.svelte.d.ts",

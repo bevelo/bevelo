@@ -1,0 +1,22 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": ["controller", "TooltipTrigger", "TooltipContent"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "content": {
+      "react": ["content"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "TooltipArrow": "registers the arrow element for the core `arrow` probe; every adapter accepts that schema option directly",
+    "TooltipShortcut": "renders a shortcut hint span inside the bubble and binds no key; the bubble's content renders the same markup"
+  }
+}

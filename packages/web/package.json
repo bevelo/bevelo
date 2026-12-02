@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./agent": "./src/agent.ts",
+    "./async-options": "./src/async-options.ts",
     "./elements": "./src/elements.ts",
     "./virtual-list-strict": "./src/virtual-list-strict.ts",
     "./sortable-board-strict": "./src/sortable-board-strict.ts",
@@ -41,6 +42,8 @@
     "./elements/icon-button": "./src/elements/icon-button.ts",
     "./elements/image": "./src/elements/image.ts",
     "./elements/image-cropper": "./src/elements/image-cropper.ts",
+    "./elements/inline-command": "./src/elements/inline-command.ts",
+    "./elements/inline-trigger-menu": "./src/elements/inline-trigger-menu.ts",
     "./elements/input": "./src/elements/input.ts",
     "./elements/input-group": "./src/elements/input-group.ts",
     "./elements/item": "./src/elements/item.ts",
@@ -144,6 +147,10 @@
       "./agent": {
         "types": "./dist/agent.d.ts",
         "import": "./dist/agent.js"
+      },
+      "./async-options": {
+        "types": "./dist/async-options.d.ts",
+        "import": "./dist/async-options.js"
       },
       "./elements": {
         "types": "./dist/elements.d.ts",
@@ -288,6 +295,14 @@
       "./elements/image-cropper": {
         "types": "./dist/elements/image-cropper.d.ts",
         "import": "./dist/elements/image-cropper.js"
+      },
+      "./elements/inline-command": {
+        "types": "./dist/elements/inline-command.d.ts",
+        "import": "./dist/elements/inline-command.js"
+      },
+      "./elements/inline-trigger-menu": {
+        "types": "./dist/elements/inline-trigger-menu.d.ts",
+        "import": "./dist/elements/inline-trigger-menu.js"
       },
       "./elements/input": {
         "types": "./dist/elements/input.d.ts",

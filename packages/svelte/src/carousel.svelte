@@ -1,7 +1,13 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { Child, PrimitiveCarouselOptions, Schedule } from "@bevelo/core";
+  import type {
+    CarouselControllerMethods,
+    Child,
+    PrimitiveCarouselApi,
+    PrimitiveCarouselOptions,
+    Schedule,
+  } from "@bevelo/core";
   import type { Scheduler } from "@bevelo/motion";
   import type { PrimitiveProps } from "./props.js";
 
@@ -30,9 +36,20 @@
         scheduler?: Scheduler | undefined;
         /** Timer for the autoplay interval. */
         schedule?: Schedule | undefined;
+        /** Controlled autoplay: false holds the manual pause, true releases it. */
+        playing?: boolean | undefined;
+        /** Whether autoplay starts running; false starts it paused. */
+        defaultPlaying?: boolean | undefined;
+        /** Autoplay started or stopped, with the pause reason that changed. */
+        onPlayingChange?: ((playing: boolean, details: { readonly reason: string }) => void) | undefined;
+        /** A slide animation came to rest on this page, counted from 1. */
+        onPageChangeComplete?: ((page: number) => void) | undefined;
       },
       HTMLDivElement
     > {}
+
+  /** The primitive's api plus pages counted from 1 and play/pause, returned by `api()`. */
+  export type CarouselApi = PrimitiveCarouselApi & CarouselControllerMethods;
 </script>
 
 <script lang="ts">
@@ -40,13 +57,21 @@
   // the slide machine, the swipe math and the autoplay clock; the motion kit
   // owns the slide animation; Svelte owns the slides. Dragging reports the
   // machine's percent directly; a snap animates to it.
-  import { carouselPrimitive, scheduleWithTimeout } from "@bevelo/core";
+  import {
+    carouselAutoplayMs,
+    carouselControllerMethods,
+    carouselPlayingReason,
+    carouselPrimitive,
+    scheduleWithTimeout,
+  } from "@bevelo/core";
   import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
   import { onDestroy } from "svelte";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const SLIDE_MS = 300;
+  /** No pause reasons, shared so a missing list is not a fresh array per read. */
+  const NO_REASONS: readonly string[] = [];
 
   function prefersReducedMotionNow(): boolean {
     if (typeof globalThis.matchMedia !== "function") return false;
@@ -65,8 +90,14 @@
     pauseLabel = "Pause",
     scheduler,
     schedule,
+    playing,
+    defaultPlaying,
+    onPlayingChange,
+    onPageChangeComplete,
     ...rest
   }: CarouselProps = $props();
+
+  const autoplayMs = $derived(carouselAutoplayMs(rest.autoplayMs, playing, defaultPlaying));
 
   const split = $derived(splitOptions(carouselPrimitive, rest));
   const _uid = $props.id();
@@ -76,6 +107,7 @@
       ...split.options,
       childCount: split.options.childCount ?? children?.length,
       reducedMotion: split.options.reducedMotion ?? prefersReducedMotionNow(),
+      autoplayMs,
       index,
       onChange: (next) => {
         index = next;
@@ -84,7 +116,21 @@
     };
   }, _uid);
 
-  const api = handle.api;
+  const machine = handle.api;
+
+  /** The primitive's api, plus `setPage` (from 1), `play` and `pause`. */
+  export function api(): CarouselApi {
+    return Object.create(machine, Object.getOwnPropertyDescriptors(carouselControllerMethods(machine))) as CarouselApi;
+  }
+
+  // `playing` holds or releases the manual pause; `defaultPlaying: false`
+  // starts with it held.
+  if (playing === false || (playing === undefined && defaultPlaying === false)) {
+    machine.setReason("manual", true);
+  }
+  $effect(() => {
+    if (playing !== undefined) machine.setReason("manual", !playing);
+  });
 
   const fallbackScheduler = createScheduler();
   const activeScheduler = (): Scheduler => scheduler ?? fallbackScheduler;
@@ -98,6 +144,19 @@
     dragging: boolean;
   }
   const machineState = $derived(handle.state as unknown as CarouselState);
+
+  const snapshot = () => ({
+    playing: (handle.state as unknown as CarouselState).playing,
+    reasons: (handle.instance.get() as { reasons?: readonly string[] }).reasons ?? NO_REASONS,
+  });
+  let seen = snapshot();
+  $effect(() => {
+    handle.revision;
+    const now = snapshot();
+    const reason = carouselPlayingReason(seen, now);
+    seen = now;
+    if (reason !== undefined) onPlayingChange?.(now.playing, { reason });
+  });
 
   let percent = 0;
   let stopAnimation: (() => void) | null = null;
@@ -127,11 +186,12 @@
       },
       onUpdate: (value: number) => {
         percent = value;
-        api.setPercent(value);
+        machine.setPercent(value);
       },
       onComplete: () => {
         percent = target;
-        api.setPercent(target);
+        machine.setPercent(target);
+        onPageChangeComplete?.(target / 100 + 1);
       },
     });
     stopAnimation = () => animation.stop();
@@ -151,7 +211,7 @@
     if (!now.playing || now.count <= 1) {
       return;
     }
-    const timer = (schedule ?? scheduleWithTimeout)(() => api.tick(), split.options.autoplayMs ?? 0);
+    const timer = (schedule ?? scheduleWithTimeout)(() => machine.tick(), autoplayMs);
     return () => timer.cancel();
   });
 

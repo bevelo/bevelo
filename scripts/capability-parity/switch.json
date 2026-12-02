@@ -1,0 +1,22 @@
+{
+  "capabilities": {
+    "required": {
+      "react": ["required"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": ["controller"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "id": "an ordinary attribute: Vue attrs, Svelte and Solid rest props reach the control, and the Web host element carries its own id",
+    "SwitchThumb": "places content in the thumb; Vue's default slot, Svelte's children snippet, Solid's children and the Web element's child nodes fill the same part"
+  }
+}

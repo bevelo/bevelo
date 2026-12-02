@@ -7,6 +7,7 @@
 
 import { inputPrimitive } from "@bevelo/core/primitives/input";
 import { defineStrictElement } from "../strict/element";
+import { fieldApi } from "../strict/field-api";
 import { formField } from "../strict/form-value";
 
 export const UiInputElement = defineStrictElement(inputPrimitive, {
@@ -30,6 +31,7 @@ export const UiInputElement = defineStrictElement(inputPrimitive, {
     describedBy: "text",
     clearable: "boolean",
   },
+  extendApi: fieldApi,
   events: {
     onChange: "bevelo-change",
     onEnter: "bevelo-enter",

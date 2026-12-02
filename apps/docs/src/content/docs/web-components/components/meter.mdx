@@ -29,6 +29,19 @@ root.append(meter);
 <ComponentExample name="meter/basic"
   caption={"One value in the default 0 to 100 range. With no thresholds every value is optimal, and aria-valuenow carries the number."} />
 
+## Formatting the value
+
+`format` (Intl number options, or a function), `locale` and `getValueLabel(value, { min, max, formatted, percent })` are properties, because a function cannot travel as an attribute. The text they produce is the root's `aria-valuetext`. `value-text` still wins over all three, and `locale` alone changes nothing: the default text is the rounded percentage.
+
+```ts
+const bar = document.querySelector("bevelo-meter")!;
+bar.format = { style: "unit", unit: "gigabyte" };
+bar.getValueLabel = (value, details) => `${value} of ${details.max} files`;
+```
+
+<ComponentExample name="meter/format"
+  caption={"Units, a percentage, a host formatter and a locale shape the text each meter reads out."} />
+
 ## Keyboard
 
 <ComponentTable component="meter" />

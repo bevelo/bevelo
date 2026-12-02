@@ -11,7 +11,7 @@ export { Icon } from "./icon";
 export type { IconProps } from "./icon";
 
 export { Accordion } from "./accordion";
-export type { AccordionProps } from "./accordion";
+export type { AccordionApi, AccordionProps } from "./accordion";
 export { Alert } from "./alert";
 export type { AlertProps } from "./alert";
 export { AlertDialog } from "./alert-dialog";
@@ -20,6 +20,9 @@ export { AspectRatio } from "./aspect-ratio";
 export type { AspectRatioProps } from "./aspect-ratio";
 export { Autocomplete } from "./autocomplete";
 export type { AutocompleteProps } from "./autocomplete";
+export type { AutocompleteApi, AutocompleteItem, AutocompleteOptionSlotProps, AutocompleteStatusSlotProps, MatchSegment } from "./autocomplete";
+export { useAsyncOptions } from "./async-options";
+export type { AsyncOptionsContext, AsyncOptionsLoad, AsyncOptionsOptions, AsyncOptionsResult, AsyncOptionsStatus } from "./async-options";
 export { Avatar } from "./avatar";
 export type { AvatarProps } from "./avatar";
 export { Breadcrumb } from "./breadcrumb";
@@ -34,35 +37,125 @@ export { Skeleton } from "./skeleton";
 export type { SkeletonProps } from "./skeleton";
 export { Spinner } from "./spinner";
 export type { SpinnerProps } from "./spinner";
-export { Calendar } from "./calendar";
-export type { CalendarProps } from "./calendar";
+export { Calendar, createCalendarController } from "./calendar";
+export type { CalendarController, CalendarControllerApi, CalendarProps } from "./calendar";
+export {
+  CalendarDay,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarMonthSelect,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarWeeks,
+  CalendarYearSelect,
+} from "./calendar-compound";
 export { Card } from "./card";
 export type { CardProps } from "./card";
 export { Carousel } from "./carousel";
-export type { CarouselProps } from "./carousel";
+export type { CarouselApi, CarouselProps } from "./carousel";
 export { CheckboxGroup } from "./checkbox-group";
 export type { CheckboxGroupProps } from "./checkbox-group";
 export { Checkbox } from "./checkbox";
 export type { CheckboxProps } from "./checkbox";
 export { Collapsible } from "./collapsible";
-export type { CollapsibleProps } from "./collapsible";
-export { ColorPicker } from "./color-picker";
-export type { ColorPickerProps } from "./color-picker";
-export { Combobox } from "./combobox";
-export type { ComboboxProps } from "./combobox";
+export type { CollapsibleApi, CollapsibleProps } from "./collapsible";
+export {
+  ColorPicker,
+  ColorPickerAlphaThumb,
+  ColorPickerArea,
+  ColorPickerAreaCanvas,
+  ColorPickerAreaThumb,
+  ColorPickerChannelInput,
+  ColorPickerEyeDropper,
+  ColorPickerInput,
+  ColorPickerSlider,
+  ColorPickerSliderThumb,
+  ColorPickerSwatch,
+  ColorPickerSwatchItem,
+  ColorPickerSwatches,
+} from "./color-picker";
+export type { ColorPickerApi, ColorPickerProps } from "./color-picker";
+export {
+  Combobox,
+  ComboboxChip,
+  ComboboxChipRemove,
+  ComboboxChips,
+  ComboboxChipsOverflow,
+  ComboboxClear,
+  ComboboxContent,
+  ComboboxCreate,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxGroupLabel,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIcon,
+  ComboboxItemIndicator,
+  ComboboxItemText,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxSelectAll,
+  ComboboxSeparator,
+  ComboboxStatus,
+  ComboboxTrigger,
+  ComboboxValue,
+  ComboboxValueIcon,
+} from "./combobox";
+export type {
+  ComboboxProps,
+  ComboboxCompoundHandle,
+  ComboboxCreateState,
+  ComboboxListData,
+  ComboboxListItem,
+  ComboboxListState,
+  ComboboxStatusState,
+  ComboboxValueState,
+} from "./combobox";
 export { Command } from "./command";
 export type { CommandProps } from "./command";
+export {
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandItemIcon,
+  CommandItemText,
+  CommandList,
+  CommandPage,
+  CommandSeparator,
+  CommandShortcut,
+  CommandStatus,
+} from "./command";
+export type {
+  CommandApi,
+  CommandData,
+  CommandDataItem,
+  CommandFilterMode,
+  CommandItemState,
+  CommandListState,
+} from "./command";
 export { ContextMenu } from "./context-menu";
 export type { ContextMenuProps } from "./context-menu";
-export { DateInput } from "./date-input";
-export type { DateInputProps } from "./date-input";
-export { DatePicker } from "./date-picker";
-export type { DatePickerProps } from "./date-picker";
-export { Dialog } from "./dialog";
+export { Dialog, createDialogController } from "./dialog";
+export { DateInput, DateInputSegment, createDateInputController } from "./date-input";
+export type { DateInputApi, DateInputController, DateInputProps } from "./date-input";
+export { DatePicker, createDatePickerController } from "./date-picker";
+export type { DatePickerApi, DatePickerController, DatePickerProps } from "./date-picker";
+export {
+  DatePickerClear,
+  DatePickerContent,
+  DatePickerHint,
+  DatePickerInput,
+  DatePickerPreset,
+  DatePickerTrigger,
+} from "./date-picker-compound";
 export type { DialogProps } from "./dialog";
 export { Direction } from "./direction";
 export type { DirectionProps } from "./direction";
-export { Drawer } from "./drawer";
+export { Drawer, createDrawerController } from "./drawer";
 export type { DrawerProps } from "./drawer";
 export { EmptyState } from "./empty-state";
 export type { EmptyStateProps } from "./empty-state";
@@ -72,8 +165,8 @@ export { Field } from "./field";
 export type { FieldProps } from "./field";
 export { FileInput } from "./file-input";
 export type { FileInputProps } from "./file-input";
-export { HoverCard } from "./hover-card";
-export type { HoverCardProps } from "./hover-card";
+export { HoverCard, createHoverCardController } from "./hover-card";
+export type { HoverCardProps, HoverCardController } from "./hover-card";
 export { IconButton } from "./icon-button";
 export type { IconButtonProps } from "./icon-button";
 export { Image } from "./image";
@@ -98,13 +191,13 @@ export { Menu } from "./menu";
 export type { MenuProps } from "./menu";
 export { Menubar } from "./menubar";
 export type { MenubarProps } from "./menubar";
-export { Meter } from "./meter";
-export type { MeterProps } from "./meter";
+export { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from "./meter";
+export type { MeterPartState, MeterProps } from "./meter";
 export { NativeSelect } from "./native-select";
 export type { NativeSelectProps } from "./native-select";
 export { NavigationMenu } from "./navigation-menu";
-export type { NavigationMenuProps } from "./navigation-menu";
-export { NumberInput } from "./number-input";
+export type { NavigationMenuItemState, NavigationMenuProps } from "./navigation-menu";
+export { NumberInput, NumberInputScrubArea } from "./number-input";
 export type { NumberInputProps } from "./number-input";
 export { OtpInput } from "./otp-input";
 export type { OtpInputProps } from "./otp-input";
@@ -113,10 +206,10 @@ export type { PaginationProps } from "./pagination";
 export { PasswordInput } from "./password-input";
 export type { PasswordInputProps } from "./password-input";
 export { Preferences, usePreference } from "./preferences";
-export { Popover } from "./popover";
+export { Popover, createPopoverController } from "./popover";
 export type { PopoverProps } from "./popover";
-export { Progress } from "./progress";
-export type { ProgressProps } from "./progress";
+export { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "./progress";
+export type { ProgressPartState, ProgressProps } from "./progress";
 export { Radio } from "./radio";
 export type { RadioProps } from "./radio";
 export { Rating } from "./rating";
@@ -124,11 +217,12 @@ export type { RatingProps } from "./rating";
 export { Resizable } from "./resizable";
 export type { ResizableProps } from "./resizable";
 export { ScrollArea } from "./scroll-area";
-export type { ScrollAreaProps } from "./scroll-area";
-export { SegmentedControl } from "./segmented-control";
-export type { SegmentedControlProps } from "./segmented-control";
+export type { ScrollAreaApi, ScrollAreaProps } from "./scroll-area";
+export { SegmentedControl, SegmentedControlIndicator } from "./segmented-control";
+export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-control";
 export { Select } from "./select";
 export type { SelectProps } from "./select";
+export type { SelectApi, SelectEmptySlotProps, SelectValueSlotProps } from "./select";
 export { Separator } from "./separator";
 export type { SeparatorProps } from "./separator";
 export { Sheet, SheetDrawer } from "./sheet";
@@ -156,7 +250,7 @@ export type { TextareaProps } from "./textarea";
 export { TimeInput } from "./time-input";
 export type { TimeInputProps } from "./time-input";
 export { Timeline } from "./timeline";
-export type { TimelineProps } from "./timeline";
+export type { TimelineController, TimelineProps } from "./timeline";
 export {
   Toast,
   ToastRegion,
@@ -182,24 +276,70 @@ export { ToggleGroup } from "./toggle-group";
 export type { ToggleGroupProps } from "./toggle-group";
 export { Toggle } from "./toggle";
 export type { ToggleProps } from "./toggle";
-export { TokenInput } from "./token-input";
-export type { TokenInputProps } from "./token-input";
+export { fromText, toLabel, toText, TokenInput, TokenInputEditor, TokenInputToken, TokenInputTokenRemove } from "./token-input";
+export type {
+  TokenCodec,
+  TokenInputChangeDetails,
+  TokenInputProps,
+  TokenInputSegment,
+  TokenInputSegmentsApi,
+  TokenInputValue,
+} from "./token-input";
 export { Toolbar } from "./toolbar";
-export type { ToolbarProps } from "./toolbar";
-export { Tooltip } from "./tooltip";
+export type { ToolbarApi, ToolbarProps } from "./toolbar";
+export { Tooltip, createTooltipController } from "./tooltip";
+export { vOverlayTrigger, createOverlayController } from "./overlay-controller";
+export type { OverlayController, OverlaySlotProps, OverlayTriggerOptions } from "./overlay-controller";
 export type { TooltipProps } from "./tooltip";
 export { TreeGrid } from "./tree-grid";
 export type { TreeGridProps } from "./tree-grid";
 export { Tree } from "./tree";
-export type { TreeProps } from "./tree";
+export type { TreeActionDetails, TreeApi, TreeLoadChildren, TreeProps, TreeRowSlotProps } from "./tree";
 export { TriggerMenu } from "./trigger-menu";
 export type { TriggerMenuProps } from "./trigger-menu";
+export {
+  TriggerMenuContent,
+  TriggerMenuEmpty,
+  TriggerMenuGroup,
+  TriggerMenuGroupLabel,
+  TriggerMenuHint,
+  TriggerMenuInput,
+  TriggerMenuItem,
+  TriggerMenuItemIcon,
+  TriggerMenuList,
+  TriggerMenuSeparator,
+  TriggerMenuStatus,
+  textFieldAdapter,
+} from "./trigger-menu";
+export type {
+  TextEditorAdapter,
+  TriggerDefinition,
+  TriggerItemsSource,
+  TriggerMenuApi,
+  TriggerMenuArgument,
+  TriggerMenuDataItem,
+  TriggerMenuListState,
+  TriggerMenuSelectDetails,
+} from "./trigger-menu";
 export { VirtualList } from "./virtual-list";
-export type { VirtualListProps } from "./virtual-list";
+export type { VirtualListApi, VirtualListProps } from "./virtual-list";
 export { WaterfallChart } from "./waterfall-chart";
 export type { WaterfallChartProps } from "./waterfall-chart";
-export { Waterfall } from "./waterfall";
-export type { WaterfallProps } from "./waterfall";
+export {
+  Waterfall,
+  visibleWaterfallRows,
+  WaterfallAxis,
+  WaterfallBar,
+  WaterfallCell,
+  WaterfallColumnHeader,
+  WaterfallHeaderRow,
+  WaterfallIndicator,
+  WaterfallMark,
+  WaterfallRow,
+  WaterfallRowHeader,
+  WaterfallTick,
+} from "./waterfall";
+export type { WaterfallApi, WaterfallData, WaterfallDataItem, WaterfallProps, WaterfallTickData } from "./waterfall";
 
 // Composition surfaces: a root plus one component per part, generated from the
 // components own data-part attributes by scripts/generate-parts.mjs.
@@ -256,11 +396,18 @@ export { SeparatorRootPart, SeparatorSurfacePart } from "./separator-parts";
 export { SheetRootPart, SheetBodyPart, SheetHandlePart, SheetClosePart } from "./sheet-parts";
 export { SidebarRootPart, SidebarSurfacePart, SidebarNavPart } from "./sidebar-parts";
 export { SkeletonRootPart, SkeletonLinePart, SkeletonSurfacePart } from "./skeleton-parts";
-export { SortableRootPart, SortableInstructionsPart } from "./sortable-parts";
+export {
+  SortableRootPart,
+  SortableInstructionsPart,
+  SortableAnnouncerPart,
+  SortableItemPart,
+  SortableHandlePart,
+} from "./sortable-parts";
 export { SpinnerRootPart, SpinnerRingPart } from "./spinner-parts";
 export { StepsRootPart, StepsIndicatorPart, StepsLabelsPart, StepsLabelPart, StepsDescriptionPart, StepsStepPart } from "./steps-parts";
 export { SwitchRootPart, SwitchThumbPart } from "./switch-parts";
 export { TableRootPart, TableCaptionPart, TableHeadPart, TableBodyPart } from "./table-parts";
+export { TabsRootPart, TabsListPart, TabsTabPart, TabsIconPart, TabsPanelPart, TabsIndicatorPart } from "./tabs-parts";
 export { TextareaRootPart, TextareaTextareaWrapperPart } from "./textarea-parts";
 export { TimeInputRootPart, TimeInputInputSegmentPart, TimeInputInputPart } from "./time-input-parts";
 export { TimelineRootPart, TimelineSurfacePart, TimelineIconPart, TimelineConnectorPart, TimelineTitlePart, TimelineStatusPart, TimelineDescriptionPart, TimelineTimePart, TimelineItemPart } from "./timeline-parts";

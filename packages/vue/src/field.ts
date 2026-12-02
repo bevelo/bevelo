@@ -3,12 +3,19 @@
 // caption carries the required marker hidden from its accessible name; parts
 // render while composed or while their text is not empty.
 //
+// The default slot is scoped: it receives `control`, the attributes that wire
+// the host's own control to the field (its id, `aria-describedby`,
+// `aria-invalid`, `disabled`, `required`), so `<input v-bind="control">` is
+// what React's `FieldControl` renders. The `label`, `description` and `error`
+// slots replace those parts' content. `expose({ api })` hands a template ref
+// the field's ids api.
+//
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
 import type { VNodeChild } from "vue";
 import { fieldPrimitive } from "@bevelo/core";
-import type { Child } from "@bevelo/core";
+import type { Child, PrimitiveFieldApi } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { vueOptions } from "./options";
@@ -17,6 +24,8 @@ const schema = vueOptions(fieldPrimitive);
 
 interface FieldState {
   label: string;
+  disabled?: boolean;
+  invalid?: boolean;
   hint: string;
   error: string;
   required?: boolean;
@@ -56,8 +65,21 @@ export const Field = defineComponent({
     items: { type: Array, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, expose }) {
     const handle = usePrimitive(fieldPrimitive, schema.bind(props));
+    const api = handle.api as unknown as PrimitiveFieldApi;
+    expose({ api });
+
+    /** The attributes that wire the host's control to the field's ids and state. */
+    const controlAttrs = (state: FieldState): Record<string, unknown> => ({
+      id: api.controlId(),
+      "aria-describedby": api.describedBy() || undefined,
+      "aria-invalid": state.invalid === true ? "true" : undefined,
+      disabled: state.disabled === true ? true : undefined,
+      required: state.required === true ? true : undefined,
+      "data-slot": "field-control",
+      "data-part": "control",
+    });
 
     const renderChildren = (given: unknown): VNodeChild => {
       if (given === undefined) return undefined;
@@ -70,11 +92,12 @@ export const Field = defineComponent({
     return () => {
       void handle.revision.value;
       const state = handle.state as unknown as FieldState;
-      const label = renderPart(handle, "label", { key: "label" }, [labelContent(state)]);
+      const label = renderPart(handle, "label", { key: "label" },
+        [slots.label?.() ?? labelContent(state)]);
       const description = renderPart(handle, "description", { key: "description" },
-        state.hint === "" ? undefined : state.hint);
+        slots.description?.() ?? (state.hint === "" ? undefined : state.hint));
       const error = renderPart(handle, "error", { key: "error" },
-        state.error === "" ? undefined : state.error);
+        slots.error?.() ?? (state.error === "" ? undefined : state.error));
       const legend = renderPart(handle, "legend", { key: "legend" }, state.label);
       const group = renderPart(handle, "group", { key: "group" }, renderChildren(props.items));
       const set = renderPart(handle, "set", { key: "set" }, [
@@ -86,14 +109,19 @@ export const Field = defineComponent({
         ]),
       ]);
 
-      const slotContent = slots.default?.();
+      const slotContent = slots.default?.({
+        control: controlAttrs(state),
+        controlId: api.controlId(),
+        labelId: api.labelId(),
+        describedBy: api.describedBy(),
+      });
       const content = state.set === true
         ? set
         : h(Fragment, null, [
-            shown(state, state.label) ? label : null,
+            shown(state, state.label) || slots.label !== undefined ? label : null,
             slotContent,
-            shown(state, state.hint) ? description : null,
-            shown(state, state.error) ? error : null,
+            shown(state, state.hint) || slots.description !== undefined ? description : null,
+            shown(state, state.error) || slots.error !== undefined ? error : null,
           ]);
 
       const host: Record<string, unknown> = { ...attrs };

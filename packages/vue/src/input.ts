@@ -52,14 +52,16 @@ export const Input = defineComponent({
     // The Vue-idiomatic controller surface: the kernel's verbs plus the one
     // that needs the element the wrapper owns.
     expose({
-      value: () => kernel.value(),
-      setValue: (next: string) => kernel.setValue(next),
-      enter: () => kernel.enter(),
-      clear: () => {
-        kernel.clear();
-        control.value?.focus();
+      api: {
+        value: () => kernel.value(),
+        setValue: (next: string) => kernel.setValue(next),
+        enter: () => kernel.enter(),
+        clear: () => {
+          kernel.clear();
+          control.value?.focus();
+        },
+        focus: () => control.value?.focus(),
       },
-      focus: () => control.value?.focus(),
     });
 
     return () => {

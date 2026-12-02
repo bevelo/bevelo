@@ -4,14 +4,20 @@
 // into the menu, and `observeOpen` decides whether a close hands focus back to
 // the button.
 //
+// With slot content, `TriggerMenu` is the editor mode instead: a text field
+// opens it on a trigger character. See ./trigger-menu-inline.
+//
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment, ref } from "vue";
+import { defineComponent, h, Fragment, onBeforeUnmount, ref } from "vue";
+import type { PropType } from "vue";
 import { triggerMenuPrimitive } from "@bevelo/core";
-import type { PrimitiveMenuApi } from "@bevelo/core";
+import type { PrimitiveMenuApi, TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { Menu } from "./menu";
 import { vueOptions } from "./options";
+import { setupEditorTriggerMenu } from "./trigger-menu-inline";
+import type { TriggerMenuApi, TriggerMenuSelectDetails } from "./trigger-menu-inline";
 
 const schema = vueOptions(triggerMenuPrimitive, {
   modelValue: ["open", "onOpenChange"],
@@ -38,9 +44,28 @@ export const TriggerMenu = defineComponent({
     schedule: { type: Function, required: false },
     disabled: { type: Boolean, required: false, default: undefined },
     id: { type: String, required: false },
+    /** The text editor the editor mode reads; `<TriggerMenuInput>` when absent. */
+    editor: { type: Object as PropType<TextEditorAdapter>, required: false },
+    /** The trigger characters the editor mode opens on. */
+    triggers: { type: Array as PropType<readonly TriggerDefinition[]>, required: false },
+    /** Receives `api` while mounted. */
+    controller: { type: Object as PropType<{ api?: TriggerMenuApi }>, required: false },
   },
-  emits: schema.emits,
-  setup(props, { attrs, emit }) {
+  emits: {
+    ...schema.emits,
+    select: (_value: string, _details?: TriggerMenuSelectDetails) => true,
+    queryChange: (_query: string, _details: { readonly trigger?: string | undefined }) => true,
+  },
+  setup(props, { attrs, emit, slots, expose }) {
+    if (slots.default !== undefined) {
+      return setupEditorTriggerMenu(props, {
+        attrs,
+        slots,
+        expose,
+        emit: emit as (event: string, ...args: unknown[]) => void,
+      });
+    }
+
     const buttonElement = ref<HTMLButtonElement | null>(null);
     // The bridge into the nested menu's primitive api.
     const menuController: { api?: PrimitiveMenuApi } = {};
@@ -72,6 +97,23 @@ export const TriggerMenu = defineComponent({
       markReturnFocus(): void;
     };
 
+    const controllerApi: TriggerMenuApi = {
+      open: () => menuController.api?.open(),
+      close: () => menuController.api?.close(),
+      toggle: () => {
+        if (menuController.api?.isOpen() === true) menuController.api.close();
+        else menuController.api?.open();
+      },
+      isOpen: () => menuController.api?.isOpen() ?? false,
+      focus: () => buttonElement.value?.focus(),
+      insert: () => {},
+    };
+    if (props.controller !== undefined) props.controller.api = controllerApi;
+    onBeforeUnmount(() => {
+      if (props.controller !== undefined) delete props.controller.api;
+    });
+    expose({ api: controllerApi });
+
     return () => {
       void handle.revision.value;
       const panelLabel = props.label === "" ? props.triggerLabel : props.label;
@@ -88,7 +130,7 @@ export const TriggerMenu = defineComponent({
         schedule: props.schedule,
         onSelect: (selected: string) => {
           api.markReturnFocus();
-          emit("select", selected);
+          emit("select", selected, { arguments: {}, insert: () => {} });
         },
         onOpenChange: (next: boolean) => {
           const shouldFocus = api.observeOpen(next);
@@ -116,3 +158,26 @@ export const TriggerMenu = defineComponent({
 
 /** Props for `TriggerMenu`. */
 export type TriggerMenuProps = InstanceType<typeof TriggerMenu>["$props"];
+
+export {
+  TriggerMenuContent,
+  TriggerMenuEmpty,
+  TriggerMenuGroup,
+  TriggerMenuGroupLabel,
+  TriggerMenuHint,
+  TriggerMenuInput,
+  TriggerMenuItem,
+  TriggerMenuItemIcon,
+  TriggerMenuList,
+  TriggerMenuSeparator,
+  TriggerMenuStatus,
+} from "./trigger-menu-inline";
+export type { TriggerMenuApi, TriggerMenuListState, TriggerMenuSelectDetails } from "./trigger-menu-inline";
+export { textFieldAdapter } from "@bevelo/core";
+export type {
+  TextEditorAdapter,
+  TriggerDefinition,
+  TriggerItemsSource,
+  TriggerMenuArgument,
+  TriggerMenuDataItem,
+} from "@bevelo/core";

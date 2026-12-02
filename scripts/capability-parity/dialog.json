@@ -1,0 +1,18 @@
+{
+  "capabilities": {
+    "controller": {
+      "react": ["controller", "DialogTrigger", "DialogContent", "DialogClose"],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  },
+  "reactOnly": {
+    "DialogBackdrop": "registers className/style for the core backdrop; the other adapters render the same backdrop part and style it through its data-part/data-slot attributes",
+    "DialogTitle": "renders the panel's h2; the other adapters render the title part from `label` (Vue and Svelte also take a title slot)",
+    "DialogDescription": "renders the panel's description; the other adapters render the description part from `description` (Vue also takes a description slot)",
+    "DialogActions": "a plain div row inside the content; the other adapters' content slot/snippet/children renders the same markup",
+    "DialogShortcut": "renders the trigger's `shortcut` string in an aria-hidden span and binds no key; host markup in the trigger produces the same element"
+  }
+}

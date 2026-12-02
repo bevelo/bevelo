@@ -13,9 +13,19 @@
         item?: Snippet<[TimelineItem, number]> | undefined;
         /** The word shown for each status; the status name when left out. */
         statusLabels?: Partial<Record<TimelineStatus, string>> | undefined;
+        /** Marks the list as a feed (`role="feed"`) for a stream that grows. */
+        feed?: boolean | undefined;
+        /** Marks feed updates in progress (`aria-busy`); absent leaves it unset. */
+        busy?: boolean | undefined;
       },
       HTMLOListElement
     > {}
+
+  /** The imperative half of a `Timeline`. */
+  export interface TimelineController {
+    /** Focuses an event by position, or by its item `id` (or a composed row's `data-value`). */
+    focus(target: number | string): void;
+  }
 </script>
 
 <script lang="ts">
@@ -27,7 +37,26 @@
 
   const NO_ITEMS: readonly TimelineItem[] = [];
 
-  let { item, statusLabels, ...rest }: TimelineProps = $props();
+  let { item, statusLabels, feed = false, busy, ...rest }: TimelineProps = $props();
+  let rootElement: Element | undefined = $state();
+
+  /** Focuses one event row inside `root`, making it focusable from script first. */
+  function focusRow(root: Element | null | undefined, target: number | string): void {
+    if (root === null || root === undefined) return;
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-slot="timeline-item"]')];
+    const row =
+      typeof target === "number"
+        ? rows[target]
+        : rows.find((el) => el.dataset["id"] === target || el.dataset["value"] === target);
+    if (row === undefined) return;
+    row.setAttribute("tabindex", "-1");
+    row.focus();
+  }
+
+  /** Focuses an event by position or by its item `id`. */
+  export function api(): TimelineController {
+    return { focus: (target: number | string) => focusRow(rootElement, target) };
+  }
 
   const split = $derived(splitOptions(timelinePrimitive, rest));
   const _uid = $props.id();
@@ -43,7 +72,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} bind:this={rootElement} {...partProps(root, { ...(feed ? { role: "feed" } : {}), ...(busy === undefined ? {} : { "aria-busy": busy ? "true" : "false" }), ...split.attrs })}>
     {#each rows as entry, index (entry.id)}
       {@const address = { index }}
       {@const itemPart = handle.part("item", address)}

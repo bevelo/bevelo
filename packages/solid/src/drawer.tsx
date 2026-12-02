@@ -42,8 +42,8 @@ import type {
   PrimitiveDrawerDismissReason,
   PrimitiveDrawerSide,
 } from "@bevelo/core/primitives/drawer";
-import { createController, useControllerAttach } from "./controller";
-import type { Controller } from "./controller";
+import { createOverlayController, overlayContent, useOverlay } from "./overlay-controller";
+import type { OverlayChildren, OverlayController } from "./overlay-controller";
 import { descriptionNodes, hostProps } from "./headless-props";
 import { descriptionChannel } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
@@ -77,8 +77,8 @@ export type DrawerProps = {
   id?: string | undefined;
   /** Supporting text rendered inside the panel and wired to aria-describedby. */
   description?: string | undefined;
-  /** JSX content for the content slot, or the description channel. */
-  children?: JSX.Element | readonly Child[] | undefined;
+  /** JSX content for the content slot, the description channel, or a function of `{ payload, close }`. */
+  children?: OverlayChildren<readonly Child[]> | undefined;
   /** Reports every request, widened with the reason a swipe adds. */
   onOpenChange?: ((open: boolean, reason: PrimitiveDrawerDismissReason) => void) | undefined;
   /** The viewport edge the drawer is anchored to. */
@@ -101,8 +101,8 @@ export type DrawerProps = {
   render?: HeadlessPartRender<DrawerPartState> | undefined;
   /** The panel element. */
   ref?: HTMLElement | ((element: HTMLElement) => void) | undefined;
-  /** Receives the component's api (`open`, `close`, `dismiss`, ...) while mounted. */
-  controller?: Controller<PrimitiveDrawerApi> | undefined;
+  /** Opens the drawer from anywhere; `open()` resolves with the value it closed with. */
+  controller?: OverlayController<any, any> | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
@@ -171,6 +171,13 @@ function mergedStyle(
 }
 
 export function Drawer(props: DrawerProps): JSX.Element {
+  const overlay = useOverlay(props.controller, {
+    isOpen: () => api.isOpen(),
+    request: (open, reason) => {
+      if (open) api.open();
+      else api.closeWith(reason as PrimitiveDrawerDismissReason);
+    },
+  });
   const handle = usePrimitive(
     drawerPrimitive,
     () => ({
@@ -189,14 +196,17 @@ export function Drawer(props: DrawerProps): JSX.Element {
       closeLabel: props.closeLabel ?? "Close",
       ...(props.dismissThreshold === undefined ? {} : { dismissThreshold: props.dismissThreshold }),
       ...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion }),
-      ...(props.onOpenChange === undefined ? {} : { onOpenChange: props.onOpenChange }),
+      onOpenChange: (open: boolean, reason: PrimitiveDrawerDismissReason) => {
+        props.onOpenChange?.(open, reason);
+        overlay.connection.report(open, reason);
+      },
     }),
   );
 
-  const api = handle.api;
-  useControllerAttach(props.controller, api);
+  const api: PrimitiveDrawerApi = handle.api;
+  overlay.connection.attach();
 
-  const children = createMemo(() => props.children);
+  const children = createMemo(() => overlayContent(props.children, overlay.scope()));
   const descriptions = createMemo(() => descriptionChannel(children()));
 
   const backdropPart = usePart(
@@ -248,7 +258,5 @@ export function Drawer(props: DrawerProps): JSX.Element {
   );
 }
 
-/** A controller for a `Drawer`: its api, once the panel is mounted. */
-export function createDrawerController(): Controller<PrimitiveDrawerApi> {
-  return createController<PrimitiveDrawerApi>();
-}
+/** A controller for `Drawer`'s `controller` prop: `open({ payload })` resolves with the value it closed with. */
+export const createDrawerController = createOverlayController;

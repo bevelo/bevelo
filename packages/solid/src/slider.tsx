@@ -27,6 +27,8 @@ import type {
   PrimitiveSliderOptions,
   PrimitiveSliderState,
 } from "@bevelo/core/primitives/slider";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type {
   HeadlessHandle,
@@ -60,6 +62,10 @@ export type SliderProps = {
   labelledBy?: string;
   /** Form field name; when present a hidden input submits the value. */
   name?: string;
+  /** The id of a form elsewhere in the page that the hidden carrier joins. */
+  form?: string;
+  /** Receives the slider's api (`setValue`, `getValue`, `focus`, ...) while mounted. */
+  controller?: Controller<SliderApi>;
   /** Reports every settled value; the host owns what follows while controlled. */
   onChange?: ((value: number) => void) | undefined;
   /** Replace the root's element. It receives the part's props and state. */
@@ -111,9 +117,49 @@ const OPTION_KEYS = [
   "label",
   "labelledBy",
   "name",
+  "form",
+  "controller",
   "onChange",
   "render",
 ] as const;
+
+/** The imperative surface a controller carries: the primitive's api plus `getValue` and `focus`. */
+export type SliderApi = PrimitiveSliderApi & {
+  getValue(): number;
+  /** Focuses the control (`role="slider"`). */
+  focus(): void;
+};
+
+/** A controller for a `Slider`: its api, once the slider is mounted. */
+export function createSliderController(): Controller<SliderApi> {
+  return createController<SliderApi>();
+}
+
+/** The control element each composed slider's `SliderControl` rendered, for `focus`. */
+const controls = new WeakMap<object, HTMLElement>();
+
+/** Attaches the controller api for a handle whose control element `control` finds. */
+function attachSliderController(
+  controller: Controller<SliderApi> | undefined,
+  handle: SliderHandle,
+  control: () => HTMLElement | undefined,
+): void {
+  const kernel = handle.api;
+  useControllerAttach(controller, {
+    get value() {
+      return kernel.value;
+    },
+    get dragging() {
+      return kernel.dragging;
+    },
+    setValue: (next: number) => kernel.setValue(next),
+    beginDrag: () => kernel.beginDrag(),
+    endDrag: () => kernel.endDrag(),
+    pointerDown: (input) => kernel.pointerDown(input),
+    getValue: () => (handle.instance.get() as { value: number }).value,
+    focus: () => control()?.focus(),
+  } as SliderApi);
+}
 
 /** The primitive options for a props object, controlled names only when given. */
 function sliderOptions(props: SliderProps): Partial<PrimitiveSliderOptions> {
@@ -151,7 +197,9 @@ function SliderWhole(props: SliderProps): JSX.Element {
   const fill = usePart(handle, "fill");
   const track = usePart(handle, "track", () => ({ children: fill }));
   const thumb = usePart(handle, "thumb");
-  const input = usePart(handle, "input");
+  const input = usePart(handle, "input", () => (local.form === undefined ? {} : { form: local.form }));
+  let root: HTMLElement | undefined;
+  attachSliderController(local.controller, handle as SliderHandle, () => root);
   // Built once: the parts follow the value themselves, so the root's children
   // are stable across a drag.
   const content = [track, thumb, input];
@@ -161,7 +209,11 @@ function SliderWhole(props: SliderProps): JSX.Element {
     "root",
     () => ({
       ...element,
-      ref: (element as Record<string, unknown>)["ref"],
+      ref: (node: HTMLElement) => {
+        root = node;
+        const host = (element as Record<string, unknown>)["ref"];
+        if (typeof host === "function") (host as (value: HTMLElement) => void)(node);
+      },
       children: content,
     }),
     local.render,
@@ -177,6 +229,7 @@ function SliderWhole(props: SliderProps): JSX.Element {
  */
 function SliderComposition(props: ComposedSliderProps): JSX.Element {
   const handle = usePrimitive(sliderPrimitive, () => sliderOptions(props));
+  attachSliderController(props.controller, handle as SliderHandle, () => controls.get(handle));
   // The host's children are resolved by the Provider, under its owner, so a part
   // below sees the context even though Solid executes components eagerly.
   return (
@@ -247,7 +300,11 @@ export function SliderControl(props: SliderPartProps): JSX.Element {
     "root",
     (() => ({
       ...props,
-      ref: props.ref,
+      ref: (node: HTMLElement) => {
+        controls.set(handle, node);
+        const host = props.ref;
+        if (typeof host === "function") (host as (value: HTMLElement) => void)(node);
+      },
     })) as HeadlessPropsSource,
     props.render,
     partOptions(props),

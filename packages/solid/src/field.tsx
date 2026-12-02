@@ -14,7 +14,15 @@
 //
 // @stable — follows semver.
 
-import { children, createContext, createMemo, Show, splitProps, useContext } from "solid-js";
+import {
+  children,
+  createContext,
+  createMemo,
+  mergeProps,
+  Show,
+  splitProps,
+  useContext,
+} from "solid-js";
 import type { JSX } from "solid-js";
 import { fieldPrimitive } from "@bevelo/core";
 import type {
@@ -23,6 +31,8 @@ import type {
   PrimitiveFieldOptions,
   PrimitiveFieldState,
 } from "@bevelo/core";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { isDescriptionContent, renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -63,7 +73,11 @@ export type FieldProps = {
   children?: JSX.Element | readonly Child[];
   class?: string;
   style?: JSX.CSSProperties;
+  /** The reading direction of the field's root. */
+  dir?: string;
   ref?: (element: Element) => void;
+  /** Receives the field's api (`controlId`, `labelId`, `describedBy`) while mounted. */
+  controller?: Controller<PrimitiveFieldApi>;
 };
 
 /** The option prop names, in one place for `splitProps`. */
@@ -105,6 +119,7 @@ function rootProps(host: FieldHost): Record<string, unknown> {
   const props = host as Record<string, unknown>;
   return {
     ...hostProps(props),
+    ...(props["dir"] === undefined ? {} : { dir: props["dir"] }),
     ...(props["ref"] === undefined ? {} : { ref: props["ref"] }),
   };
 }
@@ -143,6 +158,7 @@ function controlContent(value: unknown): JSX.Element {
 export function Field(props: FieldProps): JSX.Element {
   const [options, host] = splitProps(props, [...OPTION_NAMES]);
   const handle = usePrimitive(fieldPrimitive, () => options as PrimitiveFieldOptions);
+  useControllerAttach(host.controller, handle.api);
   return (
     <FieldContext.Provider value={handle}>
       <FieldBody handle={handle} options={options} host={host} />
@@ -289,4 +305,43 @@ export function FieldError(props: FieldPartProps): JSX.Element {
         ? local.children
         : (handle.state() as unknown as PrimitiveFieldState).error,
   })) as JSX.Element;
+}
+
+/** The props `FieldControl` takes: an input's own props, which win over the wiring. */
+export type FieldControlProps = JSX.InputHTMLAttributes<HTMLInputElement>;
+
+/**
+ * The control, wired to the field: its id is the caption's `for`, it is
+ * described by the hint and error that exist, and it carries the field's
+ * invalid, disabled and required state. Outside a field it is a plain input.
+ */
+export function FieldControl(props: FieldControlProps): JSX.Element {
+  const handle = useContext(FieldContext);
+  const state = (): Partial<PrimitiveFieldState> =>
+    handle === undefined ? {} : (handle.state() as unknown as PrimitiveFieldState);
+  const wiring = {
+    get id() {
+      return handle?.api.controlId();
+    },
+    get "aria-describedby"() {
+      return handle?.api.describedBy() || undefined;
+    },
+    get "aria-invalid"() {
+      return state().invalid === true ? ("true" as const) : undefined;
+    },
+    get disabled() {
+      return state().disabled === true ? true : undefined;
+    },
+    get required() {
+      return state().required === true ? true : undefined;
+    },
+    "data-slot": "field-control",
+    "data-part": "control",
+  };
+  return <input {...mergeProps(wiring, props)} />;
+}
+
+/** A controller for a `Field`: the ids api, once the field is mounted. */
+export function createFieldController(): Controller<PrimitiveFieldApi> {
+  return createController<PrimitiveFieldApi>();
 }

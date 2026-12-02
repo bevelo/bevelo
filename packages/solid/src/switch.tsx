@@ -18,7 +18,9 @@
 import { Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { switchPrimitive } from "@bevelo/core";
-import type { Child } from "@bevelo/core";
+import type { Child, PrimitiveSwitchApi } from "@bevelo/core";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { descriptionNodes, isDescriptionList } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
@@ -46,6 +48,10 @@ export type SwitchProps = {
   value?: string;
   /** Associates the form carrier with a form the switch is not inside. */
   form?: string;
+  /** Makes the form carrier required, so an unchecked switch blocks submission. */
+  required?: boolean;
+  /** Receives the primitive's api (`toggle`, `checked`, `setChecked`) while mounted. */
+  controller?: Controller<PrimitiveSwitchApi>;
   onChange?: (checked: boolean) => void;
   /**
    * Custom content for the moving mark; it replaces the drawn thumb. Solid nodes
@@ -80,6 +86,8 @@ const OPTION_KEYS = [
   "name",
   "value",
   "form",
+  "required",
+  "controller",
   "indicator",
   "onChange",
   "render",
@@ -118,6 +126,7 @@ export function Switch(props: SwitchProps): JSX.Element {
   });
 
   const handle = usePrimitive(switchPrimitive, options);
+  useControllerAttach(local.controller, handle.api as PrimitiveSwitchApi);
   const state = (): SwitchPartState => handle.state() as unknown as SwitchPartState;
 
   const mark = (): JSX.Element | undefined =>
@@ -132,7 +141,9 @@ export function Switch(props: SwitchProps): JSX.Element {
     handle,
     "input",
     {},
-    (partProps, partState) => <input {...partProps} checked={partState.checked === true} />,
+    (partProps, partState) => (
+      <input {...partProps} required={local.required === true} checked={partState.checked === true} />
+    ),
   );
 
   const control = usePart<SwitchPartState>(
@@ -153,4 +164,9 @@ export function Switch(props: SwitchProps): JSX.Element {
   }));
 
   return <Show when={state().labelled === true} fallback={control}>{row}</Show>;
+}
+
+/** A controller for a `Switch`: its api, once the control is mounted. */
+export function createSwitchController(): Controller<PrimitiveSwitchApi> {
+  return createController<PrimitiveSwitchApi>();
 }

@@ -15,10 +15,6 @@ Combobox is a text field with a list of options the user can filter by typing â€
 <Combobox label="Assignee" options={people} onChange={chosen} onInput={typed} />
 ```
 
-<Callout>
-Web components do not ship a combobox element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
 ## Value vs Input
 
 `value` and `inputValue` are deliberately separate: typing filters but does not commit, and committing an option sets both. A controlled host that owns `value` but not `inputValue` gets a field that filters locally while the committed choice stays put â€” the two callbacks let each half be controlled independently.
@@ -27,6 +23,37 @@ Web components do not ship a combobox element yet; the snippets cover React, Vue
 
 <ComponentExample name="combobox/basic"
   caption={"An uncontrolled combobox with a value selected by default, so the field opens showing its label. Click the field or start typing to open the panel; one option is disabled and cannot be chosen."} />
+
+## Composed form
+
+Given `children` (or `items`), `Combobox` is composed from parts instead: `ComboboxInput`, `ComboboxTrigger`, `ComboboxClear`, `ComboboxLabel`, `ComboboxContent`, `ComboboxList`, `ComboboxItem` (with `ComboboxItemText`, `ComboboxItemIndicator`, `ComboboxItemIcon`), `ComboboxGroup`, `ComboboxGroupLabel`, `ComboboxSeparator`, `ComboboxEmpty`, `ComboboxStatus`, `ComboboxCreate`, `ComboboxValue`, `ComboboxChips`, `ComboboxChip`, `ComboboxChipRemove`, `ComboboxChipsOverflow` and `ComboboxSelectAll`. The parts read the root through context.
+
+The composed form takes `multiple` (`bind:value` is then an array), `maxSelected`, `allowCustomValue` (Enter commits the typed text), `defaultQuery`, `readOnly`, `loop` and `onHighlight` (`(value, { index })`). A part's `children` snippet receives its state: `ComboboxItem` gets `{ selected, highlighted, disabled, maxReached }`, `ComboboxItemText` the label split into `segments`, `ComboboxList` the `items` (or `emptyItems` while the query is empty), `ComboboxValue` the `values` and `labels`. `ComboboxCreate` calls `onCreate` with the trimmed text and shows `pending` while a returned promise runs.
+
+```svelte
+<Combobox multiple bind:value={frameworks} itemToLabel={labelOf}>
+  <ComboboxChips>
+    <ComboboxValue>
+      {#snippet children({ values, labels })}
+        {#each values as value, i (value)}
+          <ComboboxChip {value}>{labels[i]}<ComboboxChipRemove aria-label="Remove" /></ComboboxChip>
+        {/each}
+      {/snippet}
+    </ComboboxValue>
+  </ComboboxChips>
+  <ComboboxInput />
+  <ComboboxContent>
+    <ComboboxList>
+      {#each all as f (f.value)}<ComboboxItem value={f.value} label={f.label}>{f.label}</ComboboxItem>{/each}
+    </ComboboxList>
+  </ComboboxContent>
+</Combobox>
+```
+
+`api()` on a bound instance works in both forms: `open`, `close`, `choose`, `setValue`, `getValue`, `setQuery`, `clear` and `focus`. `side`/`align` compose the panel's placement and `container` moves the panel into another element.
+
+<ComponentExample name="combobox/groups"
+  caption={"A composed combobox: rows in labelled groups with separators, an empty state and a trigger."} />
 
 ## Keyboard
 

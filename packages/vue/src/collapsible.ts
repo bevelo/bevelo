@@ -11,6 +11,14 @@ import { descriptionNodes, isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
 import { vueOptions } from "./options";
 
+/** The imperative half of a `Collapsible`, exposed on the component instance as `api`. */
+export interface CollapsibleApi {
+  open(): void;
+  close(): void;
+  toggle(): void;
+  setOpen(open: boolean): void;
+}
+
 const schema = vueOptions(collapsiblePrimitive, {
   modelValue: ["open", "onOpenChange"],
   open: ["open", "onOpenChange"],
@@ -30,8 +38,16 @@ export const Collapsible = defineComponent({
     children: { type: Array, required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, expose }) {
     const handle = usePrimitive(collapsiblePrimitive, schema.bind(props));
+    const raw = handle.api as unknown as { isOpen(): boolean; setOpen(next: boolean): void };
+    const api: CollapsibleApi = {
+      open: () => raw.setOpen(true),
+      close: () => raw.setOpen(false),
+      toggle: () => raw.setOpen(!raw.isOpen()),
+      setOpen: (next) => raw.setOpen(next),
+    };
+    expose({ api });
     return () => {
       const given = props.children as readonly Child[] | undefined;
       const description = isDescriptionList(given) ? descriptionNodes(given) : undefined;

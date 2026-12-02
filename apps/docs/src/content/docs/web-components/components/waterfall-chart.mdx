@@ -32,6 +32,10 @@ WaterfallChart is React-only today; the snippet shows the React API.
 <ComponentExample name="waterfall-chart/basic"
   caption={"A request trace with nested spans on a shared time axis."} />
 
+## Api
+
+The element's `api` getter is the chart's api: `toggle(id)` and `select(id)` act exactly as a press would (and dispatch the same events), and `visibleIds()`, `expandedIds()` and `selectedId` read the chart's state.
+
 ## Keyboard
 
 <ComponentTable component="waterfall-chart" />

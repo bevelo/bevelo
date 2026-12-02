@@ -34,6 +34,17 @@ Uncontrolled unless `value` is passed; a controlled textarea whose host ignores 
 
 `invalid` only sets `aria-invalid` and a data attribute — the component does not validate anything; the verdict and the error text belong to the host.
 
+## Imperative API
+
+The element's `api` getter carries `value()`, `setValue(next)`, `enter()`, `clear()` and `focus()`. `focus()` reaches the inner control, which focusing the host element does not; `clear()` puts focus back in the field.
+
+```html
+<bevelo-textarea id="note" label="Note" clearable></bevelo-textarea>
+<script>
+  document.querySelector("#note").api.clear();
+</script>
+```
+
 ## Keyboard
 
 <ComponentTable component="textarea" />

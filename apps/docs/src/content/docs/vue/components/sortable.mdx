@@ -15,10 +15,6 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 <Sortable label="Playlist" :items="tracks" orientation="vertical" @reorder="reordered" />
 ```
 
-<Callout>
-Web components do not ship a sortable element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
 ## Drag Is a Proposal
 
 `@reorder` fires with the new id order when a drag completes — the host owns the data and re-renders in the new order. `activationDistance` keeps clicks and text selection working; `animateGaps` makes room for the dragged item as siblings slide aside. Keyboard: Space lifts an item, arrows move it, Space drops — the same reorder without a pointer.
@@ -39,6 +35,34 @@ Web components do not ship a sortable element yet; the snippets cover React, Vue
 
 <ComponentExample name="sortable/gap-speed"
   caption={"gapDurationMs decides how long the other rows take to slide into their new slots, and animateGaps={false} removes the motion entirely — the rows jump. Both keep the order the drop reported."} />
+
+## Compose the List
+
+`SortableRootPart` takes the strict options (`items` as an id list, `@sort-change`, `handleOnly`, `label`) and the host places `SortableInstructionsPart`, `SortableAnnouncerPart`, `SortableItemPart` and `SortableHandlePart` itself. Item and handle take the row's `index`; every part takes `tag`. The instructions part renders the keyboard instructions text unless you pass your own, and the root's binding writes each announcement into the announcer.
+
+```vue
+<SortableRootPart :items="ids" label="Sections" :handle-only="true" tag="ul" @sort-change="(next) => (ids = next)">
+  <SortableInstructionsPart />
+  <SortableAnnouncerPart />
+  <SortableItemPart v-for="(id, index) in ids" :key="id" :index="index" tag="li">
+    <SortableHandlePart :index="index">⠿</SortableHandlePart>
+    {{ id }}
+  </SortableItemPart>
+</SortableRootPart>
+```
+
+## Boards
+
+`StrictSortableBoard` moves rows between containers. Write the board as markup in the default slot: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup, and `@board-change` reports the committed containers.
+
+```vue
+<StrictSortableBoard :containers="board" label="Board" @board-change="(next) => (board = next)">
+  <ul v-for="column in board" :key="column.id" :data-container-id="column.id">
+    <li v-for="id in column.items" :key="id" :data-id="id">{{ id }}</li>
+    <li v-if="column.items.length === 0" :data-empty-for="column.id">Drop cards here</li>
+  </ul>
+</StrictSortableBoard>
+```
 
 ## Keyboard
 

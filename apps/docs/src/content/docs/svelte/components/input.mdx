@@ -63,6 +63,19 @@ The root is always a wrapper `div` with the control inside it — an `input` can
 <ComponentExample name="input/invalid"
   caption={"invalid sets aria-invalid and data-invalid for the stylesheet; describedBy points at an error the host renders itself. Neither is owned by the input — a field is what connects them."} />
 
+## Imperative API
+
+The component exports `api()`: `value()`, `setValue(next)`, `enter()`, `clear()` and `focus()`. `clear()` puts focus back in the field, the way the clear button does.
+
+```svelte
+<script>
+  let field;
+</script>
+
+<Input bind:this={field} label="Note" clearable />
+<button onclick={() => field.api().clear()}>Reset</button>
+```
+
 ## Keyboard
 
 <ComponentTable component="input" />

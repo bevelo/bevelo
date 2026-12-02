@@ -31,7 +31,22 @@ Field is layout and description around a control the host supplies: a caption, a
 />
 ```
 
-In React there is also a composed form: `<Field>` accepts `FieldLabel`, `FieldDescription` and `FieldError` parts as real children — `<Field><FieldLabel>Email</FieldLabel><Input type="email" /><FieldDescription>…</FieldDescription></Field>` — and the presence of a part switches the field into composition mode.
+## Composed form
+
+`<Field>` also accepts `FieldLabel`, `FieldControl`, `FieldDescription` and `FieldError` as real children, and the presence of host markup switches the field into composition mode. `FieldControl` is an input wired to the field: its `id`, `aria-describedby`, `aria-invalid`, `disabled` and `required` come from the field, and any of them you pass wins.
+
+```tsx
+<Field>
+  <FieldLabel>Username</FieldLabel>
+  <FieldControl name="username" />
+  <FieldDescription>Choose a unique username.</FieldDescription>
+</Field>
+```
+
+Pass `controller={createFieldController()}` to call `controlId()`, `labelId()` and `describedBy()` while the field is mounted.
+
+<ComponentExample name="field/input"
+  caption={"FieldControl is wired to the caption and the hint the host placed."} />
 
 <ComponentExample name="field/basic"
   caption={"An explicit id makes the wiring plain: the caption's for and the control's id are the same, and aria-describedby names the hint the field rendered."} />

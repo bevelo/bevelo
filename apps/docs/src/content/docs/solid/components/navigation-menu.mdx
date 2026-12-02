@@ -31,6 +31,13 @@ Unlike [menu](/docs/components/menu), the items are navigation — links the use
 <ComponentExample name="navigation-menu/basic"
   caption={"Three sections, each with a panel of page links. A click, Enter or ArrowDown opens a panel; hovering opens it after the delay; Escape closes it and returns focus to the trigger."} />
 
+## Custom Content, Placement and the Controller
+
+The `item` render function renders a trigger's content and `panel` renders the open panel's, each with `{ item, open }`; left out, the trigger shows the item's label and the panel its `content` list. `placement`, `side`, `align`, `offset`, `alignOffset`, `padding`, `boundary`, `arrow` and `arrowPadding` place the panel. `createNavigationMenuController()` makes a controller to pass as `controller`; while the bar is mounted it answers `open(id)`, `close()` and `visibleOpenId()`.
+
+<ComponentExample name="navigation-menu/custom-rendering"
+  caption={"The item and panel render functions put each trigger and the open panel in the host's own JSX."} />
+
 ## Keyboard
 
 <ComponentTable component="navigation-menu" />

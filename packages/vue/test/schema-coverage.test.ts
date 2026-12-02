@@ -33,7 +33,7 @@ const WRAPS: Record<string, readonly { component: string; primitive: string }[]>
 };
 
 /** Files that call `usePrimitive` without being a component wrapper. */
-const NOT_WRAPPERS = new Set(["parts.ts", "headless.ts"]);
+const NOT_WRAPPERS = new Set(["parts.ts", "headless.ts", "date-picker-compound.ts"]);
 
 function pascal(file: string): string {
   return file

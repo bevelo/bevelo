@@ -1,0 +1,13 @@
+{
+  "capabilities": {
+    "id": {
+      "react": [
+        "id"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
+  }
+}

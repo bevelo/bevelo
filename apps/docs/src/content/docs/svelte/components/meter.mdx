@@ -26,6 +26,25 @@ A meter is a measurement, not progress: nothing is "loading" — the value simpl
 <ComponentExample name="meter/out-of-range"
   caption={"A value beyond max is clamped before it is announced: aria-valuenow and data-value show the edge, not the raw number the host passed. Swapping low and high is also corrected, not treated as a broken range."} />
 
+## Formatting the value
+
+`format` (Intl number options, or a function), `locale` and `getValueLabel(value, { min, max, formatted, percent })` produce the value text: the root's `aria-valuetext` and the readout's text. `valueText` still wins over all three, and `locale` alone changes nothing: the default text is the rounded percentage.
+
+```svelte
+<Meter value={120} max={250} format={{ style: "unit", unit: "gigabyte" }} />
+<Meter value={3} max={12} getValueLabel={(value, details) => `${value} of ${details.max} files`} />
+```
+
+<ComponentExample name="meter/format"
+  caption={"Units, a percentage, a host formatter and a locale shape the text each meter reads out."} />
+
+## Composing the parts
+
+With `children` the root renders only them, and `MeterLabel`, `MeterTrack`, `MeterIndicator` and `MeterValue` place the pieces. `MeterIndicator` is sized from the value's share; `MeterValue` shows the value text, or its `children` snippet renders the part state (`value`, `min`, `max`, `percent`, `text`).
+
+<ComponentExample name="meter/render"
+  caption={"The readout and the indicator rendered from the part state."} />
+
 ## Keyboard
 
 <ComponentTable component="meter" />

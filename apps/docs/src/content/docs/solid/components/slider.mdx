@@ -38,6 +38,18 @@ Every reported value is already rounded to `step` — drag, arrow keys and the a
 <ComponentExample name="slider/rtl"
   caption={"Inside dir=rtl the horizontal arrows follow the reading direction and a pointer drag counts from the right edge; the value still runs from min at the right to max at the left."} />
 
+## Forms and the Controller
+
+With `name` set, a hidden input carries the value; `form` joins it to a form elsewhere in the page. In the composed shape, `SliderThumb` children may be a function of the thumb's state.
+
+`createSliderController()` returns a controller to pass as `controller`, whole or composed: the primitive's `value`, `dragging`, `setValue(next)`, `beginDrag()`, `endDrag()` and `pointerDown(input)`, plus `getValue()` and `focus()`.
+
+```tsx
+const volume = createSliderController();
+
+<Slider label="Volume" name="volume" form="settings" controller={volume} />
+```
+
 ## Keyboard
 
 <ComponentTable component="slider" />

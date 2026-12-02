@@ -26,6 +26,13 @@ Unlike [menu](/docs/components/menu), the items are navigation — links the use
 <ComponentExample name="navigation-menu/basic"
   caption={"Three sections, each with a panel of page links. A click, Enter or ArrowDown opens a panel; hovering opens it after the delay; Escape closes it and returns focus to the trigger."} />
 
+## Custom Content, Placement and the Api
+
+The `item` scoped slot renders a trigger's content and the `panel` slot renders the open panel's, each with `{ item, open }`; left out, the trigger shows the item's label and the panel its `content` list. `side`, `align`, `offset`, `alignOffset`, `padding`, `boundary`, `arrow` and `arrowPadding` place the panel, and `container` is where overlays inside the panels portal to. The template ref's `api` opens and closes sections (`open(id)`, `close()`, `visibleOpenId()`).
+
+<ComponentExample name="navigation-menu/custom-rendering"
+  caption={"The item and panel slots render each trigger and the open panel as the host's own markup."} />
+
 ## Keyboard
 
 <ComponentTable component="navigation-menu" />

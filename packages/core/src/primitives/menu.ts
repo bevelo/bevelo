@@ -289,6 +289,62 @@ export function findMenuItem(
   return { item: hit.item, siblings: hit.siblings, panelPath: path.slice(0, -1) };
 }
 
+/** What a selection did to a checkable row, as the adapters report it. */
+export type PrimitiveMenuCheckChange =
+  | { readonly kind: "checkbox"; readonly value: string; readonly checked: boolean }
+  | { readonly kind: "radio"; readonly value: string };
+
+/** The path key segments of the first row with this id; groups and submenus
+ * both name a segment, the way the rendered rows' keys do. */
+function pathOfId(
+  items: readonly PrimitiveMenuItem[],
+  id: string,
+  panelPath: readonly string[],
+): { readonly item: PrimitiveMenuItem; readonly path: readonly string[] } | undefined {
+  for (const item of items) {
+    const kind = kindOf(item);
+    if (item.id === id && kind !== "group" && kind !== "separator") {
+      return { item, path: [...panelPath, item.id] };
+    }
+    if (kind === "group" || kind === "submenu") {
+      const nested = pathOfId(item.children ?? [], id, [...panelPath, item.id]);
+      if (nested !== undefined) {
+        return nested;
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Turns an `onSelect` id into the checked-state change it made, for the
+ * adapters' `onCheckedChange`/`onChange` reports. Called after the kernel
+ * applied the selection: an uncontrolled checkbox reads its new state through
+ * `isChecked`, and a controlled one (its `checked` is the host's) reports the
+ * opposite of the host's value, which the host may or may not write back.
+ * Undefined for a plain command, a submenu or an unknown id.
+ */
+export function menuCheckChange(
+  items: readonly PrimitiveMenuItem[],
+  id: string,
+  isChecked: (key: string) => boolean,
+): PrimitiveMenuCheckChange | undefined {
+  const match = pathOfId(items, id, []);
+  if (match === undefined) {
+    return undefined;
+  }
+  const kind = kindOf(match.item);
+  if (kind === "radio") {
+    return { kind: "radio", value: id };
+  }
+  if (kind !== "checkbox") {
+    return undefined;
+  }
+  const checked =
+    match.item.checked === undefined ? isChecked(pathKey(match.path)) : !match.item.checked;
+  return { kind: "checkbox", value: id, checked };
+}
+
 // ---------------------------------------------------------------------------
 // Options, state, api
 // ---------------------------------------------------------------------------

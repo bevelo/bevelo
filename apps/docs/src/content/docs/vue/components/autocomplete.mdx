@@ -28,6 +28,65 @@ The two callbacks are the contract: `@input` fires on every keystroke with the r
 <ComponentExample name="autocomplete/basic"
   caption={"Type a letter to filter, then choose a suggestion with the pointer or Enter. The log shows the committed value, not the text."} />
 
+## Groups and Recent Searches
+
+`items` replaces `options` when suggestions need structure: a string is a suggestion, `{ type: "group", label, items }` renders a `role="group"` labelled by its heading, and `{ type: "separator" }` a `role="separator"` between sections. A group whose suggestions are all filtered out disappears, along with a separator left without a neighbour. `emptyItems` is the list while the field is blank, which is where recent searches go.
+
+```vue
+<Autocomplete label="Search docs" :items="topics" :empty-items="[{ type: 'group', label: 'Recent searches', items: recent }]" />
+```
+
+<ComponentExample name="autocomplete/groups"
+  caption={"Suggestions grouped by kind, with separators between the groups."} />
+
+<ComponentExample name="autocomplete/recent"
+  caption={"A blank field lists recent searches; typing searches every topic."} />
+
+## Status and Remote Suggestions
+
+`status` names the state of the suggestions; `"loading"` shows the loading part instead of the list. The `status` slot renders a `div[role="status"][data-part="status"]`, and the `status`, `loading` and `empty` slots receive `{ loading, count, query, empty, status }`. `useAsyncOptions` from `@bevelo/vue/async-options` feeds `items` and `status` from a loader, debounced, keeping only the newest answer.
+
+```vue
+<script setup>
+import { useAsyncOptions } from "@bevelo/vue/async-options";
+const results = useAsyncOptions(searchCities, { debounce: 200 });
+</script>
+
+<Autocomplete label="City" :items="results.items" :status="results.status" @input="results.setQuery">
+  <template #status="{ loading, count }">{{ loading ? "Searching…" : `${count} cities` }}</template>
+</Autocomplete>
+```
+
+<ComponentExample name="autocomplete/async"
+  caption={"Typing pauses, one request runs, and the status region counts what came back."} />
+
+## Open, Read-only, Loop and Submit
+
+`v-model:open` (or `open` with `@open-change`) controls the popup; `defaultOpen` starts it open. `@open-change` fires on every transition, and a controlled popup returns to the prop when the host does not take the reported value. `readOnly` puts `readonly` on the field and keeps the popup shut: no open, no highlight, no clear button and no commit. `loop` makes ArrowDown on the last suggestion go to the first and ArrowUp on the first go to the last. With `submitOnSelect`, `@submit` fires with the value after a suggestion is chosen, never for a clear. `@highlight` reports the active suggestion as `(value, { index })`.
+
+## Forms
+
+`name`, `form` and `required` go on the input, so the typed text is submitted under `name`, a form elsewhere in the document can own the field, and an empty required field blocks submission.
+
+<ComponentExample name="autocomplete/form"
+  caption={"The field submits its text under its name, from a form it names by id."} />
+
+## Custom Rendering and Controller
+
+The `option` slot receives `{ option, index, active, segments }`, where `segments` splits the suggestion around the typed text (`{ text, match }` runs) so the matched part can be emphasized. A template ref exposes `api`: the primitive's api (`open`, `close`, `setValue`, `clear` and the rest) plus `focus()` for the field.
+
+```vue
+<Autocomplete ref="fruit" label="Fruit" :options="fruits">
+  <template #option="{ segments }">
+    <template v-for="(segment, i) in segments" :key="i"><mark v-if="segment.match">{{ segment.text }}</mark><template v-else>{{ segment.text }}</template></template>
+  </template>
+</Autocomplete>
+<button @click="fruit.api.focus()">Focus</button>
+```
+
+<ComponentExample name="autocomplete/controller"
+  caption={"Buttons outside the field open it, set and clear its value, and focus it."} />
+
 ## Keyboard
 
 <ComponentTable component="autocomplete" />

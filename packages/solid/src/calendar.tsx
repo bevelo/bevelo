@@ -16,10 +16,21 @@
 //
 // @stable — follows semver.
 
-import { Index, createEffect, createMemo, splitProps } from "solid-js";
+import { Index, createEffect, createMemo, createSignal, splitProps } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
-import { calendarPrimitive } from "@bevelo/core";
+import {
+  calendarPrimitive,
+  calendarSelection,
+  calendarStepBounds,
+  matchesDate,
+  selectCalendarDay,
+  toCivilDate,
+} from "@bevelo/core";
 import type {
+  CalendarMode,
+  CalendarSelectValue,
+  CalendarValueInput,
+  DateMatcher,
   CalendarPartState,
   PrimitiveCalendarApi,
   PrimitiveCalendarOptions,
@@ -27,6 +38,21 @@ import type {
 } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+import { CalendarScopeContext, DefaultCalendarParts } from "./calendar-compound";
+
+/** The kernel api plus value and month control. */
+export interface CalendarControllerApi extends PrimitiveCalendarApi {
+  setValue(next: CalendarValueInput): void;
+  focus(target: CalendarDate | string): void;
+  setMonth(target: CalendarDate | string): void;
+}
+
+/** A controller for a `Calendar`: its api, once the grid is mounted. */
+export function createCalendarController(): Controller<CalendarControllerApi> {
+  return createController<CalendarControllerApi>();
+}
 
 /**
  * A civil date. `@bevelo/date` is not a Solid dependency, so the wrapper names the
@@ -73,9 +99,52 @@ export type CalendarProps = {
   render?: HeadlessPartRender<CalendarPartState> | undefined;
   /** The grid (or frame) element. */
   ref?: unknown;
+  /** How the value holds days: one, a start/end range, or a set. */
+  mode?: CalendarMode | undefined;
+  /** The selection: ISO text, an ISO list, or a range pair. */
+  value?: CalendarValueInput;
+  defaultValue?: CalendarValueInput;
+  /** Reports the selection and why it changed. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ISO text, an ISO list, or undefined, following `mode`
+  onChange?: ((value: any, details: { reason: string }) => void) | undefined;
+  /** Days that cannot be chosen and that a range cannot span. */
+  unavailable?: DateMatcher | readonly DateMatcher[] | undefined;
+  allowUnavailable?: boolean | undefined;
+  /** Single mode: pressing the selected day clears it. */
+  deselectable?: boolean | undefined;
+  minDays?: number | undefined;
+  maxDays?: number | undefined;
+  /** How many months show side by side. */
+  months?: number | undefined;
+  /** `"page"` steps by all shown months. */
+  pageBy?: "month" | "page" | undefined;
+  monthFormat?: "long" | "short" | "numeric" | undefined;
+  weekdayFormat?: "narrow" | "short" | "long" | undefined;
+  /** Receives the calendar's api while it is mounted. */
+  controller?: Controller<CalendarControllerApi> | undefined;
+  /** The composed calendar: the parts from ./calendar-compound. */
+  children?: JSX.Element;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
+
+const COMPOSED_KEYS = [
+  "mode",
+  "value",
+  "defaultValue",
+  "onChange",
+  "unavailable",
+  "allowUnavailable",
+  "deselectable",
+  "minDays",
+  "maxDays",
+  "months",
+  "pageBy",
+  "monthFormat",
+  "weekdayFormat",
+  "controller",
+  "children",
+] as const;
 
 const OPTION_KEYS = [
   "month",
@@ -190,8 +259,157 @@ function CalendarWeekdays(props: { readonly handle: LooseHandle }): JSX.Element 
   return usePart(props.handle, "weekdays", () => ({ children: content }));
 }
 
+/**
+ * The calendar. A `mode`, a value, `unavailable` days, `months`, the formats,
+ * the selection rules, a controller or children ask for the composed calendar:
+ * the parts in ./calendar-compound (the host's, or the default layout) over a
+ * selection checked by `selectCalendarDay`. Read at setup, as the shape is
+ * fixed.
+ */
 export function Calendar(props: CalendarProps): JSX.Element {
-  const [local, element] = splitProps(props, OPTION_KEYS);
+  const composed = COMPOSED_KEYS.some((key) => props[key] !== undefined);
+  return composed ? <ComposedCalendar {...props} /> : <PlainCalendar {...props} />;
+}
+
+function ComposedCalendar(props: CalendarProps): JSX.Element {
+  const [local, composed, element] = splitProps(props, OPTION_KEYS, COMPOSED_KEYS);
+  const mode = (): CalendarMode => composed.mode ?? "single";
+  const [own, setOwn] = createSignal<CalendarValueInput>(composed.defaultValue);
+  const [hovered, setHovered] = createSignal<string | undefined>(undefined);
+  const current = (): CalendarValueInput => (composed.value !== undefined ? composed.value : own());
+  const selection = createMemo(() => calendarSelection(current(), mode()));
+  let committed: CalendarValueInput = composed.defaultValue;
+  const emitValue = (next: CalendarValueInput, reason: string): void => {
+    if (composed.value === undefined) setOwn(() => next);
+    const after = calendarSelection(next, mode());
+    if (mode() !== "range" || after.start === undefined || after.end !== undefined) committed = next;
+    composed.onChange?.(next as CalendarSelectValue, { reason });
+  };
+  const isUnavailable = (date: CalendarDate): boolean => matchesDate(date, composed.unavailable);
+  let api: PrimitiveCalendarApi | undefined;
+  const selectDay = (date: CalendarDate): void => {
+    if (local.disabled === true || local.readOnly === true) return;
+    const outcome = selectCalendarDay(selection(), date, {
+      mode: mode(),
+      deselectable: composed.deselectable,
+      allowUnavailable: composed.allowUnavailable,
+      minDays: composed.minDays,
+      maxDays: composed.maxDays,
+      isUnavailable,
+      isDisabled: (day) => api?.isDisabled(day) ?? false,
+    });
+    if (outcome === undefined) return;
+    local.onSelect?.(date);
+    setHovered(undefined);
+    emitValue(outcome.value, "day-press");
+  };
+  const primary = selection().primary;
+  const handle = usePrimitive(calendarPrimitive, () => ({
+    ...(local.month === undefined ? {} : { month: local.month }),
+    ...((local.defaultMonth ?? primary) === undefined ? {} : { defaultMonth: local.defaultMonth ?? primary }),
+    ...(local.today === undefined ? {} : { today: local.today }),
+    ...(local.weekStartsOn === undefined ? {} : { weekStartsOn: local.weekStartsOn }),
+    ...(local.showOutsideDays === undefined ? {} : { showOutsideDays: local.showOutsideDays }),
+    ...(local.fixedWeeks === undefined ? {} : { fixedWeeks: local.fixedWeeks }),
+    ...(mode() === "single" && selection().primary !== undefined ? { selected: selection().primary } : {}),
+    ...(local.isDateDisabled === undefined ? {} : { isDateDisabled: local.isDateDisabled }),
+    ...(local.min === undefined ? {} : { min: local.min }),
+    ...(local.max === undefined ? {} : { max: local.max }),
+    ...(local.onMonthChange === undefined ? {} : { onMonthChange: local.onMonthChange }),
+    onSelect: selectDay,
+    disabled: local.disabled === true,
+    readOnly: local.readOnly === true,
+    header: true,
+    label: local.label ?? "Calendar",
+    locale: local.locale ?? "en-US",
+  }));
+  api = handle.api as unknown as PrimitiveCalendarApi;
+  const kernel = api;
+  useControllerAttach(composed.controller, {
+    ...kernel,
+    setValue: (next: CalendarValueInput) => emitValue(next, "imperative"),
+    focus: (target: CalendarDate | string) => {
+      const date = toCivilDate(target);
+      if (date === undefined) return;
+      kernel.pickMonth({ year: date.year, month: date.month, day: 1 });
+      kernel.moveTo(date);
+    },
+    setMonth: (target: CalendarDate | string) => {
+      const date = toCivilDate(target);
+      if (date !== undefined) kernel.pickMonth({ year: date.year, month: date.month, day: 1 });
+    },
+  });
+  const count = (): number => Math.max(1, Math.floor(composed.months ?? 1) || 1);
+  const shown = (): CalendarDate => {
+    handle.revision();
+    const month = kernel.month();
+    return { year: month.year, month: month.month, day: 1 };
+  };
+  const scope = {
+    handle: handle as unknown as LooseHandle,
+    months: () => {
+      handle.revision();
+      return kernel.months();
+    },
+    years: () => {
+      handle.revision();
+      return kernel.years();
+    },
+    month: shown,
+    locale: () => local.locale ?? "en-US",
+    weekStartsOn: () => local.weekStartsOn ?? 0,
+    showOutsideDays: () => local.showOutsideDays !== false,
+    fixedWeeks: () => local.fixedWeeks === true,
+    count,
+    pageBy: () => composed.pageBy ?? "month",
+    monthFormat: () => composed.monthFormat ?? "long",
+    weekdayFormat: () => composed.weekdayFormat ?? "short",
+    mode,
+    allowUnavailable: () => composed.allowUnavailable === true,
+    selection,
+    hovered,
+    today: () => local.today,
+    canStep: () =>
+      calendarStepBounds({ month: shown(), months: count(), min: local.min, max: local.max, disabled: local.disabled }),
+    isUnavailable,
+    isDisabled: (date: CalendarDate) => kernel.isDisabled(date),
+    stepMonth: (delta: number) => {
+      const month = shown();
+      const total = month.year * 12 + month.month - 1 + delta;
+      kernel.pickMonth({ year: Math.floor(total / 12), month: (total % 12) + 1, day: 1 });
+    },
+    selectDay: (date: CalendarDate) => kernel.select(date),
+    hoverDay: (iso: string | undefined) => {
+      if (mode() === "range") setHovered(iso);
+    },
+    selectMonth: (year: number, month: number) => kernel.pickMonth({ year, month, day: 1 }),
+  };
+  return (
+    <CalendarScopeContext.Provider value={scope}>
+      <div
+        data-slot="calendar"
+        data-disabled={local.disabled === true ? "" : undefined}
+        id={(element as { id?: string }).id}
+        {...(element as JSX.HTMLAttributes<HTMLDivElement>)}
+        onMouseLeave={() => {
+          if (mode() === "range") setHovered(undefined);
+        }}
+        onKeyDown={(event) => {
+          const open = selection();
+          if (event.key !== "Escape" || mode() !== "range" || open.start === undefined || open.end !== undefined) return;
+          event.preventDefault();
+          setHovered(undefined);
+          emitValue(committed, "escape");
+        }}
+      >
+        {composed.children ?? <DefaultCalendarParts count={count()} />}
+      </div>
+    </CalendarScopeContext.Provider>
+  );
+}
+
+function PlainCalendar(props: CalendarProps): JSX.Element {
+  const [local, element] = splitProps(props, [...OPTION_KEYS, ...COMPOSED_KEYS]);
 
   // A function, not an object: the adapter reads it inside its update effect, so
   // every prop read here is tracked and a changed option reaches the primitive.

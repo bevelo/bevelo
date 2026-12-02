@@ -22,6 +22,9 @@ import type { Child, SwipeSide } from "@bevelo/core";
 import { itemPrimitive } from "@bevelo/core/primitives/item";
 import type { PrimitiveItemState } from "@bevelo/core/primitives/item";
 import { createSwipeActions } from "@bevelo/core/interactions";
+import type { SwipeActions } from "@bevelo/core/interactions";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
@@ -39,6 +42,7 @@ const ITEM_OWNED = [
   "actionsStart",
   "actionsEnd",
   "onFullSwipe",
+  "controller",
 ] as const;
 
 /** The props `Item` takes. */
@@ -63,6 +67,8 @@ export interface ItemProps {
   actionsEnd?: JSX.Element | readonly Child[];
   /** Runs past the full-swipe threshold; true means the action ran and the row closes. */
   onFullSwipe?: (key: string, side: SwipeSide, event: Event) => boolean;
+  /** Receives the row's swipe api (`open`, `close`, `toggle`, `current`) while mounted. */
+  controller?: Controller<SwipeActions["api"]>;
   class?: string;
   className?: string;
   style?: string | JSX.CSSProperties;
@@ -115,6 +121,7 @@ export function Item(props: ItemProps): JSX.Element {
   onCleanup(() => {
     swipe.dispose();
   });
+  useControllerAttach(props.controller, swipe.api);
 
   // The gesture binds to the row element, so the wrapper keeps a ref of its own;
   // usePart chains it with the adapter's listener ref.
@@ -235,6 +242,11 @@ export function Item(props: ItemProps): JSX.Element {
     }),
     props.render,
   );
+}
+
+/** A controller for an `Item`: its swipe api, once the row is mounted. */
+export function createItemController(): Controller<SwipeActions["api"]> {
+  return createController<SwipeActions["api"]>();
 }
 
 export {

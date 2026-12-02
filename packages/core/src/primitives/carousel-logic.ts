@@ -96,3 +96,76 @@ export function carouselSlideCount(slideCount: number, children: readonly Child[
   return declared > 0 ? declared : children.length;
 }
 
+
+/** Autoplay as the host spelled it: a running/paused flag and the reasons holding it. */
+export interface CarouselPlayingSnapshot {
+  readonly playing: boolean;
+  readonly reasons: readonly string[];
+}
+
+/**
+ * The reason autoplay started or stopped between two snapshots: the pause
+ * reason that was added or removed (`manual`, `hover`, `focus`...), or
+ * `options` when none changed (an `autoplayMs` or reduced-motion change).
+ * Undefined while the running flag is unchanged, so nothing is reported.
+ */
+export function carouselPlayingReason(
+  previous: CarouselPlayingSnapshot,
+  next: CarouselPlayingSnapshot,
+): string | undefined {
+  if (previous.playing === next.playing) return undefined;
+  return (
+    next.reasons.find((entry) => !previous.reasons.includes(entry)) ??
+    previous.reasons.find((entry) => !next.reasons.includes(entry)) ??
+    "options"
+  );
+}
+
+/**
+ * The autoplay interval a carousel runs with: the host's `autoplayMs`, else
+ * three seconds when the host controls or seeds playing, else none.
+ */
+export function carouselAutoplayMs(
+  autoplayMs: number | undefined,
+  playing: boolean | undefined,
+  defaultPlaying: boolean | undefined,
+): number {
+  if (autoplayMs !== undefined) return autoplayMs;
+  // A host that names `playing` or `defaultPlaying` at all wants autoplay; a
+  // false value is a pause, which the manual reason holds, not "no autoplay".
+  return playing !== undefined || defaultPlaying !== undefined ? 3000 : 0;
+}
+
+/** The controller every adapter's carousel offers beside the primitive's api. */
+export interface CarouselControllerMethods {
+  /** Shows a page, counted from 1. */
+  setPage(page: number): void;
+  next(): void;
+  previous(): void;
+  /** Resumes autoplay the way the play control does. */
+  play(): void;
+  /** Pauses autoplay the way the pause control does. */
+  pause(): void;
+}
+
+/** The controller methods over a carousel's api. */
+export function carouselControllerMethods(api: {
+  go(index: number): unknown;
+  next(): unknown;
+  previous(): unknown;
+  setReason(reason: "manual", active: boolean): void;
+}): CarouselControllerMethods {
+  return {
+    setPage: (page) => {
+      api.go(Math.max(0, page - 1));
+    },
+    next: () => {
+      api.next();
+    },
+    previous: () => {
+      api.previous();
+    },
+    play: () => api.setReason("manual", false),
+    pause: () => api.setReason("manual", true),
+  };
+}

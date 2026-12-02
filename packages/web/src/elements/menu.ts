@@ -1,15 +1,20 @@
 // <bevelo-menu> — strict custom element: the primitive owns the tree, typeahead
 // and hover intent; core's slot bindings own every element concern
 // (positioning, presence, roving focus, dismissal); the element owns the
-// recursive description rendering.
+// recursive description rendering. `side`, `align`, `offset`, `align-offset`
+// and `padding` place the panel; a checkbox row's toggle reports
+// `bevelo-checked-change` with `[checked, { value }]` and a radio row's choice
+// reports `bevelo-change` with its id, after `bevelo-select`.
 //
 // @stable — follows semver.
 
 import {
+  menuCheckChange,
   menuPrimitive,
 } from "@bevelo/core";
 import type {
   PrimitiveMenuApi,
+  PrimitiveMenuItem,
   PrimitiveMenuTreeNode,
   PrimitiveMenuCommandNode,
   PrimitiveMenuGroupNode,
@@ -17,7 +22,10 @@ import type {
   PrimitiveMenuPanelNode,
   Child,
 } from "@bevelo/core";
+import { reportEvent } from "../runtime/index";
 import { defineStrictElement } from "../strict/element";
+import type { StrictElementEvents } from "../strict/element";
+import { PLACEMENT_BINDINGS, PLACEMENT_PROPERTIES, foldPlacement } from "../strict/placement";
 
 const BASE_STYLE = "position: fixed; left: 0; top: 0;";
 
@@ -33,7 +41,7 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
   bindings: {
     open: "boolean",
     defaultOpen: "boolean",
-    placement: "text",
+    ...PLACEMENT_BINDINGS,
     label: "text",
     closeOnSelect: "boolean",
     hoverDelay: "number",
@@ -41,6 +49,26 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
   events: {
     onSelect: "bevelo-select",
     onOpenChange: "bevelo-open-change",
+  },
+  properties: PLACEMENT_PROPERTIES,
+  mapOptions: (options, host) => foldPlacement(options, host, { placement: "bottom-start" }),
+  bind: (host, instance) => {
+    // A selection is reported first; a checkable row's change follows it, read
+    // after the kernel applied the selection.
+    const onSelect = (event: Event): void => {
+      const id = (event as CustomEvent<unknown>).detail;
+      if (typeof id !== "string") return;
+      const api = instance.api as unknown as PrimitiveMenuApi;
+      const items = (instance.options() as { items?: readonly PrimitiveMenuItem[] }).items ?? [];
+      const change = menuCheckChange(items, id, (key) => api.isChecked(key));
+      if (change?.kind === "checkbox") {
+        reportEvent(host, "bevelo-checked-change", [change.checked, { value: change.value }]);
+      } else if (change?.kind === "radio") {
+        reportEvent(host, "bevelo-change", [change.value]);
+      }
+    };
+    host.addEventListener("bevelo-select", onSelect);
+    return () => host.removeEventListener("bevelo-select", onSelect);
   },
   compose: ({ part, instance, options }) => {
     const api = instance.api as unknown as PrimitiveMenuApi;
@@ -111,6 +139,14 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
     return [portalled(part("root", children, { style: BASE_STYLE }))];
   },
 });
+
+/** The events `<bevelo-menu>` dispatches, with their `detail` types. */
+export type UiMenuEventMap = StrictElementEvents<typeof UiMenuElement> & {
+  /** A checkbox row toggled: `[checked, { value }]`. */
+  readonly "bevelo-checked-change": CustomEvent<readonly [boolean, { readonly value: string }]>;
+  /** A radio row was chosen: its id. */
+  readonly "bevelo-change": CustomEvent<string>;
+};
 
 declare global {
   interface HTMLElementTagNameMap {

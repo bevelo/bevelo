@@ -13,6 +13,8 @@
         indicator?: Snippet | readonly Child[] | undefined;
         /** The mark, when `indicator` is not given. */
         children?: Snippet | undefined;
+        /** Inside a compound `CheckboxGroup`: the select-all box for the group's `allValues`. */
+        parent?: boolean | undefined;
       },
       HTMLElement
     > {}
@@ -25,16 +27,36 @@
   // the readOnly-star case: same machine, an element that cannot be activated
   // by form machinery.
   import { checkboxPrimitive } from "@bevelo/core";
+  import { getContext } from "svelte";
+  import { CHECKBOX_GROUP_SCOPE } from "./checkbox-group-scope.js";
+  import type { CheckboxGroupScope } from "./checkbox-group-scope.js";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
-  let { checked = $bindable(), indicator, children, ...rest }: CheckboxProps = $props();
+  let { checked = $bindable(), indicator, children, parent = false, ...rest }: CheckboxProps = $props();
+
+  // Inside a compound group, a box with a `value` (or the `parent` box) takes
+  // its state from the group and reports to it.
+  const group = getContext<CheckboxGroupScope | undefined>(CHECKBOX_GROUP_SCOPE);
 
   const split = $derived(splitOptions(checkboxPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(checkboxPrimitive, () => {
     const report = split.options.onChange;
+    const own = split.options.value ?? "";
+    if (group !== undefined && (parent || own !== "")) {
+      const parentState = parent ? group.parentState() : undefined;
+      return {
+        ...split.options,
+        checked: parentState === undefined ? group.isChecked(own) : parentState === "checked",
+        indeterminate: parentState === "indeterminate",
+        disabled: split.options.disabled === true || group.disabled(),
+        name: (split.options.name ?? "") !== "" ? split.options.name : group.name() ?? "",
+        indicator: indicator !== undefined,
+        onChange: () => (parent ? group.toggleAll() : group.toggle(own)),
+      };
+    }
     return {
       ...split.options,
       checked,

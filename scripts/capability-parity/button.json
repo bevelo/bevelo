@@ -1,0 +1,13 @@
+{
+  "capabilities": {
+    "inline": {
+      "react": [
+        "InlineButton"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": "Boolean attributes on the custom elements are presence-only (disabled=\"false\" still disables), so the default-true contentSlot option cannot be switched off; bevelo-button already sits inline in a sentence and keeps its light-DOM children in the content span."
+    }
+  }
+}

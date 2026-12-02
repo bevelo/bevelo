@@ -30,6 +30,7 @@
   // are injected from @bevelo/dom; Svelte owns the stars. Read-only stars swap
   // to spans — same part, an element that cannot be activated.
   import { ratingPrimitive } from "@bevelo/core";
+  import type { PrimitiveRatingApi } from "@bevelo/core/primitives/rating";
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import HiddenInput from "./hidden-input.svelte";
 
@@ -55,12 +56,31 @@
     };
   }, _uid);
 
+  let rootElement = $state<HTMLElement | undefined>();
+
+  /** The primitive's api plus `getValue` and `focus`; `setValue(null)` clears the rating. */
+  export function api() {
+    const kernel = handle.api as PrimitiveRatingApi;
+    return {
+      get value() {
+        return kernel.value;
+      },
+      get previewed() {
+        return kernel.previewed;
+      },
+      setValue: (next: number | null) => kernel.setValue(next ?? 0),
+      preview: (index: number | null) => kernel.preview(index),
+      getValue: () => kernel.value,
+      focus: () => rootElement?.focus(),
+    };
+  }
+
   const root = $derived(handle.part("root"));
-  const state = $derived(handle.state as { max?: number; readOnly?: boolean });
+  const machine = $derived(handle.state as { max?: number; readOnly?: boolean });
   const input = $derived(handle.part("input"));
-  const indexes = $derived(Array.from({ length: state.max ?? 5 }, (_, index) => index));
+  const indexes = $derived(Array.from({ length: machine.max ?? 5 }, (_, index) => index));
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#each indexes as index (index)}{@const starPart = handle.part("star", { index })}{#if starPart}<svelte:element this={state.readOnly === true ? "span" : starPart.tag} {...partProps(starPart)}>{#if typeof star === "function"}{@render star(starPart.state as unknown as RatingStarView)}{:else}{star}{/if}</svelte:element>{/if}{/each}<HiddenInput part={input} {handle} /></svelte:element>
+  <svelte:element this={root.tag} bind:this={rootElement} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#each indexes as index (index)}{@const starPart = handle.part("star", { index })}{#if starPart}<svelte:element this={machine.readOnly === true ? "span" : starPart.tag} {...partProps(starPart)}>{#if typeof star === "function"}{@render star(starPart.state as unknown as RatingStarView)}{:else}{star}{/if}</svelte:element>{/if}{/each}<HiddenInput part={input} {handle} /></svelte:element>
 {/if}

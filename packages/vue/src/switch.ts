@@ -34,13 +34,16 @@ export const Switch = defineComponent({
     name: { type: String, default: "" },
     value: { type: String, default: "" },
     form: { type: String, required: false },
+    /** Makes the form carrier required, so an unchecked switch blocks submission. */
+    required: { type: Boolean, default: false },
     indicator: { type: [Array, String, Object], required: false },
   },
   emits: schema.emits,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, expose }) {
     const handle = usePrimitive(switchPrimitive, schema.bind(props, () => ({
       indicator: props.indicator !== undefined,
     })));
+    expose({ api: handle.api });
     return () => {
       const state = handle.state as { labelled?: boolean };
       // The mark is a description channel when it is a Child list, markup
@@ -54,7 +57,7 @@ export const Switch = defineComponent({
         mark = slotContent !== undefined && slotContent.length > 0 ? slotContent : undefined;
       }
       const thumb = renderPart(handle, "thumb", { key: "thumb" }, mark as never);
-      const input = hiddenInputPart(handle, "input");
+      const input = hiddenInputPart(handle, "input", undefined, props.required ? { required: true } : undefined);
       const host: Record<string, unknown> = { ...attrs };
       const control = renderPart(handle, "root", host, [thumb, input]);
       if (state.labelled !== true) {

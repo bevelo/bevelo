@@ -40,6 +40,20 @@ While typing, the field is text — "12.", "-", "1e" are all legal intermediate 
 <ComponentExample name="number-input/empty"
   caption={"With no value the field starts empty, and clearing it reports undefined rather than zero, so the host can tell \"none entered\" from \"zero\"."} />
 
+## Forms, Scrubbing and the Imperative API
+
+With `name` set, a hidden input carries the value; `form` joins it to a form elsewhere in the page.
+
+`NumberInputScrubArea`, placed as a child, steps the value as the pointer drags across it (`direction`, `pixelsPerStep`). Its children snippet receives `{ scrubbing, x, y }` for a cursor to follow.
+
+The component exports `api()`: `increment(by?)` and `decrement(by?)` (a step count, `{ large: true }` for `largeStep`, or one step), `setValue(next)`, `getValue()` and `focus()`.
+
+```svelte
+<NumberInput bind:this={qty} label="Quantity" name="qty" largeStep={10}>
+  <NumberInputScrubArea>Quantity</NumberInputScrubArea>
+</NumberInput>
+```
+
 ## Keyboard
 
 <ComponentTable component="number-input" />

@@ -76,6 +76,66 @@ Give options a `group` to bucket consecutive rows under a `role="group"` heading
 <ComponentExample name="select/disabled"
   caption={"disabled removes the tab stop, refuses every key and click, and closes the panel if the prop arrives while it is open."} />
 
+## Placement and Container
+
+`side` and `align` compose the panel's placement (`side="top" align="start"` is `top-start`); an explicit `placement` wins. `offset`, `alignOffset`, `padding` and `boundary` pass through to the positioning. `container` (an element, or a function returning one) is where the panel portals instead of the layer root.
+
+## Search, Highlight and Remote Options
+
+With `searchable`, `@query-change` reports the search field's text on every change, and `@highlight` reports the active row as `(value, { index })`, with `undefined` and `-1` when no row is active. `useAsyncOptions` from `@bevelo/vue/async-options` loads rows as the query changes: it returns a reactive object whose `items`, `status`, `hasMore`, `error` and `query` a template reads, plus `setQuery`, `reload` and `loadMore`. Only the newest answer lands, and pending work is aborted when the component unmounts.
+
+```vue
+<script setup>
+import { useAsyncOptions } from "@bevelo/vue/async-options";
+const results = useAsyncOptions((query, { signal, page }) => search(query, signal, page), { immediate: true });
+</script>
+
+<Select
+  label="Country"
+  searchable
+  :options="results.items"
+  :status="results.status"
+  @query-change="results.setQuery"
+>
+  <template #empty="{ loading, query }">{{ loading ? "" : `No countries match “${query}”.` }}</template>
+</Select>
+```
+
+<ComponentExample name="select/async-search"
+  caption={"The query reaches the loader after a pause; the empty slot speaks when no row is left."} />
+
+The `empty` slot renders inside the panel as `div[data-part="empty"]` whenever the listbox has no rows, and receives `{ status, query, count, empty, loading }`.
+
+## Custom Rendering
+
+The `option` slot renders a row's content and receives `{ option, index, selected, active, disabled }`. The `value` slot renders the trigger's text and receives `{ label, labels, value, values, placeholder }`, with `placeholder` true while nothing is selected. `selectAllText` names the select-all row, and the `clearIcon` and `checkIcon` slots replace the glyphs.
+
+```vue
+<Select label="Reviewer" :options="members">
+  <template #value="{ label, placeholder }">{{ placeholder ? "Pick a reviewer" : label }}</template>
+  <template #option="{ option, selected }">{{ option.label }}<span v-if="selected">✓</span></template>
+</Select>
+```
+
+<ComponentExample name="select/custom-rendering"
+  caption={"The trigger and every row render from the host's slots; the row slot knows whether its option is disabled or selected."} />
+
+## Controller
+
+A template ref exposes `api`: the primitive's api (`open`, `close`, `clear`, `select` and the rest) plus `focus()` for the trigger, `setValue(value)` (`null` clears, an array replaces the selection, a string selects it) and `getValue()`.
+
+```vue
+<script setup>
+const status = ref(null);
+</script>
+
+<button @click="status.api.setValue('done')">Mark done</button>
+<Select ref="status" label="Status" :options="statuses" />
+```
+
+<ComponentExample name="select/controller"
+  caption={"Buttons outside the select open it, set and clear its value, and move focus to its trigger."} />
+
 ## Keyboard
 
 <ComponentTable component="select" />

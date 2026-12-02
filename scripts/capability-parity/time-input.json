@@ -1,0 +1,12 @@
+{
+  "capabilities": {
+    "form": {
+      "react": ["required", "name", "granularity"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    },
+    "hour-cycle": {
+      "react": ["hourCycle"],
+      "vue": true, "svelte": true, "solid": true, "web": true
+    }
+  }
+}
