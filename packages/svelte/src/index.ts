@@ -235,6 +235,22 @@ export {
 } from "./toggle-group.svelte";
 export { default as Toggle, type ToggleProps } from "./toggle.svelte";
 export { default as TokenInput, type TokenInputProps } from "./token-input.svelte";
+export { default as TokenInputEditor } from "./token-input-editor.svelte";
+export { default as TokenInputToken } from "./token-input-token.svelte";
+export { default as TokenInputTokenRemove } from "./token-input-token-remove.svelte";
+export type { TokenInputSegmentsRootProps } from "./token-input-segments-root.svelte";
+export {
+  segmentsFromText as fromText,
+  segmentsLabel as toLabel,
+  segmentsToText as toText,
+} from "@bevelo/core";
+export type {
+  SegmentToken as Token,
+  TokenSegmentCodec as TokenCodec,
+  TokenSegmentsChangeDetails as TokenInputChangeDetails,
+  TokenSegment as TokenInputSegment,
+  TokenSegments as TokenInputValue,
+} from "@bevelo/core";
 export { default as Toolbar, type ToolbarApi, type ToolbarProps } from "./toolbar.svelte";
 export { default as Tooltip, type TooltipProps } from "./tooltip.svelte";
 export {

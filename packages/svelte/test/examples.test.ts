@@ -202,6 +202,7 @@ import ToggleGroupControlled from "../../../examples/components/toggle-group/sve
 import ToggleGroupDisabled from "../../../examples/components/toggle-group/svelte/disabled.svelte";
 import ToggleGroupMultiple from "../../../examples/components/toggle-group/svelte/multiple.svelte";
 import TokenInputBasic from "../../../examples/components/token-input/svelte/basic.svelte";
+import TokenInputSegments from "../../../examples/components/token-input/svelte/segments.svelte";
 import ToolbarBasic from "../../../examples/components/toolbar/svelte/basic.svelte";
 import ToolbarController from "../../../examples/components/toolbar/svelte/controller.svelte";
 import ToolbarIcons from "../../../examples/components/toolbar/svelte/icons.svelte";
@@ -422,6 +423,7 @@ const EXAMPLES = [
   ["toggle-group/disabled", ToggleGroupDisabled],
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
+  ["token-input/segments", TokenInputSegments],
   ["toolbar/basic", ToolbarBasic],
   ["toolbar/controller", ToolbarController],
   ["toolbar/icons", ToolbarIcons],

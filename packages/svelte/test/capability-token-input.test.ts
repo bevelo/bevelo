@@ -2,6 +2,7 @@
 import { createRawSnippet, flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import TokenInput from "../src/token-input.svelte";
+import Harness from "./token-input-segments-harness.svelte";
 
 type Api = { getValue(): unknown[]; getLabel(): string; removeToken(id: string): void; focus(): void };
 const tokens = [{ id: "a", label: "Alpha" }, { id: "b", label: "Beta" }];
@@ -84,5 +85,75 @@ describe("capability parity: Svelte TokenInput", () => {
 
     expect([...view.querySelectorAll("[data-token-label]")].map((label) => label.textContent)).toEqual(["#Alpha", "#Beta"]);
 
+  });
+
+  const file = { id: "a", type: "file", value: "a.ts", label: "a.ts" };
+  const press = (target: HTMLElement, init: KeyboardEventInit): void => {
+    target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+    flushSync();
+  };
+  type SegmentsApi = {
+    insert(segment: unknown, options?: unknown): void;
+    updateToken(id: string, patch: unknown): void;
+    clear(): void;
+  };
+
+  function mountSegments(props: Record<string, unknown>): { view: HTMLDivElement; api: () => SegmentsApi } {
+    const view = document.createElement("div");
+    document.body.append(view);
+    const app = mount(Harness, { target: view, props }) as unknown as { api(): SegmentsApi };
+    apps.push(app as never);
+    flushSync();
+    return { view, api: () => app.api() };
+  }
+
+  it("capability(token-input.segments) holds text and tokens, edits through the api and the keys, and undoes", () => {
+    const onChange = vi.fn();
+    const { view, api } = mountSegments({ defaultValue: ["Hi ", file], onChange });
+    expect(view.querySelector("[data-part='input-text']")?.textContent).toBe("Hi ");
+    expect(view.querySelector("[data-part='input-token']")?.getAttribute("data-token-type")).toBe("file");
+    expect(view.querySelector("[data-slot='token-input']")?.getAttribute("role")).toBe("group");
+
+    api().insert({ type: "file", value: "b.ts", label: "b.ts" }, { at: "end" });
+    flushSync();
+    expect(onChange).toHaveBeenLastCalledWith(
+      ["Hi ", file, { type: "file", value: "b.ts", label: "b.ts", id: "file-b.ts" }],
+      { reason: "insert", removed: [] },
+    );
+    expect(view.querySelectorAll("[data-part='input-token']")).toHaveLength(2);
+    api().updateToken("a", { label: "A" });
+    expect(onChange.mock.lastCall?.[1].reason).toBe("update");
+
+    const editor = editorOf(view);
+    editor.focus();
+    press(editor, { key: "Backspace" });
+    expect(onChange.mock.lastCall?.[1]).toEqual({ reason: "remove", removed: [expect.objectContaining({ id: "file-b.ts" })] });
+    press(editor, { key: "z", ctrlKey: true });
+    expect(onChange.mock.lastCall?.[1].reason).toBe("undo");
+    expect(view.querySelectorAll("[data-part='input-token']")).toHaveLength(2);
+  });
+
+  it("capability(token-input.segments) writes a bound value back", () => {
+    const onChange = vi.fn();
+    const { view, api } = mountSegments({ value: [file], onChange });
+    api().clear();
+    flushSync();
+    expect(onChange).toHaveBeenCalledWith([], { reason: "clear", removed: [file] });
+    expect(view.querySelectorAll("[data-part='input-token']")).toHaveLength(0);
+  });
+
+  it("capability(token-input.segmentParts) renders tokens from parts, removes from them and submits the editor's text", () => {
+    const onSubmit = vi.fn();
+    const { view } = mountSegments({ defaultValue: [file], onSubmit, custom: true });
+    expect(view.querySelector("[data-part='input-token']")?.textContent).toContain("#a.ts");
+    expect(view.querySelector("[data-part='input-token-remove']")?.getAttribute("aria-label")).toBe("Remove a.ts");
+    const editor = editorOf(view);
+    editor.value = " please";
+    press(editor, { key: "Enter" });
+    expect(onSubmit).toHaveBeenCalledWith([file, " please"]);
+    (view.querySelector("[data-part='input-token-remove']") as HTMLButtonElement).click();
+    flushSync();
+    expect(view.querySelector("[data-part='input-token']")).toBeNull();
+    expect(document.activeElement).toBe(editor);
   });
 });
