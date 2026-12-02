@@ -9,6 +9,7 @@ import type { ChangeDetails } from "../src/kernel/details";
 import {
   MENU_ROOT_KEY,
   menuCommandNodes,
+  menuCheckChange,
   menuGroupNodes,
   menuNodes,
   menuPanelNodes,
@@ -380,5 +381,87 @@ describe("menu primitive", () => {
     expect(time.pending).toBe(1);
     instance.api.cancel();
     expect(instance.api.openPath()).toEqual([]);
+  });
+});
+
+describe("menuCheckChange", () => {
+  const items: readonly PrimitiveMenuItem[] = [
+    { id: "cut", label: "Cut" },
+    { id: "grid", label: "Grid", kind: "checkbox" },
+    { id: "ruler", label: "Ruler", kind: "checkbox", checked: true },
+    {
+      id: "view",
+      label: "View",
+      kind: "group",
+      children: [
+        { id: "small", label: "Small", kind: "radio" },
+        { id: "large", label: "Large", kind: "radio" },
+        { id: "pin", label: "Pin", kind: "checkbox" },
+      ],
+    },
+    {
+      id: "more",
+      label: "More",
+      kind: "submenu",
+      children: [{ id: "wrap", label: "Wrap", kind: "checkbox" }],
+    },
+  ];
+  const cases: readonly {
+    readonly name: string;
+    readonly id: string;
+    readonly checkedKeys: readonly string[];
+    readonly expected: unknown;
+  }[] = [
+    { name: "a plain command", id: "cut", checkedKeys: [], expected: undefined },
+    { name: "an unknown id", id: "nope", checkedKeys: [], expected: undefined },
+    { name: "an empty id", id: "", checkedKeys: [], expected: undefined },
+    { name: "a submenu row", id: "more", checkedKeys: [], expected: undefined },
+    { name: "a group", id: "view", checkedKeys: [], expected: undefined },
+    {
+      name: "an uncontrolled checkbox reads the kernel's copy",
+      id: "grid",
+      checkedKeys: ["grid"],
+      expected: { kind: "checkbox", value: "grid", checked: true },
+    },
+    {
+      name: "an uncontrolled checkbox turned off",
+      id: "grid",
+      checkedKeys: [],
+      expected: { kind: "checkbox", value: "grid", checked: false },
+    },
+    {
+      name: "a controlled checkbox reports the opposite of the host's value",
+      id: "ruler",
+      checkedKeys: ["ruler"],
+      expected: { kind: "checkbox", value: "ruler", checked: false },
+    },
+    {
+      name: "a checkbox inside a group reads the group's path key",
+      id: "pin",
+      checkedKeys: ["view/pin"],
+      expected: { kind: "checkbox", value: "pin", checked: true },
+    },
+    {
+      name: "a radio inside a group",
+      id: "large",
+      checkedKeys: [],
+      expected: { kind: "radio", value: "large" },
+    },
+    {
+      name: "a checkbox inside a submenu reads its path key",
+      id: "wrap",
+      checkedKeys: ["more/wrap"],
+      expected: { kind: "checkbox", value: "wrap", checked: true },
+    },
+  ];
+  for (const testCase of cases) {
+    it(testCase.name, () => {
+      const isChecked = (key: string): boolean => testCase.checkedKeys.includes(key);
+      expect(menuCheckChange(items, testCase.id, isChecked)).toEqual(testCase.expected);
+    });
+  }
+
+  it("finds nothing in an empty list", () => {
+    expect(menuCheckChange([], "grid", () => true)).toBeUndefined();
   });
 });
