@@ -6,7 +6,8 @@
  * through a controller the host creates and passes as the `controller` prop. The
  * component attaches its live api to the controller when it mounts and detaches it
  * when it unmounts; a call made while nothing is attached throws, because there is
- * no instance to act on.
+ * no instance to act on. A non-function property of the attached api (a getter
+ * such as `value`) reads through as its current value.
  *
  * Internal: not exported from any public subpath.
  */
@@ -39,6 +40,12 @@ export function createController<Api extends object>(): Controller<Api> {
       }
       if (key === "toString" || key === "valueOf") {
         return () => (current === null ? "[Controller]" : String(current));
+      }
+      if (current !== null) {
+        const value: unknown = Reflect.get(current, key);
+        if (typeof value !== "function") {
+          return value;
+        }
       }
       return (...args: unknown[]) => {
         if (current === null) {

@@ -186,6 +186,7 @@ describe("Menubar", () => {
 
     act(() => controller.focusItem("view"));
     expect(document.activeElement).toBe(byValue(bar, "view"));
+    expect(controller.activeValue).toBe("view");
     expect(tabbable(bar)[0]?.dataset["value"]).toBe("view");
     view.unmount();
     expect(ref.current).toBeNull();
