@@ -203,7 +203,26 @@ export function Resizable(props: ResizableProps): ReactNode {
     ...(emitResize === undefined ? {} : { onResize: emitResize }),
   } as Partial<PrimitiveResizableOptions>);
 
-  const rawApi = handle.api as unknown as { sizes(): readonly number[]; resize(sizes: readonly number[]): void };
+  const kernelApi = handle.api as unknown as {
+    sizes(): readonly number[];
+    adjust(index: number, move: number): void;
+  };
+  const rawApi = useMemo(
+    () => ({
+      sizes: () => kernelApi.sizes(),
+      // The kernel moves one separator at a time; walking them left to right
+      // settles each panel in turn, within the panels' limits.
+      resize: (target: readonly number[]) => {
+        for (let index = 0; index < target.length - 1; index += 1) {
+          const want = target[index];
+          const have = kernelApi.sizes()[index];
+          if (want === undefined || have === undefined || want === have) continue;
+          kernelApi.adjust(index, want - have);
+        }
+      },
+    }),
+    [kernelApi],
+  );
   const controllerApi = useMemo<ResizableController>(
     () => ({
       sizes: () => rawApi.sizes(),

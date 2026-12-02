@@ -592,6 +592,12 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
         setOpen(false, "escape");
         return;
       }
+      // Closed content renders no items, so none are registered yet: open first.
+      if (e.key === "ArrowDown" && !isOpen && visibleItems.length === 0) {
+        e.preventDefault();
+        setOpen(true, "keyboard");
+        return;
+      }
       if (e.key === "ArrowDown" && visibleItems.length > 0) {
         e.preventDefault();
         if (!isOpen) setOpen(true, "keyboard");
