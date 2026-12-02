@@ -36,6 +36,8 @@
         emptyText?: string | Snippet | undefined;
         /** The create row's text for the typed value. */
         createLabel?: ((text: string) => string) | undefined;
+        /** The element the panel portals into instead of the layer root. */
+        container?: HTMLElement | undefined;
       },
       HTMLDivElement
     > {}
@@ -57,7 +59,7 @@
     value = $bindable(), open = $bindable(), inputValue = $bindable(),
     item, checkmark = "✓", chevron = "▾", clearIcon = "×", emptyText = "No results",
     createLabel = (text: string) => `Create “${text}”`,
-    side, align,
+    side, align, container,
     ...rest
   }: ComboboxProps = $props();
 
@@ -115,6 +117,20 @@
   }, _uid);
 
   const api = handle.api;
+
+  /** The primitive's api plus focus, value and query helpers. */
+  export function controller() {
+    return {
+      ...api,
+      focus: () => (document.getElementById(api.instanceId() + "-input") ?? undefined)?.focus(),
+      setValue: (next: string | readonly string[] | null) => {
+        if (typeof next === "string") api.choose(next);
+        else if (next === null) api.clear();
+      },
+      getValue: () => api.value(),
+      setQuery: (query: string) => api.typeText(query),
+    };
+  }
 
   // Restoring the chosen label is not reported as typing; the binding still
   // follows the field.
@@ -178,7 +194,7 @@
     {#if triggerPart}<svelte:element this={triggerPart.tag} use:bindPartAction={{ handle, name: "trigger", revision: handle.revision }} {...partProps(triggerPart)}><span aria-hidden="true">{@render glyph(chevron)}</span></svelte:element>{/if}
     {#if clearPart}<svelte:element this={clearPart.tag} {...partProps(clearPart)}>{@render glyph(clearIcon)}</svelte:element>{/if}
     {#if content}
-      <svelte:element this={content.tag} use:portal use:bindPartAction={{ handle, name: "content", revision: handle.revision }} {...partProps(content, { style: "position:fixed;left:0;top:0;margin:0;" })}>{#if list}<svelte:element this={list.tag} {...partProps(list)}>{#each sections as section, index (section.group ?? "section:" + index)}{#if section.group === undefined}{#each section.options as entry (entry.option.value)}{@render optionRow(entry)}{/each}{:else}{@const group = handle.part("group", { index })}{@const groupLabel = handle.part("label", { index, scope: "group" })}{#if group}<svelte:element this={group.tag} {...partProps(group)}>{#if groupLabel}<svelte:element this={groupLabel.tag} {...partProps(groupLabel)}>{section.group}</svelte:element>{/if}{#each section.options as entry (entry.option.value)}{@render optionRow(entry)}{/each}</svelte:element>{/if}{/if}{/each}{#if createRow}<svelte:element this={createRow.tag} use:bindPartAction={{ handle, name: "create", revision: handle.revision }} {...partProps(createRow)}>{createLabel(createText)}</svelte:element>{/if}</svelte:element>{/if}{#if empty}<svelte:element this={empty.tag} {...partProps(empty)}>{@render glyph(emptyText)}</svelte:element>{/if}{#if statusPart}<svelte:element this={statusPart.tag} {...partProps(statusPart)}>{split.options.status ?? ""}</svelte:element>{/if}</svelte:element>
+      <svelte:element this={content.tag} use:portal={container} use:bindPartAction={{ handle, name: "content", revision: handle.revision }} {...partProps(content, { style: "position:fixed;left:0;top:0;margin:0;" })}>{#if list}<svelte:element this={list.tag} {...partProps(list)}>{#each sections as section, index (section.group ?? "section:" + index)}{#if section.group === undefined}{#each section.options as entry (entry.option.value)}{@render optionRow(entry)}{/each}{:else}{@const group = handle.part("group", { index })}{@const groupLabel = handle.part("label", { index, scope: "group" })}{#if group}<svelte:element this={group.tag} {...partProps(group)}>{#if groupLabel}<svelte:element this={groupLabel.tag} {...partProps(groupLabel)}>{section.group}</svelte:element>{/if}{#each section.options as entry (entry.option.value)}{@render optionRow(entry)}{/each}</svelte:element>{/if}{/if}{/each}{#if createRow}<svelte:element this={createRow.tag} use:bindPartAction={{ handle, name: "create", revision: handle.revision }} {...partProps(createRow)}>{createLabel(createText)}</svelte:element>{/if}</svelte:element>{/if}{#if empty}<svelte:element this={empty.tag} {...partProps(empty)}>{@render glyph(emptyText)}</svelte:element>{/if}{#if statusPart}<svelte:element this={statusPart.tag} {...partProps(statusPart)}>{split.options.status ?? ""}</svelte:element>{/if}</svelte:element>
     {/if}
     {#if carrier}<svelte:element this={carrier.tag} {...partProps(carrier)}></svelte:element>{/if}
   </svelte:element>
