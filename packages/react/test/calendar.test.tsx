@@ -273,14 +273,14 @@ describe("Calendar", () => {
   });
 
   it("steps compound months by 1 and supports 2-month range selection, hover preview, and unavailable guard", () => {
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     const view = render(
       <Calendar
         mode="range"
         months={2}
         defaultValue={["2026-10-12", "2026-10-14"]}
         unavailable="2026-10-20"
-        onValueChange={onValueChange}
+        onChange={onChange}
       >
         <div>
           <CalendarPrevious />
@@ -310,7 +310,7 @@ describe("Calendar", () => {
 
     // Pick start on Oct 28 and hover Nov 02 in offset=1 grid.
     act(() => cellFor(view.container, "2026-10-28")?.click());
-    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-28"]);
+    expect(onChange).toHaveBeenLastCalledWith(["2026-10-28"], { reason: "day-press" });
     act(() => {
       cellFor(view.container, "2026-11-02")?.dispatchEvent(
         new MouseEvent("mouseover", { bubbles: true }),
@@ -321,7 +321,7 @@ describe("Calendar", () => {
 
     // Complete across months on Nov 03.
     act(() => cellFor(view.container, "2026-11-03")?.click());
-    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-28", "2026-11-03"]);
+    expect(onChange).toHaveBeenLastCalledWith(["2026-10-28", "2026-11-03"], { reason: "day-press" });
     expect(cellFor(view.container, "2026-10-28")?.hasAttribute("data-range-start")).toBe(true);
     expect(cellFor(view.container, "2026-11-01")?.hasAttribute("data-range-middle")).toBe(true);
     expect(cellFor(view.container, "2026-11-03")?.hasAttribute("data-range-end")).toBe(true);
@@ -330,7 +330,7 @@ describe("Calendar", () => {
     // Spanning across unavailable Oct 20 resets start instead of committing invalid span.
     act(() => cellFor(view.container, "2026-10-18")?.click());
     act(() => cellFor(view.container, "2026-10-22")?.click());
-    expect(onValueChange).toHaveBeenLastCalledWith(["2026-10-22"]);
+    expect(onChange).toHaveBeenLastCalledWith(["2026-10-22"], { reason: "day-press" });
     view.unmount();
   });
 });

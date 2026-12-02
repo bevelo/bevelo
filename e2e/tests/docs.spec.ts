@@ -155,11 +155,11 @@ test.describe("docs: the API reference pages", () => {
     // dropped, because the page's title is the h1).
     await expect(
       page.getByRole("heading", {
-        name: "Working tree (uncommitted): server rendering, the agent surface, and three gates",
+        name: "0.1.0 (unreleased) — first public release",
       }),
     ).toBeVisible();
     // Rendered as Markdown means list items and inline code, not the raw file.
-    await expect(page.locator("main article li").first()).toContainText("Real SSR");
+    await expect(page.locator("main article li").first()).toContainText("Kernel.");
     await expect(page.locator("main article")).not.toContainText("title: Changelog");
   });
 });

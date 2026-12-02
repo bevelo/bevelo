@@ -406,11 +406,10 @@ export function FieldControl(
     readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>> | ReactElement | undefined;
     readonly ref?: Ref<HTMLInputElement> | undefined;
     readonly onChange?: React.ChangeEventHandler<HTMLInputElement> | undefined;
-    readonly onValueChange?: ((value: string) => void) | undefined;
   },
 ): ReactNode {
   const handle = useContext(FieldContext);
-  const { render, onValueChange, onChange, ...rest } = props;
+  const { render, ...rest } = props;
   const state = (handle?.state ?? {}) as {
     readonly disabled?: boolean;
     readonly invalid?: boolean;
@@ -425,10 +424,6 @@ export function FieldControl(
     disabled: rest.disabled ?? state.disabled,
     required: rest.required ?? state.required,
     ...rest,
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-      onChange?.(e);
-      onValueChange?.(e.currentTarget.value);
-    },
   };
   if (typeof render === "function") {
     return render(controlProps, state as Record<string, unknown>);

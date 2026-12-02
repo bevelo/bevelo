@@ -46,7 +46,7 @@ export type WaterfallProps = {
   /** Active/selected span value. */
   value?: string | null;
   defaultValue?: string | null;
-  onValueChange?: ((value: string) => void) | undefined;
+  onChange?: ((value: string) => void) | undefined;
   /** The container's accessible name. */
   label?: string;
   /** Reports the visible id set whenever it changes on scroll. */
@@ -148,7 +148,7 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
     onExpandedChange,
     value: controlledValue,
     defaultValue,
-    onValueChange,
+    onChange,
     children,
     className,
     style,
@@ -195,7 +195,7 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
 
   const setActiveValue = (val: string) => {
     if (controlledValue === undefined) setUncontrolledValue(val);
-    onValueChange?.(val);
+    onChange?.(val);
   };
 
   const {
@@ -279,7 +279,7 @@ function WaterfallMasonryRoot(props: WaterfallProps): ReactNode {
     onExpandedChange: _onExpandedChange,
     value: _value,
     defaultValue: _defaultValue,
-    onValueChange: _onValueChange,
+    onChange: _onChange,
     label: _label,
     onVisibleChange: _onVisibleChange,
     scheduler: _scheduler,

@@ -66,14 +66,13 @@ export type TokenInputApi = PrimitiveTokenInputApi & {
   focus(): void;
 };
 
-/** Props for `TokenInput`. */
-export type TokenInputProps = {
-  /** The committed tokens; the host owns this list. */
-  tokens?: readonly PrimitiveToken[] | undefined;
-  /** Controlled mixed text/token segments. */
-  value?: TokenInputValue | undefined;
-  /** Uncontrolled initial mixed string/token segments. */
-  defaultValue?: TokenInputValue | undefined;
+/** What `TokenInput`'s compound mode reports with each segment change. */
+export type TokenInputChangeDetails = {
+  readonly reason: string;
+  readonly removed: readonly Token[];
+};
+
+type TokenInputSharedProps = {
   /** Controlled input text. Left out, the field keeps its own copy. */
   inputValue?: string | undefined;
   disabled?: boolean | undefined;
@@ -83,15 +82,6 @@ export type TokenInputProps = {
   placeholder?: string | undefined;
   /** Candidate labels for the suggestion listbox. */
   suggestions?: readonly string[] | undefined;
-  /** Reports the next token list. */
-  onChange?: ((tokens: readonly PrimitiveToken[]) => void) | undefined;
-  /** Reports changes to mixed text/token segments in compound mode. */
-  onValueChange?:
-    | ((
-        value: TokenInputValue,
-        details: { readonly reason: string; readonly removed: readonly Token[] },
-      ) => void)
-    | undefined;
   /** Reports the input text on every edit. */
   onInput?: ((value: string) => void) | undefined;
   /** Reports the same text as `onInput`, for hosts that only want the query. */
@@ -104,7 +94,6 @@ export type TokenInputProps = {
   renderToken?: ((token: Token) => ReactNode) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
-  children?: ReactNode;
   /** Replace the root element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   /** The root element. */
@@ -112,6 +101,32 @@ export type TokenInputProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
+
+/** A token list the host owns, rendered by the component itself. */
+type TokenInputListProps = TokenInputSharedProps & {
+  /** The committed tokens; the host owns this list. */
+  tokens?: readonly PrimitiveToken[] | undefined;
+  value?: undefined;
+  defaultValue?: undefined;
+  children?: undefined;
+  /** Reports the next token list. */
+  onChange?: ((tokens: readonly PrimitiveToken[]) => void) | undefined;
+};
+
+/** Mixed text and token segments, rendered from composed parts. */
+type TokenInputSegmentsProps = TokenInputSharedProps & {
+  tokens?: undefined;
+  /** Controlled mixed text/token segments. */
+  value?: TokenInputValue | undefined;
+  /** Uncontrolled initial mixed string/token segments. */
+  defaultValue?: TokenInputValue | undefined;
+  children: ReactNode;
+  /** Reports the next segments and why they changed. */
+  onChange?: ((value: TokenInputValue, details: TokenInputChangeDetails) => void) | undefined;
+};
+
+/** Props for `TokenInput`. Composed children switch it to mixed text/token segments. */
+export type TokenInputProps = TokenInputListProps | TokenInputSegmentsProps;
 
 type TokenHandle = HeadlessHandle<
   PrimitiveTokenInputOptions,
@@ -222,7 +237,7 @@ const TokenCompoundContext = createContext<{
 } | null>(null);
 const TokenItemRemoveContext = createContext<{ readonly tokenId: string } | null>(null);
 
-function TokenInputCompound(props: TokenInputProps): ReactElement {
+function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
   const {
     value: valueProp,
     defaultValue = [],
@@ -233,8 +248,7 @@ function TokenInputCompound(props: TokenInputProps): ReactElement {
     placeholder: _pl,
     suggestions: _sg,
     tokens: _tk,
-    onChange: _oc,
-    onValueChange,
+    onChange,
     onInput: _oi,
     onQueryChange: _oqc,
     controller,
@@ -270,9 +284,9 @@ function TokenInputCompound(props: TokenInputProps): ReactElement {
         setUndoStack((hist) => [...hist.slice(-49), internalSegments]);
         setInternalSegments(next);
       }
-      onValueChange?.(next, { reason, removed });
+      onChange?.(next, { reason, removed });
     },
-    [disabled, readOnly, segments, valueProp, internalSegments, onValueChange],
+    [disabled, readOnly, segments, valueProp, internalSegments, onChange],
   );
 
   const removeById = useCallback(
@@ -312,9 +326,9 @@ function TokenInputCompound(props: TokenInputProps): ReactElement {
       const prev = undoStack[undoStack.length - 1] ?? [];
       setUndoStack((hist) => hist.slice(0, -1));
       setInternalSegments(prev);
-      onValueChange?.(prev, { reason: "undo", removed: [] });
+      onChange?.(prev, { reason: "undo", removed: [] });
     }
-  }, [valueProp, undoStack, onValueChange]);
+  }, [valueProp, undoStack, onChange]);
 
   const clear = useCallback(() => {
     commitSegments([], "clear");
@@ -425,7 +439,6 @@ export function TokenInput(props: TokenInputProps): ReactElement {
     placeholder = "",
     suggestions = NO_SUGGESTIONS,
     onChange,
-    onValueChange: _ovc,
     onInput,
     onQueryChange,
     controller,
@@ -437,7 +450,7 @@ export function TokenInput(props: TokenInputProps): ReactElement {
     render,
     ref,
     ...element
-  } = props;
+  } = props as TokenInputListProps;
 
   const handle = usePrimitive(tokenInputPrimitive, {
     tokens,

@@ -23,7 +23,7 @@ export function Example() {
     <div>
       <Calendar
         value={value}
-        onValueChange={(next, details) => {
+        onChange={(next, details) => {
           setValue(next)
           log(`Selected ${String(next)} (${details.reason})`)
         }}

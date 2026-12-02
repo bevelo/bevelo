@@ -26,7 +26,7 @@ function Example() {
       <Calendar
         mode="multiple"
         value={dates}
-        onValueChange={(value) => setDates(value as string[])}
+        onChange={(value) => setDates(value as string[])}
       >
         <div data-slot="row">
           <CalendarPrevious data-variant="ghost">

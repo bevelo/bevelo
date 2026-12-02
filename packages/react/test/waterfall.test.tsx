@@ -187,9 +187,9 @@ describe("Waterfall", () => {
     function MyRow(props: { readonly value: string }) {
       return <WaterfallRow value={props.value}>{props.value}</WaterfallRow>;
     }
-    const onValueChange = vi.fn();
+    const onChange = vi.fn();
     const view = render(
-      <Waterfall label="Trace" onValueChange={onValueChange}>
+      <Waterfall label="Trace" onChange={onChange}>
         <MyRow value="a" />
         <MyRow value="b" />
       </Waterfall>,
@@ -201,7 +201,7 @@ describe("Waterfall", () => {
     act(() => {
       (rows[1] as HTMLElement).click();
     });
-    expect(onValueChange).toHaveBeenLastCalledWith("b");
+    expect(onChange).toHaveBeenLastCalledWith("b");
     expect(rows[1]?.getAttribute("aria-selected")).toBe("true");
     view.unmount();
   });

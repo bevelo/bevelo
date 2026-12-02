@@ -221,14 +221,14 @@ const fieldPrimitive = definePrimitive<
     value?: string;
     size?: string;
     disabled?: boolean;
-    onValueChange?: (value: string) => void;
+    onChange?: (value: string) => void;
   },
   { value: string; size: string | undefined; disabled: boolean },
   { setValue(value: string): void }
 >({
   name: "field-fixture",
   defaults: { size: "md" },
-  optionNames: ["value", "size", "disabled", "onValueChange"],
+  optionNames: ["value", "size", "disabled", "onChange"],
   controlled: ["value"],
   state: (options) => ({
     value: options.value ?? "",
@@ -242,7 +242,7 @@ const fieldPrimitive = definePrimitive<
   api: ({ set, options }) => ({
     setValue(value) {
       set({ value });
-      options().onValueChange?.(value);
+      options().onChange?.(value);
     },
   }),
   slots: () => ({
@@ -268,14 +268,14 @@ function FieldHarness(props: {
   value?: string;
   size?: string;
   disabled?: boolean;
-  onValueChange?: (value: string) => void;
+  onChange?: (value: string) => void;
   onApi?: (api: FieldApi) => void;
 }): ReactNode {
   const handle = usePrimitive(fieldPrimitive, {
     ...(props.value === undefined ? {} : { value: props.value }),
     ...(props.size === undefined ? {} : { size: props.size }),
     ...(props.disabled === undefined ? {} : { disabled: props.disabled }),
-    ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
+    ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
   });
   props.onApi?.(handle.api);
   return usePart(handle as never, "root", { children: String(handle.state.value) });
@@ -683,7 +683,7 @@ describe("controlled options", () => {
     const view = mount(
       <FieldHarness
         value="a"
-        onValueChange={(value) => changes.push(value)}
+        onChange={(value) => changes.push(value)}
         onApi={(api) => {
           fieldApi = api;
         }}
@@ -699,7 +699,7 @@ describe("controlled options", () => {
 
     view.rerender(
       <FieldHarness
-        onValueChange={(value) => changes.push(value)}
+        onChange={(value) => changes.push(value)}
         onApi={(api) => {
           fieldApi = api;
         }}
@@ -712,7 +712,7 @@ describe("controlled options", () => {
     view.rerender(
       <FieldHarness
         value="d"
-        onValueChange={(value) => changes.push(value)}
+        onChange={(value) => changes.push(value)}
         onApi={(api) => {
           fieldApi = api;
         }}

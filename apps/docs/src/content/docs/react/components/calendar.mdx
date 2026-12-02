@@ -230,7 +230,7 @@ A range cannot include an unavailable date unless `allowUnavailable` is set. Tha
 
 The selection and displayed month are separate. `value` uses the shape for the chosen mode; `month` names the first displayed month, such as `"2026-10"`.
 
-Use `value` with `onValueChange` and `month` with `onMonthChange` to control them. Use `defaultValue` and `defaultMonth` for initial state. Change details include a reason; `details.cancel()` rejects the change. [State and Events](../state-and-events) covers the binding pattern, and the [reason tables](#reasons) list Calendar’s reasons.
+Use `value` with `onChange` and `month` with `onMonthChange` to control them. Use `defaultValue` and `defaultMonth` for initial state. Both callbacks receive details with the reason for the change. [State and Events](../state-and-events) covers the binding pattern, and the [reason tables](#reasons) list Calendar’s reasons.
 
 <ComponentExample
   name="calendar/controlled"

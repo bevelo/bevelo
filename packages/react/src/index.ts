@@ -615,6 +615,7 @@ export type {
   Token,
   TokenCodec,
   TokenInputApi,
+  TokenInputChangeDetails,
   TokenInputProps,
   TokenInputSegment,
   TokenInputValue,

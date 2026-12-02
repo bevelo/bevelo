@@ -56,7 +56,7 @@ function CalendarDemo() {
   const [value, setValue] = useState("2026-10-16");
   return (
     <div className="sink-card">
-      <Calendar defaultMonth="2026-10" value={value} onValueChange={(v) => typeof v === "string" && setValue(v)}>
+      <Calendar defaultMonth="2026-10" value={value} onChange={(v) => typeof v === "string" && setValue(v)}>
         <div className="sink-row" style={{ justifyContent: "space-between" }}>
           <CalendarPrevious className="sink-btn">‹</CalendarPrevious>
           <CalendarHeading />

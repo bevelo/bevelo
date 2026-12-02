@@ -98,7 +98,7 @@ function Example() {
         onCheckedChange={(checked, details) =>
           log(`${details.value} ${checked ? "on" : "off"}`)
         }
-        onValueChange={(value) => log(`${value} appearance`)}
+        onChange={(value) => log(`${value} appearance`)}
       >
         <MenuTrigger>View</MenuTrigger>
         <MenuContent>

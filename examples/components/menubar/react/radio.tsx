@@ -43,7 +43,7 @@ export function Example() {
         <Menu>
           <MenuTrigger>Theme</MenuTrigger>
           <MenuContent>
-            <MenuRadioGroup value={theme} onValueChange={setTheme}>
+            <MenuRadioGroup value={theme} onChange={setTheme}>
               {themes.map((option) => (
                 <MenuRadioItem key={option.value} value={option.value}>
                   <MenuItemIndicator />

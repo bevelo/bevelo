@@ -159,7 +159,7 @@ export interface MenuProps extends PopupPlacementProps {
     | ((checked: boolean, details: { readonly value: string }) => void)
     | undefined;
   /** Fires when a nested MenuRadioGroup selection changes. */
-  readonly onValueChange?: ((value: string) => void) | undefined;
+  readonly onChange?: ((value: string) => void) | undefined;
   /** Accessible name of the panel. */
   readonly label?: string | undefined;
   /** Preferred side for the panel; flips when there is no room. */
@@ -232,7 +232,7 @@ export interface MenuRadioGroupProps {
   readonly name?: string | undefined;
   readonly value?: string | undefined;
   readonly defaultValue?: string | undefined;
-  readonly onValueChange?: ((value: string) => void) | undefined;
+  readonly onChange?: ((value: string) => void) | undefined;
   readonly children?: ReactNode;
 }
 
@@ -304,7 +304,7 @@ interface MenuRoot {
   readonly onCheckedChange:
     | ((checked: boolean, details: { readonly value: string }) => void)
     | undefined;
-  readonly onValueChange: ((value: string) => void) | undefined;
+  readonly onChange: ((value: string) => void) | undefined;
 }
 
 const MenuContext = createContext<MenuRoot | null>(null);
@@ -457,7 +457,7 @@ function readRadioGroup(props: Record<string, unknown>, walk: Walk, groupKey: st
   const controlledValue = typeof props["value"] === "string" ? props["value"] : undefined;
   const defaultValue = typeof props["defaultValue"] === "string" ? props["defaultValue"] : undefined;
   const activeValue = controlledValue ?? walk.radioState.get(groupKey) ?? defaultValue;
-  const onValueChange = props["onValueChange"] as ((val: string) => void) | undefined;
+  const onChange = props["onChange"] as ((val: string) => void) | undefined;
   const children: MenuItemData[] = [];
   const walkRadio = (node: ReactNode): void => {
     if (node === null || node === undefined || typeof node === "boolean") return;
@@ -482,7 +482,7 @@ function readRadioGroup(props: Record<string, unknown>, walk: Walk, groupKey: st
         typeof val === "string"
           ? () => {
               walk.radioState.set(groupKey, val);
-              onValueChange?.(val);
+              onChange?.(val);
               walk.onMenuRadioChange?.(val);
             }
           : undefined,
@@ -760,7 +760,7 @@ export function MenuContent<TPayload = unknown>(props: MenuContentProps<TPayload
     checkboxState: root.checkboxState,
     radioState: root.radioState,
     onMenuCheckedChange: root.onCheckedChange,
-    onMenuRadioChange: root.onValueChange,
+    onMenuRadioChange: root.onChange,
   });
   const contextTrigger = root.contextTrigger;
   return (
@@ -982,7 +982,7 @@ export function Menu(props: MenuProps): ReactElement {
     defaultOpen = false,
     onOpenChange,
     onCheckedChange,
-    onValueChange,
+    onChange,
     label,
     closeOnSelect,
     hoverDelay,
@@ -1085,7 +1085,7 @@ export function Menu(props: MenuProps): ReactElement {
         checkboxState: checkboxStateRef.current,
         radioState: radioStateRef.current,
         onCheckedChange,
-        onValueChange,
+        onChange,
       }}
     >
       {children}
