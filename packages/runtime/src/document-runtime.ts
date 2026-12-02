@@ -1,9 +1,7 @@
-// Document-scoped runtime services: one FrameLoop, one Environment, and one
-// RectCache per Document (with a lazy SSR fallback when no document exists).
-//
-// Each service is built on first access through its own accessor, so a bundle
-// that only reaches `frameLoopOf` never contains the environment or rect-cache
-// code. `getDocumentRuntime` bundles all three behind lazy getters.
+// Document-scoped services: one FrameLoop, one Environment, and one RectCache per
+// Document (or one SSR set when no document exists), each built on first access by
+// its own accessor, so a bundle that reaches only `frameLoopOf` carries neither of
+// the others.
 //
 // @stable — follows semver.
 
@@ -12,133 +10,60 @@ import { createFrameLoop } from "./frame";
 import { createRectCache } from "./measure";
 import type { Environment, FrameLoop, RectCache } from "./types";
 
-/**
- * Shared live-DOM runtime instances scoped to a single `Document`. Each
- * service is created on first access.
- * @stable — follows semver.
- */
-export interface DocumentRuntime {
-  readonly doc: Document | null;
-  readonly view: Window | null;
-  readonly frame: FrameLoop;
-  readonly env: Environment;
-  readonly rects: RectCache;
-  dispose(): void;
-}
-
 interface Services {
   readonly doc: Document | null;
   frame?: FrameLoop;
   env?: Environment;
   rects?: RectCache;
-  runtime?: DocumentRuntime;
 }
 
-const servicesByDoc = new WeakMap<Document, Services>();
-let ssrServices: Services | null = null;
+const byDoc = new WeakMap<Document, Services>();
+let ssr: Services | undefined;
 
-function resolveDoc(doc: Document | undefined): Document | null {
-  return doc ?? (typeof document === "undefined" ? null : document);
-}
-
-function servicesOf(doc: Document | undefined): Services {
-  const target = resolveDoc(doc);
-  if (target === null) {
-    return (ssrServices ??= { doc: null });
-  }
-  let services = servicesByDoc.get(target);
-  if (services === undefined) {
-    services = { doc: target };
-    servicesByDoc.set(target, services);
-  }
+function servicesOf(doc = typeof document === "undefined" ? undefined : document): Services {
+  if (doc === undefined) return (ssr ??= { doc: null });
+  let services = byDoc.get(doc);
+  if (services === undefined) byDoc.set(doc, (services = { doc }));
   return services;
 }
 
-function frameIn(services: Services): FrameLoop {
-  return (services.frame ??= createFrameLoop(services.doc ?? undefined));
-}
-
-function envIn(services: Services): Environment {
-  return (services.env ??= createEnvironment(services.doc?.defaultView ?? undefined));
-}
-
-function rectsIn(services: Services): RectCache {
-  return (services.rects ??= createRectCache(services.doc ?? undefined));
-}
-
-function release(services: Services): void {
-  if (services.doc === null) {
-    if (ssrServices === services) ssrServices = null;
-  } else if (servicesByDoc.get(services.doc) === services) {
-    servicesByDoc.delete(services.doc);
-  }
-  services.frame?.dispose();
-  services.env?.dispose();
-  services.rects?.dispose();
-}
-
 /**
- * Returns the shared `FrameLoop` for `doc` (defaulting to the global
- * `document`, or an SSR-safe loop when `document` is undefined), creating it
- * on first call.
+ * The shared `FrameLoop` for `doc` (default: the global `document`, or an SSR-safe
+ * loop when there is none), created on first call.
  * @stable — follows semver.
  */
-export function frameLoopOf(doc?: Document): FrameLoop {
-  return frameIn(servicesOf(doc));
-}
+export const frameLoopOf = (doc?: Document): FrameLoop => {
+  const s = servicesOf(doc);
+  return (s.frame ??= createFrameLoop(s.doc ?? undefined));
+};
 
 /**
- * Returns the shared `Environment` for `doc`'s window, creating it on first
- * call. Same document defaulting as `frameLoopOf`.
+ * The shared `Environment` for `doc`'s window, created on first call.
  * @stable — follows semver.
  */
-export function environmentOf(doc?: Document): Environment {
-  return envIn(servicesOf(doc));
-}
+export const environmentOf = (doc?: Document): Environment => {
+  const s = servicesOf(doc);
+  return (s.env ??= createEnvironment(s.doc?.defaultView ?? undefined));
+};
 
 /**
- * Returns the shared `RectCache` for `doc`, creating it on first call. Same
- * document defaulting as `frameLoopOf`.
+ * The shared `RectCache` for `doc`, created on first call.
  * @stable — follows semver.
  */
-export function rectCacheOf(doc?: Document): RectCache {
-  return rectsIn(servicesOf(doc));
-}
+export const rectCacheOf = (doc?: Document): RectCache => {
+  const s = servicesOf(doc);
+  return (s.rects ??= createRectCache(s.doc ?? undefined));
+};
 
 /**
- * Disposes every service created for `doc`; the next accessor call builds a
- * fresh one. Same document defaulting as `frameLoopOf`.
+ * Disposes every service created for `doc`; the next access builds fresh ones.
  * @stable — follows semver.
  */
 export function disposeDocumentRuntime(doc?: Document): void {
-  const target = resolveDoc(doc);
-  const services = target === null ? ssrServices : servicesByDoc.get(target);
-  if (services !== undefined && services !== null) release(services);
-}
-
-/**
- * Returns the shared `DocumentRuntime` for `doc` (defaulting to the global
- * `document`, or an SSR-safe inert runtime when `document` is undefined).
- * Prefer `frameLoopOf`, `environmentOf` or `rectCacheOf` when only one
- * service is needed: this bundle pulls all three into the build.
- * @stable — follows semver.
- */
-export function getDocumentRuntime(doc?: Document): DocumentRuntime {
-  const services = servicesOf(doc);
-  return (services.runtime ??= {
-    doc: services.doc,
-    view: services.doc?.defaultView ?? null,
-    get frame() {
-      return frameIn(services);
-    },
-    get env() {
-      return envIn(services);
-    },
-    get rects() {
-      return rectsIn(services);
-    },
-    dispose(): void {
-      release(services);
-    },
-  });
+  const s = servicesOf(doc);
+  if (s.doc === null) ssr = undefined;
+  else byDoc.delete(s.doc);
+  s.frame?.dispose();
+  s.env?.dispose();
+  s.rects?.dispose();
 }

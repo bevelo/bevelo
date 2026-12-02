@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createEnvironment } from "../src/env";
 import { createFrameLoop } from "../src/frame";
 import {
-  disposeDocumentRuntime, environmentOf, frameLoopOf, getDocumentRuntime, rectCacheOf,
+  disposeDocumentRuntime, environmentOf, frameLoopOf, rectCacheOf,
 } from "../src/document-runtime";
 import { createRectCache } from "../src/measure";
 
@@ -26,7 +26,6 @@ describe("per-document services", () => {
     const doc = document.implementation.createHTMLDocument("frame-only");
     const frame = frameLoopOf(doc);
     expect(frameLoopOf(doc)).toBe(frame);
-    expect(getDocumentRuntime(doc).frame).toBe(frame);
     expect(createEnvironment).not.toHaveBeenCalled();
     expect(createRectCache).not.toHaveBeenCalled();
     disposeDocumentRuntime(doc);
@@ -40,10 +39,9 @@ describe("per-document services", () => {
     expect(createEnvironment).toHaveBeenCalledTimes(1);
     expect(createRectCache).not.toHaveBeenCalled();
     expect(environmentOf(doc)).toBe(env);
-    expect(getDocumentRuntime(doc).env).toBe(env);
     expect(environmentOf(other)).not.toBe(env);
 
-    const rects = getDocumentRuntime(doc).rects;
+    const rects = rectCacheOf(doc);
     expect(createRectCache).toHaveBeenCalledTimes(1);
     expect(rectCacheOf(doc)).toBe(rects);
     expect(createEnvironment).toHaveBeenCalledTimes(2);
@@ -55,7 +53,6 @@ describe("per-document services", () => {
   it("disposes created services and rebuilds them on the next access", () => {
     const doc = document.implementation.createHTMLDocument("dispose");
     const frame = frameLoopOf(doc);
-    const runtime = getDocumentRuntime(doc);
     const disposeFrame = vi.spyOn(frame, "dispose");
 
     disposeDocumentRuntime(doc);
@@ -63,34 +60,13 @@ describe("per-document services", () => {
     expect(disposeFrame).toHaveBeenCalledTimes(1);
     expect(createEnvironment).not.toHaveBeenCalled();
     expect(frameLoopOf(doc)).not.toBe(frame);
-    expect(getDocumentRuntime(doc)).not.toBe(runtime);
     disposeDocumentRuntime(doc);
   });
 });
 
 describe("document-runtime edge cases", () => {
   afterEach(() => {
-    getDocumentRuntime(document).dispose();
-  });
-
-  it("isolates DocumentRuntime instances per document and recreates after dispose", () => {
-    const docA = document.implementation.createHTMLDocument("a");
-    const docB = document.implementation.createHTMLDocument("b");
-
-    const rtA1 = getDocumentRuntime(docA);
-    const rtA2 = getDocumentRuntime(docA);
-    const rtB = getDocumentRuntime(docB);
-
-    expect(rtA1).toBe(rtA2);
-    expect(rtA1).not.toBe(rtB);
-    expect(rtA1.doc).toBe(docA);
-    expect(rtB.doc).toBe(docB);
-
-    rtA1.dispose();
-    const rtA3 = getDocumentRuntime(docA);
-    expect(rtA3).not.toBe(rtA1);
-    rtA3.dispose();
-    rtB.dispose();
+    disposeDocumentRuntime(document);
   });
 
   it("stops invoking remaining scheduler callbacks after frame loop dispose()", () => {

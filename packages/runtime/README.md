@@ -28,8 +28,9 @@ loop.advance(16);
 // log is ["read", "write"]: reads always run before writes in a frame.
 ```
 
-In a browser, `getDocumentRuntime(document)` returns the shared frame loop, environment
-and rect cache for that document.
+In a browser, `frameLoopOf(document)`, `environmentOf(document)` and `rectCacheOf(document)`
+return that document's shared frame loop, environment and rect cache, each built on first
+call; `disposeDocumentRuntime(document)` tears down whichever exist.
 
 ## Stability
 

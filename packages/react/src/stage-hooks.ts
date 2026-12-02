@@ -29,7 +29,7 @@ import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import { composeOrigin, composeTransform, createStage, createSvgStage, formatCssValue, formatDOMValue, processFrameLoop, readDOMValue } from "@bevelo/motion";
 import type { Ease, Policy, PropertyRole, ResolvedPolicy, Stage, StageOptions, TimingOverrides, Track, TrackSpec, ValueTrackSpec } from "@bevelo/motion";
-import { getDocumentRuntime } from "@bevelo/runtime";
+import { environmentOf } from "@bevelo/runtime";
 import type { Environment, FrameLoop } from "@bevelo/runtime";
 import { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
 /**
@@ -658,7 +658,7 @@ export function useTrack(track: Track): number {
  * server must not open a media query.
  */
 function environment(): Environment {
-  return getDocumentRuntime().env;
+  return environmentOf();
 }
 
 const subscribeNothing = (): (() => void) => (): void => {};
