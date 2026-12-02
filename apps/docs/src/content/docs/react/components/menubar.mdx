@@ -88,22 +88,26 @@ Set `orientation="vertical"` to move between triggers with Up and Down. The arro
   caption="Use Up and Down to choose Inbox, Drafts, or Archive. Right opens its menu in left-to-right text; Left returns to its trigger."
 />
 
-## Menus as Data
+## Menus from Data
 
-Each Menu can take `items` and register its shortcuts while closed. The [Menu data example](./menu#menus-as-data) explains the item shapes and callbacks.
+Map command data to `MenuItem` parts inside each Menu. [Menus from Data](./menu#menus-from-data) on the Menu page shows the pattern.
 
 ```tsx
-const file: MenuData = [
+const file = [
   { value: "new", label: "New File", shortcut: "mod+alt+n" },
   { value: "open", label: "Open…" },
-  { type: "separator" },
-  { type: "submenu", label: "Share", items: [{ value: "email", label: "Email link" }] },
 ]
 
 <Menubar>
-  <Menu items={file} onAction={(value) => run(value)}>
+  <Menu onAction={(value) => run(value)}>
     <MenuTrigger>File</MenuTrigger>
-    <MenuContent />
+    <MenuContent>
+      {file.map((command) => (
+        <MenuItem key={command.value} value={command.value} shortcut={command.shortcut}>
+          {command.label}
+        </MenuItem>
+      ))}
+    </MenuContent>
   </Menu>
 </Menubar>
 ```

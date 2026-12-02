@@ -11,11 +11,11 @@ Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in
 
 ## Compound overlays
 
-Dialog, Popover, Tooltip and Menu each have a compound surface: a root that owns the open value, a `Trigger` that is the anchor, and content parts that are markers — the root reads them once and builds the component's own description. The panel itself is the component's portal; your parts never mount inside it.
+Dialog, Popover, Tooltip and Menu each have a compound surface: a root that owns the open value, a `Trigger` that is the anchor, and content parts that are markers — the root reads them once and builds the component's own description. The panel itself is the component's portal, and the content's React children are portalled into its content slot, so a kit component inside the panel keeps its own state and handlers.
 
 ```tsx
-import { Button } from "@bevelo/react";
 import {
+  Button,
   Dialog,
   DialogTrigger,
   DialogContent,
@@ -39,7 +39,7 @@ import {
 </Dialog>;
 ```
 
-The same four also keep their data-driven wrappers — props and items instead of marker children — which suits server output or a command list built from state.
+For server output or a command list built from state, map the data to parts, for example `commands.map((command) => <MenuItem key={command.value} value={command.value}>{command.label}</MenuItem>)`.
 
 ## Controlled open
 
@@ -52,4 +52,8 @@ const [open, setOpen] = useState(false);
 </Dialog>;
 ```
 
-For custom overlay markup, the generated parts surface projects each part's attributes and listeners onto your own elements — `DialogRoot` is the barrel's export for this component; the compound `DialogTitle` above is a marker, not a projecting part. Other components ship their full `XxxRoot`/`XxxPart` sets — see [State and events](/docs/react/state-and-events).
+For custom overlay markup, the headless parts layer projects each part's attributes and listeners onto your own elements. `@bevelo/react` and `@bevelo/react/dialog` export the component and its compound parts; `@bevelo/react/dialog/parts` exports the headless layer (`DialogRoot`, plus its own `DialogTitle` and `DialogDescription`, which project attributes rather than act as compound markers). Every component's parts layer follows the same `@bevelo/react/<name>/parts` path — see [Parts and composition](/docs/react/parts-and-composition).
+
+```tsx
+import { DialogRoot, DialogTitle } from "@bevelo/react/dialog/parts";
+```

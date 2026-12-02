@@ -1,7 +1,8 @@
 "use client"
 
 import { Toggle, ToggleGroup, ToggleIcon } from "@bevelo/react/toggle"
-import { Toolbar, ToolbarButton, ToolbarSeparator } from "@bevelo/react/toolbar"
+import { Toolbar } from "@bevelo/react/toolbar";
+import { ToolbarButton, ToolbarSeparator } from "@bevelo/react/toolbar/parts";
 import {
   MousePointer2Icon,
   PencilIcon,

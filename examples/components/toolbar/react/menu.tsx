@@ -1,7 +1,8 @@
 "use client"
 
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@bevelo/react"
-import { Toolbar, ToolbarButton } from "@bevelo/react/toolbar"
+import { Toolbar } from "@bevelo/react/toolbar";
+import { ToolbarButton } from "@bevelo/react/toolbar/parts";
 import { ChevronDownIcon } from "lucide-react"
 import { useLog } from "../../../shared/react/log"
 

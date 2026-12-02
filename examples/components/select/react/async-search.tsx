@@ -2,18 +2,8 @@
 
 import { useAsyncOptions } from "@bevelo/react/async-options"
 import { Field, FieldLabel } from "@bevelo/react/field"
-import {
-  Select,
-  SelectContent,
-  SelectEmpty,
-  SelectInput,
-  SelectItem,
-  SelectItemIndicator,
-  SelectList,
-  SelectStatus,
-  SelectTrigger,
-  SelectValue,
-} from "@bevelo/react/select"
+import { Select, SelectContent, SelectEmpty, SelectItem, SelectItemIndicator, SelectList, SelectTrigger, SelectValue } from "@bevelo/react/select";
+import { SelectInput, SelectStatus } from "@bevelo/react/select/parts";
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 import * as React from "react"
 

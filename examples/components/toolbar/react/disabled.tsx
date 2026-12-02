@@ -1,6 +1,7 @@
 "use client"
 
-import { Toolbar, ToolbarButton } from "@bevelo/react/toolbar"
+import { Toolbar } from "@bevelo/react/toolbar";
+import { ToolbarButton } from "@bevelo/react/toolbar/parts";
 import { useLog } from "../../../shared/react/log"
 
 function Example() {

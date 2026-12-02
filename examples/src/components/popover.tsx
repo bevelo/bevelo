@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
-// `Popover`/PopoverTrigger/PopoverContent is the compound React API;
-// `PopoverData` is the data-driven wrapper with an anchor callback.
 import {
-  Popover as PopoverCompound,
+  Button,
+  Popover,
+  PopoverClose,
   PopoverContent,
-  PopoverData as Popover,
+  PopoverDescription,
+  PopoverTitle,
   PopoverTrigger,
 } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
@@ -13,7 +14,7 @@ export const doc: ComponentDoc = {
   name: "popover",
   title: "Popover",
   description:
-    "A panel that appears next to an anchor element the host owns. The host keeps the trigger and asks for open, close or toggle; the component owns the panel — one portalled dialog, positioned against the anchor and dismissed by Escape or by a press outside it.",
+    "A panel that appears next to an anchor element the host owns. The host writes the trigger; the component owns the panel — one portalled dialog, positioned against the anchor and dismissed by Escape or by a press outside it.",
   keyboard: [
     {
       keys: "Escape",
@@ -29,54 +30,42 @@ export const doc: ComponentDoc = {
     },
   ],
   notes: [
-    "Controlled with open, or uncontrolled after defaultOpen. onOpenChange reports every change, including the ones the panel makes itself through Escape or an outside press; close() through the imperative api always works.",
-    "The trigger belongs to the host: the component renders only the panel. A press on the anchor is deliberately left to the host's own handler instead of dismissing the panel, so one click cannot close and reopen it.",
+    "Controlled with open, or uncontrolled after defaultOpen. onOpenChange reports every change, including the ones the panel makes itself through Escape or an outside press.",
+    "PopoverTrigger clones the host's element, writes aria-haspopup, aria-expanded and aria-controls onto it, and toggles the panel before the host's own onClick runs. A press on the trigger is left to that toggle instead of dismissing the panel, so one click cannot close and reopen it.",
     "The panel is role=dialog even when it is not modal, because it holds interactive content a screen reader has to stop at; aria-modal is only claimed when modal is set.",
-    "Panel content is a description tree — an array of tag/attrs/children objects — not React children. A React component, including this kit's own Button, cannot be placed inside the panel.",
-    "disabled is a veto over opens, not a second trigger: it closes an open panel and refuses open and toggle, while close always works so a panel can never get stuck. It does not disable the host's trigger.",
+    "Panel content is React content: the panel renders a content slot and the adapter portals PopoverContent's children into it, so a kit component such as Button keeps its own state and handlers inside the panel.",
+    "PopoverContent takes an anchor when the panel should be positioned against an element other than the trigger; the host then owns the open value and opens the panel from its own control.",
     "A closed panel stays in the layer root as a hidden dialog with no children. It cannot be focused and holds nothing, but the element itself is still in the DOM.",
     "Positioning belongs to the positioning engine, which writes transform and data-placement onto the panel and re-runs when the anchor or the props change; a stylesheet should set neither.",
-    "Popover is the compound API: PopoverTrigger clones the host's element, writes aria-haspopup, aria-expanded and aria-controls onto it, and toggles it before the host's own onClick runs. PopoverData is the equivalent with an anchor callback; its content is also a description tree, so JSX DOM elements convert but a React component cannot be mounted inside the panel either way.",
   ],
   examples: [
     {
       id: "popover-basic",
       title: "Basic",
       description:
-        "A host trigger with a controlled panel. Escape or a press anywhere outside closes it, and the log reports which of the two happened.",
+        "A host trigger with a controlled panel. Escape or a press anywhere outside closes it, and the log reports the change.",
       render() {
         const [open, setOpen] = useState(false);
         const [log, setLog] = useState("nothing opened yet");
-        const trigger = useRef<HTMLButtonElement | null>(null);
         return (
           <div className="stack">
             <div className="row">
-              <button
-                type="button"
-                ref={trigger}
-                onClick={() => {
-                  setOpen(true);
+              <Popover
+                open={open}
+                onOpenChange={(next) => {
+                  setOpen(next);
+                  setLog(next ? "open" : "closed by the user");
                 }}
               >
-                Show details
-              </button>
+                <PopoverTrigger>
+                  <button type="button">Show details</button>
+                </PopoverTrigger>
+                <PopoverContent label="Delivery details">
+                  <p>Dispatched on Tuesday. Two of the three parcels are on the van.</p>
+                  <a href="#popover-basic">Track it</a>
+                </PopoverContent>
+              </Popover>
             </div>
-            <Popover
-              open={open}
-              label="Delivery details"
-              anchor={() => trigger.current ?? undefined}
-              onOpenChange={(next) => {
-                setOpen(next);
-                setLog(next ? "open" : "closed by the user");
-              }}
-              children={[
-                {
-                  tag: "p",
-                  children: ["Dispatched on Tuesday. Two of the three parcels are on the van."],
-                },
-                { tag: "a", attrs: { href: "#popover-basic" }, children: ["Track it"] },
-              ]}
-            />
             <p data-log>panel: {log}</p>
           </div>
         );
@@ -88,52 +77,18 @@ export const doc: ComponentDoc = {
       description:
         "modal moves focus into the panel, traps Tab inside it, makes the page behind inert and locks scrolling; closing restores focus to the trigger. The panel has to hold something focusable to receive focus.",
       render() {
-        const [open, setOpen] = useState(false);
-        const trigger = useRef<HTMLButtonElement | null>(null);
         return (
-          <div className="stack">
-            <div className="row">
-              <button
-                type="button"
-                ref={trigger}
-                onClick={() => {
-                  setOpen(true);
-                }}
-              >
-                Rename project
-              </button>
-            </div>
-            <Popover
-              open={open}
-              modal
-              label="Rename project"
-              anchor={() => trigger.current ?? undefined}
-              onOpenChange={setOpen}
-              children={[
-                {
-                  tag: "p",
-                  children: ["One field, one button, and the page behind cannot be reached."],
-                },
-                {
-                  tag: "input",
-                  attrs: {
-                    type: "text",
-                    "aria-label": "Project name",
-                    placeholder: "Quarterly plan",
-                  },
-                },
-                {
-                  tag: "button",
-                  attrs: { type: "button" },
-                  on: {
-                    click: () => {
-                      setOpen(false);
-                    },
-                  },
-                  children: ["Save and close"],
-                },
-              ]}
-            />
+          <div className="row">
+            <Popover modal>
+              <PopoverTrigger>
+                <button type="button">Rename project</button>
+              </PopoverTrigger>
+              <PopoverContent label="Rename project">
+                <p>One field, one button, and the page behind cannot be reached.</p>
+                <input type="text" aria-label="Project name" placeholder="Quarterly plan" />
+                <PopoverClose>Save and close</PopoverClose>
+              </PopoverContent>
+            </Popover>
           </div>
         );
       },
@@ -144,75 +99,43 @@ export const doc: ComponentDoc = {
       description:
         "placement asks for a side and offset sets the gap to the anchor in pixels. The engine flips the panel to the opposite side when there is no room, so placement is a preference rather than a promise.",
       render() {
-        const [open, setOpen] = useState(false);
-        const trigger = useRef<HTMLButtonElement | null>(null);
         return (
-          <div className="stack">
-            <div className="row">
-              <button
-                type="button"
-                ref={trigger}
-                onClick={() => {
-                  setOpen(true);
-                }}
-              >
-                Open upwards
-              </button>
-            </div>
-            <Popover
-              open={open}
-              placement="top"
-              offset={16}
-              label="Above the trigger"
-              anchor={() => trigger.current ?? undefined}
-              onOpenChange={setOpen}
-              children={[
-                {
-                  tag: "p",
-                  children: ["Asked for top with a 16px gap; near the top of the page it flips."],
-                },
-              ]}
-            />
+          <div className="row">
+            <Popover placement="top" offset={16}>
+              <PopoverTrigger>
+                <button type="button">Open upwards</button>
+              </PopoverTrigger>
+              <PopoverContent label="Above the trigger">
+                <p>Asked for top with a 16px gap; near the top of the page it flips.</p>
+              </PopoverContent>
+            </Popover>
           </div>
         );
       },
     },
     {
-      id: "popover-disabled",
-      title: "Disabled",
+      id: "popover-anchor",
+      title: "Anchored to another element",
       description:
-        "disabled refuses the open instead of toggling it: the trigger still runs its own handler, the panel stays hidden, and onOpenChange is never called.",
+        "PopoverContent's anchor positions the panel against an element the host owns, here a status line, while a separate host button opens it through the controlled open value.",
       render() {
         const [open, setOpen] = useState(false);
-        const [log, setLog] = useState("no request yet");
-        const trigger = useRef<HTMLButtonElement | null>(null);
+        const status = useRef<HTMLParagraphElement | null>(null);
         return (
           <div className="stack">
             <div className="row">
-              <button
-                type="button"
-                ref={trigger}
-                onClick={() => {
-                  setOpen(true);
-                  setLog("the trigger asked to open");
-                }}
-              >
-                Open a disabled panel
+              <button type="button" onClick={() => setOpen(true)}>
+                Explain the status
               </button>
             </div>
-            <Popover
-              open={open}
-              disabled
-              label="Unavailable"
-              anchor={() => trigger.current ?? undefined}
-              children={[
-                {
-                  tag: "p",
-                  children: ["This text is never shown while the panel is disabled."],
-                },
-              ]}
-            />
-            <p data-log>{log}</p>
+            <p ref={status} className="muted">
+              Status: two of three parcels delivered
+            </p>
+            <Popover open={open} onOpenChange={setOpen} placement="bottom-start">
+              <PopoverContent label="Status details" anchor={() => status.current}>
+                <p>The third parcel is held at the depot until Thursday.</p>
+              </PopoverContent>
+            </Popover>
           </div>
         );
       },
@@ -221,23 +144,27 @@ export const doc: ComponentDoc = {
       id: "popover-compound",
       title: "The compound parts",
       description:
-        "PopoverTrigger clones the host's button and writes its control state onto it; PopoverContent's JSX becomes the panel's content. The parts add no wrapper, so the trigger is the element the host wrote.",
+        "PopoverTrigger clones the host's button and writes its control state onto it; PopoverTitle, PopoverDescription and PopoverClose render inside the panel next to any React content, including a kit Button. The parts add no wrapper, so the trigger is the element the host wrote.",
       render() {
         const [log, setLog] = useState("nothing opened yet");
         return (
           <div className="stack">
             <div className="row">
-              <PopoverCompound
-                onOpenChange={(next) => setLog(next ? "open" : "closed by the user")}
-              >
+              <Popover onOpenChange={(next) => setLog(next ? "open" : "closed")}>
                 <PopoverTrigger>
                   <button type="button">Show delivery details</button>
                 </PopoverTrigger>
-                <PopoverContent label="Delivery details">
-                  <p>Dispatched on Tuesday. Two of the three parcels are on the van.</p>
-                  <a href="#popover-compound">Track it</a>
+                <PopoverContent>
+                  <PopoverTitle>Delivery details</PopoverTitle>
+                  <PopoverDescription>
+                    Dispatched on Tuesday. Two of the three parcels are on the van.
+                  </PopoverDescription>
+                  <div className="row">
+                    <Button onClick={() => setLog("tracking opened")}>Track it</Button>
+                    <PopoverClose>Close</PopoverClose>
+                  </div>
                 </PopoverContent>
-              </PopoverCompound>
+              </Popover>
             </div>
             <p data-log>panel: {log}</p>
           </div>

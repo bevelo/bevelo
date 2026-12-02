@@ -23,7 +23,7 @@ import { Select } from "@bevelo/react";
 />
 ```
 
-`MenuData` takes the same idea as `items: MenuItem[]` — `{ id, label, kind, disabled?, shortcut, checked, icon, children }`, where `kind` is `"item"`, `"separator"`, `"group"`, `"submenu"`, `"checkbox"` or `"radio"` and `children` nests groups and submenus — and `Tree` takes `items: TreeItem[]`, nested through each item's `children`. The option model itself is shared: `indexOptions`, `enabledValues`, `firstEnabled` and friends are exported from `@bevelo/core` for hosts building their own collection.
+`Menu` is composed from parts instead (`MenuItem`, `MenuGroup`, `MenuSeparator`, `MenuSub`), so a command list held as data is mapped to those parts. `Tree` takes `items: TreeItem[]`, nested through each item's `children`. The option model itself is shared: `indexOptions`, `enabledValues`, `firstEnabled` and friends are exported from `@bevelo/core` for hosts building their own collection.
 
 ## Async options
 

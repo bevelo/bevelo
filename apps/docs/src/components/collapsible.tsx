@@ -1,8 +1,5 @@
-import {
-  CollapsiblePanel,
-  CollapsibleRoot,
-  CollapsibleTrigger,
-} from "@bevelo/react/collapsible";
+import { CollapsiblePanel, CollapsibleTrigger } from "@bevelo/react/collapsible";
+import { CollapsibleRoot } from "@bevelo/react/collapsible/parts";
 import { ChevronDownIcon } from "lucide-react";
 import { cn } from "cn";
 import type { ReactNode } from "react";

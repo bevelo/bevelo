@@ -3,7 +3,7 @@ title: Custom parts
 description: Build your own composition surface on the primitive layer.
 ---
 
-The generated `XxxRoot`/`XxxPart` files are thin wrappers over two exports from `@bevelo/react`'s primitive layer. Reach for them when a component's surface does not cover your layout — a part the catalog does not name, a different grouping, a wrapper that needs the instance itself.
+The generated headless parts at `@bevelo/react/<name>/parts` (for example `CardRoot` and `CardTitle` from `@bevelo/react/card/parts`) are thin wrappers over two exports from `@bevelo/react`'s primitive layer. Reach for those two exports when a component's surface does not cover your layout — a part the catalog does not name, a different grouping, a wrapper that needs the instance itself.
 
 ```tsx
 import { usePart, usePrimitive } from "@bevelo/react";

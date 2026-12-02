@@ -26,7 +26,7 @@ Popover is a floating panel anchored to a trigger, for content that is more than
 
 A popover does not trap focus or block the page: `modal={false}` (the default) lets the user keep interacting with the rest of the document, Escape and outside presses close it, and focus returns to the trigger. `modal` promotes it to a modal layer that blocks outside interaction — use [dialog](/docs/components/dialog) when the content demands an answer.
 
-`disabled` refuses opens without unmounting; `placement` and `offset` position the panel; React also ships compound `Popover`/`PopoverTrigger`/`PopoverContent` parts alongside the data-driven `PopoverData`.
+`disabled` refuses opens without unmounting; `placement` and `offset` position the panel; in React, `Popover` is the compound `Popover`/`PopoverTrigger`/`PopoverContent` API.
 
 <ComponentExample name="popover/basic"
   caption={"A host trigger with a controlled panel. Escape or a press anywhere outside closes it, and the log reports which of the two happened."} />

@@ -1,11 +1,7 @@
 "use client"
 
-import {
-  Toolbar,
-  ToolbarButton,
-  ToolbarGroup,
-  ToolbarSeparator,
-} from "@bevelo/react/toolbar"
+import { Toolbar } from "@bevelo/react/toolbar";
+import { ToolbarButton, ToolbarGroup, ToolbarSeparator } from "@bevelo/react/toolbar/parts";
 import {
   ClipboardIcon,
   CopyIcon,

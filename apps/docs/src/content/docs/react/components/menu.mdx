@@ -70,7 +70,7 @@ Nest a Sub, SubTrigger, and SubContent to add another level. Hover or press the 
 
 An item’s `shortcut` displays a platform-specific hint and sets `aria-keyshortcuts`. `mod+s` reads as Command+S on Apple platforms and Control+S elsewhere.
 
-In markup, this is a hint: your app owns the key handler. [Data menus](#menus-as-data) also register their shortcuts while closed. Letters and digits match physical keys, including combinations such as Option+N.
+The shortcut is a hint: your app owns the key handler. Letters and digits match physical keys, including combinations such as Option+N.
 
 <ComponentExample
   name="menu/shortcuts"
@@ -258,33 +258,31 @@ Connect external triggers and one menu to a `createMenuController<File>()`. Each
   caption="Open the actions for different files. One menu shows the active row; opening from code uses the same payload and reports the closing reason."
 />
 
-## Menus as Data
+## Menus from Data
 
-`items` accepts `MenuData`: actions, groups, checkboxes, radio groups, and submenus. A string is shorthand for an item whose label and value match. Data menus register their shortcuts even while closed; set `itemShortcuts` to false to turn that off.
-
-`onCheckedChange` reports the checkbox’s value in `details.value`; `onValueChange` reports the radio group’s name in `details.group`. Either change can be canceled. You can also render your own parts from the same data while `items` keeps the shortcuts registered. The [lists and menus guide](../lists-and-menus) covers the data shape.
+When the commands come from server output or app state, map them to parts. The root reads arrays and fragments like any other children, so a mapped list behaves exactly like items written by hand.
 
 ```tsx
-const fileMenu: MenuData = [
+const commands = [
   { value: "open", label: "Open…", shortcut: "mod+o" },
-  { type: "separator" },
-  { type: "checkbox", value: "toolbar", label: "Toolbar", defaultChecked: true },
-  {
-    type: "radio-group",
-    name: "sort",
-    label: "Sort by",
-    defaultValue: "name",
-    items: [
-      { value: "name", label: "Name" },
-      { value: "date", label: "Date modified" },
-    ],
-  },
-  { type: "submenu", label: "Share", items: ["Copy link", "Email"] },
+  { value: "save", label: "Save", shortcut: "mod+s" },
+  { value: "delete", label: "Delete", disabled: true },
 ]
 
-<Menu items={fileMenu} onAction={(value) => run(value)}>
+<Menu onAction={(value) => run(value)}>
   <MenuTrigger>File</MenuTrigger>
-  <MenuContent />
+  <MenuContent>
+    {commands.map((command) => (
+      <MenuItem
+        key={command.value}
+        value={command.value}
+        shortcut={command.shortcut}
+        disabled={command.disabled}
+      >
+        {command.label}
+      </MenuItem>
+    ))}
+  </MenuContent>
 </Menu>
 ```
 
