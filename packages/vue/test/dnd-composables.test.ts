@@ -108,9 +108,9 @@ function mountBoard(initial: Columns, options: Partial<DndOptions<"move" | "copy
     },
   });
   const wrapper = mount(Board, { attachTo: document.body });
-  const row = (key: string): HTMLElement => wrapper.element.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
+  const row = (key: string): HTMLElement => (wrapper.element as HTMLElement).querySelector<HTMLElement>(`[data-key="${key}"]`)!;
   const order = (id: string): string[] =>
-    [...wrapper.element.querySelectorAll<HTMLElement>(`#${id} > li`)].map((li) => li.dataset.key!);
+    [...(wrapper.element as HTMLElement).querySelectorAll<HTMLElement>(`#${id} > li`)].map((li) => li.dataset.key!);
   const phase = (): string => wrapper.element.getAttribute("data-phase")!;
   /** Lets Vue patch, then runs frames until the drop settles. */
   async function settle(): Promise<void> {
@@ -148,7 +148,7 @@ describe("dnd composables on Vue", () => {
     expect(board.phase()).toBe("dragging");
     expect(board.row("a").hasAttribute("data-dragging")).toBe(true);
     expect(board.row("a").getAttribute("aria-pressed")).toBe("true");
-    expect(board.wrapper.element.querySelector("#todo")!.hasAttribute("data-over")).toBe(true);
+    expect((board.wrapper.element as HTMLElement).querySelector("#todo")!.hasAttribute("data-over")).toBe(true);
     document.dispatchEvent(pointer("pointerup", end.x, end.y));
     expect(board.drops).toEqual([
       { operation: "move", zone: "todo", ids: ["a"], from: [{ parentId: "todo", before: "b" }], to: { parentId: "todo", before: "c" }, depth: 0 },
@@ -184,8 +184,8 @@ describe("dnd composables on Vue", () => {
     await nextTick();
     const end = board.drag("a", COLUMN_GAP, 20);
     await nextTick();
-    expect(board.wrapper.element.querySelector("#done")!.hasAttribute("data-over")).toBe(true);
-    expect(board.wrapper.element.querySelector("#todo")!.hasAttribute("data-over")).toBe(false);
+    expect((board.wrapper.element as HTMLElement).querySelector("#done")!.hasAttribute("data-over")).toBe(true);
+    expect((board.wrapper.element as HTMLElement).querySelector("#todo")!.hasAttribute("data-over")).toBe(false);
     document.dispatchEvent(pointer("pointerup", end.x, end.y));
     await board.settle();
     expect(board.order("todo")).toEqual(["b"]);
@@ -209,10 +209,10 @@ describe("dnd composables on Vue", () => {
     await nextTick();
     const end = board.drag("a", 0, 50);
     await nextTick();
-    expect(board.wrapper.element.querySelector("#todo")!.getAttribute("data-op")).toBe("move");
+    expect((board.wrapper.element as HTMLElement).querySelector("#todo")!.getAttribute("data-op")).toBe("move");
     press(document, "Alt", { altKey: true });
     await nextTick();
-    expect(board.wrapper.element.querySelector("#todo")!.getAttribute("data-op")).toBe("copy");
+    expect((board.wrapper.element as HTMLElement).querySelector("#todo")!.getAttribute("data-op")).toBe("copy");
     document.dispatchEvent(pointer("pointerup", end.x, end.y));
     expect(board.drops[0]?.operation).toBe("copy");
     await board.settle();
