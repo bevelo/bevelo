@@ -20,6 +20,7 @@ export { UiCheckboxElement } from "./elements/checkbox";
 export { UiCheckboxGroupElement } from "./elements/checkbox-group";
 export { UiCollapsibleElement } from "./elements/collapsible";
 export { UiColorPickerElement } from "./elements/color-picker";
+export type { ColorPickerApi } from "./elements/color-picker";
 export { UiComboboxElement } from "./elements/combobox";
 export { UiCommandElement } from "./elements/command";
 export { UiContextMenuElement } from "./elements/context-menu";
