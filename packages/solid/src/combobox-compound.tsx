@@ -60,6 +60,9 @@ interface Scope {
   readonly items: () => ComboboxListData;
 }
 
+/** The list a part outside a root receives: one identity, not a new array. */
+const NO_ITEMS: ComboboxListData = [];
+
 const ScopeContext = createContext<Scope>();
 const ItemContext = createContext<{ readonly label: () => string; readonly selected: () => boolean }>();
 const ChipContext = createContext<{ readonly value: () => string | undefined }>();
@@ -415,7 +418,7 @@ export function ComboboxList(
       {...rest}
     >
       {renderChild(own.children, () => ({
-        items: tracked(scope)?.items() ?? [],
+        items: tracked(scope)?.items() ?? NO_ITEMS,
         highlightedValue: scope?.compound.activeValue(),
       }))}
     </div>

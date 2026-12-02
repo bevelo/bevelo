@@ -60,6 +60,9 @@ interface Scope {
   readonly items: () => ComboboxListData;
 }
 
+/** The list a part outside a root receives: one identity, not a new array. */
+const NO_ITEMS: ComboboxListData = [];
+
 const SCOPE: InjectionKey<Scope> = Symbol("bevelo.combobox");
 const ITEM: InjectionKey<{ readonly value: string; readonly label: () => string; readonly selected: () => boolean }> =
   Symbol("bevelo.combobox.item");
@@ -401,7 +404,7 @@ export const ComboboxList = defineComponent({
           "data-part": "list",
           ...(scope?.compound.multiple() ? { "aria-multiselectable": "true" } : {}),
         },
-        [slots.default?.({ items: scope?.items() ?? [], highlightedValue: scope?.compound.activeValue() })],
+        [slots.default?.({ items: scope?.items() ?? NO_ITEMS, highlightedValue: scope?.compound.activeValue() })],
       );
     };
   },

@@ -15,11 +15,12 @@
   }: Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
     children?: Snippet<[{ readonly items: ComboboxListData; readonly highlightedValue: string | undefined }]> | undefined;
   } = $props();
+  const NO_ITEMS: ComboboxListData = [];
   const scope = getComboboxScope();
   const view = $derived.by(() => {
     scope?.track();
     return {
-      items: scope?.items() ?? [],
+      items: scope?.items() ?? NO_ITEMS,
       highlightedValue: scope?.compound.activeValue(),
       multiple: scope?.compound.multiple() ?? false,
     };
