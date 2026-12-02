@@ -42,7 +42,7 @@ import type { SlotDefinition } from "../primitive";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";
 import { bindListboxRoot } from "../bindings/list-popup-behavior";
 import type { AttrValue } from "../description";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 import {
   asValues,
   enabledValues,
@@ -161,13 +161,6 @@ export type PrimitiveListboxApi = {
   typed(): string;
 };
 
-/** One generated id per instance, seeded by an adapter when it has a seed. */
-function generateId(seed: string | undefined): string {
-  if (seed !== undefined && seed !== "") {
-    return "ui-kit-listbox-" + seed;
-  }
-  return createInstanceId("listbox");
-}
 
 /** The id prefix for an instance: the host's when it gave one. */
 function instanceIdOf(state: PrimitiveListboxState, options: PrimitiveListboxOptions): string {
@@ -323,7 +316,7 @@ export const listboxPrimitive = definePrimitive<
     active: undefined,
     typed: "",
     autoId:
-      options.id !== undefined && options.id !== "" ? "" : generateId(options.idSeed),
+      options.id !== undefined && options.id !== "" ? "" : generateId("listbox", options.idSeed),
   }),
   api: ({ get, set, options, emit }) => {
     const entriesNow = (): IndexedOption[] => indexOptions(options().options ?? []);

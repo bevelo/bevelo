@@ -39,6 +39,7 @@
 // becomes @stable when a component ships on it.
 
 import { definePrimitive } from "../primitive";
+import { generateId } from "../id";
 import type { AttrValue } from "../description";
 import type { Placement } from "../engines/positioning";
 import { bindTooltipRoot } from "../bindings/popup-behavior";
@@ -192,16 +193,6 @@ export type PrimitiveTooltipApi = {
 export const TOOLTIP_DELAY_DURATION = 400;
 export const TOOLTIP_CLOSE_DELAY = 100;
 
-let tooltipSequence = 0;
-
-/** The id for one instance: the host's, or one that names the component. */
-function generateId(seed: string | undefined): string {
-  if (seed !== undefined && seed !== "") {
-    return "ui-kit-tooltip-" + seed;
-  }
-  tooltipSequence += 1;
-  return "ui-kit-tooltip-" + tooltipSequence;
-}
 
 export const tooltipPrimitive = definePrimitive<
   PrimitiveTooltipOptions,
@@ -247,7 +238,7 @@ export const tooltipPrimitive = definePrimitive<
   state: (options) => ({
     open: options.open ?? options.defaultOpen === true,
     phase: "idle",
-    autoId: generateId(options.idSeed),
+    autoId: generateId("tooltip", options.idSeed),
   }),
   api: ({ get, set, options, emit }) => {
     // One pending delay at a time. show() replaces a pending close and hide()

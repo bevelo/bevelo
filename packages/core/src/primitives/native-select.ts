@@ -30,6 +30,7 @@
 import { labelParts } from "./label-logic";
 import type { NativeSelectOption } from "./native-select-logic";
 import { definePrimitive } from "../primitive";
+import { generateId } from "../id";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue, Description } from "../description";
 
@@ -82,21 +83,11 @@ export type PrimitiveNativeSelectApi = {
   setValue(value: string): void;
 };
 
-// Generated ids must be unique per instance and stable across renders. A
-// creation counter is deterministic; nothing here reads a clock or randomness.
-// An adapter that knows a stable seed supplies `idSeed`, which is what makes a
-// server render and its hydration agree.
-let sequence = 0;
-
 function controlIdOf(options: PrimitiveNativeSelectOptions): string {
   if (options.id !== undefined && options.id !== "") {
     return options.id;
   }
-  if (options.idSeed !== undefined && options.idSeed !== "") {
-    return `ui-kit-native-select-${options.idSeed}`;
-  }
-  sequence += 1;
-  return `ui-kit-native-select-${sequence}`;
+  return generateId("native-select", options.idSeed);
 }
 
 const NO_OPTIONS: readonly NativeSelectOption[] = [];

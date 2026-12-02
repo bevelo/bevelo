@@ -5,7 +5,7 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 
 /** Options for {@link bindTabs}. */
 export interface TabsBindingOptions {
@@ -105,7 +105,7 @@ export function bindTabs(container: HTMLElement, options: TabsBindingOptions = {
   const listSelector = options.listSelector ?? DEFAULT_LIST_SELECTOR;
   const tabSelector = options.tabSelector ?? DEFAULT_TAB_SELECTOR;
   const panelSelector = options.panelSelector ?? DEFAULT_PANEL_SELECTOR;
-  const instanceId = createInstanceId("tabs");
+  const instanceId = generateId("tabs");
   const initiallyDisabled = new WeakMap<HTMLElement, boolean>();
   const disabled = () => typeof options.disabled === "function" ? options.disabled() : options.disabled === true;
   const controlled = () => controlledValue(options.value);

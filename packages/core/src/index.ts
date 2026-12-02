@@ -103,17 +103,7 @@ export {
   childrenToMarkup,
   toMarkup,
 } from "./markup";
-export {
-  createIdSequence,
-  createInstanceId,
-  instanceIdFor,
-  lazyInstanceId,
-  withIdSequence,
-} from "./id";
-export type {
-  IdOptions,
-  IdSequence,
-} from "./id";
+export { generateId, ID_PREFIX } from "./id";
 export {
   activeElement,
   announce,

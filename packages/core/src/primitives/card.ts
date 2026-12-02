@@ -20,6 +20,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 import { definePrimitive } from "../primitive";
+import { generateId } from "../id";
 
 export type PrimitiveCardOptions = {
   /** The heading. Empty means the card has no title element. */
@@ -62,10 +63,11 @@ function headingIdOf(options: PrimitiveCardOptions): string | undefined {
   if ((options.title ?? "") === "") {
     return undefined;
   }
+  // Derived on every render rather than allocated once, so a caller with no
+  // adapter and no seed gets the fixed suffix `title`: not unique in a
+  // document, which the module header states.
   const seed = options.idSeed ?? "";
-  // A caller with no adapter and no seed still gets an id: the fallback is not
-  // unique in a document, which the module header states.
-  return "ui-kit-card-" + (seed === "" ? "title" : seed);
+  return generateId("card", seed === "" ? "title" : seed);
 }
 
 function sizeOf(options: PrimitiveCardOptions): "sm" | "default" {

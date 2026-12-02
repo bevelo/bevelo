@@ -23,7 +23,7 @@ import { axisOf, containerAt, insertionFor } from "@bevelo/dnd/multi-container";
 import type { DragItem } from "@bevelo/dnd/sortable";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import { createIdSequence, createInstanceId } from "../id";
+import { generateId } from "../id";
 import { projectBoardLayout } from "./sortable-board-layout";
 import { bindSortableBoard } from "../bindings/sortable-board";
 
@@ -247,9 +247,7 @@ function travellingFor(
 function instructionsIdOf(options: PrimitiveSortableBoardOptions): string {
   const host = options.id ?? "";
   if (host !== "") return host + "-instructions";
-  const seed = options.idSeed ?? "";
-  if (seed !== "") return createIdSequence(seed).next("strict-board-instructions");
-  return createInstanceId("strict-board") + "-instructions";
+  return generateId("strict-board-instructions", options.idSeed);
 }
 
 function locate(

@@ -46,7 +46,7 @@
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 import {
   bindNavigationIndicator,
   bindNavigationPanel,
@@ -160,12 +160,6 @@ export type PrimitiveNavigationMenuApi = {
   panelId(id: string): string;
 };
 
-function generateId(seed: string | undefined): string {
-  if (seed !== undefined && seed !== "") {
-    return "ui-kit-navigation-menu-" + seed;
-  }
-  return createInstanceId("navigation-menu");
-}
 
 function baseOf(
   state: PrimitiveNavigationMenuState,
@@ -244,7 +238,7 @@ export const navigationMenuPrimitive = definePrimitive<
     focusTarget: undefined,
     focusKind: "trigger",
     autoId:
-      options.id !== undefined && options.id !== "" ? "" : generateId(options.idSeed),
+      options.id !== undefined && options.id !== "" ? "" : generateId("navigation-menu", options.idSeed),
   }),
   api: ({ get, set, options, emit }) => {
     const open = (): string | undefined => openOf(get(), options());

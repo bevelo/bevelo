@@ -24,7 +24,7 @@ import { inputKey, preventInputDefault } from "../kernel/input";
 import { bindTriggerMenuRoot } from "../bindings/list-popup-behavior";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import { createIdSequence, instanceIdFor } from "../id";
+import { generateId } from "../id";
 import type { Placement } from "../engines/positioning";
 import type { PrimitiveMenuItem } from "./menu";
 import type { Schedule } from "./tooltip";
@@ -126,7 +126,7 @@ export const triggerMenuPrimitive = definePrimitive<
   },
   state: (options) => ({
     open: options.open ?? options.defaultOpen === true,
-    autoId: createIdSequence(options.idSeed).next("trigger-menu"),
+    autoId: generateId("trigger-menu", options.idSeed),
   }),
   api: ({ get, set, options, emit }) => {
     // Set before a close this component initiated, so focus goes back to the
@@ -167,7 +167,7 @@ export const triggerMenuPrimitive = definePrimitive<
   slots: (state, options) => {
     const open = state.open;
     const disabled = options.disabled === true;
-    const id = instanceIdFor(options.id, () => state.autoId);
+    const id = options.id !== undefined && options.id !== "" ? options.id : state.autoId;
     return {
       root: {
         tag: "div",

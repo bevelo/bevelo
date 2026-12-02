@@ -56,7 +56,7 @@ import type { ReadingDirectionProbe } from "../kernel/input";
 import { bindTabsIndicator, bindTabsList, readTabsDirection } from "../bindings/tabs-behavior";
 import { definePrimitive } from "../primitive";
 import type { PrimitivePartContext } from "../primitive";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 import type { AttrValue, Child } from "../description";
 
 /** One tab and the panel it controls. */
@@ -212,17 +212,6 @@ function prefixOf(state: PrimitiveTabsState, options: PrimitiveTabsOptions): str
   return id !== "" ? id : state.autoId;
 }
 
-/**
- * A document-unique prefix allocated once.
- *
- * A seeded prefix is `ui-kit-tabs-<seed>`, the same shape `createIdSequence`
- * produces, so a server render and its hydration pass agree. Without a seed the
- * document's own sequence is used, which is what a hand-mounted instance has.
- */
-function generatedId(options: PrimitiveTabsOptions): string {
-  const seed = options.idSeed ?? "";
-  return seed === "" ? createInstanceId("tabs") : `ui-kit-tabs-${seed}`;
-}
 
 /** The way `to` lies from `from`, in the axis the tablist uses. */
 function activationDirection(
@@ -296,7 +285,7 @@ export const tabsPrimitive = definePrimitive<
       // against, so the first change has a real origin to move from.
       previous: activeOf(options, uncontrolled),
       focusRequest: 0,
-      autoId: generatedId(options),
+      autoId: generateId("tabs", options.idSeed),
     };
   },
   sync: (options, state) => {

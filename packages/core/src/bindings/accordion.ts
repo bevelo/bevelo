@@ -20,7 +20,7 @@ import {
   toggleOpenSet,
 } from "../foundation/disclosure";
 import type { DisclosurePhase, DisclosureType, PanelPresence } from "../foundation/disclosure";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 
 const DEFAULT_TRIGGER_SELECTOR = "[data-accordion-trigger]";
 const DEFAULT_PANEL_SELECTOR = "[data-accordion-panel]";
@@ -148,7 +148,7 @@ export function bindAccordion(
   const panelSelector = options.panelSelector ?? DEFAULT_PANEL_SELECTOR;
   const itemSelector = options.itemSelector ?? DEFAULT_ITEM_SELECTOR;
   const headingSelector = options.headingSelector ?? DEFAULT_HEADING_SELECTOR;
-  const instanceId = createInstanceId("accordion");
+  const instanceId = generateId("accordion");
   const disabled = () => typeof options.disabled === "function" ? options.disabled() : options.disabled === true;
 
   const firstInput = readControlled(options.value);

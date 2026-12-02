@@ -46,7 +46,7 @@
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
-import { createIdSequence, createInstanceId } from "../id";
+import { generateId } from "../id";
 import type { AttrValue } from "../description";
 import { openState, resolveOpen, toggleOpen } from "../foundation/disclosure/open";
 
@@ -108,11 +108,7 @@ export type PrimitiveCollapsibleApi = {
  * kind of id shares.
  */
 function generatedId(options: PrimitiveCollapsibleOptions, name: string): string {
-  const seed = options.idSeed;
-  if (seed !== undefined && seed !== "") {
-    return createIdSequence(seed).next(name);
-  }
-  return createInstanceId(name);
+  return generateId(name, options.idSeed);
 }
 
 /** The id prefix the trigger and panel are built from. */

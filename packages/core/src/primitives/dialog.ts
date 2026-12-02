@@ -48,7 +48,7 @@ import { definePrimitive } from "../primitive";
 import type { PrimitiveApiContext, PropSchema, SlotDefinition } from "../primitive";
 import { bindDialogBackdrop, bindDialogRoot } from "../bindings/dialog-behavior";
 import type { AttrValue } from "../description";
-import { createIdSequence, createInstanceId } from "../id";
+import { generateId } from "../id";
 import { createDetails, createDismissAttempt } from "../kernel/details";
 import type { ChangeDetails, ChangeSource, DismissAttemptDetails } from "../kernel/details";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "../layer";
@@ -188,29 +188,14 @@ const ALERT_DIALOG: DialogFamilyConfig = {
   alert: true,
 };
 
-/**
- * The fallback id one instance owns, allocated once.
- *
- * A seeded sequence puts the adapter's seed where the number would go
- * (`ui-kit-dialog-R1`), so the server and the hydration pass agree without the
- * host passing an id. An unseeded instance takes the document's own sequence,
- * exactly as `create()` does elsewhere. A host-supplied `id` wins in the slots;
- * this value is what the panel falls back to if that prop goes away.
- */
-function initialPanelId(options: PrimitiveDialogOptions): string {
-  const seed = options.idSeed ?? "";
-  if (seed === "") {
-    return createInstanceId("dialog");
-  }
-  return createIdSequence(seed).next("dialog");
-}
-
 function initialState(options: PrimitiveDialogOptions): PrimitiveDialogState {
   return {
     open: options.open ?? options.defaultOpen === true,
     panelPhase: "idle",
     backdropPhase: "idle",
-    panelId: initialPanelId(options),
+    // Allocated once: a host-supplied `id` wins in the slots, and this is what
+    // the panel falls back to if that prop goes away.
+    panelId: generateId("dialog", options.idSeed),
   };
 }
 

@@ -42,7 +42,7 @@ import { inputKeyStroke, inputValue, preventInputDefault, stopInputPropagation }
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 import type { Placement } from "../engines/positioning";
 import {
   bindSelectButton,
@@ -204,12 +204,6 @@ export type PrimitiveSelectApi = {
 /** A sentinel value for the select-all row, which has no host option. */
 const SELECT_ALL = "\u0000select-all";
 
-function generateId(seed: string | undefined): string {
-  if (seed !== undefined && seed !== "") {
-    return "ui-kit-select-" + seed;
-  }
-  return createInstanceId("select");
-}
 
 function instanceIdOf(state: PrimitiveSelectState, options: PrimitiveSelectOptions): string {
   const host = options.id;
@@ -513,7 +507,7 @@ export const selectPrimitive = definePrimitive<
     focusToken: 0,
     valueControlled: options.value !== undefined,
     autoId:
-      options.id !== undefined && options.id !== "" ? "" : generateId(options.idSeed),
+      options.id !== undefined && options.id !== "" ? "" : generateId("select", options.idSeed),
   }),
   sync: (options, state) => {
     if (options.value !== undefined && !state.valueControlled) {

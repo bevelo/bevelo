@@ -42,7 +42,7 @@ import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
 import type { Placement } from "../engines/positioning";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 import {
   bindComboboxContent,
   bindComboboxInput,
@@ -211,12 +211,6 @@ export type PrimitiveComboboxApi = {
 /** A sentinel value for the create row, which has no host option. */
 const CREATE = "\u0000create";
 
-function generateId(seed: string | undefined): string {
-  if (seed !== undefined && seed !== "") {
-    return "ui-kit-combobox-" + seed;
-  }
-  return createInstanceId("combobox");
-}
 
 function instanceIdOf(state: PrimitiveComboboxState, options: PrimitiveComboboxOptions): string {
   const host = options.id;
@@ -513,7 +507,7 @@ export const comboboxPrimitive = definePrimitive<
       textControlled: options.inputValue !== undefined,
       lastValue: options.value,
       autoId:
-        options.id !== undefined && options.id !== "" ? "" : generateId(options.idSeed),
+        options.id !== undefined && options.id !== "" ? "" : generateId("combobox", options.idSeed),
     };
   },
   sync: (options, state) => {

@@ -8,7 +8,7 @@
 // @experimental — the shape may change in any minor release.
 
 import { listIntent } from "../foundation/lists";
-import { createInstanceId } from "../id";
+import { generateId } from "../id";
 import type { ListboxBinding } from "./listbox";
 
 /** Why the input asked the host to open or close its popup. */
@@ -53,7 +53,7 @@ export function bindComboboxInput(
   options: ComboboxInputOptions,
 ): ComboboxInputBinding {
   if (options.controls.id === "") {
-    options.controls.id = `${createInstanceId("combobox")}-listbox`;
+    options.controls.id = `${generateId("combobox")}-listbox`;
   }
   const disabled = () => isDisabled(input, options.disabled);
   let disposed = false;

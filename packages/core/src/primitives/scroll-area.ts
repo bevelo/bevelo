@@ -42,6 +42,7 @@ import {
   bindScrollAreaViewport,
 } from "../bindings/media-range-behavior";
 import { definePrimitive } from "../primitive";
+import { generateId } from "../id";
 import type { AttrValue } from "../description";
 import type { PartAddress } from "../primitive";
 
@@ -262,8 +263,9 @@ function viewportIdOf(options: PrimitiveScrollAreaOptions): string {
   if (host !== "") {
     return host;
   }
+  // Derived on every render, so the fallback is the fixed suffix `viewport`.
   const seed = options.idSeed ?? "";
-  return "ui-kit-scroll-area-" + (seed === "" ? "viewport" : seed);
+  return generateId("scroll-area", seed === "" ? "viewport" : seed);
 }
 
 /** The axis a repeated bar/thumb part is, from its scope or its position. */
