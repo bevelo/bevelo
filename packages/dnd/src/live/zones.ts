@@ -14,11 +14,12 @@ export type ZoneSpec = {
   readonly disabled?: boolean;
   /**
    * Makes the zone a tree; `outline` from `@bevelo/dnd/tree` brings the tree maths. `expand`
-   * calls `onExpand` after the preview rests on a row for `afterMs`.
+   * hears the row the preview rests on (null when it leaves every row); `expandAfter` turns a
+   * long enough rest into an expand.
    */
   readonly tree?: TreeRules & {
     readonly outline: Outline;
-    readonly expand?: { readonly afterMs: number; onExpand(key: string): void };
+    readonly expand?: (key: string | null) => void;
   };
 } & (
   | {
@@ -40,6 +41,8 @@ export interface ZoneRecord {
   dirty: boolean;
   track: ItemTrack | null;
   zone: Zone | null;
+  /** What `zone` was built from; an equal list reuses it. */
+  inputs: readonly unknown[];
   scrollers: readonly Scroller[] | null;
   stopSize: (() => void) | null;
 }
@@ -51,21 +54,10 @@ export interface ItemRecord {
 
 let versions = 0;
 
-/** The viewport position of the zone's content offset 0. */
-function contentOrigin(el: HTMLElement): Point {
-  const box = el.getBoundingClientRect();
-  return { x: box.left + el.clientLeft - el.scrollLeft, y: box.top + el.clientTop - el.scrollTop };
-}
-
 /** The zone element's own scroller (when it scrolls) and every scrollable ancestor. */
 export function scrollersOf(record: ZoneRecord): readonly Scroller[] {
   const { el } = record;
-  if (el === null) return [];
-  return (record.scrollers ??= scrollParents(el, true));
-}
-
-function sameRect(a: Rect, b: Rect): boolean {
-  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+  return el === null ? [] : (record.scrollers ??= scrollParents(el, true));
 }
 
 export interface Registry {
@@ -83,50 +75,40 @@ export function createRegistry(): Registry {
   const zones = new Set<ZoneRecord>();
   const items = new Map<string, ItemRecord>();
 
-  function contentRect(key: string, origin: Point): Rect | undefined {
-    const el = items.get(key)?.el;
-    if (el === undefined || !el.isConnected) return undefined;
-    const box = getTransformAgnosticClientRect(el);
-    return { x: box.x - origin.x, y: box.y - origin.y, width: box.width, height: box.height };
-  }
-
   function read(record: ZoneRecord): Zone | null {
     const { spec, el } = record;
     if (spec.disabled === true || el === null) return null;
     const axis = spec.axis ?? "y";
+    const { source, tree } = spec;
     let origin: Point;
     let track: ItemTrack;
-    if (spec.source !== undefined) {
-      origin = spec.source.origin();
-      track = spec.source.track();
+    if (source !== undefined) {
+      origin = source.origin();
+      track = source.track();
     } else {
-      origin = contentOrigin(el);
+      // The viewport position of the zone's content offset 0.
+      const box = el.getBoundingClientRect();
+      origin = { x: box.left + el.clientLeft - el.scrollLeft, y: box.top + el.clientTop - el.scrollTop };
       if (record.dirty || record.track === null) {
-        record.track = trackFromRects(spec.items, (key) => contentRect(key, origin), axis, (versions += 1));
+        const rectOf = (key: string): Rect | undefined => {
+          const item = items.get(key)?.el;
+          if (item === undefined || !item.isConnected) return undefined;
+          const { x, y, width, height } = getTransformAgnosticClientRect(item);
+          return { x: x - origin.x, y: y - origin.y, width, height };
+        };
+        record.track = trackFromRects(spec.items, rectOf, axis, (versions += 1));
         record.dirty = false;
       }
       track = record.track;
     }
-    let frame: Rect | undefined = el.getBoundingClientRect();
-    for (const scroller of scrollersOf(record)) frame = frame && intersection(frame, scroller.viewport());
-    frame = frame === undefined ? { x: origin.x, y: origin.y, width: 0, height: 0 } : { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
-    const last = record.zone;
-    const { tree } = spec;
-    if (
-      last !== null &&
-      last.id === spec.id &&
-      last.axis === axis &&
-      last.track === track &&
-      last.origin.x === origin.x &&
-      last.origin.y === origin.y &&
-      sameRect(last.frame, frame) &&
-      (last.kind === "tree") === (tree !== undefined) &&
-      (last.kind !== "tree" || (last.indent === tree?.indent && last.maxDepth === tree.maxDepth && last.outline === tree.outline))
-    ) {
-      return last;
-    }
-    const base = { id: spec.id, axis, frame, origin, track };
-    record.zone =
+    let clip: Rect | undefined = el.getBoundingClientRect();
+    for (const scroller of scrollersOf(record)) clip = clip && intersection(clip, scroller.viewport());
+    const { x, y, width, height } = clip ?? { ...origin, width: 0, height: 0 };
+    const inputs = [spec.id, axis, track, origin.x, origin.y, x, y, width, height, tree?.indent, tree?.maxDepth, tree?.outline];
+    if (record.zone !== null && inputs.every((input, i) => input === record.inputs[i])) return record.zone;
+    record.inputs = inputs;
+    const base = { id: spec.id, axis, frame: { x, y, width, height }, origin, track };
+    return (record.zone =
       tree === undefined
         ? { kind: "list", ...base }
         : {
@@ -137,8 +119,7 @@ export function createRegistry(): Registry {
             ...(tree.maxDepth === undefined ? {} : { maxDepth: tree.maxDepth }),
             depthOf: (key) => record.spec.tree?.depthOf(key) ?? 0,
             canNest: (parentId, ids) => record.spec.tree?.canNest?.(parentId, ids) ?? true,
-          };
-    return record.zone;
+          });
   }
 
   return {
