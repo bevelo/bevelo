@@ -15,7 +15,7 @@ function mount(markup: string): HTMLElement & { readonly api: Api } {
   host.innerHTML = markup;
   document.body.append(host);
   flush();
-  return host.querySelector("bevelo-password-input") as HTMLElement & { readonly api: Api };
+  return host.querySelector("bevelo-password-input") as unknown as HTMLElement & { readonly api: Api };
 }
 
 const click = (element: Element | null): void => {
