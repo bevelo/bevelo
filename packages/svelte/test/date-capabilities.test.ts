@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import DateInput from "../src/date-input.svelte";
 import TimeInput from "../src/time-input.svelte";
 import SegmentsHarness from "./date-input-segments-harness.svelte";
+import Calendar from "../src/calendar.svelte";
+import CalendarSnippets from "./calendar-snippets-harness.svelte";
 
 const apps: Array<Record<string, never>> = [];
 afterEach(async () => {
@@ -132,5 +134,111 @@ describe("DateInput capabilities", () => {
   it("capability(date-input.field-id) puts the id on the element a label names", () => {
     expect(render(DateInput, { id: "due" }).querySelector("input#due")).not.toBeNull();
     expect(render(DateInput, { id: "when", granularity: "day" }).firstElementChild?.id).toBe("when");
+  });
+});
+
+const dayOf = (root: ParentNode, iso: string) => root.querySelector<HTMLElement>(`[data-date="${iso}"]`)!;
+const click = (node: Element): void => {
+  node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  flushSync();
+};
+const changeLog = () => {
+  const seen: [unknown, unknown][] = [];
+  return { seen, onChange: (value: unknown, details: unknown) => seen.push([value, details]) };
+};
+
+describe("Calendar capabilities", () => {
+  it("capability(calendar.mode) selects ranges and sets with reasons, previews and restores on Escape", () => {
+    const log = changeLog();
+    const view = render(Calendar, { mode: "range", defaultValue: ["2026-10-12", "2026-10-14"], onChange: log.onChange });
+    expect(dayOf(view, "2026-10-12").hasAttribute("data-range-start")).toBe(true);
+    expect(dayOf(view, "2026-10-13").hasAttribute("data-in-range")).toBe(true);
+    expect(dayOf(view, "2026-10-14").getAttribute("aria-selected")).toBe("true");
+    click(dayOf(view, "2026-10-20"));
+    expect(log.seen.at(-1)).toEqual([["2026-10-20"], { reason: "day-press" }]);
+    dayOf(view, "2026-10-22").dispatchEvent(new MouseEvent("mouseenter"));
+    flushSync();
+    expect(dayOf(view, "2026-10-21").hasAttribute("data-range-middle")).toBe(true);
+    view.firstElementChild!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    flushSync();
+    expect(log.seen.at(-1)).toEqual([["2026-10-12", "2026-10-14"], { reason: "escape" }]);
+
+    const multiple = changeLog();
+    const set = render(Calendar, { mode: "multiple", defaultValue: ["2026-10-01"], onChange: multiple.onChange });
+    click(dayOf(set, "2026-10-03"));
+    expect(multiple.seen.at(-1)?.[0]).toEqual(["2026-10-01", "2026-10-03"]);
+  });
+
+  it("capability(calendar.unavailable) refuses unavailable days and restarts ranges that span one", () => {
+    const log = changeLog();
+    const view = render(Calendar, {
+      mode: "range",
+      defaultValue: ["2026-10-12"],
+      unavailable: { weekday: [0, 6] },
+      onChange: log.onChange,
+    });
+    expect(dayOf(view, "2026-10-17").hasAttribute("data-unavailable")).toBe(true);
+    click(dayOf(view, "2026-10-17"));
+    expect(log.seen).toEqual([]);
+    click(dayOf(view, "2026-10-20"));
+    expect(log.seen.at(-1)?.[0]).toEqual(["2026-10-20"]);
+  });
+
+  it("capability(calendar.deselectable) clears the selected day on a second press", () => {
+    const log = changeLog();
+    const view = render(Calendar, { deselectable: true, defaultValue: "2026-10-12", onChange: log.onChange });
+    click(dayOf(view, "2026-10-12"));
+    expect(log.seen).toHaveLength(1);
+    expect(log.seen.at(-1)?.[0]).toBeUndefined();
+  });
+
+  it("capability(calendar.range-limits) refuses ranges shorter than minDays or longer than maxDays", () => {
+    const log = changeLog();
+    const view = render(Calendar, { mode: "range", defaultValue: ["2026-10-12"], minDays: 3, maxDays: 5, onChange: log.onChange });
+    click(dayOf(view, "2026-10-13"));
+    click(dayOf(view, "2026-10-20"));
+    expect(log.seen).toEqual([]);
+    click(dayOf(view, "2026-10-15"));
+    expect(log.seen.at(-1)?.[0]).toEqual(["2026-10-12", "2026-10-15"]);
+  });
+
+  it("capability(calendar.months) shows several months and pages by all of them", () => {
+    const view = render(Calendar, { months: 2, pageBy: "page", defaultMonth: { year: 2026, month: 10, day: 1 } });
+    expect(view.querySelectorAll('[role="grid"]').length).toBe(2);
+    expect(view.querySelector("h2")?.textContent).toBe("October 2026 – November 2026");
+    click(view.querySelector('[data-part="next"]')!);
+    expect(view.querySelector("h2")?.textContent).toBe("December 2026 – January 2027");
+  });
+
+  it("capability(calendar.formats) formats the heading and the weekday headers", () => {
+    const view = render(Calendar, { monthFormat: "short", weekdayFormat: "narrow", defaultMonth: { year: 2026, month: 10, day: 1 } });
+    expect(view.querySelector("h2")?.textContent).toBe("Oct 2026");
+    expect(view.querySelector("abbr")?.textContent).toBe("S");
+    expect(view.querySelector("abbr")?.getAttribute("title")).toBe("Sunday");
+  });
+
+  it("capability(calendar.controller) sets the value, the month and the focus through api()", () => {
+    const log = changeLog();
+    const { target, app } = renderApp(Calendar, { mode: "single", onChange: log.onChange, defaultMonth: { year: 2026, month: 1, day: 1 } });
+    app.api!().setValue!("2026-03-05");
+    flushSync();
+    expect(log.seen.at(-1)).toEqual(["2026-03-05", { reason: "imperative" }]);
+    app.api!().setMonth!("2026-03-01");
+    flushSync();
+    expect(target.querySelector("h2")?.textContent).toBe("March 2026");
+    app.api!().focus!("2026-05-09");
+    flushSync();
+    expect(app.api!().focusedDate!()).toEqual({ year: 2026, month: 5, day: 9 });
+  });
+
+  it("capability(calendar.parts) renders the heading, weekdays and days through snippets", () => {
+    const log = changeLog();
+    const view = render(CalendarSnippets, { onChange: log.onChange });
+    expect(view.querySelector("h2")?.textContent).toBe("Shown: October 2026");
+    expect(view.querySelector("b")?.textContent).toBe("Sun");
+    expect(dayOf(view, "2026-10-16").textContent).toBe("[16]");
+    click(dayOf(view, "2026-10-20"));
+    expect(log.seen.at(-1)?.[0]).toBe("2026-10-20");
+    expect(dayOf(view, "2026-10-20").textContent).toBe("[20]");
   });
 });
