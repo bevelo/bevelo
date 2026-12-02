@@ -10,11 +10,11 @@
  * The composition surface — `ProgressRootPart` and one component per part — is
  * in ./progress-parts.
  */
-import { createContext, createElement, Fragment, useContext } from "react";
+import { createContext, createElement, Fragment, useContext, useId, useState } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { progressPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
-import { renderElement, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
+import { renderElement, useIsomorphicLayoutEffect, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
 
 export type ProgressProps = {
   /** The current value; omit or pass null for an indeterminate bar. */
@@ -70,6 +70,9 @@ export interface ProgressPartState extends Omit<PrimitiveState, "value"> {
 interface ProgressCompoundScope {
   readonly handle: unknown;
   readonly state: ProgressPartState;
+  /** The id a mounted ProgressLabel takes, so the root can be named by it. */
+  readonly labelId: string;
+  readonly setLabelled: (labelled: boolean) => void;
 }
 const ProgressCompoundContext = createContext<ProgressCompoundScope | null>(null);
 
@@ -147,7 +150,8 @@ export function Progress(props: ProgressProps): ReactNode {
     ...(label === undefined ? {} : { label }),
     ...(computedText === undefined ? {} : { valueText: computedText }),
     ...(showValue === undefined ? {} : { showValue }),
-    ...(showLabel === undefined ? {} : { showLabel }),
+    // A host that composes the parts asked for a ProgressLabel by writing one.
+    ...(showLabel === undefined ? (children === undefined ? {} : { showLabel: true }) : { showLabel }),
   });
   const state = handle.state as { label?: string; shown?: string };
   const status: ProgressPartState["status"] =
@@ -171,15 +175,20 @@ export function Progress(props: ProgressProps): ReactNode {
     status,
   };
 
+  // In compound mode the visible ProgressLabel names the bar: while one renders
+  // the root points aria-labelledby at it, which takes precedence over aria-label.
+  const labelId = useId();
+  const [labelled, setLabelled] = useState(false);
   if (children !== undefined) {
     return createElement(
       ProgressCompoundContext.Provider,
-      { value: { handle, state: partState } },
+      { value: { handle, state: partState, labelId, setLabelled } },
       usePart<PrimitiveState>(
         handle as never,
         "root",
         {
           ...hostProps(rest as Record<string, unknown>),
+          ...(labelled ? { "aria-labelledby": labelId } : {}),
           children,
         },
         render,
@@ -209,8 +218,17 @@ export function Progress(props: ProgressProps): ReactNode {
 
 export function ProgressLabel(props: ComponentPropsWithoutRef<"span">): ReactNode {
   const ctx = useContext(ProgressCompoundContext);
+  const part = ctx === null ? null : usePart(ctx.handle as never, "label", { id: ctx.labelId, ...props });
+  // Name the bar only while the label part actually renders, so a hidden label
+  // never leaves aria-labelledby pointing at nothing.
+  const rendered = part !== null && part !== undefined;
+  useIsomorphicLayoutEffect(() => {
+    if (ctx === null || !rendered) return undefined;
+    ctx.setLabelled(true);
+    return () => ctx.setLabelled(false);
+  }, [ctx?.setLabelled, rendered]);
   if (ctx !== null) {
-    return usePart(ctx.handle as never, "label", props);
+    return part;
   }
   return createElement("span", { "data-part": "label", ...props });
 }

@@ -159,6 +159,33 @@ describe("compound Meter", () => {
     expect(view.container.querySelector('[data-part="value"]')?.textContent).toBe("3 of 4");
   });
 
+  it("is named by its composed label", () => {
+    const view = render(
+      <Meter value={42}>
+        <MeterLabel>Battery</MeterLabel>
+        <MeterTrack>
+          <MeterIndicator />
+        </MeterTrack>
+      </Meter>,
+    );
+    const root = view.container.querySelector('[role="meter"]') as HTMLElement;
+    const labelId = root.getAttribute("aria-labelledby");
+    expect(labelId).toBeTruthy();
+    expect(document.getElementById(labelId as string)?.textContent).toBe("Battery");
+  });
+
+  it("does not point aria-labelledby at a hidden label", () => {
+    const view = render(
+      <Meter value={3} max={4} label="Steps" showLabel={false}>
+        <MeterLabel>Steps</MeterLabel>
+        <MeterValue />
+      </Meter>,
+    );
+    const root = view.container.querySelector('[role="meter"]') as HTMLElement;
+    expect(root.hasAttribute("aria-labelledby")).toBe(false);
+    expect(root.getAttribute("aria-label")).toBe("Steps");
+  });
+
   it("renders standalone parts outside a meter", () => {
     const view = render(
       <div>
