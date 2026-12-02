@@ -5,6 +5,7 @@ import type { ManualFrameLoop, TrackSource } from "@bevelo/runtime";
 import { createDnd } from "../src/live/dnd";
 import type { Dnd, DndOptions, SettleContext } from "../src/live/dnd";
 import type { DropResult, Operation } from "../src/pure/state";
+import { outline } from "../src/pure/tree";
 
 const ROW = 20;
 const WIDTH = 100;
@@ -167,7 +168,7 @@ describe("createDnd pointer drags", () => {
     const { dnd } = setup({ operations: ["move"] });
     const col = column("doc", ["a", "b", "c"]);
     const depths = new Map([["a", 0], ["b", 0], ["c", 0]]);
-    const zone = dnd.zone({ id: "doc", items: ["a", "b", "c"], tree: { indent: 24, depthOf: (k) => depths.get(k) ?? 0 } });
+    const zone = dnd.zone({ id: "doc", items: ["a", "b", "c"], tree: { indent: 24, outline, depthOf: (k) => depths.get(k) ?? 0 } });
     zone.attach(col.el);
     for (const [k, row] of col.rows) dnd.item(k, row);
     drag(col.rows.get("b")!, 26, 0);
@@ -248,7 +249,7 @@ describe("createDnd keyboard drags", () => {
   it("indents with the cross-axis arrow in a tree", () => {
     const { dnd, drops } = setup({ operations: ["move"] });
     const col = column("doc", ["a", "b"]);
-    const zone = dnd.zone({ id: "doc", items: ["a", "b"], tree: { indent: 24, depthOf: () => 0 } });
+    const zone = dnd.zone({ id: "doc", items: ["a", "b"], tree: { indent: 24, outline, depthOf: () => 0 } });
     zone.attach(col.el);
     for (const [k, row] of col.rows) dnd.item(k, row);
     const b = col.rows.get("b")!;

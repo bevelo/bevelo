@@ -4,7 +4,7 @@
 
 import { getTransformAgnosticClientRect, intersection, observeSize, scrollerOf, scrollParents, trackFromRects } from "@bevelo/runtime";
 import type { Axis, ItemTrack, Point, Rect, Scroller, TrackSource } from "@bevelo/runtime";
-import type { DragLayout, TreeRules, Zone } from "../pure/state";
+import type { DragLayout, Outline, TreeRules, Zone } from "../pure/state";
 
 /** What a host registers for one drop zone. */
 export type ZoneSpec = {
@@ -12,8 +12,14 @@ export type ZoneSpec = {
   /** Main axis of the zone's items. Default "y". */
   readonly axis?: Axis;
   readonly disabled?: boolean;
-  /** Makes the zone a tree. `expand` calls `onExpand` after the preview rests on a row for `afterMs`. */
-  readonly tree?: TreeRules & { readonly expand?: { readonly afterMs: number; onExpand(key: string): void } };
+  /**
+   * Makes the zone a tree; `outline` from `@bevelo/dnd/tree` brings the tree maths. `expand`
+   * calls `onExpand` after the preview rests on a row for `afterMs`.
+   */
+  readonly tree?: TreeRules & {
+    readonly outline: Outline;
+    readonly expand?: { readonly afterMs: number; onExpand(key: string): void };
+  };
 } & (
   | {
       /** The zone's order. A change after a drop is the signal that the app committed. */
@@ -120,7 +126,7 @@ export function createRegistry(): Registry {
       last.origin.y === origin.y &&
       sameRect(last.frame, frame) &&
       (last.kind === "tree") === (tree !== undefined) &&
-      (last.kind !== "tree" || (last.indent === tree?.indent && last.maxDepth === tree.maxDepth))
+      (last.kind !== "tree" || (last.indent === tree?.indent && last.maxDepth === tree.maxDepth && last.outline === tree.outline))
     ) {
       return last;
     }
@@ -132,6 +138,7 @@ export function createRegistry(): Registry {
             kind: "tree",
             ...base,
             indent: tree.indent,
+            outline: tree.outline,
             ...(tree.maxDepth === undefined ? {} : { maxDepth: tree.maxDepth }),
             depthOf: (key) => record.spec.tree?.depthOf(key) ?? 0,
             canNest: (parentId, ids) => record.spec.tree?.canNest?.(parentId, ids) ?? true,

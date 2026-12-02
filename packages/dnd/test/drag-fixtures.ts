@@ -1,6 +1,7 @@
 import { trackFromRects } from "@bevelo/runtime/geometry";
 import type { ItemTrack } from "@bevelo/runtime/geometry";
 import type { DragLayout, ListZone, TreeRules, TreeZone } from "../src/pure/state";
+import { outline } from "../src/pure/tree";
 
 export const ROW = 20;
 export const WIDTH = 100;
@@ -43,6 +44,7 @@ export function treeZone(
     origin: { x: 0, y: 0 },
     track: rowsTrack(rows.map(([key]) => key)),
     indent: 24,
+    outline,
     depthOf: (key) => depth.get(key) ?? 0,
     ...rules,
   };

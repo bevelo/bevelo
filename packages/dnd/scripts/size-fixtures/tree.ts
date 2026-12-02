@@ -1,6 +1,6 @@
 import { applyTreeDrop } from "@bevelo/dnd/apply";
 import { createDnd } from "@bevelo/dnd/dom";
-import { projectTree } from "@bevelo/dnd/tree";
+import { outline, projectTree } from "@bevelo/dnd/tree";
 
 interface Node {
   readonly id: string;
@@ -22,5 +22,5 @@ export const dnd = createDnd({
 export const zone = dnd.zone({
   id: "tree",
   items: nodes.map((node) => node.id),
-  tree: { depthOf: () => 0, indent: 16, maxDepth: 4 },
+  tree: { depthOf: () => 0, indent: 16, maxDepth: 4, outline },
 });

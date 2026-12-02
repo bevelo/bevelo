@@ -25,6 +25,7 @@ export type {
   ItemTarget,
   ListZone,
   Modifiers,
+  Outline,
   Operation,
   Placeholder,
   Placement,
@@ -49,7 +50,7 @@ export {
 
 // dnd.tree: the parent, next sibling and depth a gap and horizontal travel project to.
 export type { TreeProjection, TreeProjectionSource } from "./pure/tree";
-export { projectTree, subtreeEnd } from "./pure/tree";
+export { outline, projectTree, subtreeEnd } from "./pure/tree";
 
 // dnd.apply: a drop result applied to app data by key.
 export type { ApplyOptions, TreeApplyOptions } from "./pure/apply";
