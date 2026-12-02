@@ -1,14 +1,30 @@
 <script module lang="ts">
   // @stable — follows semver.
-  import type { PrimitiveTriggerMenuOptions } from "@bevelo/core";
+  import type { Snippet } from "svelte";
+  import type { PrimitiveTriggerMenuOptions, TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
   import type { MenuProps } from "./menu.svelte";
+  import type { TriggerMenuSelectDetails } from "./trigger-menu-inline.svelte.js";
 
-  /** Props for `TriggerMenu`. `open` is bindable. */
+  /**
+   * Props for `TriggerMenu`. `open` is bindable. With `children` the menu is
+   * the editor mode: a text field opens it on a trigger character.
+   */
   export interface TriggerMenuProps
     extends PrimitiveProps<
       PrimitiveTriggerMenuOptions,
-      Pick<MenuProps, "item" | "checkmark" | "radioMark" | "submenuArrow">,
+      Pick<MenuProps, "item" | "checkmark" | "radioMark" | "submenuArrow"> & {
+        /** Reports a chosen item; in editor mode the details carry the trigger and an `insert`. */
+        onSelect?: ((id: string, details: TriggerMenuSelectDetails) => unknown) | undefined;
+        /** Editor mode: reports the query each time the active trigger's text changes. */
+        onQueryChange?: ((query: string, details: { readonly trigger?: string | undefined }) => void) | undefined;
+        /** Editor mode: the text editor the menu reads; `<TriggerMenuInput>` when absent. */
+        editor?: TextEditorAdapter | undefined;
+        /** Editor mode: the trigger characters the menu opens on. */
+        triggers?: readonly TriggerDefinition[] | undefined;
+        /** Editor mode: the parts the host composes the menu from. */
+        children?: Snippet | undefined;
+      },
       HTMLDivElement
     > {}
 </script>
@@ -19,14 +35,22 @@
   // tree; the controller bridge carries open/close across. Focus is the
   // machine's: `observeOpen` answers whether the close should hand the ring
   // back to the trigger.
+  import { untrack } from "svelte";
   import { triggerMenuPrimitive } from "@bevelo/core";
   import type { ChangeDetails, PrimitiveMenuApi } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Menu from "./menu.svelte";
+  import TriggerMenuEditor from "./trigger-menu-editor.svelte";
+  import type { TriggerMenuApi } from "./trigger-menu-inline.svelte.js";
 
-  let { open = $bindable(), item, checkmark, radioMark, submenuArrow, ...rest }: TriggerMenuProps =
-    $props();
+  let {
+    open = $bindable(), item, checkmark, radioMark, submenuArrow, onSelect, onQueryChange, editor, triggers,
+    children, ...rest
+  }: TriggerMenuProps = $props();
+
+  // The mode is decided once, from the props the host wrote.
+  const editorMode = untrack(() => children !== undefined);
 
   const split = $derived(splitOptions(triggerMenuPrimitive, rest));
 
@@ -48,7 +72,25 @@
     },
   }), _uid);
 
-  const api = handle.api;
+  const primitive = handle.api;
+
+  let editorPanel = $state<{ api(): TriggerMenuApi }>();
+  const buttonApi: TriggerMenuApi = {
+    open: () => menuController.api?.open(),
+    close: () => menuController.api?.close(),
+    toggle: () => {
+      if (menuController.api?.isOpen() === true) menuController.api.close();
+      else menuController.api?.open();
+    },
+    isOpen: () => menuController.api?.isOpen() ?? false,
+    focus: () => buttonElement?.focus(),
+    insert: () => {},
+  };
+
+  /** The menu's api: open state, focus, and (in editor mode) insert. */
+  export function api(): TriggerMenuApi {
+    return editorMode && editorPanel !== undefined ? editorPanel.api() : buttonApi;
+  }
 
   const root = $derived(handle.part("root"));
   const trigger = $derived(handle.part("trigger"));
@@ -60,12 +102,12 @@
   const anchor = $derived(split.options.anchor ?? (() => buttonElement ?? undefined));
 
   function menuSelect(selected: string): void {
-    api.markReturnFocus();
-    split.options.onSelect?.(selected);
+    primitive.markReturnFocus();
+    onSelect?.(selected, { arguments: {}, insert: () => {} });
   }
 
   function menuOpenChange(next: boolean, details?: ChangeDetails<string>): void {
-    const shouldFocus = api.observeOpen(next);
+    const shouldFocus = primitive.observeOpen(next);
     split.options.onOpenChange?.(next);
     if (details?.canceled !== true) openBound.reported(next);
     if (!next && shouldFocus) {
@@ -74,7 +116,9 @@
   }
 </script>
 
-{#if root}
+{#if editorMode}
+  <TriggerMenuEditor bind:this={editorPanel} {...split.attrs} {open} {editor} {triggers} {onSelect} {onQueryChange} {children} />
+{:else if root}
   <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#if trigger}<svelte:element this={trigger.tag} bind:this={buttonElement} {...partProps(trigger, split.options.id !== undefined ? { id: split.options.id } : {})}>{triggerLabel}</svelte:element>{/if}{#if menuHost}<svelte:element this={menuHost.tag} {...partProps(menuHost)}></svelte:element>{/if}<Menu
     controller={menuController}
     {anchor}

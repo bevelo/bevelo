@@ -59,6 +59,7 @@
   // the filter machine, the groups and the keyboard contract; the focus layer
   // owns dismissal; Svelte owns the palette. The input's live value is the
   // machine's: a rejected edit never lands in the DOM.
+  import { untrack } from "svelte";
   import { commandPrimitive } from "@bevelo/core";
   import type { CommandDismissReason } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
@@ -75,9 +76,11 @@
   }: CommandProps = $props();
 
   // The mode is decided once, from the props the host wrote.
-  const inline =
-    rest.groups === undefined && open === undefined && rest.defaultOpen === undefined && !rest.openShortcut &&
-    (children !== undefined || items !== undefined || pages !== undefined);
+  const inline = untrack(
+    () =>
+      rest.groups === undefined && open === undefined && rest.defaultOpen === undefined && !rest.openShortcut &&
+    (children !== undefined || items !== undefined || pages !== undefined),
+  );
 
   const split = $derived(
     splitOptions(commandPrimitive, typeof filter === "function" ? { ...rest, filter } : rest),

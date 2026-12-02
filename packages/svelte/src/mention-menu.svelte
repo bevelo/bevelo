@@ -32,6 +32,7 @@
   // rows. Text flows both ways: a commit token writes the machine's text into
   // the field, a controlled host text writes back into the machine.
   import { mentionMenuPrimitive } from "@bevelo/core";
+  import type { PrimitiveMentionMenuApi } from "@bevelo/core";
   import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
@@ -56,7 +57,12 @@
     };
   }, _uid);
 
-  const api = handle.api;
+  const primitive = handle.api;
+
+  /** The primitive's api: `isOpen`, `text`, `focus`, the rows and the rest, while mounted. */
+  export function api(): PrimitiveMentionMenuApi {
+    return primitive;
+  }
 
   const root = $derived(handle.part("root"));
   const input = $derived(handle.part("input"));
@@ -67,11 +73,11 @@
 
   const entries = $derived.by(() => {
     handle.revision;
-    return api.entries();
+    return primitive.entries();
   });
   const sections = $derived.by(() => {
     handle.revision;
-    return api.sections();
+    return primitive.sections();
   });
   const fieldTag = $derived(split.options.field === "input" ? "input" : "textarea");
 </script>
