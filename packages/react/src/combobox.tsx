@@ -179,6 +179,7 @@ const noop = (): void => {};
 
 /** The options a host that passed none gets: one identity, not a new array. */
 const EMPTY_OPTIONS: readonly ListboxOption[] = [];
+const NO_ITEMS: ListData = [];
 
 interface RowProps {
   readonly handle: Handle;
@@ -1156,7 +1157,7 @@ export function ComboboxList({
   const content =
     typeof children === "function"
       ? children({
-          items: scope?.items ?? [],
+          items: scope?.items ?? NO_ITEMS,
           highlightedValue: scope?.activeValue,
         })
       : children;

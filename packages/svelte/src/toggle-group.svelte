@@ -35,6 +35,7 @@
   import Describe from "./describe.svelte";
 
   const NO_ITEMS: readonly PrimitiveToggleGroupItem[] = [];
+  const NO_VALUE: readonly string[] = [];
 
   let { value = $bindable(), item: itemSnippet, ...rest }: ToggleGroupProps = $props();
 
@@ -45,7 +46,7 @@
     return {
       ...split.options,
       value,
-      defaultValue: split.options.defaultValue ?? [],
+      defaultValue: split.options.defaultValue ?? NO_VALUE,
       items: split.options.items ?? NO_ITEMS,
       onChange: (next: string[]) => {
         value = next;

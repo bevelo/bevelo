@@ -164,6 +164,7 @@ function fieldAttributes(
 
 /** Stable empty default: a fresh array on every render would look like a change. */
 const NO_OPTIONS: readonly string[] = [];
+const NO_ITEMS: ListData = [];
 
 /** A suggestion's icon: a description, a string, or an already-shaped node. */
 function iconNode(icon: Child | ReactNode): ReactNode {
@@ -471,7 +472,7 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
         readOnly,
         status,
         items: resolvedItems,
-        emptyItems: emptyItemsProp ?? [],
+        emptyItems: emptyItemsProp ?? NO_ITEMS,
         matchingCount: visibleItems.length,
         registerItem,
         field: fieldAttributes(name, form, required),
@@ -648,7 +649,7 @@ export function AutocompleteList({
   const content =
     typeof children === "function"
       ? children({
-          items: ctx?.items ?? [],
+          items: ctx?.items ?? NO_ITEMS,
           highlightedValue: ctx?.activeValue,
         })
       : children;

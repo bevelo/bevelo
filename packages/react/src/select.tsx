@@ -136,6 +136,7 @@ const noop = (): void => {};
 
 /** The options a host that passed none gets: one identity, not a new array. */
 const EMPTY_OPTIONS: readonly ListboxOption[] = [];
+const NO_ITEMS: ListData = [];
 
 interface CarrierProps {
   readonly handle: Handle;
@@ -1080,7 +1081,7 @@ export function SelectList({
   const display =
     typeof children === "function"
       ? children({
-          items: scope?.items ?? [],
+          items: scope?.items ?? NO_ITEMS,
           highlightedValue: scope?.state.activeValue ?? undefined,
         })
       : children;
