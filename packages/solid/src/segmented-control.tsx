@@ -11,8 +11,9 @@
 //
 // @stable — follows semver.
 
-import { For, splitProps } from "solid-js";
+import { For, Show, onCleanup, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
+import { bindSegmentedIndicator } from "@bevelo/core";
 import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
 import type {
   PrimitiveSegmentedControlApi,
@@ -22,6 +23,39 @@ import type {
 } from "@bevelo/core/primitives/segmented-control";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+
+/**
+ * The imperative half of a `SegmentedControl`: the primitive's api plus
+ * `setValue`, which selects through the same path a click takes (an empty or
+ * null value selects nothing).
+ */
+export type SegmentedControlApi = PrimitiveSegmentedControlApi & {
+  setValue(value: string | null): void;
+};
+
+/**
+ * The sliding indicator: a decoration under the checked segment, measured by
+ * the shared binding into `--segmented-control-indicator-*` custom properties.
+ * Place it inside a composed group, or set `indicator` on the whole component.
+ */
+export function SegmentedControlIndicator(props: JSX.HTMLAttributes<HTMLSpanElement>): JSX.Element {
+  return (
+    <span
+      {...props}
+      ref={(element) => onCleanup(bindSegmentedIndicator(element))}
+      data-slot="segmented-control-indicator"
+      data-part="indicator"
+      aria-hidden="true"
+    />
+  );
+}
+
+/** A controller for a `SegmentedControl`: its api, once the group is mounted. */
+export function createSegmentedControlController(): Controller<SegmentedControlApi> {
+  return createController<SegmentedControlApi>();
+}
 
 /** The props a segmented control takes. */
 export type SegmentedControlProps = {
@@ -38,6 +72,10 @@ export type SegmentedControlProps = {
   items?: readonly PrimitiveSegmentedControlItem[];
   /** Reports a new selection. */
   onChange?: ((value: string) => void) | undefined;
+  /** Receives the component's api while mounted. */
+  controller?: Controller<SegmentedControlApi>;
+  /** Renders the measured sliding indicator after the segments. */
+  indicator?: boolean;
   /** Replace the group element. It receives the part's props and state. */
   render?: HeadlessPartRender<PrimitiveSegmentedControlState>;
   /** The group element. */
@@ -64,6 +102,8 @@ const OPTION_KEYS = [
   "items",
   "onChange",
   "render",
+  "controller",
+  "indicator",
 ] as const;
 
 const NO_ITEMS: readonly PrimitiveSegmentedControlItem[] = [];
@@ -106,6 +146,10 @@ export function SegmentedControl(props: SegmentedControlProps): JSX.Element {
   });
 
   const handle = usePrimitive(segmentedControlPrimitive, options);
+  const api: SegmentedControlApi = Object.assign(Object.create(handle.api) as PrimitiveSegmentedControlApi, {
+    setValue: (next: string | null) => handle.api.select(next ?? ""),
+  });
+  useControllerAttach(local.controller, api);
 
   // Built once: `For` follows the item list, and rebuilding the rows on every notify
   // would move the focused segment's element.
@@ -120,7 +164,12 @@ export function SegmentedControl(props: SegmentedControlProps): JSX.Element {
     "root",
     () => ({
       ...element,
-      children: rows,
+      children: [
+        rows,
+        <Show when={local.indicator === true}>
+          <SegmentedControlIndicator />
+        </Show>,
+      ],
     }),
     local.render,
   );

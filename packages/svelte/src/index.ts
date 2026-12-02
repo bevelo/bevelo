@@ -99,6 +99,7 @@ export {
 export { default as ScrollArea, type ScrollAreaProps } from "./scroll-area.svelte";
 export {
   default as SegmentedControl,
+  type SegmentedControlApi,
   type SegmentedControlItemState,
   type SegmentedControlProps,
 } from "./segmented-control.svelte";

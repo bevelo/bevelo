@@ -1,7 +1,13 @@
 <script lang="ts">
   // Host-placed compositions over the generic parts surface, one per component
   // the capability suite drives.
-  import { accordionPrimitive, collapsiblePrimitive, tabsPrimitive } from "@bevelo/core";
+  import {
+    accordionPrimitive,
+    bindSegmentedIndicator,
+    collapsiblePrimitive,
+    segmentedControlPrimitive,
+    tabsPrimitive,
+  } from "@bevelo/core";
   import PartsRoot from "../src/parts-root.svelte";
   import PartsPart from "../src/parts-part.svelte";
 
@@ -29,5 +35,11 @@
     </PartsPart>
     <PartsPart factory={tabsPrimitive} name="panel" index={0}>Panel one</PartsPart>
     <PartsPart factory={tabsPrimitive} name="panel" index={1}>Panel two</PartsPart>
+  </PartsRoot>
+{:else if kind === "segmented-control"}
+  <PartsRoot factory={segmentedControlPrimitive} {...options}>
+    <PartsPart factory={segmentedControlPrimitive} name="control-item" index={0}><i>L</i></PartsPart>
+    <PartsPart factory={segmentedControlPrimitive} name="control-item" index={1}><i>G</i></PartsPart>
+    <span {@attach bindSegmentedIndicator} data-part="indicator" aria-hidden="true"></span>
   </PartsRoot>
 {/if}
