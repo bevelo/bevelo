@@ -56,6 +56,7 @@ import { Example as CollapsibleControlled } from "../../../examples/components/c
 import { Example as CollapsibleOpen } from "../../../examples/components/collapsible/solid/open";
 import { Example as ColorPickerBasic } from "../../../examples/components/color-picker/solid/basic";
 import { Example as ComboboxBasic } from "../../../examples/components/combobox/solid/basic";
+import { Example as ComboboxGroups } from "../../../examples/components/combobox/solid/groups";
 import { Example as CommandBasic } from "../../../examples/components/command/solid/basic";
 import { Example as DateInputBasic } from "../../../examples/components/date-input/solid/basic";
 import { Example as DatePickerBasic } from "../../../examples/components/date-picker/solid/basic";
@@ -265,6 +266,7 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["collapsible/open", CollapsibleOpen],
   ["color-picker/basic", ColorPickerBasic],
   ["combobox/basic", ComboboxBasic],
+  ["combobox/groups", ComboboxGroups],
   ["command/basic", CommandBasic],
   ["date-input/basic", DateInputBasic],
   ["date-picker/basic", DatePickerBasic],

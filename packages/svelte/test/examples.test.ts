@@ -52,6 +52,7 @@ import CollapsibleControlled from "../../../examples/components/collapsible/svel
 import CollapsibleOpen from "../../../examples/components/collapsible/svelte/open.svelte";
 import ColorPickerBasic from "../../../examples/components/color-picker/svelte/basic.svelte";
 import ComboboxBasic from "../../../examples/components/combobox/svelte/basic.svelte";
+import ComboboxGroups from "../../../examples/components/combobox/svelte/groups.svelte";
 import CommandBasic from "../../../examples/components/command/svelte/basic.svelte";
 import DateInputBasic from "../../../examples/components/date-input/svelte/basic.svelte";
 import DatePickerBasic from "../../../examples/components/date-picker/svelte/basic.svelte";
@@ -264,6 +265,7 @@ const EXAMPLES = [
   ["collapsible/open", CollapsibleOpen],
   ["color-picker/basic", ColorPickerBasic],
   ["combobox/basic", ComboboxBasic],
+  ["combobox/groups", ComboboxGroups],
   ["command/basic", CommandBasic],
   ["date-input/basic", DateInputBasic],
   ["date-picker/basic", DatePickerBasic],

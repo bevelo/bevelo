@@ -20,6 +20,30 @@ Combobox is a text field with a list of options the user can filter by typing �
 
 `create` adds a trailing "create" row when the query matches nothing; `onCreate` receives the typed text so the host can add it to the source and select it.
 
+## Composed form
+
+`<bevelo-combobox-root>` wires markup the host writes itself. Mark the pieces with `data-part`: `input`, `trigger`, `clear`, `label`, `content`, `list`, `option` (with `data-value`, and optional `data-label`, `data-keywords` and `data-disabled`), `indicator` inside a row, `group` with a `label` (`data-scope="group"`) heading, `separator`, `empty`, `status`, `create`, `value`, `chips` (a `<template>` inside is cloned per selected value, its `[data-chip-label]` filled and its `chip-remove` button wired), `chips-overflow` and `select-all`. `data-text` on `status`, `create` and `chips-overflow` is a template for `{count}` and `{query}`.
+
+The element takes `multiple`, `max-selected`, `allow-custom-value` (Enter commits the typed text), `default-value` (comma-separated), `default-query`, `default-open`, `read-only`, `loop="false"`, `filter`, `highlight-matches` (wraps the query in `<mark>` inside each row's label) and `name` (submits every selected value). Reports are `bevelo-change`, `bevelo-open-change`, `bevelo-input`, `bevelo-highlight` and `bevelo-create`; the `onCreate` property may return a promise, which marks the create row `aria-busy` until it settles. `api` offers `open`, `close`, `choose`, `setValue`, `getValue`, `setQuery`, `clear` and `focus`.
+
+```html
+<bevelo-combobox-root multiple name="cities">
+  <div data-part="chips"><template><span><span data-chip-label></span><button data-part="chip-remove">×</button></span></template></div>
+  <input data-part="input" />
+  <div data-part="content">
+    <div data-part="list">
+      <div data-part="option" data-value="berlin">Berlin<span data-part="indicator">✓</span></div>
+      <div data-part="option" data-value="oslo">Oslo<span data-part="indicator">✓</span></div>
+    </div>
+  </div>
+</bevelo-combobox-root>
+```
+
+On `<bevelo-combobox>`, `api` also offers `focus`, `setValue`, `getValue` and `setQuery`, and a `container` property moves the panel into another element.
+
+<ComponentExample name="combobox/groups"
+  caption={"A composed combobox: rows in labelled groups with separators, an empty state and a trigger."} />
+
 ## Keyboard
 
 <ComponentTable component="combobox" />

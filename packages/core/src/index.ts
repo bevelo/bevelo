@@ -1525,6 +1525,24 @@ export {
 
 export {
   defaultOptionFilter,
+  comboboxMatcher,
+  comboboxValueList,
+  comboboxMatchSegments,
+  comboboxValueText,
+  comboboxSelectAllState,
+  comboboxLimitReached,
+  comboboxStep,
+} from "./primitives/combobox-logic";
+export type {
+  ComboboxEntry,
+  ComboboxMatch,
+  ComboboxFilterSpec,
+  ComboboxMatchSegment,
+  ComboboxSnapshot,
+  ComboboxPolicy,
+  ComboboxReport,
+  ComboboxCommand,
+  ComboboxStep,
 } from "./primitives/combobox-logic";
 
 export {
@@ -2540,6 +2558,15 @@ export type {
   TextFieldValidationTiming,
 } from "./bindings/text-field";
 export { createAsyncOptions } from "./bindings/async-options";
+export { createComboboxCompound } from "./bindings/combobox-compound";
+export type {
+  ComboboxCompound,
+  ComboboxCompoundApi,
+  ComboboxCompoundInit,
+  ComboboxCompoundProps,
+  ComboboxItemState,
+  ComboboxRowRegistration,
+} from "./bindings/combobox-compound";
 export type { AsyncOptionsBinding, AsyncOptionsBehaviorOptions } from "./bindings/async-options";
 export { createInlineEdit } from "./bindings/inline-edit";
 export type { InlineEditBinding, InlineEditCommitDetails, InlineEditOptions, InlineEditStartDetails } from "./bindings/inline-edit";

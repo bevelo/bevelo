@@ -20,6 +20,10 @@ The list is one tab stop with roving focus inside: arrows move the focused optio
 
 `value` accepts a string for single-select and a string array for `multiple` — the shape follows the mode, not a separate prop.
 
+## Read-only, highlight and api
+
+`read-only` keeps the selection while the arrows still move (`aria-readonly` on the list), `orientation` is written as `data-orientation`, and `bevelo-highlight` reports the keyboard's row with `[value, { index }]`. `group-labels` draws each group's name as a heading inside the group, hidden from assistive technology because the group is named by its `aria-label`. `api` offers the primitive's methods plus `focus`, `selectAll` and `clear`.
+
 ## Keyboard
 
 <ComponentTable component="listbox" />
