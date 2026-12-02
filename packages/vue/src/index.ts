@@ -89,6 +89,28 @@ export type {
 } from "./combobox";
 export { Command } from "./command";
 export type { CommandProps } from "./command";
+export {
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandItemIcon,
+  CommandItemText,
+  CommandList,
+  CommandPage,
+  CommandSeparator,
+  CommandShortcut,
+  CommandStatus,
+} from "./command";
+export type {
+  CommandApi,
+  CommandData,
+  CommandDataItem,
+  CommandFilterMode,
+  CommandItemState,
+  CommandListState,
+} from "./command";
 export { ContextMenu } from "./context-menu";
 export type { ContextMenuProps } from "./context-menu";
 export { DateInput } from "./date-input";
@@ -234,6 +256,30 @@ export { Tree } from "./tree";
 export type { TreeActionDetails, TreeApi, TreeLoadChildren, TreeProps, TreeRowSlotProps } from "./tree";
 export { TriggerMenu } from "./trigger-menu";
 export type { TriggerMenuProps } from "./trigger-menu";
+export {
+  TriggerMenuContent,
+  TriggerMenuEmpty,
+  TriggerMenuGroup,
+  TriggerMenuGroupLabel,
+  TriggerMenuHint,
+  TriggerMenuInput,
+  TriggerMenuItem,
+  TriggerMenuItemIcon,
+  TriggerMenuList,
+  TriggerMenuSeparator,
+  TriggerMenuStatus,
+  textFieldAdapter,
+} from "./trigger-menu";
+export type {
+  TextEditorAdapter,
+  TriggerDefinition,
+  TriggerItemsSource,
+  TriggerMenuApi,
+  TriggerMenuArgument,
+  TriggerMenuDataItem,
+  TriggerMenuListState,
+  TriggerMenuSelectDetails,
+} from "./trigger-menu";
 export { VirtualList } from "./virtual-list";
 export type { VirtualListApi, VirtualListProps } from "./virtual-list";
 export { WaterfallChart } from "./waterfall-chart";

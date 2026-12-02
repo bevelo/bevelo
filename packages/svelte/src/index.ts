@@ -75,6 +75,20 @@ export type {
   ComboboxValueState,
 } from "./combobox-compound.svelte.js";
 export { default as Command, type CommandOptionState, type CommandProps } from "./command.svelte";
+export { default as CommandEmpty, type CommandEmptyProps } from "./command-empty.svelte";
+export { default as CommandGroup, type CommandGroupProps } from "./command-group.svelte";
+export { default as CommandGroupLabel, type CommandGroupLabelProps } from "./command-group-label.svelte";
+export { default as CommandInput, type CommandInputProps } from "./command-input.svelte";
+export { default as CommandItem, type CommandItemProps } from "./command-item.svelte";
+export { default as CommandItemIcon, type CommandItemIconProps } from "./command-item-icon.svelte";
+export { default as CommandItemText, type CommandItemTextProps } from "./command-item-text.svelte";
+export { default as CommandList, type CommandListContent, type CommandListProps } from "./command-list.svelte";
+export { default as CommandPage, type CommandPageProps } from "./command-page.svelte";
+export { default as CommandSeparator, type CommandSeparatorProps } from "./command-separator.svelte";
+export { default as CommandShortcut, type CommandShortcutProps } from "./command-shortcut.svelte";
+export { default as CommandStatus, type CommandStatusProps } from "./command-status.svelte";
+export type { CommandApi, CommandItemState, CommandListState } from "./command-inline.svelte.js";
+export type { CommandData, CommandDataItem, CommandFilterMode } from "@bevelo/core";
 export { default as ContextMenu, type ContextMenuProps } from "./context-menu.svelte";
 export { default as DateInput, type DateInputProps } from "./date-input.svelte";
 export { default as DatePicker, type DatePickerProps } from "./date-picker.svelte";
@@ -209,6 +223,26 @@ export {
   type TreeProps,
 } from "./tree.svelte";
 export { default as TriggerMenu, type TriggerMenuProps } from "./trigger-menu.svelte";
+export { default as TriggerMenuContent, type TriggerMenuContentProps } from "./trigger-menu-content.svelte";
+export { default as TriggerMenuEmpty, type TriggerMenuEmptyProps } from "./trigger-menu-empty.svelte";
+export { default as TriggerMenuGroup, type TriggerMenuGroupProps } from "./trigger-menu-group.svelte";
+export { default as TriggerMenuGroupLabel, type TriggerMenuGroupLabelProps } from "./trigger-menu-group-label.svelte";
+export { default as TriggerMenuHint, type TriggerMenuHintProps } from "./trigger-menu-hint.svelte";
+export { default as TriggerMenuInput, type TriggerMenuInputProps } from "./trigger-menu-input.svelte";
+export { default as TriggerMenuItem, type TriggerMenuItemProps } from "./trigger-menu-item.svelte";
+export { default as TriggerMenuItemIcon, type TriggerMenuItemIconProps } from "./trigger-menu-item-icon.svelte";
+export { default as TriggerMenuList, type TriggerMenuListProps } from "./trigger-menu-list.svelte";
+export { default as TriggerMenuSeparator, type TriggerMenuSeparatorProps } from "./trigger-menu-separator.svelte";
+export { default as TriggerMenuStatus, type TriggerMenuStatusProps } from "./trigger-menu-status.svelte";
+export type { TriggerMenuApi, TriggerMenuListState, TriggerMenuSelectDetails } from "./trigger-menu-inline.svelte.js";
+export { textFieldAdapter } from "@bevelo/core";
+export type {
+  TextEditorAdapter,
+  TriggerDefinition,
+  TriggerItemsSource,
+  TriggerMenuArgument,
+  TriggerMenuDataItem,
+} from "@bevelo/core";
 export {
   default as VirtualList,
   type VirtualListApi,

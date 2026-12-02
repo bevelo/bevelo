@@ -36,6 +36,13 @@ import {
 import { descriptionNodes, hostProps } from "./headless-props";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+
+/** A controller for a `MentionMenu`: its api, once the field is mounted. */
+export function createMentionMenuController(): Controller<PrimitiveMentionMenuApi> {
+  return createController<PrimitiveMentionMenuApi>();
+}
 
 interface MentionMenuHandle {
   readonly api: PrimitiveMentionMenuApi;
@@ -91,6 +98,8 @@ export type MentionMenuProps = {
   render?: ((props: Record<string, unknown>, state: MentionPartState) => JSX.Element) | undefined;
   /** Solid's ref channel: the primitive's api plus the root element. */
   ref?: ((handle: MentionMenuHandle | null) => void) | undefined;
+  /** Receives the primitive's api (`isOpen`, `text`, `focus`, ...) while mounted. */
+  controller?: Controller<PrimitiveMentionMenuApi> | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
@@ -117,6 +126,7 @@ const OWNED = [
   "style",
   "render",
   "ref",
+  "controller",
 ] as const;
 
 /** One shared empty list: the kernel compares options by identity. */
@@ -235,6 +245,7 @@ export function MentionMenu(props: MentionMenuProps): JSX.Element {
     ...(props.onOpenChange === undefined ? {} : { onOpenChange: props.onOpenChange }),
   }));
   const api = handle.api;
+  useControllerAttach(props.controller, api);
 
   let rootNode: HTMLElement | undefined;
 
