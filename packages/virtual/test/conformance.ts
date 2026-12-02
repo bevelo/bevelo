@@ -1,7 +1,7 @@
 // Conformance suite for @bevelo/virtual.
 //
-// docs/LIBRARY-PARITY.md §3.2: any implementation — this package, or an adapter over
-// TanStack Virtual — is "swappable" when it passes these tests. Each test pins a
+// Any implementation of the virtual API is swappable for this one when it passes these
+// tests. Each test pins a
 // documented contract line; none reads an internal helper or a tuning constant.
 import { describe, expect, it } from "vite-plus/test";
 import type {

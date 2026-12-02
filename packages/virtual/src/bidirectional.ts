@@ -1,5 +1,5 @@
 /**
- * @stable
+ * @stable — follows semver.
  */
 import { normalizeCount } from "./sizes";
 

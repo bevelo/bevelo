@@ -4,8 +4,7 @@
 // It then asks the session to edit it, so a new box takes text at once; with no editor the box is just
 // placed. It stays active after placing, so a user can drop several in a row.
 //
-// @experimental — the box size is the spec's first value. The intent carries it, so a host that
-// wants a measured box can change it when the tool learns to ask for one.
+// @experimental — may change in any minor release.
 
 import type { CanvasTool } from "../tool";
 import type { CanvasElement } from "../types";

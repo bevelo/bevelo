@@ -13,7 +13,7 @@
 // - Rejecting `finished` on stop(): every caller would need a catch, and "the
 //   motion ended without reaching the target" is a normal outcome, not an error.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Scheduler } from "./clock";
 import { linear, type Easing } from "./easing";

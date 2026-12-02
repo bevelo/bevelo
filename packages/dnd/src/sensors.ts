@@ -9,7 +9,7 @@
 // initial state, and a cancel can reset it to "never seen an event" instead of
 // replaying a synthetic event through a reducer it does not understand.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 import type { Clock } from "./clock";
 import type { Point } from "./geometry";
@@ -241,9 +241,9 @@ export type KeyboardSensorEvent = {
 
 const IDLE_KEYBOARD: IdleKeyboardState = { phase: "idle" };
 
-/** Space arrives as " " in modern browsers and as the legacy names elsewhere. */
+/** Space arrives as " " in modern browsers and as "Spacebar" or "Space" in older ones. */
 const ACTIVATE_KEYS = new Set([" ", "Spacebar", "Space", "Enter"]);
-const CANCEL_KEYS = new Set(["Escape", "Esc"]); // Esc is the legacy name
+const CANCEL_KEYS = new Set(["Escape", "Esc"]); // older browsers report "Esc"
 
 /**
  * A keyboard drag: Space or Enter lifts the focused item, arrows move it, Space
@@ -251,7 +251,7 @@ const CANCEL_KEYS = new Set(["Escape", "Esc"]); // Esc is the legacy name
  *
  * The sensor emits exactly the events the pointer sensor emits, so the machine
  * (and its sorting) runs unchanged for both input methods. Shift picks the large
- * step, because the key set in the spec is arrows/space/enter/escape and there is
+ * step, because the key set is arrows/space/enter/escape and there is
  * no other way to ask for a bigger jump.
  */
 export function createKeyboardSensor(

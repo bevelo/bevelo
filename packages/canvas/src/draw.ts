@@ -19,7 +19,7 @@
 // bytes in an asset and points in memory, and the decode is the adapter's job. What the
 // kit owns is the *format*, so a stroke written by one client reads in another.
 //
-// @experimental — follows the engine it draws for.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./surface";
 import { arrowTriangles, CONNECTOR_LABEL_FONT_SIZE } from "./connector";
@@ -1286,7 +1286,7 @@ export function strokeBounds(
  *
  * Points are mapped, never mutated: two elements sharing decoded bytes stay independent.
  *
- * @experimental — follows the bounds-as-position rule; see the design's §14.8.
+ * @experimental — may change in any minor release.
  */
 export function placedGeometry(
   points: readonly InkPoint[],

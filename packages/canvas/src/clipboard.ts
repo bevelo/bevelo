@@ -16,7 +16,7 @@
 // - moves the pasted elements by an offset, so a paste in place is visible as a new copy;
 // - makes the pasted top-level elements top level: a parent that was not copied is dropped.
 //
-// @experimental — first cut of the clipboard; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Rect } from "./surface";
 import { withField } from "./fields";

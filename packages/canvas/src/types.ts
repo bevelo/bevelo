@@ -39,7 +39,7 @@
 // appending at once can produce the same key, so every sort goes through `compareOrder`
 // (./order.ts), which orders equal keys by `id`.
 //
-// @experimental — the canvas engine is new; this shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Camera, Rect } from "./surface";
 

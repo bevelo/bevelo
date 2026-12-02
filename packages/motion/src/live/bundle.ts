@@ -11,7 +11,7 @@
 // animates positions. The stage registers a ValueTrack beside Tracks under the
 // same name; the writer already accepts number | string.
 //
-// @experimental — the shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { decomposePair } from "../pure/decompose";
 import { mixValue, parseValue } from "../pure/values";

@@ -5,7 +5,7 @@
 // should be; a change re-segments from (value, velocity), which is what makes an
 // interruption continuous instead of a restart.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import { resolvePolicy } from "../pure/policy";
 import { instantSegment } from "../pure/segment";

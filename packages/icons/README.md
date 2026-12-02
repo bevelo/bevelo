@@ -8,6 +8,8 @@ There is no JSX, no component, no build step and no dependency. The output is a
 plain object, which is why the same call feeds the web adapter, the React adapter,
 and a test that only reads the description.
 
+Stability: `@stable`. The API and the icon names follow semver.
+
 ## Files
 
 | file | what it is |
@@ -90,18 +92,18 @@ Geometry conventions: the canvas is 24x24, the artwork stays inside 2..22 so a
 stroke never clips, a symmetric shape is symmetric about x=12 or y=12, and the
 data is a centre line for a 1.75px stroke — never an outline of the painted shape.
 
-## Decisions and deviations from the spec
+## Design decisions
 
 - **The description type is declared locally, not imported from `@bevelo/core`.**
-  The spec says `icon()` returns `Child`, and it does: `IconDescription` is
+  `icon()` returns a value assignable to `Child`: `IconDescription` is
   structurally `Child`'s `Description` arm, so a component typed
   `icon?: Child` accepts the value. A type-only import would have cost nothing at
   runtime, but it would make this package depend on core, and core (or the
   adapters) depend on icons as soon as a component ships a default glyph — a
   package cycle for a type alias. Declaring the shape keeps the package a leaf.
   The alternative, importing `Child`, was rejected for that reason.
-- **`star-filled` carries a per-path `fill` flag.** The spec fixes
-  `fill="none"` on the svg, which a solid star cannot honour. The flag paints one
+- **`star-filled` carries a per-path `fill` flag.** The svg sets
+  `fill="none"`, which a solid star cannot honour. The flag paints one
   path and leaves the svg's paint rules alone; the alternative — a second
   top-level attribute or a name-suffix rule — would have made one special case
   leak into every icon.

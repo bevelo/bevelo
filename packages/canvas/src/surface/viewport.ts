@@ -18,8 +18,7 @@
 // `CanvasSizing` rather than a number, so a caller cannot pass the wrong ratio
 // by accident.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect, Size } from "@bevelo/runtime";
 import type { CanvasSizing } from "./size";

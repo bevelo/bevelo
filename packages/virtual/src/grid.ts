@@ -1,9 +1,8 @@
 /**
  * Two-dimensional windowing: a grid that scrolls both ways.
  *
- * tanstack/virtual windows one axis and leaves the other to the host, so a spreadsheet with
- * 50,000 columns and 50,000 rows gets a row window and a 50,000-cell row. This module
- * windows both, from the same range maths as `computeRange`, and it accepts the same
+ * A one-axis virtualizer leaves the other axis to the host, so a spreadsheet with 50,000
+ * columns and 50,000 rows gets a row window and a 50,000-cell row. This module windows both, from the same range maths as `computeRange`, and it accepts the same
  * prefix-sum index — so a scroll frame on a 50,000 × 50,000 grid costs O(log n) per axis,
  * exactly what one list costs, not the product.
  *

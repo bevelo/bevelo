@@ -10,6 +10,8 @@
 // hint, matchesShortcut for a host that drives its own listener, and the
 // aria-keyshortcuts value behind keyshortcutsFor for assistive technology. See
 // keys.ts for why they cannot be one string.
+//
+// Stability: the whole package is @experimental and may change in any minor release.
 
 export { formatShortcut, matchesShortcut } from "./keys";
 export type { FormatShortcutOptions, ShortcutPlatform } from "./keys";

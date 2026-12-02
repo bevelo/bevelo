@@ -10,7 +10,7 @@
 // shorter side they would sit on top of the corners and cover the element, so a press meant to
 // drag it would resize it instead.
 //
-// @experimental — follows the tool layer; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./surface";
 import { handlePoint, RESIZE_HANDLES, turnedHandlePoint } from "./resize";

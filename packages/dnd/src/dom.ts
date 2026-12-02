@@ -2,7 +2,7 @@
 // an announcement. It owns listeners and nothing else — no ordering, no phase,
 // no collision — so every function here is a seam a binding can fake or assert.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import { getTransformAgnosticClientRect } from "@bevelo/runtime";
 import { computeAutoscroll } from "./autoscroll";

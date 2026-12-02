@@ -173,8 +173,8 @@ export function visibleRect(metrics: ViewportMetrics): Rect {
 /**
  * How much of the layout viewport's bottom the user cannot see, in CSS pixels.
  *
- * The reference's `keyboardInset` is this number capped by a measured keyboard
- * height. The cap is not here because the keyboard's height is not in the metrics:
+ * A keyboard inset is this number capped by a measured keyboard height. The cap
+ * is not here because the keyboard's height is not in the metrics:
  * it is a difference between two measurements taken at different times (before
  * and after focus), which is history, and a value cannot hold history honestly.
  * A caller that measured a keyboard height caps this number itself.

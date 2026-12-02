@@ -1,5 +1,5 @@
 /**
- * @experimental
+ * @experimental — may change in any minor release.
  */
 import { formatChannelValue, formatCssValue } from "./writer";
 

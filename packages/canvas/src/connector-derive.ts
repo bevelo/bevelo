@@ -33,7 +33,7 @@
 // box (`connectorGeometry`). `geometry(id)` hands out the route and label box the bounds came from, so
 // paint and hit testing read the same solve instead of routing again.
 //
-// @experimental — the connector model is new; the shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { intersectRects } from "./surface";
 import type { Rect } from "./surface";

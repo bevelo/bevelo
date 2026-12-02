@@ -25,7 +25,7 @@
 // late on every release or starts the children before the parent moves, depending on
 // job registration order.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { FrameLoop } from "@bevelo/runtime";
 import type { Stage } from "./types";

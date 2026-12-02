@@ -265,7 +265,7 @@ describe("createPointerTracker", () => {
     expect(tracker.active).toBe(true);
   });
 
-  it("retires only the tolerance-breached candidate, not the press", () => {
+  it("rules out only the tolerance-breached candidate, not the press", () => {
     vi.useFakeTimers();
     const node = mount();
     // The long-press candidate's 5px tolerance dies on an 8px drift, but the
@@ -287,7 +287,7 @@ describe("createPointerTracker", () => {
     expect(phases(signals)).toEqual(["press", "activate"]);
   });
 
-  it("cancels with tolerance only when every candidate has retired", () => {
+  it("cancels with tolerance only when every candidate is ruled out", () => {
     vi.useFakeTimers();
     const node = mount();
     const { tracker, signals } = createTestTracker([

@@ -6,7 +6,7 @@
 // function. The alternative — each keyframe owning a timer — needs a clock per
 // segment and cannot be sampled backwards.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 import { linear, type Easing } from "./easing";
 import { DEFAULT_SPRING, springEasing, type SpringConfig } from "./spring";

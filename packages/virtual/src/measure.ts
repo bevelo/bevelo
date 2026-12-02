@@ -1,5 +1,5 @@
 /**
- * @stable
+ * @stable — follows semver.
  */
 import type { RangeIndex } from "./range";
 import { clampIndex, isSize, normalizeCount, sanitizeSize } from "./sizes";

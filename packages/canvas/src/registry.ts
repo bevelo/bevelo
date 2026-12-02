@@ -10,7 +10,7 @@
 // because a tool may not keep a context past its handler and the camera and selection that the
 // context reflects are the session's to decide.
 //
-// @experimental — follows the tool contract in tool.ts.
+// @experimental — may change in any minor release.
 
 import type { CanvasElement } from "./types";
 import type { CanvasTool, ToolContext, ToolFactory } from "./tool";

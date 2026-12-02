@@ -22,7 +22,7 @@
 // and any product vocabulary. A board is a host's idea; this package has never heard of one.
 // Selection exists only because a tool needs it, and it is never stored in the document.
 //
-// @experimental — the engine and the tool layer are new; the whole surface may change in any minor release.
+// @experimental — may change in any minor release.
 
 export type {
   CanvasChange,

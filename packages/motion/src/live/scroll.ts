@@ -48,7 +48,7 @@
 // default. Rejected alternative: no fallback, which makes every "appears on scroll" component
 // test need a browser and every old engine report false forever.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import { createRectCache, getDocumentRuntime } from "@bevelo/runtime";
 import { processFrameLoop } from "./frame";

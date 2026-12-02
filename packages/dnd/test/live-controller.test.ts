@@ -908,10 +908,10 @@ describe("createDragController", () => {
 });
 
 describe("the order an idle controller reports", () => {
-  // The gap this closes: an idle controller used to answer with an empty order until a drag had
-  // measured the list, so a host rendering "the order the list would have" had to special-case
-  // "before the first drag". The order is now derived from the registry when nothing has been
-  // measured, from the committed result after a drop, and reconciled when rows come and go.
+  // An idle controller reports a usable order before the first drag, so a host rendering "the
+  // order the list would have" needs no special case. The order is derived from the registry
+  // when nothing has been measured, from the committed result after a drop, and reconciled when
+  // rows come and go.
 
   it("is the registered list before any drag has measured it", () => {
     const drag = fixture();
@@ -977,12 +977,9 @@ describe("the order an idle controller reports", () => {
 
 describe("attach on a space the controller did not build", () => {
   it("registers a node it was handed, so the drag can start", () => {
-    // The bug this pins: `attach` used to register only when the controller had created its
-    // own space (`ownsSpace`). A controller handed a space — which is what a `motion.div drag`
-    // outside a DndContext does, and what a host does when two controllers share one space —
-    // registered nothing, so `beginDrag` found no rect and dropped the press. The drag never
-    // started: no start event, no move, no transform. Every existing test registered its nodes
-    // by hand, which is why none of them caught it.
+    // A controller handed a space it did not build (two controllers sharing one space) must
+    // still register the nodes it attaches, or `beginDrag` finds no rect and drops the press.
+    // The other tests register their nodes by hand, so this one attaches without doing so.
     const space = createFakeSpace();
     const cache = createFakeCache();
     const loop = createManualFrameLoop();
@@ -1009,10 +1006,9 @@ describe("attach on a space the controller did not build", () => {
     element.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 50 }));
     document.dispatchEvent(pointerEvent("pointermove", { clientX: 80, clientY: 50, timeStamp: 1010 }));
 
-    // `start` is the assertion: before the fix there was no event at all, because the press
-    // was dropped for want of a rect. The travel of this first move is consumed by activation
-    // (the origin is seeded at the press point), which is the same protocol the compat suite
-    // documents — so the drag is confirmed started, not by a following `move`.
+    // `start` is the assertion: a press dropped for want of a rect produces no event at all.
+    // The travel of this first move is consumed by activation (the origin is seeded at the
+    // press point), so the drag is confirmed started, not by a following `move`.
     expect(events.map((event) => event.type)).toEqual(["start"]);
   });
 
@@ -1042,7 +1038,7 @@ describe("attach on a space the controller did not build", () => {
   });
 });
 
-describe("controller Phase 2A hardening", () => {
+describe("controller edge cases", () => {
   it("ignores disabled droppables and supports pointerWithin directly", () => {
     const space = createFakeSpace();
     const cache = createFakeCache();

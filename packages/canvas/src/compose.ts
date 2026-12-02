@@ -18,7 +18,7 @@
 // unions, and returns a zero-size rect when none is left. Nothing in this file calls `unionRect`
 // directly for that reason.
 //
-// @experimental — follows the tool layer; the selection colour and margins are the first cut.
+// @experimental — may change in any minor release.
 
 import { unionRect } from "./surface";
 import type { Point, Rect } from "./surface";

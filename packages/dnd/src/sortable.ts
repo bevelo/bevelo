@@ -2,17 +2,14 @@
 // displacement each row takes while a drag is in flight. Neither knows what a
 // drag session is, so both can be checked with plain objects.
 //
-// The displacement half is a port of dnd-kit's sorting strategies
-// (@dnd-kit/sortable verticalListSortingStrategy / horizontalListSortingStrategy
-// / rectSortingStrategy), because that arithmetic is the part a hand-rolled
-// "move each row to its prospective slot's rect" kept getting subtly wrong:
-// the reference shifts every row strictly between the active index and the
-// over index by one active-item pitch — measured gap included — which is the
-// only answer that stays gap-consistent when the pointer sits between two
-// rows. The grid form is the reference's rectSortingStrategy: each row moves
-// to the rect it would occupy after arrayMove, scale included.
+// The displacement half uses the same arithmetic as dnd-kit's vertical, horizontal
+// and rect sorting strategies. A list shifts every row strictly between the active
+// index and the over index by one active-item pitch, measured gap included, which
+// is the only answer that stays gap-consistent when the pointer sits between two
+// rows; "move each row to its prospective slot's rect" is not. The grid form moves
+// each row to the rect it would occupy after arrayMove, scale included.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 import type { Rect } from "./geometry";
 
@@ -23,7 +20,7 @@ export interface DragItem {
   /**
    * Whether the item can be a collision candidate — the droppable half of the
    * sortable row's dual registration. Absent means yes: every measured item
-   * used to collide, and a caller that never heard of the flag keeps that.
+   * collides unless it opts out.
    * The active item's own rect is offered as a candidate only when this is
    * true, which is what lets "still home" win the nearest-centre answer until
    * the drag enters a neighbour's territory (dnd-kit's self-droppable).
@@ -134,7 +131,7 @@ export type SortingStrategy = (input: SortingInput) => SortingTransform | null;
 const UNIT_SCALE = { scaleX: 1, scaleY: 1 } as const;
 
 /**
- * dnd-kit's getItemGap, on our Rect: the space between the row at `index` and
+ * The space between the row at `index` and
  * its neighbour toward the active item, along `axis`. "x" reads left edges,
  * "y" reads top edges — the strategy picks the axis, this helper picks none.
  */
@@ -169,7 +166,7 @@ function gapOnAxis(
 }
 
 /**
- * dnd-kit's verticalListSortingStrategy, verbatim modulo Rect field names.
+ * The vertical list strategy.
  *
  * Rows strictly between the active index and the over index shift up by one
  * active-item pitch plus the measured gap; the active row itself answers its
@@ -203,7 +200,7 @@ export const verticalSortingStrategy: SortingStrategy = (input) => {
   return { x: 0, y: 0, ...UNIT_SCALE };
 };
 
-/** dnd-kit's horizontalListSortingStrategy — the same arithmetic on x. */
+/** The horizontal list strategy: the vertical arithmetic on x. */
 export const horizontalSortingStrategy: SortingStrategy = (input) => {
   const activeRect = input.rects[input.activeIndex] ?? input.activeRect;
   if (activeRect === undefined) return null;
@@ -232,7 +229,7 @@ export const horizontalSortingStrategy: SortingStrategy = (input) => {
 };
 
 /**
- * dnd-kit's rectSortingStrategy, the grid form: arrayMove the measured rects
+ * The grid strategy: arrayMove the measured rects
  * and answer each row's offset to the rect it would occupy — position and
  * scale both, because a grid cell can change size between slots.
  */
@@ -249,14 +246,14 @@ export const rectSortingStrategy: SortingStrategy = (input) => {
   };
 };
 
-/** The strategy an orientation runs: the reference's three, picked once. */
+/** The strategy an orientation runs, picked once. */
 export function sortingStrategy(orientation: Orientation): SortingStrategy {
   if (orientation === "horizontal") return horizontalSortingStrategy;
   if (orientation === "grid") return rectSortingStrategy;
   return verticalSortingStrategy;
 }
 
-/** dnd-kit's arrayMove over rects: from `from` to `to`, everything else shifts. */
+/** arrayMove over rects: from `from` to `to`, everything else shifts. */
 function arrayMoveRects(rects: readonly Rect[], from: number, to: number): Rect[] {
   const next = [...rects];
   const clamped = to < 0 ? next.length + to : to;

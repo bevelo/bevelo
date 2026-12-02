@@ -9,7 +9,7 @@
 // between two pointer events. Deletes go through `document.delete`, so the removals are ordinary
 // remove changes; the eraser holds no uncommitted state, and cancel only stops the gesture.
 //
-// @experimental — the 64 cap and the 3 px spacing are the spec's values.
+// @experimental — may change in any minor release.
 
 import type { CanvasTool, ToolContext } from "../tool";
 import type { CanvasElement } from "../types";

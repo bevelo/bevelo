@@ -7,7 +7,7 @@
 // Not in the default tool list: a host opts in by registering it, and its `shape` must answer a
 // `frame` intent with an element whose traits say `container: "frame"`.
 //
-// @experimental — the containment model is new; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "../surface";
 import { SELECTION_COLOUR } from "../compose";

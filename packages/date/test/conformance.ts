@@ -1,9 +1,9 @@
 // Conformance suite for @bevelo/date.
 //
-// docs/LIBRARY-PARITY.md §3.2: one function per domain that any implementation —
-// this package, or an adapter over date-fns — must pass, so "can we swap it?" is
-// an executable answer. Each test pins a documented contract line (module JSDoc or
-// SPEC.md), never an internal helper, a private constant or incidental numbers.
+// One function per domain that any implementation of the date API must pass, so
+// "can we swap it?" is an executable answer. Each test pins a documented contract
+// line from the module doc comments, never an internal helper, a private constant
+// or incidental numbers.
 import { describe, expect, it } from "vite-plus/test";
 import type { CivilDate } from "../src/index";
 type DateApi = typeof import("../src/index");

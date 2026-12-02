@@ -11,7 +11,7 @@
 // - Announcements: the session calls the host's `announce` with a short sentence after a selection
 //   change, a move, a delete, an arrange or a group change. A host puts it in an `aria-live` region.
 //
-// @experimental — first cut of canvas accessibility; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Rect } from "./surface";
 import type { CanvasStructure } from "./structure";

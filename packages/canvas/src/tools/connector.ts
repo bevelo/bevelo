@@ -19,7 +19,7 @@
 // Routing and arrows are not chosen here. The host changes them on the selected connector, and
 // the session's derived connector view recomputes its bounds.
 //
-// @experimental — the stroke width and the default routing are the spec's first values.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "../surface";
 import { anchorPoint, CONNECTOR_PORTS, connectorBounds, connectorRoute, exitPoint, nearestPort } from "../connector";

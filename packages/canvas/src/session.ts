@@ -24,7 +24,7 @@
 // - With `isConnector`, derived connectors (connector-derive.ts): a connector's bounds are computed
 //   from its endpoints on read and never written.
 //
-// @experimental — the session is the tool layer's entry point; its options may grow with the tools.
+// @experimental — may change in any minor release.
 
 import { screenToWorld } from "./surface";
 import type { Camera, Point, Rect } from "./surface";

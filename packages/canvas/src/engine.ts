@@ -22,7 +22,7 @@
 // reads it — `list` is the only source of what is on screen. A cache used for two
 // purposes is a cache that is wrong for both once a change arrives out of order.
 //
-// @experimental — follows the engine's types.
+// @experimental — may change in any minor release.
 
 import {
   cullRect,

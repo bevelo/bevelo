@@ -1,7 +1,7 @@
 // Agent tool specs over a CanvasSession so models can read canvas outlines
 // and drive canvas operations alongside the DOM agent bridge.
 //
-// @experimental — first cut of canvas agent tools; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { AlignMode } from "./align";
 import type { ArrangeMode } from "./arrange";

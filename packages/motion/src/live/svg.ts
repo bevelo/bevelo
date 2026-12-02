@@ -48,7 +48,7 @@
 // shows. It is shared rather than re-implemented because the passes below are a copy of stage.ts's
 // and two copies of "is this lane ours" is how the engine review's measure.ts bug happened.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { FrameLoop, Rect } from "@bevelo/runtime";
 import { getClientRect, getDocumentRuntime } from "@bevelo/runtime";

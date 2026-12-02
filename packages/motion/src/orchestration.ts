@@ -26,7 +26,7 @@
 //   cancellation would be a second, competing stop path. tween takes an
 //   AbortSignal because it owns its motion outright and has a last value to keep.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Animation, Driver } from "./animate";
 import { animate } from "./animate";

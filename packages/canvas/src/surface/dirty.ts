@@ -24,8 +24,7 @@
 // a resize, a theme switch or a font load repaints all of it, and inventing a
 // rect for it would make a caller treat a special case as an ordinary one.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Rect } from "@bevelo/runtime";
 

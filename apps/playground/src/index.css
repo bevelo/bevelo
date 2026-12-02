@@ -42,7 +42,7 @@ body {
   display: inline-block;
   padding: 9px 16px;
   border: 1px solid var(--ui-color-line);
-  border-radius: var(--ui-radius-md, 8px);
+  border-radius: var(--ui-radius-control, 8px);
   background: var(--ui-color-surface-1, transparent);
   color: var(--ui-color-ink);
   font-weight: 500;

@@ -36,8 +36,7 @@
 //    `imperative`. A wheel that fires sixty times a second must never speak, so
 //    announcements are the keyboard and pinch paths' job.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Point } from "@bevelo/runtime";
 import { clampScale, screenToWorld, zoomAt } from "./viewport";

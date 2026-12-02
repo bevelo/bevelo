@@ -5,7 +5,7 @@
 // eraser, t text, s sticky, c connector), so a host that adds a tool picks a key that is not
 // already here.
 //
-// @experimental — the set and its keys may change with the tools themselves.
+// @experimental — may change in any minor release.
 
 import type { CanvasElement } from "../types";
 import type { ToolFactory } from "../tool";

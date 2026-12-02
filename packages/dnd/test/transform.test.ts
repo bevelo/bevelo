@@ -2,11 +2,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { transformCss } from "../src/transform";
 
 // transformCss is what a host writes into style.transform. The strings are asserted
-// exactly rather than parsed: the point of the function is that a host's inline style looks
-// the way the reference library's helper made it look, character for character.
+// exactly rather than parsed, because a host's inline style depends on the exact string.
 
 describe("transformCss", () => {
-  it("writes the reference's translate3d for an offset with no scale", () => {
+  it("writes translate3d for an offset with no scale", () => {
     expect(transformCss({ x: 0, y: 40 })).toBe("translate3d(0px, 40px, 0)");
   });
 

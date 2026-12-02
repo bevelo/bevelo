@@ -20,7 +20,7 @@
 // - A delete removes the entry and reports `remove`, after which `list`, `get` and
 //   `has` all agree it is gone.
 //
-// @experimental — follows the engine it implements.
+// @experimental — may change in any minor release.
 
 import { intersectRects } from "./surface";
 import type { Rect } from "./surface";

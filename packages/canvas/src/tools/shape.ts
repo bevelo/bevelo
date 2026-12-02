@@ -17,7 +17,7 @@
 // the stroke width, and for a line it is `strokeBounds`. The session checks the host's element
 // against these numbers, so they must be exact.
 //
-// @experimental — the thresholds are the spec's first reading and may be reversed by product.
+// @experimental — may change in any minor release.
 
 import { strokeBounds } from "../draw";
 import type { Point, Rect } from "../surface";

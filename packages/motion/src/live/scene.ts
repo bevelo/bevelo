@@ -42,7 +42,7 @@
 //    transition); the other alternative was a mode flag the caller must remember, which is
 //    the same flag with worse ergonomics.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import { canMeasureLayout, createRectCache, getDocumentRuntime } from "@bevelo/runtime";
 import type { FrameLoop, Rect, RectCache } from "@bevelo/runtime";

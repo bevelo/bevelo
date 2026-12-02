@@ -1,10 +1,10 @@
-// The drag session is the state machine from the spec: idle, pending, dragging,
+// The drag session is a state machine with four phases: idle, pending, dragging,
 // settling. It owns the phase, the delta, the over id and the prospective order;
 // the sensor owns the device, the collision strategy owns the geometry and the
 // binding owns the DOM. Nothing here reads the clock, because every drag event
 // already carries the time it happened.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import {
   createSpatialIndex,
@@ -47,8 +47,8 @@ export interface DragState {
  * What the session needs to run.
  *
  * The items are here because a session cannot collide without measured rects,
- * and measuring is the binding layer's job: the spec's option list gains
- * "items" rather than the session reaching for the DOM. A binding refreshes them
+ * and measuring is the binding layer's job: the options carry "items" rather
+ * than the session reaching for the DOM. A binding refreshes them
  * with setItems while scrolling or resizing.
  */
 export interface DragSessionOptions<SensorState, Event> {

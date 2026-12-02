@@ -7,7 +7,7 @@
 //
 // The threshold is in screen pixels, so snapping feels the same at every zoom.
 //
-// @experimental — first cut of snapping; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Rect } from "./surface";
 

@@ -9,7 +9,7 @@
 // followed by a snap are deliberately different drags (see applyModifiers); a caller
 // chooses an order and gets it, and a test pins the difference.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 import type { Point, Rect, Size } from "./geometry";
 import type { DragEvent, SensorReducer } from "./sensors";
@@ -214,8 +214,8 @@ export interface ModifierFrame {
  *
  * A sensor is deliberately geometry-free (a pointer move is a delta, nothing more),
  * so a modifier chain needs the binding to supply the frame. Keeping the two in one
- * object makes it impossible to wrap a sensor and forget the measurement, and means
- * withModifiers still takes the two arguments the spec promises.
+ * object makes it impossible to wrap a sensor and forget the measurement, and keeps
+ * withModifiers at two arguments.
  */
 export interface ModifierSensorSet<S, Event> {
   /** The device transducer to wrap. */

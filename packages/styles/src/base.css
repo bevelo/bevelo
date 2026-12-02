@@ -17,7 +17,9 @@
    Components own geometry they were given (a carousel's transform, a table
    column's width, a virtual list's row offset): those arrive as inline styles
    and this file never writes the same property a component writes inline, so
-   there is one owner per value. */
+   there is one owner per value.
+
+   @stable — selectors and the attribute contract follow semver. */
 
 /* Shared — the portal root.
    Every portalled panel (dialog, menu, select, popover, toast ...) is a child of
@@ -52,13 +54,13 @@
 
 /* A control inherits the page's type and colour instead of the browser's 13px
    default, which is what makes an unstyled <input> next to kit markup look like a
-   different product. 13px on a 20px leading is the reference kit's control text:
+   different product. 13px on a 20px leading is the control text:
    every control below computes its padding from those two tokens, which is how a
    default control lands on exactly 34px. */
 :where(button, input, textarea, select) {
   font-size: var(--ui-text-sm);
   line-height: var(--ui-leading);
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
 }
 
 /* Shared — custom elements.
@@ -231,13 +233,13 @@
   [data-calendar-panel],
   [data-part="popup"],
   [role="dialog"][data-part="panel"]) {
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
   border: 0;
   border-radius: var(--ui-radius-popup);
   /* The ring is part of the shadow scale now, so a popup has no drawn border:
      the 1px line ring and the two-step float are one value. */
   box-shadow: var(--ui-shadow-2);
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
 }
 
 /* A dialog is the deepest step of the same scale. */
@@ -326,10 +328,10 @@
   display: block;
   inline-size: 100%;
   padding-inline: var(--ui-space-3);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface-raised);
-  color: var(--ui-color-text);
+  background: var(--ui-color-surface-1);
+  color: var(--ui-color-ink);
   font-family: inherit;
   font-size: var(--ui-text-sm);
   line-height: var(--ui-leading);
@@ -352,7 +354,7 @@
 
 input::placeholder,
 textarea::placeholder {
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 :where(input, textarea, select):focus-visible {
@@ -367,13 +369,13 @@ textarea::placeholder {
    ========================================================================== */
 div[data-orientation][data-type]:not([role]) {
   display: block;
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-surface);
   overflow: hidden;
 }
 
 div[data-orientation][data-type]:not([role])>[data-value] {
-  border-block-start: var(--ui-border-width) solid var(--ui-color-border);
+  border-block-start: var(--ui-border-width) solid var(--ui-color-line-faint);
 }
 
 div[data-orientation][data-type]:not([role])>[data-value]:first-child {
@@ -401,14 +403,14 @@ div[data-orientation][data-type]:not([role])>[data-value]> :is(h1, h2, h3, h4, h
 }
 
 div[data-orientation][data-type]:not([role]) button[aria-expanded]:hover {
-  background: color-mix(in oklab, var(--ui-color-text) 5%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 5%, transparent);
 }
 
 /* The disclosure arrow is presentation, so it is a pseudo-element rather than
    an icon element the component would have to render. */
 div[data-orientation][data-type]:not([role]) button[aria-expanded]::after {
   content: "\25BE";
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
   transition: transform var(--ui-duration) var(--ui-ease-standard);
 }
@@ -420,7 +422,7 @@ div[data-orientation][data-type]:not([role]) button[aria-expanded="true"]::after
 div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4);
   font-size: var(--ui-text-sm);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 /* ==========================================================================
@@ -538,8 +540,8 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
 }
 
 [role="alertdialog"] [data-part="confirm"]:hover {
-  background: color-mix(in oklab, var(--ui-color-text) 12%, var(--ui-color-accent));
-  border-color: color-mix(in oklab, var(--ui-color-text) 12%, var(--ui-color-accent));
+  background: color-mix(in oklab, var(--ui-color-ink) 12%, var(--ui-color-accent));
+  border-color: color-mix(in oklab, var(--ui-color-ink) 12%, var(--ui-color-accent));
 }
 
 /* ==========================================================================
@@ -634,14 +636,14 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
 }
 
 [data-part="option"]:hover {
-  background: color-mix(in oklab, var(--ui-color-text) 6%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 6%, transparent);
 }
 
 [data-part="loading"],
 [data-part="empty"] {
   padding: var(--ui-space-2) var(--ui-space-3);
   font-size: var(--ui-text-sm);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 /* ==========================================================================
@@ -657,12 +659,12 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   overflow: hidden;
   inline-size: calc(var(--ui-space-1) * 8);
   block-size: calc(var(--ui-space-1) * 8);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
-  background: var(--ui-color-surface-raised);
-  color: var(--ui-color-text-muted);
+  background: var(--ui-color-surface-1);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
 }
@@ -837,14 +839,14 @@ button,
      block padding, so the 20px leading sits dead centre. */
   block-size: var(--ui-size-control-md);
   padding: 0 var(--ui-space-3);
-  background: var(--ui-color-surface-raised);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  background: var(--ui-color-surface-1);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
   box-shadow: var(--ui-shadow-drop);
   font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
   line-height: var(--ui-leading);
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -870,7 +872,7 @@ button,
 
 button:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]),
 [role="button"]:hover:not([aria-disabled="true"]):not([data-disabled]) {
-  border-color: var(--ui-color-border-strong);
+  border-color: var(--ui-color-line);
 }
 
 /* Pressed: the same control, its light source now closer to the page. */
@@ -885,13 +887,13 @@ button:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled]),
 button[aria-pressed="true"],
 [role="button"][aria-pressed="true"] {
   border-color: var(--ui-color-accent);
-  background: color-mix(in oklab, var(--ui-color-accent) 14%, var(--ui-color-surface-raised));
-  color: var(--ui-color-text);
+  background: color-mix(in oklab, var(--ui-color-accent) 14%, var(--ui-color-surface-1));
+  color: var(--ui-color-ink);
 }
 
 button[aria-pressed="true"]:hover,
 [role="button"][aria-pressed="true"]:hover {
-  background: color-mix(in oklab, var(--ui-color-accent) 20%, var(--ui-color-surface-raised));
+  background: color-mix(in oklab, var(--ui-color-accent) 20%, var(--ui-color-surface-1));
 }
 
 /* A pending button is busy, not disabled: it keeps its look and only says so
@@ -997,7 +999,7 @@ button[aria-disabled="true"] {
 :is(button, [role="button"])[data-variant="ghost"]:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
   background: var(--ui-color-tint);
   border-color: transparent;
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
 }
 
 :is(button, [role="button"])[data-variant="ghost"]:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
@@ -1022,12 +1024,12 @@ button[aria-disabled="true"] {
 
 :is(button, [role="button"])[data-variant="text"]:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
   border-color: transparent;
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
   text-decoration-color: currentColor;
 }
 
 :is(button, [role="button"])[data-variant="text"]:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
 }
 
 /* Chrome buttons: drawn flat inside a larger control or on the page — a stepper
@@ -1139,7 +1141,7 @@ div[role="grid"] [role="columnheader"] {
   padding-block: var(--ui-space-1);
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-medium);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 div[role="grid"] [role="gridcell"] {
@@ -1154,11 +1156,11 @@ div[role="grid"] [role="gridcell"] {
 }
 
 div[role="grid"] [role="gridcell"]:hover:not([data-disabled]) {
-  background: color-mix(in oklab, var(--ui-color-text) 8%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 8%, transparent);
 }
 
 div[role="grid"] [role="gridcell"][data-outside] {
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   opacity: 0.6;
 }
 
@@ -1301,7 +1303,7 @@ div[role="grid"] [role="gridcell"][data-disabled] {
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
   box-shadow: var(--ui-shadow-drop);
 }
 
@@ -1333,7 +1335,7 @@ div[role="grid"] [role="gridcell"][data-disabled] {
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
-  background: color-mix(in oklab, var(--ui-color-text) 22%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 22%, transparent);
 }
 
 [data-part="dot"][data-active] {
@@ -1358,8 +1360,8 @@ div[role="grid"] [role="gridcell"][data-disabled] {
 
    The visible label is outside the box: label[data-slot="label"] is the row the
    convenience shape renders, the same row a host writes when it composes its own
-   label. That is the reference's DOM, and it is what lets the ported stylesheet
-   size [data-slot="checkbox"] as the 16px box without clipping the words.
+   label. That DOM is what lets this file size [data-slot="checkbox"] as the
+   16px box without clipping the words.
 
    The row is a flex row on purpose: the box and the text are siblings, so
    without a row the text wraps into whatever narrow column the box left it.
@@ -1413,9 +1415,9 @@ input[type="checkbox"] {
   inline-size: var(--ui-size-icon);
   block-size: var(--ui-size-icon);
   padding: 0;
-  border: var(--ui-border-width) solid var(--ui-color-border-strong);
+  border: var(--ui-border-width) solid var(--ui-color-line);
   border-radius: var(--ui-radius-row);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
   box-shadow: none;
   color: var(--ui-color-accent-text);
   cursor: pointer;
@@ -1448,7 +1450,7 @@ span[role="checkbox"][aria-checked="true"],
 }
 
 /* Inside a box the indicator is only the glyph container: the box owns the
-   border, the fill and the radius. The checkbox group keeps its legacy shape
+   border, the fill and the radius. The checkbox group uses a different shape
    (a transparent span[role=checkbox] around a painted indicator), so its
    indicator is left alone. */
 [data-slot="checkbox"]:not(span[role="checkbox"])>[data-slot="checkbox-indicator"] {
@@ -1466,7 +1468,7 @@ span[role="checkbox"][aria-checked="true"],
 }
 
 /* The control shapes that are not a box: the checkbox group's transparent
-   span[role=checkbox] around the shared indicator, plus the legacy
+   span[role=checkbox] around the shared indicator, plus the standalone
    [data-indicator] box a host can render on its own. */
 button[role="checkbox"],
 span[role="checkbox"],
@@ -1477,9 +1479,9 @@ span[role="checkbox"],
   inline-size: var(--ui-size-icon);
   block-size: var(--ui-size-icon);
   padding: 0;
-  border: var(--ui-border-width) solid var(--ui-color-border-strong);
+  border: var(--ui-border-width) solid var(--ui-color-line);
   border-radius: var(--ui-radius-row);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
   box-shadow: none;
   color: var(--ui-color-accent-text);
   cursor: pointer;
@@ -1528,7 +1530,7 @@ span[role="checkbox"]:has(> [data-indicator]) {
 /* The secondary line sits under the label, in the label's column. */
 [role="group"]:has(> [data-state] > [role="checkbox"][data-value]) [data-description] {
   grid-column: 2;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
 }
 
@@ -1582,7 +1584,7 @@ span[role="checkbox"][data-indeterminate]::after,
 }
 
 [data-indicator][data-state="unchecked"] {
-  color: var(--ui-color-border-strong);
+  color: var(--ui-color-line);
 }
 
 /* A mark that means two things — a sun and a moon, an open and a closed eye.
@@ -1616,9 +1618,9 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
    an inline background (it is a value, not a design decision); this file gives
    it a shape and a size.
 
-   The trigger holds only the swatch: the ported stylesheet clamps
-   [data-slot=popover-trigger] to the swatch's square, so the value text is a
-   sibling (inside the reference's row slot) rather than the trigger's content.
+   The trigger holds only the swatch: [data-slot=popover-trigger] is clamped to
+   the swatch's square, so the value text is a sibling (inside the row slot)
+   rather than the trigger's content.
    ========================================================================== */
 [data-trigger] {
   display: inline-flex;
@@ -1627,10 +1629,10 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
   flex: none;
 }
 
-/* The trigger is the swatch's square: the value text is no longer inside it, so
-   the button hugs the swatch instead of stretching into a text row. The
-   specificity pins it above the generic button box (and the ported layer's
-   button reset), which is why this rule names both hooks. */
+/* The trigger is the swatch's square: the value text is not inside it, so the
+   button hugs the swatch instead of stretching into a text row. The specificity
+   pins it above the generic button box and button reset, which is why this rule
+   names both hooks. */
 [data-slot="popover-trigger"][data-trigger] {
   box-sizing: border-box;
   inline-size: auto;
@@ -1652,7 +1654,7 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
   flex: none;
   inline-size: calc(var(--ui-space-1) * 5);
   block-size: calc(var(--ui-space-1) * 5);
-  border: var(--ui-border-width) solid var(--ui-color-border-strong);
+  border: var(--ui-border-width) solid var(--ui-color-line);
   border-radius: var(--ui-radius-row);
 }
 
@@ -1660,7 +1662,7 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
 [data-trigger]>[data-value] {
   font-family: var(--ui-font-mono);
   font-size: var(--ui-text-xs);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 [data-ui-layer-root]>[role="dialog"][data-format] {
@@ -1681,10 +1683,10 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
   block-size: calc(var(--ui-space-1) * 40);
   border-radius: var(--ui-radius-row);
   cursor: crosshair;
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   background:
-    linear-gradient(to top, var(--ui-color-text), transparent 70%),
-    linear-gradient(to right, var(--ui-color-surface), var(--ui-color-accent));
+    linear-gradient(to top, var(--ui-color-ink), transparent 70%),
+    linear-gradient(to right, var(--ui-color-paper), var(--ui-color-accent));
 }
 
 [data-hue] {
@@ -1710,7 +1712,7 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
 [data-preview] {
   inline-size: 100%;
   block-size: calc(var(--ui-space-1) * 8);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-row);
 }
 
@@ -1751,9 +1753,9 @@ div[data-state]:has(> input[role="combobox"]) {
    The panel's position and z-index are inline (it is centred on the viewport),
    so only its paint and its inner layout belong here.
    ========================================================================== */
-/* Scoped to the command palette's own panel. `data-part` is a shared namespace
-   (see docs/DATA-PARTS.md), and an unscoped [data-part="panel"] here resized
-   every tab panel and every submenu that adopted the name. */
+/* Scoped to the command palette's own panel. `data-part` is a shared namespace,
+   and an unscoped [data-part="panel"] here would resize every tab panel and
+   every submenu that uses the name. */
 [role="dialog"][data-part="panel"] {
   display: grid;
   gap: var(--ui-space-2);
@@ -1782,7 +1784,7 @@ div[data-state]:has(> input[role="combobox"]) {
   font-weight: var(--ui-weight-semibold);
   text-transform: uppercase;
   letter-spacing: calc(var(--ui-text-xs) * 0.06);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 [data-part="option"] {
@@ -1807,7 +1809,7 @@ div[data-state]:has(> input[role="combobox"]) {
 [data-part="option"] [data-part="option-shortcut"] {
   font-family: var(--ui-font-mono);
   font-size: var(--ui-text-xs);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 /* ==========================================================================
@@ -1855,11 +1857,11 @@ div:has(> [data-picker-toggle])>input {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 [data-picker-toggle]:hover {
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
 }
 
 [data-picker-icon]::before {
@@ -1919,7 +1921,7 @@ div:has(> [data-picker-toggle])>input {
 [data-ui-layer-root]>[role="dialog"][data-role] [data-part="description"] {
   margin: 0 0 var(--ui-space-4);
   font-size: var(--ui-text-sm);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 [data-dialog-backdrop] {
@@ -2092,7 +2094,7 @@ div:has(> [data-picker-toggle])>input {
    ========================================================================== */
 [data-hint]:not([data-visually-hidden]) {
   font-size: var(--ui-text-xs);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 [data-error] {
@@ -2125,21 +2127,21 @@ div:has(> [data-picker-toggle])>input {
   justify-content: center;
   gap: var(--ui-space-2);
   padding: var(--ui-space-6);
-  border: calc(var(--ui-border-width) * 2) dashed var(--ui-color-border);
+  border: calc(var(--ui-border-width) * 2) dashed var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
-  background: color-mix(in oklab, var(--ui-color-text) 3%, var(--ui-color-surface));
+  background: color-mix(in oklab, var(--ui-color-ink) 3%, var(--ui-color-paper));
   text-align: center;
 }
 
 [data-dropzone]:not([role="group"]) {
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-sm);
 }
 
 [role="group"][data-dragover],
 [data-dropzone][data-state="dragover"] {
   border-color: var(--ui-color-accent);
-  background: color-mix(in oklab, var(--ui-color-accent) 8%, var(--ui-color-surface));
+  background: color-mix(in oklab, var(--ui-color-accent) 8%, var(--ui-color-paper));
 }
 
 [data-file-list] {
@@ -2155,7 +2157,7 @@ div:has(> [data-picker-toggle])>input {
   align-items: center;
   gap: var(--ui-space-2);
   padding: var(--ui-space-1) var(--ui-space-2);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-row);
   font-size: var(--ui-text-sm);
 }
@@ -2170,14 +2172,14 @@ div:has(> [data-picker-toggle])>input {
 [data-file-size] {
   font-size: var(--ui-text-xs);
   font-variant-numeric: tabular-nums;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 [data-file] [data-action="remove"] {
   padding: 0 var(--ui-space-1);
   border: 0;
   background: transparent;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-sm);
 }
 
@@ -2283,7 +2285,7 @@ div:has(> [data-picker-toggle])>input {
   position: relative;
   overflow: hidden;
   border-radius: var(--ui-radius-control);
-  background: color-mix(in oklab, var(--ui-color-text) 8%, var(--ui-color-surface));
+  background: color-mix(in oklab, var(--ui-color-ink) 8%, var(--ui-color-paper));
   touch-action: none;
 }
 
@@ -2296,7 +2298,7 @@ div:has(> [data-picker-toggle])>input {
 
 [data-crop] {
   border: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
-  box-shadow: 0 0 0 100vmax color-mix(in oklab, var(--ui-color-text) 45%, transparent);
+  box-shadow: 0 0 0 100vmax color-mix(in oklab, var(--ui-color-ink) 45%, transparent);
   cursor: move;
   touch-action: none;
 }
@@ -2367,7 +2369,7 @@ input[type="range"] {
   border: 0;
   border-radius: var(--ui-radius-row);
   background: transparent;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 [data-clear-icon]::before {
@@ -2549,7 +2551,7 @@ input[type="range"] {
   align-items: center;
   gap: var(--ui-space-3);
   min-inline-size: 0;
-  background: var(--ui-color-surface);
+  background: var(--ui-color-paper);
   transform: translateX(var(--swipe-x, var(--swipe-rest, 0px)));
   transition: transform var(--ui-duration) var(--ui-ease-standard);
 }
@@ -2636,7 +2638,7 @@ label {
   gap: var(--ui-space-1);
   font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
 }
 
 label[data-disabled] {
@@ -2661,9 +2663,9 @@ label[data-disabled] {
   margin: 0;
   padding: var(--ui-space-1);
   list-style: none;
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-surface);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
   box-shadow: var(--ui-shadow-drop);
   min-inline-size: calc(var(--ui-space-1) * 50);
 }
@@ -2706,7 +2708,7 @@ label[data-disabled] {
 
 [role="option"][aria-selected="true"] {
   background: color-mix(in oklab, var(--ui-color-accent) 18%, transparent);
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
   font-weight: var(--ui-weight-medium);
 }
 
@@ -2764,8 +2766,7 @@ label[data-disabled] {
    data-menu-arrow on its parts, plus data-menu-separator and data-menu-group.
 
    The panel is role=menu directly; there is no data-menu-panel in this kit's
-   markup, which is why the previous selectors never matched and the panel
-   painted as an unstyled block of text. Position stays with the component
+   markup. Position stays with the component
    (inline left/top/transform from the positioning engine), so this rule paints
    and sizes only.
    ========================================================================== */
@@ -2783,9 +2784,9 @@ label[data-disabled] {
   padding: var(--ui-space-1);
   border: 0;
   border-radius: var(--ui-radius-popup);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
   box-shadow: var(--ui-shadow-2);
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
   font-size: var(--ui-text-sm);
 }
 
@@ -2847,7 +2848,7 @@ label[data-disabled] {
   inline-size: calc(var(--ui-space-1) * 3);
   block-size: calc(var(--ui-space-1) * 3);
   border-radius: var(--ui-radius-row);
-  box-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-color-border-strong);
+  box-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-color-line);
 }
 
 [role="menu"] [role="menuitemradio"]::before {
@@ -2880,11 +2881,11 @@ label[data-disabled] {
   margin-inline-start: auto;
   font-family: var(--ui-font-mono);
   font-size: var(--ui-text-xs);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 [data-menu-arrow] {
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
 }
 
@@ -2892,7 +2893,7 @@ label[data-disabled] {
   flex: none;
   block-size: var(--ui-border-width);
   margin: var(--ui-space-1) 0;
-  background: var(--ui-color-border);
+  background: var(--ui-color-line-faint);
   border: 0;
 }
 
@@ -2911,9 +2912,9 @@ div[role="menubar"] {
   align-items: center;
   gap: var(--ui-space-1);
   padding: var(--ui-space-1);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
 }
 
 ul[role="menubar"] {
@@ -2939,7 +2940,7 @@ ul[role="menubar"]>li {
 }
 
 [role="menubar"] [aria-expanded="true"] {
-  background: color-mix(in oklab, var(--ui-color-text) 8%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 8%, transparent);
 }
 
 /* ==========================================================================
@@ -2966,7 +2967,7 @@ ul[role="menubar"]>li {
   inset: 0;
   display: block;
   border-radius: inherit;
-  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 12%, transparent);
   will-change: auto;
 }
 
@@ -3120,7 +3121,7 @@ div:has(> [data-step="up"])>[data-step]:last-child {
   inline-size: calc(var(--ui-space-1) * 10);
   block-size: calc(var(--ui-space-1) * 12);
   padding: 0;
-  border-color: var(--ui-color-border-strong);
+  border-color: var(--ui-color-line);
   font-family: var(--ui-font-mono);
   font-size: var(--ui-text-lg);
   text-align: center;
@@ -3163,11 +3164,11 @@ nav[data-page-count] button[data-current] {
 }
 
 nav[data-page-count] button[data-current]:hover {
-  background: color-mix(in oklab, var(--ui-color-text) 12%, var(--ui-color-accent));
+  background: color-mix(in oklab, var(--ui-color-ink) 12%, var(--ui-color-accent));
 }
 
 [data-ellipsis] {
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-sm);
   padding-inline: var(--ui-space-1);
 }
@@ -3200,7 +3201,7 @@ div:has(> [data-action="toggle-reveal"])>input {
   border: 0;
   border-radius: var(--ui-radius-row);
   background: transparent;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 [data-visually-hidden] {
@@ -3244,7 +3245,7 @@ div:has(> [data-action="toggle-reveal"])>input {
   inset: 0;
   display: block;
   border-radius: inherit;
-  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 12%, transparent);
   will-change: auto;
 }
 
@@ -3279,7 +3280,7 @@ div:has(> [data-action="toggle-reveal"])>input {
   inset-inline-start: 0;
   padding-block-start: var(--ui-space-1);
   font-size: var(--ui-text-xs);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   white-space: nowrap;
 }
 
@@ -3291,8 +3292,8 @@ div:has(> [data-action="toggle-reveal"])>input {
    the segmented-control's radios look like buttons, so the circle is scoped to a
    radiogroup.
 
-   The dot is the control and holds no text: the reference stylesheet sizes
-   [data-slot="radio"] to the 16px circle, so the label has to sit beside it.
+   The dot is the control and holds no text: [data-slot="radio"] is sized to
+   the 16px circle, so the label has to sit beside it.
    ========================================================================== */
 [role="radiogroup"] {
   display: flex;
@@ -3312,11 +3313,11 @@ div:has(> [data-action="toggle-reveal"])>input {
   inline-size: calc(var(--ui-space-1) * 4);
   block-size: calc(var(--ui-space-1) * 4);
   padding: 0;
-  border: var(--ui-border-width) solid var(--ui-color-border-strong);
+  border: var(--ui-border-width) solid var(--ui-color-line);
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
   box-shadow: none;
   cursor: pointer;
 }
@@ -3357,7 +3358,7 @@ div:has(> [data-action="toggle-reveal"])>input {
 }
 
 [role="radiogroup"] [role="radio"]~[data-description] {
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
 }
 
@@ -3379,20 +3380,19 @@ div:has(> [data-action="toggle-reveal"])>input {
 [data-part="rating"] [data-part="star"] {
   all: unset;
   display: inline-block;
-  color: var(--ui-color-border-strong);
+  color: var(--ui-color-line);
   font-size: var(--ui-text-xl);
   line-height: 1;
 }
 
 /* The component's vocabulary is filled | half | empty on a star, and
-   disabled | readonly | idle on the root. The previous selectors said full and
-   data-disabled, so every star stayed the empty colour. */
+   disabled | readonly | idle on the root. */
 [data-part="rating"] [data-part="star"][data-state="filled"] {
   color: var(--ui-color-warning);
 }
 
 [data-part="rating"] [data-part="star"][data-state="half"] {
-  color: color-mix(in oklab, var(--ui-color-warning) 55%, var(--ui-color-border-strong));
+  color: color-mix(in oklab, var(--ui-color-warning) 55%, var(--ui-color-line));
 }
 
 [data-part="rating"] button[data-part="star"] {
@@ -3433,7 +3433,7 @@ div:has(> [data-action="toggle-reveal"])>input {
 
 [role="separator"][data-separator] {
   flex: none;
-  background: var(--ui-color-border);
+  background: var(--ui-color-line-faint);
   border: 0;
 }
 
@@ -3475,7 +3475,7 @@ div:has(> [data-action="toggle-reveal"])>input {
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
-  background: color-mix(in oklab, var(--ui-color-text) 8%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 8%, transparent);
   z-index: var(--ui-z-layer);
 }
 
@@ -3496,7 +3496,7 @@ div:has(> [data-action="toggle-reveal"])>input {
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
-  background: color-mix(in oklab, var(--ui-color-text) 32%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 32%, transparent);
   cursor: grab;
   touch-action: none;
 }
@@ -3533,9 +3533,9 @@ div:has(> [data-action="toggle-reveal"])>input {
   align-items: center;
   gap: calc(var(--ui-space-1) / 2);
   padding: calc(var(--ui-space-1) / 2);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
-  background: color-mix(in oklab, var(--ui-color-text) 5%, var(--ui-color-surface));
+  background: color-mix(in oklab, var(--ui-color-ink) 5%, var(--ui-color-paper));
 }
 
 [role="group"][data-count][data-orientation="vertical"]:has(> [role="radio"]) {
@@ -3560,9 +3560,9 @@ div:has(> [data-action="toggle-reveal"])>input {
 }
 
 [role="group"][data-count]>[role="radio"][aria-checked="true"] {
-  background: var(--ui-color-surface-raised);
-  border-color: var(--ui-color-border);
-  color: var(--ui-color-text);
+  background: var(--ui-color-surface-1);
+  border-color: var(--ui-color-line-faint);
+  color: var(--ui-color-ink);
   font-weight: var(--ui-weight-medium);
   box-shadow: var(--ui-shadow-drop);
 }
@@ -3598,7 +3598,7 @@ button[role="combobox"] {
 }
 
 button[data-placeholder] [data-select-value] {
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 /* The trigger is a button around a value span and has no glyph of its own, so
@@ -3607,7 +3607,7 @@ button[data-placeholder] [data-select-value] {
 button[role="combobox"]::after {
   content: "\25BE";
   flex: none;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
   line-height: 1;
 }
@@ -3630,7 +3630,7 @@ button[role="combobox"]::after {
 [data-decorative][data-orientation] {
   flex: none;
   border: 0;
-  background: var(--ui-color-border);
+  background: var(--ui-color-line-faint);
 }
 
 [role="separator"][aria-orientation="horizontal"],
@@ -3658,14 +3658,14 @@ button[role="combobox"]::after {
   justify-content: center;
   inline-size: 100%;
   block-size: var(--ui-border-width);
-  background: var(--ui-color-border);
+  background: var(--ui-color-line-faint);
 }
 
 [role="separator"][data-label]::before {
   content: attr(data-label);
   padding-inline: var(--ui-space-2);
-  background: var(--ui-color-surface);
-  color: var(--ui-color-text-muted);
+  background: var(--ui-color-paper);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
   white-space: nowrap;
 }
@@ -3999,15 +3999,15 @@ button[role="combobox"]::after {
   touch-action: none;
 }
 
-/* The track paints what the root used to, so the paint belongs to the part a
-   host replaces. display and will-change undo the carousel's generic
+/* The track carries the paint, so the paint belongs to the part a host
+   replaces. display and will-change undo the carousel's generic
    [data-part="track"] rule, which is about a different kind of track. */
 [role="slider"] [data-part="track"] {
   position: absolute;
   inset: 0;
   display: block;
   border-radius: inherit;
-  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 12%, transparent);
   will-change: auto;
 }
 
@@ -4035,7 +4035,7 @@ button[role="combobox"]::after {
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
-  background: var(--ui-color-surface);
+  background: var(--ui-color-paper);
   box-shadow: var(--ui-shadow-drop);
 }
 
@@ -4086,17 +4086,16 @@ button[role="combobox"]::after {
 
 [role="list"][data-state]>[role="listitem"] {
   padding: var(--ui-space-2) var(--ui-space-3);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
   font-size: var(--ui-text-sm);
   cursor: grab;
 }
 
 /* The dragged row rides above its siblings: later rows in DOM order also carry
    transforms while displaced, and without an explicit layer they paint over it.
-   The lift is the dnd-kit `data-shadow` look — a deep soft shadow — and
-   translucency would show the displaced rows through it. No scale here: the
+   The lift is a deep soft shadow, and translucency would show the displaced rows through it. No scale here: the
    row's transform is engine-owned, and a CSS `scale` property would compose
    with it by magnifying the translate itself, putting the row ahead of the
    pointer. */
@@ -4288,8 +4287,8 @@ button[data-slot="steps-step"]:hover {
    The track is the control, not the row. In the convenience shape the component
    renders the text in a label[data-slot="label"] row around it (the label row
    rules in the checkbox section style that row), and the control holds only the
-   thumb — the reference's DOM, and what lets the ported stylesheet clamp the
-   track to its 38x22 without clipping the words. The travel distance is the
+   thumb, which is what lets this file clamp the track to its 40x24 without
+   clipping the words. The travel distance is the
    track width minus the thumb and its insets, in space units, so a themed scale
    keeps it aligned.
    ========================================================================== */
@@ -4305,15 +4304,15 @@ button[data-slot="steps-step"]:hover {
   box-sizing: border-box;
   inline-size: calc(var(--ui-space-1) * 10);
   block-size: calc(var(--ui-space-1) * 6);
-  /* The thumb is an in-flow child (the reference's model), so the padding is
+  /* The thumb is an in-flow child, so the padding is
      what insets it: 1px border + 1px padding leaves the 20px thumb centred in
      the 24px track and 16px of travel in the 40px one. */
   padding: var(--ui-border-width);
-  border: var(--ui-border-width) solid var(--ui-color-border-strong);
+  border: var(--ui-border-width) solid var(--ui-color-line);
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
-  background: color-mix(in oklab, var(--ui-color-text) 15%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 15%, transparent);
   box-shadow: none;
   cursor: pointer;
   transition:
@@ -4327,7 +4326,7 @@ button[data-slot="steps-step"]:hover {
 }
 
 /* Inside a label row the row owns the disabled opacity; a bare control (the
-   reference shape, or an icon-only convenience switch) greys out itself. */
+   composed shape, or an icon-only convenience switch) greys out itself. */
 [role="switch"][aria-disabled="true"] {
   cursor: not-allowed;
 }
@@ -4338,8 +4337,8 @@ button[data-slot="steps-step"]:hover {
 
 /* The thumb and a host-supplied mark share one rule: both are the moving child
    of the track, in flow so the track's padding insets them, moved with
-   `translate` (not `transform`) because that is the property the ported
-   stylesheet animates — two properties would add their distances up. */
+   `translate` (not `transform`) because that is the property this file
+   animates; two properties would add their distances up. */
 [role="switch"]>[data-thumb],
 [role="switch"]>[data-indicator] {
   display: grid;
@@ -4351,8 +4350,8 @@ button[data-slot="steps-step"]:hover {
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
-  background: var(--ui-color-surface);
-  color: var(--ui-color-text);
+  background: var(--ui-color-paper);
+  color: var(--ui-color-ink);
   box-shadow: var(--ui-shadow-drop);
   translate: 0 0;
   transition: translate var(--ui-duration) var(--ui-ease-standard);
@@ -4382,7 +4381,7 @@ table[role="table"] caption,
 table[role="grid"] caption,
 table[role="treegrid"] caption {
   padding-block-end: var(--ui-space-1);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
   text-align: start;
 }
@@ -4394,7 +4393,7 @@ table[role="grid"] td,
 table[role="treegrid"] th,
 table[role="treegrid"] td {
   padding: var(--ui-space-2) var(--ui-space-3);
-  border-block-end: var(--ui-border-width) solid var(--ui-color-border);
+  border-block-end: var(--ui-border-width) solid var(--ui-color-line-faint);
   text-align: start;
   vertical-align: middle;
 }
@@ -4402,7 +4401,7 @@ table[role="treegrid"] td {
 table[role="table"] thead th,
 table[role="grid"] thead th,
 table[role="treegrid"] thead th {
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-semibold);
   letter-spacing: calc(var(--ui-text-xs) * 0.06);
@@ -4425,8 +4424,8 @@ thead[data-sticky] th {
   position: sticky;
   inset-block-start: 0;
   z-index: var(--ui-z-layer);
-  background: var(--ui-color-surface);
-  box-shadow: 0 var(--ui-border-width) 0 var(--ui-color-border);
+  background: var(--ui-color-paper);
+  box-shadow: 0 var(--ui-border-width) 0 var(--ui-color-line-faint);
 }
 
 th button[data-sort] {
@@ -4452,7 +4451,7 @@ th[aria-sort="descending"] button[data-sort]::after {
 }
 
 tbody tr[data-selected] {
-  background: color-mix(in oklab, var(--ui-color-text) 7%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 7%, transparent);
 }
 
 tbody tr[data-disabled] {
@@ -4462,7 +4461,7 @@ tbody tr[data-disabled] {
 tr[data-empty] td,
 [role="status"][data-empty] {
   padding: var(--ui-space-4);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   text-align: center;
 }
 
@@ -4475,7 +4474,7 @@ tr[data-empty] td,
   display: flex;
   align-items: center;
   gap: var(--ui-space-1);
-  border-block-end: var(--ui-border-width) solid var(--ui-color-border);
+  border-block-end: var(--ui-border-width) solid var(--ui-color-line-faint);
 }
 
 :is([role="tablist"], [data-tablist])[aria-orientation="vertical"],
@@ -4483,7 +4482,7 @@ tr[data-empty] td,
   flex-direction: column;
   align-items: stretch;
   border-block-end: 0;
-  border-inline-end: var(--ui-border-width) solid var(--ui-color-border);
+  border-inline-end: var(--ui-border-width) solid var(--ui-color-line-faint);
 }
 
 :is([role="tab"], [data-tab]) {
@@ -4494,18 +4493,18 @@ tr[data-empty] td,
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
   cursor: pointer;
 }
 
 :is([role="tab"], [data-tab]):hover:not([aria-disabled="true"]) {
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
 }
 
 :is([role="tab"], [data-tab])[aria-selected="true"] {
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
   border-block-end-color: var(--ui-color-accent);
 }
 
@@ -4547,7 +4546,7 @@ div:has(> textarea)>[data-count] {
   position: absolute;
   inset-block-end: var(--ui-space-1);
   inset-inline-end: var(--ui-space-2);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -4568,7 +4567,7 @@ div:has(> textarea)>[data-clear] {
   border: 0;
   border-radius: var(--ui-radius-row);
   background: transparent;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 /* ==========================================================================
@@ -4581,9 +4580,9 @@ div[data-step]:has(> [data-separator]) {
   align-items: center;
   gap: var(--ui-space-1);
   padding: var(--ui-space-1) var(--ui-space-2);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
 }
 
 div[data-step]:has(> [data-separator])>input {
@@ -4596,7 +4595,7 @@ div[data-step]:has(> [data-separator])>input {
 }
 
 div[data-step]:has(> [data-separator])>[data-separator] {
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 [data-single]>input {
@@ -4661,7 +4660,7 @@ div[data-step]:has(> [data-separator])>[data-separator] {
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
-  background: var(--ui-color-border-strong);
+  background: var(--ui-color-line);
 }
 
 [data-part="timeline"] [data-part="item"][data-status="complete"]:not(:has(> [data-part="icon"]))::before {
@@ -4708,7 +4707,7 @@ div[data-step]:has(> [data-separator])>[data-separator] {
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
   letter-spacing: calc(var(--ui-text-xs) * 0.06);
   text-transform: uppercase;
@@ -4716,13 +4715,13 @@ div[data-step]:has(> [data-separator])>[data-separator] {
 
 [data-part="timeline"] [data-part="description"] {
   grid-column: 2;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-sm);
 }
 
 [data-part="timeline"] [data-part="time"] {
   grid-column: 2;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -4796,12 +4795,12 @@ div[data-step]:has(> [data-separator])>[data-separator] {
   grid-template-columns: 1fr auto;
   gap: var(--ui-space-1) var(--ui-space-2);
   padding: var(--ui-space-3);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-inline-start: calc(var(--ui-border-width) * 4) solid var(--ui-color-accent);
   border-radius: var(--ui-radius-surface);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
   box-shadow: var(--ui-shadow-2);
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
 }
 
 [role="region"][data-position]>[data-status="success"] {
@@ -4845,7 +4844,7 @@ div[data-step]:has(> [data-separator])>[data-separator] {
 [role="region"][data-position] [data-part="description"] {
   grid-column: 1;
   margin: 0;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-sm);
 }
 
@@ -4929,7 +4928,7 @@ div[data-step]:has(> [data-separator])>[data-separator] {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
 }
 
 /* ==========================================================================
@@ -5002,9 +5001,9 @@ div[data-step]:has(> [data-separator])>[data-separator] {
   align-items: center;
   gap: var(--ui-space-1);
   padding: var(--ui-space-1);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
 }
 
 [data-chips] {
@@ -5033,15 +5032,15 @@ div[data-step]:has(> [data-separator])>[data-separator] {
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
   background: transparent;
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-sm);
   line-height: 1;
   cursor: pointer;
 }
 
 [data-token] [data-remove]:hover {
-  background: color-mix(in oklab, var(--ui-color-text) 10%, transparent);
-  color: var(--ui-color-text);
+  background: color-mix(in oklab, var(--ui-color-ink) 10%, transparent);
+  color: var(--ui-color-ink);
 }
 
 [role="group"]:has(> [data-chips])>[data-field] {
@@ -5071,9 +5070,9 @@ div[data-step]:has(> [data-separator])>[data-separator] {
   align-items: center;
   gap: var(--ui-space-1);
   padding: var(--ui-space-1);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
 }
 
 [role="toolbar"][aria-orientation="vertical"],
@@ -5089,7 +5088,7 @@ div[data-step]:has(> [data-separator])>[data-separator] {
 }
 
 [role="toolbar"]>button:hover:not([aria-disabled="true"]) {
-  background: color-mix(in oklab, var(--ui-color-text) 8%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 8%, transparent);
 }
 
 [role="toolbar"]>button[aria-pressed="true"] {
@@ -5108,8 +5107,8 @@ div[data-step]:has(> [data-separator])>[data-separator] {
   max-inline-size: calc(var(--ui-space-1) * 60);
   padding: var(--ui-space-1) var(--ui-space-2);
   border-radius: var(--ui-radius-row);
-  background: var(--ui-color-text);
-  color: var(--ui-color-surface);
+  background: var(--ui-color-ink);
+  color: var(--ui-color-paper);
   font-size: var(--ui-text-xs);
   line-height: var(--ui-line-base);
   box-shadow: var(--ui-shadow-2);
@@ -5125,9 +5124,9 @@ div[data-step]:has(> [data-separator])>[data-separator] {
 [role="tree"] {
   margin: 0;
   padding: var(--ui-space-1);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-surface);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
   box-shadow: var(--ui-shadow-drop);
   list-style: none;
   inline-size: 100%;
@@ -5145,7 +5144,7 @@ div[data-step]:has(> [data-separator])>[data-separator] {
 }
 
 [role="tree"] [role="treeitem"]:hover {
-  background: color-mix(in oklab, var(--ui-color-text) 6%, transparent);
+  background: color-mix(in oklab, var(--ui-color-ink) 6%, transparent);
 }
 
 [role="tree"] [role="treeitem"][aria-selected="true"] {
@@ -5156,7 +5155,7 @@ div[data-step]:has(> [data-separator])>[data-separator] {
    pseudo-element: a host can take that element over, and the tree-grid's twisty
    button already works the same way. */
 [role="tree"] [data-part="indicator"] {
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
   transition: transform var(--ui-duration) var(--ui-ease-standard);
 }
@@ -5180,7 +5179,7 @@ table[role="treegrid"] thead[data-sticky-header] th {
   position: sticky;
   inset-block-start: 0;
   z-index: var(--ui-z-layer);
-  background: var(--ui-color-surface);
+  background: var(--ui-color-paper);
 }
 
 table[role="treegrid"] tbody tr[data-selected] {
@@ -5195,7 +5194,7 @@ button[data-toggle] {
   block-size: calc(var(--ui-space-1) * 4);
   margin-inline-end: var(--ui-space-1);
   border-radius: var(--ui-radius-row);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   cursor: pointer;
 }
 
@@ -5242,15 +5241,15 @@ button[data-toggle][aria-disabled="true"] {
 [role="list"][data-visible] {
   position: relative;
   overflow: auto;
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
   inline-size: 100%;
 }
 
 [role="list"][data-visible]>[role="listitem"] {
   padding: var(--ui-space-2) var(--ui-space-3);
-  border-block-end: var(--ui-border-width) solid var(--ui-color-border);
+  border-block-end: var(--ui-border-width) solid var(--ui-color-line-faint);
   font-size: var(--ui-text-sm);
 }
 
@@ -5260,7 +5259,7 @@ button[data-toggle][aria-disabled="true"] {
 
 [role="list"][data-visible]>[data-empty] {
   padding: var(--ui-space-4);
-  color: var(--ui-color-text-muted);
+  color: var(--ui-color-muted);
   font-size: var(--ui-text-sm);
 }
 
@@ -5281,9 +5280,9 @@ button[data-toggle][aria-disabled="true"] {
   position: absolute;
   overflow: hidden;
   padding: var(--ui-space-2);
-  border: var(--ui-border-width) solid var(--ui-color-border);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface-raised);
+  background: var(--ui-color-surface-1);
 }
 
 /* ==========================================================================
@@ -5354,7 +5353,7 @@ button[data-toggle][aria-disabled="true"] {
   content: "";
   inline-size: calc(var(--ui-space-1) * 1.5);
   block-size: calc(var(--ui-space-1) * 1.5);
-  border: solid var(--ui-color-text);
+  border: solid var(--ui-color-ink);
   border-width: 0 var(--ui-border-width) var(--ui-border-width) 0;
 }
 

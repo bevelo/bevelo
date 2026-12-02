@@ -15,7 +15,7 @@
 // element. Rejected alternative: compose in call order, which makes the matrix depend
 // on which component happened to write first — the bug this writer deletes.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { StyleWriter } from "./types";
 

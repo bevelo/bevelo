@@ -6,7 +6,7 @@
 // the centre stays and both edges move. A moving edge never crosses the fixed one: it stops at the
 // minimum size instead of flipping, so the gesture is predictable at every pointer position.
 //
-// @experimental — follows the tool layer; may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./surface";
 

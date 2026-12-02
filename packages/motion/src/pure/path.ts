@@ -16,7 +16,7 @@
 //   so no normalisation pass is needed — and none is done, which keeps the
 //   output's spelling as close to the input's as the numbers allow.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 /** One drawing command with its numeric parameters, in path order. */
 interface PathCommand {

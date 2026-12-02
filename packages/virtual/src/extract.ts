@@ -3,14 +3,13 @@
  *
  * The range maths answers "what is on screen". That is almost always the whole answer, and
  * when it is not, the difference is a *small set of indices outside the window*: a pinned
- * header row, a focused row that must stay mounted, the first item of each group. The
- * reference calls this `rangeExtractor`; the shape is the same so a host can port one, but
- * the default here is not a callback at all — it is the window itself, which costs nothing
+ * header row, a focused row that must stay mounted, the first item of each group. A
+ * `rangeExtractor` callback adds them, but the default is not a callback at all — it is the window itself, which costs nothing
  * and cannot be misconfigured.
  *
  * Kept out of `range.ts` because it is a different question. A window is geometry, and its
  * answer must satisfy the conformance suite; an extractor is a policy over the window, and
- * its answer is whatever the host needs mounted. Mixing them would have put `start`/`end`
+ * its answer is whatever the host needs mounted. Mixing them would put `start`/`end`
  * geometry at the mercy of a host callback.
  *
  * @stable — follows semver.

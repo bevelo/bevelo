@@ -1,5 +1,7 @@
 // Public surface of @bevelo/runtime. Everything a page needs once — a frame, a rect,
 // a media query, a pointer — and the types that describe them.
+//
+// Stability: every module in this package is @stable and follows semver.
 
 export type {
   ActivationConstraints, ActivationOptions, ActivationResolver, Beat, CancelReason,

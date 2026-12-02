@@ -11,7 +11,7 @@
 // an adoption, so the value on screen — not the value the track last sampled — is what
 // the next state change travels from.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import { getClientRect, getDocumentRuntime } from "@bevelo/runtime";
 import type { Rect } from "@bevelo/runtime";

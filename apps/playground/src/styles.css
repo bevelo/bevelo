@@ -13,20 +13,20 @@
 :root {
   color-scheme: light dark;
 
-  --doc-ink: var(--ui-color-ink, var(--ui-color-text, light-dark(#171717, #dedcd7)));
+  --doc-ink: var(--ui-color-ink, light-dark(#171717, #dedcd7));
   --doc-paper: var(--ui-color-paper, light-dark(#ffffff, #141413));
-  --doc-surface-1: var(--ui-color-surface-1, var(--ui-color-surface, light-dark(#ffffff, #1a1a19)));
+  --doc-surface-1: var(--ui-color-surface-1, light-dark(#ffffff, #1a1a19));
   --doc-tint: var(--ui-color-tint, light-dark(#f4f4f3, #262625));
-  --doc-line: var(--ui-color-line, var(--ui-color-border-strong, light-dark(#a2a2a0, #6f6e6b)));
-  --doc-line-faint: var(--ui-color-line-faint, var(--ui-color-border, light-dark(#e2e2e0, #3a3937)));
-  --doc-muted: var(--ui-color-text-muted, light-dark(#6f6f6c, #9a9893));
-  --doc-shadow: var(--ui-shadow-1, 0 2px 3px -1px color-mix(in oklab, var(--doc-ink) 16%, transparent));
+  --doc-line: var(--ui-color-line, light-dark(#a2a2a0, #6f6e6b));
+  --doc-line-faint: var(--ui-color-line-faint, light-dark(#e2e2e0, #3a3937));
+  --doc-muted: var(--ui-color-muted, light-dark(#6f6f6c, #9a9893));
+  --doc-shadow: var(--ui-shadow-drop, 0 2px 3px -1px color-mix(in oklab, var(--doc-ink) 16%, transparent));
 
   --doc-font: var(--ui-font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
   --doc-mono: var(--ui-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
 
   --doc-radius-row: 7px;
-  --doc-radius-control: var(--ui-radius-md, 8px);
+  --doc-radius-control: var(--ui-radius-control, 8px);
   --doc-radius-surface: 10px;
 
   --doc-leading: 20px;
@@ -1398,7 +1398,7 @@ input[type="checkbox"].controls-input {
   padding: 6px 8px;
   border-radius: 6px;
   background: transparent;
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
   font: 400 12px/16px var(--ui-font-sans, system-ui, sans-serif);
   text-align: start;
   cursor: pointer;
@@ -1832,10 +1832,10 @@ input[type="checkbox"].controls-input {
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  border: 1px solid var(--ui-color-border);
+  border: 1px solid var(--ui-color-line-faint);
   border-radius: 8px;
   background: var(--ui-color-surface-1);
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
 }
 
 .sc-train {
@@ -1846,7 +1846,7 @@ input[type="checkbox"].controls-input {
 
 .sc-route {
   font-size: 11px;
-  color: var(--ui-color-text);
+  color: var(--ui-color-ink);
 }
 
 .sc-meta {

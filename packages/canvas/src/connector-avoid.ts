@@ -17,7 +17,7 @@
 // replicas with the same input produce the same route. The search stops after a budget of expanded
 // states and answers `undefined`; the caller falls back to a simpler route.
 //
-// @experimental — the router is new; its costs and budgets may change in any minor release.
+// @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./surface";
 

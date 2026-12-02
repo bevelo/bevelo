@@ -6,7 +6,7 @@
 // and output normalised 0..1. The maths modules next door are seconds-based; the
 // conversion happens here once.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import {
   cubicBezier,

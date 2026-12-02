@@ -13,7 +13,7 @@
 // Rejected alternative: interpolating whatever numbers appear on both sides —
 // "10px" to "20%" would animate to a place neither value names.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { ParsedValue } from "./types";
 

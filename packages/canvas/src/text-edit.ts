@@ -17,7 +17,7 @@
 // The editor reads `document` and `window` only inside function bodies, so importing this module in a
 // Node process with no DOM is safe. The host owns the textarea; the editor never creates or removes it.
 //
-// @experimental — the editor is new; its options may grow when the host needs more placement control.
+// @experimental — may change in any minor release.
 
 import { TEXT_FONT_FAMILY, TEXT_FONT_SIZE, TEXT_LINE_HEIGHT } from "./draw";
 import { TEXT_BOX } from "./tools/text";

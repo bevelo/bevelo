@@ -29,7 +29,7 @@
 //    ones that throw because those are the host's declarations. The rejection of a throw here
 //    is deliberate: the run that releases after the stage is gone is the ordinary unmount.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { Track } from "./types";
 

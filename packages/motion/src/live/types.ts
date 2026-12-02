@@ -6,7 +6,7 @@
 // a signal, a machine state, a drag delta and a scroll offset are all the same shape. A
 // track never becomes the source of a value the host already owns.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { FrameLoop, Rect } from "@bevelo/runtime";
 import type { KeyframesPolicy, Policy, PropertyRole, ResolvedPolicy, TimingOverrides } from "../pure/types";

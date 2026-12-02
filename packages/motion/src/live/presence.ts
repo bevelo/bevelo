@@ -21,7 +21,7 @@
 // information computed twice — and because a phase that changes on a *frame* (entering to
 // present, exiting to gone) is not a moment the host can see at all.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 import type { FrameLoop } from "@bevelo/runtime";
 import type { Stage } from "./types";

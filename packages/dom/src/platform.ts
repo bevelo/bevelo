@@ -26,9 +26,8 @@
 // `foundation/platform` and `foundation/popups` as values over data; this module
 // reads the document into that data and applies the answer. The split is the one
 // the whole foundation follows — a decision that lives in a DOM helper is a
-// decision nobody can test. It is also why the same arithmetic no longer has two
-// copies: the media query, the scrollbar gap and the inert walk this file used to
-// own are now the foundation's, with their own tests.
+// decision nobody can test. The media query, the scrollbar gap and the inert walk
+// therefore live in the foundation, with their own tests.
 //
 // Only one document is supported. An iframe host would need a document
 // parameter on the layer and inert helpers; overlays do not run there today.
@@ -438,8 +437,7 @@ export function promoteTopLayer(element: HTMLElement): () => void {
 // Layer presence: entering and exiting
 // ---------------------------------------------------------------------------
 //
-// The reference's stylesheets select `[data-starting-style]` and
-// `[data-ending-style]` to mean "this layer is on its way in or out". That is
+// Stylesheets select `[data-starting-style]` and `[data-ending-style]` to mean "this layer is on its way in or out". That is
 // only observable if a closing layer is still in the document for a moment, which
 // a synchronous mount/unmount never gives it.
 //
@@ -465,9 +463,8 @@ export type { LayerPhase } from "./layer";
 
 /**
  * How long a close may be deferred when the environment cannot report its
- * animations (jsdom) or an animation never finishes. 200 ms is the reference's
- * fallback and the duration its toast sheet declares, so a leaking attribute
- * cannot outlive a frame the user can see by more than a rounded-off close.
+ * animations (jsdom) or an animation never finishes. 200 ms is a short close, so a
+ * leaking attribute cannot outlive a frame the user can see by more than that.
  */
 export const PRESENCE_TIMEOUT = 200;
 
@@ -518,7 +515,7 @@ function nextFrame(doc: Document, run: () => void): Cleanup {
  * A `requestAnimationFrame` callback still runs before paint, so a style change
  * cleared there is never seen — and a transition whose start style was never
  * painted does not run. The task after the frame is what guarantees one paint:
- * the same frame-then-task pair the reference's presence module uses.
+ * a frame, then a task.
  */
 function afterPaint(doc: Document, run: () => void): Cleanup {
   let timer: ReturnType<typeof setTimeout> | undefined;

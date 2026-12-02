@@ -1,9 +1,8 @@
 // @bevelo/date-fns — the breadth date-fns does better, behind the dates the kit
 // already uses.
 //
-// docs/LIBRARY-PARITY.md §3.3: an adapter is allowed to be thin and it must keep
-// the contract. The whole surface here is one narrow port — format, parse,
-// isValid — so the dependency is a single import and a test can inject a
+// The adapter is thin and keeps the `@bevelo/date` contract. The whole surface
+// is one narrow port (format, parse, isValid), so the dependency is a single import and a test can inject a
 // stand-in. The parts `@bevelo/date` owns (civil arithmetic, grids, ranges) are
 // not reimplemented; a host picks the package that fits the job.
 //
@@ -18,7 +17,7 @@
 // lazy form is that the adapter's four functions are asynchronous: a dynamic
 // import cannot be awaited from a synchronous function.
 //
-// @stable — follows semver.
+// @experimental — may change in any minor release.
 
 import type { CivilDate, DateRange } from "@bevelo/date";
 import { differenceInDays, isValidDate, normalizeRange } from "@bevelo/date";

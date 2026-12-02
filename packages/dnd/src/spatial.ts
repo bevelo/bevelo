@@ -3,8 +3,7 @@
 // by what the eye sees, not by document order, and none of them should have to
 // hand the package a layout model to get arrow keys that agree with the screen.
 //
-// The scoring rule is the reference kit's, kept intact because both intuitive
-// alternatives are wrong on a board: pure centre distance sends Down to a nearer
+// The scoring rule exists because both intuitive alternatives are wrong on a board: pure centre distance sends Down to a nearer
 // item far off to the side, and a strict axis test misses the diagonal neighbour
 // the eye reads as "down and slightly right". So a candidate scores
 // forward + 2 * sideways, and anything inside the 45 degree cone ahead of the
@@ -16,7 +15,7 @@
 // does not. No DOM here either: the caller measures rects and passes them in,
 // which is what makes the rule testable and usable on the server.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 
 import type { Point, Rect } from "./geometry";
 import { center } from "./geometry";

@@ -36,7 +36,7 @@
 // so 1 is "unchanged" — a host multiplies, it never adds. Pan is the baseline
 // center's displacement in client coordinates.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @experimental — may change in any minor release.
 
 /** What createPinchGesture needs. */
 export interface PinchGestureOptions {
