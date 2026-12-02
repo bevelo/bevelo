@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type JSX } from "react";
-import { AnimatePresence, motion } from "@bevelo/react/compat";
+import { AnimatePresence, motion } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // AnimatePresence-variants.tsx from the motion repo, on the bridge's new

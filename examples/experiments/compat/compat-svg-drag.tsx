@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type JSX } from "react";
-import { motion, useMotionValue, useMotionValueEvent } from "@bevelo/react/compat";
-import type { MotionValueFacade } from "@bevelo/react/compat";
+import { motion, useMotionValue, useMotionValueEvent } from "@bevelo/react-compat/motion";
+import type { MotionValueFacade } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // Drag inside SVG, two coordinate stories at once — the Drag-svg and

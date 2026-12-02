@@ -1,5 +1,5 @@
 import { useState, type JSX } from "react";
-import { motion, useDragControls, useMotionValue } from "@bevelo/react/compat";
+import { motion, useDragControls, useMotionValue } from "@bevelo/react-compat/motion";
 import type { PanGestureInfo } from "@bevelo/motion";
 import type { Experiment } from "../types";
 

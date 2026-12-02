@@ -1,5 +1,5 @@
 import { useState, type JSX } from "react";
-import { distance2D, motion, wrap } from "@bevelo/react/compat";
+import { distance2D, motion, wrap } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // Animation-stagger-custom from the motion repo: a 10×10 grid where a click

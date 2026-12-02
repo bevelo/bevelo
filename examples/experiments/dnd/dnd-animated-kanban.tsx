@@ -1,6 +1,6 @@
 import { useCallback, useState, type JSX } from "react";
-import { DndContext, SortableContext, useSortable } from "@bevelo/react/compat";
-import type { DndDragEvent, SortableState } from "@bevelo/react/compat";
+import { DndContext, SortableContext, useSortable } from "@bevelo/react-compat/dnd-kit";
+import type { DndDragEvent, SortableState } from "@bevelo/react-compat/dnd-kit";
 import type { Experiment } from "../types";
 
 // A board built out of the dnd-kit-shaped surface, with the engine animating the gaps.

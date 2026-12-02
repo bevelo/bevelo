@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from "react";
-import { motion } from "@bevelo/react/compat";
+import { motion } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // Keyframes.tsx from the motion repo, reproduced line-for-line: two debounced
@@ -9,7 +9,7 @@ import type { Experiment } from "../types";
 //   - `delay` from "motion" is a standalone cancellable timer; compat does not
 //     export it, so the debounce keeps a six-line local copy with the same
 //     seconds-in/cancel-out contract.
-//   - `motion/react-client` -> `@bevelo/react/compat`.
+//   - `motion/react-client` -> `@bevelo/react-compat/motion`.
 //   - var(--hue-6) -> #00e5a0 (motion's "mint" accent; the token's exact value
 //     lives in their private stylesheet), var(--layer)/var(--border) -> the
 //     gallery's dark surface tokens so the panel reads on the dark stage.

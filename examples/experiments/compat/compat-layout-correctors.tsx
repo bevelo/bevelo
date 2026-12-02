@@ -1,5 +1,5 @@
 import { useState, type JSX } from "react";
-import { LayoutGroup, motion } from "@bevelo/react/compat";
+import { LayoutGroup, motion } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // Layout flips with scale correction: when a card's box animates to a

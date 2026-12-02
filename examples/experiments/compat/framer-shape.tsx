@@ -1,5 +1,5 @@
 import { useState, type JSX } from "react";
-import { AnimatePresence, motion } from "@bevelo/react/compat";
+import { AnimatePresence, motion } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // The same engine, written in the props a framer-motion host already has on disk.

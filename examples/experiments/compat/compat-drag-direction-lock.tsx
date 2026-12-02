@@ -1,5 +1,5 @@
 import { useState, type JSX } from "react";
-import { motion } from "@bevelo/react/compat";
+import { motion } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // Drag.tsx from the motion repo: dragDirectionLock picks the drag's axis on the

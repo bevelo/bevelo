@@ -2,7 +2,7 @@
 //
 // These exist to answer "what does my existing component look like on this engine" — so each
 // one is written the way the upstream library's docs write it, as closely as the bridge's
-// gaps allow, and the gaps are listed in packages/react/src/compat.tsx rather than hidden here.
+// gaps allow, and the gaps are listed in packages/react-compat/src/motion.tsx rather than hidden here.
 
 import type { Experiment } from "../types";
 import { experiment as framerShape } from "./framer-shape";

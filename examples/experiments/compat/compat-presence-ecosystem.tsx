@@ -1,5 +1,6 @@
 import { useState, type JSX } from "react";
-import { AnimatePresence, DndContext, LayoutGroup, MotionConfig, Reorder, motion } from "@bevelo/react/compat";
+import { AnimatePresence, LayoutGroup, MotionConfig, Reorder, motion } from "@bevelo/react-compat/motion";
+import { DndContext } from "@bevelo/react-compat/dnd-kit";
 import type { Experiment } from "../types";
 
 // The presence + layout + ecosystem surface: popLayout exits, onRest, a

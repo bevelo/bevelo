@@ -1,5 +1,5 @@
 import { useState, type JSX } from "react";
-import { motion } from "@bevelo/react/compat";
+import { motion } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // layout="position" vs layout="size" vs layout — the

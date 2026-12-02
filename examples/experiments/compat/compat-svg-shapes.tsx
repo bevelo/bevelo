@@ -1,5 +1,5 @@
 import { useEffect, type JSX } from "react";
-import { animate, motion, useMotionValue, useTransform } from "@bevelo/react/compat";
+import { animate, motion, useMotionValue, useTransform } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // Motion's "Path drawing" example: twelve primitives, three repeating motifs, one draw-on

@@ -1,5 +1,5 @@
 import { useState, type JSX } from "react";
-import { motion } from "@bevelo/react/compat";
+import { motion } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // Variant propagation and orchestration — the Animation-stagger example from

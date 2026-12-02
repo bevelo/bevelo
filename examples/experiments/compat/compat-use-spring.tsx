@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type JSX } from "react";
-import { motion, useMotionValue, useSpring } from "@bevelo/react/compat";
+import { motion, useMotionValue, useSpring } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // useSpring.tsx from the motion repo: three panels asking one question — what

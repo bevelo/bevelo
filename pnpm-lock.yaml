@@ -387,6 +387,9 @@ importers:
       '@bevelo/react':
         specifier: workspace:*
         version: link:../packages/react
+      '@bevelo/react-compat':
+        specifier: workspace:*
+        version: link:../packages/react-compat
       '@bevelo/runtime':
         specifier: workspace:*
         version: link:../packages/runtime

@@ -1,5 +1,5 @@
 import { useRef, useState, type JSX, type ReactNode } from "react";
-import { motion } from "@bevelo/react/compat";
+import { motion } from "@bevelo/react-compat/motion";
 import type { LayoutSnapshot } from "@bevelo/motion";
 import type { Experiment } from "../types";
 

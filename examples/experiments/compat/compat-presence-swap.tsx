@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from "react";
-import { AnimatePresence, motion, usePresence } from "@bevelo/react/compat";
+import { AnimatePresence, motion, usePresence } from "@bevelo/react-compat/motion";
 import type { Experiment } from "../types";
 
 // What AnimatePresence keeps mounted, three ways — the AnimatePresence-switch,
