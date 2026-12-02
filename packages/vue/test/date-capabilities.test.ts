@@ -7,6 +7,15 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { defineComponent, h, nextTick } from "vue";
 import { DateInput, DateInputSegment, createDateInputController } from "../src/date-input";
 import { Calendar, createCalendarController } from "../src/calendar";
+import { DatePicker, createDatePickerController } from "../src/date-picker";
+import {
+  DatePickerClear,
+  DatePickerContent,
+  DatePickerHint,
+  DatePickerInput,
+  DatePickerPreset,
+  DatePickerTrigger,
+} from "../src/date-picker-compound";
 import {
   CalendarDay,
   CalendarGrid,
@@ -19,15 +28,20 @@ import {
 } from "../src/calendar-compound";
 import { TimeInput } from "../src/time-input";
 
+const mounted: { unmount(): void }[] = [];
+
 afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount();
   document.body.innerHTML = "";
 });
 
 function mountVue(component: unknown, props: Record<string, unknown> = {}, slots?: Record<string, unknown>) {
-  return mount(
+  const wrapper = mount(
     defineComponent({ setup: () => () => h(component as never, props as never, slots as never) }),
     { attachTo: document.body },
   );
+  mounted.push(wrapper);
+  return wrapper;
 }
 
 describe("TimeInput capabilities", () => {
@@ -285,5 +299,174 @@ describe("Calendar capabilities", () => {
     await click(dayOf(root, "2026-10-20"));
     expect(log.seen.at(-1)?.[0]).toBe("2026-10-20");
     expect(dayOf(root, "2026-10-20").textContent).toBe("[20]");
+  });
+});
+
+describe("DatePicker capabilities", () => {
+  const grid = () => [
+    h(CalendarHeading),
+    h(CalendarNext),
+    h(CalendarGrid, null, () => [h(CalendarWeekdays), h(CalendarWeeks)]),
+    h(CalendarGrid, { offset: 1 }, () => [h(CalendarWeekdays), h(CalendarWeeks)]),
+  ];
+  const picker = (props: Record<string, unknown>, range = false) =>
+    mountVue(DatePicker, props, {
+      default: () => [
+        h(DatePickerInput, { "aria-label": "Start" }),
+        range ? h(DatePickerInput, { end: true, "aria-label": "End" }) : null,
+        h(DatePickerTrigger, null, () => "open"),
+        h(DatePickerHint),
+        h(DatePickerClear),
+        h(DatePickerPreset, { value: range ? ["2026-10-01", "2026-10-03"] : "2026-10-01" }, () => "First"),
+        h(DatePickerContent, { "data-testid": "panel" }, grid),
+      ],
+    });
+  const log = () => {
+    const seen: [unknown, unknown][] = [];
+    return { seen, onChange: (value: unknown, details: unknown) => seen.push([value, details]) };
+  };
+  const open = async (root: Element) => {
+    root.querySelector<HTMLElement>('[data-slot="date-picker-trigger"]')!.click();
+    await nextTick();
+    await nextTick();
+  };
+  const panel = () => [...document.querySelectorAll<HTMLElement>('[data-testid="panel"]')].at(-1) ?? null;
+  const day = (iso: string) => panel()!.querySelector<HTMLElement>(`[data-date="${iso}"]`)!;
+  const press = async (iso: string) => {
+    day(iso).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    await nextTick();
+  };
+
+  it("capability(date-picker.parts) composes field, trigger, hint, clear, preset and the calendar parts", async () => {
+    const changes = log();
+    const wrapper = picker({ defaultValue: "2026-10-16", onChange: changes.onChange });
+    const root = wrapper.element as HTMLElement;
+    expect(root.querySelector('[data-part="hint"]')?.textContent).toBe("Friday, October 16, 2026");
+    await open(root);
+    expect(panel()).not.toBeNull();
+    expect(panel()!.querySelector("h2")?.textContent).toBe("October 2026");
+    await press("2026-10-20");
+    expect(changes.seen.at(-1)).toEqual(["2026-10-20", { reason: "day-press" }]);
+    root.querySelector<HTMLElement>('[data-part="preset"]')!.click();
+    await nextTick();
+    expect(changes.seen.at(-1)).toEqual(["2026-10-01", { reason: "preset" }]);
+    expect(root.querySelector('[data-part="preset"]')?.getAttribute("aria-pressed")).toBe("true");
+    root.querySelector<HTMLElement>('[data-part="clear"]')!.click();
+    await nextTick();
+    expect(changes.seen.at(-1)).toEqual([null, { reason: "clear" }]);
+    expect(root.querySelector('[data-part="clear"]')?.hasAttribute("data-empty")).toBe(true);
+  });
+
+  it("capability(date-picker.range) picks a range in two fields and submits both ends", async () => {
+    const changes = log();
+    const wrapper = picker({ mode: "range", startName: "in", endName: "out", onChange: changes.onChange }, true);
+    const root = wrapper.element as HTMLElement;
+    const [start, end] = [...root.querySelectorAll<HTMLInputElement>('input[data-slot="date-picker-input"]')];
+    start!.value = "2026-10-12";
+    start!.dispatchEvent(new Event("input"));
+    start!.dispatchEvent(new FocusEvent("blur"));
+    await nextTick();
+    expect(changes.seen.at(-1)).toEqual([["2026-10-12"], { reason: "input" }]);
+    await open(root);
+    await press("2026-10-15");
+    expect(changes.seen.at(-1)).toEqual([["2026-10-12", "2026-10-15"], { reason: "day-press" }]);
+    expect(end!.value).toBe("2026-10-15");
+    expect(root.querySelector<HTMLInputElement>('input[name="in"]')?.value).toBe("2026-10-12");
+    expect(root.querySelector<HTMLInputElement>('input[name="out"]')?.value).toBe("2026-10-15");
+  });
+
+  it("capability(date-picker.unavailable) refuses unavailable days in the panel", async () => {
+    const changes = log();
+    const wrapper = picker({ defaultValue: "2026-10-16", unavailable: { weekday: [0, 6] }, onChange: changes.onChange });
+    await open(wrapper.element as HTMLElement);
+    expect(day("2026-10-17").hasAttribute("data-unavailable")).toBe(true);
+    await press("2026-10-17");
+    expect(changes.seen).toEqual([]);
+  });
+
+  it("capability(date-picker.deselectable) clears the value on a second press of its day", async () => {
+    const changes = log();
+    const wrapper = picker({ defaultValue: "2026-10-16", deselectable: true, onChange: changes.onChange });
+    await open(wrapper.element as HTMLElement);
+    await press("2026-10-16");
+    expect(changes.seen.at(-1)?.[0]).toBeNull();
+  });
+
+  it("capability(date-picker.range-limits) refuses a range outside minDays/maxDays", async () => {
+    const changes = log();
+    const wrapper = picker({ mode: "range", defaultValue: ["2026-10-12"], minDays: 3, onChange: changes.onChange }, true);
+    await open(wrapper.element as HTMLElement);
+    await press("2026-10-13");
+    expect(changes.seen).toEqual([]);
+    await press("2026-10-14");
+    expect(changes.seen.at(-1)?.[0]).toEqual(["2026-10-12", "2026-10-14"]);
+  });
+
+  it("capability(date-picker.close-on-select) keeps the panel open when closeOnSelect is off", async () => {
+    const wrapper = picker({ defaultValue: "2026-10-16", closeOnSelect: false });
+    await open(wrapper.element as HTMLElement);
+    await press("2026-10-20");
+    expect(panel()).not.toBeNull();
+    mounted.pop()?.unmount();
+    const closing = picker({ defaultValue: "2026-10-16" });
+    await open(closing.element as HTMLElement);
+    await press("2026-10-20");
+    expect(panel()).toBeNull();
+  });
+
+  it("capability(date-picker.dismissible) closes on an outside press unless dismissible is off", async () => {
+    const wrapper = picker({ defaultValue: "2026-10-16" });
+    await open(wrapper.element as HTMLElement);
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    await nextTick();
+    expect(panel()).toBeNull();
+    const sticky = picker({ defaultValue: "2026-10-16", dismissible: false });
+    await open(sticky.element as HTMLElement);
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    await nextTick();
+    expect(panel()).not.toBeNull();
+  });
+
+  it("capability(date-picker.months) shows two months and steps the panel", async () => {
+    const wrapper = picker({ defaultValue: "2026-10-16", months: 2, pageBy: "page" });
+    await open(wrapper.element as HTMLElement);
+    expect(panel()!.querySelector("h2")?.textContent).toBe("October 2026 – November 2026");
+    expect(day("2026-11-20")).not.toBeNull();
+    panel()!.querySelector<HTMLElement>('[data-part="next"]')!.click();
+    await nextTick();
+    expect(panel()!.querySelector("h2")?.textContent).toBe("December 2026 – January 2027");
+  });
+
+  it("capability(date-picker.formats) formats the panel heading and weekdays", async () => {
+    const wrapper = picker({ defaultValue: "2026-10-16", monthFormat: "short", weekdayFormat: "narrow" });
+    await open(wrapper.element as HTMLElement);
+    expect(panel()!.querySelector("h2")?.textContent).toBe("Oct 2026");
+    expect(panel()!.querySelector("abbr")?.textContent).toBe("S");
+  });
+
+  it("capability(date-picker.placement) positions the panel at the requested side and alignment", async () => {
+    const wrapper = picker({ defaultValue: "2026-10-16", side: "bottom", align: "end" });
+    await open(wrapper.element as HTMLElement);
+    expect(panel()?.getAttribute("data-placement")).toBe("bottom-end");
+  });
+
+  it("capability(date-picker.controller) sets the value, focuses and closes", async () => {
+    const controller = createDatePickerController();
+    const changes = log();
+    const wrapper = picker({ defaultValue: "2026-10-16", controller, onChange: changes.onChange });
+    controller.api!.setValue("2026-11-02");
+    await nextTick();
+    expect(changes.seen.at(-1)).toEqual(["2026-11-02", { reason: "imperative" }]);
+    controller.api!.open();
+    await nextTick();
+    expect(panel()).not.toBeNull();
+    controller.api!.close();
+    await nextTick();
+    expect(document.activeElement).toBe((wrapper.element as HTMLElement).querySelector("input"));
+  });
+
+  it("capability(date-picker.field-id) puts the id on the field", () => {
+    const wrapper = picker({ id: "due" });
+    expect((wrapper.element as HTMLElement).querySelector("input")?.id).toBe("due");
   });
 });

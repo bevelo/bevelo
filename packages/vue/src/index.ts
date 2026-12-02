@@ -68,8 +68,16 @@ export { ContextMenu } from "./context-menu";
 export type { ContextMenuProps } from "./context-menu";
 export { DateInput, DateInputSegment, createDateInputController } from "./date-input";
 export type { DateInputApi, DateInputController, DateInputProps } from "./date-input";
-export { DatePicker } from "./date-picker";
-export type { DatePickerProps } from "./date-picker";
+export { DatePicker, createDatePickerController } from "./date-picker";
+export type { DatePickerApi, DatePickerController, DatePickerProps } from "./date-picker";
+export {
+  DatePickerClear,
+  DatePickerContent,
+  DatePickerHint,
+  DatePickerInput,
+  DatePickerPreset,
+  DatePickerTrigger,
+} from "./date-picker-compound";
 export { Dialog } from "./dialog";
 export type { DialogProps } from "./dialog";
 export { Direction } from "./direction";
