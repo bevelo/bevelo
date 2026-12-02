@@ -12,7 +12,7 @@ Waterfall is a masonry layout — items flow into the shortest column, like a Pi
 `items` is the `WaterfallItem` list, `columns` the column count (default 2), `gap` the spacing in px, `height` an optional fixed height, `children` extra content, `label` names the region, and `onVisibleChange` reports the ids currently visible for lazy-loading.
 
 ```vue
-<Waterfall label="Gallery" :items="photos" :columns="3" :gap="12" :on-visible-change="visible" />
+<Waterfall label="Gallery" :items="photos" :columns="3" :gap="12" @visible-change="visible" />
 ```
 
 <Callout>

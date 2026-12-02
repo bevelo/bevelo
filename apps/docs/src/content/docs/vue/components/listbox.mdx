@@ -12,7 +12,7 @@ Listbox is a selectable list of options — single or multiple — with grouped 
 `options` is the `ListboxOption` list; `multiple` switches between one and many selections. `value`/`defaultValue` hold the selection — a string for single, a string array for multiple — and `onValueChange` reports the new selection. `disabled` disables the whole list, `label` names it, `indicator` shows the check/radio marker, and `id` sets the list's id for an external label.
 
 ```vue
-<Listbox label="Visibility" :options="options" default-value="team" :on-value-change="changed" />
+<Listbox label="Visibility" :options="options" default-value="team" @change="changed" />
 ```
 
 <Callout>

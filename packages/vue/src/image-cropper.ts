@@ -1,8 +1,8 @@
 // The Vue adapter for `ImageCropper` on the headless path: the primitive owns
 // the crop machine (zoom, pan, the sensor); the dom probes measure the
 // viewport and capture the drag; Vue owns the elements. The measurement runs
-// after every commit; the initial report runs once, like the legacy mount
-// effect. Vue's listeners attach directly and are not passive, so the wheel
+// after every commit; the initial report runs once, on mount. Vue's
+// listeners attach directly and are not passive, so the wheel
 // zoom needs no workaround.
 //
 // @stable — follows semver.

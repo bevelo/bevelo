@@ -1,6 +1,6 @@
 // The Vue adapter for `NumberInput` on the headless path: the primitive owns
 // the value machine and the step arithmetic; the wrapper binds `createRepeat`
-// to each stepper button's element, exactly as the legacy component's bind did.
+// to each stepper button's element.
 // A repeat tick focuses the field and steps.
 //
 // @stable — follows semver.

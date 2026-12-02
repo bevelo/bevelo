@@ -17,8 +17,8 @@ TokenInput is a text field that turns entries into removable tokens — tags, re
   :tokens="tokens"
   :suggestions="suggestions"
   placeholder="Add a label…"
-  :on-tokens-change="setTokens"
-  :on-input-value-change="setInput"
+  @change="setTokens"
+  @input-value-change="setInput"
 />
 ```
 

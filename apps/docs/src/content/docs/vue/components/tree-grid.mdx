@@ -18,8 +18,8 @@ TreeGrid is a grid whose rows form a hierarchy — expandable rows with columns 
   :items="files"
   selection="single"
   :selected="selected"
-  :on-selection-change="pick"
-  :on-expanded-change="expanded"
+  @selection-change="pick"
+  @expanded-change="expanded"
 />
 ```
 

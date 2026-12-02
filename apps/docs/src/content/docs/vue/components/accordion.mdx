@@ -12,7 +12,7 @@ Accordion is a vertical stack of disclosures sharing one open set and one roving
 `items` is the section list — `{ value, label }` rows with optional `disabled` and `content`. `defaultValue` seeds the open set, `type` picks `"single"` or `"multiple"`, and `onValueChange` reports the next set of open values.
 
 ```vue
-<Accordion :default-value="['shipping']" :items="sections" :on-value-change="changed" />
+<Accordion :default-value="['shipping']" :items="sections" @change="changed" />
 ```
 
 <ComponentExample name="accordion/basic"
@@ -44,7 +44,7 @@ function changed(next) {
 }
 </script>
 
-<Accordion :items="sections" :value="open" :on-value-change="changed" />
+<Accordion :items="sections" :value="open" @change="changed" />
 ```
 
 <ComponentExample name="accordion/multiple"

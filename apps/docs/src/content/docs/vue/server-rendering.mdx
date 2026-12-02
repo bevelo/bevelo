@@ -9,7 +9,7 @@ Vue's adapter creates the instance inside `setup`, and the factory builds real D
 <template>
   <!-- gate until mounted; the component does not exist before it -->
   <ClientOnly>
-    <Button label="Save" :on-press="save" />
+    <Button label="Save" @click="save" />
   </ClientOnly>
 </template>
 ```

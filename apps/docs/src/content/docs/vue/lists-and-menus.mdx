@@ -21,7 +21,7 @@ const options = [
 </script>
 
 <template>
-  <Select label="Fruit" :options="options" :on-value-change="save" />
+  <Select label="Fruit" :options="options" @change="save" />
 </template>
 ```
 

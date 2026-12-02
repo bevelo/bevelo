@@ -17,8 +17,8 @@ FileInput is a hidden native file input behind a labelled picker button, plus th
   accept=".pdf,.doc,.docx"
   multiple
   :max-size="5242880"
-  :on-files-change="upload"
-  :on-reject="rejected"
+  @change="upload"
+  @reject="rejected"
 />
 ```
 

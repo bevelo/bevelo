@@ -18,9 +18,9 @@ Table is a data table with sortable columns, row selection and a sticky header â
   :rows="rows"
   selection="multiple"
   :selected="selected"
-  :on-selection-change="pick"
-  :on-sort-change="sorted"
-  :on-activate="openOrder"
+  @selection-change="pick"
+  @sort-change="sorted"
+  @activate="openOrder"
 />
 ```
 

@@ -10,7 +10,7 @@
 //   host leaves it out.
 // - **Event options become emits.** `onOpenChange` is the `openChange` event
 //   (`@open-change` in a template), with the primitive's payload as the event's
-//   arguments. An option and the older names it answers to (`onChange` and
+//   arguments. An option and the aliases it answers to (`onChange` and
 //   `onValueChange`) all emit on the same gesture.
 // - **Models.** `{ modelValue: ["value", "onChange"] }` makes `v-model` drive the
 //   `value` option and emit `update:modelValue` with the event's first argument;

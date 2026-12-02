@@ -18,8 +18,8 @@ AlertDialog is a dialog that interrupts for a decision the user must acknowledge
   description="The project, its history and its open tasks are removed for everyone."
   confirm-label="Delete"
   cancel-label="Keep"
-  :on-confirm="remove"
-  :on-cancel="close"
+  @confirm="remove"
+  @cancel="close"
   :children="body"
 />
 ```

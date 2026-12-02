@@ -48,7 +48,7 @@ describe("v-model", () => {
     wrapper.unmount();
   });
 
-  it("emits change and the older alias with the primitive's payload", async () => {
+  it("emits change and its alias with the primitive's payload", async () => {
     const onChange = vi.fn();
     const onCheckedChange = vi.fn();
     const wrapper = mount(Switch, { props: { label: "Wifi", onChange, onCheckedChange }, attachTo: document.body });

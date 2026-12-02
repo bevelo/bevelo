@@ -17,7 +17,7 @@ Drawer is a panel that slides in from an edge of the viewport — a detail pane,
   label="Order details"
   side="right"
   description="The order's lines and totals."
-  :on-open-change="changed"
+  @open-change="changed"
   :children="body"
 />
 ```

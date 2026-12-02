@@ -12,7 +12,24 @@ Toast is the transient notification surface — confirmations, warnings and erro
 `messages` is the `ToastMessage` array — each holds `id`, `title`, optional `description`, `status` (`"info"`, `"success"`, `"warning"`, `"error"`) and `duration`. `label` names the region, `dismissLabel` names the close button, `schedule` injects the timer for tests, `onDismiss` reports a dismissed id, and `onAction` reports an action button's id when a message carries one.
 
 ```vue
-<Toast :messages="messages" label="Notifications" :on-dismiss="remove" :on-action="act" />
+<Toast :messages="messages" label="Notifications" @dismiss="remove" @action="act" />
+```
+
+## A Toaster
+
+For messages the app raises from anywhere, `createToaster()` is a store and `ToastRegion` renders it. Call the toaster (`toaster("Saved")`, `toaster.error(…)`, `toaster.promise(task, { loading, success, error })`); a closed message leaves the store on its own. The region's default slot, when given, renders each message itself, and `ToastTitle`, `ToastDescription`, `ToastAction` and `ToastClose` inside it read that message. The `content` slot replaces a message's title and description in the built-in markup instead.
+
+```vue
+<script setup lang="ts">
+import { createToaster, ToastRegion } from "@bevelo/vue";
+
+const toaster = createToaster({ duration: 4000 });
+</script>
+
+<template>
+  <button type="button" @click="toaster.success('Saved')">Save</button>
+  <ToastRegion :toaster="toaster" />
+</template>
 ```
 
 ## The Host Owns the List

@@ -12,7 +12,7 @@ Switch is a two-state control for a setting that takes effect immediately. It re
 `label` is rendered inside the button and is therefore its accessible name; an icon-only switch is named with `ariaLabel` or `labelledBy` instead. `defaultChecked` seeds an uncontrolled switch and `onCheckedChange` reports each toggle.
 
 ```vue
-<Switch label="Wi-Fi" :default-checked="true" :on-checked-change="changed" />
+<Switch label="Wi-Fi" :default-checked="true" @change="changed" />
 ```
 
 <ComponentExample name="switch/basic"
@@ -34,7 +34,7 @@ function changed(next) {
 }
 </script>
 
-<Switch label="Notifications" :checked="on" :on-checked-change="changed" />
+<Switch label="Notifications" :checked="on" @change="changed" />
 ```
 
 <ComponentExample name="switch/controlled"

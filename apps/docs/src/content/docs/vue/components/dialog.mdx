@@ -24,7 +24,7 @@ function changed(next, reason) {
   <button type="button" @click="open = true">Open settings</button>
   <Dialog
     :open="open"
-    :on-open-change="changed"
+    @open-change="changed"
     label="Settings"
     description="These changes apply to this document only."
   >

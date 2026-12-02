@@ -1,60 +1,101 @@
 ---
 title: State and events
-description: Kebab-case props in the template, event aliases, the content slot, compound parts, and which grouping component to use.
+description: v-model, component events and their aliases, slots, compound parts, and controlled versus uncontrolled state.
 ---
 
-The wrapper never re-implements behaviour: it declares every schema prop with `type: null` so Vue keeps it out of `attrs`, mounts the component's element inside a container it owns, and forwards prop changes through `instance.update()`. Vue never diffs the component's internals.
+Each Vue component declares its props, events and models from the primitive it wraps. Every option the primitive's schema declares is a prop; every callback option is a component event; every controlled value can bind with `v-model`. Vue renders the elements, and the primitive supplies their attributes and listeners.
 
 ```vue
 <script setup lang="ts">
-import { Button } from "@bevelo/vue";
-// or the subpath that carries only this wrapper and its props type:
-// import { Button } from "@bevelo/vue/button";
-// import type { ButtonProps } from "@bevelo/vue/button";
+import { ref } from "vue";
+import { Select } from "@bevelo/vue";
+// or the subpath that carries only this component and its props type:
+// import { Select } from "@bevelo/vue/select";
 
-const save: ButtonProps = { label: "Save", onPress: () => saveIt() };
+const plan = ref("pro");
+const open = ref(false);
 </script>
 
 <template>
-  <Button v-bind="save" />
+  <Select label="Plan" :options="plans" v-model="plan" v-model:open="open" @clear="cleared" />
 </template>
 ```
 
-In a template, prop names are kebab-case: `default-value`, `on-press`, `on-value-change`. Every component is importable from the barrel or from its own subpath (`@bevelo/vue/button`).
+In a template, prop names are kebab-case (`default-value`) and events are `@` listeners (`@open-change`). Every component is importable from the barrel or from its own subpath (`@bevelo/vue/select`).
 
-## Event aliases
+## v-model
 
-The schema names callbacks the DOM-idiom way (`onClick`, `onChange`, `onInput`), and the kit's names are the aliases of the same type: `:on-press` feeds `onClick`, `:on-value-change` feeds the value callback `onChange`. Pass either. When a host passes both, the canonical name wins and the alias is ignored, so one press can never call two handlers.
+The default `v-model` drives the component's primary value and listens for `update:modelValue`:
+
+| Component | `v-model` | Named models |
+| --- | --- | --- |
+| Input, Textarea, Select, Combobox, Listbox, Radio, Tabs, Slider, … | `value` | `v-model:open` (Select, Combobox, DatePicker), `v-model:query` (Autocomplete, Command), `v-model:inputValue` (Combobox, TokenInput) |
+| Checkbox, Switch | `checked` | `v-model:checked` |
+| Toggle | `pressed` | `v-model:pressed` |
+| Pagination | `page` | `v-model:page` |
+| Dialog, Popover, Tooltip, Menu, Sheet, Drawer, … | `open` | `v-model:open` |
+| Tree | `expanded` | `v-model:expanded`, `v-model:selected` |
+| Sortable | the item list, in its committed order | `v-model:selectedIds` |
+
+The value prop keeps working beside the model: `:value` plus `@change` is the same binding written out.
+
+## Events
+
+The primitive's callbacks are component events with the primitive's payload as their arguments: `onOpenChange(open)` is `@open-change`, `onSelect(id)` is `@select`. The schema names value events the DOM way (`@change`, `@input`, `@click`), and their aliases are emitted on the same gesture, so `@value-change` and `@change` both hear one change, once each.
 
 ```vue
-<Button label="Save" :on-press="run" />   <!-- the kit's name -->
-<Button label="Save" :on-click="run" />    <!-- the same handler type -->
-<Slider :on-change="setLevel" />           <!-- onValueChange -->
+<Slider v-model="level" @change="saveLevel" />
+<Tree :items="files" @select="openFile" />
 ```
 
-## The content slot, and the one thing that cannot be converted
+A component hands the primitive a callback only while you listen for its event, because some primitives read a listener's presence as a mode: `Steps` is interactive only with a `@select` listener, and `ErrorState` shows its retry button only with `@retry`.
 
-A component that renders a content slot — Dialog's panel, a card's body, an item's content — accepts host markup as its default (or named `content`) slot. `Menu` is the exception that proves the rule: its items are data (`items` prop), and it declares a `panel` slot, not `content` — slot children there are dropped like anywhere else. Vue's nodes are **teleported** into the slot element: Vue keeps owning them, so their state and reactivity survive inside the kit's DOM.
+Press handlers are the one exception. `Button` and `IconButton` take `onClick` (`@click` in a template) as a function prop, because a promise the handler returns keeps the button pending until it settles, and an emitted event cannot return a value.
+
+## Slots
+
+The default slot is the content: Dialog's body, a card's body, an item's content. List widgets take a scoped slot per row, and the built-in glyphs and texts are slots or props with the defaults you see:
+
+| Component | Row slot | Texts and glyphs |
+| --- | --- | --- |
+| Combobox | `option` (`{ option, index, selected, active, disabled }`) | `empty` / `emptyText` ("No results"), `create` / `createText` (`Create “…”`), `checkIcon` ("✓"), `triggerIcon`, `clearIcon` |
+| Select | `option` | `checkIcon`, `clearIcon`, `selectAllText` ("Select all") |
+| Listbox | `option` | `checkIcon` |
+| Autocomplete | `option` (`{ option, index, active }`) | `loading` / `loadingText`, `empty` / `emptyText`, `triggerIcon`, `clearIcon` |
+| Tree | `row` (`{ item, level, expanded, selected, disabled, hasChildren }`) | `indicator` slot or prop ("▸") |
+| Sortable | `item` (`{ item, index }`) | |
+| Toast | `content` (`{ message, index, dismiss }`), `action` | `closeIcon` |
 
 ```vue
-<template>
-  <Dialog :open="open">
-    <p>Delete <strong>this project</strong>?</p>
-  </Dialog>
-</template>
+<Combobox label="Assignee" :options="people" v-model="assignee">
+  <template #option="{ option, selected }">
+    <Avatar :name="option.label" size="sm" /> {{ option.label }} <span v-if="selected">✓</span>
+  </template>
+</Combobox>
 ```
 
 A component can also take description children through the `children` prop (`Child[]`), which suits server-rendered or state-built content:
 
 ```vue
-<Button :children="['Open ', icon('external-link')]" :on-press="opened" />
+<Button :children="['Open ', icon('external-link')]" @click="opened" />
 ```
 
-Two limits are real. First, a component with no content slot renders slot content nowhere — the nodes are dropped rather than placed where the component does not own them. Second, a Vue component cannot be converted into a description: the kit's renderer builds its own DOM, so `<Button>` inside `<Dialog>` above works only because the slot channel carries real nodes, not because the inner component was described. Render framework components through slots; pass text and descriptions through props.
+## Toasts
+
+`createToaster()` is a message store the app calls (`toaster.success("Saved")`, `toaster.promise(save(), { loading, success, error })`) and `ToastRegion` renders. Give the region a default slot to render each message yourself; `ToastTitle`, `ToastDescription`, `ToastAction` and `ToastClose` inside it read the message they sit in.
+
+```vue
+<ToastRegion :toaster="toaster" v-slot="{ item }">
+  <ToastTitle />
+  <ToastDescription />
+  <ToastAction />
+  <ToastClose>Dismiss {{ item.title }}</ToastClose>
+</ToastRegion>
+```
 
 ## Composition parts
 
-Every component that renders named parts also exports a composition surface from the barrel: an `XxxRoot` that creates the instance and provides it, and one component per `data-part` (`ItemDescription`, `MenuItem`, `DialogTitle`, …). The kit still renders its own description DOM — detached for inline components, in the layer root for portalled ones like a dialog's panel — and your element borrows exactly what the part is: the contract attributes and the listeners, projected on mount and restored on unmount. You write the markup; the part lends it the behaviour.
+Every component that renders named parts also exports a composition surface from the barrel: an `XxxRoot` that creates the instance and provides it, and one component per part (`ItemDescription`, `MenuItem`, `DialogTitle`, …). Each part renders your element with the part's attributes and listeners on it: you write the markup, the part lends it the behaviour.
 
 ```vue
 <script setup>
@@ -68,10 +109,8 @@ import { ItemRoot, ItemDescription } from "@bevelo/vue";
 </template>
 ```
 
-The root renders the component's own root element with your slot children inside it — or, for the dialog-family roots declared `portalled`, nothing but your children, because the panel is the component's portal to place. `MenuRoot` is not one of them: it renders a real element. A part used outside its root throws. This surface is `@experimental`; the data-driven wrapper remains the supported way to describe the same component by props.
-
-React is the adapter with a different composition API: its Menu, Popover, Dialog and Tooltip take marker children (`MenuTrigger`, `MenuContent`) that a hand-written root converts into the component's item list. Vue, Solid and Svelte compose through the projection parts above instead.
+The root renders the component's own root element with your slot children inside it. A part used outside its root throws. This surface is `@experimental`; the data-driven component remains the supported way to describe the same component by props.
 
 ## Controlled or uncontrolled
 
-An overlay or input is uncontrolled by default: it keeps its own value and reports changes through its callback. Pass the value prop (`open`, `value`, `checked`) and that prop becomes the truth — the component reports every request but renders only what you pass back, so a handler that ignores the write freezes it.
+An overlay or input is uncontrolled by default: it keeps its own value and reports changes through its events. Bind `v-model` (or pass the value prop: `open`, `value`, `checked`) and that value becomes the truth: the component reports every request but renders only what you pass back, so a handler that ignores the write freezes it.

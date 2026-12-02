@@ -12,7 +12,7 @@ NavigationMenu is a site navigation bar with dropdown panels — disclosure navi
 `items` is the `NavigationMenuItem` tree — each node can be a link or hold children that form a panel. `orientation` is `"horizontal"` or `"vertical"`, `openId`/`onOpenChange` control which panel is open (by item id), `hoverDelay` sets the hover intent (default 120ms), `label` names the nav, and `id` sets the root id.
 
 ```vue
-<NavigationMenu label="Main" :items="nav" :open-id="openId" :on-open-change="opened" />
+<NavigationMenu label="Main" :items="nav" :open-id="openId" @open-change="opened" />
 ```
 
 <Callout>

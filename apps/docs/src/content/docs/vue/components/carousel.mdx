@@ -18,7 +18,7 @@ Carousel is a sliding panel of slides — images, cards, steps. `index`/`default
   :index="index"
   loop
   :autoplay-ms="5000"
-  :on-index-change="moved"
+  @change="moved"
   :children="slides"
 />
 ```

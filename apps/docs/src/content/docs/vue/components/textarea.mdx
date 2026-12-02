@@ -16,8 +16,8 @@ Textarea is a multi-line text field with the input component's contract: an opti
   label="Release notes"
   placeholder="What changed?"
   :rows="4"
-  :on-value-change="changed"
-  :on-enter="entered"
+  @change="changed"
+  @enter="entered"
 />
 ```
 

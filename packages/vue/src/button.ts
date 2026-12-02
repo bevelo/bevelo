@@ -1,7 +1,7 @@
 // The Vue adapter for `Button` on the headless path: the primitive owns the
 // press machine, the attributes and the parts; Vue owns every element.
 //
-// `onClick` (and its older name `onPress`) is a function prop rather than an
+// `onClick` (and its alias `onPress`) is a function prop rather than an
 // event: a promise it returns keeps the button pending until it settles, and an
 // emitted event cannot hand a return value back.
 //

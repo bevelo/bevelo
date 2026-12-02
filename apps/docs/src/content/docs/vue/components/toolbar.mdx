@@ -12,7 +12,7 @@ Toolbar is a row of actions — the APG toolbar pattern. One tab stop with rovin
 `items` is the `ToolbarItem` list — each holds a `value`, `label` and optional icon/disabled state. `orientation` is `"horizontal"` or `"vertical"`, `onClick` (aliased `onAction`) reports the pressed item's value, `disabled` disables the whole bar, and `label` names the toolbar landmark.
 
 ```vue
-<Toolbar label="Editor" :items="tools" :on-click="apply" />
+<Toolbar label="Editor" :items="tools" @click="apply" />
 ```
 
 <Callout>

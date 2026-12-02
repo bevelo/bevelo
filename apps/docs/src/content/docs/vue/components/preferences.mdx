@@ -33,7 +33,7 @@ const current = usePreference(view);
       label="View"
       :value="current"
       :items="choices"
-      :on-value-change="(next) => view.set(next)"
+      @change="(next) => view.set(next)"
     />
   </Preferences>
 </template>

@@ -12,7 +12,7 @@ Rating is one number on a scale, rendered as a row of stars. It is a slider rath
 `max` sets the scale (default 5), `value` sets the rating, `onValueChange` reports it. `allowHalf` accepts half-star values, `readOnly` shows the rating without accepting input, `disabled` takes it out of interaction, `label` names the control and `name` puts it in a form.
 
 ```vue
-<Rating label="How was your order?" :max="5" :allow-half="true" :on-value-change="changed" />
+<Rating label="How was your order?" :max="5" :allow-half="true" @change="changed" />
 ```
 
 <Callout>

@@ -17,7 +17,7 @@ DatePicker is a text field with a calendar popup — type a date or pick one fro
   :min="today"
   :presets="presets"
   clearable
-  :on-value-change="pick"
+  @change="pick"
 />
 ```
 
