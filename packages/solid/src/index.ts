@@ -82,7 +82,7 @@ export { Label } from "./label";
 export type { LabelProps } from "./label";
 export { Listbox } from "./listbox";
 export type { ListboxProps } from "./listbox";
-export { MentionMenu } from "./mention-menu";
+export { MentionMenu, createMentionMenuController } from "./mention-menu";
 export type { MentionMenuProps } from "./mention-menu";
 export { Menu } from "./menu";
 export type { MenuProps } from "./menu";
@@ -186,7 +186,32 @@ export { TreeGrid } from "./tree-grid";
 export type { TreeGridProps } from "./tree-grid";
 export { Tree } from "./tree";
 export type { TreeProps } from "./tree";
-export { TriggerMenu } from "./trigger-menu";
+export {
+  TriggerMenu,
+  TriggerMenuContent,
+  TriggerMenuEmpty,
+  TriggerMenuGroup,
+  TriggerMenuGroupLabel,
+  TriggerMenuHint,
+  TriggerMenuInput,
+  TriggerMenuItem,
+  TriggerMenuItemIcon,
+  TriggerMenuList,
+  TriggerMenuSeparator,
+  TriggerMenuStatus,
+  createTriggerMenuController,
+  textFieldAdapter,
+} from "./trigger-menu";
+export type {
+  TextEditorAdapter,
+  TriggerDefinition,
+  TriggerItemsSource,
+  TriggerMenuApi,
+  TriggerMenuArgument,
+  TriggerMenuDataItem,
+  TriggerMenuListState,
+  TriggerMenuSelectDetails,
+} from "./trigger-menu";
 export type { TriggerMenuProps } from "./trigger-menu";
 export { VirtualList, createVirtualListController } from "./virtual-list";
 export type { VirtualListApi, VirtualListProps } from "./virtual-list";
