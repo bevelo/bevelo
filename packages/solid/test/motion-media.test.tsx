@@ -1,4 +1,4 @@
-// The Solid wrappers for the motion-and-media batch. The primitive's model is
+// The Solid motion and media wrappers. The primitive's model is
 // covered in core; these tests assert the Solid seam: the parts are the host's
 // elements (no adapter container), a state change reaches the DOM, the keyboard
 // and the pointer update it, and the two adapter-owned clocks (motion and

@@ -1,8 +1,8 @@
 // The React adapter for the headless primitive kernel, through its public
 // surface: usePrimitive, usePart and createParts.
 //
-// The first block is the original smoke coverage. The rest pins the patterns the
-// adapter is responsible for and that used to be missing or partial:
+// The first block is smoke coverage. The rest pins the patterns the adapter is
+// responsible for:
 //
 // - the whole 55-name native event table, plus a listener React cannot carry
 //   (attached natively, re-registered when the handler changes, removed on

@@ -1,4 +1,5 @@
 <script module lang="ts">
+  // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type { PrimitiveSortableBoardOptions } from "@bevelo/core/primitives/sortable-board-strict";
   import type { PrimitiveProps } from "./props.js";
@@ -16,7 +17,7 @@
 </script>
 
 <script lang="ts">
-  // Strict multi-container sortable proof on Svelte. The host composes board
+  // Strict multi-container sortable for Svelte. The host composes board
   // markup in `children`; the shared binding owns measurement, input and
   // effects, and the primitive owns board state and part contracts.
   import { onMount } from "svelte";

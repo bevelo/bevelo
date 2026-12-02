@@ -8,13 +8,10 @@
 // through the root's children; those parts are the wrapper's default chrome,
 // not this public surface.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and the
-// primitive is the surface now. It carries no `@generated` marker, which is how
-// the generator knows not to overwrite it (plan W4-41).
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { imageCropperPrimitive } from "@bevelo/core/primitives/image-cropper";
 import type { PrimitiveImageCropperOptions } from "@bevelo/core/primitives/image-cropper";

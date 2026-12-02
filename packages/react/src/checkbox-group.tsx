@@ -19,8 +19,7 @@ import type { PartElementProps, RenderProp } from "./primitive";
 // What stays here is exactly the DOM the kernel cannot have: after an arrow,
 // Home or End the primitive has already moved `activeId`, and this wrapper
 // focuses the control whose `data-value` is the new id. The tab stop itself is
-// written by the primitive on every control, so the engine and the renderer no
-// longer fight over `tabindex`.
+// written by the primitive on every control, so `tabindex` has one writer.
 //
 // Each row is its own component because the parts are addressed by item index:
 // calling `usePart` once per item in the group's body would break the rules of

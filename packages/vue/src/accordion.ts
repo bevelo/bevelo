@@ -1,4 +1,4 @@
-// The Vue adapter for `Accordion` on the headless path: the primitive owns the
+// The Vue adapter for `Accordion`: the primitive owns the
 // open machine and the roving tab stop; Vue owns the elements and the focus
 // movement the primitive cannot perform. The host's keydown chains after the
 // primitive's, so a prevented default means the tab stop already moved, and the

@@ -37,9 +37,8 @@ function control(root: HTMLDivElement, selector: string): HTMLElement {
 describe("Button", () => {
   it("renders the component's button directly, with no adapter container", () => {
     const root = renderView(() => <Button label="Save" />);
-    // The headless wrapper places the element itself; the old adapter's
-    // `[data-bevelo-container]` div is gone, and the button's own content slot is
-    // inside it.
+    // The wrapper places the element itself, with no `[data-bevelo-container]`
+    // div around it, and the button's own content slot is inside it.
     expect(root.firstElementChild?.tagName).toBe("BUTTON");
     expect(root.querySelector("[data-bevelo-container]")).toBeNull();
     expect(control(root, "button").textContent).toBe("Save");

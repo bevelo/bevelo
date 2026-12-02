@@ -6,9 +6,9 @@
 // so this wrapper reads every part and places the ones the shape publishes. A
 // host that switches the shape gets the new elements on the next state render.
 //
-// The field text is a `value` attribute now; the legacy component wrote the DOM
-// in an effect. React writes the attribute only when it changed, which is the
-// same caret behaviour: a keystroke and the state that follows it agree.
+// The field text is a `value` attribute. React writes the attribute only when it
+// changed, so the caret stays put: a keystroke and the state that follows it
+// agree.
 //
 // @stable — follows semver.
 

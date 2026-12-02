@@ -1,17 +1,14 @@
 // A badge: a short status word or count that sits on another surface.
 //
-// One surface now. The generated wrapper used to place the component's element
-// inside a container so it could portal host JSX into the component's content
-// slot; the primitive renders no DOM at all, so the element `usePart("root")`
-// builds *is* the slot: React children and the label go inside it and there is
-// no container to invalid HTML. `InlineBadge` keeps its name and its narrower
-// promise (text and description children), and both spell the same markup.
+// One surface: the primitive renders no DOM, so the element `usePart("root")`
+// builds is the slot, and React children and the label go inside it with no
+// wrapping container. `InlineBadge` makes a narrower promise (text and
+// description children) and renders the same markup.
 //
 // The dot is the primitive's `dot` part, so it appears exactly when `dot` is
 // true and is hidden from the accessibility tree.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement, Fragment } from "react";
 import type { ReactNode, Ref } from "react";
@@ -71,8 +68,8 @@ function BadgeSurface(props: BadgeProps): ReactNode {
         Fragment,
         null,
         dotPart,
-        // The content element is part of the component's long-standing markup
-        // (the reference stylesheet selects it), so it stays even when empty.
+        // The stylesheet selects the content element, so it stays even when
+        // empty.
         createElement("span", { "data-slot": "content" }, content),
         content === undefined && label !== "" ? label : null,
       ),
@@ -97,9 +94,9 @@ Badge.displayName = "Badge";
 /**
  * A badge for placement inside a sentence or a compact row.
  *
- * Kept as a separate name because the two promises differ even though the
- * markup no longer does: this surface takes text and description children, and
- * a host that needs a React element inside the badge writes `Badge` for it.
+ * A separate name because the two promises differ even though the markup is
+ * the same: this surface takes text and description children, and a host that
+ * needs a React element inside the badge writes `Badge` for it.
  */
 export function InlineBadge(props: InlineBadgeProps): ReactNode {
   return BadgeSurface(props);

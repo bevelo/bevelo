@@ -38,7 +38,7 @@ function primitivePressHandler(handler: ButtonPressHandler) {
  * Props for `Button`.
  *
  * `children` is React content when it is nodes and the description channel when
- * it is a `Child[]`; the two have always been one prop on this component.
+ * it is a `Child[]`.
  */
 export type ButtonProps = {
   disabled?: boolean;
@@ -56,7 +56,7 @@ export type ButtonProps = {
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
-  /** The live element. A ref that names the instance no longer fits a host-owned node. */
+  /** The live element. */
   ref?: Ref<HTMLButtonElement> | undefined;
 };
 
@@ -66,8 +66,8 @@ export type ButtonProps = {
  * The wrapper is headless: `buttonPrimitive` owns the machine (idle|pending, the
  * promise that keeps it pending, the error a rejection leaves, the
  * Enter/Space exception for submit/reset) and this file only places elements.
- * `data-slot="content"` is the slot the stylesheet and the reference examples
- * key on; host JSX children land inside it, description children render after
+ * `data-slot="content"` is the slot the stylesheet keys on; host JSX children
+ * land inside it, description children render after
  * it, and `label` is the text when the host passes neither.
  */
 export function Button(props: ButtonProps): ReactElement {
@@ -122,9 +122,8 @@ export function Button(props: ButtonProps): ReactElement {
       null,
       content,
       // Description `children` win over `label`, as the component documents.
-      // Host nodes live in the slot and never stood in for the label: the old
-      // container adapter portalled them into the slot and the component still
-      // rendered `label` beside it.
+      // Host nodes live in the slot and never stand in for the label, which
+      // still renders beside them.
       description !== undefined
         ? descriptionNodes(description)
         : label === ""

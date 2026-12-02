@@ -5,15 +5,10 @@
 // element. A host that wants the kit's whole region uses `Toast` from ./toast;
 // this file is for the host that places the pieces itself.
 //
-// It is hand-written now, not generated: the component's parts are declared by
-// `toastPrimitive`, and the generated surface read `data-part` from the
-// view-based source. The exported names are the ones the generated file shipped,
-// so a host's import does not move. (The generator is global and would overwrite
-// this file until the plan's per-batch emission lands — see the batch result's
-// unresolved list.)
+// Hand-written: the parts come from `toastPrimitive`, and the file carries no
+// `@generated` marker, so scripts/generate-parts.mjs leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import type { JSX } from "solid-js";
 import { toastPrimitive } from "@bevelo/core/primitives/toast";

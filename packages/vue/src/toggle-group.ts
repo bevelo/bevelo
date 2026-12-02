@@ -1,4 +1,4 @@
-// The Vue adapter for `ToggleGroup` on the headless path: the primitive owns
+// The Vue adapter for `ToggleGroup`: the primitive owns
 // the pressed-set machine and the roving tab stop; Vue owns the elements,
 // focus movement, and the RTL arrow swap. Under dir=rtl a horizontal group's
 // arrows swap meaning, so the capture-phase handler moves the tab stop itself

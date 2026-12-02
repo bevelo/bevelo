@@ -1,4 +1,4 @@
-// The Vue adapter for `Sortable` on the headless path: the strict primitive
+// The Vue adapter for `Sortable`: the strict primitive
 // owns the drag machine; the root slot's binding owns measurement, DOM effects,
 // focus and timers; Vue owns the rows. A facade over the strict composition:
 // labelled `items` in, strict parts out.

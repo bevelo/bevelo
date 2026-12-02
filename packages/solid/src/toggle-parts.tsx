@@ -4,12 +4,10 @@
 // `ToggleSurfacePart` read it from context. With no children `ToggleRootPart` renders
 // the label and icon props itself, which is the whole component's content.
 //
-// It replaces the generated file: the generator reads `data-part` from the
-// view-based component and emits the old projection layer, and the headless
-// surface is hand-written until the generator learns about it (plan W4-41).
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";

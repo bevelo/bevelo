@@ -2,7 +2,7 @@
 // per instance via `slot.portal` + `portalContainerOf(host)`, while Core's
 // dialog binding owns the modal layer, focus trap, inert page, and scroll lock.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { dialogPrimitive } from "@bevelo/core/primitives/dialog";
 import type { Child } from "@bevelo/core";

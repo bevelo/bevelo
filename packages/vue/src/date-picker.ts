@@ -1,6 +1,6 @@
-// The Vue adapter for `DatePicker` on the headless path: the primitive owns
+// The Vue adapter for `DatePicker`: the primitive owns
 // the text machine and the calendar month; the position binding anchors the
-// panel; the nested Calendar is the migrated Vue one; Vue owns the focus
+// panel; the panel nests the Vue Calendar; Vue owns the focus
 // hand-back (close returns focus to whichever control opened the panel).
 //
 // @stable — follows semver.

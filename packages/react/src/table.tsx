@@ -28,19 +28,18 @@ import type { PartElementProps, RenderProp } from "./primitive";
 
 // The headless path for the table.
 //
-// The primitive owns the state the table has always owned — which row carries
-// the roving tab stop — plus the keyboard model, the selection arithmetic, the
-// sort cycle and every attribute. Sorting and selection stay the host's: the
+// The primitive owns which row carries the roving tab stop, plus the keyboard
+// model, the selection arithmetic, the sort cycle and every attribute. Sorting and selection stay the host's: the
 // primitive reports `onSortChange`/`onChange` and renders `sortedBy`/`selected`
 // as it received them, so no second copy of the host's state can drift.
 //
-// What stays here is the DOM the kernel cannot have (plan W1-11): after a
+// What stays here is the DOM the kernel cannot have: after a
 // movement key the primitive has already moved the tab stop, and this wrapper
 // focuses the row whose `data-row` is the new cursor. A row press focuses
 // `event.currentTarget` itself once the primitive has decided the press was the
 // row's (a press on a control inside a cell belongs to that control).
 //
-// Markup is the view-based component's own: `table[role=table|grid]` with a
+// Markup: `table[role=table|grid]` with a
 // caption, a thead band, a tbody, one `tr[data-row]` per row, a `th[scope=col]`
 // per column with a sort button inside a sortable one, the selection column's
 // `span[role=checkbox]` controls, and the `role=status` empty cell.
@@ -109,9 +108,8 @@ const EMPTY_IDS: readonly string[] = [];
  *
  * This is the description channel a host builds cells with, and its listeners
  * have to work — an actions column of description buttons is the documented use
- * of `column.cell`. `./describe`'s server renderer deliberately drops `on` (the
- * live instance owns the listeners in the view-based path), so this wrapper wires
- * them itself: natively, on the node a ref hands over, which is the same listener
+ * of `column.cell`. `./describe`'s server renderer deliberately drops `on`, so
+ * this wrapper wires them itself: natively, on the node a ref hands over, which is the same listener
  * the kit's renderer would have called and needs no translation table.
  */
 function cellContent(value: TableCell | undefined): ReactNode {

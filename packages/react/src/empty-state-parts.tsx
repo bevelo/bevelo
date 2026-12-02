@@ -8,14 +8,10 @@
 // omits for the current options (no title, no description, no icon, no action)
 // renders nothing.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and `empty-state`
-// is still in its TARGETS. Plan W4-41 moves emission onto the primitive; until
-// then the generator refuses to overwrite this file because it carries no
-// `@generated` marker.
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { emptyStatePrimitive } from "@bevelo/core";
 import type { PrimitiveEmptyStateOptions } from "@bevelo/core";

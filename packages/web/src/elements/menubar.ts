@@ -2,7 +2,7 @@
 // roving focus. `bevelo-menu-open` and `bevelo-menu-close` report which trigger's menu
 // the host should show; pair each with a <bevelo-menu> anchored to it.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { menubarPrimitive } from "@bevelo/core/primitives/menubar";
 import { defineStrictElement } from "../strict/element";

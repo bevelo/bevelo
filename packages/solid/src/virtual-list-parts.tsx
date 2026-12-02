@@ -9,8 +9,7 @@
 // prop of Rows, not a primitive option; the primitive only decides which rows
 // exist and how they are positioned.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
 import type {

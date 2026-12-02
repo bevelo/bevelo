@@ -1,6 +1,6 @@
-// The legacy `Sortable` on Solid's headless path. The primitive owns the machine,
+// The flat `Sortable` on Solid's headless path. The primitive owns the machine,
 // the sensors, the keyboard step and the ARIA wiring; Solid owns every element.
-// These tests pin the view-based component's markup and the controlled contract,
+// These tests pin the component's markup and the controlled contract,
 // and drive the adapter's element seam (root attach + per-row refs) end to end.
 
 import { createSignal } from "solid-js";

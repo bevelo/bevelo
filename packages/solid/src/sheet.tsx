@@ -2,7 +2,7 @@
 //
 // `sheetPrimitive` owns the open value, the reasons, the panel/title/description
 // attributes, the detents, the live extent, the drag decision and the release;
-// Solid owns every element. Markup is the view-based component's:
+// Solid owns every element. The markup:
 //
 //   div[role=dialog][data-slot=sheet-content]  (portalled into the layer root)
 //     > div[data-dialog-backdrop]              (portalled, modal only)
@@ -13,7 +13,7 @@
 //     + p[data-part=description]
 //     + button[data-part=close]
 //
-// What stays here, because the kernel has no element (plan W1-11):
+// What stays here, because the kernel has no element:
 //
 // - the measurements. `api.measure({container, content})` runs once per open,
 //   with the viewport's extent along the sheet's axis and the panel's own
@@ -28,10 +28,9 @@
 // `children` is JSX when it is nodes (rendered in the content slot, inside the
 // body region, so a kit component lives in the frame that owns the scroll) and
 // the description channel when it is a `Child[]`; descriptions render in the body
-// after the slot, as the view-based component arranged them.
+// after the slot.
 //
-// @experimental — the core foundation behind it is new; the shape may change in
-// any minor release.
+// @stable — follows semver.
 
 import {
   createMemo,

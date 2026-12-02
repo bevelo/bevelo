@@ -173,7 +173,7 @@ describe("Solid Slider", () => {
     expect(root.getAttribute("aria-valuenow")).toBe("20");
   });
 
-  it("composes the reference's surface and keeps the root contract", () => {
+  it("composes the parts surface and keeps the root contract", () => {
     const view = renderView(() => (
       <Slider label="Volume" defaultValue={64}>
         <SliderValue />

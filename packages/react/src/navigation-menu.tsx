@@ -37,25 +37,21 @@ import { useAnnounce, usePresence } from "./compound-registry";
 //
 // Two structural choices are worth naming:
 //
-// - **Panels live inside the viewport.** The view-based component portalled every
-//   panel to the layer root and then moved the open one into the viewport element,
-//   because it owned its DOM and could move nodes safely. React (and Solid) own
-//   these nodes, so moving one out from under its parent would break removal. The
-//   viewport is therefore the one positioned box and every panel renders inside
-//   it: hidden while closed, the open one the only visible child. Every panel
-//   still exists so `aria-controls` always resolves, and content is still only
-//   rendered while open, so a closed panel holds nothing focusable. The visible
-//   difference is that a closed viewport is no longer empty — it contains its
-//   hidden panels.
+// - **Panels live inside the viewport.** React owns these nodes, so moving a
+//   panel out from under its parent into a shared viewport would break removal.
+//   The viewport is therefore the one positioned box and every panel renders
+//   inside it: hidden while closed, the open one the only visible child. Every
+//   panel exists so `aria-controls` always resolves, and content is only rendered
+//   while open, so a closed panel holds nothing focusable. A closed viewport is
+//   therefore not empty — it contains its hidden panels.
 // - **Focus is a request, not a call.** The primitive records which element to
 //   focus (`focusToken`/`focusTarget`); an effect here performs it, so the
 //   keyboard path (`ArrowDown` opens and moves into the panel, Escape closes and
 //   returns to the trigger) works from real nodes without the kernel knowing one.
 //
-// The parts surface (./navigation-menu-parts) still composes the view-based
-// component: a headless part cannot render the trigger inside an item or the
-// panel's content, because the kernel has no default content (plan W1-14). That is
-// recorded as an open item rather than silently dropping the content.
+// The parts surface (./navigation-menu-parts) places only the primitive's
+// elements: the kernel has no default content, so a composed host renders the
+// trigger inside an item and the panel's content itself.
 
 /** The root part's state, as a render function sees it. */
 interface NavigationPartState {

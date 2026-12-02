@@ -6,7 +6,7 @@
 // echoes what it reported; the first value the host sets on its own makes the
 // option controlled from then on.
 //
-// @internal
+// Internal: not exported from any public subpath.
 
 export interface Bound<T> {
   /** The controlled option to pass for the binding's current value. */

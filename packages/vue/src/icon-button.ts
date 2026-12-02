@@ -1,9 +1,8 @@
-// The Vue adapter for `IconButton` on the headless path: shares press
+// The Vue adapter for `IconButton`: shares press
 // semantics with button and wraps the icon glyph in the stylesheet's
 // display:contents shell.
 //
-// @experimental: the primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent, h, Fragment, onBeforeUnmount } from "vue";
 import type { PropType } from "vue";

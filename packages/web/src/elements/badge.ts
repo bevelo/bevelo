@@ -1,7 +1,7 @@
 // <bevelo-badge> — strict custom element: the primitive owns the variant and the
 // dot; light-DOM children replace the label text.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { badgePrimitive } from "@bevelo/core/primitives/badge";
 import { defineStrictElement } from "../strict/element";

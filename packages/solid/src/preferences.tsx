@@ -5,7 +5,7 @@
 // puts every saved value on its attribute as the page loads, before hydration.
 // `usePreference` is the accessor a control reads and writes through.
 //
-// @experimental — the attribute preference is new; the shape may change.
+// @experimental — may change in any minor release.
 
 import {
   preferencesScript,

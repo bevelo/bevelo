@@ -11,7 +11,7 @@
 //   the portalled panel mounts.
 // - `focusToken` says when a gesture would have called `.focus()`.
 //
-// Markup is the view-based component's: `div[data-slot=combobox]` with the
+// The markup: `div[data-slot=combobox]` with the
 // optional value icon and visible label, the input, the optional trigger and clear
 // buttons, and a portalled panel holding the listbox, the groups, the create row,
 // the empty status and the polite status region.

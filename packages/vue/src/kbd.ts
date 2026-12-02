@@ -1,4 +1,4 @@
-// The Vue adapter for `Kbd` on the headless path: the primitive owns the chord
+// The Vue adapter for `Kbd`: the primitive owns the chord
 // shape; Vue owns the elements. Children replace the chord form, as documented.
 //
 // @stable — follows semver.

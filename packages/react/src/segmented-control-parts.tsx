@@ -4,8 +4,7 @@
 // it from context. The tags are the component's own: the group is a div and each
 // segment is a button. A repeated segment names its position with `index`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
 import { createParts } from "./headless";

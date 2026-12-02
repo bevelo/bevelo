@@ -1,4 +1,4 @@
-// The Vue adapter for `Progress` on the headless path: the primitive owns the
+// The Vue adapter for `Progress`: the primitive owns the
 // range, the clamp and the ARIA; Vue owns the elements. The composition is the
 // React one's: label, then track with the bar inside it, then the readout.
 //

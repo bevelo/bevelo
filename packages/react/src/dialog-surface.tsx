@@ -1,4 +1,6 @@
-// The element layer under the compound `Dialog` in ./dialog; not a public entry.
+// The element layer under the compound `Dialog` in ./dialog.
+//
+// Internal: not exported from any public subpath.
 import type { CSSProperties, ReactNode, Ref } from "react";
 import type { Child, DialogInitialFocus } from "@bevelo/core";
 import type {

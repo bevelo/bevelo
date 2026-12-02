@@ -1,7 +1,6 @@
 // The switch on the headless path: the primitive owns state, attributes and
-// listeners; React owns every element. These tests pin the markup the view-based
-// component produced, the controlled contract, and the host channels the old
-// container adapter dropped.
+// listeners; React owns every element. These tests pin the markup, the
+// controlled contract, and the host channels.
 
 import { act } from "react";
 import type { ReactNode } from "react";

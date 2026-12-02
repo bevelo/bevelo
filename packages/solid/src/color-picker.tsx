@@ -5,7 +5,7 @@
 // attributes and listeners — the pad drags included, through `api.pressSquare` /
 // `pressHue` / `pressAlpha`, and the keyboard contract. Solid owns the elements:
 // the portal, the dismissals, the positioning against the trigger and the focus
-// hand-in are here because the kernel is DOM-free (plan W1-11).
+// hand-in are here because the kernel is DOM-free.
 //
 // Two shapes:
 //
@@ -172,7 +172,7 @@ function ColorPickerWhole(props: ColorPickerProps): JSX.Element {
     children: <>{formatColor(state().value, state().format)}</>,
   }));
   const row = usePart(handle, "row", () => ({ children: [triggerNode, valueNode] }));
-  // The marks live inside their tracks, as the reference renders them; the
+  // The marks live inside their tracks; the
   // primitive names them as parts, the adapter nests them.
   const areaThumb = usePart(handle, "area-thumb");
   const area = usePart(handle, "area", () => ({ children: areaThumb }));
@@ -351,8 +351,8 @@ export function ColorPickerAreaThumb(props: ColorPickerPartProps): JSX.Element {
  * The canvas under the surface, for channels no gradient can draw.
  *
  * The kit paints its own area with CSS, so this element is optional and
- * transparent here; it exists because the reference's examples place it and a
- * host that paints a gamut needs the element to paint into.
+ * transparent here; it exists because a host that paints a gamut needs the
+ * element to paint into.
  */
 export function ColorPickerAreaCanvas(props: ColorPickerPartProps): JSX.Element {
   return useColorPickerPart("area-canvas", useColorPickerHandle("ColorPickerAreaCanvas"), props);

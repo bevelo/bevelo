@@ -11,8 +11,8 @@
 // over the part's state, not text frozen at creation.
 //
 // The header's selects set their value through a ref effect: a `<select>`'s value
-// property only sticks once its options exist, and the legacy component patched
-// it after every change for the same reason.
+// property only sticks once its options exist, so it is patched after every
+// change.
 //
 // @stable — follows semver.
 

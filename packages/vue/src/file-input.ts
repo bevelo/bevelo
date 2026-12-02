@@ -1,4 +1,4 @@
-// The Vue adapter for `FileInput` on the headless path: the primitive owns
+// The Vue adapter for `FileInput`: the primitive owns
 // the file machine and the core bindings own the hidden input — its `files`
 // sync, the form reset and the picker's click. The wrapper composes the parts.
 //

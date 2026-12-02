@@ -74,9 +74,9 @@ export type FieldProps = {
 /**
  * The props a composed field takes.
  *
- * Kept as its own name because it is the public one: a composed field takes the
- * whole component's props either way, and `children` already accepts both a
- * description list and React nodes.
+ * Its own name because it is the public one: a composed field takes the whole
+ * component's props either way, and `children` accepts both a description list
+ * and React nodes.
  */
 export type ComposedFieldProps = FieldProps;
 
@@ -254,13 +254,12 @@ function refuseComponents(node: unknown): void {
 }
 
 /**
- * Renders the description children a field still accepts, and passes React
- * content through.
+ * Renders the description children a field accepts, and passes React content
+ * through.
  *
- * Both channels are one prop because both were: a host that already builds
- * Child[] keeps working, and a host writing JSX gets its nodes on screen. The
- * field renders them itself rather than through the view-based renderer, so the
- * description tree is turned into React elements here.
+ * Both channels are one prop: a host that builds Child[] from data and a host
+ * writing JSX both get their nodes on screen. The description tree is turned
+ * into React elements here.
  */
 function renderChildren(children: ReactNode | readonly Child[] | undefined): ReactNode {
   if (children === undefined) {

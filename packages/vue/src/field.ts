@@ -1,4 +1,4 @@
-// The Vue adapter for `Field` on the headless path: the primitive owns the id
+// The Vue adapter for `Field`: the primitive owns the id
 // wiring and the state; Vue owns the caption, hint and error elements. The
 // caption carries the required marker hidden from its accessible name; parts
 // render while composed or while their text is not empty.

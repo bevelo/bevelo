@@ -1,9 +1,9 @@
-// Strict virtual-list proof as a Web Component: the custom element is the
+// Strict virtual list as a Web Component: the custom element is the
 // scroller, the shared binding reports plain measurements, and the DOM-free
 // primitive owns only windowing. The element patches its own light DOM with
 // keyed rows, so scrolling does not recreate rows that stay in the window.
 //
-// @experimental — proof adapter; the shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { createVirtualListBinding } from "@bevelo/core/bindings/virtual-list";
 import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";

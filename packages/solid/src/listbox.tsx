@@ -6,12 +6,12 @@
 // body runs once, so every reader is an accessor and a `<For>` re-renders the
 // rows when the host's options change.
 //
-// Markup is the view-based component's: `div[role=listbox][data-slot=listbox]`,
+// The markup: `div[role=listbox][data-slot=listbox]`,
 // `div[role=option][data-slot=listbox-item]` per host-array position, a
 // `div[role=group][data-slot=listbox-group]` for a run of consecutive rows that
 // share a heading, and the optional icon/indicator spans inside a row.
 //
-// A row press focuses the root: the kernel has no element (plan W1-11), so the
+// A row press focuses the root: the kernel has no element, so the
 // one gesture that moves DOM focus is the adapter's.
 //
 // @stable — follows semver.

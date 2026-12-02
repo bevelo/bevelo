@@ -1,4 +1,4 @@
-// The Vue adapter for `Rating` on the headless path: the primitive owns the
+// The Vue adapter for `Rating`: the primitive owns the
 // value machine and the half-star arithmetic; the adapter feeds it geometry
 // facts through the dom probes; Vue owns the elements. A readOnly star renders
 // as a span, an element that cannot be activated.

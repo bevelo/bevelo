@@ -1,8 +1,8 @@
 // The command palette on Solid's headless path: the primitive owns the open
 // graph, the query and the filtered tree; Solid owns every element. The palette
-// renders inline, exactly where the view-based Solid adapter put it, and the
-// adapter supplies the layer behaviours (outside-press dismissal, the focus
-// trap, focus restore) and the host's shortcut registry.
+// renders inline, where the host wrote it, and the adapter supplies the layer
+// behaviours (outside-press dismissal, the focus trap, focus restore) and the
+// host's shortcut registry.
 
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";

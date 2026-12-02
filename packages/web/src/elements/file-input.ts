@@ -3,7 +3,7 @@
 // primitive validates size, count and type; `bevelo-reject` reports the files it
 // refused. Form-associated: each file is one entry under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { fileInputPrimitive } from "@bevelo/core/primitives/file-input";
 import { formatFileSize } from "@bevelo/core";

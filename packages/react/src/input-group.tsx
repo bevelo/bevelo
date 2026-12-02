@@ -12,8 +12,7 @@
 // direct child of the group), the optional addon spans, and the optional
 // `[data-slot=input-group-button]` mount.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
@@ -54,8 +53,7 @@ export type InputGroupProps = {
  *
  * `buttonLabel` decides whether there is a trailing button at all: the primitive
  * stops publishing the mount when it is empty, and the button primitive inside it
- * follows. `buttonDisabled` ORs with the group's `disabled`, which is what the
- * component did when it hosted the button itself.
+ * follows. `buttonDisabled` ORs with the group's `disabled`.
  */
 export function InputGroup(props: InputGroupProps): ReactElement {
   const {
@@ -125,7 +123,7 @@ export function InputGroup(props: InputGroupProps): ReactElement {
   } as Readonly<Record<string, unknown>>);
 
   // `render` replaces the group wholesale, so it receives the host's control
-  // (or the description children), as the generated wrappers' render path did.
+  // (or the description children).
   const rendered = description !== undefined
     ? descriptionNodes(description)
     : hostChildren !== undefined && hostChildren !== null && hostChildren !== false

@@ -1,4 +1,4 @@
-// The Vue adapter for `Resizable` on the headless path: the primitive owns the
+// The Vue adapter for `Resizable`: the primitive owns the
 // percentage list, pair limits, the separator ARIA range and both gestures;
 // the dom probes measure and capture; Vue places the panels and separators.
 //

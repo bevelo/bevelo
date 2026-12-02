@@ -1,4 +1,5 @@
 <script module lang="ts">
+  // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type { Child } from "@bevelo/core";
   import type { PrimitiveSheetApi, PrimitiveSheetOptions } from "@bevelo/core/primitives/sheet";

@@ -1,7 +1,7 @@
 // <bevelo-tree-grid> — strict custom element: a table whose first column is a
 // tree, with expand toggles and indentation, row selection and an empty row.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { treeGridCellValue, treeGridColumns, treeGridPrimitive } from "@bevelo/core/primitives/tree-grid";
 import type { Child, TreeGridColumn, TreeItem } from "@bevelo/core";

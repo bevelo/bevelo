@@ -10,9 +10,8 @@ import * as core from "@bevelo/core";
 /**
  * A smoke mount for every generated composition surface.
  *
- * The 69 surfaces were generated rather than written, so no hand-written test named them and
- * the coverage gate saw 40 files at zero. What they need is not a bespoke assertion each —
- * that is the components' job — but proof that the three things a surface does hold: the root
+ * A generated surface needs no bespoke assertion — that is the components' job — but proof
+ * that the three things a surface does hold: the root
  * publishes a handle, a part reads it from context, and the part renders the element the
  * component described.
  */

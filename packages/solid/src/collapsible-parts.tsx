@@ -4,12 +4,10 @@
 // `CollapsibleTriggerPart` and `CollapsiblePanelPart` read it from context and borrow the
 // component's own attributes and listeners onto the host's elements.
 //
-// It replaces the generated file: the generator reads `data-part` from the
-// view-based component and emits the old projection layer, and the headless
-// surface is hand-written until the generator learns about it (plan W4-41).
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import type { JSX } from "solid-js";
 import { collapsiblePrimitive } from "@bevelo/core";

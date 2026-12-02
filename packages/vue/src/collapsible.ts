@@ -1,4 +1,4 @@
-// The Vue adapter for `Collapsible` on the headless path: the primitive owns
+// The Vue adapter for `Collapsible`: the primitive owns
 // the open machine and the disclosure wiring; Vue owns the elements. Slot
 // children are the panel content; the description channel is honoured too.
 //

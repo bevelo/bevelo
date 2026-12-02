@@ -1,3 +1,7 @@
+// The context a `<Field>` publishes to the field and input parts inside it.
+//
+// Internal: not exported from any public subpath.
+
 import { createContext } from "react";
 import type { PrimitiveFieldApi, PrimitiveFieldOptions, PrimitiveFieldState } from "@bevelo/core";
 import type { HeadlessHandle } from "./headless";

@@ -1,4 +1,5 @@
 <script module lang="ts">
+  // @stable — follows semver.
   import type { PrimitiveSliderOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 

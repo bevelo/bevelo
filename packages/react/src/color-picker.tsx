@@ -24,9 +24,9 @@ import { useIsomorphicLayoutEffect } from "./primitive";
 // attributes and listeners — including the pad drags, through `api.pressSquare`
 // / `pressHue` / `pressAlpha`, and the keyboard contract. This file owns the
 // elements: the portal, the dismissals, the positioning against the trigger and
-// the focus hand-in are here because the kernel is DOM-free (plan W1-11).
+// the focus hand-in are here because the kernel is DOM-free.
 //
-// Two shapes share the file, and one of them existed before:
+// Two shapes share the file:
 //
 // - Without children the whole component is the convenience form: a trigger
 //   holding the swatch, its formatted value beside it, and a portalled panel
@@ -34,7 +34,7 @@ import { useIsomorphicLayoutEffect } from "./primitive";
 // - With `ColorPicker*` parts among its children (or with `parts`) it is only
 //   the composition root — an instance published to the parts below, rendering
 //   the kit's group box and no trigger or panel at all — so the host decides
-//   every element, exactly as the reference's examples write them.
+//   every element.
 
 /** The root part's state, as the whole component reads it. */
 interface ColorPickerRootState {
@@ -89,7 +89,7 @@ export type ColorPickerProps = {
  * The props a composed picker takes: the whole component's props, plus the parts
  * the host places itself.
  *
- * Composition is the reference's shape, not the convenience form's: the parts
+ * Composition is not the convenience form's shape: the parts
  * `<ColorPickerArea>`, `<ColorPickerSlider>` and `<ColorPickerInput>` are the
  * picker's whole body, so a composed picker has no trigger and no popover at
  * all — it is a group of parts laid out where the host writes them.
@@ -159,7 +159,7 @@ function presetsFromParts(node: ReactNode): string[] {
 /**
  * A colour picker, composed out of the parts the host places.
  *
- * Without children this is the whole component, unchanged: a trigger holding the
+ * Without children this is the whole component: a trigger holding the
  * swatch, its formatted value beside it, and a panel with the square, the hue
  * slider, the hex field and the presets. With children it is only the
  * composition root — an instance published to the parts below, rendering no
@@ -242,7 +242,7 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
   const trigger = usePart(handle as never, "trigger", {
     children: triggerSwatch,
   });
-  // The marks live inside their tracks, as the reference renders them; the
+  // The marks live inside their tracks; the
   // primitive names them as parts, the adapter nests them.
   const areaThumb = usePart(handle as never, "area-thumb");
   const area = usePart(handle as never, "area", { children: areaThumb });
@@ -444,8 +444,8 @@ export function ColorPickerAreaThumb(props: ColorPickerPartProps): ReactNode {
  * The canvas under the surface, for channels no gradient can draw.
  *
  * The kit paints its own area with CSS, so this element is optional and
- * transparent here; it exists because the reference's examples place it and a
- * host that paints a gamut needs the element to paint into.
+ * transparent here; it exists because a host that paints a gamut needs the
+ * element to paint into.
  */
 export function ColorPickerAreaCanvas(props: ColorPickerPartProps): ReactNode {
   return useColorPickerPart("area-canvas", useColorPickerHandle("ColorPickerAreaCanvas"), props);
@@ -467,9 +467,8 @@ export interface ColorPickerSliderProps extends ColorPickerPartProps {
 /**
  * A track for one colour channel: the hue strip or the alpha ramp.
  *
- * They are distinguished at the call site rather than by two names because the
- * reference composes them identically and the channel is the only thing that
- * differs.
+ * They are distinguished at the call site rather than by two names because they
+ * compose identically and the channel is the only thing that differs.
  */
 export function ColorPickerSlider({ channel, ...props }: ColorPickerSliderProps): ReactNode {
   return useColorPickerPart(

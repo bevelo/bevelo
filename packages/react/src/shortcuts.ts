@@ -1,5 +1,7 @@
 // Keyboard shortcuts for a React host: @bevelo/shortcuts owns the listener,
 // scopes and layer awareness, plus React hooks for mounting shortcuts & hints.
+//
+// @stable — follows semver.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import {

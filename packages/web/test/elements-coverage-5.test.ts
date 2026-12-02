@@ -1,4 +1,4 @@
-// Fifth coverage pass: interaction-driven paths in select, menu, toast, tabs —
+// Coverage: interaction-driven paths in select, menu, toast, tabs —
 // open/dismiss cycles, search filtering, groups, keyboard follow, exit timing.
 
 import { flush } from "@bevelo/core";

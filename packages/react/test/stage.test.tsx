@@ -339,7 +339,7 @@ describe("<Stage> hydration", () => {
         root = hydrateRoot(container, tree(0));
       });
     });
-    // The client's first pass takes the server snapshot too, so the two agree and
+    // The first hydration render takes the server snapshot too, so the two agree and
     // React keeps the server's markup instead of replacing it.
     expect(errors).toEqual([]);
     expect(element.style.transform).toBe("translate3d(0px, 0px, 0px)");

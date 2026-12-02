@@ -1,4 +1,4 @@
-// The Vue adapter for `Combobox` on the headless path: the primitive owns the
+// The Vue adapter for `Combobox`: the primitive owns the
 // value machine, filtering and the sections; the anchored-panel binding owns
 // positioning and dismissal; Vue owns the input, the rows and the focus
 // orchestration. Structurally the select's sibling: the input is the anchor.

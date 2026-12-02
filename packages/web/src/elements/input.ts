@@ -3,7 +3,7 @@
 // sync, not an attribute echo — what the user typed wins over the attribute
 // until the host writes a new one.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { inputPrimitive } from "@bevelo/core/primitives/input";
 import { defineStrictElement } from "../strict/element";

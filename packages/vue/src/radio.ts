@@ -1,4 +1,4 @@
-// The Vue adapter for `Radio` on the headless path: the primitive owns the
+// The Vue adapter for `Radio`: the primitive owns the
 // selection machine and the roving tab stop; Vue owns the elements and focus
 // movement. Every slot stays in the child list positionally (null when the
 // shape excludes it) so an appearing icon or description never re-creates the

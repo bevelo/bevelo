@@ -7,11 +7,9 @@
 // The adapter composes two primitives: `contextMenuPrimitive` owns the point and
 // the zero-sized anchor the panel positions against, `menuPrimitive` owns the
 // panel. `api.attach()` is the seam between them — `openAt(x, y)` moves the
-// anchor and opens the panel in one call, which is what the view-based component
-// did by mounting a menu instance into its host element.
+// anchor and opens the panel in one call.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement, Fragment, useCallback, useRef, useState } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";

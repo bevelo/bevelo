@@ -1,4 +1,4 @@
-// The Vue adapter for `Toast` on the headless path: the primitive owns the
+// The Vue adapter for `Toast`: the primitive owns the
 // timer machine and the pause/resume; the entry/exit watchers run on the
 // elements themselves (`beginEnter`/`whenSettled`); Vue owns the region.
 // The exit is settled by the DOM, not by the primitive.

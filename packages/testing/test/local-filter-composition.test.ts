@@ -1,4 +1,4 @@
-// Sixteenth composition proof: a local command palette source with no combobox
+// Composition proof: a local command palette source with no combobox
 // primitive. createLocalFilter owns query and ranking; roving owns keys after
 // the host renders; the host owns rows and activation.
 

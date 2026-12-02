@@ -7,8 +7,7 @@
 // component's own text — the title, the status word, the time — is the host's
 // child here, because a slot carries attributes and not content.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { timelinePrimitive } from "@bevelo/core";
 import { createParts } from "./headless";

@@ -1,6 +1,6 @@
 // <bevelo-meter> — strict custom element: label and track with bar.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { meterPrimitive } from "@bevelo/core/primitives/meter";
 import { defineStrictElement } from "../strict/element";

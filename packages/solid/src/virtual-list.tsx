@@ -11,9 +11,9 @@
 // explicitly.
 //
 // `renderRow` is the host's content channel: core has no children in a slot
-// (W1-14), so the row part is a placeholder and this wrapper fills it.
+// so the row part is a placeholder and this wrapper fills it.
 //
-// The markup is the view-based component's, element for element: rows first as
+// The markup: rows first as
 // the list's own children, then the spacer, then the empty slot.
 //
 // @stable — follows semver.

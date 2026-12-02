@@ -2,11 +2,9 @@
 //
 // The primitive owns the two hooks a stylesheet selects and the decorative dot;
 // this wrapper renders the surface element itself (no container), with the
-// host's children or the label inside the content element the component's markup
-// has always had.
+// host's children or the label inside its content element.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { Show } from "solid-js";
 import type { JSX } from "solid-js";

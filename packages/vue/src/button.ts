@@ -1,4 +1,4 @@
-// The Vue adapter for `Button` on the headless path: the primitive owns the
+// The Vue adapter for `Button`: the primitive owns the
 // press machine, the attributes and the parts; Vue owns every element.
 //
 // `onClick` is a function prop rather than an event: a promise it returns keeps

@@ -1,5 +1,5 @@
-// Behavioral tests closing all 19 Svelte coverage matrix gaps with real mounts,
-// ARIA checks, and pointer/keyboard interactions.
+// Behavior tests for Svelte components, with real mounts, ARIA checks, and
+// pointer/keyboard interactions.
 
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";

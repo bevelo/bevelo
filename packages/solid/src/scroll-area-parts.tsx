@@ -2,12 +2,10 @@
 // instance and provides it; each part borrows the instance's attributes onto the
 // host's element through `createParts`.
 //
-// Only `content` and `corner` are parts here, which is what the view-based
-// component published: the viewport, the bars and the thumbs carry `data-*`
-// hooks rather than `data-part`.
+// Only `content` and `corner` are parts here: the viewport, the bars and the
+// thumbs carry `data-*` hooks rather than `data-part`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { scrollAreaPrimitive } from "@bevelo/core/primitives/scroll-area";
 import { createParts } from "./headless";

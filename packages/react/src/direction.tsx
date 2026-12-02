@@ -6,12 +6,10 @@
 // portal would leave behind — so the provider's whole job is to put the
 // attribute where :dir() and every direction-aware component can read it.
 //
-// The host's subtree goes into the content part. Unlike the other components in
-// this batch, changing `direction` at runtime does not need a remount: the
-// attribute is patched on the same element.
+// The host's subtree goes into the content part. Changing `direction` at
+// runtime does not need a remount: the attribute is patched on the same element.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { directionPrimitive } from "@bevelo/core";
 import type { Direction as DirectionValue } from "@bevelo/core";

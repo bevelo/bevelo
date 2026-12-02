@@ -26,9 +26,8 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
  * - The zoom slider gets a no-op `onChange`: React treats a live `value` prop
  *   without a change handler as a controlled field and warns.
  *
- * Props this wrapper gained when it moved to the primitive: `className`/`style`/
- * `id` and `data-*`/`aria-*` on the root, `ref` (the root element) and `render`.
- * The old container adapter dropped them.
+ * The root also takes `className`/`style`/`id`, `data-*`/`aria-*`, `ref` (the
+ * root element) and `render`.
  */
 export type ImageCropperProps = {
   src?: string;

@@ -426,8 +426,7 @@ describe("generated Solid examples", () => {
   for (const [name, Example] of EXAMPLES) {
     it("compiles and mounts " + name, () => {
       const root = mountExample(Example);
-      // The adapter places the instance element inside a container Solid owns, so
-      // a mounted port always has at least one element below its root.
+      // A mounted example always has at least one element below its root.
       expect(root.querySelector("*")).not.toBeNull();
     });
   }

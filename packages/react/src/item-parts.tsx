@@ -5,11 +5,9 @@
 //
 // The swipe parts exist only while the row has an action list, and the behaviour
 // binds through the wrapper's own ref seam; a composed row is static markup with
-// the same attributes, which is what the view-based composition surface offered
-// as well.
+// the same attributes.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { itemPrimitive } from "@bevelo/core/primitives/item";
 import { createParts } from "./headless";

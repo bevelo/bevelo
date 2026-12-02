@@ -5,8 +5,7 @@
 // `<For>` and asks for each entry's role by position. The text of a crumb is the
 // wrapper's child, because a slot carries attributes and not content.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { For } from "solid-js";
 import type { JSX } from "solid-js";

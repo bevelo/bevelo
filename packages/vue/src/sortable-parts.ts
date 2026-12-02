@@ -7,8 +7,7 @@
 // primitive, so the generator cannot resolve one — the strict facade is the
 // primitive this surface projects.
 //
-// @experimental — the composition surface follows the primitive; it becomes
-// @stable when the primitive does.
+// @experimental — may change in any minor release.
 
 import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
 import { createVuePart, createVuePartsRoot } from "./parts";

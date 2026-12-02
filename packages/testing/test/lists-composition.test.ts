@@ -1,4 +1,4 @@
-// Third composition proof: the channel rail gains typing-to-navigate by adding
+// Composition proof: the channel rail gains typing-to-navigate by adding
 // bindTypeahead next to createRovingFocus. The two behaviors never share state —
 // focus is the integration point — and the result passes both the roving APG
 // contract and the typing contract.

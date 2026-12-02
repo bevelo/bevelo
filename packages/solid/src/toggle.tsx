@@ -8,8 +8,7 @@
 // when given, and `aria-hidden` is set by the primitive whenever something else
 // names the button.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";

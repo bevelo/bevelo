@@ -3,7 +3,7 @@
 // character is typed. The panel portals into the layer root; `bevelo-select`
 // reports the inserted mention and `bevelo-text-change` the field's text.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { mentionMenuPrimitive } from "@bevelo/core/primitives/mention-menu";
 import type { Child } from "@bevelo/core";

@@ -1,4 +1,4 @@
-// The Vue adapter for `DateInput` on the headless path: the primitive owns the
+// The Vue adapter for `DateInput`: the primitive owns the
 // text machine, validity and stepping; the wrapper composes the field with the
 // picker button, whose `▾` glyph is component-owned content placed here.
 //

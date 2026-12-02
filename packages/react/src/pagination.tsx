@@ -24,11 +24,11 @@ import { renderElement, type PartElementProps, type PrimitiveState, type RenderP
 // `nav > ul > li` — and the four step controls and ellipsis rows, because the
 // kernel has no content slot to put a list inside.
 //
-// What stayed the same: the markup (`data-slot="pagination"` nav, the list, one
-// `pagination-item` row per control, the `pagination-link` page button, the
-// `pagination-ellipsis` row with its aria-hidden mark, the four step controls and
-// their `data-part` names), only the page numbers are in the roving group, and
-// Previous/Next stay ordinary tab stops.
+// Markup: the `data-slot="pagination"` nav, the list, one `pagination-item` row
+// per control, the `pagination-link` page button, the `pagination-ellipsis` row
+// with its aria-hidden mark, and the four step controls with their `data-part`
+// names. Only the page numbers are in the roving group; Previous/Next are
+// ordinary tab stops.
 //
 // `ref` is the nav element. A host that needs the imperative surface (`goTo`,
 // `focusPage`, `page`) passes a controller from `createPaginationController()` as

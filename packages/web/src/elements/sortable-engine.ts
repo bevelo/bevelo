@@ -3,7 +3,7 @@
 // handle. The element's `api` exposes `order()`, `cancel()` and the rest of
 // the primitive's controls; `bevelo-sort-change` reports the new order.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
 import { defineStrictElement } from "../strict/element";

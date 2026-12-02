@@ -1,8 +1,7 @@
 // Description children as Solid markup.
 //
 // A few components take their content as the kit's `Child[]` — the description
-// tree the view-based renderer owns ({ tag, attrs, on, children } | string |
-// number | null | false). A headless wrapper owns its DOM, so it has to render
+// tree ({ tag, attrs, on, children } | string | number | null | false). A headless wrapper owns its DOM, so it has to render
 // that tree itself; this module is the small converter it uses.
 //
 // It is deliberately not a second renderer: the tag, the attributes, the native
@@ -12,11 +11,7 @@
 // adapter uses for a part's listeners, so the raw Event arrives and a
 // non-bubbling event still fires.
 //
-// Batch-local: `field` and `toggle` use it for the description channel they keep
-// after their migration. A shared helper in the adapter would be the right home
-// once more than one batch needs it.
-//
-// @experimental — follows the primitives that use it.
+// Internal: not exported from any public subpath.
 
 import { Dynamic } from "solid-js/web";
 import type { JSX } from "solid-js";

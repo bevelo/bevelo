@@ -1,4 +1,4 @@
-// The Vue adapter for `Timeline` on the headless path: the primitive owns the
+// The Vue adapter for `Timeline`: the primitive owns the
 // item semantics; Vue owns the elements. Every part stays in the child list
 // positionally so an appearing description never re-creates the row.
 //

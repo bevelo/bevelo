@@ -1,4 +1,4 @@
-// The Vue adapter for `WaterfallChart` on the headless path: the primitive
+// The Vue adapter for `WaterfallChart`: the primitive
 // owns the expansion/selection machine, the visible run and the axis math;
 // the dom roving owns focus; Vue owns the rows.
 //

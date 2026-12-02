@@ -1,4 +1,4 @@
-// Seventh coverage pass: placement and option matrix variations — deterministic
+// Coverage: placement and option matrix variations — deterministic
 // branches in afterRender positioning, dismiss reasons and focus follow.
 
 import { flush } from "@bevelo/core";

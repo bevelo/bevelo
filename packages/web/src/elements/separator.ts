@@ -1,7 +1,7 @@
 // <bevelo-separator> — strict custom element: the primitive owns the role,
 // orientation and name; the element owns the one node.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { separatorPrimitive } from "@bevelo/core/primitives/separator";
 import { defineStrictElement } from "../strict/element";

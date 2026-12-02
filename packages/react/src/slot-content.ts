@@ -1,13 +1,12 @@
-// The slot-style content helper the migrated wrappers share.
+// The slot-style content helper the wrappers share.
 //
-// `contentOf` decides which channel a slot-style prop is in. The wrappers that
-// took description children before (`action`, `footer`, an item's `icon`) still
-// accept them, and the ones a host writes as JSX are rendered as React nodes.
+// `contentOf` decides which channel a slot-style prop is in. Slot-style props
+// (`action`, `footer`, an item's `icon`) accept description children, and the
+// ones a host writes as JSX are rendered as React nodes.
 // An array of descriptions is not valid React children, so it is rendered through
 // describe's own conversion; anything else is already React content.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal: not exported from any public subpath.
 
 import type { ReactNode } from "react";
 import { isDescriptionChild, isDescriptionList } from "@bevelo/core";

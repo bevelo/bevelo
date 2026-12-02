@@ -1,4 +1,4 @@
-// The Vue adapter for `PasswordInput` on the headless path: the primitive owns
+// The Vue adapter for `PasswordInput`: the primitive owns
 // the reveal machine, the strength meter and the Caps Lock hint; Vue owns the
 // elements and the one DOM detail the kernel cannot — restoring the caret when
 // the input's type flips.

@@ -5,20 +5,16 @@
 // uses `Table` from its wrapper; this file is for the host that places the
 // pieces itself.
 //
-// The exported names and tags are the generated surface's: `TableRootPart`,
-// `TableCaptionPart`, `TableHeadPart` and `TableBodyPart`. The tags come from the primitive's
-// slots now, so the markup a part renders is the markup the composed wrapper
-// renders for the same part. The root routes props by
-// `tablePrimitive.optionNames`.
+// The parts are `TableRootPart`, `TableCaptionPart`, `TableHeadPart` and
+// `TableBodyPart`. The tags come from the primitive's slots, so the markup a part
+// renders is the markup the composed wrapper renders for the same part. The root
+// routes props by `tablePrimitive.optionNames`.
 //
 // The primitive also publishes `row`, `cell`, `column`, the selection controls
-// and the empty-state parts. They are deliberately not exported here: the kit's
-// barrels are shared files this batch cannot edit, so a new export would be
-// reachable from no import path. A host that needs a row places the whole
-// `Table`, whose row markup is already the kit's.
+// and the empty-state parts; they are not exported here. A host that needs a row
+// places the whole `Table`, whose row markup is already the kit's.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import type { ReactNode } from "react";
 import { tablePrimitive } from "@bevelo/core/primitives/table";

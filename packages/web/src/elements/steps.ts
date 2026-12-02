@@ -2,7 +2,7 @@
 // indicator, label and description each. Steps render as buttons that report
 // `bevelo-select` when the host sets the `interactive` attribute.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { stepsPrimitive } from "@bevelo/core/primitives/steps";
 import type { StepItem } from "@bevelo/core";

@@ -3,7 +3,7 @@
 // adapters document — the primitive moves the tab stop, the element focuses
 // the matching trigger.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { accordionPrimitive } from "@bevelo/core/primitives/accordion";
 import type { Child } from "@bevelo/core";

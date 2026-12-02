@@ -2,7 +2,7 @@
 // locale's order, with an optional picker button (`pickable`) that reports
 // `bevelo-open-picker`. Form-associated: the date is submitted as `YYYY-MM-DD`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { dateInputPrimitive } from "@bevelo/core/primitives/date-input";
 import { defineStrictElement } from "../strict/element";

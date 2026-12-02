@@ -2,7 +2,7 @@
 // groups sharing one tab stop with arrow-key movement. `bevelo-click` reports the
 // activated item's value.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { toolbarPrimitive } from "@bevelo/core/primitives/toolbar";
 import type { Child, ToolbarItem } from "@bevelo/core";

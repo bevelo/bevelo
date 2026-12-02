@@ -1,18 +1,15 @@
 // The composition surface for `Resizable` on Solid: `ResizableRootPart` creates the
 // instance and provides it; each part is the primitive's element.
 //
-// `ResizableSurfacePart` is the root under the view-based component's part name: the
-// group was always the root element, so a composed surface and a composed root
-// are the same node. `ResizablePanelPart` and `ResizableHandlePart` are repeated parts
-// and take `index`.
+// `ResizableSurfacePart` is the root under its `surface` part name: the group is
+// the root element, so a composed surface and a composed root are the same node.
+// `ResizablePanelPart` and `ResizableHandlePart` are repeated parts and take
+// `index`.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and the
-// primitive is the surface now. It carries no `@generated` marker, which is how
-// the generator knows not to overwrite it (plan W4-41).
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import { createParts } from "./headless";
@@ -31,5 +28,5 @@ export const ResizablePanelPart = parts.Panel;
 /** The `handle` part; address one with `index`. */
 export const ResizableHandlePart = parts.Handle;
 
-/** The root under the view-based component's part name. */
+/** The root element under its `surface` part name. */
 export const ResizableSurfacePart = parts.Root;

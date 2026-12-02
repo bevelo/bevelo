@@ -5,8 +5,7 @@
 // button remove control, the editor is an input, and the suggestion list is a
 // ul of li rows. Repeated tokens and options name their position with `index`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { tokenInputPrimitive } from "@bevelo/core/primitives/token-input";
 import { createParts } from "./headless";

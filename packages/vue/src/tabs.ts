@@ -1,4 +1,4 @@
-// The Vue adapter for `Tabs` on the headless path: Core owns selection,
+// The Vue adapter for `Tabs`: Core owns selection,
 // roving focus movement, and indicator box measurement; Vue owns the elements.
 //
 // @stable — follows semver.

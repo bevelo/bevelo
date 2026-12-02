@@ -1,10 +1,9 @@
-// The composition surface for `Sortable` on Solid: the strict composition is the
-// surface now, and these are the production names for it. `SortableRootPart` publishes
+// The composition surface for `Sortable` on Solid, built on the strict
+// composition. `SortableRootPart` publishes
 // the strict instance, `SortableInstructionsPart` reads it from context. Rows are
 // composed with the strict item part (see `sortable-strict`).
 //
-// @experimental — the composition surface follows the component; it becomes @stable
-// when the component does.
+// @experimental — may change in any minor release.
 
 import type { JSX } from "solid-js";
 import {

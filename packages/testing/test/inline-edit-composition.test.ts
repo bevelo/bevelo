@@ -1,4 +1,4 @@
-// Ninth composition proof: a spreadsheet-like grid nobody ships. bindGridFocus
+// Composition proof: a spreadsheet-like grid nobody ships. bindGridFocus
 // owns movement outside the editor, createInlineEdit owns the editing session,
 // and the host owns only the cells, values and save decision.
 

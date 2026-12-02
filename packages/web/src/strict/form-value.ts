@@ -2,7 +2,7 @@
 // controlled option when the host sets one, the primitive's own state
 // otherwise, converted to the entries a form carries.
 //
-// @experimental — the web distribution's shape may change in any minor release.
+// Internal: not exported from any public subpath.
 
 import type { PrimitiveInstance } from "@bevelo/core";
 import type { FormAssociation, FormValue } from "./element";

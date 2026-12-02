@@ -2,7 +2,7 @@
 // from the variant and owns dismissal. Light-DOM children are the body; a
 // `slot="leading"` child (or the `leading` property) is the icon.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { alertPrimitive } from "@bevelo/core/primitives/alert";
 import type { Child } from "@bevelo/core";

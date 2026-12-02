@@ -1,29 +1,18 @@
-// A description as React elements, so React can server-render the kit.
+// Descriptions as React elements.
 //
-// Why this exists. A component owns its DOM: it renders a description and patches
-// it. React cannot render a description object, and React's server renderer
-// cannot render a portal or run a layout effect — so on the server (and in the
-// pass React hydrates with) the adapter renders the component's *initial*
-// description as ordinary React elements instead. React then owns that markup for
-// exactly one commit: after hydration the live instance takes over.
-//
-// What that buys, and what it does not:
-//
-// - Server markup is the component's real markup (`<button type="button"
-//   data-state="idle">Save</button>`), not an empty container.
-// - Hydration agrees, because both passes run the same `describe()` on the same
-//   props. Generated ids are the exception: they come from a counter, so a
-//   component that owns ids needs its `id` prop for the two passes to agree.
-// - Host React children are not in the server markup. They reach the component
-//   through a content slot, which is a portal, and a portal cannot be rendered by
-//   React's server renderer. They appear on the client.
+// A description (`{ tag, attrs, on, children }` | string | number) is the kit's
+// framework-free markup: the description children a host passes, the icons
+// `@bevelo/icons` returns. This module renders one as React elements
+// (`descriptionNode`, `descriptionNodes`) and translates a description's
+// attributes into React props (`reactAttributes`), which the headless adapter
+// also uses for the attributes a primitive writes on a part.
 //
 // The mapping is deliberately mechanical: attributes are HTML attributes, so the
 // only translations are the names React spells differently (`class`, `for`,
 // `tabindex`, ...) and `style`, which React takes as an object and a description
 // carries as text.
 //
-// @stable — follows semver.
+// Internal: not exported from any public subpath.
 
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
@@ -168,13 +157,9 @@ function styleObject(style: string): Record<string, string> {
     }
     // A custom property keeps its name exactly. The camelCase rule below is for CSS
     // property names, which React spells in JS camelCase; a custom property is an
-    // identifier, and React writes it through `setProperty`.
-    //
-    // Running one through that rule turned `--color-area-background` into
-    // `ColorAreaBackground`: the leading-dash strip ate one of the two dashes, camelCasing
-    // ate the rest, and the declaration landed on the element as an unknown style key.
-    // Measured on the composed colour picker: the area's gradient never reached the DOM and
-    // the element painted its checkerboard fallback.
+    // identifier, and React writes it through `setProperty`. Through that rule
+    // `--color-area-background` would become `ColorAreaBackground`, an unknown
+    // style key, and the declaration would never reach the DOM.
     if (property.startsWith("--")) {
       out[property] = value;
       continue;
@@ -194,22 +179,19 @@ type ReactAttributes = Record<string, unknown>;
 /**
  * Attributes that make a form field *controlled* in React's eyes.
  *
- * The description carries the value the component was rendered with, and the
- * component's listeners are attached by the DOM renderer, not by React — so a
- * `value` prop here would make React warn about a field with no `onChange` and
- * treat the markup as read-only. In a server render the value is initial state,
- * which is exactly what `defaultValue` means; the live instance owns the DOM after
- * hydration.
+ * The description carries the value the element starts with, and nothing here
+ * hands React an `onChange` — so a `value` prop would make React warn about a
+ * field with no change handler and treat it as read-only. The value is initial
+ * state, which is exactly what `defaultValue` means.
  */
 const INITIAL_VALUE_ATTRIBUTES = new Set(["value", "checked", "selected"]);
 
 /**
  * The React props for a description's attributes.
  *
- * Exported because the primitive layer hands a component's root attributes to a
- * host's own element, and a host element is React's element: it needs the same
- * translation the server renderer does, or the two paths would spell the same
- * component differently.
+ * Exported because the primitive layer hands a part's attributes to a host's own
+ * element, which needs the same translation as a rendered description, or the
+ * two paths would spell the same component differently.
  */
 export function reactAttributes(
   tag: string,
@@ -259,8 +241,8 @@ function childNode(child: Child, index: number): ReactNode {
 }
 
 /**
- * Whether a value is the description list a component used to take: a list of
- * description objects and plain text, never React elements.
+ * Whether a value is a description list: description objects and plain text,
+ * never React elements.
  */
 export { isDescriptionList } from "@bevelo/core";
 
@@ -270,8 +252,7 @@ export { isDescriptionList } from "@bevelo/core";
  * A portalled description is rendered where it is: the server cannot move a node
  * to the layer root, and the client does that once the component mounts. A
  * `<svg>` subtree works because React creates elements in the namespace their tag
- * names, which is the one place this mapping beats the DOM renderer's old
- * `createElement` behaviour.
+ * names.
  */
 export function descriptionNode(description: Child, key?: number | string): ReactNode {
   if (description === null || description === undefined || description === false) {

@@ -235,7 +235,7 @@ export function AvatarImage(props: AvatarPartProps): ReactNode {
 
 /**
  * What is shown while there is no picture: the person's initials by default,
- * or the host's children - the reference's two-line fallback included.
+ * or the host's children, such as a two-line fallback.
  */
 export function AvatarFallback(props: AvatarPartProps): ReactNode {
   const { render, ...rest } = props;

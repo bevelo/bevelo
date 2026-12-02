@@ -1,10 +1,9 @@
-// The runtime's own units: the coercion table, the change queue, the report
+// The runtime's own units: attribute names, the coercion table, the report
 // helpers and the registry guard.
 //
-// These are the decisions every generated element depends on, so they are tested
+// These are the decisions every element depends on, so they are tested
 // against the awkward values rather than against a component: an unparseable
-// number, an attribute that means "false", a list with holes, a write that
-// arrives during a delivery.
+// number, an attribute that means "false", a list with holes.
 
 import { describe, expect, it, vi } from "vite-plus/test";
 import {

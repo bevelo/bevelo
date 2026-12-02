@@ -3,7 +3,7 @@
 // selects above it. `bevelo-select` reports a chosen date and `bevelo-month-change`
 // the visible month.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { calendarPrimitive } from "@bevelo/core/primitives/calendar";
 import type { Child } from "@bevelo/core";

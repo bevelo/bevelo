@@ -5,8 +5,7 @@
 // borrow the primitive's own attributes and listeners onto the host's element,
 // so the row closes the dialog exactly as the component's own row does.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { Show, createContext, useContext } from "solid-js";
 import type { JSX } from "solid-js";
@@ -52,8 +51,8 @@ function rootHandle(name: string): HeadlessHandle<PrimitiveOptions, unknown, unk
  * The composition root: it creates the instance and provides it to the parts.
  *
  * Unlike the React surface, the Solid composition root does not render the
- * panel: the host writes the decision's parts where it wants them (the legacy
- * Solid surface's contract for a portalled root). A host that wants the kit's
+ * panel: the host writes the decision's parts where it wants them, as a
+ * portalled root requires. A host that wants the kit's
  * whole element uses `AlertDialog` from the wrapper.
  */
 export function AlertDialogRootPart(props: AlertDialogRootPartProps): JSX.Element {

@@ -5,7 +5,7 @@
 // live node: the viewport ref feeds the adapter channel the primitive consumes
 // (`attach`), and a ResizeObserver re-measures when the box changes.
 //
-// The markup is the view-based component's, element for element: a
+// The markup: a
 // `role=region` root, the viewport with its inner content wrapper, one bar per
 // axis with the thumb inside it, and the corner when both bars exist.
 //

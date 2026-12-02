@@ -1,4 +1,4 @@
-// The Vue adapter for `Meter` on the headless path: the primitive owns the
+// The Vue adapter for `Meter`: the primitive owns the
 // range and the low/high/optimum semantics; Vue owns the elements. Same
 // composition as Progress minus the readout.
 //

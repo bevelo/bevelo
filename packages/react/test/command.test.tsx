@@ -1,6 +1,6 @@
 // The command palette on the headless path: the primitive owns the open graph,
 // the query and the filtered tree; React owns every element. These tests pin the
-// markup the view-based component produced and the layer behaviours the adapter
+// markup and the layer behaviours the adapter
 // supplies — the portal, outside-press dismissal, the focus trap, focus restore
 // and the host's shortcut registry.
 

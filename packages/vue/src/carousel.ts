@@ -1,4 +1,4 @@
-// The Vue adapter for `Carousel` on the headless path: the primitive owns the
+// The Vue adapter for `Carousel`: the primitive owns the
 // slide machine; the slide travel is an animation the adapter drives toward
 // `index * 100` percent; autoplay is a scheduled tick. Vue owns the slides.
 //

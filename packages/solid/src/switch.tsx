@@ -50,7 +50,7 @@ export type SwitchProps = {
   /**
    * Custom content for the moving mark; it replaces the drawn thumb. Solid nodes
    * render as they are; a `Child[]` (the description list a `@bevelo/icons` icon
-   * returns) is converted the way the view-based component rendered it.
+   * returns) is converted to Solid nodes.
    */
   indicator?: JSX.Element | readonly Child[];
   id?: string;

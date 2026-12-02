@@ -1,6 +1,5 @@
-// Fifth composition proof: a calendar grid with no primitive behind it. The
-// engine (engines/grid) was public but had no DOM wiring at all — bindGridFocus
-// is the slice that turns it into a composable behavior.
+// Composition proof: a calendar grid with no primitive behind it. bindGridFocus
+// wires the grid engine to the DOM as a composable behavior.
 
 import { bindGridFocus, bindTypeahead } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";

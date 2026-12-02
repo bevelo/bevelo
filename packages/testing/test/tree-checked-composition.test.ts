@@ -1,4 +1,4 @@
-// Tenth composition proof: a file-picker tree nobody ships. The host owns the
+// Composition proof: a file-picker tree nobody ships. The host owns the
 // data, expansion and rows; createRovingFocus owns the arrows; bindTreeChecked
 // owns checking. Neither behavior shares state with the other.
 

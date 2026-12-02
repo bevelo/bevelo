@@ -2,10 +2,9 @@
  * @stable
  *
  * The headless path: the primitive owns the `<label>` attributes and the click
- * guard, React owns the element. The markup is the one the view-based wrapper
- * rendered — a `<label>` with `for`, `data-required`, `data-disabled`, the words
- * as its text and the required marker (aria-hidden) next to them — minus the
- * adapter's container `<div>`, which a headless wrapper does not need.
+ * guard, React owns the element: a `<label>` with `for`, `data-required`,
+ * `data-disabled`, the words as its text and the required marker (aria-hidden)
+ * next to them.
  */
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";

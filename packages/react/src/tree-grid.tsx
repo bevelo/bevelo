@@ -28,12 +28,12 @@ import type { PartElementProps, RenderProp } from "./primitive";
 // row press and the twisty are two different gestures in the primitive: a press
 // chooses a row and moves the cursor, the twisty only opens or closes.
 //
-// What stays here is the DOM the kernel cannot have (plan W1-11): after a key the
+// What stays here is the DOM the kernel cannot have: after a key the
 // primitive has moved the cursor, and this wrapper focuses the row whose
 // `data-id` is the new cursor. The twisty stops propagation in the primitive, so
 // the row's own click never runs for it.
 //
-// Markup is the view-based component's own: `table[role=treegrid]`, the caption
+// Markup: `table[role=treegrid]`, the caption
 // and header band, one `tr[role=row]` per visible row with aria-level and
 // aria-expanded, the first column's `td[role=gridcell]` holding the indent span,
 // the twisty `button[data-toggle]` (or its alignment placeholder) and the label,

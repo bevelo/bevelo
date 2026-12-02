@@ -1,4 +1,6 @@
 // The option model an asynchronously loaded list feeds, plus React's `useAsyncOptions` hook.
+//
+// @stable — follows semver.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export {

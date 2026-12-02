@@ -38,13 +38,11 @@ const SLIDE_MS = 300;
  *   calls `api.tick()`. A refused tick at the end (no loop) changes no state, so
  *   nothing reschedules and autoplay stops where the slides stop.
  *
- * `schedule`, `scheduler` and `reducedMotion` stay props: they are injections
- * the legacy component documented, and the adapter is the only layer that knows
- * a clock exists.
+ * `schedule`, `scheduler` and `reducedMotion` are props: they are injections,
+ * and the adapter is the only layer that knows a clock exists.
  *
- * Props this wrapper gained when it moved to the primitive: `className`/`style`/
- * `id` and `data-*`/`aria-*` on the region, `ref` (the region element) and
- * `render`. The old container adapter dropped them.
+ * The region also takes `className`/`style`/`id`, `data-*`/`aria-*`, `ref` (the
+ * region element) and `render`.
  */
 export interface CarouselApi {
   setPage(page: number): void;
@@ -281,7 +279,7 @@ export function Carousel(props: CarouselProps): ReactElement {
   } = props;
 
   // The platform's answer is read on the client only; the server (and the
-  // hydration pass) render the un-reduced answer, so the first client render
+  // hydration render) render the un-reduced answer, so the first client render
   // still matches what the server sent.
   const isClient = useIsClient();
   const reduced = reducedMotion ?? (isClient ? prefersReducedMotion() : false);

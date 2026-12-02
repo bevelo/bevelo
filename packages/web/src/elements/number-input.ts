@@ -2,7 +2,7 @@
 // increment buttons, clamped to min/max and rounded to the step and precision.
 // Form-associated: the number is submitted in its decimal form.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { numberInputPrimitive } from "@bevelo/core/primitives/number-input";
 import { defineStrictElement } from "../strict/element";

@@ -12,12 +12,7 @@
  * after the component's DOM exists, and the cleanup registered inside it detaches
  * when the component is disposed.
  *
- * Creating one with `createController<Api>()` is the same call the UI SDK's
- * `createToggleGroupController()` and friends make, so a host moves between the
- * two without learning a second shape.
- *
- * @experimental — the shape may change in any minor release; it becomes @stable
- * when a component ships on it.
+ * Internal: not exported from any public subpath.
  */
 import { createEffect, onCleanup } from "solid-js";
 

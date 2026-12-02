@@ -1,11 +1,10 @@
 // The shared types and prop utilities of the primitive layer.
 //
-// The runtime this file once carried retired with the legacy component layer:
-// the strict headless runtime in ./headless creates the instance, renders the
-// parts and owns composition. What stays here is what both the strict runtime
-// and its hosts use unchanged: the state snapshot shape, the render-prop types,
-// the element renderer the escape hatch shares, and the mergeProps/mergeRefs
-// utilities a host uses to combine its props with the kit's.
+// The headless runtime in ./headless creates the instance, renders the parts and
+// owns composition. This file holds what that runtime and its hosts share: the
+// state snapshot shape, the render-prop types, the element renderer the escape
+// hatch uses, and the mergeProps/mergeRefs utilities a host uses to combine its
+// props with the kit's.
 //
 // @stable — follows semver.
 

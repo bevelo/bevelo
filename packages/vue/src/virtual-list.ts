@@ -1,4 +1,4 @@
-// The Vue adapter for `VirtualList` on the headless path: the primitive owns
+// The Vue adapter for `VirtualList`: the primitive owns
 // the window machine; the core binding measures the scroller; Vue owns the
 // rows. Rows render through the host's `renderRow` prop (a function of the
 // item index) or fall back to the index itself.

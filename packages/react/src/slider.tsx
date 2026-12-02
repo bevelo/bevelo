@@ -308,9 +308,9 @@ export function SliderTrack(props: SliderPartProps): ReactNode {
 /**
  * The filled part of the track.
  *
- * "Indicator" is the reference's name for it and "fill" is the name the kit's own
- * `data-part` markers use; both resolve to the same element, so a host that comes
- * from either side keeps its import.
+ * "Indicator" is the common name for it and "fill" is the name the kit's own
+ * `data-part` markers use; both resolve to the same element, so a host can use
+ * either.
  */
 export function SliderIndicator(props: SliderPartProps): ReactNode {
   const { render, ...element } = props;

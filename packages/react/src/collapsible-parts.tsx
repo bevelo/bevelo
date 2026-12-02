@@ -6,12 +6,10 @@
 // places the parts itself owns the tags and the content; the primitive still owns
 // the open model and the id pair.
 //
-// It replaces the generated file: the generator reads `data-part` from the
-// view-based component and emits the old projection layer, and the headless
-// surface is hand-written until the generator learns about it (plan W4-41).
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { createElement, type ReactNode } from "react";
 import { collapsiblePrimitive } from "@bevelo/core";

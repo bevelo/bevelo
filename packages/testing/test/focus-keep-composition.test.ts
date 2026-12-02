@@ -1,4 +1,4 @@
-// Fifteenth composition proof: focus preservation primitives with no component.
+// Composition proof: focus preservation primitives with no component.
 // keepFocus covers framework replacement timing; bindPressKeepsFocus covers
 // pointer focus theft in a combobox-style region.
 

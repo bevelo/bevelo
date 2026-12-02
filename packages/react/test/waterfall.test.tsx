@@ -1,7 +1,6 @@
 // The waterfall on the headless path: the primitive owns the placement maths and
-// the scroll report, React owns the elements. These tests pin the markup the
-// view-based component produced, the positional children mapping and the
-// visible-set callback.
+// the scroll report, React owns the elements. These tests pin the markup, the
+// positional children mapping and the visible-set callback.
 
 import { act } from "react";
 import type { ReactNode } from "react";

@@ -1,4 +1,4 @@
-// Fourth coverage pass: strict element machinery (hydration focus restore,
+// Coverage: strict element machinery (hydration focus restore,
 // property accessors, disconnected api, portals) and the small composition
 // branches (labelled/unlabelled, asButton, required, defaults).
 

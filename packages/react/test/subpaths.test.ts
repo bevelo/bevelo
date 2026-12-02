@@ -1,7 +1,7 @@
-// The reference kit's helper subpaths, one test per subpath: each one resolves,
-// and what it exports is the kit that already exists rather than a second copy.
+// The helper subpaths, one test per subpath: each one resolves, and what it
+// exports is the kit that already exists rather than a second copy.
 //
-// Two rules make this a parity test and not a smoke test. The subpaths are
+// Two rules make this more than a smoke test. The subpaths are
 // imported by package name ("@bevelo/react/color"), so a missing or mis-pointed
 // entry in package.json fails here rather than in a host; and every name a
 // subpath exports is also asserted against the root barrel, which is the runtime
@@ -24,7 +24,7 @@ import * as preferences from "@bevelo/react/preferences";
 import * as shortcuts from "@bevelo/react/shortcuts";
 import * as textMatch from "@bevelo/react/text-match";
 
-/** Every subpath this package publishes for parity, with the module it maps to. */
+/** Every helper subpath this package publishes, with the module it maps to. */
 const SUBPATHS = {
   "./agent": agent,
   "./async-options": asyncOptions,
@@ -45,12 +45,10 @@ const SUBPATHS = {
 const day = { year: 2024, month: 3, day: 9 } as const;
 
 describe("subpath resolution", () => {
-  it("resolves every subpath and keeps the one the kit has no module for absent", () => {
+  it("resolves every subpath", () => {
     // The imports above are the resolution test: each one goes through
     // package.json's export map by package name, so a missing or mis-pointed
-    // entry fails at import time. The one reference subpath this package does not
-    // publish is ./history - nothing in the kit records history - and REACT-PARITY.md
-    // says so where a host will read it.
+    // entry fails at import time.
     for (const subpath of Object.keys(SUBPATHS)) {
       expect(subpath.startsWith("./")).toBe(true);
     }

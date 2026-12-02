@@ -18,16 +18,9 @@
 // ## Where the bubble lives
 //
 // Unlike React's wrapper, this one does not portal the bubble into core's layer
-// root. That is not an oversight: the view-based Solid adapter moved every
-// component's element into the container Solid owned (`onMount(() =>
-// host.replaceChildren(instance.element))`), so a Solid tooltip has always
-// rendered where the host wrote it — and packages/solid/test/examples.test.tsx
-// asserts exactly that ("a mounted port always has at least one element below
-// its root"). Portalling would be a behaviour change for Solid hosts, so the
-// element stays in place and keeps the fixed positioning the view-based
-// component gave it. A Solid host that needs the layer root can pass the
-// element's own container and style it; the plan's kernel portal flag (W2-20)
-// is where this becomes a primitive-level decision.
+// root: a Solid tooltip renders where the host wrote it, with fixed positioning,
+// and the kernel has no portal flag to decide otherwise. A Solid host that needs
+// the layer root can pass the element's own container and style it.
 //
 // @stable — follows semver.
 
@@ -48,8 +41,7 @@ import { descriptionChannel } from "./description-content";
 
 /**
  * The root part's state, as a render function sees it. Not exported: the
- * subpath's public surface is `Tooltip` and `TooltipProps`, as it was before the
- * migration.
+ * subpath's public surface is `Tooltip` and `TooltipProps`.
  */
 interface TooltipPartState {
   readonly open: boolean;
@@ -128,7 +120,7 @@ export function Tooltip(props: TooltipProps): JSX.Element {
   const children = createMemo(() => props.children);
 
   // The description channel renders after the content slot; the label is its
-  // fallback, exactly as the view-based component's view composed the bubble.
+  // fallback.
   const description = (): readonly Child[] | undefined => descriptionChannel(children());
   const body = (): JSX.Element => {
     const list = description();

@@ -2,8 +2,8 @@
 // props (`items` with labels, `onReorder`, the render escape hatch) map onto
 // `SortableStrictRoot` plus one `SortableStrictItem` per row. The strict primitive
 // owns the machine, the sensors, the measured keyboard step and the ARIA wiring;
-// the adapter binding owns every DOM effect; Solid owns every element. The markup
-// is unchanged:
+// the adapter binding owns every DOM effect; Solid owns every element. The
+// markup:
 //
 //   div[role=list][aria-describedby] > div[data-part=instructions] + div[role=listitem][data-id]...
 //
@@ -12,9 +12,8 @@
 // what to render next. A host that ignores it gets its rows back when the patience
 // budget expires.
 //
-// `scheduler` is accepted for source compatibility and no longer read: the gap
-// motion is a declarative CSS transition now, so there is no frame loop left to
-// drive.
+// `scheduler` is accepted and ignored: the gap motion is a declarative CSS
+// transition, so there is no frame loop to drive.
 //
 // @stable — follows semver.
 

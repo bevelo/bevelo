@@ -36,10 +36,8 @@ export interface CollapsibleApi {
 //
 // What this wrapper keeps: the host's channels (`className`, `style`, `data-*`,
 // `aria-*`, `ref` onto the root), the render escape hatch, and the description
-// channel for the panel content. `children` stays what it always was on this
-// component — a `Child[]` of strings and descriptions — and React nodes are
-// accepted too, which the view-based adapter could not do on a container
-// wrapper.
+// channel for the panel content. `children` takes a `Child[]` of strings and
+// descriptions, and React nodes too.
 //
 // The panel is unmounted while closed, so a closed disclosure has no hidden
 // content in the DOM; the primitive's `panel` part simply does not exist and the

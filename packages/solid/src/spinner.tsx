@@ -5,8 +5,7 @@
 // both spans; the primitive owns the attributes and the rule that decides when
 // the ring speaks.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";

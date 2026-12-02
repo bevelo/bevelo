@@ -60,8 +60,8 @@ export interface ButtonGroupProps extends DataAttributes {
   /** The group element, for measuring or anchoring a popover to the group. */
   ref?: Ref<HTMLDivElement> | undefined;
   /**
-   * Replaces the container element, exactly as the generated wrappers' `render`
-   * does: it receives `role`, `aria-label`, `aria-orientation`, the
+   * Replaces the container element, as every component's `render` does: it
+   * receives `role`, `aria-label`, `aria-orientation`, the
    * `data-attached` flag, the host's `data-*` and `className`, the `ref` and the
    * children, and decides the tag. The state is the primitive layer's snapshot;
    * a group has no machine, so `state.state` is undefined and the group's own

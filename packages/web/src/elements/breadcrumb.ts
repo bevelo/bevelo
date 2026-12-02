@@ -2,7 +2,7 @@
 // past `max-items` into an ellipsis and marks the last entry as the current
 // page. `bevelo-navigate` reports a link activation as `[item, event]`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { breadcrumbPrimitive } from "@bevelo/core/primitives/breadcrumb";
 import type { BreadcrumbEntry } from "@bevelo/core";

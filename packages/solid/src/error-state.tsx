@@ -11,8 +11,7 @@
 // renders the retry only when `onRetry` is given, and reads the current handler
 // on each press.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { Show } from "solid-js";
 import type { JSX } from "solid-js";

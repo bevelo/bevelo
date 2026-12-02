@@ -6,8 +6,7 @@
 // portal would leave behind — so the provider's whole job is to put the
 // attribute where :dir() and every direction-aware component can read it.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import type { JSX } from "solid-js";
 import { directionPrimitive } from "@bevelo/core";

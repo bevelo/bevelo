@@ -2,8 +2,7 @@
 //
 // `autocompletePrimitive` owns the value/text split, the controlled props, the
 // filter, the open state, the highlight and every part's attributes; React owns
-// every element. The markup is the view-based component's, so a stylesheet built
-// against `data-slot="autocomplete"` keeps working:
+// every element. The markup a stylesheet keys on:
 //
 //   div[data-part=root] > label? + input[role=combobox] + button[data-part=trigger]?
 //                        + button[data-part=clear]? + div[data-part=popup]
@@ -12,7 +11,7 @@
 // `hidden` while closed; while open it holds exactly one of the loading status,
 // the empty status or the listbox.
 //
-// What stays here, because the kernel has no element (plan W1-11):
+// What stays here, because the kernel has no element:
 //
 // - the field's focus. The primitive bumps `state.focusRequest` when a gesture
 //   (clear, the trigger) would have focused the field; this wrapper performs it.
@@ -97,9 +96,8 @@ export type AutocompleteProps = {
   /** Renders the trigger button that opens and closes the suggestions. */
   trigger?: boolean | undefined;
   /**
-   * Icons for suggestions, keyed by the suggestion's text. A `Child` is the
-   * description shape the view-based component took; a React node also renders,
-   * which is what a host porting JSX expects.
+   * Icons for suggestions, keyed by the suggestion's text. A `Child`
+   * description or a React node.
    */
   optionIcons?: Readonly<Record<string, Child>> | undefined;
   /** Disables typing, opening and selection. */

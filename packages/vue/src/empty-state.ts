@@ -1,8 +1,7 @@
-// The Vue adapter for `EmptyState` on the headless path: renders the empty
+// The Vue adapter for `EmptyState`: renders the empty
 // state's icon, title, host content, description, and action regions.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent } from "vue";
 import type { VNodeChild } from "vue";

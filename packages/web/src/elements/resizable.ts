@@ -2,7 +2,7 @@
 // keyboard-operable handles. Each light-DOM child element fills the panel at
 // its position in `panels`; `bevelo-resize` reports the new sizes.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import type { Child, ResizablePanel } from "@bevelo/core";

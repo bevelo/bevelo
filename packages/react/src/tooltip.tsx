@@ -255,8 +255,8 @@ function triggerState(open: boolean): PrimitiveState {
  * With `render` the element is the host's render function's instead of a cloned
  * child, and the same ref and the same native listeners still land on it - the
  * two paths differ only in who writes the tag. The render function also receives
- * the attributes as props (translated by reactAttributes, like the generated
- * wrappers' render path): aria-describedby while the bubble is open, so the
+ * the attributes as props (translated by reactAttributes, like every wrapper's
+ * render path): aria-describedby while the bubble is open, so the
  * description is current in the same pass that React renders.
  */
 const EMPTY_TOOLTIP_STATE = { open: false, payload: undefined, anchor: null } as const;

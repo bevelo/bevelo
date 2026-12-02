@@ -18,8 +18,7 @@
 // host's node, or the alt text when the host gave none: a picture that failed
 // still needs its alternative.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { imagePrimitive } from "@bevelo/core";
 import type { ImageStatus } from "@bevelo/core";

@@ -7,8 +7,7 @@
 // The part reads the primitive's slot directly, so it has the component's
 // attributes before any DOM exists.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { Show, createContext, useContext } from "solid-js";
 import type { JSX } from "solid-js";

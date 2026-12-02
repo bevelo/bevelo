@@ -8,19 +8,14 @@
 // for the current options (`close` without `dismissible`, `title` without a
 // title) renders nothing, exactly as the wrapper omits it.
 //
-// What this surface does not reproduce is content the view-based component used
-// to render for a part — the close button's ×. The kernel has no content slot
-//, so a composed `AlertClosePart` renders the host's children only;
-// the wrapper keeps the ×.
+// What this surface does not reproduce is content the wrapper renders for a
+// part — the close button's ×. The kernel has no content slot, so a composed
+// `AlertClosePart` renders the host's children only.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and `alert` is
-// still in its TARGETS. Plan W4-41 moves emission onto the primitive; until
-// then the generator refuses to overwrite this file because it carries no
-// `@generated` marker.
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone even though `alert` is in its TARGETS.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { alertPrimitive } from "@bevelo/core";
 import type { PrimitiveAlertOptions } from "@bevelo/core";

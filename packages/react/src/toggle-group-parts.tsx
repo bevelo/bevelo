@@ -4,8 +4,7 @@
 // from context. The group is a div, each toggle is a button, and an item's icon
 // is a span. A repeated toggle names its position with `index`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { toggleGroupPrimitive } from "@bevelo/core/primitives/toggle-group";
 import { createParts } from "./headless";

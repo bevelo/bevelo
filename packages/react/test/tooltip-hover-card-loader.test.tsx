@@ -11,7 +11,7 @@
 // - the content channels (`children` as JSX into the slot, `Child[]` after it),
 // - the loader's live region and minimum visible time.
 //
-// The tooltip's compound surface (./tooltip) has its own suite
+// The tooltip's compound surface (src/tooltip) has its own suite
 // (compound-overlays.test.tsx), which imports the package barrel and is run
 // separately from this file.
 //

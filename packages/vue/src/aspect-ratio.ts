@@ -1,8 +1,7 @@
-// The Vue adapter for `AspectRatio` on the headless path: the primitive owns the
+// The Vue adapter for `AspectRatio`: the primitive owns the
 // frame's attributes and `aspect-ratio` declaration; Vue owns the elements.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent } from "vue";
 import { aspectRatioPrimitive } from "@bevelo/core";

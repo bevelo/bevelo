@@ -6,7 +6,7 @@
  * attribute; React owns the elements and the one DOM fact the kernel cannot hold —
  * the input node `api.focus()` reaches.
  *
- * The markup is unchanged: `div[data-slot="date-input"][data-part="input"]`
+ * The markup: `div[data-slot="date-input"][data-part="input"]`
  * containing the `input[type="text"]` and the disclosure button
  * (`button[data-picker-toggle]` with a decorative `▾`). The `▾` is placed here
  * because a slot carries attributes and not content.
@@ -668,7 +668,7 @@ function LegacyDateInput(props: DateInputProps): ReactElement {
   useControllerAttach(controller, controllerApi);
 
   // The `▾` is component-owned content, so it is placed here: the kernel has no
-  // content slot (plan W1-14).
+  // content slot.
   const icon = usePart(handle as never, "picker-icon", { children: "\u25be" });
   const picker = usePart(handle as never, "picker", { children: icon });
   const field = usePart<DateInputPartState>(handle as never, "input", {

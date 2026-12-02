@@ -1,7 +1,7 @@
 // The React portal target shared by overlay parts. The adapter owns the DOM node;
 // primitives only describe whether a part is portalled.
 //
-// @experimental: the shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { createContext, useContext } from "react";
 import type { Context, ReactNode } from "react";

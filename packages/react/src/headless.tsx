@@ -2,21 +2,19 @@
 //
 // Nothing here creates the kit's DOM. The host renders every part; this module
 // turns a primitive's part() result into React props, merges the host's props
-// and offers the UI SDK composition surface: usePrimitive, usePart and
-// createParts.
+// and offers the composition surface: usePrimitive, usePart and createParts.
 //
 // What a host gets from one part, and how:
 //
 // - **The primitive's attributes, translated for React.** Attributes go through
-//   describe.tsx's reactAttributes, the same mapping the server renderer and
-//   the render-prop layer use: class -> className, style text -> object, the
-//   boolean attributes as booleans, SVG names in camelCase, and a live `value`
-//   on an input/textarea/select. A second translation table lived here and had
-//   drifted; there is one now.
+//   describe.tsx's reactAttributes, the same mapping the description renderer
+//   and the render-prop layer use: class -> className, style text -> object,
+//   the boolean attributes as booleans, SVG names in camelCase, and a live
+//   `value` on an input/textarea/select.
 //
 // - **The primitive's listeners as React event props.** The whole 55-name set
-//   is mapped (dblclick -> onDoubleClick, focusin -> onFocus, ...), not the 13
-//   a partial map covered. A listener React has no prop for — a component
+//   is mapped (dblclick -> onDoubleClick, focusin -> onFocus, ...). A listener
+//   React has no prop for — a component
 //   binding a custom event, `beforetoggle`, a vendor event — is attached with
 //   addEventListener on the part's ref and removed when the part unmounts or
 //   the handler identity changes.
@@ -33,10 +31,10 @@
 // - **Portals.** A part marked `portal` is rendered with createPortal into
 //   core's layerRoot(), so an overlay part is not clipped by the host's box.
 //   The flag lives in this adapter's part options (and in a createParts tag
-//   definition) until the kernel owns a portal flag (plan W2-20); a part that
-//   already carries `portal: true` is honoured too. A server render has no DOM
-//   and no portal: the part is rendered where it sits, so hydration's first
-//   pass matches and the move happens once the client render runs.
+//   definition), because the kernel has no portal flag; a part that carries
+//   `portal: true` is honoured too. A server render has no DOM and no portal:
+//   the part is rendered where it sits, so the first hydration render matches
+//   and the move happens once the client render runs.
 //
 // - **Controlled options.** Options are routed by factory.optionNames, and a
 //   prop that was supplied once and then removed is resent as `undefined`
@@ -55,19 +53,18 @@
 //   primitive that declares an `idSeed` option, so generated ids agree across
 //   a server render and hydration.
 //
-// What this adapter does not do, because core does not expose it yet:
+// What this adapter does not do:
 //
 // - A component-owned content/fallback slot (core's SlotDefinition has no
-//   children, plan W1-14). Here the host places children on the part it
-//   renders; the primitive's default markup is not rendered for it.
-// - Automatic data-part/data-slot markers (plan W1-14). A primitive that wants
-//   the old stylesheet contract writes them in its attrs, as primitives/switch
-//   does for the thumb.
+//   children). The host places children on the part it renders; the
+//   primitive's default markup is not rendered for it.
+// - Automatic data-part/data-slot markers. A primitive that wants them writes
+//   them in its attrs, as primitives/switch does for the thumb.
 // - Disposing a discarded server render. A server render has no effects, so
 //   the instance made for it is released when the render is collected; a
 //   client render obeys the lifetime rules above.
 //
-// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
+// @stable — follows semver.
 import {
   createContext,
   createElement,
@@ -108,7 +105,7 @@ export interface HeadlessHandle<
   /**
    * A stable, document-unique seed for ids the primitive generates. It is
    * React's useId cut down to id-safe characters, so it is the same string on
-   * a server render and on the hydration pass.
+   * a server render and on the first hydration render.
    */
   readonly idSeed: string;
   /** Whether this render may own DOM (false on the server and while hydrating). */
@@ -243,12 +240,7 @@ export function usePrimitive<
 /**
  * The React event prop for a native event type.
  *
- * This is the same 55-name table as the render-prop layer's REACT_EVENTS
- * (primitive.tsx:310-369): a part's listener has to land on the same React
- * prop whichever adapter path the host chose. The table is copied rather than
- * imported because primitive.tsx does not export it and is owned outside this
- * module, so headless-primitive.test.tsx pins every entry and a foundation
- * change should move both onto one shared export.
+ * headless-primitive.test.tsx pins every entry.
  *
  * React's onFocus/onBlur are native focusin/focusout (they bubble), so focusin
  * maps to onFocus rather than onFocusIn, which React does not accept. A type
@@ -326,17 +318,15 @@ const noop = (): void => {};
 /**
  * The props for one part, as React props.
  *
- * Attributes go through reactAttributes, the same translation the server
- * renderer uses, so a host element is spelled like the component's markup.
+ * Attributes go through reactAttributes, the same translation a rendered
+ * description uses, so a host element is spelled like the component's markup.
  * Listeners React can carry become event props; the rest are collected into
  * nativeOut so the part's ref can attach them natively.
  *
- * A live `value` is the one place the server-render translation is wrong: it
- * turns `value` into `defaultValue` so a throwaway described pass does not warn
- * about a controlled field, and defaultValue is written once, on mount. A
- * composed part is a real React element the primitive keeps re-rendering, so
- * the value has to stay live (measured on the old layer's colour picker: the
- * hex field kept showing pre-drag text).
+ * A live `value` is the one place that translation is wrong for a part: it
+ * turns `value` into `defaultValue`, which React writes once, on mount. A part
+ * is a real React element the primitive keeps re-rendering, so the value has to
+ * stay live, or a field would keep showing stale text.
  */
 function reactPartProps(
   part: PrimitivePart,
@@ -379,8 +369,7 @@ function reactPartProps(
 
 /** Whether this part is rendered outside the host's tree. */
 function isPortalPart(part: PrimitivePart): boolean {
-  // The kernel has no portal flag yet (plan W2-20); read it when it arrives
-  // without requiring a change here.
+  // The kernel declares no portal flag; a part that carries one is honoured.
   return (part as PrimitivePart & { readonly portal?: boolean }).portal === true;
 }
 
@@ -573,8 +562,8 @@ export function usePart<State = Record<string, unknown>>(
     part.state as State,
   );
   const portal = resolved.portal ?? isPortalPart(part);
-  // A server render cannot move a node to the layer root, and hydration's
-  // first pass must match what the server sent, so the portal is a client
+  // A server render cannot move a node to the layer root, and the first
+  // hydration render must match what the server sent, so the portal is a client
   // render's business. `isClient` is React's answer, not `typeof document`.
   if (!(portal && isClient)) {
     return content;
@@ -669,7 +658,7 @@ function definitionPortal(definition: HeadlessPartDefinition | undefined): boole
 }
 
 /**
- * UI SDK-shaped composition: Root creates the instance, every other part reads
+ * Parts composition: Root creates the instance, every other part reads
  * it from context. Every element is React's, with the primitive's attributes
  * and listeners on it.
  *

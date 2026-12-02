@@ -9,7 +9,7 @@
   // context flows through the render tree, so a part inside the snippet still
   // resolves the instance this root provides.
   //
-  // @experimental — the composition surface follows the primitive.
+  // @experimental — may change in any minor release.
   import { setContext } from "svelte";
   import type { Snippet } from "svelte";
   import type { PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";

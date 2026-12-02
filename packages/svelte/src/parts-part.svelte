@@ -3,7 +3,7 @@
   // primitive chose for the part (or `as` when the host names one), and its
   // attributes and listeners are the part's own, spread through `partProps`.
   //
-  // @experimental — the composition surface follows the primitive.
+  // @experimental — may change in any minor release.
   import { getContext } from "svelte";
   import type { Snippet } from "svelte";
   import type { PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";

@@ -3,9 +3,9 @@
 // The sheet suite (./sheet.test.tsx) already drives the dialog family's layer,
 // detents and scroll hand-off through `Sheet`/`SheetDrawer`. What it does not
 // cover is the drawer's own policy — the side, the inline size, the swipe
-// toward its own edge — or the migrated `*-parts` files, so those are here. The
-// markup assertions are the view-based component's contract: they would fail if
-// the headless adapter dropped a slot, an aria id or a control.
+// toward its own edge — or the `*-parts` files, so those are here. The markup
+// assertions are the component's contract: they would fail if the headless
+// adapter dropped a slot, an aria id or a control.
 
 import { act, createRef } from "react";
 import type { ReactNode } from "react";

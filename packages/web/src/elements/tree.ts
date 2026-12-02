@@ -2,7 +2,7 @@
 // expand/collapse, roving focus and typeahead, rendered as the flat list of
 // visible rows the primitive computes.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { treePrimitive } from "@bevelo/core/primitives/tree";
 import { defineStrictElement } from "../strict/element";

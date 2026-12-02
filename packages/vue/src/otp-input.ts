@@ -1,4 +1,4 @@
-// The Vue adapter for `OtpInput` on the headless path: the primitive owns the
+// The Vue adapter for `OtpInput`: the primitive owns the
 // per-cell value machine; the wrapper composes the cells into groups with
 // separators, carries out focus requests once the cells exist, and re-asserts
 // a refused character back to the state's cell text (the primitive refuses

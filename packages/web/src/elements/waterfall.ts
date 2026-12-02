@@ -2,7 +2,7 @@
 // into the shortest column. Each light-DOM child element is the content of the
 // item at its position in `items`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { waterfallPrimitive } from "@bevelo/core/primitives/waterfall";
 import type { Child } from "@bevelo/core";

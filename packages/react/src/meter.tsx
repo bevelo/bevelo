@@ -4,8 +4,8 @@
  * The headless path: the primitive computes the value's share and the HTML
  * meter state through core's gauge foundation; React owns the elements. One
  * `<div role="meter">` with an optional visible label, a track and a bar inside
- * it — the markup the view-based component rendered, with no container around it
- * (a meter sits beside the number it qualifies).
+ * it, with no container around it (a meter sits beside the number it
+ * qualifies).
  */
 import { createContext, createElement, Fragment, useContext } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";

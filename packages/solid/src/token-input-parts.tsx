@@ -2,8 +2,7 @@
 // `TokenInputRootPart` creates the instance and publishes it; every part reads it
 // from context. Repeated tokens and options name their position with `index`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import type { JSX } from "solid-js";
 import { tokenInputPrimitive } from "@bevelo/core/primitives/token-input";

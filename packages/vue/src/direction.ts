@@ -1,8 +1,7 @@
-// The Vue adapter for `Direction` on the headless path: writes the inherited
+// The Vue adapter for `Direction`: writes the inherited
 // `dir` attribute onto the wrapper element so portals and descendants can read it.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent } from "vue";
 import { directionPrimitive } from "@bevelo/core";

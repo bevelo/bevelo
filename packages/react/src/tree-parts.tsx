@@ -5,15 +5,13 @@
 // uses `Tree` from its wrapper; this file is for the host that places the pieces
 // itself.
 //
-// The exported names and tags are the generated surface's: `TreeRootPart`,
-// `TreeIndicatorPart` and `TreeLabelPart`. `indicator` and `label` are repeated parts —
+// The parts are `TreeRootPart`, `TreeIndicatorPart` and `TreeLabelPart`. `indicator` and `label` are repeated parts —
 // one per visible row — so a composed host passes `index` to place a row's part;
 // without one they render the first row's. The tags come from the primitive's
-// slots now, so the markup a part renders is the markup the composed wrapper
+// slots, so the markup a part renders is the markup the composed wrapper
 // renders for the same part.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import type { ReactNode } from "react";
 import { treePrimitive } from "@bevelo/core/primitives/tree";

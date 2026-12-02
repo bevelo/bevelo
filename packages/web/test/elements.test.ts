@@ -1,9 +1,9 @@
-// The generated distribution, end to end.
+// The element distribution, end to end.
 //
 // Two kinds of test live here. The first is the table: all twenty-one tags register,
 // the observed attributes are the ones the schema declares, and the events are
-// the ones the callbacks report — the generated files are data, so that data is
-// what is asserted. The second is behaviour: six components are driven through
+// the ones the callbacks report — those lists are data, so the data is what is
+// asserted. The second is behaviour: seven components are driven through
 // their element (button, switch, input, slider, checkbox, dialog, toggle), and
 // each one proves a different row of the mapping — a boolean by presence, a
 // `data<number>`, a `data<boolean>`, a number, a list, and a report with two

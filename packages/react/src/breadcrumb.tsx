@@ -9,8 +9,7 @@
 // The text of a crumb is the wrapper's child: a slot carries attributes, not
 // content, so the label and the separator's character are placed here.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";

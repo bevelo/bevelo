@@ -5,8 +5,8 @@
 // hook adds is lifetime and React's render loop — one virtualizer per component, disposed with
 // it, and a state update on every range change.
 //
-// The API is deliberately the reference's, because a host migrating from TanStack Virtual
-// should change an import and keep its component:
+// The API deliberately follows TanStack Virtual's, so a host coming from it changes an
+// import and keeps its component:
 //
 //   const virtualizer = useVirtualizer({ count, getScrollElement, estimateSize })
 //   virtualizer.getVirtualItems()   // [{ index, start, size, key, lane }]
@@ -24,7 +24,7 @@
 //   when to ask for the first window — it has not seen a scroll position, and a window invented
 //   before the element exists is one the host would immediately have to correct.
 // - `rangeExtractor` may add indices outside the window, and its answer is sorted and
-//   de-duplicated. The reference's extractor is handed the whole virtualizer; this one gets
+//   de-duplicated. TanStack's extractor is handed the whole virtualizer; this one gets
 //   `{ range, count }`, which is all a keep-mounted or sticky-header policy needs and which
 //   cannot be used to recurse back into the window.
 //
@@ -61,7 +61,7 @@ export interface VirtualItem {
   readonly lane: number;
 }
 
-/** Everything the hook takes. The names are the reference's. */
+/** Everything the hook takes. The names match TanStack Virtual's. */
 export interface UseVirtualizerOptions {
   /** How many items the data has. */
   readonly count: number;
@@ -151,7 +151,7 @@ export interface ReactVirtualizer {
  *
  * Measurement is keyed by `getItemKey` when given, so an insert at the top does not move every
  * height down one row. That is the one behaviour that matters most in practice and the one
- * the reference leaves to the host's `data-index` discipline.
+ * TanStack Virtual leaves to the host's `data-index` discipline.
  */
 export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer {
   const { overscan, lanes, getItemKey, horizontal, rangeExtractor } = options;
@@ -248,7 +248,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
   // this the window, the total and the end-anchor bookkeeping all stay at the old
   // count until the next scroll or measurement — which for an append at the bottom
   // of a chat is never, because the new row is not in the window that would measure
-  // it. One update per count change is the hook's half of the reference's onChange.
+  // it. One update per count change keeps the hook in step with the data.
   const itemCount = options.count;
   useEffect(() => {
     virtualizerRef.current?.update();
@@ -258,10 +258,10 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
   //
   // What it produces is one screenful — a few dozen items — and each one costs one O(log n)
   // `offsetOf`, so the work is smaller than rendering those items will be. Memoising it needed
-  // a dependency list that names every input, and the first version's list was missing two:
-  // a `count` that changed without the window changing (one item added below the fold) and a
-  // `rangeExtractor` whose identity changed both left `getVirtualItems` answering from the
-  // previous render. Recomputing cannot drift; the memo could, and did.
+  // a dependency list that names every input, and missing one — a `count` that changed
+  // without the window changing (one item added below the fold), or a `rangeExtractor`
+  // whose identity changed — leaves `getVirtualItems` answering from the previous render.
+  // Recomputing cannot go stale.
   const indices = resolveIndices(range, latest.current.count, extractor.current);
   const items = placeItems(
     indices,
@@ -277,8 +277,6 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
   // A host captures this object once — in an event handler, an effect's dependency list, a
   // memoised child — and a fresh object per render would make every one of those captures
   // stale: `getVirtualItems` would answer with the window from the render it was created in.
-  // Returning a new object was the shape of the reference's API and the reason its own docs
-  // tell you not to put it in a dependency array.
   const handleRef = useRef<ReactVirtualizer | null>(null);
   const live = useRef({ items, range });
   live.current = { items, range };

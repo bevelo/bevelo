@@ -4,13 +4,11 @@
  * The headless path: the primitive computes the clamp, the share and the
  * indeterminate decision through core's gauge foundation; React owns the
  * elements. One `<div role="progressbar">` with an optional visible label, a
- * track with a bar inside it and an optional value readout — the markup the
- * view-based component rendered, with no container around it (a progress bar
- * lives in compact rows).
+ * track with a bar inside it and an optional value readout, with no container
+ * around it (a progress bar lives in compact rows).
  *
- * The composition surface — `ProgressRoot` and one component per part — stays in
- * ./progress-parts: those parts are still backed by the view component until
- * their own migration.
+ * The composition surface — `ProgressRootPart` and one component per part — is
+ * in ./progress-parts.
  */
 import { createContext, createElement, Fragment, useContext } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";

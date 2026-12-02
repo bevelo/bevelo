@@ -4,11 +4,11 @@
 // every part; Solid owns every element. The picker's click — calling `click()`
 // on the hidden native input — is the wrapper's, because it needs a node.
 //
-// This is the batch's collection case. The primitive publishes `input-item`,
+// The file list is a collection: the primitive publishes `input-item`,
 // `file-name`, `file-size` and `input-item-remove` addressed by index; the rows
 // are rendered with `<For>` so a growing or shrinking list patches itself.
 //
-// Markup is the view-based component's: `div[role="group"][data-slot=
+// The markup: `div[role="group"][data-slot=
 // "file-input"][data-part="input"]` holding the hidden input, the picker, the
 // optional drop zone and the optional list.
 //

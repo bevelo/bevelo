@@ -14,7 +14,7 @@
 // The core component renders the slot's element (`propSlot` in @bevelo/core) and
 // records it on `instance.slots[<prop>]`. Nothing but the ref is added to the
 // description, so the kit's markup, its stylesheet and every other adapter see
-// exactly what they saw before. This module then renders the host's React nodes
+// the same markup. This module then renders the host's React nodes
 // through `createPortal` into that element, which is what makes
 // `<Card action={<Button>Open</Button>}>` a button the host can press rather
 // than a hole in the page. React keeps ownership of what it portals - state,
@@ -25,11 +25,10 @@
 // React elements. One half would have to be mounted by React and the other
 // written by the renderer, into one node, with no way to order them; the throw
 // names the prop and says to give the slot one channel. Text is at home in
-// either: a string list converts to description children as it always did, and a
-// string beside an element is portalled with it.
+// either: a string list converts to description children, and a string beside
+// an element is portalled with it.
 //
-// @experimental - the core slot API is new; the shape may change in any minor
-// release.
+// Internal: not exported from any public subpath.
 
 import { isValidElement, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -37,7 +36,7 @@ import type { ReactNode } from "react";
 import { isDescription } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 
-/** The instance's slot elements by name, as the legacy kernel shaped them. */
+/** The instance's slot elements by name. */
 type Slots = Readonly<Record<string, HTMLElement | undefined>>;
 import { useIsomorphicLayoutEffect } from "./primitive";
 

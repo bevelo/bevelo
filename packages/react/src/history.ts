@@ -1,3 +1,7 @@
+// Page history for a React host: the change entries the agent layer records,
+// with helpers to describe and stage them.
+//
+// @experimental — may change in any minor release.
 import {
   createHistory as createAgentHistory,
   type AgentHistoryEntry,

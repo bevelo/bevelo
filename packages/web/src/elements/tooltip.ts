@@ -1,7 +1,7 @@
 // <bevelo-tooltip> — strict custom element: anchored panel, hover capability,
 // content slot keeps state across open/close.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { tooltipPrimitive } from "@bevelo/core/primitives/tooltip";
 import { hoverCapability } from "@bevelo/dom";

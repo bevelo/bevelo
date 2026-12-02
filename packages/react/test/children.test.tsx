@@ -45,7 +45,7 @@ const Wrapped = memo(function WrappedThing() {
   return null;
 });
 
-class Legacy extends Component {
+class ClassThing extends Component {
   override render() {
     return null;
   }
@@ -200,7 +200,7 @@ describe("toChildren: composition", () => {
   });
 
   it("refuses class and memo components, naming them", () => {
-    expect(() => toChildren(<Legacy />)).toThrow(/"Legacy" is a React component/);
+    expect(() => toChildren(<ClassThing />)).toThrow(/"ClassThing" is a React component/);
     expect(() => toChildren(<Wrapped />)).toThrow(/"WrappedThing" is a React component/);
   });
 

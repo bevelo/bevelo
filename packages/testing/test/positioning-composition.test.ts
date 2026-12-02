@@ -1,8 +1,8 @@
-// Seventh composition proof, and the program's closing one: the complete popup
-// stack on a component no primitive ships. A help coachmark anchored to a
-// button — positionElement keeps it against the anchor, bindDismissals owns
-// Escape and outside presses, rememberFocus hands focus back. Each behavior is
-// one import; the component is the wiring between them.
+// Composition proof: the complete popup stack on a component no primitive
+// ships. A help coachmark anchored to a button: positionElement keeps it
+// against the anchor, bindDismissals owns Escape and outside presses, and
+// rememberFocus hands focus back. Each behavior is one import; the component
+// is the wiring between them.
 
 import { bindDismissals, positionElement, rememberFocus } from "@bevelo/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";

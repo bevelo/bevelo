@@ -1,8 +1,7 @@
-// The Vue adapter for `Item` on the headless path: renders flat list rows and
+// The Vue adapter for `Item`: renders flat list rows and
 // swipeable action rows backed by `itemPrimitive` and `createSwipeActions`.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent, h, Fragment, onBeforeUnmount, shallowRef, watchEffect } from "vue";
 import type { PropType, VNodeChild } from "vue";

@@ -1,7 +1,5 @@
 // The generic utilities of the primitive layer: mergeProps/mergeRefs and
-// renderElement. The runtime machinery they served retired with the legacy
-// component layer; these stay because the strict runtime and its hosts use
-// them unchanged.
+// renderElement.
 
 import { act } from "react";
 import { createRoot } from "react-dom/client";

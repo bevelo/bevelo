@@ -1,4 +1,4 @@
-// Interaction tests for the Web Components missing from the matrix ledger:
+// Interaction tests for three form-adjacent web components:
 // `<bevelo-input>`, `<bevelo-textarea>`, and `<bevelo-separator>`.
 
 import { flush } from "@bevelo/core";

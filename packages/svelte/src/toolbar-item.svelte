@@ -1,4 +1,5 @@
 <script module lang="ts">
+  // Internal: not exported from any public subpath.
   import type { Snippet } from "svelte";
   import type { PrimitivePart, ToolbarButtonItem, ToolbarItem, ToolbarLinkItem } from "@bevelo/core";
 

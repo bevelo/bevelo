@@ -1,8 +1,7 @@
-// The Vue adapter for `Sidebar` on the headless path: renders the aside
+// The Vue adapter for `Sidebar`: renders the aside
 // landmark surface, `<nav>`, content slot, and optional description nodes.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
 import { isDescriptionList } from "@bevelo/core";

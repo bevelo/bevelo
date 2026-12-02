@@ -4,19 +4,15 @@
 // pieces itself.
 //
 // `error` and the composition root are the same slot in the primitive: the
-// view-based component marks its root `data-part="error"`, so both names carry
-// the live region's attributes. `retry` exists only when `onRetry` is given, and
-// its label is state the host can read (`{(state) => state.label}`) rather than
-// content this file could render — the kernel has no content slot (plan W1-14).
+// component marks its root `data-part="error"`, so both names carry the live
+// region's attributes. `retry` exists only when `onRetry` is given, and its
+// label is state the host can read (`{(state) => state.label}`) rather than
+// content this file could render — the kernel has no content slot.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and `error-state`
-// is still in its TARGETS. Plan W4-41 moves emission onto the primitive; until
-// then the generator refuses to overwrite this file because it carries no
-// `@generated` marker.
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { errorStatePrimitive } from "@bevelo/core";
 import type { PrimitiveErrorStateOptions } from "@bevelo/core";

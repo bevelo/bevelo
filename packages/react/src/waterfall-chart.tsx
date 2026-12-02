@@ -22,10 +22,9 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 // pair and the keyboard contract. React owns every element. Two seams stay here
 // because they need a live node: the root ref hands the primitive the chart root so
 // its roving-tabindex engine can manage the tab stop (`attach`), and a layout
-// effect re-scans the rows after every commit (`sync`) — the view-based
-// component's "a new ref function per render" signal.
+// effect re-scans the rows after every commit (`sync`).
 //
-// The markup is the view-based component's, element for element: the header row
+// The markup: the header row
 // holds the label column and the axis, the axis holds the ticks and the selected
 // span's mark, and each row holds the row header (toggle + label), the duration
 // cell and the bar.

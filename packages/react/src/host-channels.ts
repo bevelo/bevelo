@@ -1,11 +1,8 @@
-/**
- * @stable
- */
-// The host's channels and the render prop every wrapper accepts.
+// The host's channels and the render prop every wrapper accepts: a wrapper that
+// opts into the host's channels forwards them through `hostChannelProps`, and
+// every wrapper accepts `render`.
 //
-// These are the only pieces of the removed view adapter that the headless
-// wrappers still share: a wrapper that opts into the host's channels forwards
-// them through `hostChannelProps`, and every wrapper accepts `render`.
+// Internal: not exported from any public subpath.
 
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 

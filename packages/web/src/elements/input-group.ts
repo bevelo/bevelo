@@ -3,7 +3,7 @@
 // the control (an `<input>` or a `<bevelo-input>`). The button renders when
 // `button-label` is set and reports `bevelo-button-click`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { inputGroupPrimitive } from "@bevelo/core/primitives/input-group";
 import type { Child } from "@bevelo/core";

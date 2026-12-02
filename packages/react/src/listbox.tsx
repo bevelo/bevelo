@@ -27,15 +27,15 @@ import { useEntryRegistry, useRegisterEntry } from "./compound-registry";
 // The headless path for Listbox: the primitive owns the option model, the
 // selection, the active row and the keyboard; React owns every element.
 //
-// Markup is the view-based component's own: `div[role=listbox][data-slot=listbox]`
+// The markup: `div[role=listbox][data-slot=listbox]`
 // with one `div[role=option][data-slot=listbox-item]` per host-array position,
 // wrapped in `div[role=group][data-slot=listbox-group]` for a run of consecutive
 // rows that share a heading, with the optional icon and indicator spans inside
 // the row.
 //
-// What stays here: rendering the rows (the kernel has no children — plan
-// W1-14), focusing the root after a row press (the kernel has no element —
-// plan W1-11), and the controller that carries the api.
+// What stays here: rendering the rows (the kernel has no children), focusing
+// the root after a row press (the kernel has no element), and the controller
+// that carries the api.
 
 /** The root's part state, as a render function sees it. */
 export interface ListboxPartState {

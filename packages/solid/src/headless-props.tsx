@@ -1,4 +1,4 @@
-// The two helpers the migrated Solid content wrappers share.
+// Two helpers the Solid content wrappers share.
 //
 // `hostProps` copies the host's element props while leaving out the names the
 // wrapper owns (the primitive's options, `children`, `render`). It is called
@@ -9,10 +9,8 @@
 // `descriptionNodes` renders a core `Child[]` (a description tree, the shape a
 // data prop such as a card's `action` or a timeline item's `icon` declares) as
 // Solid nodes, so the wrappers keep accepting the description form beside JSX.
-
 //
-// @experimental — the shape may change in any minor release; it becomes @stable
-// when a component ships on it.
+// Internal: not exported from any public subpath.
 export { descriptionNodes } from "./description-content";
 
 /**

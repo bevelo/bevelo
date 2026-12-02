@@ -1,7 +1,6 @@
 // An input group, on the Solid headless adapter.
 //
-// New in this batch: Solid had the parts surface but no whole-component wrapper
-// for the input group. The structure is `inputGroupPrimitive`'s and the trailing
+// The structure is `inputGroupPrimitive`'s and the trailing
 // button is a second instance of the real button primitive, so its press,
 // pending state and form type are the button's own; `onButtonClick` is that
 // button's `onClick`, not a second event path.
@@ -10,8 +9,7 @@
 // (inside the control region that takes no box), and a `Child[]` description
 // renders beside it.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { onCleanup } from "solid-js";
 import type { JSX } from "solid-js";

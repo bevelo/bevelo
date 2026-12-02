@@ -1,9 +1,8 @@
-// The Vue adapter for `Alert` on the headless path: the primitive owns the
+// The Vue adapter for `Alert`: the primitive owns the
 // role, the live region, the dismissal, and every part's attributes; Vue owns
 // the elements.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent, h } from "vue";
 import type { VNodeChild } from "vue";

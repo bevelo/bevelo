@@ -1,4 +1,4 @@
-// The Vue adapter for `SegmentedControl` on the headless path: the primitive
+// The Vue adapter for `SegmentedControl`: the primitive
 // owns the selection machine and the roving tab stop; Vue owns the elements
 // and focus movement. The chained keydown runs after the primitive's, so a
 // prevented default means the tab stop already names the segment to focus.

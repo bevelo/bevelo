@@ -1,4 +1,4 @@
-// The Vue adapter for `Menu` on the headless path: the primitive owns the tree,
+// The Vue adapter for `Menu`: the primitive owns the tree,
 // the typeahead, the hover intent, and the dismissal arbitration; core's slot
 // bindings own every element concern (positioning, presence, roving focus, the
 // context area); Vue owns the recursive vnode rendering.

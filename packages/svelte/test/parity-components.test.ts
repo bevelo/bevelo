@@ -1,5 +1,5 @@
-// Behavioral parity tests for all 18 Svelte components added to match the
-// React + Solid adapter surface.
+// Behavior tests for Svelte components that share the React and Solid adapter
+// surface: each one mounts and is driven through its public props.
 
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";

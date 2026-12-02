@@ -24,10 +24,10 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 // - `observeViewport` turns scroll and resize into plain measurements, and the
 //   layout effect below reports them after every commit, which is what makes a
 //   prop change land before the next scroll;
-// - `renderRow` is the host's content channel. Core has no children in a slot
-//   (W1-14), so the row part is a placeholder and this wrapper fills it.
+// - `renderRow` is the host's content channel. Core has no children in a slot,
+//   so the row part is a placeholder and this wrapper fills it.
 //
-// The markup is the view-based component's, element for element: rows first as
+// The markup: rows first as
 // the list's own children, then the spacer, then the empty slot. A row that
 // stays visible keeps its node — and therefore the host's content — across a
 // scroll; a row that leaves the window is removed.
@@ -36,8 +36,7 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
  * Props for `VirtualList`.
  *
  * `renderRow` returns React content, or a `Child[]` description list (the form
- * the core component takes); both are accepted so a host can move the example
- * over without rewriting its rows.
+ * the core component takes).
  */
 export type VirtualListProps = {
   /** Items in the data set, not items rendered: aria-setsize and the spacer use it. */

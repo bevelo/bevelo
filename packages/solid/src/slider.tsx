@@ -268,9 +268,8 @@ export function SliderTrack(props: SliderPartProps): JSX.Element {
 /**
  * The filled part of the track.
  *
- * "Indicator" is the reference's name for it and "fill" is the name the kit's own
- * `data-part` markers use; both resolve to the same element, so a host that comes
- * from either side keeps its import.
+ * `SliderIndicator` and `SliderFill` (the name the kit's `data-part` markers
+ * use) resolve to the same element.
  */
 export function SliderIndicator(props: SliderPartProps): JSX.Element {
   return usePart(

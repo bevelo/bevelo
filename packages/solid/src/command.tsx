@@ -1,20 +1,17 @@
 // The Solid adapter for the command palette primitive.
 //
 // `commandPrimitive` owns the open graph, the query, the filtered tree and the
-// highlight; Solid owns every element. Markup is the view-based component's:
+// highlight; Solid owns every element. The markup:
 //
 //   div[role=dialog][data-part=panel] > input[role=combobox]
 //                                    + div[data-part=status]
 //                                    + div[role=listbox] > div[role=group]...
 //                                    + div[data-slot=panel-content]
 //
-// The palette renders where the host wrote it. The view-based Solid adapter
-// moved the component's element into the container Solid owned
-// (`host.replaceChildren(instance.element)`), so a Solid palette has always
-// appeared inline rather than under the layer root; portalling it here would be
-// a behaviour change for Solid hosts (the same reasoning ./tooltip.tsx records).
+// The palette renders inline, where the host wrote it, rather than under the
+// layer root (the same choice ./tooltip.tsx explains).
 //
-// What stays here, because the kernel has no element (plan W1-11):
+// What stays here, because the kernel has no element:
 //
 // - the layer behaviours: an outside press closes the palette through
 //   `bindDismissals`, Tab cycles inside it through `trapFocus`, and the focus
@@ -272,8 +269,8 @@ export function Command(props: CommandProps): JSX.Element {
     ],
   }));
   // The body closes the panel: the field and the results are the component's
-  // own, so the host's parts follow them. The `data-slot` element is the one the
-  // view-based component offered as its panel slot.
+  // own, so the host's parts follow them. The `data-slot` element is the panel
+  // slot.
   const body = (
     <div data-slot="panel-content" style="display: contents">
       {local.children}

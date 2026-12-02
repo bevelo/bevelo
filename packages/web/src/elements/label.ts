@@ -1,7 +1,7 @@
 // <bevelo-label> — strict custom element: a form label with a required marker.
 // Light-DOM children replace the label text.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { labelPrimitive } from "@bevelo/core/primitives/label";
 import { defineStrictElement } from "../strict/element";

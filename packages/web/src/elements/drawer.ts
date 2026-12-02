@@ -3,7 +3,7 @@
 // layer root; light-DOM children are the panel content. Open it with
 // `<bevelo-drawer-trigger>` or the `open` attribute.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
 import { defineStrictElement, portalled } from "../strict/element";

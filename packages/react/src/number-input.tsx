@@ -5,10 +5,8 @@
 // hidden form carrier. Two behaviours stay here because they are DOM facts:
 //
 // - press-and-hold on a step button. The primitive still steps (`api.step`); this
-//   wrapper binds `createRepeat` to each button's element and calls it, exactly
-//   the way the view-based component bound it in `mount`.
-// - moving focus back to the field after a step press, which the legacy click
-//   listener did. The host's `onClick` chains after the primitive's, so the focus
+//   wrapper binds `createRepeat` to each button's element and calls it.
+// - moving focus back to the field after a step press. The host's `onClick` chains after the primitive's, so the focus
 //   lands after the step has been applied.
 //
 // @stable — follows semver.

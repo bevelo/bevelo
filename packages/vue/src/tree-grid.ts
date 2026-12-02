@@ -1,4 +1,4 @@
-// The Vue adapter for `TreeGrid` on the headless path: the primitive owns the
+// The Vue adapter for `TreeGrid`: the primitive owns the
 // expansion/selection machine, the visible run and the column math; Vue owns
 // the table and the focus orchestration (keys move the cursor, focus follows).
 //

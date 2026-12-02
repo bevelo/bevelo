@@ -115,12 +115,12 @@ export function createTreeController(): Controller<TreeApi> {
 // `selected` in, `onSelect` out — so a tree can never disagree with the host
 // that cleared it.
 //
-// What stays here is the DOM the kernel cannot have (plan W1-11): after a key the
+// What stays here is the DOM the kernel cannot have: after a key the
 // primitive has moved the cursor, and this wrapper focuses the row whose
 // `data-id` is the new cursor. A row press focuses the row element once the
 // primitive has decided the press was the row's.
 //
-// Markup is the view-based component's own: `ul[role=tree][data-slot=tree]`, one
+// Markup: `ul[role=tree][data-slot=tree]`, one
 // `li[role=treeitem]` per visible row with aria-level/aria-expanded/aria-selected,
 // the branch's `span[data-part=indicator]` (▸) and the `span[data-part=label]`.
 //

@@ -3,7 +3,7 @@
 // `content` is a description list; hover intent and keyboard opening are the
 // primitive's.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { navigationMenuPrimitive } from "@bevelo/core/primitives/navigation-menu";
 import type { NavigationMenuItem } from "@bevelo/core";

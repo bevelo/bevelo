@@ -1,7 +1,7 @@
 // <bevelo-slider> — strict custom element: track with fill, thumb and hidden input;
 // the pointer geometry is the root slot's own binding, wired by the kernel.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { sliderPrimitive } from "@bevelo/core/primitives/slider";
 import { defineStrictElement } from "../strict/element";

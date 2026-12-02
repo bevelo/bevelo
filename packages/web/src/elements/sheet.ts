@@ -3,7 +3,7 @@
 // host's authored children land in the body scroll region, inside the content
 // slot, so a pull over them scrolls before the sheet moves.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
 import type { Child } from "@bevelo/core";

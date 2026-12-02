@@ -5,7 +5,7 @@
 // regions. With swipe actions the row slides to reveal them, and a full swipe
 // reports `bevelo-full-swipe` with `[key, side]`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { itemPrimitive } from "@bevelo/core/primitives/item";
 import { createSwipeActions } from "@bevelo/core/interactions";

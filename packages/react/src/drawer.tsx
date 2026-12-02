@@ -5,7 +5,7 @@
 //
 // `drawerPrimitive` owns the open value, the reasons, the panel/title/description
 // attributes, the side, the inline size and the follow offset of a swipe; React
-// owns every element. Markup is the view-based component's:
+// owns every element. The markup:
 //
 //   div[role=dialog][data-slot=drawer-content]   (portalled into the layer root)
 //     > div[data-dialog-backdrop]                (portalled, modal only)
@@ -16,7 +16,7 @@
 //     + p[data-part=description]
 //     + button[data-part=close]
 //
-// What stays here, because the kernel has no element (plan W1-11):
+// What stays here, because the kernel has no element:
 //
 // - the portal. `usePart`'s `portal` flag renders the panel and the backdrop
 //   under `layerRoot()` once the client render runs, and the backdrop is kept
@@ -35,7 +35,7 @@
 //   primitive's attributes.
 // - `children` is React content when it is nodes and the description channel when
 //   it is a `Child[]`; React nodes live in the content slot, descriptions render
-//   after the chrome, exactly as the view-based adapter arranged them.
+//   after the chrome.
 //
 // `SheetDrawer` is the sheet family's reading of the same surface; it is defined
 // in ./sheet and re-exported here because a host picks one by what it needs.

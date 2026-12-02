@@ -1,5 +1,5 @@
-// The composition contract on Vue: the kit renders every part, the host's
-// element borrows the part's attributes and listeners through the projection.
+// The composition contract on Vue: the root provides the instance, and each
+// part puts the primitive's attributes and listeners on the host's element.
 
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vite-plus/test";

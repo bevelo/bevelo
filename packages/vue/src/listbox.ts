@@ -1,4 +1,4 @@
-// The Vue adapter for `Listbox` on the headless path: the primitive owns the
+// The Vue adapter for `Listbox`: the primitive owns the
 // selection machine and the sections; Vue owns the rows and the focus gesture
 // a press on a row implies (focus stays on the list).
 //

@@ -1,6 +1,6 @@
 // The virtual list on the headless path: the primitive owns the window, React
 // owns the elements. These tests pin the row-renderer seam (the reason this
-// wrapper exists), the markup the view-based component produced, the scroll
+// wrapper exists), the markup, the scroll
 // re-window and the ref handle.
 
 import { act } from "react";

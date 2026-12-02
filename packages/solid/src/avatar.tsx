@@ -179,7 +179,7 @@ export function AvatarImage(props: AvatarPartProps): JSX.Element {
 
 /**
  * What is shown while there is no picture: the person's initials by default, or
- * the host's children - the reference's two-line fallback included.
+ * the host's children, a two-line fallback included.
  */
 export function AvatarFallback(props: AvatarPartProps): JSX.Element {
   const handle = useAvatarHandle("AvatarFallback");

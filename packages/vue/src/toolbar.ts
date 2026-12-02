@@ -1,4 +1,4 @@
-// The Vue adapter for `Toolbar` on the headless path: the primitive owns the
+// The Vue adapter for `Toolbar`: the primitive owns the
 // roving tab stop; the core registry tracks the nodes; Vue owns the elements.
 // Items are scope-addressed by value, and a group's children recurse.
 //

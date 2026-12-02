@@ -9,8 +9,7 @@
 // node between them. React owns both spans; the primitive owns the attributes
 // and the rule that decides when the ring speaks.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { spinnerPrimitive } from "@bevelo/core";

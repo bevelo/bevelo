@@ -1,10 +1,7 @@
-// The migrated drawer and sheet, on Solid.
+// The drawer and sheet, on Solid.
 //
-// The Solid package had no `Sheet` wrapper at all (its sheet surface was only
-// the generated `*-parts` file), so these tests are the first proof that the
-// Solid adapter drives the dialog family's layer, the drawer's swipe and the
-// sheet's detents. They also cover the composition surfaces, which moved from
-// the generated description-based files onto the primitive.
+// These tests prove the Solid adapter drives the dialog family's layer, the
+// drawer's swipe and the sheet's detents, and cover their composition surfaces.
 
 import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";

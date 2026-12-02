@@ -3,7 +3,7 @@
 // (measurement, input, the drag copy, autoscroll, focus, timers) is
 // the root slot's own binding, wired by the kernel.
 //
-// @experimental — the shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { createContext, splitProps, useContext } from "solid-js";
 import type { JSX } from "solid-js";

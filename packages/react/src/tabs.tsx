@@ -47,7 +47,7 @@ export function createTabsController(): Controller<TabsApi> {
 // the primitive has moved the tab stop — the one thing a DOM-free kernel cannot
 // do.
 //
-// Two surfaces, the same pair the component had:
+// Two surfaces:
 //
 // - `Tabs` without children is the whole component: the tablist and the panels
 //   are built from `items`.
@@ -57,10 +57,8 @@ export function createTabsController(): Controller<TabsApi> {
 //   primitive's items, which is what lets `<TabsTab value="billing">` resolve the
 //   element the primitive describes for it.
 //
-// What this wrapper gained when it moved to the primitive: the unknown props
-// now land on the root (`data-*`/`aria-*`), `ref` chains instead of replacing,
-// and the parts are host elements rather than projections of a detached
-// instance.
+// Unknown props land on the root (`data-*`/`aria-*`) and `ref` chains rather
+// than replacing.
 
 type TabsHandle = HeadlessHandle<
   PrimitiveTabsOptions,
@@ -170,7 +168,7 @@ function TabRow(props: {
     "tab",
     {
       // A tab with no icon is the label alone; with one, the icon element sits
-      // before the words, the reference's tab-icon slot.
+      // before the words.
       children: icon === null ? item.label : createElement(Fragment, null, icon, item.label),
     },
     undefined,

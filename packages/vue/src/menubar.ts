@@ -1,4 +1,4 @@
-// The Vue adapter for `Menubar` on the headless path: the primitive owns the
+// The Vue adapter for `Menubar`: the primitive owns the
 // open machine and the roving tab stop; Vue owns the item buttons and focus
 // orchestration.
 //

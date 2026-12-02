@@ -7,7 +7,7 @@
 // re-scans the rows after every change (`sync`). Solid does not call a ref with
 // null on dispose, so the cleanup releases the engine explicitly.
 //
-// The markup is the view-based component's, element for element: the header row
+// The markup: the header row
 // holds the label column and the axis, the axis holds the ticks and the selected
 // span's mark, and each row holds the row header (toggle + label), the duration
 // cell and the bar.

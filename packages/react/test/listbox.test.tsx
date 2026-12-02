@@ -1,6 +1,6 @@
 // The Listbox wrapper on the headless path: the primitive owns the option model,
 // the selection, the active row and the keyboard; React owns the elements. These
-// pin the markup the view-based component produced, the controlled
+// pin the markup, the controlled
 // contract and the controller.
 
 import { act, createRef } from "react";

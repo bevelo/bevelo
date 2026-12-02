@@ -1,7 +1,7 @@
 // <bevelo-switch> — strict custom element: the thumb and the hidden input are the
 // primitive's parts; the host owns the checked value, the element owns the DOM.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { switchPrimitive } from "@bevelo/core/primitives/switch";
 import { defineStrictElement } from "../strict/element";

@@ -6,8 +6,7 @@
 // the primitive reports that mode and the step's attributes, and this wrapper
 // picks the tag and places the number, the label and the description.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";

@@ -14,7 +14,7 @@
 //   reads the instance's revision, so a controlled update and a clear resize the
 //   box exactly as typing does.
 //
-// Markup is the view-based component's: the wrapper root, then the control, the
+// The markup: the wrapper root, then the control, the
 // live counter and the clear button, in that order.
 //
 // @stable — follows semver.
@@ -43,7 +43,7 @@ export type TextareaProps = {
   readOnly?: boolean;
   required?: boolean;
   invalid?: boolean;
-  /** The value is known-good: the reference's data-valid state. Invalid wins
+  /** The value is known-good: sets `data-valid`. Invalid wins
    * when both are set. */
   valid?: boolean;
   name?: string;

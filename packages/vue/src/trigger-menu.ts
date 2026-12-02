@@ -1,4 +1,4 @@
-// The Vue adapter for `TriggerMenu` on the headless path: the trigger primitive
+// The Vue adapter for `TriggerMenu`: the trigger primitive
 // owns the button's keyboard contract; the nested Menu (itself headless) owns
 // the panel; the controller bridge carries the primitive's open/close requests
 // into the menu, and `observeOpen` decides whether a close hands focus back to

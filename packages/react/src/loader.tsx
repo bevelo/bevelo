@@ -6,7 +6,7 @@
 // packages/core/src/primitives/loader.ts's header for why the adapter calls
 // `api.syncLoading()` instead of arming timers itself.
 //
-// What is preserved from the view-based wrapper, down to the attribute:
+// The markup, down to the attribute:
 //
 //   div[data-slot=loader][data-size][data-state][data-visible]
 //     span[role=status][aria-live=polite][data-slot=loader-status][data-part=status]
@@ -17,8 +17,7 @@
 // appear after the delay: a region added at the moment it is needed is never
 // announced. Host channels (className, style, data-*) land on the root.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode } from "react";

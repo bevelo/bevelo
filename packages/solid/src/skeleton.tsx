@@ -10,8 +10,7 @@
 // adds or removes rows instead of recreating the component. Every other shape is
 // one box with no children.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { Index, Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";

@@ -1,4 +1,4 @@
-// Second composition proof: a confirm-coachmark that no primitive ships,
+// Composition proof: a confirm-coachmark that no primitive ships,
 // composed from trapFocus + bindDismissals + rememberFocus alone. The APG
 // modal contract — Tab stays inside, Escape dismisses, focus returns to the
 // invoker — holds without any component framework involved.

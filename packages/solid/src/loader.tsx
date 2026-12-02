@@ -1,4 +1,4 @@
-// The Solid adapter for the loader primitive — the wrapper Solid did not have.
+// The Solid adapter for the loader primitive.
 //
 // The primitive owns the three-state machine, the delay, the minimum visible
 // time and the report; this file places four elements, with the same markup the
@@ -14,8 +14,7 @@
 // and the primitive itself remembers the last value it acted on, so an unrelated
 // re-render cannot re-arm a running delay or report a second appearance.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import type { JSX } from "solid-js";
 import { loaderPrimitive } from "@bevelo/core";

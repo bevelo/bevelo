@@ -29,8 +29,7 @@ import { descriptionChannel } from "./description-content";
 
 /**
  * The root part's state, as a render function sees it. Not exported: the
- * subpath's public surface is `HoverCard` and `HoverCardProps`, as it was before
- * the migration.
+ * subpath's public surface is `HoverCard` and `HoverCardProps`.
  */
 interface HoverCardPartState {
   readonly open: boolean;

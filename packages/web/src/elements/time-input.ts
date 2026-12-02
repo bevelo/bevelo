@@ -2,7 +2,7 @@
 // field with `single-field`. Form-associated: the time is submitted as
 // `HH:MM` under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { timeInputPrimitive } from "@bevelo/core/primitives/time-input";
 import { defineStrictElement } from "../strict/element";

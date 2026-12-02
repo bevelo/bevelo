@@ -1,4 +1,4 @@
-// Third coverage pass: menu item variants (checkbox, radio, group, separator,
+// Coverage: menu item variants (checkbox, radio, group, separator,
 // shortcut, icon), submenu opening, and the strict runtime's attribute
 // reflection and disconnection paths.
 

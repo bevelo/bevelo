@@ -5,13 +5,12 @@
 // uses `Combobox` from its wrapper; this file is for the host that places the
 // pieces itself.
 //
-// The exported names are the generated surface's. The tags and the attributes
+// The names follow the parts-layer naming rule. The tags and the attributes
 // come from the primitive's slots, so a part renders the same markup the composed
 // wrapper renders for it. `scope` selects the value icon from an item icon and the
 // visible label from a group or item label; `index` picks an item.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { comboboxPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";

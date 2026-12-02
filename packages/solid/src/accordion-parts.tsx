@@ -5,19 +5,15 @@
 // host's elements. The host places the sections; the primitive still owns the
 // open set, the tab stop and the ids.
 //
-// It replaces the generated file: the generator reads `data-part` from the
-// view-based component and emits the old projection layer, and the headless
-// surface is hand-written until the generator learns about it (plan W4-41).
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
 // The primitive also has a `header` part (the `<hN>` around a trigger, with the
-// clamped `headingLevel`). It is deliberately not published here: the kit's
-// barrels are shared files this batch cannot edit, so a new export would be
-// reachable from no import path. The whole `Accordion` renders the heading; a
-// composed host wraps `AccordionTriggerPart` in its own heading until the barrel
-// gains the name (recorded in the batch's exportNeeds).
+// clamped `headingLevel`). It is not published here: the whole `Accordion`
+// renders the heading, and a composed host wraps `AccordionTriggerPart` in its
+// own heading.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import type { JSX } from "solid-js";
 import { accordionPrimitive } from "@bevelo/core";

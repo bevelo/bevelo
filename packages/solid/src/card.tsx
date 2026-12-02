@@ -6,8 +6,7 @@
 // description list (`Child[]`, the form a data-driven host produces) and JSX are
 // both accepted, told apart by shape.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import type { JSX } from "solid-js";
 import { cardPrimitive } from "@bevelo/core";
@@ -76,8 +75,8 @@ export function Card(props: CardProps): JSX.Element {
   const header = usePart(handle as never, "header", () => ({
     children: [title, description, action],
   }));
-  // The inner content element is part of the component's long-standing markup
-  // (the reference stylesheet selects it), so it stays even when empty. It is
+  // The inner content element is part of the component's markup (stylesheets
+  // select it), so it stays even when empty. It is
   // created once so a state change does not replace the host's nodes.
   const body = <div data-slot="content">{props.children}</div>;
   const content = usePart(handle as never, "content", () => ({ children: body }));

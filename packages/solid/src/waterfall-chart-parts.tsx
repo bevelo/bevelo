@@ -9,8 +9,7 @@
 // element, so `WaterfallChartSurfacePart` renders the same element
 // `WaterfallChartRootPart` does.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart";
 import { createParts } from "./headless";

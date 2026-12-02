@@ -1,4 +1,4 @@
-// Strict board proof on Vue: host-composed light markup, shared DOM binding,
+// The strict sortable board on Vue: host-composed light markup, shared DOM binding,
 // and the DOM-free primitive's board state.
 
 import { mount } from "@vue/test-utils";

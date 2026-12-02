@@ -1,9 +1,8 @@
-// The Vue adapter for `Steps` on the headless path: derives completed, current,
+// The Vue adapter for `Steps`: derives completed, current,
 // and upcoming steps from data and switches each step element between `<div>`
 // and `<button>` when `onSelect` is supplied.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent } from "vue";
 import { stepsPrimitive } from "@bevelo/core";

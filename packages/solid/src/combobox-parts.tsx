@@ -6,8 +6,7 @@
 // value icon from an item icon and the visible label from a group or item label;
 // `index` picks an item.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 import { comboboxPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";

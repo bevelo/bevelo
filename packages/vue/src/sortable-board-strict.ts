@@ -1,8 +1,8 @@
-// Strict multi-container sortable proof on Vue. The host composes the board in
+// The strict multi-container sortable board on Vue. The host composes the board in
 // the default slot; Vue owns the elements, the shared binding owns measurement
 // and DOM effects, and the primitive owns only board state and part contracts.
 //
-// @experimental — proof adapter; the shape may change in any minor release.
+// @experimental — may change in any minor release.
 
 import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, watchEffect } from "vue";
 import type { ComponentPublicInstance, PropType } from "vue";

@@ -6,8 +6,7 @@
 // select a repetition (one icon or indicator per row), and the root routes props
 // by `listboxPrimitive.optionNames`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 import { listboxPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";

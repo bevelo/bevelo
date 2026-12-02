@@ -2,7 +2,7 @@
 // buttons sharing one tab stop, single or multiple by `type`. Form-associated:
 // each pressed value is one entry under the host's `name`.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { toggleGroupPrimitive } from "@bevelo/core/primitives/toggle-group";
 import type { PrimitiveToggleGroupItem } from "@bevelo/core";

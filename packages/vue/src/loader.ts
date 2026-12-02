@@ -1,9 +1,8 @@
-// The Vue adapter for `Loader` on the headless path: `loaderPrimitive` owns
+// The Vue adapter for `Loader`: `loaderPrimitive` owns
 // the three-state visibility machine and timer binding; Vue renders the root,
 // polite status region, spinner, and label.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent } from "vue";
 import { loaderPrimitive } from "@bevelo/core";

@@ -1,5 +1,6 @@
-// The Vue adapter's contract: Vue owns placement and lifetime, the instance owns
-// its DOM. These tests assert exactly that seam, against the real components.
+// The Vue adapter's contract: the primitive owns state, attributes and
+// listeners; Vue owns the elements. These tests assert that seam against the
+// real components.
 
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -14,7 +15,7 @@ afterEach(() => {
 
 /** The kit's element inside Vue's container, or a failure that names the test. */
 function control(wrapper: { readonly element: HTMLElement }, selector: string): HTMLElement {
-  // The headless adapter owns no container: the component's root is the element
+  // The adapter renders no container: the component's root is the element
   // itself, so a selector matches the wrapper root first and its subtree second.
   if (wrapper.element.matches(selector)) {
     return wrapper.element;
@@ -29,8 +30,8 @@ function control(wrapper: { readonly element: HTMLElement }, selector: string): 
 describe("Button", () => {
   it("renders the component's element inside Vue's container", () => {
     const wrapper = mount(Button, { props: { label: "Save" } });
-    // The host owns the element now: there is no container div, the root is the
-    // button itself — the same shift the React and Solid adapters made.
+    // There is no container div: the root is the button itself, as in the React
+    // and Solid adapters.
     expect(wrapper.element.tagName).toBe("BUTTON");
     expect(control(wrapper, "button").textContent).toBe("Save");
     expect(control(wrapper, "button").getAttribute("data-state")).toBe("idle");

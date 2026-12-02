@@ -662,7 +662,7 @@ describe("Dialog", () => {
 
   it("keeps the host's trigger mounted and identity-stable across open and close", async () => {
     const view = render(<Sample />);
-    // The reference a host (or a compat test) holds on to.
+    // The element a host holds on to.
     const hostTrigger = trigger();
     expect(document.contains(hostTrigger)).toBe(true);
     expect(hostTrigger.isConnected).toBe(true);

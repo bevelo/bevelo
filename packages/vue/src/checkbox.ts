@@ -1,4 +1,4 @@
-// The Vue adapter for `Checkbox` on the headless path: the primitive owns the
+// The Vue adapter for `Checkbox`: the primitive owns the
 // checked/indeterminate machine and the form carrier; Vue owns the elements.
 // The button shape renders the mark inside the control alone; the native shape
 // carries the hidden input beside it, and a labelled checkbox wraps both in

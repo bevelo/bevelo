@@ -2,8 +2,7 @@
 // `ToggleGroupRootPart` creates the instance and publishes it; every part reads it
 // from context. A repeated toggle names its position with `index`.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import type { JSX } from "solid-js";
 import { toggleGroupPrimitive } from "@bevelo/core/primitives/toggle-group";

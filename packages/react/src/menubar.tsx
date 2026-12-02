@@ -24,14 +24,11 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 // one button per item; the only DOM work it adds is focusing the item the
 // primitive's tab stop names after a keyboard move.
 //
-// What stayed the same: `expanded` is read, never written; `onMenuOpen` is a
-// request and the host renders the popup; a disabled item is rendered, announced
-// and skipped; the markup is `div[role=menubar][data-part=menubar]` around
-// `button[role=menuitem][data-part=menu-trigger]` per item.
-//
-// What moved: the tab stop is written by the primitive (the engine used to write
-// it after every patch), so the wrapper no longer needs a mounted element to
-// start correct.
+// `expanded` is read, never written; `onMenuOpen` is a request and the host
+// renders the popup; a disabled item is rendered, announced and skipped; the
+// markup is `div[role=menubar][data-part=menubar]` around
+// `button[role=menuitem][data-part=menu-trigger]` per item. The primitive writes
+// the tab stop, so the first render is correct without a mounted element.
 //
 // `ref` receives the bar's root element. The imperative `api.focusItem` is reached
 // through the `controller` prop (see `createMenubarController`), so a host shortcut

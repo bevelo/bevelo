@@ -162,7 +162,7 @@ function elementById(element: Element, id: string): Element | undefined {
  * Whether a keyboard user can reach the element.
  *
  * `tabindex="-1"` is focusable by script but not reachable from the keyboard,
- * which is the population an aria-hidden audit protects; `inert` removes the
+ * which is the set an aria-hidden check protects; `inert` removes the
  * subtree from focus entirely, which is why the carousel can mark a slide
  * aria-hidden without tripping this check.
  */

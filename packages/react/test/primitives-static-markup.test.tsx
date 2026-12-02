@@ -1,11 +1,9 @@
 // The six static-markup wrappers, through their public React surface.
 //
-// What a host can see: the component's own element (no adapter container), the
-// attributes and children the view-based wrapper rendered, the host's own
-// channels on that element, the parts appearing and disappearing with state, and
-// the same markup on the server as on the client. The primitive kernel itself is
-// covered by packages/core/test/primitives-static-markup.test.ts; this file is
-// the React half of the pair.
+// What a host can see: the component's own element (no adapter container), its
+// attributes and children, the host's own channels on that element, the parts
+// appearing and disappearing with state, and the same markup on the server as on
+// the client.
 
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";

@@ -39,9 +39,8 @@ export function createResizableController(): Controller<ResizableController> {
  * the pair limits, the separator ARIA range and the pointer/keyboard gestures;
  * this file only places the panels and separators the host described.
  *
- * Props this wrapper gained when it moved to the primitive: `ref` (the group
- * element), `className`/`style`/`id` and `data-*`/`aria-*` on the group, and
- * `render` (replace the group element). The old container adapter dropped them.
+ * `ref` receives the group element; `className`/`style`/`id` and
+ * `data-*`/`aria-*` land on the group; `render` replaces the group element.
  */
 export type ResizableProps = {
   /** Axis the panels are laid out along. */

@@ -9,7 +9,7 @@
 // documents its content. Node identity is stable across renders, so patching
 // keeps their place and their focus.
 //
-// @experimental — the web distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { bindPart, propKindOf, unwatched } from "@bevelo/core";
 import type {
@@ -287,7 +287,7 @@ export type StrictElementProps<Options, Owned extends PropertyKey = never> = {
   -readonly [Key in Exclude<keyof Options, keyof HTMLElement | Owned>]: Options[Key] | undefined;
 };
 
-/** Public instance shape for elements created by `defineStrictElement`. @experimental */
+/** Public instance shape for elements created by `defineStrictElement`. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface StrictElementInstance<Api = any, EventMap = Record<never, never>> extends HTMLElement {
   hydrated: boolean;
@@ -341,7 +341,7 @@ export type StrictElementEvents<Constructor> = Constructor extends { new (): inf
   ? Instance extends StrictElementInstance<unknown, infer EventMap> ? EventMap : never
   : never;
 
-/** Public constructor shape for elements created by `defineStrictElement`. @experimental */
+/** Public constructor shape for elements created by `defineStrictElement`. */
 export interface StrictElementConstructor<Instance extends HTMLElement = StrictElementInstance> {
   new (): Instance;
   readonly tag: string;

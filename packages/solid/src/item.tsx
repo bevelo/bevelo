@@ -6,15 +6,14 @@
 //
 // - `children` is the free content under the title and description. Solid nodes
 //   go in the inner `[data-slot=content]` element and a description list renders
-//   after them, the two positions the view-based component used.
+//   after them.
 // - `leading`, `trailing`, `actionsStart` and `actionsEnd` take Solid nodes or a
 //   description list, told apart by shape.
 // - the swipe structure only exists while an action list is non-empty; `Show`
 //   swaps the flat row and the swipe row so a list that grows actions on update
-//   gets the gesture, as the view-based component did.
+//   gets the gesture.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { Show, createEffect, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
@@ -141,8 +140,7 @@ export function Item(props: ItemProps): JSX.Element {
     isDescriptionList(props.children) ? props.children : undefined;
 
   // The description channel renders after the title and description; Solid nodes
-  // go into the inner content slot, the position the view-based component
-  // portalled them into.
+  // go into the inner content slot.
   const slot = (): JSX.Element => (
     <div data-slot="content">
       {descriptions() === undefined ? (props.children as JSX.Element) : undefined}
@@ -191,7 +189,7 @@ export function Item(props: ItemProps): JSX.Element {
 
   // Two structures: the flat row, and the swipe row the gesture needs. `Show`
   // builds only the mounted one, so a row without actions has no trays in its
-  // markup, exactly as the view-based component rendered it.
+  // markup.
   const flatRow = (): JSX.Element => {
     const [leading, content, trailing] = regionParts();
     return (

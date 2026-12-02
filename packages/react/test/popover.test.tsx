@@ -1,6 +1,6 @@
 // The data-driven popover on the headless path: the primitive owns the open
 // value and the panel's attributes, React owns the element. These tests pin the
-// contract the view-based wrapper had — the closed hidden panel, the dialog
+// contract — the closed hidden panel, the dialog
 // semantics that exist only while open, the anchor-press exemption, the
 // controlled value and the host channels.
 

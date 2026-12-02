@@ -1,4 +1,4 @@
-// The Vue adapter for `Dialog` on the headless path: Core owns the open graph,
+// The Vue adapter for `Dialog`: Core owns the open graph,
 // dismissal policy, focus trap, scroll lock, and stacking; Vue owns the elements.
 //
 // `v-model` (or `v-model:open`) is the open state. The default slot is the

@@ -20,7 +20,7 @@
 // because some primitives read a callback's presence as a mode (a step list is
 // interactive only when someone handles `select`).
 //
-// @experimental — the shape may change in any minor release.
+// Internal: not exported from any public subpath.
 
 import { getCurrentInstance, onBeforeUpdate, shallowRef } from "vue";
 import type { PropType } from "vue";

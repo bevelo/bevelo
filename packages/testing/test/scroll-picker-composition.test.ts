@@ -1,4 +1,4 @@
-// Thirteenth composition proof: a time-wheel with no scroll-picker primitive.
+// Composition proof: a time-wheel with no scroll-picker primitive.
 // bindScrollPicker owns wheel/pointer samples, rest detection, fling settling
 // and interruptible motion; the host owns the ticks and writes each transform
 // directly from the snapshot. A click is only host policy: focus or activate a

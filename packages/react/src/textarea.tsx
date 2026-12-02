@@ -14,11 +14,11 @@
 // host owns the element and may have chosen a different tag, and the wrapper
 // must not write a style onto it.
 //
-// Markup is the view-based component's: the root is always the wrapper (so
+// Markup: the root is always the wrapper (so
 // `clearable` and `showCount` add children instead of changing the root tag),
 // then the control, the live counter and the clear button, in that order. The
 // counter's text and the clear button's `×` are component-owned content the
-// kernel has no slot for (plan W1-14).
+// kernel has no slot for.
 //
 // @stable — follows semver.
 
@@ -59,8 +59,8 @@ export type TextareaProps = {
   readOnly?: boolean;
   required?: boolean;
   invalid?: boolean;
-  /** The value is known-good: the reference's data-valid state. Invalid wins
-   * when both are set. */
+  /** The value is known-good: renders `data-valid`. Invalid wins when both are
+   * set. */
   valid?: boolean;
   name?: string;
   label?: string;
@@ -200,8 +200,7 @@ export function Textarea(props: TextareaProps): ReactNode {
       className,
       style,
       ref,
-      // The control, then the live count, then the clear button — the order the
-      // view-based component rendered.
+      // The control, then the live count, then the clear button.
       children: createElement(Fragment, null, controlNode, counter, clear),
     },
     render,

@@ -9,14 +9,10 @@
 // dismissible alert, a retry with a handler) stays on the slot, and the wrapper
 // applies the schema's other conditions.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and `direction` is
-// still in its TARGETS. Plan W4-41 moves emission onto the primitive; until then
-// the generator refuses to overwrite this file because it carries no
-// `@generated` marker.
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { directionPrimitive } from "@bevelo/core";
 import type { PrimitiveDirectionOptions } from "@bevelo/core";

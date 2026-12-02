@@ -4,19 +4,15 @@
 // pieces itself.
 //
 // `frame` and the composition root are the same slot in the primitive: the
-// view-based component marks its root `data-part="frame"`, so a composed root
-// and a composed frame both carry the frame's attributes and neither name is
-// invented here. The content part is available to a host that places the frame
-// itself and wants the component's own content element.
+// component marks its root `data-part="frame"`, so a composed root and a
+// composed frame both carry the frame's attributes and neither name is invented
+// here. The content part is available to a host that places the frame itself
+// and wants the component's own content element.
 //
-// This file is hand-written rather than generated: the generator emits a surface
-// over the view-based description (scripts/generate-parts.mjs), and
-// `aspect-ratio` is still in its TARGETS. Plan W4-41 moves emission onto the
-// primitive; until then the generator refuses to overwrite this file because it
-// carries no `@generated` marker.
+// Hand-written: it carries no `@generated` marker, so scripts/generate-parts.mjs
+// leaves it alone.
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { aspectRatioPrimitive } from "@bevelo/core";
 import type { PrimitiveAspectRatioOptions } from "@bevelo/core";

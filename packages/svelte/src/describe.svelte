@@ -4,6 +4,8 @@
   // are text, objects are elements with attributes and listeners; icons from
   // `@bevelo/icons` arrive in this shape. Recursion is the component importing
   // itself.
+  //
+  // Internal: not exported from any public subpath.
   import Describe from "./describe.svelte";
   import type { Child } from "@bevelo/core";
 

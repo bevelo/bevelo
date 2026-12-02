@@ -1,7 +1,6 @@
 // The sidebar on the headless path: the primitive owns the state and the
-// landmark's attributes; React owns every element. These tests pin the markup
-// the view-based component produced, the controlled contract and the host
-// channels it accepted.
+// landmark's attributes; React owns every element. These tests pin the markup,
+// the controlled contract and the host channels.
 
 import { act, createRef } from "react";
 import type { ReactNode } from "react";

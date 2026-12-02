@@ -1,4 +1,4 @@
-// The Vue adapter for `Switch` on the headless path: the primitive owns the
+// The Vue adapter for `Switch`: the primitive owns the
 // checked machine, the roving attributes and the form carrier; Vue owns the
 // elements. Labelled switches wrap the control in the label part, as the React
 // one does.

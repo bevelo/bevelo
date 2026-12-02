@@ -10,8 +10,7 @@
 // recreating the component. Each row reads its key text through an accessor, so
 // the text node follows the prop.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { Index, Show, children, splitProps } from "solid-js";
 import type { Accessor, JSX } from "solid-js";

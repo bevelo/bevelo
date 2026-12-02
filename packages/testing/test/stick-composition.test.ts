@@ -1,4 +1,4 @@
-// Eighth composition proof: a streaming chat log with no primitive behind it.
+// Composition proof: a streaming chat log with no primitive behind it.
 // bindStickToBottom owns the follow decision and the scrolling; the host owns
 // appending messages and the jump button. jsdom has no layout, so the scroller's
 // geometry is mocked — the decision logic the mock feeds is the same pure

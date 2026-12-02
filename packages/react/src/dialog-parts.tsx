@@ -7,12 +7,10 @@
 // children inside it; `Title` and `Description` borrow the primitive's own
 // attributes and listeners for that name onto the host's element.
 //
-// The view-based surface handed the same contract through `presentIn` and a live
-// element lookup; this one reads the primitive's slot directly, so a part has
-// the component's attributes before any DOM exists (a server render included).
+// A part reads the primitive's slot directly, so it has the component's
+// attributes before any DOM exists (a server render included).
 //
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — may change in any minor release.
 
 import { createContext, createElement, useContext } from "react";
 import type { ReactNode } from "react";

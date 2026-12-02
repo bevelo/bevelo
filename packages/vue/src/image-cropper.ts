@@ -1,4 +1,4 @@
-// The Vue adapter for `ImageCropper` on the headless path: the primitive owns
+// The Vue adapter for `ImageCropper`: the primitive owns
 // the crop machine (zoom, pan, the sensor); the dom probes measure the
 // viewport and capture the drag; Vue owns the elements. The measurement runs
 // after every commit; the initial report runs once, on mount. Vue's

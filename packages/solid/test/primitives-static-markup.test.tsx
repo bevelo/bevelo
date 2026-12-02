@@ -1,12 +1,11 @@
 // The six static-markup wrappers, through their public Solid surface.
 //
 // What a host can see: the component's own element (no adapter container), the
-// attributes and children the view-based wrapper rendered, the host's own props
-// on that element, the parts appearing and disappearing with state — all
-// reactive, because a Solid component body runs once and the primitives are
-// driven by props/signals after it. The primitive kernel is covered by
-// packages/core/test/primitives-static-markup.test.ts; this file is the Solid
-// half of the pair, plus a server render of the same wrappers.
+// attributes and children it renders, the host's own props on that element, the
+// parts appearing and disappearing with state — all reactive, because a Solid component body runs once and the primitives are
+// driven by props/signals after it. The primitives themselves are covered in
+// core; this file covers the Solid surface, plus a server render of the same
+// wrappers.
 
 import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";

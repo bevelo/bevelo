@@ -9,9 +9,7 @@
 // attributes are never touched. Listeners live behind one invoker per node,
 // so a re-render replaces behavior without re-attaching.
 //
-// @internal — the elements are the public surface.
-
-// @experimental — the strict adapter surface follows the primitives; it becomes @stable when they do.
+// Internal: not exported from any public subpath.
 
 import type { Child } from "@bevelo/core";
 

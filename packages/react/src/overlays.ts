@@ -1,5 +1,7 @@
 // Anchored overlays: the positioning engine plus the overlay components and
 // imperative overlay host (`OverlayHost`, `createOverlays`).
+//
+// @stable — follows semver.
 import { createElement, useLayoutEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { AlertDialog } from "./alert-dialog";

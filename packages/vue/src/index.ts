@@ -1,5 +1,5 @@
-// Every component, wrapped for Vue. The wrapper only places the instance's
-// element and forwards props; behaviour lives in @bevelo/core.
+// Every component, wrapped for Vue. Behaviour lives in @bevelo/core; each
+// wrapper renders the elements and binds the primitive to them.
 //
 // Each component also exports its props type (`ButtonProps`, ...), so a host can
 // name a props object without reaching for a subpath:

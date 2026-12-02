@@ -1,9 +1,9 @@
 // The generated Vue example tree, compiled and mounted.
 //
 // The examples package typechecks the React tree only (it is a React program), so
-// the Vue ports are proved here instead: @vitejs/plugin-vue compiles every .vue
-// file the way a real Vue host would, and mounting it proves the port is a real
-// component of this adapter rather than a file on disk. The curated set is the one
+// the Vue examples are checked here instead: @vitejs/plugin-vue compiles every
+// .vue file the way a real Vue host would, and mounting it shows the example is a
+// real component of this adapter rather than a file on disk. The curated set is the one
 // examples/scripts/generate-framework-examples.mjs writes.
 
 import { mount } from "@vue/test-utils";
@@ -412,7 +412,7 @@ describe("generated Vue examples", () => {
     it("compiles and mounts " + name, () => {
       const wrapper = mount(Example);
       // The adapter places the instance element inside a container Vue owns, so
-      // a mounted port always has at least one element below its root.
+      // a mounted example always has at least one element below its root.
       expect(wrapper.element.querySelector("*")).not.toBeNull();
       wrapper.unmount();
     });

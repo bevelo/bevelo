@@ -1,7 +1,7 @@
 // <bevelo-toggle> — strict custom element: the press machine is the primitive's,
 // the pressed state is the host's (reports bevelo-change, does not flip alone).
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { togglePrimitive } from "@bevelo/core/primitives/toggle";
 import { defineStrictElement } from "../strict/element";

@@ -1,6 +1,8 @@
 // The agent surface for a React host: describe what is on screen and do the one
 // thing a user would do next. Components register themselves as they render, so
 // the same functions drive a React page and a test.
+//
+// @experimental — may change in any minor release.
 export {
   act,
   agentTools,

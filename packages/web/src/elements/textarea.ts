@@ -1,7 +1,7 @@
 // <bevelo-textarea> — strict custom element: control, counter and clear composed
 // in light DOM.
 //
-// @experimental — the distribution's shape may change in any minor release.
+// @stable — follows semver.
 
 import { textareaPrimitive } from "@bevelo/core/primitives/textarea";
 import { defineStrictElement } from "../strict/element";

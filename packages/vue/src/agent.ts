@@ -1,7 +1,7 @@
 // The agent surface for Vue: describe what is on screen and drive components
 // through their published APIs and user-event surface.
 //
-// @stable — follows semver.
+// @experimental — may change in any minor release.
 
 export {
   act,

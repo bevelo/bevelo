@@ -1,10 +1,9 @@
 // The button family on the headless path, asserted through the public wrappers.
 //
-// `button.test.tsx` covers the surface; this file covers what the migration had
-// to keep for the rest of the family: the icon button's channels and content,
-// the input group's addons and trailing button, the inline surface's form type
-// and pending state, and the parts of `Button` the partial test updates did not
-// reach (render, focusable disabled, description children).
+// `button.test.tsx` covers the surface; this file covers the rest of the
+// family: the icon button's channels and content, the input group's addons and
+// trailing button, the inline surface's form type and pending state, and more of
+// `Button` (render, focusable disabled, description children).
 
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -17,7 +16,7 @@ import { InputGroup } from "../src/input-group";
 
 // The render-prop test clicks a real anchor, whose href jsdom would try to
 // navigate. Prevent the default in the capture phase: the kit's own press
-// listener still runs, the page stays put. (compat.test.tsx does the same.)
+// listener still runs, the page stays put.
 document.addEventListener(
   "click",
   (event) => {
@@ -61,7 +60,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-describe("Button: the contract the migration kept", () => {
+describe("Button: render, disabled focus and description children", () => {
   it("renders render's element with the machine's attributes", () => {
     const onClick = vi.fn();
     const view = render(

@@ -1,9 +1,8 @@
-// The Vue adapter for `ContextMenu` on the headless path: composes
+// The Vue adapter for `ContextMenu`: composes
 // `contextMenuPrimitive` (point and anchor) with `Menu` (panel), connected
 // through `api.attach()`.
 //
-// @experimental: the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { defineComponent, h, onBeforeUnmount, shallowRef, watch } from "vue";
 import { contextMenuPrimitive } from "@bevelo/core/primitives/context-menu";

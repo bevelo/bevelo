@@ -2,7 +2,7 @@
 // element it receives, and unbinds when the element changes or the owner is
 // disposed. The binding itself lives in `@bevelo/core/bindings`.
 //
-// @experimental — the shape may change in any minor release.
+// Internal: not exported from any public subpath.
 
 import { onCleanup } from "solid-js";
 

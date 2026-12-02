@@ -6,11 +6,9 @@
 // changes the layout it is meant to reserve).
 //
 // A multi-line text skeleton is a root with one line `<span>` per line; every
-// other shape is one box with no children, exactly as the view-based component
-// rendered it.
+// other shape is one box with no children.
 //
-// @experimental — the core primitive is new; the shape may change in any minor
-// release.
+// @stable — follows semver.
 
 import { createElement } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";

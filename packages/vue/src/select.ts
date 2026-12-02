@@ -1,4 +1,4 @@
-// The Vue adapter for `Select` on the headless path: the primitive owns the
+// The Vue adapter for `Select`: the primitive owns the
 // value machine, typeahead and the sections; the anchored-panel binding owns
 // positioning and dismissal; Vue owns the trigger, the rows and the focus
 // orchestration (focusToken bumps land in search or back on the trigger).

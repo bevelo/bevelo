@@ -134,7 +134,7 @@ describe("Toggle", () => {
     expect(button(labelled).getAttribute("aria-labelledby")).toBe("bold-label");
   });
 
-  it("does not forward the host's className, like the view-based wrapper", () => {
+  it("does not forward the host's className", () => {
     // ToggleProps has no className; the test passes one the way the shared
     // primitives table does, to pin where an extra prop lands.
     const host = render(
