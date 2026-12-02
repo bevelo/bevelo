@@ -166,6 +166,25 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
    * needs, driven with the panel's attributes already patched.
    */
   readonly afterRender?: (host: HTMLElement, instance: StrictElementContext["instance"]) => void;
+  /**
+   * Rewrites the options the primitive receives, after attributes, properties
+   * and events are folded: the element-owned state a wrapper keeps beside the
+   * primitive (an uncontrolled list the api rewrites, a callback that is
+   * intercepted before it reports). `host` is undefined on a server render;
+   * `refresh` re-reads the options after that state changes.
+   */
+  readonly mapOptions?: (
+    options: Record<string, unknown>,
+    host: HTMLElement | undefined,
+    refresh: () => void,
+  ) => Record<string, unknown>;
+  /** Extends the `api` getter's object with methods the element owns. */
+  readonly api?: (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    base: any,
+    host: HTMLElement,
+    refresh: () => void,
+  ) => unknown;
 }
 
 interface RenderState {
@@ -435,8 +454,19 @@ export function defineStrictElement<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     get api(): any {
       if (this.inner === undefined) throw new Error(`${definition.tag} is not connected`);
-      return this.inner.api;
+      return definition.api === undefined
+        ? this.inner.api
+        : definition.api(this.inner.api, this, this.refreshOptions);
     }
+
+    /** Re-reads the options into the live instance, for state `mapOptions` holds. */
+    private readonly refreshOptions = (): void => {
+      if (this.inner === undefined) return;
+      this.instance.update(this.readOptions() as never);
+      // The state may live beside the options, so the composition runs even
+      // when the primitive saw nothing change.
+      this.renderNow();
+    };
     private unsubscribe: (() => void) | undefined;
     private readonly renderState: RenderState = { children: [] };
     private readonly portalState: RenderState = { children: [] };
@@ -655,7 +685,7 @@ export function defineStrictElement<
         out.name = undefined;
         if (this.formDisabled) out.disabled = true;
       }
-      return out;
+      return definition.mapOptions === undefined ? out : definition.mapOptions(out, this, this.refreshOptions);
     }
 
     private partRefFor(name: string, address?: number | PartAddress): (el: HTMLElement | null) => void {
@@ -871,7 +901,8 @@ export function defineStrictElement<
     for (const callback of Object.keys(definition.events)) {
       delete input[callback];
     }
-    const instance = (primitive as (input?: PrimitiveInput<never>) => Instance)(input as never);
+    const mapped = definition.mapOptions === undefined ? input : definition.mapOptions(input, undefined, () => {});
+    const instance = (primitive as (input?: PrimitiveInput<never>) => Instance)(mapped as never);
     let inner = "";
     const context: StrictElementContext = {
       instance,

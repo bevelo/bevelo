@@ -84,6 +84,7 @@ export { UiTokenInputElement } from "./elements/token-input";
 export { UiToolbarElement } from "./elements/toolbar";
 export { UiTooltipElement } from "./elements/tooltip";
 export { UiTreeElement } from "./elements/tree";
+export type { TreeApi, TreeEventMap, TreeLoadChildren } from "./elements/tree";
 export { UiTreeGridElement } from "./elements/tree-grid";
 export { UiTriggerMenuElement } from "./elements/trigger-menu";
 export { UiVirtualListElement } from "./elements/virtual-list";
