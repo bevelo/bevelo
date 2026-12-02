@@ -1,3 +1,4 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
 @scope ([data-example]) {
   /* The tooltip grows out of its trigger and fades in, and one that opens at once, in a group, doesn't animate. */
   [data-slot="tooltip-content"] {

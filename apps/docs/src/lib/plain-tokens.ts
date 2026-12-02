@@ -1,3 +1,4 @@
+// Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
 import type { ElementContent } from "hast";
 import type { ShikiTransformer } from "shiki";
 

@@ -1,3 +1,4 @@
+// Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
 "use client";
 
 // The site's preference controls, over the preference stores in

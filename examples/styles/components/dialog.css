@@ -1,3 +1,4 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
 @scope ([data-example]) {
   /* Stacks and forms take the dialog's width, not the 20rem a stack with a field gets elsewhere. */
   :scope [data-slot="dialog-content"] > :is([data-slot="stack"], form) {

@@ -1,3 +1,4 @@
+// Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
 import { Toggle } from "@bevelo/react/toggle"
 import { Component, memo, type ComponentType, type ReactNode } from "react"
 import type { TaggedTile as TileData } from "./types"

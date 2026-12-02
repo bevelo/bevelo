@@ -3,6 +3,8 @@ title: Waterfall
 description: Show a trace or a page's requests as bars on a shared time axis, with spans that expand to show what they started.
 ---
 
+{/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */}
+
 <ComponentMeta component="waterfall" />
 
 Use a Waterfall for anything with a start and a duration that nests: a browser's network requests, an OpenTelemetry trace, the steps of a build. Each span is a row with its own bar, placed on one time axis, and screen reader and keyboard users get a treegrid they can walk span by span.

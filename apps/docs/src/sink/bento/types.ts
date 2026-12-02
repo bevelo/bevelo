@@ -1,3 +1,4 @@
+// Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
 import type { ComponentType } from "react"
 
 /** How much of the grid a tile takes: one cell, two columns, two rows, or two by two. */

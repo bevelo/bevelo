@@ -1,3 +1,4 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
 @scope ([data-example]) {
   /* The menu sits near the top, centered, with room below for its open panels inside the preview. */
   :scope:is(

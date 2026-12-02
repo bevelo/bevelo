@@ -1,3 +1,4 @@
+// Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
 // The subpath, not the mdx-plugins index: the index also re-exports
 // remark-image, which reads node:url and cannot run in the browser this
 // module reaches through docs-page.

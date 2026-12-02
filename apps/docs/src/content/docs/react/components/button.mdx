@@ -3,6 +3,8 @@ title: Button
 description: Run an action, show that it's working, and keep it reachable when disabled.
 ---
 
+{/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */}
+
 <ComponentMeta component="button" />
 
 Button renders a native `button` and adds what it doesn't do on its own: it stays pending while an async action runs, so a form can't submit twice, marks itself busy for assistive technology, can stay focusable while disabled, and keeps the same behavior when it renders a link. For a plain click handler, a native `button` is enough.

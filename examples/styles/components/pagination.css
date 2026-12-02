@@ -1,3 +1,4 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
 @scope ([data-example]) {
   /* A table footer: the summary and page size on one line, the pages centered below. */
   :scope[data-example="pagination/total"] {

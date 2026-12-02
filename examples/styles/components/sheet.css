@@ -1,3 +1,4 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
 @scope ([data-example], [data-ui-layer-root]) to ([data-chrome]) {
 
   /* The dialog family's third panel: the portalled panel itself, so edge

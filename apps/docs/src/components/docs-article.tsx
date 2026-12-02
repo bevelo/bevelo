@@ -1,3 +1,4 @@
+// Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
 import { PageToc } from "@/components/page-toc";
 import { pageDate } from "@/lib/page-date";
 import { Link } from "fumadocs-core/framework";

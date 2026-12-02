@@ -1,3 +1,4 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
 @scope ([data-example]) {
   /* The trigger sits near the top, centered, with room below for the open menu inside the preview. */
   :scope:is(

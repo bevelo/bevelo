@@ -1,3 +1,4 @@
+// Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
 // The Solid port of components/preferences/react/basic.tsx (preferences-basic): the same
 // props and visible behaviour, using @bevelo/solid.
 import { createAttributePreference } from "@bevelo/core";

@@ -1,3 +1,4 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
 @scope ([data-example]) {
   /* The view switch above a file list, one 20rem column; Preferences itself renders as display: contents. */
   :scope[data-example="preferences/basic"] [data-slot="stack"] {
