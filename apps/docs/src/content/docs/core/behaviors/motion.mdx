@@ -16,13 +16,15 @@ Motion is a package, `@bevelo/motion`, because animation is a domain with its ow
 | `keyframes` | `sampleFrames`, `framesFromEasing`, `framesFromSpring`. |
 | `animate` | `animate(options)` → an `Animation` you can stop, finish or await, driven by a `Driver` (clock + reduced-motion policy). |
 | `orchestration` | `parallel`, `sequence`, `stagger`, `tween` — many motions on one timeline. |
-| `presence` | `createPresence` — mount/unmount policy driven by the clock, not by `transitionend`. |
+| `presence` | `presenceStep`, `createPresence`, `createPresenceGroup`, `cssRunner` — mount/unmount state that waits for each phase's run to settle (`@bevelo/motion/presence`). |
+| `spring-value` | `createSpringValue`, `springRunner` — one number on a spring, retargetable mid-flight (`@bevelo/motion/spring-value`). |
+| `flip` | `flip(moves)` — springs a batch of layout moves from their old rects to identity (`@bevelo/motion/flip`). |
 | `layout` | `measure`, `flipTransform`, `applyTransform`, `layoutAnimation` — FLIP over a real element's rect. |
 | `timeline` | `createTimeline` — a viewport over a duration, for scrubbing and zooming (`@bevelo/motion/scrub`). |
 
 ## Presence
 
-The usual approach waits for `transitionend` to unmount an exiting element. That event never arrives when the transition is cancelled, when the tab is in the background, or when a parent is `display: none`, so the element leaks. `createPresence` makes the exit a timed motion on the injected clock: `present` is what "keep the element mounted" keys on, and `phase` (`entering | entered | exiting | exited`) tells the renderer which class to apply. Reversal is cheap because the state is one progress number plus a target, not a "current motion" to unwind.
+The usual approach waits for `transitionend` to unmount an exiting element. That event never arrives when the transition is cancelled, when the tab is in the background, or when a parent is `display: none`, so the element leaks. Presence here is a four-state machine (`closed | entering | open | exiting`): `mounted` is true in every state but `closed`, and a runner plays each phase. `cssRunner` writes `data-state`, waits one frame, then awaits the element's `getAnimations()`; `springRunner` drives a progress spring instead. Reopening during an exit goes back to `entering` and aborts the exit run, and a late settle from that run is ignored because it names the phase it finished.
 
 ## What actually ships on it
 

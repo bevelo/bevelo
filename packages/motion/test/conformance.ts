@@ -6,7 +6,7 @@
 // the test asserts what the package documents, quoted, and no internal number.
 import { describe, expect, it } from "vite-plus/test";
 import type {
-  AnimateOptions, Animation, Easing, ManualScheduler, Presence, PresenceOptions,
+  AnimateOptions, Animation, Easing, ManualScheduler, Presence, PresenceOptions, PresenceRunner,
   SpringConfig, SpringSolution,
 } from "../src/index";
 // The members this suite uses, named structurally, so an adapter can satisfy it.
@@ -24,7 +24,7 @@ interface MotionApi {
   readonly springEasing: (config?: SpringConfig) => Easing;
   readonly solveSpring: (config?: SpringConfig) => SpringSolution;
   readonly animate: (options: AnimateOptions) => Animation;
-  readonly createPresence: (options: PresenceOptions) => Presence;
+  readonly createPresence: (open: boolean, options?: PresenceOptions) => Presence;
   readonly createManualScheduler: () => ManualScheduler;
 }
 
@@ -129,28 +129,27 @@ export function runMotionConformance(api: MotionApi): void {
     });
   });
   describe("motion: presence", () => {
-    // "presence keeps present=true while exiting": the element survives its own exit
-    // animation and only unmounts when the exit motion has finished.
-    it("keeps present true until the exit motion finishes", () => {
-      const scheduler = api.createManualScheduler();
-      const presence = api.createPresence({
-        driver: { scheduler, reducedMotion: () => false },
-        duration: 200,
-      });
-      expect(presence.present).toBe(false);
-      presence.set(true);
-      expect(presence.phase).toBe("entering");
-      expect(presence.present).toBe(true);
-      scheduler.advance(200);
-      expect(presence.phase).toBe("entered");
-      presence.set(false);
-      expect(presence.phase).toBe("exiting");
-      expect(presence.present).toBe(true);
-      scheduler.advance(100);
-      expect(presence.present).toBe(true);
-      scheduler.advance(100);
-      expect(presence.phase).toBe("exited");
-      expect(presence.present).toBe(false);
+    // "presence keeps the element mounted while exiting": it unmounts only when the exit run settles.
+    it("stays mounted until the exit run settles", async () => {
+      let finishExit: () => void = () => {};
+      const runner: PresenceRunner = (_el, phase) =>
+        phase === "entering" ? Promise.resolve() : new Promise<void>((resolve) => (finishExit = resolve));
+      const presence = api.createPresence(false, { runner });
+      expect(presence.get()).toEqual({ mounted: false, state: "closed" });
+      presence.setOpen(true);
+      expect(presence.get()).toEqual({ mounted: true, state: "entering" });
+      presence.attach({ setAttribute() {} } as unknown as Element);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(presence.get().state).toBe("open");
+      presence.setOpen(false);
+      expect(presence.get()).toEqual({ mounted: true, state: "exiting" });
+      await Promise.resolve();
+      expect(presence.get().mounted).toBe(true);
+      finishExit();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(presence.get()).toEqual({ mounted: false, state: "closed" });
     });
   });
 }
