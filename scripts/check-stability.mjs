@@ -5,8 +5,8 @@
 // the module's leading comment, so it sits where a reader already is.
 //
 // A public module is the target of a `package.json` export. In other packages a public module that
-// declares exports must carry a tag or tag each declaration;
-// stating both tags fails.
+// declares exports must carry a tag or tag each declaration. Stating both tags fails, unless the
+// module has no file-level tag and every exported declaration states its own.
 //
 // @bevelo/core is held to a stricter, derived policy:
 // - Public: an export target other than the root barrel, plus the kernel/ modules the root barrel
@@ -331,13 +331,23 @@ function checkPackage(pkg, failures) {
     const text = readFileSync(file, "utf8");
     const declarations = declarationsIn(text);
     if (declarations.length === 0) continue;
-    const head = text.split("\n").slice(0, declarations[0].line - 1).join("\n");
-    const fileTag = tagIn(head);
-    const tags = new Set([fileTag, ...declarations.map((d) => tagIn(d.doc))].filter(Boolean));
+    const first = declarations[0];
+    const headEnd = first.line - 1 - (first.doc === "" ? 0 : first.doc.split("\n").length);
+    const fileTag = tagIn(text.split("\n").slice(0, headEnd).join("\n"));
+    const declarationTags = declarations.map((d) => tagIn(d.doc));
+    const tags = new Set([fileTag, ...declarationTags].filter(Boolean));
+    // A module with no file-level tag may mix tags when every exported declaration
+    // states its own, so a settled function and a new one can share a module.
+    const taggedPerDeclaration = fileTag === undefined && declarationTags.every(Boolean);
     if (tags.size === 0) {
       failures.push(path + ": untagged public module");
-    } else if (tags.size > 1) {
-      failures.push(path + ": states both @stable and @experimental");
+    } else if (tags.size > 1 && !taggedPerDeclaration) {
+      const untagged = declarations.filter((d, i) => declarationTags[i] === undefined).map((d) => d.name);
+      failures.push(
+        path +
+          ": states both @stable and @experimental" +
+          (fileTag === undefined ? "; untagged declarations: " + untagged.join(", ") : " with a file-level tag"),
+      );
     }
   }
 }
