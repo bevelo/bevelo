@@ -1,7 +1,13 @@
 ---
 title: Hooks
-description: The React-facing helpers that are not hooks — the async options machine and the shortcut registry, wired from your own effects.
+description: The interaction-engine hooks (drag and drop, virtual lists, presence) and the helpers React hosts wire from their own effects.
 ---
+
+The adapter ships hooks for the three interaction engines. Each hook creates one engine per mount, passes it your latest options after every commit, and renders only when the slice it reads changes.
+
+- [Drag and drop](/docs/react/hooks/drag-and-drop) — `useDnd`, `useDropZone`, `useDragItem`, `useDragOverlay` and `useDragState` from `@bevelo/react/dnd`.
+- [Virtual lists](/docs/react/hooks/virtual) — `useVirtualizer` from `@bevelo/react/virtual`.
+- [Presence](/docs/react/hooks/presence) — `usePresence` and `usePresenceGroup` from `@bevelo/react/presence`.
 
 The adapter ships no `useAsyncOptions` or `useShortcut` hook, on purpose. The request lifecycle and the key registry are host policy and framework-free core, so React hosts wire the same machinery every adapter uses — a state machine for async options, a registry for shortcuts — from their own effects rather than from kit hooks that would own a second source of truth.
 

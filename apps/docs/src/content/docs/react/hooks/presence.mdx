@@ -1,0 +1,69 @@
+---
+title: Presence
+description: usePresence and usePresenceGroup from @bevelo/react/presence keep an element mounted until its exit animation has finished.
+---
+
+When an element closes, React would remove it at once. `@bevelo/react/presence` keeps it mounted until its exit has played, and it writes `data-state` on the element so CSS can animate each state.
+
+## One element
+
+```tsx
+import { usePresence } from "@bevelo/react/presence";
+
+function Sheet({ open, children }: { open: boolean; children: React.ReactNode }) {
+  const presence = usePresence(open);
+  if (!presence.mounted) return null;
+  return <div ref={presence.ref} className="sheet">{children}</div>;
+}
+```
+
+```css
+.sheet { transition: opacity 200ms, translate 200ms; }
+.sheet[data-state="entering"] { @starting-style { opacity: 0; translate: 0 16px; } }
+.sheet[data-state="exiting"] { opacity: 0; translate: 0 16px; }
+@media (prefers-reduced-motion: reduce) { .sheet { transition-duration: 0s; } }
+```
+
+The states are `closed`, `entering`, `open` and `exiting`. By default the CSS runner waits for the element's animations and transitions to finish. If `open` becomes true during an exit, the exit stops and the element enters again from where it is.
+
+Options: `runner` plays each phase, `initial: false` starts an element that is open at mount in `open`, and `onEnterComplete` and `onExitComplete` run when a phase finishes.
+
+## A spring instead of CSS
+
+```tsx
+import { springRunner } from "@bevelo/motion/spring-value";
+
+const runner = springRunner({
+  spring: { stiffness: 420, damping: 32 },
+  write: (el, progress) => (el as HTMLElement).style.setProperty("--p", String(progress)),
+});
+
+const presence = usePresence(open, { runner });
+```
+
+Progress goes from 0 to 1 on enter and from 1 to 0 on exit. A reopen during an exit reverses the spring and keeps its velocity.
+
+## A keyed list
+
+```tsx
+import { usePresenceGroup } from "@bevelo/react/presence";
+
+function Toasts({ toasts }: { toasts: Toast[] }) {
+  const entries = usePresenceGroup(toasts, (toast) => toast.id, { mode: "popLayout" });
+  return (
+    <ol className="toasts">
+      {entries.map((entry) => (
+        <li key={entry.key} ref={entry.ref}>{entry.value.text}</li>
+      ))}
+    </ol>
+  );
+}
+```
+
+Render the entries, not your list. An entry that leaves your list stays in place, with its last value, until its exit finishes. `entry.ref` is stable for each key.
+
+| `mode` | Behavior |
+| --- | --- |
+| `sync` (default) | Enters and exits run at the same time. |
+| `wait` | New entries wait until every exit has finished. |
+| `popLayout` | Like `sync`, but an exiting element is positioned absolutely so its siblings move at once. The container must be its offset parent. |
