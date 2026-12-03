@@ -6,13 +6,12 @@
 //
 // @stable
 
-import { createScheduler } from "@bevelo/motion";
-import { observeViewport } from "@bevelo/virtual";
-import type { ViewportFacts } from "@bevelo/virtual";
+import { observeSize, onScroll } from "@bevelo/runtime";
 import type {
   PrimitiveVirtualListApi,
   PrimitiveVirtualListOptions,
   VirtualListAlign,
+  VirtualListViewportMetrics,
 } from "../primitives/virtual-list";
 
 export interface VirtualListBinding {
@@ -32,6 +31,27 @@ interface VirtualListController {
 
 /** Live scrollers by primitive api, so the api can perform what it calculates. */
 const virtualListControllers = new WeakMap<PrimitiveVirtualListApi, VirtualListController>();
+
+/**
+ * Calls `report` in the read pass after each scroll and each box resize of
+ * `element`. Returns the unsubscribe.
+ */
+function observeScroller(element: HTMLElement, report: () => void): () => void {
+  const offScroll = onScroll(element, report);
+  const offSize = observeSize(element, report);
+  return () => {
+    offScroll();
+    offSize();
+  };
+}
+
+/** The scroller's position and height as the primitive takes them; a box not laid out yet reads as the height prop. */
+function metricsOf(element: HTMLElement, options: PrimitiveVirtualListOptions): VirtualListViewportMetrics {
+  return {
+    scrollTop: element.scrollTop,
+    viewportHeight: element.clientHeight > 0 ? element.clientHeight : options.height ?? 300,
+  };
+}
 
 /**
  * Performs the scroll the primitive calculates, when the scroller is bound.
@@ -62,23 +82,10 @@ export function bindVirtualListViewport(
     readonly onCommit?: (listener: () => void) => () => void;
   },
 ): () => void {
-  const scheduler = createScheduler();
-  const publish = (facts: ViewportFacts): void => {
-    const fallback = ctx.options().height ?? 300;
-    ctx.api.setViewportMetrics({
-      scrollTop: facts.scrollTop,
-      viewportHeight: facts.viewportHeight > 0 ? facts.viewportHeight : fallback,
-    });
-  };
   const measure = (): void => {
-    publish({
-      scrollTop: element.scrollTop,
-      viewportHeight: element.clientHeight,
-      scrollLeft: element.scrollLeft,
-      viewportWidth: element.clientWidth,
-    });
+    ctx.api.setViewportMetrics(metricsOf(element, ctx.options()));
   };
-  const stopObserving = observeViewport(element, { scheduler, onViewport: publish });
+  const stopObserving = observeScroller(element, measure);
   virtualListControllers.set(ctx.api, { node: element, measure });
   const offCommit = ctx.onCommit?.(measure);
   measure();
@@ -96,27 +103,11 @@ export function createVirtualListBinding(
   api: PrimitiveVirtualListApi,
   options: () => PrimitiveVirtualListOptions,
 ): VirtualListBinding {
-  const scheduler = createScheduler();
   let node: HTMLElement | null = null;
   let stopObserving: (() => void) | undefined;
 
-  const publish = (facts: ViewportFacts): void => {
-    const fallback = options().height ?? 300;
-    api.setViewportMetrics({
-      scrollTop: facts.scrollTop,
-      viewportHeight: facts.viewportHeight > 0 ? facts.viewportHeight : fallback,
-    });
-  };
-
   const measure = (): void => {
-    if (node !== null) {
-      publish({
-        scrollTop: node.scrollTop,
-        viewportHeight: node.clientHeight,
-        scrollLeft: node.scrollLeft,
-        viewportWidth: node.clientWidth,
-      });
-    }
+    if (node !== null) api.setViewportMetrics(metricsOf(node, options()));
   };
 
   return {
@@ -125,7 +116,7 @@ export function createVirtualListBinding(
       if (element === node) return;
       stopObserving?.();
       node = element;
-      stopObserving = element === null ? undefined : observeViewport(element, { scheduler, onViewport: publish });
+      stopObserving = element === null ? undefined : observeScroller(element, measure);
     },
     measure,
     scrollToIndex(index, align = "start") {

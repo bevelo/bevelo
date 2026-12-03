@@ -25,8 +25,7 @@
 //
 // Internal module: not a public subpath.
 
-import { DEFAULT_OVERSCAN, listWindow } from "./windowing";
-import type { ListWindow } from "./windowing";
+import { DEFAULT_OVERSCAN, computeRange } from "@bevelo/virtual/core";
 
 /**
  * One node of tree data. The caller's own node shape extends this one: its
@@ -261,9 +260,23 @@ export function treeToggle<Node extends TreeNode<Node>>(
 }
 
 /**
- * What a tree window is computed from. The row size is a number or a per-row estimate,
- * which is what `listWindow` takes: the size cache belongs to the virtual list that
- * measured it.
+ * The slice a renderer creates: rows `[start, end)`, the pixel offset of `start`, and
+ * the whole list's height for the spacer.
+ */
+export interface ListWindow {
+  /** First row to render. */
+  readonly start: number;
+  /** Exclusive: `end - start` rows are rendered. */
+  readonly end: number;
+  /** Pixel offset of `start` from the top of the list. */
+  readonly offset: number;
+  /** Pixel size of the whole list. */
+  readonly total: number;
+}
+
+/**
+ * What a tree window is computed from. The row size is a number or a per-row estimate:
+ * the size cache belongs to the virtual list that measured it.
  */
 export interface TreeWindowInput {
   /** The scroller's position, in pixels. */
@@ -272,28 +285,30 @@ export interface TreeWindowInput {
   readonly viewport: number;
   /** A row's height in pixels, fixed or per row index. */
   readonly size: number | ((index: number) => number);
-  /** Extra rows each side; defaults to the list window's {@link DEFAULT_OVERSCAN}. */
+  /** Extra rows each side; defaults to @bevelo/virtual's DEFAULT_OVERSCAN. */
   readonly overscan?: number;
 }
 
 /**
  * The slice of rows to render for a scroll position, with the window that produced it.
  *
- * The arithmetic is `listWindow`'s, deliberately: a tree and a table in the same
- * viewport must agree on how many rows that viewport holds, and a second copy of the
- * sum is how they stop agreeing. Rejected alternative: advancing rows by depth here.
+ * The arithmetic is @bevelo/virtual's `computeRange`, the same as every virtual list:
+ * a tree and a table in the same viewport must agree on how many rows that viewport
+ * holds. Rejected alternative: advancing rows by depth here.
  */
 export function treeWindow<Node extends TreeNode<Node> = TreeData>(
   rows: readonly TreeCollectionRow<Node>[],
   input: TreeWindowInput,
 ): { readonly window: ListWindow; readonly rows: readonly TreeCollectionRow<Node>[] } {
-  const window = listWindow({
+  const size = input.size;
+  const range = computeRange({
     count: rows.length,
     scroll: input.scroll,
     viewport: input.viewport,
-    size: input.size,
+    estimate: typeof size === "function" ? size : () => size,
     overscan: input.overscan ?? DEFAULT_OVERSCAN,
   });
+  const window = { start: range.start, end: range.end, offset: range.offset, total: range.total };
   return { window, rows: rows.slice(window.start, window.end) };
 }
 

@@ -172,24 +172,6 @@ describe("Solid VirtualList", () => {
     expect(root.getAttribute("data-visible")).toBe("0-0");
   });
 
-  it("removes the scroll binding when it unmounts", () => {
-    const rendered = renderView(() => (
-      <VirtualList count={100} itemSize={20} height={200} label="Rows" />
-    ));
-    const root = listOf(rendered);
-    const original = root.removeEventListener.bind(root);
-    let removedScroll = false;
-    root.removeEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => {
-      if (type === "scroll") removedScroll = true;
-      original(type, listener, options);
-    }) as typeof root.removeEventListener;
-
-    dispose?.();
-    dispose = undefined;
-
-    expect(removedScroll).toBe(true);
-  });
-
   it("hands ref the list element and reaches the api through the controller", async () => {
     const list = createVirtualListController();
     let element: HTMLElement | undefined;

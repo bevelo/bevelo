@@ -48,8 +48,7 @@ export {
 } from "./selection";
 export type { Selection, SelectionMode } from "./selection";
 
-export { DEFAULT_OVERSCAN, indexAtOffset, listWindow, offsetOfIndex, scrollToIndex } from "./windowing";
-export type { ListAlign, ListWindow, ListWindowInput } from "./windowing";
+export { DEFAULT_OVERSCAN } from "@bevelo/virtual/core";
 
 export { STICKING, STICK_THRESHOLD, atEnd, stickToBottom } from "./stick-to-bottom";
 export type { StickInput, StickState } from "./stick-to-bottom";
@@ -141,6 +140,7 @@ export type {
   TreeCollection,
   TreeCollectionRow,
   TreeWindowInput,
+  ListWindow,
   TreeMove,
   TreeIntent,
 } from "./tree-collection";

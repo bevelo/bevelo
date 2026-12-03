@@ -4,8 +4,8 @@
 // row height, overscan and plain viewport facts, and publishes one `row` part per
 // data index. Solid owns every element and every DOM effect.
 //
-// Two seams stay here because they need a live node: `observeViewport` turns
-// scroll and resize into plain measurements, and an effect reports them after
+// Two seams stay here because they need a live node: core's virtual-list binding
+// turns scroll and resize into plain measurements, and an effect reports them after
 // every state change — a prop change has to land before the next scroll. Solid
 // does not call a ref with null on dispose, so the cleanup releases the binding
 // explicitly.

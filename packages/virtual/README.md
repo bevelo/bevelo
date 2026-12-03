@@ -41,7 +41,7 @@ const range = computeRange({ count: 10_000, scroll: 4_000, viewport: 600, estima
 ## Stability
 
 The range, measure, extractor, grid and header maths are `@stable` and follow semver. Key
-anchors, `alignedOffset`, `trackOf`, `createVirtualizer` and `observeViewport` are
+anchors, `alignedOffset`, `trackOf` and `createVirtualizer` are
 `@experimental` and may change in a minor release.
 
 ## Docs

@@ -21,7 +21,7 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 //
 // Two seams stay in this file because they need a live node:
 //
-// - `observeViewport` turns scroll and resize into plain measurements, and the
+// - core's virtual-list binding turns scroll and resize into plain measurements, and the
 //   layout effect below reports them after every commit, which is what makes a
 //   prop change land before the next scroll;
 // - `renderRow` is the host's content channel. Core has no children in a slot,
