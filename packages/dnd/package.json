@@ -11,6 +11,7 @@
     "./a11y": "./src/pure/a11y.ts",
     "./dom": "./src/live/index.ts",
     "./flip": "./src/live/flip.ts",
+    "./animate-settle": "./src/live/animate-settle.ts",
     "./reorder": "./src/pure/reorder.ts",
     "./spatial": "./src/pure/spatial.ts",
     "./collision": "./src/pure/collision.ts",
@@ -73,6 +74,10 @@
       "./flip": {
         "types": "./dist/live/flip.d.ts",
         "import": "./dist/live/flip.js"
+      },
+      "./animate-settle": {
+        "types": "./dist/live/animate-settle.d.ts",
+        "import": "./dist/live/animate-settle.js"
       },
       "./reorder": {
         "types": "./dist/pure/reorder.d.ts",
