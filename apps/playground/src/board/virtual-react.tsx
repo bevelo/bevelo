@@ -2,7 +2,7 @@ import "./board.css";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { createVirtualizer, type Virtualizer, type VirtualizerOptions, type VirtualSnapshot } from "@bevelo/virtual";
-import { createDragMotion } from "@bevelo/motion";
+import { springSettle } from "@bevelo/dnd";
 import { demoFlags } from "./flags";
 import {
   SortableBoardAnnouncer,
@@ -50,7 +50,8 @@ function useVirtualList(options: VirtualizerOptions): VirtualSnapshot & { readon
   return { ...snapshot, list };
 }
 
-const revealers = new Map<string, (index: number) => void>();
+/** Each column's virtualizer, the source its drop zone reads every row from. */
+const sources = new Map<string, Virtualizer>();
 
 function VirtualColumn({ id, items }: { readonly id: string; readonly items: readonly string[] }) {
   const scroller = useRef<HTMLElement | null>(null);
@@ -61,11 +62,7 @@ function VirtualColumn({ id, items }: { readonly id: string; readonly items: rea
     estimate: ROW,
     overscan: 4,
   });
-  revealers.set(id, (index) => {
-    const element = scroller.current;
-    if (index >= items.length && element !== null) element.scrollTop = element.scrollHeight;
-    else virtualizer.list?.scrollToIndex(index);
-  });
+  if (virtualizer.list !== null) sources.set(id, virtualizer.list);
   return (
     <SortableBoardContainer
       containerId={id}
@@ -97,7 +94,7 @@ function VirtualColumn({ id, items }: { readonly id: string; readonly items: rea
 }
 
 const FEEL = demoFlags().motion;
-const MOTION = FEEL === undefined ? undefined : createDragMotion({ feel: FEEL });
+const MOTION = FEEL === undefined ? undefined : springSettle();
 
 function VirtualBoard() {
   const [board, setBoard] = useState<Board>(INITIAL);
@@ -111,7 +108,7 @@ function VirtualBoard() {
         autoScroll
         className="board"
         data-board="virtual"
-        onRevealItem={(target: { containerId: string; index: number }) => revealers.get(target.containerId)?.(target.index)}
+        sourceFor={(id: string) => sources.get(id)?.source}
         onBoardChange={(next: Board) => {
           setBoard(next);
           setLog(next.map((column) => column.id + ":" + String(column.items.length)).join(" "));

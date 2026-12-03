@@ -1,6 +1,6 @@
 // The strict multi-container sortable composition surface on Solid. The host
 // composes containers and rows; Solid renders the parts. Every DOM effect
-// (measurement, input, the drag copy, autoscroll, focus, timers) is
+// (the drag engine, the lifted copy, autoscroll, focus) is
 // the root slot's own binding, wired by the kernel.
 //
 // @experimental — may change in any minor release.
@@ -13,8 +13,7 @@ import type {
   PrimitiveSortableBoardOptions,
   PrimitiveSortableBoardState,
 } from "@bevelo/core/primitives/sortable-board-strict";
-import { sortableBoardMotionOptions } from "@bevelo/core/bindings/sortable-board";
-import type { DragOverlayMotion } from "@bevelo/dom";
+import type { SettleStrategy } from "@bevelo/dnd/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, HeadlessPropsSource, PartOptions } from "./headless";
 
@@ -29,7 +28,7 @@ const BoardContext = createContext<BoardHandle | undefined>();
 const OPTION_KEYS = [
   "autoScroll",
   "motion",
-  "onRevealItem",
+  "sourceFor",
   "containers",
   "defaultContainers",
   "onBoardChange",
@@ -37,9 +36,9 @@ const OPTION_KEYS = [
   "selectedIds",
   "onSelectionChange",
   "announcements",
-  "modifiers",
   "activationDistance",
   "settleDurationMs",
+  "patienceMs",
   "activationDelayMs",
   "activationDelayTolerance",
   "handleOnly",
@@ -70,17 +69,16 @@ export type SortableBoardStrictRootProps = Omit<PrimitiveSortableBoardOptions, "
   /** Edge scrolling while a pointer drag is active. */
   readonly autoScroll?: PrimitiveSortableBoardOptions["autoScroll"];
   /**
-   * Motion for the drag copy and the rows that move aside, such as
-   * `createDragMotion()` from `@bevelo/motion`. Without it the copy follows the
-   * pointer exactly and rows slide on a CSS transition.
+   * How a drop lands, such as `springSettle()` from `@bevelo/dnd`. Without it a
+   * positive `settleDurationMs` glides the card into place, and 0 snaps.
    */
-  readonly motion?: DragOverlayMotion;
+  readonly motion?: SettleStrategy;
   /**
-   * Brings a keyboard-moved row's slot into view. A virtual list passes its
-   * `scrollToIndex` here, since the rows around that slot may not be rendered;
-   * without it the nearest rendered row is scrolled into view.
+   * The virtualizer of a container that renders only a window of its rows, such as a
+   * `createVirtualizer` instance: every row stays a drop target and a keyboard step
+   * scrolls its slot into view.
    */
-  readonly onRevealItem?: PrimitiveSortableBoardOptions["onRevealItem"];
+  readonly sourceFor?: PrimitiveSortableBoardOptions["sourceFor"];
   /** Markup, or a function of the root state whose `value` is the committed board. */
   readonly children?: JSX.Element | ((state: Record<string, unknown>) => JSX.Element);
   readonly render?: HeadlessPartRender<Record<string, unknown>>;
@@ -91,10 +89,7 @@ export type SortableBoardStrictRootProps = Omit<PrimitiveSortableBoardOptions, "
 
 export function SortableBoardStrictRoot(props: SortableBoardStrictRootProps): JSX.Element {
   const [options, host] = splitProps(props, OPTION_KEYS);
-  const handle = usePrimitive(sortableBoardStrictPrimitive, () => ({
-    ...options,
-    ...sortableBoardMotionOptions(options as PrimitiveSortableBoardOptions, props.motion),
-  })) as BoardHandle;
+  const handle = usePrimitive(sortableBoardStrictPrimitive, () => ({ ...options })) as BoardHandle;
   const elementProps = (() => {
     const next = { ...(host as Record<string, unknown>) };
     for (const key of ["render", "tag", "ref"]) delete next[key];

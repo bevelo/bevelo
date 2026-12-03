@@ -1,6 +1,6 @@
 // The multi-container sortable (board) composition on React. The host
 // composes containers and rows; React renders the parts. Every DOM effect
-// (measurement, input, the drag copy, autoscroll, focus, timers) is
+// (the drag engine, the lifted copy, autoscroll, focus) is
 // the root slot's own binding, wired by the kernel.
 //
 // @experimental — may change in any minor release.
@@ -12,8 +12,7 @@ import type {
   PrimitiveSortableBoardApi,
   PrimitiveSortableBoardOptions,
   PrimitiveSortableBoardState } from "@bevelo/core/primitives/sortable-board-strict";
-import { sortableBoardMotionOptions } from "@bevelo/core/bindings/sortable-board";
-import type { DragOverlayMotion } from "@bevelo/dom";
+import type { SettleStrategy } from "@bevelo/dnd/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
@@ -29,7 +28,7 @@ const BoardContext = createContext<BoardHandle | null>(null);
 const OPTION_NAMES = new Set([
   "autoScroll",
   "motion",
-  "onRevealItem",
+  "sourceFor",
   "containers",
   "defaultContainers",
   "onBoardChange",
@@ -37,9 +36,9 @@ const OPTION_NAMES = new Set([
   "selectedIds",
   "onSelectionChange",
   "announcements",
-  "modifiers",
   "activationDistance",
   "settleDurationMs",
+  "patienceMs",
   "activationDelayMs",
   "activationDelayTolerance",
   "handleOnly",
@@ -82,17 +81,16 @@ export type SortableBoardRootProps = Omit<PrimitiveSortableBoardOptions, "onBoar
   /** Edge scrolling while a pointer drag is active. */
   readonly autoScroll?: PrimitiveSortableBoardOptions["autoScroll"];
   /**
-   * Motion for the drag copy and the rows that move aside, such as
-   * `createDragMotion()` from `@bevelo/motion`. Without it the copy follows the
-   * pointer exactly and rows slide on a CSS transition.
+   * How a drop lands, such as `springSettle()` from `@bevelo/dnd`. Without it a
+   * positive `settleDurationMs` glides the card into place, and 0 snaps.
    */
-  readonly motion?: DragOverlayMotion;
+  readonly motion?: SettleStrategy;
   /**
-   * Brings a keyboard-moved row's slot into view. A virtual list passes its
-   * `scrollToIndex` here, since the rows around that slot may not be rendered;
-   * without it the nearest rendered row is scrolled into view.
+   * The virtualizer of a container that renders only a window of its rows, such as a
+   * `createVirtualizer` instance: every row stays a drop target and a keyboard step
+   * scrolls its slot into view.
    */
-  readonly onRevealItem?: PrimitiveSortableBoardOptions["onRevealItem"];
+  readonly sourceFor?: PrimitiveSortableBoardOptions["sourceFor"];
   /** Markup, or a function of the root state whose `value` is the committed board. */
   readonly children?: ReactNode | ((state: Record<string, unknown>) => ReactNode);
   readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
@@ -103,10 +101,7 @@ export type SortableBoardRootProps = Omit<PrimitiveSortableBoardOptions, "onBoar
 
 export function SortableBoardRoot(props: SortableBoardRootProps): ReactNode {
   const { options, host } = splitRootProps(props);
-  const handle = usePrimitive(sortableBoardStrictPrimitive, {
-    ...options,
-    ...sortableBoardMotionOptions(options, props.motion),
-  }) as BoardHandle;
+  const handle = usePrimitive(sortableBoardStrictPrimitive, options) as BoardHandle;
   const rootNode = usePart(
     handle,
     "root",

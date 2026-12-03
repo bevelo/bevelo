@@ -16,7 +16,6 @@ const functions = [
   "composePathDash",
   "composeSvgTransform",
   "composeTransform",
-  "createDragMotion",
   "createGestureState",
   "createGroup",
   "createInView",

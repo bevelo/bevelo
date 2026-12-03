@@ -1,0 +1,233 @@
+// What the sortable list and the sortable board share on the DOM side: one `createDnd`
+// coordinator over the rendered zones and rows. The host (a list or board binding) says
+// which elements are zones and rows and what the primitive's options mean for the
+// engine; this module registers them, keeps them registered as the framework re-renders,
+// mirrors the engine's state back to the primitive, and writes the announcements.
+//
+// The engine paints through `varsChannel`: it writes `--bevelo-drag-x` / `--bevelo-drag-y`
+// and `data-drag-hidden`, and the item part's own style consumes them, so a framework
+// that re-renders `style` never fights the engine. Internal to the bindings.
+
+import { announcement, defaultMessages } from "@bevelo/dnd/a11y";
+import type { DragMessages } from "@bevelo/dnd/a11y";
+import { autoscroll, boardZones, createDnd, selection, varsChannel, virtualZones } from "@bevelo/dnd/dom";
+import type { Dnd, DndPlugins, DndZone, PreviewStrategy, SettleStrategy } from "@bevelo/dnd/dom";
+import type { DragState, DropResult } from "@bevelo/dnd/state";
+import type { TrackSource } from "@bevelo/runtime";
+import { defaultAutoscroll } from "@bevelo/runtime/geometry";
+
+/** One rendered drop zone: its element, its rows' ids in order (or a virtualizer's source) and its axis. */
+export interface SortableZoneInput {
+  readonly id: string;
+  readonly el: HTMLElement;
+  readonly items: readonly string[];
+  readonly axis: "x" | "y";
+  readonly source?: TrackSource | undefined;
+}
+
+/** The engine settings a host derives from its primitive's options. */
+export interface SortableEngineSettings {
+  readonly disabled: boolean;
+  /** Only a press inside the row's `[data-part="handle"]` starts a pointer drag. */
+  readonly handleOnly: boolean;
+  readonly activationDistance?: number | undefined;
+  readonly activationDelayMs?: number | undefined;
+  readonly activationDelayTolerance?: number | undefined;
+  readonly autoScroll?: boolean | { readonly threshold?: number; readonly maxSpeed?: number } | undefined;
+  /** The selection a lift carries; undefined lifts the pressed row alone. */
+  readonly selected?: (() => readonly string[]) | undefined;
+  readonly preview: PreviewStrategy;
+  readonly settle?: SettleStrategy | undefined;
+  readonly commitTimeoutMs: number;
+  readonly messages?: Partial<DragMessages> | undefined;
+  /** Several zones, so cross-axis arrows step between them. */
+  readonly board: boolean;
+  /** Mirrors the keyboard's horizontal arrows. */
+  readonly rtl?: boolean | undefined;
+}
+
+export interface SortableEngineHost {
+  /** The rendered zones, in order. */
+  zones(): readonly SortableZoneInput[];
+  /** The rows of one zone element that belong to this sortable. */
+  rows(zone: HTMLElement): readonly HTMLElement[];
+  settings(): SortableEngineSettings;
+  /** The live region the announcements go to. */
+  announcer(): HTMLElement | undefined;
+  /** Every engine state change and what it announces, for the primitive's mirror. */
+  change(state: DragState<"move">, message: string | undefined): void;
+  /** A drop that changes the order; the host commits it. */
+  drop(result: DropResult<"move">): void;
+}
+
+export interface SortableEngine {
+  readonly dnd: Dnd<"move">;
+  /** Re-reads the zones, rows and settings. */
+  sync(): void;
+  cancel(): void;
+  dispose(): void;
+}
+
+interface Registered {
+  readonly el: HTMLElement;
+  readonly disabled: boolean;
+  readonly off: () => void;
+}
+
+interface ZoneEntry {
+  readonly zone: DndZone;
+  el: HTMLElement | null;
+  detach: (() => void) | null;
+}
+
+/** Writes a message; a region ignores an unchanged text, so a repeat gains a zero-width space. */
+function say(live: HTMLElement, message: string): void {
+  live.textContent = live.textContent === message ? message + "​" : message;
+}
+
+/** Creates the coordinator for a host and registers what it renders now. */
+export function createSortableEngine(host: SortableEngineHost): SortableEngine {
+  let settings = host.settings();
+  let messages: DragMessages = { ...defaultMessages, ...settings.messages };
+  const zones = new Map<string, ZoneEntry>();
+  const rows = new Map<string, Registered>();
+  let previous: DragState<"move"> = { phase: "idle" };
+
+  const pluginsOf = (current: SortableEngineSettings, virtual: boolean): DndPlugins => {
+    const list: DndPlugins[number][] = [];
+    if (current.board) list.push(boardZones());
+    if (virtual) list.push(virtualZones());
+    if (current.selected !== undefined) list.push(selection(current.selected));
+    const scroll = current.autoScroll;
+    if (scroll === true || typeof scroll === "object") {
+      list.push(autoscroll(typeof scroll === "object" ? { ...defaultAutoscroll, ...scroll } : undefined));
+    }
+    return list;
+  };
+
+  const optionsOf = (current: SortableEngineSettings, virtual: boolean) => ({
+    plugins: pluginsOf(current, virtual),
+    channel: varsChannel,
+    preview: current.preview,
+    ...(current.settle === undefined ? {} : { settle: current.settle }),
+    commitTimeoutMs: current.commitTimeoutMs,
+    rtl: current.rtl === true,
+    messages: false as const,
+    activation(event: PointerEvent) {
+      const now = settings;
+      if (now.disabled || event.defaultPrevented) return null;
+      if (now.handleOnly) {
+        const target = event.target instanceof Element ? event.target : null;
+        const row = event.currentTarget instanceof Element ? event.currentTarget : null;
+        const handle = target?.closest('[data-part="handle"]');
+        if (handle == null || row === null || !row.contains(handle)) return null;
+      }
+      return {
+        distance: now.activationDistance ?? 4,
+        ...(now.activationDelayMs ? { delayMs: now.activationDelayMs } : {}),
+        ...(now.activationDelayTolerance === undefined ? {} : { tolerance: now.activationDelayTolerance }),
+      };
+    },
+    onDrop(result: DropResult<"move">) {
+      host.drop(result);
+    },
+  });
+
+  let virtual = host.zones().some((zone) => zone.source !== undefined);
+  const dnd = createDnd(optionsOf(settings, virtual) as never) as unknown as Dnd<"move">;
+
+  const unsubscribe = dnd.state.subscribe(() => {
+    const next = dnd.state.get();
+    const before = previous;
+    previous = next;
+    const message = announcement(before, next, messages, String);
+    host.change(next, message);
+    const live = message === undefined ? undefined : host.announcer();
+    if (live !== undefined && message !== undefined) say(live, message);
+  });
+
+  function sync(): void {
+    const nextSettings = host.settings();
+    const inputs = host.zones();
+    const nextVirtual = inputs.some((zone) => zone.source !== undefined);
+    if (nextSettings !== settings || nextVirtual !== virtual) {
+      settings = nextSettings;
+      virtual = nextVirtual;
+      messages = { ...defaultMessages, ...settings.messages };
+      dnd.update(optionsOf(settings, virtual) as never);
+    }
+    const seen = new Set<string>();
+    for (const input of inputs) {
+      seen.add(input.id);
+      const spec = input.source === undefined
+        ? { id: input.id, axis: input.axis, items: input.items, disabled: settings.disabled }
+        : { id: input.id, axis: input.axis, source: input.source, disabled: settings.disabled };
+      let entry = zones.get(input.id);
+      if (entry === undefined) {
+        entry = { zone: dnd.zone(spec as never), el: null, detach: null };
+        zones.set(input.id, entry);
+      } else {
+        entry.zone.update(spec as never);
+      }
+      if (entry.el !== input.el) {
+        entry.detach?.();
+        entry.el = input.el;
+        entry.detach = entry.zone.attach(input.el);
+      }
+    }
+    for (const [id, entry] of zones) {
+      if (seen.has(id)) continue;
+      entry.zone.dispose();
+      zones.delete(id);
+    }
+    const present = new Set<string>();
+    for (const input of inputs) {
+      for (const el of host.rows(input.el)) {
+        const id = el.getAttribute("data-id");
+        if (id === null || present.has(id)) continue;
+        present.add(id);
+        const known = rows.get(id);
+        if (known !== undefined && known.el === el && known.disabled === settings.disabled) continue;
+        known?.off();
+        rows.set(id, { el, disabled: settings.disabled, off: dnd.item(id, el, { disabled: settings.disabled }) });
+      }
+    }
+    for (const [id, known] of rows) {
+      if (present.has(id)) continue;
+      known.off();
+      rows.delete(id);
+    }
+  }
+
+  sync();
+
+  return {
+    dnd,
+    sync,
+    cancel: () => dnd.cancel(),
+    dispose() {
+      unsubscribe();
+      dnd.dispose();
+      for (const entry of zones.values()) entry.detach?.();
+      zones.clear();
+      rows.clear();
+    },
+  };
+}
+
+/** The item part's style: the engine's translate, and the gap motion while a drag runs. */
+export function itemStyle(transition: string | undefined, hidden: boolean): string {
+  return "translate: var(--bevelo-drag-x, 0px) var(--bevelo-drag-y, 0px);" +
+    (transition === undefined ? "" : " transition: translate " + transition + ";") +
+    (hidden ? " visibility: hidden;" : "");
+}
+
+/** Whether a key moves the roving tab stop rather than the drag. */
+export function isNavigationKey(key: string): boolean {
+  return key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End";
+}
+
+/** Whether an element belongs to this root rather than to a sortable nested inside it. */
+export function ownedBy(root: HTMLElement, marker: string, element: Element | null): boolean {
+  return element !== null && element.closest(marker) === root;
+}

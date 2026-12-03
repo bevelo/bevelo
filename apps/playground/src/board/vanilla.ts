@@ -2,7 +2,7 @@ import "./board.css";
 import { sortableBoardStrictPrimitive } from "@bevelo/core/primitives/sortable-board-strict";
 import { bindSortableBoard } from "@bevelo/core/bindings/sortable-board";
 import type { AttrValue } from "@bevelo/core";
-import { createDragMotion } from "@bevelo/motion";
+import { springSettle } from "@bevelo/dnd";
 import { demoFlags } from "./flags";
 
 type Board = readonly { readonly id: string; readonly items: readonly string[] }[];
@@ -28,16 +28,14 @@ function applyAttrs(element: HTMLElement, attrs: Record<string, AttrValue>, writ
 
 export function mountVanillaBoard(host: HTMLElement): void {
   const flags = demoFlags();
-  const motion = flags.motion === undefined ? undefined : createDragMotion({ feel: flags.motion });
+  const motion = flags.motion === undefined ? undefined : springSettle();
   const log = document.createElement("pre");
   log.className = "board-log";
   log.setAttribute("data-log", "vanilla");
   const instance = sortableBoardStrictPrimitive({
     defaultContainers: INITIAL,
     label: "Vanilla board",
-    ...(motion === undefined
-      ? { settleDurationMs: 180 }
-      : { settleDurationMs: motion.settleDurationMs, gapDurationMs: motion.gapDurationMs, gapEasing: "var(--sortable-gap-easing)" }),
+    ...(motion === undefined ? { settleDurationMs: 180 } : { motion }),
     onBoardChange: (next) => {
       log.textContent = JSON.stringify(next);
     },

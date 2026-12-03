@@ -8,7 +8,7 @@ import {
   SortableBoardStrictItem,
   SortableBoardStrictRoot,
 } from "../../../../packages/solid/src/sortable-board-strict";
-import { createDragMotion } from "@bevelo/motion";
+import { springSettle } from "@bevelo/dnd";
 import { demoFlags } from "./flags";
 
 type Board = readonly { readonly id: string; readonly items: readonly string[] }[];
@@ -51,7 +51,7 @@ function Board() {
     setLog(JSON.stringify(next));
     if (flags.controlled && !flags.frozen) setBoard(next);
   };
-  const motion = flags.motion === undefined ? undefined : createDragMotion({ feel: flags.motion });
+  const motion = flags.motion === undefined ? undefined : springSettle();
   const delay = {
     ...(flags.delay > 0 ? { activationDelayMs: flags.delay, activationDelayTolerance: 6 } : {}),
     ...(motion === undefined ? { settleDurationMs: 180 } : { motion }),

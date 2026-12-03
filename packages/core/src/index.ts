@@ -2511,18 +2511,12 @@ export {
 } from "./primitives/slider";
 export {
   type PrimitiveSortableStrictOrientation,
-  type PrimitiveSortableStrictMeasurement,
-  type PrimitiveSortableStrictAnnouncementDetail,
-  type PrimitiveSortableStrictAnnouncement,
-  type PrimitiveSortableStrictAnnouncements,
   type PrimitiveSortableStrictOptions,
   type PrimitiveSortableStrictState,
-  type PrimitiveSortableStrictPointerInput,
   type PrimitiveSortableStrictKeyInput,
   type PrimitiveSortableStrictEffects,
   type PrimitiveSortableStrictApi,
-  type PrimitiveSortableModifier,
-  type PrimitiveSortableModifierState,
+  type PrimitiveSortableDragInput,
   sortableStrictPrimitive,
 } from "./primitives/sortable-strict";
 
@@ -2530,22 +2524,16 @@ export {
   sortableBoardStrictPrimitive,
 } from "./primitives/sortable-board-strict";
 export type {
-  PrimitiveSortableBoardAnnouncement,
-  PrimitiveSortableBoardAnnouncementDetail,
-  PrimitiveSortableBoardAnnouncements,
   PrimitiveSortableBoardApi,
   PrimitiveSortableBoardContainerInput,
   PrimitiveSortableBoardKeyInput,
   PrimitiveSortableBoardEffects,
-  PrimitiveSortableBoardMeasurement,
   PrimitiveSortableBoardOptions,
-  PrimitiveSortableBoardPointerInput,
   PrimitiveSortableBoardState,
 } from "./primitives/sortable-board-strict";
-export { bindSortableBoard, sortableBoardMotionOptions, syncSortableBoardParts } from "./bindings/sortable-board";
+export { bindSortableBoard, syncSortableBoardParts } from "./bindings/sortable-board";
 export type {
   SortableBoardBindingContext,
-  SortableBoardBindingProps,
   SortableBoardInstance,
 } from "./bindings/sortable-board";
 export { CARET_OFFSET, caretBoxAt, createCaretAnchor, mirrorCaret, placeCaretAnchor } from "./bindings/caret-mirror";
