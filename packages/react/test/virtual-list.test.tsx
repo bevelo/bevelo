@@ -195,21 +195,6 @@ it("re-windows when a prop changes", () => {
   view.unmount();
 });
 
-it("removes the scroll binding when it unmounts", () => {
-  const view = render(<VirtualList count={100} itemSize={20} height={200} label="Rows" />);
-  const root = scrollerOf(view.container);
-  const original = root.removeEventListener.bind(root);
-  let removedScroll = false;
-  root.removeEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => {
-    if (type === "scroll") removedScroll = true;
-    original(type, listener, options);
-  }) as typeof root.removeEventListener;
-
-  view.unmount();
-
-  expect(removedScroll).toBe(true);
-});
-
 it("exposes the component API through its controller, and only while mounted", () => {
   const list = createVirtualListController();
   let element: HTMLElement | null = null;

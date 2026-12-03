@@ -27,8 +27,8 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import { listWindow, scrollToIndex as windowScrollToIndex } from "../foundation/lists";
-import type { ListWindow } from "../foundation/lists";
+import { alignedOffset, computeRange, createSizeIndex, toRangeIndex } from "@bevelo/virtual/core";
+import type { Range, SizeIndex } from "@bevelo/virtual/core";
 import { bindVirtualListViewport, scrollVirtualListToIndex } from "../bindings/virtual-list";
 
 /** Where a scrollToIndex call puts an item in the viewport. */
@@ -40,7 +40,7 @@ export interface VirtualListViewportMetrics {
   readonly viewportHeight: number;
 }
 
-/** The rendered window: [start, end), the half-open interval foundation/lists uses. */
+/** The rendered window: [start, end), the half-open interval @bevelo/virtual ranges use. */
 export interface VirtualListVisibleRange {
   readonly start: number;
   /** Exclusive: end - start rows are rendered. */
@@ -103,18 +103,26 @@ function pixels(value: number): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+/** The prefix-sum index of the rows the props describe: every row is `itemSize` tall. */
+function sizeIndexOf(options: PrimitiveVirtualListOptions): SizeIndex {
+  const itemSize = options.itemSize ?? DEFAULT_ITEM_SIZE;
+  return createSizeIndex({ count: options.count ?? 0, estimate: () => itemSize });
+}
+
 /** The window the props describe at a scroll position and a viewport size. */
 function windowAt(
   options: PrimitiveVirtualListOptions,
   scroll: number,
   viewport: number,
-): ListWindow {
-  return listWindow({
-    count: options.count ?? 0,
+): Range {
+  const index = sizeIndexOf(options);
+  return computeRange({
+    count: index.count,
     scroll,
     viewport,
     overscan: options.overscan ?? DEFAULT_OVERSCAN,
-    size: options.itemSize ?? DEFAULT_ITEM_SIZE,
+    estimate: (i) => index.sizeOf(i),
+    index: toRangeIndex(index),
   });
 }
 
@@ -179,18 +187,15 @@ export const virtualListPrimitive = definePrimitive<
       set(stateFor(options(), scrollTop, viewportHeight, true));
     },
     scrollTargetForIndex(index, align = "start") {
-      const current = options();
+      const sizes = sizeIndexOf(options());
       const state = get();
-      return windowScrollToIndex(
-        {
-          count: current.count ?? 0,
-          scroll: state.scrollTop,
-          viewport: state.viewportHeight,
-          overscan: current.overscan ?? DEFAULT_OVERSCAN,
-          size: current.itemSize ?? DEFAULT_ITEM_SIZE,
-        },
-        index,
+      const at = Math.min(sizes.count - 1, Math.max(0, Math.floor(index)));
+      return alignedOffset(
+        sizes,
+        Number.isNaN(at) ? 0 : at,
         align,
+        { start: state.scrollTop, size: state.viewportHeight },
+        { start: 0, end: 0 },
       );
     },
     scrollToIndex(index, align = "start") {
