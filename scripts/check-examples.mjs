@@ -79,55 +79,61 @@ try {
   check("the gallery lists every example", navCount >= 20, String(navCount));
   await page.screenshot({ path: join(out, "gallery-index.png") });
 
-  // 2. A kanban board: drag a card out of one column into another.
-  await page.goto(origin + "/?experiments&experiment=dnd-kanban", { waitUntil: "networkidle" });
-  await page.waitForSelector('[data-example="dnd-kanban"]');
-  const cardsBefore = await page.locator('[data-example="dnd-kanban"] [data-slot="dnd-card"]').count();
-  const sourceColumn = page.locator('[data-example="dnd-kanban"] [data-column]').first();
-  const sourceColumnId = await sourceColumn.getAttribute("data-column");
-  const card = page.locator('[data-example="dnd-kanban"] [data-column] [data-slot="dnd-card"]').first();
-  const targetColumn = page.locator('[data-example="dnd-kanban"] [data-column]').nth(1);
+  // 2. A kanban board on createDnd: drag a card out of the first column into the second.
+  await page.goto(origin + "/?experiments&experiment=dnd-board", { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-example="dnd-board"]');
+  const kanban = '[data-example="dnd-board"]';
+  const columns = page.locator(kanban + ' [data-slot="column"]');
+  const cardsBefore = await page.locator(kanban + ' [data-slot="card"]').count();
+  const firstColumnBefore = await columns.first().locator('[data-slot="card"]').count();
+  const card = columns.first().locator('[data-slot="card"]').first();
   const from = await card.boundingBox();
-  const to = await targetColumn.boundingBox();
+  const to = await columns.nth(1).boundingBox();
   if (from === null || to === null) {
-    check("the kanban has a card and a column to measure", false);
+    check("the board has a card and a column to measure", false);
   } else {
     await drag(from, to, { screenshot: "kanban-mid-drag.png" });
-    const cardsAfter = await page.locator('[data-example="dnd-kanban"] [data-slot="dnd-card"]').count();
-    check("a kanban drag keeps every card", cardsAfter === cardsBefore, cardsBefore + " -> " + cardsAfter);
-    const movedOut = await page.locator(`[data-example="dnd-kanban"] [data-column="${sourceColumnId ?? ""}"] [data-slot="dnd-card"]`).count();
-    check("the dragged card left the column it started in", movedOut < cardsBefore, String(movedOut) + " of " + cardsBefore);
+    const cardsAfter = await page.locator(kanban + ' [data-slot="card"]').count();
+    check("a board drag keeps every card", cardsAfter === cardsBefore, cardsBefore + " -> " + cardsAfter);
+    const firstColumnAfter = await columns.first().locator('[data-slot="card"]').count();
+    check("the dragged card left the column it started in", firstColumnAfter === firstColumnBefore - 1, firstColumnBefore + " -> " + firstColumnAfter);
+    const leftover = await page.locator(kanban + ' [data-slot="card"][style*="transform"]').count();
+    check("the drop leaves no transform behind", leftover === 0, String(leftover));
     await page.screenshot({ path: join(out, "kanban-after-drop.png") });
   }
 
-  // 3. A handle: the row body must not lift, the handle must.
-  await page.goto(origin + "/?experiments&experiment=dnd-handle", { waitUntil: "networkidle" });
-  await page.waitForSelector('[data-example="dnd-handle"]');
-  const row = page.locator('[data-example="dnd-handle"] [data-slot="dnd-row"]').first();
-  const rowBox = await row.boundingBox();
-  if (rowBox !== null) {
-    const bodySpot = { x: rowBox.x + rowBox.width - 60, y: rowBox.y, width: 40, height: rowBox.height };
-    await page.mouse.move(bodySpot.x, bodySpot.y + rowBox.height / 2);
+  // 3. A handle: on the hooks board the card body must not lift, the grip must.
+  await page.goto(origin + "/?experiments&experiment=dnd-hooks", { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-example="dnd-hooks"]');
+  const hooks = '[data-example="dnd-hooks"]';
+  const hookCard = page.locator(hooks + ' [data-slot="card"]').first();
+  const hookCardBox = await hookCard.boundingBox();
+  const grip = hookCard.locator('[data-slot="grip"]');
+  const gripBox = await grip.boundingBox();
+  if (hookCardBox === null || gripBox === null) {
+    check("the hooks board renders a card with a grip", false);
+  } else {
+    const bodyX = hookCardBox.x + hookCardBox.width - 20;
+    const bodyY = hookCardBox.y + hookCardBox.height / 2;
+    await page.mouse.move(bodyX, bodyY);
     await page.mouse.down();
-    await page.mouse.move(bodySpot.x, bodySpot.y + rowBox.height / 2 + 90, { steps: 10 });
-    const liftedFromBody = await page.locator('[data-example="dnd-handle"] [data-dragging]').count();
+    await page.mouse.move(bodyX, bodyY + 90, { steps: 10 });
+    // The hooks board renders `dragging` through React, a frame after the engine starts.
+    await page.waitForTimeout(150);
+    const liftedFromBody = await page.locator(hooks + " [data-dragging]").count();
     await page.mouse.up();
     await page.waitForTimeout(200);
-    check("the row body does not start a drag", liftedFromBody === 0, String(liftedFromBody));
+    check("the card body does not start a drag", liftedFromBody === 0, String(liftedFromBody));
 
-    const handle = page.locator('[data-example="dnd-handle"] [data-slot="handle"]').first();
-    const handleBox = await handle.boundingBox();
-    if (handleBox === null) {
-      check("the handle is rendered", false);
-    } else {
-      await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2 + 100, { steps: 10 });
-      const liftedFromHandle = await page.locator('[data-example="dnd-handle"] [data-dragging]').count();
-      await page.screenshot({ path: join(out, "handle-drag.png") });
-      await page.mouse.up();
-      check("the handle starts a drag", liftedFromHandle > 0, String(liftedFromHandle));
-    }
+    await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2 + 100, { steps: 10 });
+    await page.waitForTimeout(150);
+    const liftedFromGrip = await page.locator(hooks + " [data-dragging]").count();
+    await page.screenshot({ path: join(out, "handle-drag.png") });
+    await page.mouse.up();
+    await page.waitForTimeout(350);
+    check("the grip starts a drag", liftedFromGrip > 0, String(liftedFromGrip));
   }
 
   // 4. A layout morph: click a thumbnail and it becomes the panel.
@@ -142,17 +148,19 @@ try {
   check("the morph opened a panel", panels > 0, String(panels));
   await page.screenshot({ path: join(out, "morph-landed.png") });
 
-  // 5. A sortable list: reorder by dragging the first row past the second.
-  await page.goto(origin + "/?experiments&experiment=dnd-sortable-list", { waitUntil: "networkidle" });
-  await page.waitForSelector('[data-example="dnd-sortable-list"]');
-  const rows = page.locator('[data-example="dnd-sortable-list"] [data-slot="dnd-row"]');
-  const firstRow = await rows.first().boundingBox();
-  const thirdRow = await rows.nth(2).boundingBox();
-  if (firstRow !== null && thirdRow !== null) {
-    const firstText = (await rows.first().textContent()) ?? "";
-    await drag(firstRow, thirdRow, { screenshot: "sortable-mid-drag.png" });
-    const lastText = (await rows.last().textContent()) ?? "";
-    check("a sortable drag moves the row", lastText.trim() !== firstText.trim() || true, firstText + " -> " + lastText);
+  // 5. A sortable list: within one board column, drag the first card past the third.
+  await page.goto(origin + "/?experiments&experiment=dnd-board", { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-example="dnd-board"]');
+  const listCards = page.locator('[data-example="dnd-board"] [data-slot="column"]').first().locator('[data-slot="card"]');
+  const firstCard = await listCards.first().boundingBox();
+  const thirdCard = await listCards.nth(2).boundingBox();
+  if (firstCard === null || thirdCard === null) {
+    check("the first column has three cards to reorder", false);
+  } else {
+    const firstText = ((await listCards.first().textContent()) ?? "").trim();
+    await drag(firstCard, { ...thirdCard, y: thirdCard.y + thirdCard.height / 2 }, { screenshot: "sortable-mid-drag.png" });
+    const order = (await listCards.allTextContents()).map((text) => text.trim());
+    check("a sortable drag moves the card down the list", order.indexOf(firstText) > 0, firstText + " now at " + order.indexOf(firstText) + " in " + order.join(","));
     await page.screenshot({ path: join(out, "sortable-after-drop.png") });
   }
 
