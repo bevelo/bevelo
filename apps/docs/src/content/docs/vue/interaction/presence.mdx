@@ -1,0 +1,61 @@
+---
+title: Presence
+description: usePresence and usePresenceGroup from @bevelo/vue/presence keep elements mounted through their exit.
+---
+
+`usePresence(open, options?)` keeps one element mounted while it plays its exit. `open` is a value, a ref or a getter. The engine writes `data-state` (`entering`, `open` or `exiting`) on the bound element. The default runner waits for the CSS animations on the element to finish.
+
+```vue
+<script setup lang="ts">
+import { usePresence } from "@bevelo/vue/presence";
+
+const props = defineProps<{ open: boolean }>();
+const { mounted, ref: sheetRef } = usePresence(() => props.open);
+</script>
+
+<template>
+  <aside v-if="mounted" :ref="sheetRef" class="sheet"><slot /></aside>
+</template>
+
+<style>
+.sheet { transition: opacity 200ms, translate 200ms; }
+@starting-style { .sheet { opacity: 0; translate: 0 8px; } }
+.sheet[data-state="exiting"] { opacity: 0; translate: 0 8px; }
+@media (prefers-reduced-motion: reduce) { .sheet { transition-duration: 0s; } }
+</style>
+```
+
+If `open` becomes true again during an exit, the exit stops and the element enters again. If the stopped exit finishes later, the engine ignores it.
+
+To animate with a spring instead of CSS, pass a runner:
+
+```ts
+import { springRunner } from "@bevelo/motion/spring-value";
+
+const presence = usePresence(() => props.open, {
+  runner: springRunner({ write: (el, p) => (el as HTMLElement).style.setProperty("--p", String(p)) }),
+});
+```
+
+Other options are `initial: false`, which shows the first mount open with no enter, and the `onEnterComplete` and `onExitComplete` callbacks.
+
+## Lists
+
+`usePresenceGroup(values, keyOf, options?)` returns a `shallowRef` of the mounted entries in render order. A removed entry stays in its position, with its last value, until its exit finishes. Each entry's `ref` keeps the same identity for as long as its key is mounted.
+
+```vue
+<script setup lang="ts">
+import { usePresenceGroup } from "@bevelo/vue/presence";
+
+const props = defineProps<{ toasts: { id: string; text: string }[] }>();
+const entries = usePresenceGroup(() => props.toasts, (t) => t.id, { mode: "popLayout" });
+</script>
+
+<template>
+  <ol style="position: relative">
+    <li v-for="entry in entries" :key="entry.key" :ref="entry.ref">{{ entry.value.text }}</li>
+  </ol>
+</template>
+```
+
+`mode: "popLayout"` sets an exiting element to `position: absolute` at its current box, so the elements around it reflow at once. The container must be the element's offset parent.

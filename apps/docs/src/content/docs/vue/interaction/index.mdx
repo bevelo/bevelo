@@ -1,0 +1,18 @@
+---
+title: Interaction
+description: Composables over the drag-and-drop, virtualization and presence engines.
+---
+
+Three subpaths wrap the interaction engines as Vue composables. Each one creates its engine once per effect scope, passes reactive changes to the engine's `update`, reads the engine's store into `shallowRef`s, and disposes the engine with the scope. None of them render a component or use `provide`/`inject`.
+
+- [Drag and drop](/docs/vue/interaction/drag-and-drop) uses `@bevelo/vue/dnd`. `useDnd` returns a coordinator. `useDropZone`, `useDragItem`, `useDragOverlay` and `useDragState` take that coordinator as their first argument.
+- [Virtualization](/docs/vue/interaction/virtualization) uses `@bevelo/vue/virtual`. `useVirtualizer` returns the rendered window as refs, plus scroll commands and a `source` that a drop zone can read.
+- [Presence](/docs/vue/interaction/presence) uses `@bevelo/vue/presence`. `usePresence` and `usePresenceGroup` keep elements mounted while their exit plays.
+
+The rules are the same for every composable:
+
+- Options and specs accept a value, a ref or a getter. Use a getter when the options read props or state.
+- Callbacks such as `onDrop` read state when they run, so they do not need a getter.
+- Bindings return `shallowRef`s. Destructure them, or read `.value` in a render function. Vue unwraps only top-level setup bindings in a template.
+- Element bindings are function refs. Bind them with `:ref="binding.ref"`. A component instance resolves to its root element.
+- The composables are safe to use on the server. No DOM work runs until Vue binds an element.
