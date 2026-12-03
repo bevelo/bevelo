@@ -418,7 +418,10 @@ export function createDnd<const Op extends Operation>(options: DndOptions<Op>): 
         result,
         items: registry.items,
         preview: s.preview.el,
-        transform: (el, value) => writer.put(el, "transform", value),
+        transform(el, value) {
+          writer.put(el, "transformOrigin", "0 0");
+          writer.put(el, "transform", value);
+        },
         frame,
         signal: s.abort.signal,
       });
